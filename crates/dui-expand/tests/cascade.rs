@@ -1802,7 +1802,7 @@ fn invalid_at_computed_value_time_removes_the_declaration() {
         false,
         None,
         "--x",
-        json!({"kind":"keyword","value":"red"}),
+        json!({"kind":"color","value":"#ff0000ff"}),
     );
     let width_rule = var_width_rule("r2", 2, "var(--x)");
     let (expanded, target) = custom_width_case(vec![custom, width_rule]);
@@ -2887,5 +2887,181 @@ fn is_certain_branch_survives_a_cross_component_has_branch() {
     assert!(
         matches!(direction, Some(sm::StyleValue::Keyword { value }) if value == "column"),
         "{narrow_root:#?}"
+    );
+}
+
+fn style_object_custom(target: &mut Value, name: &str, value: &str) {
+    target["props"]["style"] = json!({"kind":"literal","value":{name:value}});
+}
+
+fn inline_custom_width_case(
+    rules: Vec<Value>,
+    inline_value: &str,
+) -> (dui_expand::ExpandedModel, sm::Element) {
+    let target_decl = declaration("width", "width");
+    let mut target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    style_object_custom(&mut target_node, "--x", inline_value);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(root, rules, vec![]);
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    (expanded, target)
+}
+
+#[test]
+fn inline_object_custom_property_participates_without_a_stylesheet_rule() {
+    let width_rule = var_width_rule("r1", 1, "var(--x, 8px)");
+    let (_, target) = inline_custom_width_case(vec![width_rule], "12px");
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 12.0),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn inline_object_custom_property_follows_normal_and_important_cascade_order() {
+    let normal_custom = custom_rule(
+        "r1",
+        "card",
+        1,
+        false,
+        None,
+        "--x",
+        json!({"kind":"length","value":6.0,"unit":"px"}),
+    );
+    let width_rule = var_width_rule("r2", 2, "var(--x)");
+    let (_, target) = inline_custom_width_case(vec![normal_custom, width_rule], "12px");
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 12.0),
+        "{target:#?}"
+    );
+
+    let important_custom = custom_rule(
+        "r1",
+        "card",
+        1,
+        true,
+        None,
+        "--x",
+        json!({"kind":"length","value":6.0,"unit":"px"}),
+    );
+    let width_rule = var_width_rule("r2", 2, "var(--x)");
+    let (_, target) = inline_custom_width_case(vec![important_custom, width_rule], "12px");
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 6.0),
+        "{target:#?}"
+    );
+}
+
+fn raw_background_rule(id: &str, css_property: &str, order: u32, text: &str) -> Value {
+    rule(
+        id,
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        order,
+        false,
+        css_property,
+        vec![
+            json!({"cssProperty":css_property,"value":{"kind":"unresolved","text":text,"reason":"CSS custom property depends on the element cascade environment"}}),
+        ],
+        json!(null),
+    )
+}
+
+fn fill_layers(target: &sm::Element) -> Option<&sm::StyleValue> {
+    target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::FillLayers)
+        .map(|declaration| &declaration.value)
+}
+
+#[test]
+fn substituted_background_image_parses_as_fill_layers() {
+    let dot = custom_rule(
+        "r1",
+        "shell",
+        1,
+        false,
+        None,
+        "--dot",
+        json!({"kind":"color","value":"#ffffff14"}),
+    );
+    let image = raw_background_rule(
+        "r2",
+        "background-image",
+        2,
+        "radial-gradient(var(--dot) 1px, transparent 1px)",
+    );
+    let target_decl = declaration("fillLayers", "background-image");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(root, vec![dot, image], vec![]);
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    let Some(sm::StyleValue::FillLayers { layers }) = fill_layers(&target) else {
+        panic!("fill layers did not resolve: {target:#?}")
+    };
+    assert_eq!(layers.len(), 1);
+    assert!(
+        matches!(&layers[0].paint, sm::FillPaint::RadialGradient { stops, .. } if stops.len() == 2),
+        "{layers:#?}"
+    );
+}
+
+#[test]
+fn independent_background_size_composes_with_the_winning_image_layers() {
+    let color = custom_rule(
+        "r1",
+        "shell",
+        1,
+        false,
+        None,
+        "--c",
+        json!({"kind":"color","value":"#ff0000ff"}),
+    );
+    let size = custom_rule(
+        "r2",
+        "shell",
+        2,
+        false,
+        None,
+        "--s",
+        json!({"kind":"length","value":20.0,"unit":"px"}),
+    );
+    let image = raw_background_rule(
+        "r3",
+        "background-image",
+        3,
+        "linear-gradient(var(--c) 1px, transparent 1px)",
+    );
+    let size_rule = raw_background_rule("r4", "background-size", 4, "var(--s) var(--s)");
+    let target_decl = declaration("fillLayers", "background-image");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(root, vec![color, size, image, size_rule], vec![]);
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    let Some(sm::StyleValue::FillLayers { layers }) = fill_layers(&target) else {
+        panic!("fill layers did not resolve: {target:#?}")
+    };
+    assert_eq!(layers.len(), 1);
+    assert!(
+        matches!(
+            &layers[0].size,
+            Some(sm::FillSize::Explicit {
+                width: Some(sm::Length {
+                    value: 20.0,
+                    unit: sm::LengthUnit::Px
+                }),
+                height: Some(sm::Length {
+                    value: 20.0,
+                    unit: sm::LengthUnit::Px
+                }),
+            })
+        ),
+        "{layers:#?}"
     );
 }

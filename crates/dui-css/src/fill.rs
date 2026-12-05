@@ -390,7 +390,7 @@ fn parse_rgb(inner: &str) -> Option<String> {
     Some(hex)
 }
 
-pub(super) fn parse_size(raw: &str) -> Option<m::FillSize> {
+pub fn parse_size(raw: &str) -> Option<m::FillSize> {
     let ws = words(raw);
     match ws.as_slice() {
         [one] if one == "auto" => Some(m::FillSize::Auto),
@@ -420,7 +420,7 @@ pub(super) fn parse_size(raw: &str) -> Option<m::FillSize> {
     }
 }
 
-pub(super) fn parse_repeat(raw: &str) -> Option<m::FillRepeat> {
+pub fn parse_repeat(raw: &str) -> Option<m::FillRepeat> {
     fn mode(raw: &str) -> Option<m::FillRepeatMode> {
         Some(match raw {
             "repeat" => m::FillRepeatMode::Repeat,
@@ -452,7 +452,7 @@ pub(super) fn parse_repeat(raw: &str) -> Option<m::FillRepeat> {
     }
 }
 
-pub(super) fn parse_box(raw: &str) -> Option<m::FillBox> {
+pub fn parse_box(raw: &str) -> Option<m::FillBox> {
     Some(match raw {
         "border-box" => m::FillBox::BorderBox,
         "padding-box" => m::FillBox::PaddingBox,
@@ -461,7 +461,7 @@ pub(super) fn parse_box(raw: &str) -> Option<m::FillBox> {
     })
 }
 
-pub(super) fn parse_position(raw: &str) -> Option<m::FillPosition> {
+pub fn parse_position(raw: &str) -> Option<m::FillPosition> {
     let ws = words(raw);
     let axis = |word: &str, horizontal: bool| -> Option<m::FillAxisPosition> {
         let alignment = match word {

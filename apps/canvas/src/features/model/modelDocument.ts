@@ -58,6 +58,33 @@ type LengthUnit =
   | "vmin"
   | "vmax";
 type ModelLength = { value: number; unit: LengthUnit };
+type FillAxisPosition = { alignment: number; offset?: ModelLength };
+type FillPosition = { x: FillAxisPosition; y: FillAxisPosition };
+type FillColorStop = { color: string; start?: ModelLength; end?: ModelLength };
+type FillPaint = {
+  kind: "solid" | "linearGradient" | "radialGradient" | "conicGradient" | "image";
+  color?: string;
+  angle?: number;
+  stops?: FillColorStop[];
+  repeating?: boolean;
+  shape?: string;
+  extent?: string;
+  center?: FillPosition;
+  fromAngle?: number;
+  reference?: { kind?: string; url?: string };
+};
+type FillSize =
+  | { kind: "auto" | "cover" | "contain" }
+  | { kind: "explicit"; width?: ModelLength; height?: ModelLength };
+type FillRepeat = { x: string; y: string };
+type FillLayer = {
+  paint: FillPaint;
+  size?: FillSize;
+  position?: FillPosition;
+  repeat?: FillRepeat;
+  clip?: string;
+  origin?: string;
+};
 type Value =
   | { kind: "length"; value: number; unit: LengthUnit }
   | {
@@ -69,6 +96,7 @@ type Value =
   | { kind: "number"; value: number }
   | { kind: "color"; value: string }
   | { kind: "keyword"; value: string }
+  | { kind: "fillLayers"; layers: FillLayer[] }
   | { kind: "token"; token: string; resolved?: Value }
   | { kind: "unresolved"; text: string; reason: string; refinement?: Value };
 type Condition = {
@@ -458,6 +486,107 @@ function cssValue(v: Value, env: LengthEnvironment): string | undefined {
     };
     return keywords[v.value] ?? v.value;
   }
+}
+
+function fillAxisCss(axis: FillAxisPosition | undefined, env: LengthEnvironment): string {
+  if (!axis) return "0%";
+  const alignment = `${axis.alignment * 100}%`;
+  const offset = axis.offset && cssLength(axis.offset, env);
+  return offset ? `calc(${alignment} + ${offset})` : alignment;
+}
+
+function fillPositionCss(position: FillPosition | undefined, env: LengthEnvironment): string {
+  return `${fillAxisCss(position?.x, env)} ${fillAxisCss(position?.y, env)}`;
+}
+
+function fillStopCss(stop: FillColorStop, env: LengthEnvironment): string {
+  const positions = [stop.start, stop.end]
+    .filter((position): position is ModelLength => position !== undefined)
+    .map((position) => cssLength(position, env))
+    .filter((position): position is string => position !== undefined);
+  return [stop.color, ...positions].join(" ");
+}
+
+function fillPaintCss(paint: FillPaint, env: LengthEnvironment): string | undefined {
+  const stops = (paint.stops ?? []).map((stop) => fillStopCss(stop, env)).join(", ");
+  switch (paint.kind) {
+    case "solid":
+      return paint.color ? `linear-gradient(${paint.color}, ${paint.color})` : undefined;
+    case "linearGradient":
+      return stops
+        ? `${paint.repeating ? "repeating-linear-gradient" : "linear-gradient"}(${paint.angle ?? 180}deg, ${stops})`
+        : undefined;
+    case "radialGradient": {
+      if (!stops) return undefined;
+      const center = fillPositionCss(paint.center, env);
+      const shape = paint.shape ?? "ellipse";
+      const extent = (paint.extent ?? "farthestCorner").replace(
+        /[A-Z]/g,
+        (letter) => `-${letter.toLowerCase()}`,
+      );
+      return `${paint.repeating ? "repeating-radial-gradient" : "radial-gradient"}(${shape} ${extent} at ${center}, ${stops})`;
+    }
+    case "conicGradient": {
+      if (!stops) return undefined;
+      const center = fillPositionCss(paint.center, env);
+      return `${paint.repeating ? "repeating-conic-gradient" : "conic-gradient"}(from ${paint.fromAngle ?? 0}deg at ${center}, ${stops})`;
+    }
+    case "image":
+      return paint.reference?.kind === "external" && paint.reference.url
+        ? `url(${JSON.stringify(paint.reference.url)})`
+        : undefined;
+  }
+}
+
+function fillSizeCss(size: FillSize | undefined, env: LengthEnvironment): string {
+  if (!size) return "auto";
+  if (size.kind === "cover" || size.kind === "contain") return size.kind;
+  if (size.kind === "explicit") {
+    const width = (size.width && cssLength(size.width, env)) ?? "auto";
+    const height = (size.height && cssLength(size.height, env)) ?? "auto";
+    return `${width} ${height}`;
+  }
+  return "auto";
+}
+
+function fillRepeatCss(repeat: FillRepeat | undefined): string {
+  if (!repeat) return "repeat";
+  const mode = (value: string | undefined) =>
+    (value ?? "repeat").replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+  return `${mode(repeat.x)} ${mode(repeat.y)}`;
+}
+
+function fillBoxCss(box: string | undefined, fallback: string): string {
+  return (box ?? fallback).replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+}
+
+function applyFillLayers(
+  el: HTMLElement,
+  value: Extract<Value, { kind: "fillLayers" }>,
+  env: LengthEnvironment,
+) {
+  const images: string[] = [];
+  const sizes: string[] = [];
+  const positions: string[] = [];
+  const repeats: string[] = [];
+  const origins: string[] = [];
+  const clips: string[] = [];
+  for (const layer of [...value.layers].reverse()) {
+    const image = fillPaintCss(layer.paint, env);
+    if (!image) continue;
+    images.push(image);
+    sizes.push(fillSizeCss(layer.size, env));
+    positions.push(fillPositionCss(layer.position, env));
+    repeats.push(fillRepeatCss(layer.repeat));
+    origins.push(fillBoxCss(layer.origin, "padding-box"));
+    clips.push(fillBoxCss(layer.clip, "border-box"));
+  }
+  el.style.backgroundImage = images.length ? images.join(", ") : "none";
+  el.style.backgroundSize = sizes.join(", ") || "auto";
+  el.style.backgroundPosition = positions.join(", ") || "0% 0%";
+  el.style.backgroundRepeat = repeats.join(", ") || "repeat";
+  el.style.backgroundOrigin = origins.join(", ") || "padding-box";
+  el.style.backgroundClip = clips.join(", ") || "border-box";
 }
 
 export type ResolvedExpression = { known: boolean; value?: unknown };
@@ -1440,11 +1569,20 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
       const declarations = n.style ?? [];
       const declared = new Set(declarations.map((d) => d.property));
       const composite = new Map<string, string>();
+      let fillLayers: Extract<Value, { kind: "fillLayers" }> | undefined;
+      let hasFillLayers = false;
       for (const d of declarations) {
         const applies = conditionStatus(d.when, scope);
         if (applies === "no") continue;
         if (applies === "unknown") {
           note(n, d.from.text);
+          continue;
+        }
+        if (d.property === "fillLayers") {
+          hasFillLayers = true;
+          const value = typedValue(d.value);
+          if (value.kind === "fillLayers") fillLayers = value;
+          else note(n, d.from.text);
           continue;
         }
         if (compositeProperties.has(d.property)) {
@@ -1516,10 +1654,11 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
         if (declared.has(widthProperty) && !declared.has(styleProperty))
           el.style.setProperty(cssProperty, "solid");
 
+      if (fillLayers) applyFillLayers(el, fillLayers, env);
       const get = (k: string) => composite.get(k);
-      if (get("dotColor") && get("dotRadius"))
+      if (!hasFillLayers && get("dotColor") && get("dotRadius"))
         el.style.backgroundImage = `radial-gradient(${get("dotColor")} ${get("dotRadius")},transparent ${get("dotRadius")})`;
-      if (get("tileWidth") && get("tileHeight"))
+      if (!hasFillLayers && get("tileWidth") && get("tileHeight"))
         el.style.backgroundSize = `${get("tileWidth")} ${get("tileHeight")}`;
       const shadow = ["shadowX", "shadowY", "shadowBlur", "shadowSpread", "shadowColor"].map(get);
       if (shadow.every(Boolean)) el.style.boxShadow = shadow.join(" ");

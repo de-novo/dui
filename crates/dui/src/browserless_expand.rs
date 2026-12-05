@@ -719,6 +719,9 @@ fn literal(value: Value) -> Value {
 }
 
 fn camel_case(name: &str) -> String {
+    if name.starts_with("--") {
+        return name.to_owned();
+    }
     let mut out = String::new();
     let mut upper = false;
     for ch in name.chars() {
@@ -742,7 +745,7 @@ fn inline_style(style: &str) -> Option<Value> {
         };
         let key = camel_case(key.trim());
         let value = value.trim();
-        if key.is_empty() || key.starts_with("--") || value.is_empty() {
+        if key.is_empty() || value.is_empty() {
             continue;
         }
         let parsed = value

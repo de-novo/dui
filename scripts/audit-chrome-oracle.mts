@@ -299,6 +299,12 @@ function comparableValue(
 ): { value: string | null; unresolved: boolean; comparable: boolean; note?: string } {
   const value = declaration.value;
   if (value.kind === "unresolved") return { value: null, unresolved: true, comparable: false };
+  if (declaration.property === "fillLayers" && value.kind === "fillLayers") {
+    const pattern = fillAuditValue(value, rootFontSize);
+    return pattern === null
+      ? { value: null, unresolved: false, comparable: false, note: "unsupported fill layer" }
+      : { value: pattern, unresolved: false, comparable: true };
+  }
   if (usedValueOnly.has(declaration.property))
     return { value: null, unresolved: false, comparable: false, note: "used value" };
   if (value.kind === "length" && value.unit === "percent")
@@ -429,8 +435,138 @@ function boxShadowComparable(expected: string, actual: string): boolean | null {
   });
 }
 
+function auditNumber(value: number): string {
+  return String(Math.round(value * 1000) / 1000);
+}
+
+function auditAlpha(value: number): string {
+  return String(Math.round(value * 100) / 100);
+}
+
+function auditColorCss(text: string): string | null {
+  const channels = colorChannels(text);
+  if (!channels) return null;
+  const [r, g, b, a = 1] = channels.map((channel) => Math.round(channel * 255));
+  const alpha = channels[3] ?? 1;
+  if (alpha >= 0.999) return `rgb(${r}, ${g}, ${b})`;
+  return `rgba(${r}, ${g}, ${b}, ${auditAlpha(alpha)})`;
+}
+
+function fillAuditLength(length: Json | undefined, rootFontSize: number): string | null {
+  if (!length) return null;
+  if (length.unit === "percent") return `${auditNumber(length.value)}%`;
+  const px = pxLength({ kind: "length", ...length }, rootFontSize);
+  return px === null ? null : `${auditNumber(px)}px`;
+}
+
+function fillAuditAxis(axis: Json | undefined, rootFontSize: number): string {
+  if (!axis) return "0%";
+  const alignment = `${auditNumber((axis.alignment ?? 0) * 100)}%`;
+  const offset = fillAuditLength(axis.offset, rootFontSize);
+  return offset ? `calc(${alignment} + ${offset})` : alignment;
+}
+
+function fillAuditPosition(position: Json | undefined, rootFontSize: number): string {
+  return `${fillAuditAxis(position?.x, rootFontSize)} ${fillAuditAxis(position?.y, rootFontSize)}`;
+}
+
+function fillAuditStop(stop: Json, rootFontSize: number): string | null {
+  const color = auditColorCss(String(stop.color ?? ""));
+  if (!color) return null;
+  const positions = [stop.start, stop.end]
+    .map((position) => fillAuditLength(position, rootFontSize))
+    .filter((position): position is string => position !== null);
+  return [color, ...positions].join(" ");
+}
+
+function fillAuditPaint(paint: Json, rootFontSize: number): string | null {
+  const stops = (paint.stops ?? [])
+    .map((stop: Json) => fillAuditStop(stop, rootFontSize))
+    .filter((stop): stop is string => stop !== null);
+  if ((paint.stops ?? []).length !== stops.length) return null;
+  const center = fillAuditPosition(paint.center, rootFontSize);
+  switch (paint.kind) {
+    case "solid": {
+      const color = auditColorCss(String(paint.color ?? ""));
+      return color ? `linear-gradient(${color}, ${color})` : null;
+    }
+    case "linearGradient": {
+      const angle = Number(paint.angle ?? 180);
+      const prefix = Math.abs(angle - 180) < 0.001 ? "" : `${auditNumber(angle)}deg, `;
+      return `${paint.repeating ? "repeating-linear-gradient" : "linear-gradient"}(${prefix}${stops.join(", ")})`;
+    }
+    case "radialGradient": {
+      const shape = String(paint.shape ?? "ellipse");
+      const extent = String(paint.extent ?? "farthestCorner").replace(
+        /[A-Z]/g,
+        (letter) => `-${letter.toLowerCase()}`,
+      );
+      const defaultCenter =
+        Math.abs((paint.center?.x?.alignment ?? 0.5) - 0.5) < 0.001 &&
+        Math.abs((paint.center?.y?.alignment ?? 0.5) - 0.5) < 0.001 &&
+        !paint.center?.x?.offset &&
+        !paint.center?.y?.offset;
+      const prefix =
+        shape === "ellipse" && extent === "farthest-corner" && defaultCenter
+          ? ""
+          : `${shape} ${extent} at ${center}, `;
+      return `${paint.repeating ? "repeating-radial-gradient" : "radial-gradient"}(${prefix}${stops.join(", ")})`;
+    }
+    case "conicGradient":
+      return `${paint.repeating ? "repeating-conic-gradient" : "conic-gradient"}(from ${auditNumber(Number(paint.fromAngle ?? 0))}deg at ${center}, ${stops.join(", ")})`;
+    case "image":
+      return paint.reference?.kind === "external" ? `url("${paint.reference.url}")` : null;
+    default:
+      return null;
+  }
+}
+
+function fillAuditSize(size: Json | undefined, rootFontSize: number): string | null {
+  if (!size || size.kind === "auto") return "auto";
+  if (size.kind === "cover" || size.kind === "contain") return size.kind;
+  if (size.kind !== "explicit") return null;
+  const width = size.width ? fillAuditLength(size.width, rootFontSize) : "auto";
+  const height = size.height ? fillAuditLength(size.height, rootFontSize) : "auto";
+  return width && height ? `${width} ${height}` : null;
+}
+
+function fillAuditValue(value: Json, rootFontSize: number): string | null {
+  if (value.kind !== "fillLayers" || !Array.isArray(value.layers)) return null;
+  const layers = [...value.layers].reverse();
+  const images: string[] = [];
+  const sizes: string[] = [];
+  for (const layer of layers) {
+    const image = fillAuditPaint(layer.paint ?? {}, rootFontSize);
+    const size = fillAuditSize(layer.size, rootFontSize);
+    if (!image || !size) return null;
+    images.push(image);
+    sizes.push(size);
+  }
+  return `${images.length ? images.join(", ") : "none"}\n${sizes.join(", ") || "auto"}`;
+}
+
+function normalizeBackgroundPattern(text: string): string {
+  return text
+    .replace(/rgba?\(([^)]*)\)/gi, (_, body: string) => {
+      const parts = body.split(",").map((part) => part.trim());
+      const numbers = parts.map((part, index) => {
+        const value = parseFloat(part);
+        if (!Number.isFinite(value)) return part;
+        return index === 3 ? auditAlpha(value) : String(Math.round(value));
+      });
+      return `${parts.length > 3 ? "rgba" : "rgb"}(${numbers.join(",")})`;
+    })
+    .replace(/\s+/g, "")
+    .toLowerCase();
+}
+
+function backgroundPatternComparable(expected: string, actual: string): boolean {
+  return normalizeBackgroundPattern(expected) === normalizeBackgroundPattern(actual);
+}
+
 function chromeComparable(expected: string | null, actual: string | undefined): boolean | null {
   if (expected === null || actual === undefined) return null;
+  if (expected.includes("\n")) return backgroundPatternComparable(expected, actual);
   const expectedColor = colorChannels(expected);
   const actualColor = colorChannels(actual);
   if (expectedColor && actualColor) return rgbDistance(expectedColor, actualColor) <= 2.5;
@@ -866,8 +1002,17 @@ function main(): void {
       if (styles.get(declaration.property) !== declaration) continue;
       if (redundantUnresolvedShorthand(declaration, activeProperties)) continue;
       const audited = comparableValue(declaration, element, styles, rootFontSize);
-      const cssProperty = propertyMap[declaration.property] ?? declaration.property;
-      const chromeValue = dom.computed?.[cssProperty];
+      const fillPattern = declaration.property === "fillLayers";
+      const cssProperty = fillPattern
+        ? "backgroundImage+backgroundSize"
+        : (propertyMap[declaration.property] ?? declaration.property);
+      const chromeValue = fillPattern
+        ? typeof dom.computed?.backgroundImage === "string" &&
+          typeof dom.computed?.backgroundSize === "string"
+          ? `${dom.computed.backgroundImage}
+${dom.computed.backgroundSize}`
+          : undefined
+        : dom.computed?.[cssProperty];
       const row: Json = {
         elementIndex: index,
         nodeId: element.id,
