@@ -74,7 +74,7 @@ extension ModelSceneBuilder {
         let centerY = box.frame.midY
         let originValue = { (property: String, axis: Axis, center: Double) -> Double? in
             guard let value = box.style.values[property] else { return center }
-            return resolveStyleLength(value, property: property, axis: axis, fontSize: fontSize, containerWidth: box.frame.width, containerHeight: box.frame.height)
+            return self.resolveStyleLength(value, property: property, axis: axis, fontSize: fontSize, containerWidth: box.frame.width, containerHeight: box.frame.height)
         }
         guard
             let originX = originValue("transformOriginX", .width, centerX),
