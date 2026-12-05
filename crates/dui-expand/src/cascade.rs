@@ -1914,15 +1914,33 @@ fn width_query_state(
     } else {
         (false, compact.as_str())
     };
-    let inner = compact.strip_prefix("(width")?.strip_suffix(')')?;
-    let (operator, value_text) = if let Some(rest) = inner.strip_prefix(">=") {
+    let legacy_inner = compact
+        .strip_prefix("not(")
+        .and_then(|rest| rest.strip_suffix(')'));
+    let (negated, compact) = if let Some(inner) = legacy_inner {
+        (!negated, inner)
+    } else {
+        (negated, compact)
+    };
+    let (operator, value_text) = if let Some(inner) = compact
+        .strip_prefix("(width")
+        .and_then(|rest| rest.strip_suffix(')'))
+    {
+        if let Some(rest) = inner.strip_prefix(">=") {
+            (">=", rest)
+        } else if let Some(rest) = inner.strip_prefix("<=") {
+            ("<=", rest)
+        } else if let Some(rest) = inner.strip_prefix('>') {
+            (">", rest)
+        } else if let Some(rest) = inner.strip_prefix('<') {
+            ("<", rest)
+        } else {
+            return None;
+        }
+    } else if let Some(rest) = compact.strip_prefix("min-width:") {
         (">=", rest)
-    } else if let Some(rest) = inner.strip_prefix("<=") {
+    } else if let Some(rest) = compact.strip_prefix("max-width:") {
         ("<=", rest)
-    } else if let Some(rest) = inner.strip_prefix('>') {
-        (">", rest)
-    } else if let Some(rest) = inner.strip_prefix('<') {
-        ("<", rest)
     } else {
         return None;
     };
