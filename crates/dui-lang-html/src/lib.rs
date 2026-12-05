@@ -52,6 +52,7 @@ struct DomNode {
 }
 
 struct Dom {
+    recovered_errors: bool,
     path: String,
     site_path: String,
     src: String,
@@ -266,7 +267,9 @@ fn parse_html_in_site(path: &str, site_path: &str, src: String) -> Result<Dom, S
     let tree = parser
         .parse(&src, None)
         .ok_or_else(|| format!("Cannot parse HTML: {path}"))?;
+    let recovered_errors = tree.root_node().has_error();
     let mut dom = Dom {
+        recovered_errors,
         path: path.into(),
         site_path: site_path.into(),
         src,
@@ -286,9 +289,6 @@ fn parse_html_in_site(path: &str, site_path: &str, src: String) -> Result<Dom, S
         }],
     };
     import_cst(&mut dom, tree.root_node(), Some(0));
-    if tree.root_node().has_error() {
-        return Err(format!("Cannot parse HTML completely: {path}"));
-    }
     Ok(dom)
 }
 
@@ -534,9 +534,19 @@ fn inline_style_declarations(
         {
             for property in model_properties(&longhand.css_property) {
                 emitted = true;
+                let value = if dui_core::source_model::accepts_style_value(property, &longhand.value)
+                {
+                    longhand.value.clone()
+                } else {
+                    m::StyleValue::Unresolved {
+                        text: longhand_text(&longhand.value),
+                        reason: "CSS value has no neutral typed representation for this property".into(),
+                        refinement: None,
+                    }
+                };
                 style.push(m::StyleDeclaration {
                     property,
-                    value: longhand.value.clone(),
+                    value,
                     when: None,
                     provenance: None,
                     cascade: None,
@@ -1284,6 +1294,13 @@ pub fn extract_with_assets_in_root(
         let src = fs::read_to_string(site_root.join(&site_path))
             .map_err(|e| format!("{project_path}: {e}"))?;
         let dom = parse_html_in_site(&project_path, &site_path, src)?;
+        if dom.recovered_errors {
+            diagnostics.push(m::Diagnostic {
+                code: "html-parse-recovered".into(),
+                message: format!("{project_path}: HTML parse errors were recovered using the tree-sitter error-recovery tree"),
+                location: None,
+            });
+        }
         for node in &dom.nodes {
             if node.tag.as_deref() != Some("a") {
                 continue;
