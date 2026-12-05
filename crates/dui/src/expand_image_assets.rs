@@ -2,6 +2,7 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
 const MAX_IMAGE_BYTES: u64 = 8 * 1024 * 1024;
@@ -222,7 +223,14 @@ impl Materializer {
                 continue;
             }
             if self.written.insert(key.clone()) {
-                if fs::write(&path, bytes).is_err() {
+                let written = tempfile::NamedTempFile::new_in(destination)
+                    .ok()
+                    .and_then(|mut temporary| {
+                        temporary.write_all(bytes).ok()?;
+                        temporary.persist(&path).ok()
+                    })
+                    .is_some();
+                if !written {
                     self.written.remove(&key);
                     return None;
                 }
@@ -381,31 +389,17 @@ pub fn annotate_intrinsic_dimensions(model: &mut Value, model_path: &Path) {
     }
 }
 
-/// Materialize expansion-proven project-file image bytes and copy image bytes already
-/// materialized in the run archive beside the expanded model. The pure expander stays
-/// I/O-free; this composition-root shell performs containment, digest, size and magic
-/// validation and writes only content-addressed names.
-pub fn materialize_expanded_model(
+fn materialize_expanded_model_with_destinations(
     model: &mut Value,
     model_path: &Path,
-    out_path: Option<&Path>,
+    project_destinations: Vec<PathBuf>,
+    archive_destinations: Vec<PathBuf>,
 ) -> MaterializeOutcome {
     let mut outcome = MaterializeOutcome::default();
     let Some(archive) = parent_directory(model_path) else {
         return outcome;
     };
     let project = project_root_near_model(model_path);
-    let output = out_path.and_then(parent_directory);
-    let mut project_destinations = vec![archive.clone()];
-    if let Some(parent) = output.as_ref()
-        && parent != &archive
-    {
-        project_destinations.push(parent.clone());
-    }
-    let archive_destinations = output
-        .filter(|parent| parent != &archive)
-        .into_iter()
-        .collect();
     let mut materializer = Materializer {
         project,
         archive,
@@ -427,6 +421,53 @@ pub fn materialize_expanded_model(
     outcome.copied = materializer.written_names.len();
     outcome.bytes = materializer.total;
     outcome
+}
+
+/// Materialize expansion-proven project-file image bytes and copy image bytes already
+/// materialized in the run archive beside the expanded model. The pure expander stays
+/// I/O-free; this composition-root shell performs containment, digest, size and magic
+/// validation and writes only content-addressed names.
+pub fn materialize_expanded_model(
+    model: &mut Value,
+    model_path: &Path,
+    out_path: Option<&Path>,
+) -> MaterializeOutcome {
+    let Some(archive) = parent_directory(model_path) else {
+        return MaterializeOutcome::default();
+    };
+    let output = out_path.and_then(parent_directory);
+    let mut project_destinations = vec![archive.clone()];
+    if let Some(parent) = output.as_ref()
+        && parent != &archive
+    {
+        project_destinations.push(parent.clone());
+    }
+    let archive_destinations = output
+        .filter(|parent| parent != &archive)
+        .into_iter()
+        .collect();
+    materialize_expanded_model_with_destinations(
+        model,
+        model_path,
+        project_destinations,
+        archive_destinations,
+    )
+}
+
+/// Materialize every image reference into one caller-owned destination. Live viewer
+/// execution uses this ephemeral cache so the immutable run archive is never amended.
+pub fn materialize_expanded_model_into(
+    model: &mut Value,
+    model_path: &Path,
+    destination: &Path,
+) -> MaterializeOutcome {
+    let destination = destination.to_path_buf();
+    materialize_expanded_model_with_destinations(
+        model,
+        model_path,
+        vec![destination.clone()],
+        vec![destination],
+    )
 }
 
 #[cfg(test)]
@@ -471,6 +512,33 @@ mod tests {
         assert!(dir.path().join(asset).is_file());
         assert_eq!(props["intrinsicWidth"]["value"], 17);
         assert_eq!(props["intrinsicHeight"]["value"], 11);
+    }
+
+    #[test]
+    fn execution_materialization_writes_only_the_caller_owned_cache() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let project = dir.path().join("project");
+        let archive = dir.path().join("archive");
+        let cache = dir.path().join("execution-cache");
+        fs::create_dir_all(&project).expect("project");
+        fs::create_dir_all(&archive).expect("archive");
+        fs::create_dir_all(&cache).expect("cache");
+        fs::write(project.join("pixel.png"), png(13, 7)).expect("png");
+        fs::write(
+            archive.join("snapshot.json"),
+            json!({"projectRoot":project}).to_string(),
+        )
+        .expect("snapshot");
+        let model_path = archive.join("source-model.json");
+        let mut value = model("pixel.png");
+        let outcome = materialize_expanded_model_into(&mut value, &model_path, &cache);
+        assert_eq!(outcome.linked, 1);
+        let props = &value["components"][0]["root"]["props"];
+        let asset = props["assetSrc"]["value"].as_str().expect("asset");
+        assert!(cache.join(asset).is_file());
+        assert!(!archive.join(asset).exists());
+        assert_eq!(props["intrinsicWidth"]["value"], 13);
+        assert_eq!(props["intrinsicHeight"]["value"], 7);
     }
 
     #[test]
