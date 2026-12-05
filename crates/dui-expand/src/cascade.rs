@@ -1551,15 +1551,7 @@ fn match_has(pseudo: &sm::CssPseudoClass, tree: &ElementTree, index: usize, dept
 }
 
 fn focus_state(tree: &ElementTree, index: usize) -> Tri {
-    if autofocus_target_state(tree, index) == Tri::Yes {
-        return Tri::Yes;
-    }
-    let element = tree.element(index);
-    if focusable_state(tree, index) == Tri::No || element.rendered == Tri::No {
-        Tri::No
-    } else {
-        Tri::Maybe
-    }
+    autofocus_target_state(tree, index)
 }
 
 fn match_pseudo(
@@ -5161,6 +5153,7 @@ fn style_css_property(property: sm::StyleProperty) -> Option<&'static str> {
         P::Color => "color",
         P::Background => "background-color",
         P::FillLayers => "background-image",
+        P::BackgroundClip => "background-clip",
         P::ColorScheme => "color-scheme",
         P::BorderColor => "border-color",
         P::BorderWidth => "border-width",

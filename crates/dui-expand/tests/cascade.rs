@@ -2338,6 +2338,35 @@ fn host_selectors_do_not_match_the_original_document_tree() {
 }
 
 #[test]
+fn unfocused_initial_state_rejects_a_focus_challenger() {
+    let base_rule = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 10.0);
+    let focus_rule = rule(
+        "r2",
+        ".card:focus",
+        json!({"compounds":[{"classes":["card"],"pseudoClasses":[{"name":"focus"}]}]}),
+        [0, 2, 0],
+        None,
+        2,
+        false,
+        "width",
+        vec![json!({"cssProperty":"width","value":{"kind":"length","value":42.0,"unit":"px"}})],
+        json!(null),
+    );
+    let target_decl = declaration("width", "width");
+    let target_node = element("target@0", "input", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let expanded = expand(
+        &model(root, vec![base_rule, focus_rule], vec![]),
+        Some(800.0),
+    );
+    let target = target(&expanded.model);
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 10.0),
+        "the initial unfocused state keeps the normal winner: {target:#?}"
+    );
+}
+
+#[test]
 fn autofocus_proves_a_unique_rendered_focus_target() {
     let focus_rule = rule(
         "r1",
@@ -3169,6 +3198,29 @@ fn fill_layers(target: &sm::Element) -> Option<&sm::StyleValue> {
         .iter()
         .find(|declaration| declaration.property == sm::StyleProperty::FillLayers)
         .map(|declaration| &declaration.value)
+}
+
+#[test]
+fn built_background_clip_completes_the_background_model_property() {
+    let mut clip_rule = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 0.0);
+    clip_rule["declarations"] = json!([{
+        "cssProperty":"background-clip","important":false,
+        "longhands":[{"cssProperty":"background-clip","value":{"kind":"keyword","value":"padding-box"}}],
+        "omittedLonghandResets":[],
+        "from":{"syntax":"stylesheet","text":"background-clip:padding-box","location":location()}
+    }]);
+    let target_decl = declaration("backgroundClip", "background-clip");
+    let target_node = element("target@0", "button", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let expanded = expand(&model(root, vec![clip_rule], vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    assert!(
+        target.style.iter().any(|declaration| {
+            declaration.property == sm::StyleProperty::BackgroundClip
+                && matches!(&declaration.value, sm::StyleValue::Keyword { value } if value == "padding-box")
+        }),
+        "background-clip must be representable independently of image fill layers: {target:#?}"
+    );
 }
 
 #[test]
