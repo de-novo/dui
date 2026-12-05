@@ -431,7 +431,7 @@ When a platform cannot express a value, the renderer must not substitute a visua
 
 | Value `kind` | Fields |
 | --- | --- |
-| `length` | `value` and `unit`: `px`, `rem`, `em`, `percent`, `pt`, `dp`, `sp`, `vw`, `vh`, `svw`, `svh`, `lvw`, `lvh`, `dvw`, `dvh`, `vmin`, `vmax` |
+| `length` | `value` and `unit`: `px`, `rem`, `em`, `ch`, `ex`, `cap`, `ic`, `lh`, `rlh`, `percent`, `pt`, `dp`, `sp`, `vw`, `vh`, `svw`, `svh`, `lvw`, `lvh`, `dvw`, `dvh`, `vmin`, `vmax` |
 | `clamp` | literal length operands `min`, `preferred` and `max` |
 | `color` | `value`: lowercase sRGB `#rrggbb` or `#rrggbbaa` |
 | `number` | `value` |
@@ -442,6 +442,8 @@ When a platform cannot express a value, the renderer must not substitute a visua
 | `unresolved` | Source `text` and a `reason`, plus optional typed `refinement`. Accepted for every property |
 
 `sp` is a logical-pixel length multiplied by the render environment's font scale. The font scale is runtime input supplied by the fixture or review environment; when it is not supplied it is 1. Three-dimensional transforms, matrices and richer transform grammar stay `unresolved`.
+
+`ch`, `ex`, `cap`, `ic`, `lh` and `rlh` are the CSS Values 4 font-relative lengths: respectively the advance of `0`, x-height, cap height, advance of `水`, the element's computed line height, and the root element's computed line height. Following CSS, font-relative units in `font-size` use the parent font metrics. Layout resolves them from the same font data supplied to its text measurer. When that measurer cannot prove a metric, the dependent value remains unknown; readers and renderers must not approximate it (in particular not as `0.5em`).
 
 Viewport lengths and bounded literal `clamp()` expressions are exported in the existing `unresolved` envelope with typed numeric `refinement`, so a v1 consumer that does not know the refinement retains its prior fallback. During expansion with `--width`/`--height`, `vh`/`vw` (including the small, large and dynamic variants), `vmin`, `vmax`, and supported `calc()`/`min()`/`max()`/`clamp()` arithmetic over them, `px`, and `rem` are evaluated exactly to `px` when the required viewport dimension is present. Such replacement declarations carry additive `provenance: "viewport"`; without a viewport the declaration remains unresolved. Arithmetic with percentages, unsupported units, division by zero, invalid spacing around binary `+`/`-`, unbounded functions and non-literal values remains unresolved. Other arbitrary calc expressions, unbounded or non-literal clamps and unsupported units remain unresolved without a refinement.
 
@@ -489,7 +491,7 @@ The JSON Schema checks shapes, enums, patterns and required fields. The Rust rea
 
 `npm run check:source-model` validates the reference against the schema, checks that bad shapes are rejected, and runs the reader's tests. Those tests also check that every reference location points at the fixture source and that the file digests match.
 
-`PlaceholderSubject` is the additive reader feature for placeholder `subject`; older readers may ignore the label but must never treat the full reason as display text.
+`PlaceholderSubject` is the additive reader feature for placeholder `subject`; older readers may ignore the label but must never treat the full reason as display text. `FontRelativeLength` is the additive reader feature for the `ch`, `ex`, `cap`, `ic`, `lh` and `rlh` length units.
 
 That rule is platform-neutral and applies to every text carrier: unresolved expressions in text parts, option labels, a select's displayed value, attribute-derived labels and button labels, and placeholder nodes are drawn as a neutral placeholder label or as empty content with the unresolved marker. Diagnostic text is metadata only: it may appear in the accessible description, tooltip and expansion report, never as app content. Where a platform control cannot contain placeholder markup, such as an HTML `option`, the renderer uses a short neutral placeholder label as the control text and carries the full reason in the control's accessible metadata. Diagnostic-label toggles may hide separate marker chrome, but no mode makes diagnostic text app content.
 
@@ -535,6 +537,7 @@ A renderer reads `SourceModel` from `dui-core`, which has no I/O and builds for 
 | `px`, `rem`, `percent` | `px`, `rems`, `relative` |
 | `pt`, `dp` | `px`. All three are logical pixels |
 | `em` | `px`, multiplied by the element's font size |
+| `ch`, `ex`, `cap`, `ic`, `lh`, `rlh` | `px`, multiplied by the corresponding measured font or line-height metric when proven; otherwise the dependent value stays unresolved |
 | `color` | `rgba` |
 | Intrinsic SVG elements | Serialized into a bounded SVG document from proven scalar geometry/presentation props and painted through GPUI's SVG image pipeline. React camel-case props such as `strokeWidth` are converted to SVG spellings; child vector bounds are derived from the parsed SVG geometry. Unproven or non-scalar props make the SVG explicitly unrenderable rather than silently dropping facts |
 | `lineHeight` number | `line_height(relative(n))` |

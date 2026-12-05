@@ -6895,3 +6895,38 @@ mod box_shadow_tests {
         );
     }
 }
+
+#[cfg(test)]
+mod font_relative_calc_tests {
+    use super::*;
+
+    fn length(text: &str) -> Option<(f64, sm::LengthUnit)> {
+        let number = evaluate_calc_text(text, None)?;
+        let CalcDimension::Length(unit) = number.dimension else {
+            return None;
+        };
+        Some((number.value, unit))
+    }
+
+    #[test]
+    fn calc_min_max_and_clamp_keep_font_relative_units() {
+        assert_eq!(length("calc(2ch + 3ch)"), Some((5.0, sm::LengthUnit::Ch)));
+        assert_eq!(length("min(4ex, 2ex)"), Some((2.0, sm::LengthUnit::Ex)));
+        assert_eq!(length("max(2cap, 4cap)"), Some((4.0, sm::LengthUnit::Cap)));
+        assert_eq!(length("calc(3ic / 2)"), Some((1.5, sm::LengthUnit::Ic)));
+        assert_eq!(
+            length("clamp(1lh, 2lh, 3lh)"),
+            Some((2.0, sm::LengthUnit::Lh))
+        );
+        assert_eq!(
+            length("calc(1rlh + 1rlh)"),
+            Some((2.0, sm::LengthUnit::Rlh))
+        );
+    }
+
+    #[test]
+    fn incommensurate_font_relative_calc_stays_unresolved() {
+        assert!(evaluate_calc_text("calc(1ch + 1ex)", None).is_none());
+        assert!(evaluate_calc_text("min(1ch, 1px)", None).is_none());
+    }
+}

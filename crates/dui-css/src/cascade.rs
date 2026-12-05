@@ -1033,7 +1033,7 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
         || raw.contains("min(")
         || raw.contains("max(")
     {
-        if raw.starts_with("calc(")
+        if (raw.starts_with("calc(") || raw.starts_with("min(") || raw.starts_with("max("))
             && let Some(value) =
                 crate::evaluation::calc_value(raw, &std::collections::BTreeMap::new())
         {

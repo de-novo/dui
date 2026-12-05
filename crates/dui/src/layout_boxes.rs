@@ -1,8 +1,8 @@
 use crate::{Reply, failure};
 use dui_core::source_model::SourceModel;
 use dui_layout::{
-    BoxNode, DeterministicTextMeasurer, LayoutInput, TextMeasure, TextMeasurer, TextStyle,
-    layout_model,
+    BoxNode, DeterministicTextMeasurer, FontMetrics, LayoutInput, TextMeasure, TextMeasurer,
+    TextStyle, layout_model,
 };
 use serde_json::{Value, json};
 use std::fs;
@@ -67,6 +67,21 @@ impl Drop for ProcessTextMeasurer {
 }
 
 impl TextMeasurer for ProcessTextMeasurer {
+    fn font_metrics(&mut self, style: &TextStyle) -> FontMetrics {
+        let request = json!({
+            "fontMetrics": true,
+            "style": style,
+        });
+        if writeln!(self.stdin, "{request}").is_err() || self.stdin.flush().is_err() {
+            return FontMetrics::default();
+        }
+        let mut line = String::new();
+        if self.stdout.read_line(&mut line).is_err() || line.trim().is_empty() {
+            return FontMetrics::default();
+        }
+        serde_json::from_str::<FontMetrics>(line.trim()).unwrap_or_default()
+    }
+
     fn measure(
         &mut self,
         text: &str,

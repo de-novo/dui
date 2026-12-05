@@ -4818,6 +4818,10 @@ mod tests {
         }
     }
 
+    fn length(value: f64, unit: sm::LengthUnit) -> sm::StyleValue {
+        sm::StyleValue::Length { value, unit }
+    }
+
     fn displayed(mut element: sm::Element, display: &str) -> sm::Element {
         element
             .style
@@ -4921,6 +4925,132 @@ mod tests {
                 )),
             ],
         )
+    }
+
+    #[test]
+    fn font_relative_lengths_resolve_from_measurer_metrics() {
+        let mut wide = element("ch-width", "div", Vec::new());
+        wide.style.push(declaration(
+            sm::StyleProperty::Width,
+            length(10.0, sm::LengthUnit::Ch),
+        ));
+        wide.style.push(declaration(
+            sm::StyleProperty::Height,
+            length(2.0, sm::LengthUnit::Lh),
+        ));
+        let mut water = element("ic-width", "div", Vec::new());
+        water.style.push(declaration(
+            sm::StyleProperty::Width,
+            length(3.0, sm::LengthUnit::Ic),
+        ));
+        water
+            .style
+            .push(declaration(sm::StyleProperty::Height, px(1.0)));
+        let mut root = element(
+            "root",
+            "div",
+            vec![sm::Node::Element(wide), sm::Node::Element(water)],
+        );
+        root.style
+            .push(declaration(sm::StyleProperty::FontSize, px(10.0)));
+        let tree = layout_test_tree(root);
+        let ch = box_by_id(&tree, "ch-width");
+        assert!((ch.width - 52.0).abs() < 0.001, "{ch:?}");
+        assert!((ch.height - 24.0).abs() < 0.001, "{ch:?}");
+        let ic = box_by_id(&tree, "ic-width");
+        assert!((ic.width - 30.0).abs() < 0.001, "{ic:?}");
+    }
+
+    #[test]
+    fn root_line_height_unit_uses_the_root_computed_line_height() {
+        let mut child = element("rlh-width", "div", Vec::new());
+        child.style.push(declaration(
+            sm::StyleProperty::Width,
+            length(2.0, sm::LengthUnit::Rlh),
+        ));
+        child
+            .style
+            .push(declaration(sm::StyleProperty::Height, px(1.0)));
+        let mut root = element("root", "div", vec![sm::Node::Element(child)]);
+        root.style
+            .push(declaration(sm::StyleProperty::FontSize, px(10.0)));
+        root.style
+            .push(declaration(sm::StyleProperty::LineHeight, px(15.0)));
+        let tree = layout_test_tree(root);
+        let child = box_by_id(&tree, "rlh-width");
+        assert!((child.width - 30.0).abs() < 0.001, "{child:?}");
+    }
+
+    #[test]
+    fn unknown_font_metrics_stay_unknown() {
+        let mut child = element("unknown-ex", "div", Vec::new());
+        child.style.push(declaration(
+            sm::StyleProperty::Width,
+            length(4.0, sm::LengthUnit::Ex),
+        ));
+        child.style.push(declaration(
+            sm::StyleProperty::Height,
+            length(4.0, sm::LengthUnit::Cap),
+        ));
+        let root = element("root", "div", vec![sm::Node::Element(child)]);
+        let tree = layout_test_tree(root);
+        let child = box_by_id(&tree, "unknown-ex");
+        assert!(
+            child
+                .unresolved
+                .iter()
+                .any(|entry| entry == "width: font metric ex is unknown"),
+            "{child:?}"
+        );
+        assert!(
+            child
+                .unresolved
+                .iter()
+                .any(|entry| entry == "height: font metric cap is unknown"),
+            "{child:?}"
+        );
+    }
+
+    #[test]
+    fn font_size_ch_uses_parent_metrics_and_computes_to_absolute_length() {
+        let mut grandchild = element("grandchild", "div", vec![text("grandchild-text", "x")]);
+        grandchild
+            .style
+            .push(declaration(sm::StyleProperty::FontSize, keyword("inherit")));
+        let mut child = element("child", "div", vec![sm::Node::Element(grandchild)]);
+        child.style.push(declaration(
+            sm::StyleProperty::FontSize,
+            length(2.0, sm::LengthUnit::Ch),
+        ));
+        let mut root = element("root", "div", vec![sm::Node::Element(child)]);
+        root.style
+            .push(declaration(sm::StyleProperty::FontSize, px(10.0)));
+        let tree = layout_test_tree(root);
+        let grandchild = box_by_id(&tree, "grandchild");
+        let size = grandchild.text_lines[0].style.font.size;
+        assert!((size - 10.4).abs() < 0.001, "{grandchild:?}");
+    }
+
+    #[test]
+    fn calc_parser_resolves_font_relative_units_with_element_metrics() {
+        let env = LayoutEnvironment {
+            width: 500.0,
+            height: 500.0,
+            root_font_size: 16.0,
+            font_scale: 1.0,
+            dark: false,
+            font: FontUnitMetrics {
+                ch: Some(5.2),
+                ex: None,
+                cap: None,
+                ic: Some(10.0),
+                lh: Some(12.0),
+                rlh: Some(15.0),
+            },
+        };
+        let px = parse_calc_length("calc(10ch + 2px)", env, 10.0, 0.0).expect("calc");
+        assert!((px - 54.0).abs() < 0.001);
+        assert_eq!(parse_calc_length("calc(1ex + 2px)", env, 10.0, 0.0), None);
     }
 
     #[test]
