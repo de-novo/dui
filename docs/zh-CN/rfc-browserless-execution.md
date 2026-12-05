@@ -1,0 +1,9 @@
+# 无浏览器执行 RFC
+
+[English](../en/rfc-browserless-execution.md)
+
+本文是[英文原文](../en/rfc-browserless-execution.md)的简体中文翻译。如有出入，以英文为准。
+
+> **过期**：本节英文原文已加入浏览器less执行的逐屏默认切换提案（2026-12-05）；本翻译尚未更新。请以英文为准。
+
+当前尚未提供完整翻译。请以英文原文为准。

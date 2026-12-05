@@ -581,7 +581,7 @@ function svgImageDimensions(bytes) {
   const text = bytes.toString('utf8', 0, Math.min(bytes.length, 65536));
   const tag = /<svg\b([^>]*)>/i.exec(text)?.[1];
   if (!tag) return null;
-  const attr = (name) => new RegExp(`${name}\\s*=\\s*[\"']([^\"']+)[\"']`, 'i').exec(tag)?.[1];
+  const attr = (name) => new RegExp(`${name}\\s*=\\s*["']([^"']+)["']`, 'i').exec(tag)?.[1];
   const length = (value) => {
     const match = /^\s*([0-9]+(?:\.[0-9]+)?)\s*(?:px)?\s*$/i.exec(String(value ?? ''));
     return match ? Number(match[1]) : null;

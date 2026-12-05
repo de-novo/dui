@@ -237,3 +237,69 @@ Questions 1, 4, 5 and 6 follow the §11 recommendation until measured otherwise:
 - synthetic internal-state mocks stay as labelled static fallbacks;
 - provenance is a hybrid of source maps and component markers, with a confidence label;
 - expansion, not the audit, must resolve explicit `inherit` before execution output is accepted.
+
+
+## 13. Draft per-screen default-switch proposal (2026-12-05)
+
+This section is a proposal only. It does not flip the default.
+
+### 13.1 Readiness evidence
+
+The issue-779 harness compared the 14 required labels at 390×844 and 1440×920 against the Chrome oracle and the static baseline in `~/.t3/scratch/verify778/meas/res/`. “Executed” means the client tree came from the browserless runtime; “execution-failed” means the input contract was absent and the labelled static tree was used.
+
+| Label | Execution status | wrong static → executed | unresolved static → executed | geometry within 4px static → executed |
+|---|---|---:|---:|---:|
+| Obora default, both widths | execution-failed: no HTML shell in the client build output | 0 → 0 | 4 → 4 | 92.0% → 92.0% |
+| Obora bag-object, both widths | execution-failed: synthetic internal-state mock | 0 → 0 | 4 → 4 | 92.0% → 92.0% |
+| `/demo` 390px | executed | 0 → 0 | 19 → 2 | 5.3% → 6.7% |
+| `/demo` 1440px | executed | 0 → 0 | 93 → 5 | 19.0% → 82.2% |
+| site index/examples/architecture/cli, both widths | execution-failed: no serialized boot-data contract | 0 → 0 | unchanged | unchanged |
+
+No label increased `wrong`. The only screens whose concrete tree execution is proven in this harness are the two `/demo` labels. The Korean `/demo` run (`--language ko-KR`) also executed: the document used `lang="ko"`, serialized Korean UI text, kept `wrong` at 0, unresolved at 5, and reached 97.1% within 4px. `navigator.language`, `navigator.languages`, and `Intl` locale propagation are covered by an integration test.
+
+### 13.2 Lazy images and intersections
+
+The empty-capture cause was generic: jsdom does not implement browser image loading or meaningful intersection behavior. The executor now derives intersection rectangles from the dui-layout feedback for the selected viewport, delivers `IntersectionObserver` entries from those rectangles, and requests lazy images only when the computed intersection state is intersecting. Eager images are requested without an intersection gate. If layout geometry is unknown, the intersection and image state remain explicitly unknown rather than being treated as visible.
+
+In the `/demo` evidence the layout bridge produced concrete rectangles for lazy-image reads. At 390px the first card intersected the viewport and later cards did not; at 1440px the archive-card images were computed as outside the selected viewport and therefore honestly remained pending. This is the correct semantic boundary, but it also exposes a remaining fidelity question: clipping and scroll-container geometry are not yet complete enough to prove every visually occupied card. Unknown must remain unknown until that geometry exists.
+
+### 13.3 Cost on default paths
+
+The measured release-binary end-to-end expansion cost for executed `/demo` was about 34.1s at 390px and 43.8s at 1440px; the worker itself stayed at about 188–195 MB maximum RSS, below the 512 MB cap. Most end-to-end time is cascade/layout proof on the much larger exact tree, not JavaScript execution. Failed inputs fall back in about 0.7–1.3s on the other labels.
+
+A default switch therefore cannot be global yet. Per screen, execution is affordable only when the exact tree buys a material correctness increase and the expansion pipeline has been optimized or cached enough for interactive use. `dui map` can amortize the cost across cells and runs; `dui open` on an unexecuted run must never synchronously execute every visible screen.
+
+### 13.4 Proposed selection rule
+
+For each screen/state/viewport cell:
+
+1. execute only when the artifact contract, boot-data contract, timeout, memory cap and sandbox validation all pass;
+2. require a mapped execution root and provenance confidence rather than accepting anonymous DOM as success;
+3. compare the executed result with the labelled static result on the coordinator harness;
+4. use the executed tree for that cell only when `wrong` is less than or equal to static and the root is mapped;
+5. otherwise use the labelled static result and record the failure reason;
+6. cache the decision and evidence with the exact artifact/model/state/viewport inputs.
+
+Under the current evidence this rule would select execution for `/demo` and static fallback for Obora and the site pages. It would not require any app-specific branch: the input contracts and measured outcomes make the decision.
+
+### 13.5 User-visible behavior and rollback
+
+Users should see the provenance/status label on each cell: `executed` with runtime evidence, or `static fallback (reason)`. An executed cell must not look like a pixel capture and must not hide unresolved geometry or missing resources. The run manifest records the worker wall time, maximum RSS, layout-bridge rounds, measurement reads, resource ledger, and input hashes.
+
+Rollback is per cell and global:
+
+- users can rerun or expand without `--execute` while the flag remains opt-in;
+- after any future default flip, an explicit `--no-execute`/configuration escape hatch must restore the labelled static path;
+- a failing execution automatically rolls back only that cell to static fallback;
+- the coordinator can remove a screen from the executed set by changing its measured qualification, without editing product code.
+
+### 13.6 Decision questions before flipping any default
+
+1. Is `/demo`’s improvement (especially 19.0% → 82.2% within 4px at 1440px, with zero wrong) sufficient to make it the first per-screen executed default despite the 34–44s uncached expansion cost?
+2. What end-to-end time budget applies to `dui map`, and must `dui open` be forbidden from performing uncached execution synchronously?
+3. Must scroll-container clipping and lazy-image raster evidence be complete before even `/demo` qualifies?
+4. Is source-map plus component-marker provenance strong enough for edited output, or is a higher provenance threshold required?
+5. Which cache key inputs are mandatory before execution evidence can be reused across runs?
+6. Does Node plus jsdom need stronger OS-level isolation before execution can be default even for one screen?
+
+Recommendation: keep the global default static for now. Land the measurement and hardening work, then consider a narrowly scoped per-screen executed default only for cells that pass §13.4 with fresh coordinator evidence.
