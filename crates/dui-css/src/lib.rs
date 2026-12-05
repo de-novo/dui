@@ -9,6 +9,7 @@ pub mod combine;
 mod declaration;
 pub mod evaluation;
 pub mod fill;
+pub mod fonts;
 pub mod properties;
 mod source;
 pub mod supports;

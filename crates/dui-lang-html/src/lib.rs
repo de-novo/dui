@@ -15,6 +15,7 @@ use std::{
 };
 use tree_sitter::{Node as Ast, Parser};
 
+mod fonts;
 mod scripts;
 
 /// A local image or media file materialized for an archive. `path` is project-relative source
@@ -1317,6 +1318,11 @@ pub fn extract_with_assets_in_root(
         }
     }
     let shared_cascade = build_shared_cascade(&ordered_css, &site_root, &doms, &mut diagnostics);
+    let mut font_intake = doms
+        .get(&entry_site_rel)
+        .map(|entry_dom| fonts::intake(&site_root, &site_prefix, entry_dom))
+        .unwrap_or_default();
+    diagnostics.append(&mut font_intake.diagnostics);
 
     let mut assets = BTreeMap::new();
     let mut screens = Vec::new();
@@ -1341,6 +1347,26 @@ pub fn extract_with_assets_in_root(
         edges.extend(e);
         if site_path == &entry_site_rel {
             document_style = document;
+        }
+    }
+
+    if !font_intake.faces.is_empty() || !font_intake.external_stylesheets.is_empty() {
+        let document = document_style.get_or_insert_with(|| m::DocumentStyle {
+            display_classes: Default::default(),
+            root: None,
+            body: None,
+            root_font_size: None,
+            color_scheme: None,
+            external_stylesheets: vec![],
+            font_faces: vec![],
+            mount_ancestors: vec![],
+        });
+        document.font_faces = font_intake.faces;
+        document.external_stylesheets = font_intake.external_stylesheets;
+    }
+    for (path, hash) in font_intake.files {
+        if path.ends_with(".css") {
+            css_files.entry(path).or_insert(hash);
         }
     }
 
@@ -1378,10 +1404,10 @@ pub fn extract_with_assets_in_root(
         })
         .collect();
     files.extend(css_files.into_iter().map(|(path, hash)| m::SourceFile {
+        imports: font_intake.imports.get(&path).cloned().unwrap_or_default(),
         path,
         language: m::Language::Css,
         sha256: hash,
-        imports: vec![],
     }));
     files.sort_by(|a, b| a.path.cmp(&b.path));
     screens.sort_by(|a, b| a.id.cmp(&b.id));
@@ -1439,6 +1465,182 @@ pub fn extract(project: &Path, entry: &Path) -> Result<m::SourceModel, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn font_bytes() -> Vec<u8> {
+        let mut bytes = b"wOF2".to_vec();
+        bytes.extend(std::iter::repeat_n(7u8, 32));
+        bytes
+    }
+
+    fn write_font_page(root: &Path, css: &str) {
+        fs::write(root.join("style.css"), css).expect("css");
+        fs::write(
+            root.join("index.html"),
+            r#"<!doctype html><html><head><link rel="stylesheet" href="./style.css"><title>font</title></head><body><main><p>Mark</p></main></body></html>"#,
+        )
+        .expect("html");
+    }
+
+    #[test]
+    fn local_font_face_records_descriptors_and_archive_source() {
+        let dir = tempfile::tempdir().expect("temp");
+        fs::write(dir.path().join("fixture-sans.woff2"), font_bytes()).expect("font");
+        write_font_page(
+            dir.path(),
+            r#"@font-face { font-family: "Fixture Sans"; src: url("./fixture-sans.woff2") format("woff2"), url("https://fonts.example.com/demo.woff2") format("woff2"); font-weight: 400; font-style: normal; unicode-range: U+0000-00FF; }
+html, body { background: #112233; color: #abcdef; font-family: "Fixture Sans", sans-serif; font-size: 16px; }
+"#,
+        );
+        let model = extract(dir.path(), Path::new("index.html")).expect("extract");
+        let document = model.document_style.clone().expect("document");
+        assert_eq!(document.font_faces.len(), 1, "{:#?}", document.font_faces);
+        let face = &document.font_faces[0];
+        assert_eq!(face.family, "Fixture Sans");
+        assert_eq!(face.weight.as_deref(), Some("400"));
+        assert_eq!(face.style.as_deref(), Some("normal"));
+        assert_eq!(face.unicode_range.as_deref(), Some("U+0000-00FF"));
+        assert_eq!(face.stylesheet.as_deref(), Some("style.css"));
+        assert_eq!(face.sources.len(), 2);
+        match &face.sources[0] {
+            m::FontSource::Asset {
+                path,
+                asset,
+                sha256,
+                bytes,
+                format,
+                license,
+            } => {
+                assert_eq!(path, "fixture-sans.woff2");
+                assert_eq!(asset, &format!("asset-{sha256}.woff2"));
+                assert_eq!(*bytes, 36);
+                assert_eq!(format.as_deref(), Some("woff2"));
+                assert!(license.is_none());
+            }
+            other => panic!("local source first: {other:?}"),
+        }
+        assert!(matches!(
+            &face.sources[1],
+            m::FontSource::External { url, asset: None, .. } if url == "https://fonts.example.com/demo.woff2"
+        ));
+        assert!(
+            model.diagnostics.iter().any(|diagnostic| {
+                diagnostic.code == "unsupported-font-resource"
+                    && diagnostic.message.contains("does not fetch")
+            }),
+            "{:#?}",
+            model.diagnostics
+        );
+        let again = extract(dir.path(), Path::new("index.html")).expect("fresh");
+        assert_eq!(model, again);
+    }
+
+    #[test]
+    fn remote_import_is_external_evidence_not_a_face() {
+        let dir = tempfile::tempdir().expect("temp");
+        write_font_page(
+            dir.path(),
+            r#"@import url("https://cdn.jsdelivr.net/example/fonts.css");
+html, body { background: #112233; }
+"#,
+        );
+        let model = extract(dir.path(), Path::new("index.html")).expect("extract");
+        let document = model.document_style.clone().expect("document");
+        assert!(document.font_faces.is_empty());
+        assert_eq!(
+            document.external_stylesheets,
+            vec!["https://cdn.jsdelivr.net/example/fonts.css".to_owned()]
+        );
+        assert!(
+            model.diagnostics.iter().any(|diagnostic| {
+                diagnostic.code == "unsupported-font-resource"
+                    && diagnostic.message.contains("cdn.jsdelivr.net")
+                    && diagnostic.message.contains("does not fetch")
+            }),
+            "{:#?}",
+            model.diagnostics
+        );
+    }
+
+    #[test]
+    fn missing_escaped_bad_type_remote_and_local_sources_stay_negative() {
+        let dir = tempfile::tempdir().expect("temp");
+        fs::write(dir.path().join("broken.woff2"), b"not-a-font").expect("bad");
+        fs::write(dir.path().join("fixture-sans.woff2"), font_bytes()).expect("font");
+        write_font_page(
+            dir.path(),
+            r#"@font-face { font-family: "Missing"; src: url("./missing.woff2") format("woff2"); }
+@font-face { font-family: "Broken"; src: url("./broken.woff2"); }
+@font-face { font-family: "Outside"; src: url("../secret.woff2"); }
+@font-face { font-family: "Legacy"; src: url("./mark.eot"); }
+/* @font-face { font-family: "Hidden"; src: url("./missing.woff2"); } */
+@font-face { font-family: "Noted"; src: local("Noted Sans"), url("./fixture-sans.woff2") format("woff2"); }
+html { color: black; }
+"#,
+        );
+        let model = extract(dir.path(), Path::new("index.html")).expect("extract");
+        let document = model.document_style.clone().expect("document");
+        assert_eq!(document.font_faces.len(), 1, "{:#?}", document.font_faces);
+        assert_eq!(document.font_faces[0].family, "Noted");
+        let messages: Vec<_> = model
+            .diagnostics
+            .iter()
+            .filter(|diagnostic| diagnostic.code == "unsupported-font-resource")
+            .map(|diagnostic| diagnostic.message.as_str())
+            .collect();
+        for needle in [
+            "missing.woff2",
+            "broken.woff2",
+            "../secret.woff2",
+            "mark.eot",
+            "local()",
+        ] {
+            assert!(
+                messages.iter().any(|message| message.contains(needle)),
+                "missing {needle}: {messages:#?}"
+            );
+        }
+        assert!(!messages.iter().any(|message| message.contains("Hidden")));
+    }
+
+    #[test]
+    fn local_imports_are_scanned_and_recorded_deterministically() {
+        let dir = tempfile::tempdir().expect("temp");
+        fs::create_dir(dir.path().join("fonts")).expect("dir");
+        fs::write(dir.path().join("fonts/a.woff2"), font_bytes()).expect("a");
+        let mut other = font_bytes();
+        other.push(9);
+        fs::write(dir.path().join("fonts/b.woff2"), other).expect("b");
+        fs::write(
+            dir.path().join("extra.css"),
+            r#"@font-face { font-family: "Second"; src: url("./fonts/b.woff2") format("woff2"); font-style: italic; }"#,
+        )
+        .expect("extra");
+        write_font_page(
+            dir.path(),
+            r#"@import "./extra.css";
+@font-face { font-family: "First"; src: url("./fonts/a.woff2") format("woff2"); font-weight: 700; }
+html { color: black; }
+"#,
+        );
+        let model = extract(dir.path(), Path::new("index.html")).expect("extract");
+        let document = model.document_style.clone().expect("document");
+        let mut families: Vec<_> = document
+            .font_faces
+            .iter()
+            .map(|face| face.family.as_str())
+            .collect();
+        families.sort();
+        assert_eq!(families, ["First", "Second"]);
+        let style = model
+            .files
+            .iter()
+            .find(|file| file.path == "style.css")
+            .expect("style");
+        assert_eq!(style.imports, vec!["extra.css"]);
+        assert!(model.files.iter().any(|file| file.path == "extra.css"));
+        let again = extract(dir.path(), Path::new("index.html")).expect("fresh");
+        assert_eq!(model, again);
+    }
 
     #[test]
     fn font_units_fixture_parses_every_font_relative_unit() {
