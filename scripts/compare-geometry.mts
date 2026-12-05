@@ -130,6 +130,87 @@ function textSnippet(value: unknown, length = 120): string {
     .slice(0, length);
 }
 
+function splitCssList(text: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let quote: string | undefined;
+  let start = 0;
+  for (let index = 0; index < text.length; index += 1) {
+    const char = text[index];
+    if (quote) {
+      if (char === quote && text[index - 1] !== "\\") quote = undefined;
+      continue;
+    }
+    if (char === '"' || char === "'") quote = char;
+    else if (char === "(") depth += 1;
+    else if (char === ")") depth = Math.max(0, depth - 1);
+    else if (char === "," && depth === 0) {
+      parts.push(text.slice(start, index).trim());
+      start = index + 1;
+    }
+  }
+  parts.push(text.slice(start).trim());
+  return parts.filter(Boolean);
+}
+
+function normalizeBackgroundPart(property: string, text: string): string {
+  let normalized = text.trim().replace(/\s+/g, " ").toLowerCase();
+  if (property === "position") {
+    normalized = normalized
+      .split(" ")
+      .map((part) => (part === "0px" ? "0%" : part))
+      .join(" ");
+  }
+  if ((property === "repeat" || property === "size") && /^([^ ]+) \1$/.test(normalized)) {
+    normalized = normalized.split(" ")[0];
+  }
+  return normalized;
+}
+
+function repeatedCssParts(text: string, count: number): string[] {
+  const parts = splitCssList(text);
+  if (!parts.length) return [];
+  return Array.from({ length: count }, (_, index) => parts[index % parts.length]);
+}
+
+function backgroundComparison(
+  actual: Json | undefined,
+  expected: Json | undefined,
+): Json | undefined {
+  if (!actual || !expected) return undefined;
+  const layered = [
+    ["image", "backgroundImage"],
+    ["size", "backgroundSize"],
+    ["position", "backgroundPosition"],
+    ["repeat", "backgroundRepeat"],
+    ["origin", "backgroundOrigin"],
+    ["clip", "backgroundClip"],
+  ] as const;
+  const mismatches: string[] = [];
+  const details: Json = {};
+  const actualImages = splitCssList(String(actual.image ?? ""));
+  const expectedImages = splitCssList(String(expected.backgroundImage ?? ""));
+  const layerCount = Math.max(actualImages.length, expectedImages.length, 1);
+  for (const [key, chromeProperty] of layered) {
+    const actualParts = repeatedCssParts(String(actual[key] ?? ""), layerCount);
+    const expectedParts = repeatedCssParts(String(expected[chromeProperty] ?? ""), layerCount);
+    const equal =
+      actualParts.length === expectedParts.length &&
+      actualParts.every(
+        (part, index) =>
+          normalizeBackgroundPart(key, part) === normalizeBackgroundPart(key, expectedParts[index]),
+      );
+    details[key] = { actual: actualParts, expected: expectedParts, equal };
+    if (!equal) mismatches.push(key);
+  }
+  const colorEqual =
+    normalizeBackgroundPart("color", String(actual.color ?? "")) ===
+    normalizeBackgroundPart("color", String(expected.backgroundColor ?? ""));
+  details.color = { actual: actual.color, expected: expected.backgroundColor, equal: colorEqual };
+  if (!colorEqual) mismatches.push("color");
+  return { equal: mismatches.length === 0, mismatches, details };
+}
+
 function main(): void {
   const options = args(process.argv.slice(2));
   if (!options.model || !options.component || !options.chrome) {
@@ -279,6 +360,7 @@ function main(): void {
           : undefined,
         independentParentFrame: insideSvg(element) && parent !== undefined ? true : undefined,
       });
+      const renderedBackground = backgroundComparison(actual.background, oracle.computed);
       rows.push({
         nodeId: element.id,
         tag: element.tag,
@@ -293,6 +375,7 @@ function main(): void {
         within4px: maxAbsDelta <= 4,
         renderer: { x: actual.x, y: actual.y, width: actual.width, height: actual.height },
         oracle: oracleRect,
+        background: renderedBackground,
         alignmentConfidence: pair.confidence,
       });
     }
@@ -336,6 +419,14 @@ function main(): void {
         renderer: row.renderer,
         oracle: row.oracle,
       }));
+    const backgroundRows = compared.filter((row) => row.background !== undefined);
+    const backgroundMismatches = backgroundRows.filter((row) => row.background?.equal === false);
+    const backgroundPropertyCounts: Json = {};
+    for (const row of backgroundMismatches) {
+      for (const property of row.background?.mismatches ?? []) {
+        backgroundPropertyCounts[property] = (backgroundPropertyCounts[property] ?? 0) + 1;
+      }
+    }
     const rootCauseRows = compared.filter((row) => row.geometryClassification === "root-cause");
     const inheritedDriftRows = compared.filter(
       (row) => row.geometryClassification === "inherited-drift",
@@ -383,6 +474,12 @@ function main(): void {
         rootCauseCount: rootCauseRows.length,
         inheritedDriftCount: inheritedDriftRows.length,
         unclassifiedCount: unclassifiedRows.length,
+        background: {
+          compared: backgroundRows.length,
+          matching: backgroundRows.length - backgroundMismatches.length,
+          mismatched: backgroundMismatches.length,
+          properties: backgroundPropertyCounts,
+        },
       },
       topRootCauses,
       worst,
@@ -392,7 +489,7 @@ function main(): void {
     if (options.out) writeFileSync(options.out, `${output}\n`);
     const pct = (share: number) => `${(share * 100).toFixed(1)}%`;
     console.log(
-      `geometry compared ${compared.length}/${rows.length}; within 2px all ${pct(report.summary.within2px.all.share)} (x ${pct(report.summary.within2px.x.share)}, y ${pct(report.summary.within2px.y.share)}, width ${pct(report.summary.within2px.width.share)}, height ${pct(report.summary.within2px.height.share)}); within 4px all ${pct(report.summary.within4px.all.share)}; root causes ${rootCauseRows.length}; inherited drift ${inheritedDriftRows.length}; paired ${alignment.paired}/${alignment.modelElements}; tag mismatches ${alignment.tagMismatches.length}; low confidence ${alignment.lowConfidence.length}`,
+      `geometry compared ${compared.length}/${rows.length}; within 2px all ${pct(report.summary.within2px.all.share)} (x ${pct(report.summary.within2px.x.share)}, y ${pct(report.summary.within2px.y.share)}, width ${pct(report.summary.within2px.width.share)}, height ${pct(report.summary.within2px.height.share)}); within 4px all ${pct(report.summary.within4px.all.share)}; root causes ${rootCauseRows.length}; inherited drift ${inheritedDriftRows.length}; backgrounds matching ${backgroundRows.length - backgroundMismatches.length}/${backgroundRows.length}; paired ${alignment.paired}/${alignment.modelElements}; tag mismatches ${alignment.tagMismatches.length}; low confidence ${alignment.lowConfidence.length}`,
     );
     for (const row of topRootCauses.slice(0, 10)) {
       console.log(

@@ -903,10 +903,38 @@ async function main(): Promise<void> {
       candidateSets: [],
       matchLimits: [],
     };
+    for (const [selector, value, order] of [
+      [":root", "#cecece", 1],
+      [":root[data-theme=dark]", "#404040", 2],
+    ] as const) {
+      customPropertiesModel.builtCssCascade.rules.push({
+        id: `r00000${order + 1}`,
+        selector,
+        selectorAst: { compounds: [] },
+        specificity: [0, 1, 0],
+        sourceOrder: order,
+        important: false,
+        declarations: [
+          {
+            cssProperty: "--scoped-grid",
+            important: false,
+            longhands: [{ cssProperty: "--scoped-grid", value: { kind: "color", value } }],
+            from: { syntax: "stylesheet", text: `--scoped-grid:${value};`, location },
+          },
+        ],
+      });
+    }
+    customPropertiesModel.components[0].root.props = {
+      "data-theme": { kind: "literal", value: "light" },
+    };
     const target = customPropertiesModel.components[0].root.children.find(
       (child: Json) => child.id === "target",
     );
     target.props = { className: { kind: "literal", value: "vars" } };
+    const circleProbe = customPropertiesModel.components[0].root.children
+      .find((child: Json) => child.id === "svg-probe")
+      ?.children.find((child: Json) => child.id === "svg-circle-probe");
+    circleProbe.props.fill = { kind: "literal", value: "var(--scoped-grid)" };
     for (const [name, text] of [
       ["--space", "--space:12px;"],
       ["--rail-space", "--rail-space:calc(var(--space) + 8px);"],
@@ -956,9 +984,19 @@ async function main(): Promise<void> {
           marginInlineStart: element ? getComputedStyle(element).marginInlineStart : 'missing',
           marginInlineEnd: element ? getComputedStyle(element).marginInlineEnd : 'missing',
           marginBottom: element ? getComputedStyle(element).marginBottom : 'missing',
+          scopedBefore: getComputedStyle(document.querySelector('[data-dui-node="svg-circle-probe"]')).fill,
+          rootScoped: document.querySelector('[data-dui-node="root-node"]')?.hasAttribute('data-dui-document-root') === true,
         };
       })()`,
     )) as Json;
+    await cdp.evaluate(
+      customPropertiesPage.page,
+      `document.documentElement.setAttribute('data-theme','dark')`,
+    );
+    customPropertiesWidth.scopedAfterHostDark = await cdp.evaluate(
+      customPropertiesPage.page,
+      `getComputedStyle(document.querySelector('[data-dui-node="svg-circle-probe"]')).fill`,
+    );
     assert.equal(customPropertiesWidth.inline, "var(--width)");
     assert.equal(
       customPropertiesWidth.computed,
@@ -968,6 +1006,13 @@ async function main(): Promise<void> {
     assert.equal(customPropertiesWidth.marginInlineStart, "32px");
     assert.equal(customPropertiesWidth.marginInlineEnd, "12px");
     assert.equal(customPropertiesWidth.marginBottom, "12px");
+    assert.equal(customPropertiesWidth.rootScoped, true);
+    assert.equal(customPropertiesWidth.scopedBefore, "rgb(206, 206, 206)");
+    assert.equal(
+      customPropertiesWidth.scopedAfterHostDark,
+      "rgb(206, 206, 206)",
+      "document-root custom properties follow the rendered model root, not the host root",
+    );
     await cdp.closePage(customPropertiesPage.page);
     assert.notEqual(
       diagnostics.computedWidth,
