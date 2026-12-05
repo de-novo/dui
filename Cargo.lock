@@ -310,6 +310,7 @@ dependencies = [
  "dui-core",
  "dui-css",
  "dui-expand",
+ "dui-ports",
  "ouroboros",
  "serde_json",
  "sha2",

@@ -682,6 +682,7 @@ fn projected_state(
 
 fn extract_current(
     project: &Path,
+    source_root: &Path,
     entries: &[PathBuf],
     cache: &mut ParseCache,
     previous: &mut dui_lang_typescript::WatchedEntries,
@@ -731,10 +732,10 @@ fn extract_current(
         ));
     }
     let (extracted, stats) = if let [entry] = entries {
-        extract_incremental_watched(project, entry, cache, dependency_structure_changed)?
+        extract_incremental_watched(source_root, entry, cache, dependency_structure_changed)?
     } else {
         extract_entries_watched(
-            project,
+            source_root,
             entries,
             cache,
             dependency_structure_changed,
@@ -753,6 +754,114 @@ fn extract_current(
     }
 }
 
+fn normalized_scan_path(path: &str) -> String {
+    path.replace('\\', "/").trim_start_matches("./").to_owned()
+}
+
+fn semantic_query_file(project: &Path, query: &Value) -> String {
+    let file = query
+        .get("file")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let path = Path::new(file);
+    path.strip_prefix(project)
+        .ok()
+        .and_then(Path::to_str)
+        .unwrap_or(file)
+        .replace('\\', "/")
+}
+
+fn semantic_affected_files(model: &SourceModel, changed: &[String]) -> BTreeSet<String> {
+    let mut dependents: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for file in &model.files {
+        for import in &file.imports {
+            dependents
+                .entry(normalized_scan_path(import))
+                .or_default()
+                .push(file.path.clone());
+        }
+    }
+    let mut affected = changed
+        .iter()
+        .map(|path| normalized_scan_path(path))
+        .collect::<BTreeSet<_>>();
+    let mut pending = affected.iter().cloned().collect::<Vec<_>>();
+    while let Some(path) = pending.pop() {
+        for dependent in dependents.get(&path).cloned().unwrap_or_default() {
+            if affected.insert(dependent.clone()) {
+                pending.push(dependent);
+            }
+        }
+    }
+    affected
+}
+
+fn semantic_changed_paths(source_root: &Path, changed: &[String]) -> Vec<PathBuf> {
+    changed.iter().map(|path| source_root.join(path)).collect()
+}
+
+fn apply_hot_semantic_overlay(
+    source_root: &Path,
+    mut model: SourceModel,
+    service: &mut Option<Box<dyn dui_ports::TypeOracleSession>>,
+    rows: &mut BTreeMap<String, Value>,
+    changed: &[String],
+    invalidate_all: bool,
+) -> SourceModel {
+    if service.is_none() {
+        rows.clear();
+        return model;
+    }
+    let queries = tsx_map::semantic_queries(&model, source_root);
+    let valid = queries
+        .iter()
+        .filter_map(|query| query.get("id").and_then(Value::as_str).map(str::to_owned))
+        .collect::<BTreeSet<_>>();
+    rows.retain(|id, _| valid.contains(id));
+    if queries.is_empty() {
+        return model;
+    }
+    let selected = if invalidate_all || rows.is_empty() {
+        queries.clone()
+    } else {
+        let affected = semantic_affected_files(&model, changed);
+        queries
+            .iter()
+            .filter(|query| affected.contains(&semantic_query_file(source_root, query)))
+            .cloned()
+            .collect::<Vec<_>>()
+    };
+    if !selected.is_empty() {
+        let changed_paths = semantic_changed_paths(source_root, changed);
+        let oracle = service.as_mut().and_then(|service| {
+            tsx_map::query_semantic_service(service, &selected, &changed_paths, invalidate_all)
+        });
+        if let Some(oracle) = oracle {
+            if let Some(input_types) = oracle.get("inputTypes").and_then(Value::as_array) {
+                for row in input_types {
+                    if let Some(id) = row.get("id").and_then(Value::as_str) {
+                        rows.insert(id.to_owned(), row.clone());
+                    }
+                }
+            }
+        } else {
+            rows.clear();
+            let _ = service.take();
+            return model;
+        }
+    }
+    let oracle = json!({
+        "status":"ok",
+        "inputTypes":rows.values().cloned().collect::<Vec<_>>(),
+    });
+    dui_lang_typescript::semantic_overlay::apply_semantic_overlay(&mut model, &oracle);
+    model
+}
+
+fn watch_source_root(project: &Path) -> PathBuf {
+    dui_lang_typescript::source_workspace(project).unwrap_or_else(|| project.to_owned())
+}
+
 fn watch_loop(
     inner: Arc<Inner>,
     project: PathBuf,
@@ -760,16 +869,20 @@ fn watch_loop(
     archive_model: Arc<SourceModel>,
     mut astro_state: Option<Value>,
 ) {
-    let mut cache = ParseCache::default();
+    let source_root = watch_source_root(&project);
+    let mut cache = ParseCache::for_source_root(&source_root, &project);
     let mut roots = dui_lang_typescript::WatchedEntries::default();
-    let mut scan = scan_sources(&project);
+    let mut scan = scan_sources(&source_root);
     // A Next project can also archive an explicit component entry. Reuse its original
     // mapping mode so hot edits keep that component screen and its invalidation signal.
     let compose_next_routes = state_discovery(&inner)["sourceModel"]["kind"] == "next-app-router";
+    let mut semantic_service = tsx_map::start_semantic_service(&project);
+    let mut semantic_rows = BTreeMap::new();
     let mut previous = archive_model;
     {
         match extract_current(
             &project,
+            &source_root,
             &entries,
             &mut cache,
             &mut roots,
@@ -780,6 +893,14 @@ fn watch_loop(
             previous.as_ref(),
         ) {
             Ok((model, stats)) => {
+                let model = apply_hot_semantic_overlay(
+                    &source_root,
+                    model,
+                    &mut semantic_service,
+                    &mut semantic_rows,
+                    &[],
+                    true,
+                );
                 let model = Arc::new(model);
                 let changed_scan = Vec::new();
                 if model != previous {
@@ -851,7 +972,7 @@ fn watch_loop(
             });
             let scan_started = Instant::now();
             let scan_start_wall = hot_wall_ms();
-            let next = scan_sources(&project);
+            let next = scan_sources(&source_root);
             let scan_ms = scan_started.elapsed().as_secs_f64() * 1000.0;
             let scan_end_wall = hot_wall_ms();
             if next == scan {
@@ -861,10 +982,20 @@ fn watch_loop(
             let structure_changed = dependency_structure_changed(&scan, &next, &changed);
             scan = next;
             inner.executions.cancel_stale();
+            let changed_paths = semantic_changed_paths(&source_root, &changed);
+            if let Some(service) = semantic_service.as_mut()
+                && service
+                    .warm_types(&changed_paths, structure_changed)
+                    .is_err()
+            {
+                let _ = semantic_service.take();
+                semantic_rows.clear();
+            }
             let extraction_started = Instant::now();
             let extraction_start_wall = hot_wall_ms();
             match extract_current(
                 &project,
+                &source_root,
                 &entries,
                 &mut cache,
                 &mut roots,
@@ -875,6 +1006,14 @@ fn watch_loop(
                 previous.as_ref(),
             ) {
                 Ok((model, stats)) => {
+                    let model = apply_hot_semantic_overlay(
+                        &source_root,
+                        model,
+                        &mut semantic_service,
+                        &mut semantic_rows,
+                        &changed,
+                        structure_changed,
+                    );
                     let model = Arc::new(model);
                     let extraction_ms = extraction_started.elapsed().as_secs_f64() * 1000.0;
                     let extraction_end_wall = hot_wall_ms();
@@ -971,6 +1110,7 @@ mod tests {
             let baseline = model(vec![], vec![]);
             let (model, _) = extract_current(
                 project,
+                project,
                 std::slice::from_ref(&entry),
                 &mut cache,
                 &mut roots,
@@ -984,6 +1124,52 @@ mod tests {
             assert_eq!(model.screens.len(), 1);
             assert_eq!(model.screens[0].id, "Panel.tsx#Panel");
         }
+    }
+
+    #[test]
+    fn workspace_member_entries_extract_from_the_declared_source_root() {
+        let dir = tempfile::tempdir().expect("fixture");
+        let root = dir.path();
+        let project = root.join("apps/web");
+        std::fs::create_dir_all(project.join("src")).expect("src");
+        std::fs::write(
+            root.join("pnpm-workspace.yaml"),
+            "packages:
+  - 'apps/*'
+",
+        )
+        .expect("workspace");
+        std::fs::write(project.join("package.json"), r#"{"name":"web"}"#).expect("manifest");
+        std::fs::write(
+            project.join("src/main.tsx"),
+            "export default function App(){ return <main/> }",
+        )
+        .expect("entry");
+        let source_root = watch_source_root(&project);
+        assert_eq!(source_root, root.canonicalize().expect("root"));
+        let entry = PathBuf::from("apps/web/src/main.tsx");
+        let mut cache = ParseCache::for_source_root(&source_root, &project);
+        let mut roots = dui_lang_typescript::WatchedEntries::default();
+        let baseline = model(vec![], vec![]);
+        let (extracted, _) = extract_current(
+            &project,
+            &source_root,
+            std::slice::from_ref(&entry),
+            &mut cache,
+            &mut roots,
+            &[],
+            true,
+            false,
+            &mut None,
+            &baseline,
+        )
+        .expect("workspace extraction");
+        assert!(
+            extracted
+                .files
+                .iter()
+                .any(|file| file.path == "apps/web/src/main.tsx")
+        );
     }
 
     fn location(file: &str) -> Location {
