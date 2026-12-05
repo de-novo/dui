@@ -2801,6 +2801,16 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 StyleValue::FillLayers { .. } | StyleValue::Unresolved { .. }
             );
         }
+        P::BackgroundClip => {
+            return match value {
+                StyleValue::Keyword { value } => matches!(
+                    value.as_str(),
+                    "border-box" | "padding-box" | "content-box" | "text" | "inherit"
+                ),
+                StyleValue::Unresolved { .. } => true,
+                _ => false,
+            };
+        }
         P::GridColumnStart | P::GridRowStart => {
             return match value {
                 StyleValue::Number { value } => {
@@ -3080,8 +3090,11 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | P::GridRowEnd
         | P::GridRowSpan
         | P::Transform
-        | P::FillLayers => {
-            unreachable!("grid, transform and fill values return before the scalar table")
+        | P::FillLayers
+        | P::BackgroundClip => {
+            unreachable!(
+                "grid, transform, fill and background-clip values return before the scalar table"
+            )
         }
     };
     match value {
