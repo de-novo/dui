@@ -212,9 +212,23 @@ function oklchColorChannels(text: string): number[] | null {
   return [...linear.map(encode), alpha];
 }
 
+function srgbColorChannels(text: string): number[] | null {
+  const match = /^color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.%]+))?\)$/i.exec(
+    text.trim(),
+  );
+  if (!match) return null;
+  const alpha =
+    match[4] === undefined
+      ? 1
+      : match[4].endsWith("%")
+        ? parseFloat(match[4]) / 100
+        : parseFloat(match[4]);
+  return [parseFloat(match[1]), parseFloat(match[2]), parseFloat(match[3]), alpha];
+}
+
 function colorEquivalent(left: string, right: string): boolean {
-  const leftColor = rgbColorChannels(left) ?? oklchColorChannels(left);
-  const rightColor = rgbColorChannels(right) ?? oklchColorChannels(right);
+  const leftColor = rgbColorChannels(left) ?? oklchColorChannels(left) ?? srgbColorChannels(left);
+  const rightColor = rgbColorChannels(right) ?? oklchColorChannels(right) ?? srgbColorChannels(right);
   return leftColor !== null && rightColor !== null && rgbDistance(leftColor, rightColor) <= 2.5;
 }
 
