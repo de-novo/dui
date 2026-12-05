@@ -429,6 +429,25 @@ fn static_document_executes_inline_scripts_without_a_javascript_file() {
 }
 
 #[test]
+fn static_document_classic_scripts_share_global_lexical_bindings() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_static_fixture(
+        directory.path(),
+        "let sharedStaticValue = 'shared across classic scripts';",
+        r#"<script src="./site.js"></script><script>document.querySelector('#tab').textContent = sharedStaticValue;</script>"#,
+    );
+    let out = directory.path().join("static-shared-lexical.json");
+    let (response, stderr) = run_static_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["execution"]["status"], "executed");
+    let expanded = fs::read_to_string(&out).expect("expanded output");
+    assert!(
+        expanded.contains("shared across classic scripts"),
+        "{expanded}"
+    );
+}
+
+#[test]
 fn static_document_deferred_classic_scripts_fail_closed() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_static_fixture(

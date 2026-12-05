@@ -1389,7 +1389,7 @@ function executeInlineScript(script) {
   if (!executableClassicScript(script)) return;
   executedScripts.add(script);
   try {
-    window.eval(script.textContent ?? '');
+    vm.runInContext(script.textContent ?? '', context, { filename: path.resolve(htmlPath) });
     if (documentScriptsMode) documentScriptCounts.inline += 1;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
@@ -1413,7 +1413,7 @@ function executeExternalClassicScript(script) {
     return;
   }
   try {
-    window.eval(readFileSync(file, 'utf8'));
+    vm.runInContext(readFileSync(file, 'utf8'), context, { filename: file });
     documentScriptCounts.external += 1;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
