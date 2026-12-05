@@ -4857,6 +4857,80 @@ impl Context<'_> {
                 location: self.file.loc(n),
             });
         }
+        // A mixed choice between a native host and a component expression is likewise a
+        // runtime branch. Choosing the native fallback for every invocation would invent
+        // the wrong host when the component arm is selected.
+        if name.starts_with(char::is_uppercase)
+            && let Some(choice) = enclosing_const(self.file, open, name)
+            && choice.kind() == "ternary_expression"
+            && let (Some(condition), Some(yes), Some(no)) = (
+                field(choice, "condition"),
+                field(choice, "consequence"),
+                field(choice, "alternative"),
+            )
+        {
+            let native_arm = |node: Ast<'_>| {
+                literal(self.file, node).and_then(|value| match value {
+                    serde_json::Value::String(tag)
+                        if !tag.is_empty() && tag.bytes().all(|b| b.is_ascii_lowercase()) =>
+                    {
+                        Some(tag)
+                    }
+                    _ => None,
+                })
+            };
+            let component_arm = |node: Ast<'_>| {
+                let node = unwrap_expr(node);
+                matches!(node.kind(), "identifier" | "member_expression")
+                    .then(|| self.file.text(node).to_owned())
+                    .filter(|name| name.starts_with(char::is_uppercase) || name.contains('.'))
+            };
+            let yes_native = native_arm(yes);
+            let no_native = native_arm(no);
+            if yes_native.is_some() != no_native.is_some() {
+                let (native_first, native_tag, component) = if let Some(tag) = yes_native {
+                    (true, tag, component_arm(no))
+                } else {
+                    (false, no_native.unwrap_or_default(), component_arm(yes))
+                };
+                let location = self.file.loc(n);
+                let on = self.expr(condition);
+                let native_arm_index = if native_first { 0 } else { 1 };
+                let component_arm_index = 1 - native_arm_index;
+                let native_node =
+                    self.named_element(n, format!("{id}.{native_arm_index}.0"), &native_tag);
+                let component_node = match component {
+                    Some(component) => {
+                        self.named_element(n, format!("{id}.{component_arm_index}.0"), &component)
+                    }
+                    None => self.placeholder(
+                        n,
+                        format!("{id}.{component_arm_index}.0"),
+                        "Unresolved component",
+                    ),
+                };
+                let (truthy_node, otherwise_node) = if native_first {
+                    (native_node, component_node)
+                } else {
+                    (component_node, native_node)
+                };
+                return m::Node::Branch(m::Branch {
+                    on,
+                    arms: vec![
+                        m::Arm {
+                            when: m::Match::Truthy(true),
+                            children: vec![truthy_node],
+                        },
+                        m::Arm {
+                            when: m::Match::Otherwise,
+                            children: vec![otherwise_node],
+                        },
+                    ],
+                    id,
+                    location,
+                });
+            }
+        }
         // A local choice among imported components is likewise a branch, not a placeholder.
         // Only closed literal arms are expanded; an open expression remains unresolved.
         if name.starts_with(char::is_uppercase)

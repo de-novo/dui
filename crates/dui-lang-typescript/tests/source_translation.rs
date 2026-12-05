@@ -1317,6 +1317,32 @@ export default function App({wide, children}: {wide: boolean; children: React.Re
 }
 
 #[test]
+fn mixed_native_and_component_conditional_tag_stays_a_branch() {
+    let dir = tempfile::tempdir().expect("temp project");
+    fs::write(
+        dir.path().join("App.tsx"),
+        r#"
+export default function Button({asChild = false, children}: {asChild?: boolean; children: React.ReactNode}) {
+  const Comp = asChild ? Slot.Root : "button";
+  return <Comp className="host">{children}</Comp>;
+}
+"#,
+    )
+    .expect("entry");
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    let component = model
+        .components
+        .iter()
+        .find(|c| c.name == "Button")
+        .expect("Button");
+    let root = serde_json::to_value(&component.root).expect("json");
+    assert_eq!(root["kind"], "branch", "mixed host choice must not pick one arm statically: {root:#?}");
+    let arms = root["arms"].as_array().expect("arms");
+    let otherwise = &arms[1]["children"][0];
+    assert_eq!(otherwise["tag"], "button");
+}
+
+#[test]
 fn pure_memo_of_input_rows_keeps_the_fallback_and_data_dependency() {
     let dir = tempfile::tempdir().expect("temp project");
     fs::write(
