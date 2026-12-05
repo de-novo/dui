@@ -482,7 +482,7 @@ function fillAuditStop(stop: Json, rootFontSize: number): string | null {
 function fillAuditPaint(paint: Json, rootFontSize: number): string | null {
   const stops = (paint.stops ?? [])
     .map((stop: Json) => fillAuditStop(stop, rootFontSize))
-    .filter((stop): stop is string => stop !== null);
+    .filter((stop: string | null): stop is string => stop !== null);
   if ((paint.stops ?? []).length !== stops.length) return null;
   const center = fillAuditPosition(paint.center, rootFontSize);
   switch (paint.kind) {
