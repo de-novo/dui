@@ -691,7 +691,10 @@ async function dogfoodAudit(port: number, keys: string[]) {
           failures.push(
             `${key} ${finding.cell.path} @${finding.cell.width}: ${finding.rule} ${finding.nodeId} (${finding.measured})`,
           );
-        for (const reason of report.unverified ?? []) failures.push(`${key}: unverified ${reason}`);
+        for (const reason of report.unverified ?? [])
+          failures.push(
+            `${key}: unverified ${typeof reason === "string" ? reason : JSON.stringify(reason)}`,
+          );
       } else if (audit.status !== 0) {
         throw new Error(`dui audit failed for ${key}: ${audit.stderr || audit.stdout}`);
       }
