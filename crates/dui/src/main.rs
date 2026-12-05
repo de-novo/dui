@@ -22,6 +22,7 @@ mod mcp;
 mod native_capture;
 mod native_map;
 mod nextjs;
+mod os_language;
 mod recheck;
 mod reference;
 mod replay;
@@ -285,6 +286,13 @@ fn show_json_file(path: &Path) -> Reply {
 }
 
 fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
+    expand_command_with_os_language(tail, os_language::preferred_language)
+}
+
+fn expand_command_with_os_language(
+    tail: &[std::ffi::OsString],
+    os_language: impl FnOnce() -> Option<String>,
+) -> Reply {
     let mut model_path: Option<&Path> = None;
     let mut component: Option<String> = None;
     let mut inputs_path: Option<&Path> = None;
@@ -500,7 +508,17 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
     let mut values = values;
     if let Some(language) = cli_language {
         values.environment.language = Some(language);
+        values.environment.language_source = dui_core::source_model::LanguageSource::Cli;
+    } else if values.environment.language_source != dui_core::source_model::LanguageSource::State {
+        if let Some(language) = os_language() {
+            values.environment.language = Some(language);
+            values.environment.language_source = dui_core::source_model::LanguageSource::Os;
+        } else {
+            values.environment.language = None;
+            values.environment.language_source = dui_core::source_model::LanguageSource::Unknown;
+        }
     }
+    execute.language = values.environment.language.clone();
     for (resource, availability) in cli_resources {
         values.environment.resources.insert(resource, availability);
     }
@@ -1739,6 +1757,102 @@ export default function Screen({flag}: any) {
         ])
         .expect_err("invalid language");
         assert_eq!(bad.0, 2);
+    }
+
+    fn write_minimal_language_fixture(dir: &Path) -> (std::path::PathBuf, std::path::PathBuf) {
+        let location =
+            serde_json::json!({"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1});
+        let model = serde_json::json!({
+            "schemaVersion":1,
+            "extractor":{"name":"test","version":"0"},
+            "files":[{"path":"src/test.tsx","language":"typescript","sha256":"0000000000000000000000000000000000000000000000000000000000000000"}],
+            "components":[{"id":"root","name":"root","location":location,"root":{"kind":"element","id":"root@0","tag":"div","children":[],"location":location}}]
+        });
+        let model_path = dir.join("model.json");
+        std::fs::write(&model_path, serde_json::to_vec(&model).expect("model")).expect("write");
+        let inputs_path = dir.join("inputs.json");
+        (model_path, inputs_path)
+    }
+
+    fn expand_language_fixture(
+        model_path: &Path,
+        inputs_path: Option<&Path>,
+        language: Option<&str>,
+        os: Option<&str>,
+        out: &Path,
+    ) -> serde_json::Value {
+        let mut args = vec![
+            model_path.as_os_str().to_os_string(),
+            "--component".into(),
+            "root".into(),
+        ];
+        if let Some(inputs) = inputs_path {
+            args.push("--inputs".into());
+            args.push(inputs.as_os_str().to_os_string());
+        }
+        if let Some(language) = language {
+            args.push("--language".into());
+            args.push(language.into());
+        }
+        args.push("--out".into());
+        args.push(out.as_os_str().to_os_string());
+        crate::expand_command_with_os_language(&args, || os.map(str::to_owned)).expect("expansion");
+        serde_json::from_str(&std::fs::read_to_string(out).expect("expanded")).expect("json")
+    }
+
+    #[test]
+    fn language_precedence_and_explicit_output_are_stable() {
+        let dir = tempfile::tempdir().expect("temporary fixture");
+        let (model, inputs) = write_minimal_language_fixture(dir.path());
+        std::fs::write(
+            &inputs,
+            br#"{"defaultState":"default","states":{"default":{"environment":{"language":"fr-FR"}}}}"#,
+        )
+        .expect("inputs");
+        let out = |name: &str| dir.path().join(name);
+
+        let state =
+            expand_language_fixture(&model, Some(&inputs), None, Some("ko"), &out("state.json"));
+        assert_eq!(state["environment"]["language"], "fr-FR");
+        assert_eq!(state["environment"]["languageSource"], "state");
+
+        let cli_ko_os = expand_language_fixture(
+            &model,
+            Some(&inputs),
+            Some("de-DE"),
+            Some("ko"),
+            &out("cli-a.json"),
+        );
+        let cli_en_os = expand_language_fixture(
+            &model,
+            Some(&inputs),
+            Some("de-DE"),
+            Some("en-US"),
+            &out("cli-b.json"),
+        );
+        assert_eq!(cli_ko_os["environment"]["languageSource"], "cli");
+        assert_eq!(cli_ko_os, cli_en_os);
+
+        let os = expand_language_fixture(&model, None, None, Some("ko"), &out("os.json"));
+        assert_eq!(os["environment"]["language"], "ko");
+        assert_eq!(os["environment"]["languageSource"], "os");
+
+        let unknown = expand_language_fixture(&model, None, None, None, &out("unknown.json"));
+        assert_eq!(unknown["environment"]["language"], serde_json::Value::Null);
+        assert_eq!(unknown["environment"]["languageSource"], "unknown");
+
+        std::fs::write(
+            &inputs,
+            br#"{"defaultState":"default","states":{"default":{"environment":{"language":null}}}}"#,
+        )
+        .expect("null inputs");
+        let null_state =
+            expand_language_fixture(&model, Some(&inputs), None, Some("ko"), &out("null.json"));
+        assert_eq!(
+            null_state["environment"]["language"],
+            serde_json::Value::Null
+        );
+        assert_eq!(null_state["environment"]["languageSource"], "state");
     }
 }
 

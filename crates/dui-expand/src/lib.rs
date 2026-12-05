@@ -77,13 +77,15 @@ impl ResourceAvailability {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct InputEnvironment {
     pub language: Option<String>,
+    pub language_source: sm::LanguageSource,
     pub resources: BTreeMap<String, ResourceAvailability>,
 }
 
 impl Default for InputEnvironment {
     fn default() -> Self {
         Self {
-            language: Some("en-US".to_owned()),
+            language: None,
+            language_source: sm::LanguageSource::Unknown,
             resources: BTreeMap::new(),
         }
     }
@@ -286,6 +288,8 @@ pub struct ExpandOptions {
 #[serde(rename_all = "camelCase")]
 pub struct ExpandReport {
     pub component: String,
+    #[serde(default)]
+    pub environment: sm::ExpansionEnvironment,
     pub placeholders: u64,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub placeholders_by_reason: BTreeMap<String, u64>,
@@ -494,9 +498,13 @@ fn layer_environment(
     }
     if let Some(language) = object.get("language") {
         match language {
-            Value::Null => environment.language = None,
+            Value::Null => {
+                environment.language = None;
+                environment.language_source = sm::LanguageSource::State;
+            }
             Value::String(tag) if valid_bcp47_language_tag(tag) => {
-                environment.language = Some(tag.clone())
+                environment.language = Some(tag.clone());
+                environment.language_source = sm::LanguageSource::State;
             }
             _ => {
                 return Err(error(format!(
@@ -7347,6 +7355,14 @@ pub fn expand_model(
     expander.report.unresolved_declarations_by_reason = unresolved_declarations;
     expander.report.unresolved_style_entries_by_reason = unresolved_style_entries;
     output.viewport_values = expander.viewport_values.clone();
+    output.environment = Some(sm::ExpansionEnvironment {
+        language: options.values.environment.language.clone(),
+        language_source: options.values.environment.language_source,
+    });
+    expander.report.environment = output
+        .environment
+        .clone()
+        .unwrap_or_else(sm::ExpansionEnvironment::default);
     for (slot, value) in &options.values.slots {
         if let Some(provenance) = options.values.slot_provenance.get(slot)
             && provenance.starts_with("mock:")
@@ -10118,9 +10134,10 @@ mod tests {
         });
         let values = input_values(&inputs, Some("default")).expect("inputs");
         assert_eq!(values.environment.language, None);
+        assert_eq!(InputEnvironment::default().language, None);
         assert_eq!(
-            InputEnvironment::default().language.as_deref(),
-            Some("en-US")
+            InputEnvironment::default().language_source,
+            sm::LanguageSource::Unknown
         );
         let root = component(
             "root",
@@ -10153,6 +10170,27 @@ mod tests {
                 .iter()
                 .any(|node| matches!(node, sm::Node::Placeholder(_))),
             "unknown language must become a placeholder, not an invented value: {root:#?}"
+        );
+        assert_eq!(
+            expanded
+                .model
+                .environment
+                .as_ref()
+                .map(|e| e.language.as_deref()),
+            Some(None)
+        );
+        assert_eq!(
+            expanded
+                .model
+                .environment
+                .as_ref()
+                .map(|e| e.language_source),
+            Some(sm::LanguageSource::State)
+        );
+        assert_eq!(expanded.report.environment.language, None);
+        assert_eq!(
+            expanded.report.environment.language_source,
+            sm::LanguageSource::State
         );
     }
 }

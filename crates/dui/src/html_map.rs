@@ -517,9 +517,12 @@ pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
     let source_entry = project_relative_entry(project, entry);
     let graph = json!({"nodes":projection.nodes,"edges":projection.edges,"cells":[],"overview":[],"screenDiscovery":projection.discovery,
          "sourceModel":"source-model.json","sourceEntry":source_entry});
-    let report = json!({"screenDiscovery":projection.discovery,"sourceModel":"source-model.json","sourceEntry":source_entry,"browser":null,
+    let mut report = json!({"screenDiscovery":projection.discovery,"sourceModel":"source-model.json","sourceEntry":source_entry,"browser":null,
         "sourceFiles":model.files.iter().map(|f| &f.path).collect::<Vec<_>>(),"cells":[],
         "coverage":crate::coverage::base(&[])});
+    let (language, language_source) = crate::os_language::report_language();
+    report["language"] = json!(language);
+    report["languageSource"] = json!(language_source);
     archive::publish(archive::provenance(project)?, |out| {
         fs::create_dir_all(out).map_err(io)?;
         analysis::store_serialized(&out.join("source-model.json"), &model)?;

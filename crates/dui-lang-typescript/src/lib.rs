@@ -4153,6 +4153,7 @@ fn extract_in_context_impl(
         diagnostics,
         mock_values: Vec::new(),
         viewport_values: Vec::new(),
+        environment: None,
     };
     if let Some(sheet) = built {
         model

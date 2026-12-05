@@ -1022,6 +1022,7 @@ mod tests {
             diagnostics: vec![],
             mock_values: vec![],
             viewport_values: vec![],
+            environment: None,
         }
     }
 

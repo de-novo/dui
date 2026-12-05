@@ -4897,6 +4897,7 @@ mod tests {
             diagnostics: Vec::new(),
             mock_values: Vec::new(),
             viewport_values: Vec::new(),
+            environment: None,
         }
     }
 
