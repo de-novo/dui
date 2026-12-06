@@ -11,10 +11,10 @@ use tree_sitter::Node as Ast;
 
 pub(crate) use dui_css::fill;
 pub(crate) use dui_css::value::{
-    PADDING, alignment_shorthand, color, export_value, flex_keyword, gap_shorthand,
-    grid_area_lines, grid_line_value, grid_tracks, grow_factor, length, letter_spacing,
-    line_height, nonnegative_length, shorthand, size_property, size_value, spacing, spacing_value,
-    transform_origin, translate_value, uniform_gap, unresolved_alignment, with_alpha,
+    alignment_shorthand, color, export_value, flex_keyword, gap_shorthand, grid_area_lines,
+    grid_line_value, grid_tracks, grow_factor, length, letter_spacing, line_height,
+    nonnegative_length, shorthand, size_property, size_value, spacing, spacing_value,
+    transform_origin, translate_value, uniform_gap, unresolved_alignment,
 };
 
 pub fn theme(f: &File) -> Vec<m::Token> {
@@ -139,361 +139,6 @@ fn resolve_aliases(tokens: &mut BTreeMap<String, m::Token>) {
             }
         }
     }
-}
-fn scaled_spacing(class: &str, step: u16, tokens: &[m::Token]) -> V {
-    let mut bases = tokens.iter().filter(|token| token.name == "--spacing");
-    let scale = f64::from(step);
-    let Some(base) = bases.next() else {
-        return V::Length {
-            value: scale / 4.,
-            unit: m::LengthUnit::Rem,
-        };
-    };
-    let length = if let V::Token { resolved, .. } = &base.value {
-        resolved.as_deref()
-    } else {
-        Some(&base.value)
-    };
-    if bases.next().is_none()
-        && let Some(V::Length { value, unit }) = length
-        && (value * scale).is_finite()
-    {
-        return V::Length {
-            value: value * scale,
-            unit: *unit,
-        };
-    }
-    V::Unresolved {
-        text: class.into(),
-        reason: "Cannot resolve the --spacing scale".into(),
-        refinement: None,
-    }
-}
-
-fn token_value(token: &m::Token) -> V {
-    V::Token {
-        token: token.id.clone(),
-        resolved: match &token.value {
-            V::Token { resolved, .. } => resolved.clone(),
-            V::Unresolved { .. } => None,
-            value @ (V::Length { .. }
-            | V::Clamp { .. }
-            | V::Color { .. }
-            | V::Number { .. }
-            | V::Keyword { .. }
-            | V::Tracks { .. }
-            | V::Transforms { .. }
-            | V::FillLayers { .. }) => Some(Box::new(value.clone())),
-        },
-    }
-}
-
-fn unique_token<'a>(tokens: &'a [m::Token], name: &str) -> Option<&'a m::Token> {
-    let mut matches = tokens.iter().filter(|t| t.name == name);
-    let token = matches.next()?;
-    matches.next().is_none().then_some(token)
-}
-
-fn utility_length(key: &str, tokens: &[m::Token]) -> Option<V> {
-    match key {
-        "full" => {
-            return Some(V::Length {
-                value: 100.,
-                unit: m::LengthUnit::Percent,
-            });
-        }
-        "svh" => {
-            return Some(V::Length {
-                value: 100.,
-                unit: m::LengthUnit::Svh,
-            });
-        }
-        "vh" => {
-            return Some(V::Length {
-                value: 100.,
-                unit: m::LengthUnit::Vh,
-            });
-        }
-        "auto" => {
-            return Some(V::Keyword {
-                value: "auto".into(),
-            });
-        }
-        _ => {}
-    }
-    if let Some(raw) = key.strip_prefix('[').and_then(|v| v.strip_suffix(']')) {
-        return length(&raw.replace('_', " "));
-    }
-    let step = key
-        .parse::<f64>()
-        .ok()
-        .filter(|n| n.is_finite() && *n >= 0.)?;
-    Some(scaled_spacing(key, step as u16, tokens))
-}
-
-fn tailwind_alignment(s: &str) -> Option<(Vec<P>, V)> {
-    let keyword = |value: &str| V::Keyword {
-        value: value.into(),
-    };
-    let one = |property, value| Some((vec![property], keyword(value)));
-    let two = |a, b, value| Some((vec![a, b], keyword(value)));
-    let part = s.strip_prefix("items-");
-    if let Some(key) = part {
-        return match key {
-            "start" | "end" | "center" | "stretch" | "baseline" => one(P::AlignItems, key),
-            _ => None,
-        };
-    }
-    if let Some(key) = s.strip_prefix("justify-items-") {
-        return match key {
-            "start" | "end" | "center" | "stretch" | "baseline" => one(P::JustifyItems, key),
-            _ => None,
-        };
-    }
-    if let Some(key) = s.strip_prefix("justify-self-") {
-        return match key {
-            "auto" | "start" | "end" | "center" | "stretch" | "baseline" => {
-                one(P::JustifySelf, key)
-            }
-            _ => None,
-        };
-    }
-    if let Some(key) = s.strip_prefix("self-") {
-        return match key {
-            "auto" | "start" | "end" | "center" | "stretch" | "baseline" => one(P::AlignSelf, key),
-            _ => None,
-        };
-    }
-    if let Some(key) = s.strip_prefix("content-") {
-        let value = match key {
-            "start" | "end" | "center" | "stretch" | "baseline" => key,
-            "between" => "spaceBetween",
-            "around" => "spaceAround",
-            "evenly" => "spaceEvenly",
-            _ => return None,
-        };
-        return one(P::AlignContent, value);
-    }
-    if let Some(key) = s.strip_prefix("place-items-") {
-        return match key {
-            "start" | "end" | "center" | "stretch" | "baseline" => {
-                two(P::AlignItems, P::JustifyItems, key)
-            }
-            _ => None,
-        };
-    }
-    if let Some(key) = s.strip_prefix("place-self-") {
-        return match key {
-            "auto" | "start" | "end" | "center" | "stretch" | "baseline" => {
-                two(P::AlignSelf, P::JustifySelf, key)
-            }
-            _ => None,
-        };
-    }
-    if let Some(key) = s.strip_prefix("place-content-") {
-        let value = match key {
-            "start" | "end" | "center" | "stretch" | "baseline" => key,
-            "between" => "spaceBetween",
-            "around" => "spaceAround",
-            "evenly" => "spaceEvenly",
-            _ => return None,
-        };
-        return two(P::AlignContent, P::JustifyContent, value);
-    }
-    if let Some(key) = s.strip_prefix("justify-") {
-        let value = match key {
-            "start" | "end" | "center" => key,
-            "between" => "spaceBetween",
-            "around" => "spaceAround",
-            "evenly" => "spaceEvenly",
-            _ => return None,
-        };
-        return one(P::JustifyContent, value);
-    }
-    None
-}
-
-fn classes(s: &str, tokens: &[m::Token]) -> Option<(Vec<P>, V)> {
-    if let Some(mapped) = tailwind_alignment(s) {
-        return Some(mapped);
-    }
-    match s {
-        "flex" | "flex-row" => {
-            return Some((
-                vec![P::Direction],
-                V::Keyword {
-                    value: "row".into(),
-                },
-            ));
-        }
-        "inline-flex" => {
-            return Some((
-                vec![P::Display],
-                V::Keyword {
-                    value: "inline-flex".into(),
-                },
-            ));
-        }
-        "flex-col" => {
-            return Some((
-                vec![P::Direction],
-                V::Keyword {
-                    value: "column".into(),
-                },
-            ));
-        }
-        "items-center" => {
-            return Some((
-                vec![P::AlignItems],
-                V::Keyword {
-                    value: "center".into(),
-                },
-            ));
-        }
-        "justify-center" => {
-            return Some((
-                vec![P::JustifyContent],
-                V::Keyword {
-                    value: "center".into(),
-                },
-            ));
-        }
-        "justify-between" => {
-            return Some((
-                vec![P::JustifyContent],
-                V::Keyword {
-                    value: "spaceBetween".into(),
-                },
-            ));
-        }
-        "text-center" => {
-            return Some((
-                vec![P::TextAlign],
-                V::Keyword {
-                    value: "center".into(),
-                },
-            ));
-        }
-        "whitespace-nowrap" => {
-            return Some((
-                vec![P::WhiteSpace],
-                V::Keyword {
-                    value: "nowrap".into(),
-                },
-            ));
-        }
-        "border" => {
-            return Some((
-                vec![P::BorderWidth],
-                V::Length {
-                    value: 1.,
-                    unit: m::LengthUnit::Px,
-                },
-            ));
-        }
-        "font-bold" => return Some((vec![P::FontWeight], V::Number { value: 700. })),
-        "font-medium" => return Some((vec![P::FontWeight], V::Number { value: 500. })),
-        "font-normal" => return Some((vec![P::FontWeight], V::Number { value: 400. })),
-        "leading-tight" => return Some((vec![P::LineHeight], V::Number { value: 1.25 })),
-        "leading-none" => return Some((vec![P::LineHeight], V::Number { value: 1. })),
-        "m-auto" => {
-            return Some((
-                vec![P::MarginTop, P::MarginEnd, P::MarginBottom, P::MarginStart],
-                V::Keyword {
-                    value: "auto".into(),
-                },
-            ));
-        }
-        "mx-auto" => {
-            return Some((
-                vec![P::MarginStart, P::MarginEnd],
-                V::Keyword {
-                    value: "auto".into(),
-                },
-            ));
-        }
-        _ => {}
-    }
-    let (prefix, key) = s.split_once('-')?;
-    if let Some(props) = match prefix {
-        "h" => Some(vec![P::Height]),
-        "min-h" if s.starts_with("min-h-") => Some(vec![P::MinHeight]),
-        "w" => Some(vec![P::Width]),
-        "mt" => Some(vec![P::MarginTop]),
-        "mb" => Some(vec![P::MarginBottom]),
-        "ms" => Some(vec![P::MarginStart]),
-        "me" => Some(vec![P::MarginEnd]),
-        _ => None,
-    } {
-        return utility_length(key, tokens).map(|value| (props, value));
-    }
-    if prefix == "text" {
-        if let Some(raw) = key.strip_prefix('[').and_then(|v| v.strip_suffix(']')) {
-            return length(&raw.replace('_', " ")).map(|value| (vec![P::FontSize], value));
-        }
-        if key == "sm" {
-            return Some((
-                vec![P::FontSize],
-                V::Length {
-                    value: 0.875,
-                    unit: m::LengthUnit::Rem,
-                },
-            ));
-        }
-    }
-    let (props, group): (&[P], &str) = match prefix {
-        "gap" => (&[P::Gap], "spacing"),
-        "p" => (PADDING, "spacing"),
-        "px" => (&[P::PaddingStart, P::PaddingEnd], "spacing"),
-        "py" => (&[P::PaddingTop, P::PaddingBottom], "spacing"),
-        "text" => (&[P::Color], "color"),
-        "bg" => (&[P::Background], "color"),
-        "rounded" => (&[P::BorderRadius], "radius"),
-        _ => return None,
-    };
-    if group == "color"
-        && let Some((name, opacity)) = key.split_once('/')
-    {
-        let opacity = opacity.parse::<u8>().ok()?;
-        let token = unique_token(tokens, &format!("--color-{name}"))?;
-        let value = token_value(token);
-        let V::Token {
-            resolved: Some(resolved),
-            ..
-        } = value
-        else {
-            return None;
-        };
-        let V::Color { value } = *resolved else {
-            return None;
-        };
-        return Some((props.into(), with_alpha(&value, f64::from(opacity) / 100.)?));
-    }
-    let name = format!("--{group}-{key}");
-    if let Some(token) = unique_token(tokens, &name) {
-        return Some((props.into(), token_value(token)));
-    }
-    if group == "spacing" {
-        let step = key.parse::<u16>().ok()?;
-        return Some((props.into(), scaled_spacing(s, step, tokens)));
-    }
-    if group == "radius" {
-        if key == "md"
-            && let Some(base) = unique_token(tokens, "--radius")
-        {
-            return Some((props.into(), token_value(base)));
-        }
-        if key == "none" {
-            return Some((
-                props.into(),
-                V::Length {
-                    value: 0.,
-                    unit: m::LengthUnit::Px,
-                },
-            ));
-        }
-    }
-    None
 }
 fn css_property_name(name: &str) -> String {
     let mut css_name = String::new();
@@ -692,14 +337,18 @@ pub(crate) fn value_attribute(
     value: Option<Ast<'_>>,
     source_text: &str,
     source_location: m::Location,
-    tokens: &[m::Token],
-    tailwind: bool,
+    stylesheet_needs_build: bool,
     element: &mut m::Element,
 ) {
     let syntax = if class {
         m::StyleSyntax::Class
     } else {
         m::StyleSyntax::Inline
+    };
+    let unresolved_reason = if class && stylesheet_needs_build {
+        crate::css_source::NEEDS_BUILD_REASON
+    } else {
+        "Unsupported style syntax"
     };
     let mut record = |text: &str, location: m::Location, mapped: Option<(Vec<P>, V)>| {
         if let Some((props, value)) = mapped {
@@ -721,7 +370,7 @@ pub(crate) fn value_attribute(
             element.unresolved_style.push(m::UnresolvedStyle {
                 syntax,
                 text: text.into(),
-                reason: "Unsupported style syntax".into(),
+                reason: unresolved_reason.into(),
                 location,
             })
         }
@@ -743,15 +392,7 @@ pub(crate) fn value_attribute(
                 }
                 loc.start += offset as u32;
                 loc.end = loc.start + word.len() as u32;
-                record(
-                    word,
-                    loc,
-                    if tailwind {
-                        classes(word, tokens)
-                    } else {
-                        None
-                    },
-                );
+                record(word, loc, None);
                 at = offset + word.len();
             }
             return;
@@ -776,13 +417,7 @@ pub(crate) fn value_attribute(
     record(source_text, source_location, None)
 }
 
-pub fn attribute(
-    f: &File,
-    attr: Ast<'_>,
-    tokens: &[m::Token],
-    tailwind: bool,
-    element: &mut m::Element,
-) {
+pub fn attribute(f: &File, attr: Ast<'_>, stylesheet_needs_build: bool, element: &mut m::Element) {
     let parts = children(attr);
     let class = parts.first().is_some_and(|n| f.text(*n) == "className");
     value_attribute(
@@ -791,8 +426,7 @@ pub fn attribute(
         parts.get(1).copied(),
         f.text(attr),
         f.loc(attr),
-        tokens,
-        tailwind,
+        stylesheet_needs_build,
         element,
     );
 }

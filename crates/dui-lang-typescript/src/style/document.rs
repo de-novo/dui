@@ -1,9 +1,8 @@
-//! Document background and text proven from authored stylesheets.
+//! Document background and text proven from plain authored stylesheets.
 //!
-//! A compiled bundle stays authoritative for any color it already resolved. Without one, or where
-//! the bundle leaves a color unresolved, `@apply` utilities and custom properties are read across
-//! the import-ordered local graph. Competing, conditional, missing, and cyclic values stay
-//! unresolved instead of being guessed.
+//! When built CSS is absent and source stylesheets are plain CSS, custom properties are resolved
+//! across the import-ordered local graph. Build-time-only at-rules are never emulated. Competing,
+//! conditional, missing, and cyclic values stay unresolved instead of being guessed.
 
 use crate::syntax::{File, children};
 use dui_core::source_model::{self as m, StyleProperty as P, StyleValue as V};
@@ -25,26 +24,12 @@ enum Scope {
     Light,
 }
 
-#[derive(Clone, Copy, Eq, PartialEq)]
-enum ThemeMode {
-    Reference,
-    Inline,
-}
-
-#[derive(Clone, Eq, PartialEq)]
-enum UtilityBinding {
-    Reference,
-    Inline(String),
-    Uncertain,
-}
-
 #[derive(Clone)]
 struct Frame {
     uncertain: bool,
     scheme: Option<m::ColorScheme>,
     layer: usize,
     selector: String,
-    theme: Option<ThemeMode>,
 }
 
 impl Default for Frame {
@@ -54,7 +39,6 @@ impl Default for Frame {
             scheme: None,
             layer: usize::MAX,
             selector: String::new(),
-            theme: None,
         }
     }
 }
@@ -77,8 +61,6 @@ struct DeclFact {
     target: Target,
     property: P,
     raw: String,
-    alpha: Option<u8>,
-    from_utility: bool,
     important: bool,
     layer: usize,
     order: u32,
@@ -94,7 +76,6 @@ struct Collected {
     decls: Vec<DeclFact>,
     order: u32,
     layers: Vec<String>,
-    utility_bindings: BTreeMap<String, UtilityBinding>,
 }
 
 #[derive(Clone)]
@@ -123,7 +104,6 @@ pub(crate) fn supplement(
         decls: Vec::new(),
         order: 0,
         layers: Vec::new(),
-        utility_bindings: BTreeMap::new(),
     };
     for path in order {
         if artifact.iter().any(|built| built == path)
@@ -141,16 +121,6 @@ pub(crate) fn supplement(
             &Frame::default(),
             &mut collected,
         );
-    }
-    for fact in collected.decls.iter_mut().filter(|fact| fact.from_utility) {
-        // Utility facts store the unexpanded theme token until every stylesheet has been read.
-        match collected.utility_bindings.get(&fact.raw) {
-            Some(UtilityBinding::Inline(value)) => fact.raw.clone_from(value),
-            Some(UtilityBinding::Uncertain) => fact.uncertain = true,
-            Some(UtilityBinding::Reference) | None => {
-                fact.raw = format!("var({})", fact.raw);
-            }
-        }
     }
     let proved = prove(&collected);
     if proved.is_empty() {
@@ -417,10 +387,6 @@ fn color_of(fact: &DeclFact, vars: &Variables, refinement: bool) -> Option<V> {
     let resolved = resolve_text(&fact.raw, fact.target, vars, refinement, &mut stack, 0).ok()?;
     let V::Color { value } = super::color(&resolved)? else {
         return None;
-    };
-    let value = match fact.alpha {
-        Some(percent) => apply_alpha(&value, percent)?,
-        None => value,
     };
     Some(V::Color { value })
 }
@@ -710,28 +676,6 @@ fn matching_paren(text: &str, open_index: usize) -> Option<usize> {
     None
 }
 
-fn apply_alpha(value: &str, percent: u8) -> Option<String> {
-    if percent > 100 {
-        return None;
-    }
-    let V::Color { value } = super::color(value)? else {
-        return None;
-    };
-    if percent == 100 {
-        return Some(value);
-    }
-    let (prefix, alpha) = match value.len() {
-        7 => (value, 255u16),
-        9 => {
-            let alpha = u16::from(u8::from_str_radix(&value[7..], 16).ok()?);
-            (value[..7].to_owned(), alpha)
-        }
-        _ => return None,
-    };
-    let mixed = (f64::from(alpha) * f64::from(percent) / 100.).round() as u8;
-    Some(format!("{prefix}{mixed:02x}"))
-}
-
 fn walk(file: &File, node: Ast<'_>, frame: &Frame, out: &mut Collected) {
     match node.kind() {
         "stylesheet" | "block" => {
@@ -767,18 +711,11 @@ fn walk(file: &File, node: Ast<'_>, frame: &Frame, out: &mut Collected) {
             };
             let mut nested = frame.clone();
             nested.selector = file.text(*selectors).trim().to_owned();
-            nested.theme = None;
             walk(file, *block, &nested, out);
         }
         "at_rule" | "postcss_statement" => walk_at(file, node, frame, out),
         "declaration" => record_declaration(file, node, frame, out),
-        "ERROR" => {
-            if at_keyword(file, node) == Some("@apply")
-                || bounded_keyword(file.text(node), "@apply").is_some()
-            {
-                record_apply(file, node, frame, out);
-            }
-        }
+        "ERROR" => {}
         "import_statement"
         | "keyframes_statement"
         | "charset_statement"
@@ -797,33 +734,9 @@ fn walk_uncertain(file: &File, node: Ast<'_>, frame: &Frame, out: &mut Collected
 
 fn walk_at(file: &File, node: Ast<'_>, frame: &Frame, out: &mut Collected) {
     match at_keyword(file, node) {
-        Some("@apply") => record_apply(file, node, frame, out),
-        Some("@theme") => walk_theme(file, node, frame, out),
         Some("@layer") => walk_layer(file, node, frame, out),
-        // `@layering`, `@themeing`, and `@applyextra` share a prefix and are not those rules.
         Some(keyword) if keyword_extends(keyword) => {}
-        Some(_) => walk_uncertain(file, node, frame, out),
-        None if bounded_keyword(file.text(node), "@apply").is_some() => {
-            record_apply(file, node, frame, out);
-        }
-        None => walk_uncertain(file, node, frame, out),
-    }
-}
-
-fn walk_theme(file: &File, node: Ast<'_>, frame: &Frame, out: &mut Collected) {
-    let mut nested = frame.clone();
-    nested.selector.clear();
-    let prelude = rule_prelude(file, node);
-    nested.theme = Some(if prelude == "inline" {
-        ThemeMode::Inline
-    } else {
-        ThemeMode::Reference
-    });
-    if !prelude.is_empty() && prelude != "inline" {
-        nested.uncertain = true;
-    }
-    if let Some(block) = block_child(node) {
-        walk(file, block, &nested, out);
+        _ => walk_uncertain(file, node, frame, out),
     }
 }
 
@@ -875,9 +788,7 @@ fn at_keyword<'a>(file: &'a File, node: Ast<'_>) -> Option<&'a str> {
 }
 
 fn keyword_extends(keyword: &str) -> bool {
-    ["@layer", "@apply", "@theme"]
-        .into_iter()
-        .any(|base| keyword.starts_with(base) && keyword.len() > base.len())
+    keyword.starts_with("@layer") && keyword.len() > "@layer".len()
 }
 
 fn block_child(node: Ast<'_>) -> Option<Ast<'_>> {
@@ -903,31 +814,6 @@ fn rule_prelude<'a>(file: &'a File, node: Ast<'_>) -> &'a str {
         .trim()
         .trim_end_matches(';')
         .trim()
-}
-
-/// `@apply` as a whole token. A longer at-keyword such as `@applyextra` does not match.
-fn bounded_keyword<'a>(text: &'a str, keyword: &str) -> Option<&'a str> {
-    let bytes = text.as_bytes();
-    let mut from = 0;
-    while let Some(relative) = text[from..].find(keyword) {
-        let index = from + relative;
-        let before = index == 0
-            || matches!(
-                bytes[index - 1],
-                b' ' | b'\t' | b'\n' | b'\r' | b'{' | b';' | b'}'
-            );
-        let after = index + keyword.len();
-        let boundary = after == bytes.len()
-            || matches!(
-                bytes[after],
-                b' ' | b'\t' | b'\n' | b'\r' | b'{' | b';' | b'}'
-            );
-        if before && boundary {
-            return Some(&text[after..]);
-        }
-        from = index + 1;
-    }
-    None
 }
 
 fn media_frame(query: &str, parent: &Frame) -> Frame {
@@ -981,9 +867,6 @@ fn record_declaration(file: &File, node: Ast<'_>, frame: &Frame, out: &mut Colle
     let Some(property) = color_property(name) else {
         return;
     };
-    if frame.theme.is_some() {
-        return;
-    }
     for placement in style_placements(&frame.selector) {
         push_decl(
             file,
@@ -993,8 +876,6 @@ fn record_declaration(file: &File, node: Ast<'_>, frame: &Frame, out: &mut Colle
             placement.target,
             property,
             value.clone(),
-            None,
-            false,
             important,
             placement.specificity,
             placement.uncertain || frame.uncertain,
@@ -1004,37 +885,6 @@ fn record_declaration(file: &File, node: Ast<'_>, frame: &Frame, out: &mut Colle
 }
 
 fn record_var(name: &str, value: &str, important: bool, frame: &Frame, out: &mut Collected) {
-    if let Some(mode) = frame.theme {
-        let binding = if frame.uncertain || frame.scheme.is_some() {
-            UtilityBinding::Uncertain
-        } else {
-            match mode {
-                ThemeMode::Inline => UtilityBinding::Inline(value.to_owned()),
-                ThemeMode::Reference => UtilityBinding::Reference,
-            }
-        };
-        out.utility_bindings
-            .entry(name.to_owned())
-            .and_modify(|earlier| {
-                if *earlier != binding {
-                    *earlier = UtilityBinding::Uncertain;
-                }
-            })
-            .or_insert(binding);
-        out.order = out.order.saturating_add(1);
-        out.vars.push(VarFact {
-            name: name.to_owned(),
-            value: value.to_owned(),
-            important,
-            layer: frame.layer,
-            order: out.order,
-            specificity: 1024,
-            uncertain: frame.uncertain,
-            scope: frame.scheme.map(scope_for).unwrap_or(Scope::Root),
-            element: Target::Root,
-        });
-        return;
-    }
     for placement in var_placements(&frame.selector) {
         let uncertain = placement.uncertain || frame.uncertain;
         let scope = if uncertain {
@@ -1057,51 +907,6 @@ fn record_var(name: &str, value: &str, important: bool, frame: &Frame, out: &mut
     }
 }
 
-fn record_apply(file: &File, node: Ast<'_>, frame: &Frame, out: &mut Collected) {
-    if frame.theme.is_some() {
-        return;
-    }
-    let Some(tail) = bounded_keyword(file.text(node), "@apply") else {
-        return;
-    };
-    let tail = tail.trim();
-    let end = tail.find([';', '{', '}']).unwrap_or(tail.len());
-    let body = tail[..end].trim();
-    if body.is_empty() {
-        return;
-    }
-    let important = body.split_whitespace().any(|token| token == "!important");
-    let placements = style_placements(&frame.selector);
-    if placements.is_empty() {
-        return;
-    }
-    for token in body.split_whitespace() {
-        if token == "!important" {
-            continue;
-        }
-        let Some(utility) = utility(token) else {
-            continue;
-        };
-        for placement in &placements {
-            push_decl(
-                file,
-                node,
-                frame,
-                out,
-                placement.target,
-                utility.property,
-                utility.token.clone(),
-                utility.alpha,
-                true,
-                important,
-                placement.specificity,
-                placement.uncertain || frame.uncertain,
-                placement.scheme.or(frame.scheme),
-            );
-        }
-    }
-}
-
 fn push_decl(
     file: &File,
     node: Ast<'_>,
@@ -1110,8 +915,6 @@ fn push_decl(
     target: Target,
     property: P,
     raw: String,
-    alpha: Option<u8>,
-    from_utility: bool,
     important: bool,
     specificity: u32,
     uncertain: bool,
@@ -1122,8 +925,6 @@ fn push_decl(
         target,
         property,
         raw,
-        alpha,
-        from_utility,
         important,
         layer: frame.layer,
         order: out.order,
@@ -1140,71 +941,142 @@ fn push_decl(
     });
 }
 
-struct Utility {
-    property: P,
-    token: String,
-    alpha: Option<u8>,
-}
-
-fn utility(token: &str) -> Option<Utility> {
-    let (class, alpha) = match token.split_once('/') {
-        Some((class, opacity)) => {
-            let opacity = opacity.parse::<u8>().ok()?;
-            if opacity > 100 {
-                return None;
-            }
-            (class, Some(opacity))
+/// Record authored `root` and `body` declarations as unresolved when source stylesheets require a
+/// build, so affected document properties stay explicit rather than guessed or silently omitted.
+pub(crate) fn unresolved_for_build(
+    base: Option<m::DocumentStyle>,
+    files: &BTreeMap<String, Arc<File>>,
+    order: &[String],
+    artifact: &[String],
+) -> Option<m::DocumentStyle> {
+    let mut document = base.unwrap_or_default();
+    let mark_unresolved = |part: &mut m::DocumentElementStyle| {
+        for declaration in &mut part.style {
+            declaration.value = V::Unresolved {
+                text: declaration.from.text.clone(),
+                reason: crate::css_source::NEEDS_BUILD_REASON.into(),
+                refinement: None,
+            };
+            declaration.cascade = None;
         }
-        None => (token, None),
     };
-    let (property, name) = if let Some(name) = class.strip_prefix("bg-") {
-        (P::Background, name)
-    } else if let Some(name) = class.strip_prefix("text-") {
-        if reserved_text(name) {
-            return None;
-        }
-        (P::Color, name)
-    } else {
-        return None;
-    };
-    if !css_ident(name) {
-        return None;
+    if let Some(root) = &mut document.root {
+        mark_unresolved(root);
     }
-    Some(Utility {
-        property,
-        token: format!("--color-{name}"),
-        alpha,
-    })
-}
-
-fn reserved_text(name: &str) -> bool {
-    matches!(
-        name,
-        "xs" | "sm"
-            | "base"
-            | "lg"
-            | "xl"
-            | "2xl"
-            | "3xl"
-            | "4xl"
-            | "5xl"
-            | "6xl"
-            | "7xl"
-            | "8xl"
-            | "9xl"
-            | "left"
-            | "center"
-            | "right"
-            | "justify"
-            | "start"
-            | "end"
-            | "wrap"
-            | "nowrap"
-            | "balance"
-            | "pretty"
-            | "ellipsis"
-            | "clip"
-    )
+    if let Some(body) = &mut document.body {
+        mark_unresolved(body);
+    }
+    let mut append = |target: Target, property: P, text: String, location: m::Location| {
+        let slot = match target {
+            Target::Root => &mut document.root,
+            Target::Body => &mut document.body,
+        };
+        let element = slot.get_or_insert_with(|| m::DocumentElementStyle { style: Vec::new() });
+        if element
+            .style
+            .iter()
+            .any(|existing| existing.property == property)
+        {
+            return;
+        }
+        element.style.push(m::StyleDeclaration {
+            property,
+            value: V::Unresolved {
+                text: text.clone(),
+                reason: crate::css_source::NEEDS_BUILD_REASON.into(),
+                refinement: None,
+            },
+            when: None,
+            provenance: None,
+            cascade: None,
+            from: m::StyleSource {
+                syntax: m::StyleSyntax::Stylesheet,
+                text,
+                location,
+            },
+        });
+    };
+    for path in order {
+        if artifact.iter().any(|built| built == path)
+            || !path.ends_with(".css")
+            || path.ends_with(".module.css")
+        {
+            continue;
+        }
+        let Some(file) = files.get(path) else {
+            continue;
+        };
+        let mut stack = vec![file.tree.root_node()];
+        while let Some(node) = stack.pop() {
+            if node.kind() == "rule_set" {
+                let kids = children(node);
+                let Some(selectors) = kids.iter().find(|child| child.kind() == "selectors") else {
+                    continue;
+                };
+                let Some(block) = kids.iter().find(|child| child.kind() == "block") else {
+                    continue;
+                };
+                let placements = style_placements(file.text(*selectors).trim());
+                if placements.is_empty() {
+                    continue;
+                }
+                for child in children(*block) {
+                    if child.kind() == "declaration" {
+                        let parts = children(child);
+                        let Some(name) = parts.first().map(|part| file.text(*part).trim()) else {
+                            continue;
+                        };
+                        let props: &[P] = match name {
+                            "background-color" | "background" => &[P::Background],
+                            "color" => &[P::Color],
+                            "color-scheme" => &[P::ColorScheme],
+                            "font-family" => &[P::FontFamily],
+                            "font-size" => &[P::FontSize],
+                            "font-weight" => &[P::FontWeight],
+                            "line-height" => &[P::LineHeight],
+                            "letter-spacing" => &[P::LetterSpacing],
+                            "font" => &[P::FontFamily, P::FontSize, P::LineHeight],
+                            _ => continue,
+                        };
+                        let text = file.text(child).trim().to_owned();
+                        let location = file.loc(child);
+                        for placement in &placements {
+                            for &property in props {
+                                append(placement.target, property, text.clone(), location.clone());
+                            }
+                        }
+                    } else if child.kind() == "at_rule"
+                        || child.kind() == "postcss_statement"
+                        || child.kind() == "ERROR"
+                    {
+                        let text = file.text(child).trim().to_owned();
+                        if text.starts_with('@') {
+                            let location = file.loc(child);
+                            for placement in &placements {
+                                for property in [P::Background, P::Color] {
+                                    append(
+                                        placement.target,
+                                        property,
+                                        text.clone(),
+                                        location.clone(),
+                                    );
+                                }
+                            }
+                        }
+                    }
+                }
+                continue;
+            }
+            stack.extend(children(node).into_iter().rev());
+        }
+    }
+    let empty = document.root.is_none()
+        && document.body.is_none()
+        && document.display_classes.is_empty()
+        && document.external_stylesheets.is_empty()
+        && document.font_faces.is_empty()
+        && document.mount_ancestors.is_empty();
+    (!empty).then_some(document)
 }
 
 struct Placement {
