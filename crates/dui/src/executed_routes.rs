@@ -1431,13 +1431,27 @@ mod tests {
         fs::write(file, text).expect(path);
     }
 
+    fn copy_directory(source: &Path, target: &Path) {
+        for entry in fs::read_dir(source).expect("read fixture directory") {
+            let entry = entry.expect("fixture directory entry");
+            let source_path = entry.path();
+            let target_path = target.join(entry.file_name());
+            if source_path.is_dir() {
+                fs::create_dir_all(&target_path).expect("create copied fixture directory");
+                copy_directory(&source_path, &target_path);
+            } else {
+                fs::copy(&source_path, &target_path).expect("copy fixture file");
+            }
+        }
+    }
+
     fn write_router_fixture(root: &Path, esbuild_shim: bool) -> bool {
-        write(root, "package.json", r#"{"private":true,"type":"module"}"#);
-        write(
-            root,
-            "tsconfig.json",
-            r#"{"compilerOptions":{"target":"ES2022","jsx":"react-jsx","module":"ESNext","moduleResolution":"Bundler"}}"#,
-        );
+        let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/react-router-object")
+            .canonicalize()
+            .expect("react router fixture");
+        fs::create_dir_all(root).expect("create fixture copy root");
+        copy_directory(&fixture, root);
         write(
             root,
             "node_modules/react/package.json",
@@ -1480,122 +1494,29 @@ export function Route() { return null; }
 export function Routes() { return null; }
 "#,
         );
-        if esbuild_shim {
-            let repo = Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("../..")
-                .canonicalize()
-                .expect("repo root");
-            let main = repo.join("node_modules/esbuild/lib/main.js");
-            if !main.is_file() {
-                return false;
-            }
-            write(
-                root,
-                "node_modules/esbuild/package.json",
-                r#"{"name":"esbuild","main":"./index.js"}"#,
-            );
-            write(
-                root,
-                "node_modules/esbuild/index.js",
-                &format!(
-                    "module.exports = require({});",
-                    serde_json::to_string(&main.to_string_lossy()).expect("json")
-                ),
-            );
+        if !esbuild_shim {
+            return true;
+        }
+        let repo = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../..")
+            .canonicalize()
+            .expect("repo root");
+        let main = repo.join("node_modules/esbuild/lib/main.js");
+        if !main.is_file() {
+            return false;
         }
         write(
             root,
-            "src/main.tsx",
-            r#"import { Route, Routes } from "react-router";
-import { router } from "./router";
-import { Legacy } from "./pages/Legacy";
-console.log(router);
-export function App() { return <Routes><Route path="/legacy" element={<Legacy />} /></Routes>; }
-"#,
+            "node_modules/esbuild/package.json",
+            r#"{"name":"esbuild","main":"./index.js"}"#,
         );
         write(
             root,
-            "src/helpers.tsx",
-            r#"import type { ReactElement } from "react";
-export function routeElement(element: ReactElement) { return element; }
-"#,
-        );
-        write(
-            root,
-            "src/router.tsx",
-            r#"import { lazy } from "react";
-import { createBrowserRouter, Navigate } from "react-router";
-import { routeElement } from "./helpers";
-import { Shell } from "./pages/Shell";
-import { Home } from "./pages/Home";
-import { Orders } from "./pages/index";
-import { Guarded } from "./pages/Guarded";
-import { SessionGate } from "./pages/SessionGate";
-import { LazyChild } from "./pages/LazyChild";
-const LazyReports = lazy(() => import("./pages/Reports"));
-export const router = createBrowserRouter([
-  { path: "/", element: <Shell />, children: [
-    { index: true, element: <Home /> },
-    { path: "orders", element: routeElement(<Orders />) },
-    { path: "guarded", element: <SessionGate><Guarded /></SessionGate> },
-    { path: "lazy", lazy: async () => ({ Component: (await import("./pages/LazyPanel")).LazyPanel }), children: [
-      { path: "panel", element: <LazyChild /> },
-    ] },
-    { path: "react-lazy", element: <LazyReports /> },
-    { path: "old-orders", element: <Navigate to="/orders" replace /> },
-  ] },
-]);
-"#,
-        );
-        write(
-            root,
-            "src/pages/index.tsx",
-            "export { Orders } from \"./Orders\";\n",
-        );
-        write(
-            root,
-            "src/pages/Legacy.tsx",
-            "export function Legacy() { return <section />; }\n",
-        );
-        write(
-            root,
-            "src/pages/Shell.tsx",
-            "export function Shell() { return <main />; }\n",
-        );
-        write(
-            root,
-            "src/pages/Home.tsx",
-            "export function Home() { return <section />; }\n",
-        );
-        write(
-            root,
-            "src/pages/Orders.tsx",
-            "export function Orders() { return <section />; }\n",
-        );
-        write(
-            root,
-            "src/pages/Guarded.tsx",
-            "export function Guarded() { return <section />; }\n",
-        );
-        write(
-            root,
-            "src/pages/SessionGate.tsx",
-            "export function SessionGate({ children }: { children?: unknown }) { return <div>{children}</div>; }\n",
-        );
-        write(
-            root,
-            "src/pages/LazyChild.tsx",
-            "export function LazyChild() { return <section />; }\n",
-        );
-        write(
-            root,
-            "src/pages/LazyPanel.tsx",
-            "export function LazyPanel() { return <section />; }\n",
-        );
-        write(
-            root,
-            "src/pages/Reports.tsx",
-            "export default function Reports() { return <section />; }\n",
+            "node_modules/esbuild/index.js",
+            &format!(
+                "module.exports = require({});",
+                serde_json::to_string(&main.to_string_lossy()).expect("json")
+            ),
         );
         true
     }
