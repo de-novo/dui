@@ -679,7 +679,7 @@ function extractProject(
           continue;
         }
         if (node.tag === "html") collect(node.children);
-        else if (!invisibleTags.has(node.tag) && node.tag !== "svg") out.push(node);
+        else if (!invisibleTags.has(node.tag)) out.push(node);
       }
     };
     collect(nodes);
@@ -704,7 +704,7 @@ function extractProject(
           location: location(htmlRel, htmlText, node.start, node.end),
         };
       }
-      if (invisibleTags.has(node.tag) || node.tag === "svg") return undefined;
+      if (invisibleTags.has(node.tag)) return undefined;
       const props: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(node.attrs)) {
         props[key] = { kind: "literal", value };

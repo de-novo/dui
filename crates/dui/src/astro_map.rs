@@ -947,9 +947,9 @@ mod tests {
         );
         write(
             &root.join("dist/assets/site.css"),
-            ".shell { max-width: 42rem; margin-left: auto; margin-right: auto; }\n",
+            ".shell { max-width: 42rem; margin-left: auto; margin-right: auto; } .icon { width: 24px; height: 24px; }\n",
         );
-        let document = "<!doctype html><html class=\"light\" lang=\"en\"><head><script>document.documentElement.setAttribute(\"class\", window.theme);</script><link rel=\"stylesheet\" href=\"/assets/site.css\"></head><body class=\"page\"><p>é😀😀</p><main class=\"shell\" style=\"padding-left: 4px\"><h1>Evidence</h1></main></body></html>";
+        let document = "<!doctype html><html class=\"light\" lang=\"en\"><head><script>document.documentElement.setAttribute(\"class\", window.theme);</script><link rel=\"stylesheet\" href=\"/assets/site.css\"></head><body class=\"page\"><p>é😀😀</p><main class=\"shell\" style=\"padding-left: 4px\"><svg class=\"icon\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M0 0h24v24H0z\"/></svg><h1>Evidence</h1></main></body></html>";
         write(&root.join("dist/index.html"), document);
 
         let extracted = open(root, None);
@@ -1008,6 +1008,20 @@ mod tests {
             }),
             "inline padding evidence missing: {:?}",
             main.style
+        );
+        let svg = find_element(&component.root, "svg").expect("SVG element");
+        assert!(
+            matches!(svg.props.get("class"), Some(Expr::Literal { value }) if value == "icon"),
+            "SVG class prop missing: {:?}",
+            svg.props
+        );
+        assert!(
+            svg.style.iter().any(|declaration| {
+                declaration.property == dui_core::source_model::StyleProperty::Width
+                    && declaration.cascade.is_some()
+            }),
+            "SVG width cascade evidence missing: {:?}",
+            svg.style
         );
 
         let document_style = model.document_style.as_ref().expect("document style");
