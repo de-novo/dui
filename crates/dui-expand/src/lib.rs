@@ -7780,6 +7780,31 @@ pub fn expand_model(
         document_style
             .style_evidence
             .retain(|evidence| target_screens.contains(evidence.screen.as_str()));
+        // Schema-v1 models written before screen-scoped style evidence existed already
+        // carry document-level external stylesheet facts. Those sheets are not part of the
+        // author cascade, so expose them through the same additive incomplete-evidence
+        // marker rather than silently dropping the evidence during expansion.
+        let external_stylesheets = document_style.external_stylesheets.clone();
+        if !external_stylesheets.is_empty() {
+            let screens: Vec<String> = output
+                .screens
+                .iter()
+                .map(|screen| screen.id.clone())
+                .collect();
+            for screen in screens {
+                for href in &external_stylesheets {
+                    document_style.record_style_evidence(
+                        &screen,
+                        Some(sm::StyleEvidenceKind::StylesheetLink),
+                        Some(sm::UnreadableStylesheet {
+                            href: href.clone(),
+                            reason: "external stylesheet rules are unavailable without fetching"
+                                .into(),
+                        }),
+                    );
+                }
+            }
+        }
         if document_style.is_empty() {
             output.document_style = None;
         }
