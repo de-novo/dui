@@ -52,6 +52,10 @@ pub(crate) fn extract_source_model(project: &Path) -> Result<SourceModel, (u8, V
     )
     .map_err(io)?;
     let output = Command::new("node")
+        .env(
+            "DUI_CLASS_HELPER_RULES_JSON",
+            include_str!("../../../rules/class-helpers.json"),
+        )
         .arg(script)
         .arg(
             project

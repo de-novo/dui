@@ -699,12 +699,19 @@ function exprFromTs(node: Any, ctx: Ctx, itemList: string | undefined, original:
   if (itemList && node.kind === K.Identifier) return { kind: "item", list: itemList, path: [] };
   return { kind: "opaque", text: original };
 }
-const classHelperRules = [
-  { id: "clsx-2", package: "clsx", module: "clsx", symbol: "default", helper: "clsx", minimum: [2, 0, 0], maximumMajor: 3 },
-  { id: "clsx-2", package: "clsx", module: "clsx", symbol: "clsx", helper: "clsx", minimum: [2, 0, 0], maximumMajor: 3 },
-  { id: "tailwind-merge-3", package: "tailwind-merge", module: "tailwind-merge", symbol: "twMerge", helper: "tailwindMerge", minimum: [3, 0, 0], maximumMajor: 4 },
-  { id: "cn-0", package: "cn", module: "cn", symbol: "cn", helper: "cn", minimum: [0, 5, 0], maximumMajor: 1 },
-];
+function classHelperRules(): Any[] {
+  try {
+    const pack = JSON.parse(process.env.DUI_CLASS_HELPER_RULES_JSON ?? "{}");
+    return (pack.classHelperRules ?? []).map((rule: Any) => ({
+      ...rule,
+      minimum: String(rule.versions?.minimum ?? "0.0.0").split(".").map(Number),
+      maximumMajor: Number(rule.versions?.maximumMajor ?? 0),
+    }));
+  } catch {
+    return [];
+  }
+}
+const registryClassHelperRules = classHelperRules();
 function installedVersion(packageName: string): string | undefined {
   let directory = resolve(app);
   while (true) {
@@ -755,7 +762,7 @@ function staticClassText(value: unknown): string | undefined {
 function scalarChoice(value: unknown): string | undefined {
   return ["string", "number", "boolean"].includes(typeof value) ? String(value) : undefined;
 }
-function cvaConfig(file: string, exportName: string): Any | undefined {
+function cvaConfig(file: string, exportName: string, registryRule: Any): Any | undefined {
   if (!ts || !existsSync(join(app, file))) return undefined;
   const text = readFileSync(join(app, file), "utf8");
   const sf = sourceFile(file, text);
@@ -787,13 +794,13 @@ function cvaConfig(file: string, exportName: string): Any | undefined {
   const cvaImport = sf.statements.find((statement: Any) => {
     if (
       statement.kind !== ts.SyntaxKind.ImportDeclaration ||
-      statement.moduleSpecifier?.text !== "class-variance-authority"
+      statement.moduleSpecifier?.text !== registryRule.module
     )
       return false;
     return statement.importClause?.namedBindings?.elements?.some(
       (element: Any) =>
         element.name.text === callee.text &&
-        (element.propertyName?.text ?? element.name.text) === "cva",
+        (element.propertyName?.text ?? element.name.text) === registryRule.symbol,
     );
   });
   if (!cvaImport) return undefined;
@@ -865,7 +872,7 @@ function cvaConfig(file: string, exportName: string): Any | undefined {
 }
 function registryClassFor(binding: Binding | undefined): Any | undefined {
   if (!binding?.module || !binding.exportName) return undefined;
-  const rule = classHelperRules.find(
+  const rule = registryClassHelperRules.find(
     (entry) => entry.module === binding.module && entry.symbol === binding.exportName,
   );
   if (!rule) return undefined;
@@ -908,15 +915,19 @@ function classExprFromTs(node: Any, ctx: Ctx, original: string): Any {
       };
     }
     const binding = ctx.bindings.get(node.expression.text);
-    const config = binding?.file && binding.exportName ? cvaConfig(binding.file, binding.exportName) : undefined;
-    const version = config ? installedVersion("class-variance-authority") : undefined;
-    if (config && version && versionInRange(version, [0, 7, 0], 1)) {
+    const cvaRule = registryClassHelperRules.find((entry) => entry.helper === "cva");
+    const config =
+      cvaRule && binding?.file && binding.exportName
+        ? cvaConfig(binding.file, binding.exportName, cvaRule)
+        : undefined;
+    const version = config ? installedVersion(cvaRule.package) : undefined;
+    if (config && version && versionInRange(version, cvaRule.minimum, cvaRule.maximumMajor)) {
       return {
         kind: "registryClass",
         registryClass: {
-          rule: "cva-0",
-          package: `class-variance-authority@${version}`,
-          helper: "cva",
+          rule: cvaRule.id,
+          package: `${cvaRule.package}@${version}`,
+          helper: cvaRule.helper,
           arguments: node.arguments.map((argument: Any) =>
             exprFromTs(argument, ctx, undefined, original),
           ),
