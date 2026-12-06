@@ -8365,7 +8365,7 @@ fn user_agent_inherited_uncertainty(tag: &str, property: sm::StyleProperty) -> b
         P::LineHeight => matches!(tag, "optgroup" | "option"),
         P::WhiteSpace => matches!(
             tag,
-            "listing" | "optgroup" | "option" | "plaintext" | "pre" | "textarea" | "xmp"
+            "listing" | "optgroup" | "option" | "plaintext" | "pre" | "text" | "textarea" | "xmp"
         ),
         P::TextAlign => matches!(tag, "center" | "th"),
         _ => false,

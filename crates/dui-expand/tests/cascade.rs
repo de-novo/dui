@@ -1938,6 +1938,89 @@ fn important_custom_property_layer_order_is_reversed() {
     );
 }
 
+fn svg_text_case(svg_style: Vec<Value>, rules: Vec<Value>) -> dui_expand::ExpandedModel {
+    let tspan = element("tspan@0", "tspan", "", vec![], vec![]);
+    let text_path = element("textpath@0", "textpath", "", vec![], vec![]);
+    let text = element("text@0", "text", "", vec![tspan, text_path], vec![]);
+    let svg = element("svg@0", "svg", "chart", vec![text], svg_style);
+    let root = element("root@0", "section", "shell", vec![svg], vec![]);
+    let mut all_rules = vec![width_rule(
+        "r-unused",
+        json!({"compounds":[class(&["unused"])]}),
+        1,
+        42.0,
+    )];
+    all_rules.extend(rules);
+    let mut source = model(root, all_rules, vec![]);
+    source.extractor.name = "dui-lang-typescript".into();
+    expand(&source, Some(800.0))
+}
+
+fn style_value(element: &sm::Element, property: sm::StyleProperty) -> Option<&sm::StyleValue> {
+    element
+        .style
+        .iter()
+        .find(|declaration| declaration.property == property)
+        .map(|declaration| &declaration.value)
+}
+
+fn assert_keyword(element: &sm::Element, property: sm::StyleProperty, expected: &str) {
+    assert!(
+        matches!(style_value(element, property), Some(sm::StyleValue::Keyword { value }) if value == expected),
+        "{property:?} must be {expected}: {element:#?}"
+    );
+}
+
+#[test]
+fn svg_text_uses_the_user_agent_text_defaults() {
+    let expanded = svg_text_case(vec![], vec![]);
+    let text = nested_target(&expanded.model, &[0, 0]);
+    assert_keyword(&text, sm::StyleProperty::Display, "block");
+    assert_keyword(&text, sm::StyleProperty::WhiteSpace, "nowrap");
+
+    let tspan = nested_target(&expanded.model, &[0, 0, 0]);
+    assert_keyword(&tspan, sm::StyleProperty::WhiteSpace, "nowrap");
+    let text_path = nested_target(&expanded.model, &[0, 0, 1]);
+    assert_keyword(&text_path, sm::StyleProperty::WhiteSpace, "nowrap");
+}
+
+#[test]
+fn author_white_space_on_svg_text_overrides_the_user_agent_default() {
+    let author = rule(
+        "r1",
+        "text",
+        json!({"compounds":[{"tag":"text"}]}),
+        [0, 0, 1],
+        None,
+        1,
+        false,
+        "white-space",
+        vec![json!({"cssProperty":"white-space","value":{"kind":"keyword","value":"pre-wrap"}})],
+        json!(null),
+    );
+    let expanded = svg_text_case(vec![], vec![author]);
+    let text = nested_target(&expanded.model, &[0, 0]);
+    assert_keyword(&text, sm::StyleProperty::WhiteSpace, "pre-wrap");
+    let tspan = nested_target(&expanded.model, &[0, 0, 0]);
+    assert_keyword(&tspan, sm::StyleProperty::WhiteSpace, "pre-wrap");
+    let text_path = nested_target(&expanded.model, &[0, 0, 1]);
+    assert_keyword(&text_path, sm::StyleProperty::WhiteSpace, "pre-wrap");
+}
+
+#[test]
+fn inherited_author_white_space_does_not_override_svg_text_user_agent_default() {
+    let svg_style = vec![direct_declaration(
+        "whiteSpace",
+        json!({"kind":"keyword","value":"pre-wrap"}),
+        "white-space:pre-wrap;",
+    )];
+    let expanded = svg_text_case(svg_style, vec![]);
+    let text = nested_target(&expanded.model, &[0, 0]);
+    assert_keyword(&text, sm::StyleProperty::WhiteSpace, "nowrap");
+    let tspan = nested_target(&expanded.model, &[0, 0, 0]);
+    assert_keyword(&tspan, sm::StyleProperty::WhiteSpace, "nowrap");
+}
+
 #[test]
 fn non_root_svg_uses_the_svg_user_agent_overflow() {
     let target_node = element("target@0", "svg", "", vec![], vec![]);
