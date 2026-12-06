@@ -283,3 +283,92 @@ test("audit does not align opaque package component nodes as DOM elements", () =
     rmSync(stage, { recursive: true, force: true });
   }
 });
+
+test("font-family comparison normalizes Chromium aliases and serialization", () => {
+  const stage = mkdtempSync(join(tmpdir(), "dui-audit-font-family-"));
+  try {
+    const modelPath = join(stage, "model.json");
+    const chromePath = join(stage, "chrome.json");
+    const outPath = join(stage, "audit.json");
+    const duiFamilies =
+      "ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica Neue,Arial,Noto Sans,sans-serif";
+    const chromeFamilies =
+      'ui-sans-serif, system-ui, -apple-system, "system-ui", "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif';
+    writeFileSync(
+      modelPath,
+      JSON.stringify({
+        documentStyle: { rootFontSize: { unit: "px", value: 16 } },
+        components: [
+          {
+            id: "test#Root",
+            root: {
+              kind: "element",
+              tag: "body",
+              style: [],
+              props: {},
+              children: [
+                {
+                  kind: "element",
+                  tag: "div",
+                  style: [
+                    { property: "fontFamily", value: { kind: "keyword", value: duiFamilies } },
+                  ],
+                  props: {},
+                  children: [{ kind: "text", parts: [{ kind: "literal", value: "x" }] }],
+                },
+              ],
+            },
+          },
+        ],
+      }),
+    );
+    writeFileSync(
+      chromePath,
+      JSON.stringify({
+        viewport: { width: 1440, height: 900 },
+        elements: [
+          { index: 0, tag: "html", xpath: "/html[1]", rendered: true, text: {} },
+          {
+            index: 1,
+            tag: "body",
+            xpath: "/html[1]/body[1]",
+            rendered: true,
+            text: {},
+            computed: {},
+          },
+          {
+            index: 2,
+            tag: "div",
+            xpath: "/html[1]/body[1]/div[1]",
+            rendered: true,
+            text: { own: "x", inner: "x" },
+            computed: { fontFamily: chromeFamilies },
+          },
+        ],
+      }),
+    );
+    const script = resolve(import.meta.dirname, "audit-chrome-oracle.mts");
+    const result = spawnSync(
+      process.execPath,
+      [
+        script,
+        "--model",
+        modelPath,
+        "--component",
+        "test#Root",
+        "--chrome",
+        chromePath,
+        "--out",
+        outPath,
+      ],
+      { encoding: "utf8" },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    const report = JSON.parse(readFileSync(outPath, "utf8"));
+    const row = report.rows.find((row: Record<string, unknown>) => row.property === "fontFamily");
+    assert.equal(row.outcome, "match");
+    assert.equal(report.counts.wrong, 0);
+  } finally {
+    rmSync(stage, { recursive: true, force: true });
+  }
+});

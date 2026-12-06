@@ -564,8 +564,65 @@ function backgroundPatternComparable(expected: string, actual: string): boolean 
   return normalizeBackgroundPattern(expected) === normalizeBackgroundPattern(actual);
 }
 
-function chromeComparable(expected: string | null, actual: string | undefined): boolean | null {
+function fontFamilyList(text: string): string[] | null {
+  if (!text.includes(",")) return null;
+  const parts: string[] = [];
+  let current = "";
+  let quote: string | null = null;
+  for (const char of text) {
+    if (quote) {
+      current += char;
+      if (char === quote) quote = null;
+    } else if (char === '"' || char === "'") {
+      quote = char;
+      current += char;
+    } else if (char === ",") {
+      parts.push(current);
+      current = "";
+    } else {
+      current += char;
+    }
+  }
+  parts.push(current);
+  const seen = new Set<string>();
+  const families: string[] = [];
+  for (const part of parts) {
+    let family = part.trim().replace(/\s+/g, " ").toLowerCase();
+    if (
+      (family.startsWith('"') && family.endsWith('"')) ||
+      (family.startsWith("'") && family.endsWith("'"))
+    ) {
+      family = family.slice(1, -1);
+    }
+    // BlinkMacSystemFont is Chromium's legacy alias for system-ui. Chrome also
+    // serializes that alias as a quoted family, while the authored alias may be
+    // unquoted; compare the selected family rather than serialization trivia.
+    if (family === "blinkmacsystemfont") family = "system-ui";
+    if (!seen.has(family)) {
+      seen.add(family);
+      families.push(family);
+    }
+  }
+  return families;
+}
+
+function fontFamilyComparable(expected: string, actual: string): boolean | null {
+  const expectedFamilies = fontFamilyList(expected);
+  const actualFamilies = fontFamilyList(actual);
+  if (expectedFamilies === null || actualFamilies === null) return null;
+  return expectedFamilies.join("\n") === actualFamilies.join("\n");
+}
+
+function chromeComparable(
+  expected: string | null,
+  actual: string | undefined,
+  property?: string,
+): boolean | null {
   if (expected === null || actual === undefined) return null;
+  if (property === "fontFamily") {
+    const fontFamily = fontFamilyComparable(expected, actual);
+    if (fontFamily !== null) return fontFamily;
+  }
   if (expected.includes("\n")) return backgroundPatternComparable(expected, actual);
   const expectedColor = colorChannels(expected);
   const actualColor = colorChannels(actual);
@@ -1089,7 +1146,7 @@ ${dom.computed.backgroundSize}`
           reason: audited.note ?? "unsupported model value",
         });
       } else {
-        const matched = chromeComparable(audited.value, chromeValue);
+        const matched = chromeComparable(audited.value, chromeValue, declaration.property);
         if (matched === true) {
           counts.match += 1;
           rows.push({ ...row, outcome: "match", comparedValue: audited.value });
