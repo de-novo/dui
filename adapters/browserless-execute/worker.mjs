@@ -150,18 +150,18 @@ define('Math', deterministicMath);
 let nextTimerId = 1;
 let virtualNow = 0;
 const virtualTimers = new Map();
-function scheduleVirtual(callback, delay, args, repeat) {
+function scheduleVirtual(callback, delay, args, repeat, animationFrame = false) {
   if (typeof callback !== 'function') return 0;
   const id = nextTimerId++;
   const ms = Math.max(0, Number(delay) || 0);
-  virtualTimers.set(id, { callback, args, time: virtualNow + ms, repeat, interval: ms });
+  virtualTimers.set(id, { callback, args, time: virtualNow + ms, repeat, interval: ms, animationFrame });
   return id;
 }
 define('setTimeout', (callback, delay, ...args) => scheduleVirtual(callback, delay, args, false));
 define('setInterval', (callback, delay, ...args) => scheduleVirtual(callback, delay, args, true));
 define('clearTimeout', (id) => virtualTimers.delete(id));
 define('clearInterval', (id) => virtualTimers.delete(id));
-define('requestAnimationFrame', (callback) => scheduleVirtual(callback, 16, [virtualNow], false));
+define('requestAnimationFrame', (callback) => scheduleVirtual(callback, 16, [], false, true));
 define('cancelAnimationFrame', (id) => virtualTimers.delete(id));
 // Animation libraries rightly use `performance.now()` as their clock. Expose
 // the same virtual clock that schedules their frames; otherwise a fast
@@ -187,7 +187,10 @@ async function drainVirtualTimers(maxCallbacks = 512) {
       virtualTimers.set(chosen.id, chosen.timer);
     }
     fired += 1;
-    try { chosen.timer.callback(...chosen.timer.args); } catch (error) {
+    try {
+      const args = chosen.timer.animationFrame ? [virtualNow] : chosen.timer.args;
+      chosen.timer.callback(...args);
+    } catch (error) {
       errors.push({ type: 'timer-error', message: error instanceof Error ? error.message : String(error) });
     }
     await new Promise((resolve) => queueMicrotask(resolve));
