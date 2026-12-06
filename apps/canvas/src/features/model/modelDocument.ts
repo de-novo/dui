@@ -1531,7 +1531,9 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
     const components = new Map(model.components?.map((c) => [c.id, c]));
     const unresolved = new Set<string>();
     const targetScreens = new Set(
-      model.screens?.filter((screen) => screen.component === componentId).map((screen) => screen.id),
+      model.screens
+        ?.filter((screen) => screen.component === componentId)
+        .map((screen) => screen.id),
     );
     for (const evidence of model.documentStyle?.styleEvidence ?? []) {
       if (!targetScreens.has(evidence.screen)) continue;

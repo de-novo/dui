@@ -1008,7 +1008,8 @@ function main(): void {
     if (!targetScreens.has(evidence.screen)) continue;
     const sheets = evidence.unreadableStylesheets ?? [];
     if (sheets.length > 0) incompleteScreens.add(evidence.screen);
-    for (const sheet of sheets) incompleteSheets.add(`${evidence.screen}
+    for (const sheet of sheets)
+      incompleteSheets.add(`${evidence.screen}
 ${sheet.href}
 ${sheet.reason}`);
   }

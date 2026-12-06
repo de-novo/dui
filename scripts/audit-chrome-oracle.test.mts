@@ -351,7 +351,14 @@ test("audit exposes missing and incomplete style evidence counts", () => {
       viewport: { width: 390, height: 844 },
       elements: [
         { index: 0, tag: "html", xpath: "/html[1]", rendered: true, text: {} },
-        { index: 1, tag: "body", xpath: "/html[1]/body[1]", rendered: true, text: {}, computed: {} },
+        {
+          index: 1,
+          tag: "body",
+          xpath: "/html[1]/body[1]",
+          rendered: true,
+          text: {},
+          computed: {},
+        },
         {
           index: 2,
           tag: "div",
@@ -367,7 +374,17 @@ test("audit exposes missing and incomplete style evidence counts", () => {
     const script = resolve(import.meta.dirname, "audit-chrome-oracle.mts");
     const result = spawnSync(
       process.execPath,
-      [script, "--model", modelPath, "--component", "test#Root", "--chrome", chromePath, "--out", outPath],
+      [
+        script,
+        "--model",
+        modelPath,
+        "--component",
+        "test#Root",
+        "--chrome",
+        chromePath,
+        "--out",
+        outPath,
+      ],
       { encoding: "utf8" },
     );
     assert.equal(result.status, 0, result.stderr);
