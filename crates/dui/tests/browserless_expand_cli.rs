@@ -282,7 +282,7 @@ fn html_shell_module_scripts_execute_in_document_order() {
     .expect("multi-module shell");
     let out = directory.path().join("multi-module-executed.json");
     let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
-    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
     assert_eq!(response["execution"]["status"], "executed");
     let expanded = fs::read_to_string(&out).expect("expanded output");
     assert_eq!(
@@ -314,7 +314,7 @@ fn circular_module_chunks_finish_linking_and_execute() {
     .expect("shared chunk b");
     let out = directory.path().join("circular-module-executed.json");
     let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
-    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
     assert_eq!(
         response["execution"]["status"], "executed",
         "{}",
@@ -331,7 +331,7 @@ fn missing_client_html_shell_reports_client_only_boundary() {
     fs::remove_file(directory.path().join("project/dist/index.html")).expect("remove html shell");
     let out = directory.path().join("missing-html.json");
     let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
-    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
     assert_eq!(response["execution"]["status"], "execution-failed");
     assert!(
         response["execution"]["reason"]
@@ -370,7 +370,7 @@ fn evidenced_static_html_fragment_executes_document_module_scripts() {
     fs::write(&model_path, serde_json::to_vec(&model).expect("model json")).expect("write model");
     let out = directory.path().join("evidenced-static-fragment.json");
     let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
-    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
     assert_eq!(response["execution"]["status"], "executed");
     let expanded: Value =
         serde_json::from_slice(&fs::read(&out).expect("expanded output")).expect("expanded json");
@@ -399,7 +399,7 @@ document.body.appendChild(main);
     );
     let out = directory.path().join("executed-whitespace.json");
     let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
-    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
     assert_eq!(response["execution"]["status"], "executed");
     let expanded = fs::read_to_string(&out).expect("expanded output");
     assert_eq!(
@@ -420,7 +420,7 @@ fn client_shell_that_never_mounts_fails_closed_with_static_fallback() {
     write_fixture(directory.path(), "// the entry evaluates but never mounts");
     let out = directory.path().join("never-mounted.json");
     let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
-    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
     assert_eq!(response["execution"]["status"], "execution-failed");
     assert!(
         response["execution"]["reason"]
@@ -446,7 +446,7 @@ fn shell_script_mutations_do_not_count_as_client_mount() {
     .expect("shell with pre-entry mutation");
     let out = directory.path().join("shell-mutation.json");
     let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
-    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
     assert_eq!(response["execution"]["status"], "execution-failed");
     assert!(
         response["execution"]["reason"]
@@ -472,7 +472,7 @@ fn server_rendered_client_shell_executes_when_boot_contract_and_root_marker_are_
     .expect("server-rendered shell");
     let out = directory.path().join("ssr-executed.json");
     let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
-    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
     assert_eq!(response["execution"]["status"], "executed");
     let bytes = fs::read(out).expect("executed output");
     let text = String::from_utf8_lossy(&bytes);
@@ -492,7 +492,7 @@ fn server_rendered_shell_without_boot_data_fails_closed() {
     .expect("server-rendered shell without boot data");
     let out = directory.path().join("ssr-no-boot.json");
     let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
-    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
     assert_eq!(response["execution"]["status"], "execution-failed");
     assert!(
         response["execution"]["reason"]
@@ -515,7 +515,7 @@ tab.textContent = 'Executed static document';"#,
     );
     let out = directory.path().join("static-executed.json");
     let (response, stderr) = run_static_expand(directory.path(), &out, &["--execute"]);
-    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
     assert_eq!(response["execution"]["status"], "executed");
     let expanded = fs::read_to_string(&out).expect("expanded output");
     assert!(expanded.contains("Executed static document"), "{expanded}");
@@ -552,7 +552,7 @@ fn static_shaped_document_with_a_hydration_entry_still_requires_boot_data() {
     );
     let out = directory.path().join("static-shaped-hydration.json");
     let (response, stderr) = run_static_expand(directory.path(), &out, &["--execute"]);
-    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
     assert_eq!(response["execution"]["status"], "execution-failed");
     assert!(
         response["execution"]["reason"]
@@ -573,7 +573,7 @@ fn static_document_scripts_that_add_elements_fail_closed() {
     );
     let out = directory.path().join("static-addition.json");
     let (response, stderr) = run_static_expand(directory.path(), &out, &["--execute"]);
-    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
     assert_eq!(response["execution"]["status"], "execution-failed");
     assert!(
         response["execution"]["reason"]
@@ -594,7 +594,7 @@ fn static_document_executes_inline_scripts_with_javascript_mime_types() {
     );
     let out = directory.path().join("static-inline-mime.json");
     let (response, stderr) = run_static_expand(directory.path(), &out, &["--execute"]);
-    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
     assert_eq!(response["execution"]["status"], "executed");
     let expanded = fs::read_to_string(&out).expect("expanded output");
     assert!(
@@ -614,7 +614,7 @@ fn static_document_executes_inline_scripts_without_a_javascript_file() {
     fs::remove_file(directory.path().join("static-project/site.js")).expect("remove unused script");
     let out = directory.path().join("static-inline-only.json");
     let (response, stderr) = run_static_expand(directory.path(), &out, &["--execute"]);
-    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
     assert_eq!(response["execution"]["status"], "executed");
     let expanded = fs::read_to_string(&out).expect("expanded output");
     assert!(
@@ -633,7 +633,7 @@ fn static_document_nomodule_classic_scripts_do_not_execute() {
     );
     let out = directory.path().join("static-nomodule.json");
     let (response, stderr) = run_static_expand(directory.path(), &out, &["--execute"]);
-    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
     assert_eq!(response["execution"]["status"], "executed");
     let expanded = fs::read_to_string(&out).expect("expanded output");
     assert_eq!(
@@ -653,7 +653,7 @@ fn static_document_changed_inline_style_does_not_copy_stale_evidence() {
     );
     let out = directory.path().join("static-changed-inline-style.json");
     let (response, stderr) = run_static_expand(directory.path(), &out, &["--execute"]);
-    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
     assert_eq!(response["execution"]["status"], "executed");
     let expanded = fs::read_to_string(&out).expect("expanded output");
     assert!(
@@ -672,7 +672,7 @@ fn static_document_classic_scripts_share_global_lexical_bindings() {
     );
     let out = directory.path().join("static-shared-lexical.json");
     let (response, stderr) = run_static_expand(directory.path(), &out, &["--execute"]);
-    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
     assert_eq!(response["execution"]["status"], "executed");
     let expanded = fs::read_to_string(&out).expect("expanded output");
     assert!(
@@ -691,7 +691,7 @@ fn static_document_deferred_classic_scripts_fail_closed() {
     );
     let out = directory.path().join("static-deferred.json");
     let (response, stderr) = run_static_expand(directory.path(), &out, &["--execute"]);
-    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
     assert_eq!(response["execution"]["status"], "execution-failed");
     assert!(
         response["execution"]["reason"]
@@ -712,7 +712,7 @@ fn timeout_marks_execution_failed_and_static_fallback_is_labelled() {
         &out,
         &["--execute", "--execute-timeout-ms", "150"],
     );
-    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
     assert_eq!(response["execution"]["status"], "execution-failed");
     assert!(
         response["execution"]["reason"]
@@ -741,7 +741,7 @@ fn memory_cap_marks_execution_failed_and_static_fallback_is_labelled() {
         &out,
         &["--execute", "--execute-memory-mb", "192"],
     );
-    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
     assert_eq!(response["execution"]["status"], "execution-failed");
     assert!(
         response["execution"]["reason"]
@@ -767,7 +767,7 @@ fn executed_images_above_the_individual_asset_bound_are_not_materialized() {
     fs::write(directory.path().join("project/big.png"), big_png).expect("large image");
     let out = directory.path().join("bounded-executed.json");
     let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
-    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
     assert_eq!(response["execution"]["status"], "executed");
     let expanded: Value =
         serde_json::from_slice(&fs::read(&out).expect("expanded output")).expect("expanded json");
@@ -822,7 +822,7 @@ observer.observe(box);
     let out = directory.path().join("measured.json");
     let report = directory.path().join("measured-report.json");
     let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
-    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
     assert_eq!(response["execution"]["status"], "executed");
     let expanded = fs::read_to_string(&out).expect("expanded output");
     assert!(expanded.contains("data-measure"), "{expanded}");
@@ -859,7 +859,7 @@ box.setAttribute('data-measured', String(measured));
     let out = directory.path().join("oscillating.json");
     let report = directory.path().join("oscillating-report.json");
     let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
-    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
     let report = report_json(&report);
     let bridge = &report["layoutBridge"];
     assert_eq!(bridge["maxRounds"], 4);
@@ -886,7 +886,7 @@ box.setAttribute('data-measured', String(box.offsetLeft));
     let out = directory.path().join("unknown-measurement.json");
     let report = directory.path().join("unknown-measurement-report.json");
     let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
-    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
     let expanded = fs::read_to_string(&out).expect("expanded output");
     assert!(expanded.contains("data-dui-measurement"), "{expanded}");
     assert!(expanded.contains("unresolved"), "{expanded}");
@@ -932,7 +932,7 @@ observer.observe(box);
     let out = directory.path().join("transformed-measurement.json");
     let report = directory.path().join("transformed-measurement-report.json");
     let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
-    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
     let expanded: Value =
         serde_json::from_slice(&fs::read(&out).expect("expanded output")).expect("expanded json");
     let text = expanded.to_string();
@@ -980,8 +980,189 @@ document.body.appendChild(root);
             "ko-KR",
         ],
     );
-    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
     assert_eq!(response["execution"]["status"], "executed");
     let expanded = fs::read_to_string(&out).expect("expanded output");
     assert!(expanded.contains("ko-KR|ko-KR|ko-KR|ko-KR"), "{expanded}");
+}
+
+fn find_element_by_tag<'a>(node: &'a Value, tag: &str) -> Option<&'a Value> {
+    if node.get("tag").and_then(Value::as_str) == Some(tag) {
+        return Some(node);
+    }
+    node.get("children")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .find_map(|child| find_element_by_tag(child, tag))
+}
+
+fn expanded_root(path: &Path, component: &str) -> Value {
+    let model: Value =
+        serde_json::from_slice(&fs::read(path).expect("expanded output")).expect("expanded json");
+    model
+        .get("components")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .find(|entry| entry.get("id").and_then(Value::as_str) == Some(component))
+        .and_then(|entry| entry.get("root"))
+        .cloned()
+        .expect("expanded component root")
+}
+
+fn style_entries<'a>(element: &'a Value, property: &str) -> Vec<&'a Value> {
+    element
+        .get("style")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter(|entry| entry.get("property").and_then(Value::as_str) == Some(property))
+        .collect()
+}
+
+fn style_length_px(entry: &Value) -> Option<f64> {
+    entry
+        .get("value")
+        .and_then(|value| value.get("value"))
+        .and_then(Value::as_f64)
+}
+
+fn runtime_style_script(setup: &str) -> String {
+    format!(
+        r#"
+{setup}
+const main = document.createElement('main');
+main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+main.appendChild(window.__duiTarget);
+document.body.appendChild(main);
+"#
+    )
+}
+
+#[test]
+fn cssom_inserted_rule_beats_a_presentation_attribute() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        &runtime_style_script(
+            r#"
+const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+const target = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+target.setAttribute('font-size', '10');
+target.setAttribute('class', 'runtime-font-target');
+svg.appendChild(target);
+window.__duiTarget = svg;
+const style = document.createElement('style');
+document.head.appendChild(style);
+style.sheet.insertRule('.runtime-font-target { font-size: 12px; }', 0);
+"#,
+        ),
+    );
+    let out = directory.path().join("cssom-cascade.json");
+    let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let group = find_element_by_tag(&root, "g").expect("executed svg g");
+    let font_size = style_entries(group, "fontSize")
+        .into_iter()
+        .find_map(style_length_px);
+    assert_eq!(
+        font_size,
+        Some(12.0),
+        "{}",
+        serde_json::to_string_pretty(group).unwrap_or_default()
+    );
+}
+
+#[test]
+fn runtime_text_style_participates_in_stylesheet_order() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        &runtime_style_script(
+            r#"
+const target = document.createElement('span');
+target.setAttribute('class', 'runtime-order-target');
+target.textContent = 'ordered';
+window.__duiTarget = target;
+const first = document.createElement('style');
+first.textContent = '.runtime-order-target { font-size: 11px; }';
+document.head.appendChild(first);
+const second = document.createElement('style');
+second.textContent = '.runtime-order-target { font-size: 17px; }';
+document.head.appendChild(second);
+"#,
+        ),
+    );
+    let out = directory.path().join("runtime-order.json");
+    let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let target = find_element_by_tag(&root, "span").expect("executed span");
+    let font_size = style_entries(target, "fontSize")
+        .into_iter()
+        .find_map(style_length_px);
+    assert_eq!(
+        font_size,
+        Some(17.0),
+        "{}",
+        serde_json::to_string_pretty(target).unwrap_or_default()
+    );
+}
+
+#[test]
+fn unreadable_runtime_stylesheet_degrades_cascade_winners_to_unresolved() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        &runtime_style_script(
+            r#"
+const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+const target = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+target.setAttribute('font-size', '10');
+target.setAttribute('class', 'runtime-font-target');
+svg.appendChild(target);
+window.__duiTarget = svg;
+const style = document.createElement('style');
+document.head.appendChild(style);
+style.sheet.insertRule('.runtime-font-target { font-size: 12px; }', 0);
+const missing = document.createElement('link');
+missing.rel = 'stylesheet';
+missing.href = 'https://external.invalid/unreadable.css';
+document.head.appendChild(missing);
+"#,
+        ),
+    );
+    let out = directory.path().join("unreadable-runtime.json");
+    let cascade = directory.path().join("unreadable-cascade.json");
+    let (response, stderr) = run_expand(
+        directory.path(),
+        &out,
+        &[
+            "--execute",
+            "--cascade-report",
+            cascade.to_str().expect("utf-8 cascade path"),
+        ],
+    );
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    let report: Value =
+        serde_json::from_slice(&fs::read(&cascade).expect("cascade report")).expect("cascade json");
+    assert!(
+        report["rows"].as_array().into_iter().flatten().any(|row| {
+            row["outcome"] == "unresolved"
+                && row["reasons"].to_string().contains("runtime stylesheet")
+        }),
+        "{}",
+        serde_json::to_string_pretty(&report).unwrap_or_default()
+    );
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let group = find_element_by_tag(&root, "g").expect("executed svg g");
+    assert!(
+        style_entries(group, "fontSize")
+            .into_iter()
+            .all(|entry| entry["value"]["kind"] == "unresolved"),
+        "{}",
+        serde_json::to_string_pretty(group).unwrap_or_default()
+    );
 }

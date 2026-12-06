@@ -43,6 +43,14 @@ pub struct BuiltCssCascadeRowReport {
     pub incompleteness: Vec<sm::BuiltCssCascadeIncompleteness>,
 }
 
+type CascadeDecisionItem = (
+    usize,
+    sm::StyleProperty,
+    String,
+    Decision,
+    Option<sm::StyleSource>,
+);
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
 enum Tri {
     No,
@@ -7240,6 +7248,21 @@ fn decide_declaration_uncached(
     decision
 }
 
+fn completion_source(table: &sm::BuiltCssCascade, css_property: &str) -> Option<sm::StyleSource> {
+    table
+        .rules
+        .iter()
+        .flat_map(|rule| rule.declarations.iter())
+        .find(|declaration| {
+            declaration.css_property == css_property
+                || declaration
+                    .longhands
+                    .iter()
+                    .any(|longhand| longhand.css_property == css_property)
+        })
+        .map(|declaration| declaration.from.clone())
+}
+
 fn collect_decisions(
     node: &sm::Node,
     table: &sm::BuiltCssCascade,
@@ -7249,7 +7272,7 @@ fn collect_decisions(
     tree: &ElementTree,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
-    decisions: &mut BTreeMap<String, Vec<(usize, sm::StyleProperty, String, Decision)>>,
+    decisions: &mut BTreeMap<String, Vec<CascadeDecisionItem>>,
     rows: &mut Vec<BuiltCssCascadeRowReport>,
     counts: &mut (u64, u64, u64),
     residue: &mut BTreeMap<String, u64>,
@@ -7359,6 +7382,7 @@ fn collect_decisions(
                     declaration.property,
                     reference.css_property.clone(),
                     decision,
+                    None,
                 ));
             }
             // The cascade applies to every element, not only to declarations extraction
@@ -7368,7 +7392,7 @@ fn collect_decisions(
             for property in completion_properties.iter().copied() {
                 if node_decisions
                     .iter()
-                    .any(|(_, existing, _, _)| *existing == property)
+                    .any(|(_, existing, ..)| *existing == property)
                 {
                     continue;
                 }
@@ -7401,23 +7425,49 @@ fn collect_decisions(
                     viewport,
                     color_scheme,
                 );
-                if let Decision::Winner { rule_id, .. } = &decision {
-                    counts.0 += 1;
-                    rows.push(BuiltCssCascadeRowReport {
-                        node_id: element.id.clone(),
-                        property,
-                        css_property: reference.css_property.clone(),
-                        outcome: "winner".to_owned(),
-                        rule_id: Some(rule_id.clone()),
-                        reasons: Vec::new(),
-                        incompleteness: reference.incompleteness.clone(),
-                    });
-                    node_decisions.push((
-                        usize::MAX,
-                        property,
-                        reference.css_property.clone(),
-                        decision,
-                    ));
+                match &decision {
+                    Decision::Winner { rule_id, .. } => {
+                        counts.0 += 1;
+                        rows.push(BuiltCssCascadeRowReport {
+                            node_id: element.id.clone(),
+                            property,
+                            css_property: reference.css_property.clone(),
+                            outcome: "winner".to_owned(),
+                            rule_id: Some(rule_id.clone()),
+                            reasons: Vec::new(),
+                            incompleteness: reference.incompleteness.clone(),
+                        });
+                        node_decisions.push((
+                            usize::MAX,
+                            property,
+                            reference.css_property.clone(),
+                            decision,
+                            None,
+                        ));
+                    }
+                    Decision::Unresolved { reason, reasons }
+                        if runtime_stylesheet_unreadable(table) =>
+                    {
+                        counts.2 += 1;
+                        *residue.entry(reason.clone()).or_insert(0) += 1;
+                        rows.push(BuiltCssCascadeRowReport {
+                            node_id: element.id.clone(),
+                            property,
+                            css_property: reference.css_property.clone(),
+                            outcome: "unresolved".to_owned(),
+                            rule_id: None,
+                            reasons: reasons.clone(),
+                            incompleteness: reference.incompleteness.clone(),
+                        });
+                        node_decisions.push((
+                            usize::MAX,
+                            property,
+                            reference.css_property.clone(),
+                            decision,
+                            completion_source(table, &reference.css_property),
+                        ));
+                    }
+                    _ => {}
                 }
             }
             if !node_decisions.is_empty() {
@@ -7529,7 +7579,7 @@ fn collect_user_agent_decisions(
     tree: &ElementTree,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
-    decisions: &mut BTreeMap<String, Vec<(usize, sm::StyleProperty, String, Decision)>>,
+    decisions: &mut BTreeMap<String, Vec<CascadeDecisionItem>>,
     rows: &mut Vec<BuiltCssCascadeRowReport>,
     counts: &mut (u64, u64, u64),
 ) {
@@ -7551,7 +7601,7 @@ fn collect_user_agent_decisions(
                     }
                     !node_decisions
                         .iter()
-                        .any(|(decision_index, _, _, decision)| {
+                        .any(|(decision_index, _, _, decision, _)| {
                             *decision_index == index && matches!(decision, Decision::Absent)
                         })
                 });
@@ -7600,6 +7650,7 @@ fn collect_user_agent_decisions(
                     property,
                     reference.css_property.clone(),
                     decision,
+                    None,
                 ));
             }
         }
@@ -7620,10 +7671,7 @@ fn collect_user_agent_decisions(
     }
 }
 
-fn apply_decisions(
-    node: &mut sm::Node,
-    decisions: &BTreeMap<String, Vec<(usize, sm::StyleProperty, String, Decision)>>,
-) {
+fn apply_decisions(node: &mut sm::Node, decisions: &BTreeMap<String, Vec<CascadeDecisionItem>>) {
     match node {
         sm::Node::Element(element) => {
             if let Some(items) = decisions.get(&element.id) {
@@ -7636,7 +7684,7 @@ fn apply_decisions(
                 // the cascade in every colour scheme and must not re-enter render order later.
                 let winners: BTreeSet<(usize, sm::StyleProperty)> = items
                     .iter()
-                    .filter_map(|(index, property, _, decision)| {
+                    .filter_map(|(index, property, _, decision, _)| {
                         matches!(decision, Decision::Winner { .. }).then_some((*index, *property))
                     })
                     .collect();
@@ -7658,7 +7706,7 @@ fn apply_decisions(
                         removals.insert(index);
                     }
                 }
-                for (index, property, _, decision) in items {
+                for (index, property, _, decision, completion_from) in items {
                     match decision {
                         Decision::Winner { value, from, .. } => {
                             if *index == usize::MAX {
@@ -7683,7 +7731,24 @@ fn apply_decisions(
                             // Once a declaration has been selected for cascade re-proof,
                             // an unresolved outcome means the extracted value was only a
                             // hypothesis. Keeping the old concrete value would turn that
-                            // hypothesis into a false fact.
+                            // hypothesis into a false fact. A completion decision degraded
+                            // by unreadable runtime CSS is explicit evidence as well.
+                            if *index == usize::MAX
+                                && let Some(from) = completion_from
+                            {
+                                additions.push(sm::StyleDeclaration {
+                                    property: *property,
+                                    value: sm::StyleValue::Unresolved {
+                                        text: from.text.clone(),
+                                        reason: reason.clone(),
+                                        refinement: None,
+                                    },
+                                    when: None,
+                                    provenance: None,
+                                    cascade: None,
+                                    from: from.clone(),
+                                });
+                            }
                             if *index != usize::MAX
                                 && let Some(declaration) = element.style.get(*index)
                             {

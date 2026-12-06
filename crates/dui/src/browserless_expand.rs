@@ -1858,10 +1858,42 @@ fn runtime_stylesheet_cascade(execution: &Value) -> Option<sm::BuiltCssCascade> 
     Some(table)
 }
 
+fn append_runtime_stylesheet_files(model: &mut SourceModel, execution: &Value) {
+    let Some(sheets) = execution.get("stylesheets").and_then(Value::as_array) else {
+        return;
+    };
+    for (position, sheet) in sheets.iter().enumerate() {
+        let Some(css) = sheet.get("cssText").and_then(Value::as_str) else {
+            continue;
+        };
+        let kind = sheet
+            .get("kind")
+            .and_then(Value::as_str)
+            .unwrap_or("stylesheet");
+        let path = format!("browserless-runtime-stylesheet/{position:04}-{kind}.css");
+        if model.files.iter().any(|file| file.path == path) {
+            continue;
+        }
+        let file = sm::SourceFile {
+            path: path.clone(),
+            language: sm::Language::Css,
+            sha256: sha256_hex(css.as_bytes()),
+            imports: Vec::new(),
+        };
+        let index = model
+            .files
+            .iter()
+            .position(|existing| existing.path > path)
+            .unwrap_or(model.files.len());
+        model.files.insert(index, file);
+    }
+}
+
 fn apply_runtime_stylesheet_cascade(model: &mut SourceModel, execution: &Value) {
     let Some(table) = runtime_stylesheet_cascade(execution) else {
         return;
     };
+    append_runtime_stylesheet_files(model, execution);
     let degraded = table
         .match_limits
         .iter()
