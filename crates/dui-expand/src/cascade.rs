@@ -21,6 +21,8 @@ pub struct BuiltCssCascadeReport {
     pub decided_winner: u64,
     pub decided_absent: u64,
     pub still_unresolved: u64,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub style_evidence_missing: u64,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub still_unresolved_by_reason: BTreeMap<String, u64>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -41,6 +43,10 @@ pub struct BuiltCssCascadeRowReport {
     /// Definition-local blockers recorded by extraction for this declaration.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub incompleteness: Vec<sm::BuiltCssCascadeIncompleteness>,
+}
+
+fn is_zero(value: &u64) -> bool {
+    *value == 0
 }
 
 type CascadeDecisionItem = (usize, sm::StyleProperty, String, Decision);
@@ -9251,7 +9257,10 @@ pub(crate) fn web_document_input(model: &sm::SourceModel) -> bool {
         model.extractor.name.as_str(),
         "dui-lang-html" | "dui-lang-typescript"
     ) || model.document_style.as_ref().is_some_and(|document| {
-        document.root.is_some() || document.body.is_some() || !document.mount_ancestors.is_empty()
+        document.root.is_some()
+            || document.body.is_some()
+            || !document.mount_ancestors.is_empty()
+            || !document.style_evidence.is_empty()
     }) || model.built_css_cascade.as_ref().is_some_and(|cascade| {
         cascade
             .support_baseline
@@ -9260,9 +9269,245 @@ pub(crate) fn web_document_input(model: &sm::SourceModel) -> bool {
     })
 }
 
+fn node_has_modeled_style_values(node: &sm::Node) -> bool {
+    if node
+        .children()
+        .iter()
+        .any(|child| node_has_modeled_style_values(child))
+    {
+        return true;
+    }
+    let sm::Node::Element(element) = node else {
+        return false;
+    };
+    element
+        .style
+        .iter()
+        .any(|declaration| declaration.from.syntax != sm::StyleSyntax::UserAgent)
+        || !element.unresolved_style.is_empty()
+}
+
+fn screen_style_evidence_missing(
+    root: &sm::Node,
+    source_model: &sm::SourceModel,
+    component: &str,
+) -> bool {
+    let Some(document) = &source_model.document_style else {
+        return false;
+    };
+    let target_screens: BTreeSet<&str> = source_model
+        .screens
+        .iter()
+        .filter(|screen| screen.component == component)
+        .map(|screen| screen.id.as_str())
+        .collect();
+    let mut observed_any = false;
+    let mut observed_stylesheet = false;
+    let mut has_unreadable_sheet = false;
+    for evidence in &document.style_evidence {
+        if !target_screens.contains(evidence.screen.as_str()) {
+            continue;
+        }
+        has_unreadable_sheet |= !evidence.unreadable_stylesheets.is_empty();
+        observed_any |= !evidence.observed.is_empty();
+        observed_stylesheet |= evidence.observed.iter().any(|kind| {
+            matches!(
+                kind,
+                sm::StyleEvidenceKind::StylesheetLink
+                    | sm::StyleEvidenceKind::StyleElement
+                    | sm::StyleEvidenceKind::StylesheetImport
+            )
+        });
+    }
+    if !observed_any || has_unreadable_sheet {
+        return false;
+    }
+    let cascade_rules = source_model
+        .built_css_cascade
+        .as_ref()
+        .is_some_and(|cascade| !cascade.rules.is_empty());
+    let document_rules = !document.display_classes.is_empty()
+        || document
+            .root
+            .as_ref()
+            .is_some_and(|part| !part.style.is_empty())
+        || document
+            .body
+            .as_ref()
+            .is_some_and(|part| !part.style.is_empty());
+    if observed_stylesheet {
+        return !(cascade_rules || document_rules);
+    }
+    !(cascade_rules || document_rules || node_has_modeled_style_values(root))
+}
+
+fn stylesheet_range_matches(sheet: &sm::ReadableStylesheet, location: &sm::Location) -> bool {
+    match (sheet.source_start, sheet.source_end) {
+        (Some(start), Some(end)) => location.start < end && start < location.end,
+        _ => true,
+    }
+}
+
+/// Whether a rule declaration is exact source evidence for a readable sheet.
+/// Paths are already resolved project-relative model paths; no suffix or seed
+/// matching is used because identical tails are not identity evidence. Inline
+/// sheets additionally require overlap with their byte range in the HTML file.
+fn declaration_matches_stylesheet(sheet: &sm::ReadableStylesheet, location: &sm::Location) -> bool {
+    sheet
+        .file
+        .as_ref()
+        .is_some_and(|file| file == &location.file && stylesheet_range_matches(sheet, location))
+        || sheet
+            .cascade_file
+            .as_ref()
+            .is_some_and(|file| file == &location.file)
+        || sheet
+            .href
+            .as_ref()
+            .is_some_and(|href| href == &location.file)
+}
+
+fn nonzero_sha256(hash: &str) -> bool {
+    hash.len() == 64
+        && hash.bytes().all(|byte| byte.is_ascii_hexdigit())
+        && hash.bytes().any(|byte| byte != b'0')
+}
+
+/// Extraction can retain two project files for one served asset (for example an
+/// installed document root and its `dist` copy) while cascade discovery keeps
+/// only one copy. Equal nonzero content hashes are exact rule identity, unlike
+/// a path suffix; use them only for a whole file-backed sheet, never for an
+/// inline byte range.
+fn stylesheet_hash_matches_location(
+    sheet: &sm::ReadableStylesheet,
+    location: &sm::Location,
+    source_model: &sm::SourceModel,
+) -> bool {
+    if sheet.source_start.is_some() || sheet.source_end.is_some() {
+        return false;
+    }
+    let Some(file) = &sheet.file else {
+        return false;
+    };
+    let Some(sheet_hash) = source_model
+        .files
+        .iter()
+        .find(|source| &source.path == file)
+        .map(|source| &source.sha256)
+    else {
+        return false;
+    };
+    if !nonzero_sha256(sheet_hash) {
+        return false;
+    }
+    source_model
+        .files
+        .iter()
+        .any(|source| source.path == location.file && &source.sha256 == sheet_hash)
+}
+
+fn stylesheet_represented_in_cascade(
+    sheet: &sm::ReadableStylesheet,
+    source_model: &sm::SourceModel,
+) -> bool {
+    source_model
+        .built_css_cascade
+        .as_ref()
+        .is_some_and(|cascade| {
+            cascade.rules.iter().any(|rule| {
+                rule.declarations.iter().any(|declaration| {
+                    declaration_matches_stylesheet(sheet, &declaration.from.location)
+                        || stylesheet_hash_matches_location(
+                            sheet,
+                            &declaration.from.location,
+                            source_model,
+                        )
+                })
+            })
+        })
+}
+
+fn readable_sheet_is_marked_unreadable(
+    sheet: &sm::ReadableStylesheet,
+    unreadable: &[sm::UnreadableStylesheet],
+) -> bool {
+    unreadable.iter().any(|entry| {
+        sheet.href.as_ref() == Some(&entry.href)
+            || sheet.file.as_ref() == Some(&entry.href)
+            || sheet.cascade_file.as_ref() == Some(&entry.href)
+    })
+}
+
+/// A readable initial sheet whose rules do not appear in the author cascade is
+/// missing evidence. Its unknown selectors and importance could affect every
+/// element, independent of whether other sheets are represented.
+fn screen_stylesheet_evidence_missing(source_model: &sm::SourceModel, component: &str) -> bool {
+    let Some(document) = &source_model.document_style else {
+        return false;
+    };
+    let target_screens: BTreeSet<&str> = source_model
+        .screens
+        .iter()
+        .filter(|screen| screen.component == component)
+        .map(|screen| screen.id.as_str())
+        .collect();
+    for evidence in &document.style_evidence {
+        if !target_screens.contains(evidence.screen.as_str()) {
+            continue;
+        }
+        for sheet in &evidence.readable_stylesheets {
+            if readable_sheet_is_marked_unreadable(sheet, &evidence.unreadable_stylesheets) {
+                continue;
+            }
+            if !stylesheet_represented_in_cascade(sheet, source_model) {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+const STYLE_EVIDENCE_MISSING_REASON: &str = "style evidence missing";
+
+fn mark_style_evidence_missing(node: &mut sm::Node) -> u64 {
+    let mut count = node
+        .children_mut()
+        .iter_mut()
+        .map(|child| mark_style_evidence_missing(child))
+        .sum();
+    if let sm::Node::Element(element) = node {
+        for declaration in &mut element.style {
+            if declaration.when.is_none()
+                && matches!(
+                    declaration.from.syntax,
+                    sm::StyleSyntax::Class
+                        | sm::StyleSyntax::Inline
+                        | sm::StyleSyntax::Modifier
+                        | sm::StyleSyntax::Stylesheet
+                        | sm::StyleSyntax::Theme
+                        | sm::StyleSyntax::UserAgent
+                )
+            {
+                let text = match &declaration.value {
+                    sm::StyleValue::Unresolved { text, .. } => text.clone(),
+                    _ => declaration.from.text.clone(),
+                };
+                declaration.value = sm::StyleValue::Unresolved {
+                    text,
+                    reason: STYLE_EVIDENCE_MISSING_REASON.into(),
+                    refinement: None,
+                };
+                count += 1;
+            }
+        }
+    }
+    count
+}
+
 pub(crate) fn decide_built_css_cascade(
     root: &mut sm::Node,
     source_model: &sm::SourceModel,
+    component: &str,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
     dom_attrs_closed: &BTreeMap<String, bool>,
@@ -9295,7 +9540,10 @@ pub(crate) fn decide_built_css_cascade(
         );
     }
     canonicalize_axis_gap_declarations(root);
-    let report = decide_with_merged_table(
+    let missing_evidence = web_input
+        && (screen_style_evidence_missing(root, source_model, component)
+            || screen_stylesheet_evidence_missing(source_model, component));
+    let mut report = decide_with_merged_table(
         root,
         source_model,
         merged_table,
@@ -9306,6 +9554,9 @@ pub(crate) fn decide_built_css_cascade(
     );
     if web_input {
         apply_chromium_select_control_values(root);
+    }
+    if missing_evidence {
+        report.style_evidence_missing = mark_style_evidence_missing(root);
     }
     report
 }

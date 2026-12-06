@@ -7750,6 +7750,7 @@ pub fn expand_model(
     expander.report.built_css_cascade = cascade::decide_built_css_cascade(
         &mut component.root,
         model,
+        &options.component,
         options.viewport,
         proven_color_scheme,
         &dom_attrs_closed,
@@ -7771,6 +7772,42 @@ pub fn expand_model(
         document_style
             .display_classes
             .retain(|component, _| component == "*" || component == &options.component);
+        let target_screens: BTreeSet<&str> = output
+            .screens
+            .iter()
+            .map(|screen| screen.id.as_str())
+            .collect();
+        document_style
+            .style_evidence
+            .retain(|evidence| target_screens.contains(evidence.screen.as_str()));
+        // Schema-v1 models written before screen-scoped style evidence existed already
+        // carry document-level external stylesheet facts. Those sheets are not part of the
+        // author cascade, so expose them through the same additive incomplete-evidence
+        // marker rather than silently dropping the evidence during expansion.
+        let external_stylesheets = document_style.external_stylesheets.clone();
+        if !external_stylesheets.is_empty() {
+            let screens: Vec<String> = output
+                .screens
+                .iter()
+                .map(|screen| screen.id.clone())
+                .collect();
+            for screen in screens {
+                for href in &external_stylesheets {
+                    document_style.record_style_evidence(
+                        &screen,
+                        Some(sm::StyleEvidenceKind::StylesheetLink),
+                        Some(sm::UnreadableStylesheet {
+                            href: href.clone(),
+                            reason: "external stylesheet rules are unavailable without fetching"
+                                .into(),
+                        }),
+                    );
+                }
+            }
+        }
+        if document_style.is_empty() {
+            output.document_style = None;
+        }
     }
     for motion in &mut output.motion {
         if let Some(mapped) = id_map.get(&motion.target) {

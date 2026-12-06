@@ -5091,11 +5091,61 @@ fn extract_in_context_impl(
                 root_font_size: None,
                 color_scheme: None,
                 external_stylesheets: vec![],
+                style_evidence: vec![],
                 font_faces: vec![],
                 mount_ancestors: vec![],
             });
-        document.external_stylesheets = resources.external_stylesheets;
+        document.external_stylesheets = resources.external_stylesheets.clone();
         document.font_faces = intake.faces;
+        if !resources.external_stylesheets.is_empty() {
+            let screens: Vec<String> = model
+                .screens
+                .iter()
+                .map(|screen| screen.id.clone())
+                .collect();
+            for screen in screens {
+                for href in &resources.external_stylesheets {
+                    document.record_style_evidence(
+                        &screen,
+                        Some(m::StyleEvidenceKind::StylesheetLink),
+                        Some(m::UnreadableStylesheet {
+                            href: href.clone(),
+                            reason: "external stylesheet rules are unavailable without fetching"
+                                .into(),
+                        }),
+                    );
+                }
+            }
+        }
+    }
+    if !resources.local_stylesheets.is_empty() {
+        let screens: Vec<String> = model
+            .screens
+            .iter()
+            .map(|screen| screen.id.clone())
+            .collect();
+        let document = model.document_style.get_or_insert_with(Default::default);
+        for screen in screens {
+            for (path, _) in &resources.local_stylesheets {
+                let Ok(src) = fs::read_to_string(project.join(path)) else {
+                    continue;
+                };
+                if dui_css::StylesheetFile::parse(path.clone(), src).is_err() {
+                    continue;
+                }
+                document.record_readable_stylesheet(
+                    &screen,
+                    Some(m::StyleEvidenceKind::StylesheetLink),
+                    m::ReadableStylesheet {
+                        href: None,
+                        file: Some(path.clone()),
+                        cascade_file: None,
+                        source_start: None,
+                        source_end: None,
+                    },
+                );
+            }
+        }
     }
     log_extract_phase("font_face_scan", font_face_start);
     static_selection::apply(project, &files, &mut model);

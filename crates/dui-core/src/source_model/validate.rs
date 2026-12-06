@@ -221,6 +221,7 @@ impl<'a> Check<'a> {
                 && document.font_faces.is_empty()
                 && document.display_classes.is_empty()
                 && document.mount_ancestors.is_empty()
+                && document.style_evidence.is_empty()
             {
                 self.error(
                     "/documentStyle",
@@ -275,6 +276,73 @@ impl<'a> Check<'a> {
                             format!("{pointer}/attributes"),
                             "expected non-empty attribute names",
                         );
+                    }
+                }
+            }
+            let mut evidence_screens = BTreeSet::new();
+            for (index, evidence) in document.style_evidence.iter().enumerate() {
+                let evidence_pointer = format!("/documentStyle/styleEvidence/{index}");
+                self.non_empty(format!("{evidence_pointer}/screen"), &evidence.screen);
+                if !self.screens.contains(evidence.screen.as_str()) {
+                    self.error(
+                        format!("{evidence_pointer}/screen"),
+                        format!("unknown screen {:?}", evidence.screen),
+                    );
+                }
+                if !evidence_screens.insert(evidence.screen.as_str()) {
+                    self.error(
+                        evidence_pointer.clone(),
+                        "must not repeat evidence for the same screen",
+                    );
+                }
+                let mut observed = BTreeSet::new();
+                for (kind_index, kind) in evidence.observed.iter().enumerate() {
+                    if !observed.insert(kind) {
+                        self.error(
+                            format!("{evidence_pointer}/observed/{kind_index}"),
+                            "must not repeat an evidence kind",
+                        );
+                    }
+                }
+                for (sheet_index, sheet) in evidence.unreadable_stylesheets.iter().enumerate() {
+                    let sheet_pointer =
+                        format!("{evidence_pointer}/unreadableStylesheets/{sheet_index}");
+                    self.non_empty(format!("{sheet_pointer}/href"), &sheet.href);
+                    self.non_empty(format!("{sheet_pointer}/reason"), &sheet.reason);
+                }
+                for (sheet_index, sheet) in evidence.readable_stylesheets.iter().enumerate() {
+                    let sheet_pointer =
+                        format!("{evidence_pointer}/readableStylesheets/{sheet_index}");
+                    if sheet.href.is_none() && sheet.file.is_none() && sheet.cascade_file.is_none()
+                    {
+                        self.error(
+                            sheet_pointer.clone(),
+                            "needs an href, file, or cascade file identity",
+                        );
+                    }
+                    if let Some(href) = &sheet.href {
+                        self.non_empty(format!("{sheet_pointer}/href"), href);
+                    }
+                    for (field, file) in
+                        [("file", &sheet.file), ("cascadeFile", &sheet.cascade_file)]
+                    {
+                        if let Some(file) = file {
+                            self.non_empty(format!("{sheet_pointer}/{field}"), file);
+                            if !is_relative_path(file) {
+                                self.error(
+                                    format!("{sheet_pointer}/{field}"),
+                                    "must be a project-relative path",
+                                );
+                            }
+                        }
+                    }
+                    match (sheet.source_start, sheet.source_end) {
+                        (Some(start), Some(end)) if end > start => {}
+                        (None, None) => {}
+                        _ => self.error(
+                            format!("{sheet_pointer}/sourceEnd"),
+                            "source start/end must both be present and non-empty",
+                        ),
                     }
                 }
             }

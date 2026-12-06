@@ -1908,7 +1908,142 @@ fn append_runtime_stylesheet_files(model: &mut SourceModel, execution: &Value) {
     }
 }
 
-fn apply_runtime_stylesheet_cascade(model: &mut SourceModel, execution: &Value) {
+fn project_relative_evidence_path(path: &str, project_root: &Path) -> Option<String> {
+    let input = Path::new(path);
+    let full = input.canonicalize().unwrap_or_else(|_| input.to_path_buf());
+    let root = project_root
+        .canonicalize()
+        .unwrap_or_else(|_| project_root.to_path_buf());
+    full.strip_prefix(root)
+        .ok()
+        .map(|path| path.to_string_lossy().replace('\\', "/"))
+        .filter(|path| !path.is_empty())
+}
+
+fn numeric_u32(value: Option<&Value>) -> Option<u32> {
+    value
+        .and_then(Value::as_u64)
+        .and_then(|value| u32::try_from(value).ok())
+}
+
+fn record_initial_stylesheet_evidence(
+    model: &mut SourceModel,
+    execution: &Value,
+    project_root: &Path,
+    html: &Path,
+) {
+    let Some(sheets) = execution.get("stylesheets").and_then(Value::as_array) else {
+        return;
+    };
+    let screens: Vec<String> = model
+        .screens
+        .iter()
+        .map(|screen| screen.id.clone())
+        .collect();
+    if screens.is_empty() {
+        return;
+    }
+    let html_file = html
+        .canonicalize()
+        .ok()
+        .and_then(|path| project_relative_evidence_path(&path.to_string_lossy(), project_root));
+    for (position, sheet) in sheets.iter().enumerate() {
+        if sheet.get("initial").and_then(Value::as_bool) != Some(true) {
+            continue;
+        }
+        let kind = sheet
+            .get("kind")
+            .and_then(Value::as_str)
+            .unwrap_or("stylesheet");
+        let observed = if kind == "style" {
+            sm::StyleEvidenceKind::StyleElement
+        } else {
+            sm::StyleEvidenceKind::StylesheetLink
+        };
+        let href = sheet
+            .get("resolvedHref")
+            .and_then(Value::as_str)
+            .or_else(|| sheet.get("href").and_then(Value::as_str))
+            .filter(|href| !href.is_empty())
+            .map(str::to_owned);
+        let file = sheet
+            .get("file")
+            .and_then(Value::as_str)
+            .and_then(|file| project_relative_evidence_path(file, project_root))
+            .or_else(|| {
+                if kind == "style" {
+                    html_file.clone()
+                } else {
+                    None
+                }
+            });
+        let cascade_file = Some(format!(
+            "browserless-runtime-stylesheet/{position:04}-{kind}.css"
+        ));
+        if sheet.get("status").and_then(Value::as_str) == Some("readable")
+            && sheet.get("disabled").and_then(Value::as_bool) != Some(true)
+        {
+            let readable = sm::ReadableStylesheet {
+                href: href.clone(),
+                file,
+                cascade_file,
+                source_start: numeric_u32(sheet.get("sourceStartByte")),
+                source_end: numeric_u32(sheet.get("sourceEndByte")),
+            };
+            let document = model.document_style.get_or_insert_with(Default::default);
+            for screen in &screens {
+                document.record_readable_stylesheet(screen, Some(observed), readable.clone());
+            }
+        }
+        let unreadable_initial = matches!(
+            sheet.get("status").and_then(Value::as_str),
+            Some("unreadable" | "failed")
+        );
+        if unreadable_initial {
+            let reason = sheet
+                .get("reason")
+                .and_then(Value::as_str)
+                .unwrap_or("An initial document stylesheet could not be read.")
+                .to_owned();
+            if !model.diagnostics.iter().any(|diagnostic| {
+                diagnostic.code == "initial-stylesheet-unreadable" && diagnostic.message == reason
+            }) {
+                model.diagnostics.push(sm::Diagnostic {
+                    code: "initial-stylesheet-unreadable".into(),
+                    message: reason.clone(),
+                    location: None,
+                });
+            }
+            let href = href
+                .or_else(|| {
+                    sheet
+                        .get("ownerXpath")
+                        .and_then(Value::as_str)
+                        .map(str::to_owned)
+                })
+                .unwrap_or_else(|| kind.to_owned());
+            let document = model.document_style.get_or_insert_with(Default::default);
+            for screen in &screens {
+                document.record_style_evidence(
+                    screen,
+                    Some(observed),
+                    Some(sm::UnreadableStylesheet {
+                        href: href.clone(),
+                        reason: reason.clone(),
+                    }),
+                );
+            }
+        }
+    }
+}
+
+fn apply_runtime_stylesheet_cascade(
+    model: &mut SourceModel,
+    execution: &Value,
+    project_root: &Path,
+    html: &Path,
+) {
+    record_initial_stylesheet_evidence(model, execution, project_root, html);
     let Some(table) = runtime_stylesheet_cascade(execution, model.built_css_cascade.is_some())
     else {
         return;
@@ -1927,26 +2062,6 @@ fn apply_runtime_stylesheet_cascade(model: &mut SourceModel, execution: &Value) 
                     .into(),
             location: None,
         });
-    }
-    if let Some(sheets) = execution.get("stylesheets").and_then(Value::as_array) {
-        for sheet in sheets {
-            let initial = sheet.get("initial").and_then(Value::as_bool) == Some(true);
-            let unreadable_initial = matches!(
-                sheet.get("status").and_then(Value::as_str),
-                Some("unreadable" | "failed")
-            );
-            if initial && unreadable_initial {
-                model.diagnostics.push(sm::Diagnostic {
-                    code: "initial-stylesheet-unreadable".into(),
-                    message: sheet
-                        .get("reason")
-                        .and_then(Value::as_str)
-                        .unwrap_or("An initial document stylesheet could not be read.")
-                        .into(),
-                    location: None,
-                });
-            }
-        }
     }
 }
 
@@ -2012,7 +2127,12 @@ fn execute_probe(
         context.static_document,
     )
     .map_err(|error| format!("execution-output-invalid: {error}"))?;
-    apply_runtime_stylesheet_cascade(&mut converted, &execution.output);
+    apply_runtime_stylesheet_cascade(
+        &mut converted,
+        &execution.output,
+        &context.project_root,
+        &context.html,
+    );
     Ok((execution.output, converted))
 }
 
