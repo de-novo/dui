@@ -20,6 +20,8 @@ async function main(): Promise<void> {
   if (!modelPath) throw new Error("expected --model MODEL.json");
   const width = numberOption("--width", 390);
   const height = numberOption("--height", 844);
+  const scrollX = Number(option("--scroll-x") ?? 0) || 0;
+  const scrollY = Number(option("--scroll-y") ?? 0) || 0;
   const out = resolve(option("--out") ?? resolve(adapterRoot, "out/render-model.png"));
   const htmlOut = option("--html-out") ? resolve(option("--html-out")!) : undefined;
   const boxesOut = option("--boxes-out") ? resolve(option("--boxes-out")!) : undefined;
@@ -55,6 +57,8 @@ async function main(): Promise<void> {
     writeFileSync(htmlPath, html);
     await cdp.navigate(page, pathToFileURL(htmlPath).href);
     await cdp.evaluate(page, "window.__duiRenderSettled ?? Promise.resolve(true)", true);
+    if (scrollX !== 0 || scrollY !== 0)
+      await cdp.evaluate(page, `window.scrollTo(${scrollX}, ${scrollY})`, true);
     await cdp.evaluate(
       page,
       "new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))",

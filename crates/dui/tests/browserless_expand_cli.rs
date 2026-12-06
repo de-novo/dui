@@ -892,6 +892,11 @@ box.setAttribute('data-measured', String(box.offsetLeft));
     assert!(expanded.contains("unresolved"), "{expanded}");
     assert!(expanded.contains("NaN"), "{expanded}");
     assert!(
+        !expanded.contains("unresolved runtime measurement evidence"),
+        "{expanded}"
+    );
+    assert!(!expanded.contains("\"closed\": false"), "{expanded}");
+    assert!(
         !expanded.contains("\\\"0\\\"\n      },\n      \"kind\": \"literal\""),
         "{expanded}"
     );

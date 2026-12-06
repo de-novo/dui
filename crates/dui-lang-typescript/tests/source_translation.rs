@@ -2823,6 +2823,7 @@ export default function App() {
                 media: dui_expand::MediaEnvironment::default(),
             }),
             root_font_size: None,
+            settled_execution: false,
         },
     )
     .expect("expansion");

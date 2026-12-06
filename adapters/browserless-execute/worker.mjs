@@ -273,6 +273,7 @@ const layoutMeasurements = (() => {
     return { round: 0, boxes: {} };
   }
 })();
+const viewportScroll = { x: 0, y: 0 };
 const measurementReads = [];
 let measurementReadCount = 0;
 let measurementReadsTruncated = 0;
@@ -357,8 +358,8 @@ function measuredRect(element, api) {
   }
   const visual = useVisual && box.visualStatus !== 'unresolved';
   const rect = rectObject(
-    visual ? (box.visualX ?? box.x) : box.x,
-    visual ? (box.visualY ?? box.y) : box.y,
+    (visual ? (box.visualX ?? box.x) : box.x) - viewportScroll.x,
+    (visual ? (box.visualY ?? box.y) : box.y) - viewportScroll.y,
     visual ? (box.visualWidth ?? box.width) : box.width,
     visual ? (box.visualHeight ?? box.height) : box.height,
   );
@@ -424,7 +425,7 @@ function installMeasurementBridge() {
     observe(element) {
       if (!element || this.observed.has(element)) return;
       this.observed.add(element);
-      queueMicrotask(() => this.deliver(element));
+      queueMicrotask(() => this.deliver(element, true));
     }
     unobserve(element) {
       this.observed.delete(element);
@@ -475,8 +476,8 @@ function intersectionRectFor(element, api) {
   }
   const visual = useVisual && box.visualStatus !== 'unresolved';
   const rect = rectObject(
-    visual ? (box.visualX ?? box.x) : box.x,
-    visual ? (box.visualY ?? box.y) : box.y,
+    (visual ? (box.visualX ?? box.x) : box.x) - viewportScroll.x,
+    (visual ? (box.visualY ?? box.y) : box.y) - viewportScroll.y,
     visual ? (box.visualWidth ?? box.width) : box.width,
     visual ? (box.visualHeight ?? box.height) : box.height,
   );
@@ -550,6 +551,7 @@ function computeIntersection(element, root, rootMargin, api) {
     isIntersecting: edgeIntersecting,
   };
 }
+const intersectionObservers = new Set();
 class LayoutIntersectionObserver {
   constructor(callback, options = {}) {
     this.callback = callback;
@@ -560,6 +562,8 @@ class LayoutIntersectionObserver {
       : [Number(options?.threshold ?? 0)].filter(Number.isFinite);
     if (!this.thresholds.length) this.thresholds = [0];
     this.observed = new Set();
+    this.signatures = new Map();
+    intersectionObservers.add(this);
   }
   observe(element) {
     if (!element || this.observed.has(element)) return;
@@ -571,13 +575,18 @@ class LayoutIntersectionObserver {
   }
   disconnect() {
     this.observed.clear();
+    intersectionObservers.delete(this);
   }
   takeRecords() { return []; }
-  deliver(element) {
+  deliver(element, force = false) {
     if (!this.observed.has(element)) return;
     const result = computeIntersection(element, this.root, this.rootMargin, 'IntersectionObserver');
     if (result.status === 'unknown') return;
     const isIntersecting = result.isIntersecting;
+    const thresholdIndex = this.thresholds.filter((threshold) => result.intersectionRatio >= threshold).at(-1) ?? -1;
+    const signature = `${isIntersecting}:${thresholdIndex}:${Math.round(result.intersectionRatio * 1000)}`;
+    if (!force && this.signatures.get(element) === signature) return;
+    this.signatures.set(element, signature);
     const entry = {
       time: 0,
       target: element,
@@ -836,7 +845,54 @@ if (!window.OffscreenCanvas) {
     getContext(kind) { return kind === "2d" ? canvasContextStub(this) : null; }
   });
 }
-define('scrollTo', () => {});
+function pageScrollHeight() {
+  let bottom = 0;
+  for (const box of Object.values(layoutMeasurements.boxes)) {
+    if (Number.isFinite(box?.y) && Number.isFinite(box?.height)) bottom = Math.max(bottom, box.y + box.height);
+  }
+  return bottom;
+}
+function notifyViewportScroll() {
+  for (const observer of intersectionObservers) {
+    for (const element of observer.observed) observer.deliver(element);
+  }
+}
+function setViewportScroll(x, y) {
+  viewportScroll.x = Math.max(0, Number(x) || 0);
+  viewportScroll.y = Math.max(0, Number(y) || 0);
+  try { window.dispatchEvent(new window.Event('scroll')); } catch { /* listener errors are reported by jsdom */ }
+  notifyViewportScroll();
+}
+define('scrollTo', (xOrOptions, yValue) => {
+  if (typeof xOrOptions === 'object' && xOrOptions !== null) setViewportScroll(xOrOptions.left, xOrOptions.top);
+  else setViewportScroll(xOrOptions, yValue);
+});
+Object.defineProperty(window, 'scrollX', { configurable: true, get: () => viewportScroll.x });
+Object.defineProperty(window, 'scrollY', { configurable: true, get: () => viewportScroll.y });
+Object.defineProperty(window, 'pageXOffset', { configurable: true, get: () => viewportScroll.x });
+Object.defineProperty(window, 'pageYOffset', { configurable: true, get: () => viewportScroll.y });
+async function scrollViewportThrough() {
+  if (!intersectionObservers.size) return { scrolled: false, positions: 0, scrollHeight: 0 };
+  const scrollHeight = pageScrollHeight();
+  const maximum = Math.max(0, scrollHeight - height);
+  if (maximum <= 0) return { scrolled: false, positions: 0, scrollHeight };
+  const step = Math.max(200, Math.floor(height / 2));
+  let positions = 0;
+  for (let y = 0; y < maximum; y += step) {
+    setViewportScroll(0, y);
+    positions += 1;
+    await drainVirtualTimers(64);
+    await new Promise((resolve) => queueMicrotask(resolve));
+  }
+  setViewportScroll(0, maximum);
+  positions += 1;
+  await drainVirtualTimers(64);
+  await new Promise((resolve) => queueMicrotask(resolve));
+  setViewportScroll(0, 0);
+  await drainVirtualTimers(64);
+  await new Promise((resolve) => queueMicrotask(resolve));
+  return { scrolled: true, positions, scrollHeight };
+}
 if (!window.getComputedStyle) missingBrowserApis.push('getComputedStyle');
 
 function storageValues() {
@@ -1886,7 +1942,11 @@ try {
 // host task yield with virtual-timer draining. A continuous interval reaches the
 // explicit callback bound instead of hanging the process.
 let timerDrain = { fired: 0, remaining: 0, virtualNow: 0 };
-for (let round = 0; round < 4; round += 1) {
+await new Promise((resolve) => setTimeout(resolve, 0));
+timerDrain = await drainVirtualTimers(512);
+await new Promise((resolve) => queueMicrotask(resolve));
+const viewportScrollThrough = await scrollViewportThrough();
+for (let round = 0; round < 3; round += 1) {
   await new Promise((resolve) => setTimeout(resolve, 0));
   timerDrain = await drainVirtualTimers(512);
   await new Promise((resolve) => queueMicrotask(resolve));
@@ -1920,6 +1980,7 @@ const result = {
     reads: measurementReads,
   },
   timerDrain,
+  viewportScrollThrough,
   documentScripts: documentScriptsMode
     ? {
         ...documentScriptMutations,

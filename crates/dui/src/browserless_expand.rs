@@ -1005,6 +1005,8 @@ fn convert_node(
                 "id":format!("runtime-dom@{next_id}"),
                 "tag":node.get("tag").and_then(Value::as_str).unwrap_or("div"),
                 "props":props,
+                "propSources":json!([]),
+                "classEvidence":json!(null),
                 "children":children,
                 "location":location_for(provenance, project),
             }))
@@ -3229,6 +3231,8 @@ pub fn prepare_model(
             .viewport
             .and_then(|viewport| viewport.height)
             .unwrap_or_else(|| height.unwrap_or(920.0));
+        let mut execution_expand_options = expand_options.clone();
+        execution_expand_options.settled_execution = true;
         let mut input_boxes: Option<Value> = None;
         let mut input_round = 0u32;
         let mut rounds = Vec::new();
@@ -3240,19 +3244,20 @@ pub fn prepare_model(
                 .get("count")
                 .and_then(Value::as_u64)
                 .unwrap_or_default();
-            let expanded = match dui_expand::expand_model(&executed_model, expand_options) {
-                Ok(expanded) => expanded,
-                Err(error) => {
-                    rounds.push(json!({
-                        "round": round,
-                        "measurementInputRound": input_round,
-                        "measurementReads": reads,
-                        "layoutError": format!("expansion-unavailable: {error}"),
-                    }));
-                    stop_reason = Some(format!("expansion-unavailable: {error}"));
-                    break;
-                }
-            };
+            let expanded =
+                match dui_expand::expand_model(&executed_model, &execution_expand_options) {
+                    Ok(expanded) => expanded,
+                    Err(error) => {
+                        rounds.push(json!({
+                            "round": round,
+                            "measurementInputRound": input_round,
+                            "measurementReads": reads,
+                            "layoutError": format!("expansion-unavailable: {error}"),
+                        }));
+                        stop_reason = Some(format!("expansion-unavailable: {error}"));
+                        break;
+                    }
+                };
             let feedback_model = annotated_feedback_model(&expanded.model, model_path);
             let feedback = match measurement_feedback(
                 &feedback_model,
