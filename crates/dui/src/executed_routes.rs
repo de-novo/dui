@@ -1,8 +1,9 @@
 //! Execution-assisted React Router discovery for the browserless source map.
 //!
 //! Static extraction remains the fallback. This shell code builds the already declared router
-//! module graph with the project's installed bundler dependency, executes it in the existing
-//! confined worker, and converts only the resulting route-table evidence into source-model data.
+//! module graph with the project's own build tool through its public API, executes the temporary
+//! artifact in the existing confined worker, and converts only the resulting route-table evidence
+//! into source-model data.
 
 use dui_core::source_model as sm;
 use dui_ports::BrowserlessExecutionJob;
@@ -21,6 +22,8 @@ const ROUTE_FACTORIES: &[&str] = &[
     "createMemoryRouter",
 ];
 const PROBE_GLOBAL: &str = "__duiRouteProbe";
+const VITE_MODULE_RESOLUTION: &str =
+    include_str!(concat!(env!("OUT_DIR"), "/vite/module-resolution.mjs"));
 
 #[derive(Clone, Debug)]
 struct RouterCandidate {
@@ -209,6 +212,11 @@ fn write_probe_files(
     )
     .map_err(|e| e.to_string())?;
     fs::write(directory.join("probe-runtime.mjs"), PROBE_RUNTIME).map_err(|e| e.to_string())?;
+    fs::write(
+        directory.join("module-resolution.mjs"),
+        VITE_MODULE_RESOLUTION,
+    )
+    .map_err(|e| e.to_string())?;
     fs::write(directory.join("build-probe.mjs"), PROBE_BUILD).map_err(|e| e.to_string())?;
     Ok(())
 }
@@ -1207,6 +1215,8 @@ const PROBE_BUILD: &str = r##"
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { resolveViteEntry } from './module-resolution.mjs';
 
 function opt(name) {
   const index = process.argv.indexOf(name);
@@ -1219,25 +1229,21 @@ const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
 const sourceRoot = path.resolve(config.sourceRoot ?? project);
 const scratch = path.dirname(configPath);
 const projectRequire = createRequire(path.join(project, 'package.json'));
-let esbuild;
-try {
-  esbuild = projectRequire('esbuild');
-} catch {
-  try {
-    const vitePackage = projectRequire.resolve('vite/package.json');
-    esbuild = createRequire(vitePackage)('esbuild');
-  } catch (error) {
-    throw new Error(`the project does not expose its installed esbuild dependency: ${error.message}`);
-  }
+function moduleSpecifier(file) {
+  return pathToFileURL(file).href;
+}
+function bundleSpecifier(file) {
+  return path.normalize(file).replaceAll('\\', '/');
 }
 function resolvePackage(spec) {
   try { return projectRequire.resolve(spec); } catch { return null; }
 }
 function writeRouterFacade(file, original) {
-  const runtime = path.join(scratch, 'probe-runtime.mjs').replaceAll('\\', '/');
-  const source = `import * as ns from ${JSON.stringify(original)};
+  const runtime = bundleSpecifier(path.join(scratch, 'probe-runtime.mjs'));
+  const originalModule = bundleSpecifier(original);
+  const source = `import * as ns from ${JSON.stringify(originalModule)};
 import { captureFactory, registerLibraryComponent } from ${JSON.stringify(runtime)};
-export * from ${JSON.stringify(original)};
+export * from ${JSON.stringify(originalModule)};
 if (ns.Navigate) registerLibraryComponent('Navigate', ns.Navigate);
 function capture(factory, args) {
   captureFactory(factory, args, new Error().stack);
@@ -1250,11 +1256,12 @@ export function createMemoryRouter(...args) { return capture('createMemoryRouter
   fs.writeFileSync(file, source);
 }
 function writeReactFacade(file, original) {
-  const runtime = path.join(scratch, 'probe-runtime.mjs').replaceAll('\\', '/');
-  const source = `import * as ns from ${JSON.stringify(original)};
-import originalDefault from ${JSON.stringify(original)};
+  const runtime = bundleSpecifier(path.join(scratch, 'probe-runtime.mjs'));
+  const originalModule = bundleSpecifier(original);
+  const source = `import * as ns from ${JSON.stringify(originalModule)};
+import originalDefault from ${JSON.stringify(originalModule)};
 import { captureLazy } from ${JSON.stringify(runtime)};
-export * from ${JSON.stringify(original)};
+export * from ${JSON.stringify(originalModule)};
 export function lazy(loader) {
   const type = ns.lazy(loader);
   captureLazy(type, loader);
@@ -1292,11 +1299,11 @@ function invokeStatements() {
   return lines.join('\n');
 }
 function entrySource(registrations) {
-  const runtime = path.join(scratch, 'probe-runtime.mjs').replaceAll('\\', '/');
+  const runtime = bundleSpecifier(path.join(scratch, 'probe-runtime.mjs'));
   const routerImports = config.routers.map((router, index) => `let Router${index};
-try { Router${index} = await import(${JSON.stringify(router.absolute)}); }
+try { Router${index} = await import(${JSON.stringify(bundleSpecifier(router.absolute))}); }
 catch (error) { recordModuleError(${JSON.stringify(router.path)}, error); }`).join('\n');
-  const registerCalls = registrations.map((file) => `registerModule(${JSON.stringify(file.relative)}, await import(${JSON.stringify(file.absolute)}));`).join('\n');
+  const registerCalls = registrations.map((file) => `registerModule(${JSON.stringify(file.relative)}, await import(${JSON.stringify(bundleSpecifier(file.absolute))}));`).join('\n');
   const routerCalls = config.routers.map((router, index) => `if (Router${index}) registerModule(${JSON.stringify(router.path)}, Router${index});`).join('\n');
   return `import { finishProbe, invokeFactory, recordModuleError, registerModule } from ${JSON.stringify(runtime)};
 ${routerImports}
@@ -1306,65 +1313,142 @@ ${invokeStatements()}
 await finishProbe();
 `;
 }
-function projectInputFiles(metafile) {
-  const files = [];
-  const projectRoot = fs.realpathSync(sourceRoot);
-  for (const key of Object.keys(metafile.inputs ?? {})) {
-    const absolute = path.resolve(project, key);
-    let real = absolute;
-    try { real = fs.realpathSync(absolute); } catch { continue; }
-    if (!real.startsWith(projectRoot + path.sep) && real !== projectRoot) continue;
-    if (real.includes(`${path.sep}node_modules${path.sep}`)) continue;
-    if (!/\.(tsx?|mjs|jsx?)$/.test(real)) continue;
-    files.push({ absolute: real, relative: path.relative(projectRoot, real).replaceAll('\\', '/') });
-  }
-  files.sort((a, b) => a.relative.localeCompare(b.relative));
-  return files;
+function decodeMappedSource(text) {
+  try { return decodeURIComponent(text); } catch { return text; }
 }
-async function build(registrations) {
+function mappedSourceFile(mapFile, source) {
+  if (typeof source !== 'string' || !source || source.startsWith('\0')) return null;
+  let text = decodeMappedSource(source);
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(text)) {
+    try {
+      if (!text.startsWith('file://')) return null;
+      text = fileURLToPath(text);
+    } catch {
+      return null;
+    }
+  }
+  text = text.replace(/^\.\//, '');
+  if (!/\.(?:tsx?|mts|cts|mjs|cjs|jsx?)(?:\?.*)?$/.test(text)) return null;
+  text = text.replace(/[?#].*$/, '');
+  const absolute = path.isAbsolute(text) || /^[a-z]:[\\/]/i.test(text) || text.startsWith('\\\\')
+    ? path.normalize(text)
+    : path.resolve(path.dirname(mapFile), text);
+  try { return fs.realpathSync(absolute); } catch { return null; }
+}
+function artifactSourceMaps(directory, depth = 0) {
+  if (depth > 4) return [];
+  let entries = [];
+  try { entries = fs.readdirSync(directory, { withFileTypes: true }); } catch { return []; }
+  const out = [];
+  for (const entry of entries) {
+    const file = path.join(directory, entry.name);
+    if (entry.isDirectory()) out.push(...artifactSourceMaps(file, depth + 1));
+    else if (entry.isFile() && entry.name.endsWith('.js.map')) out.push(file);
+  }
+  return out;
+}
+function projectInputFiles() {
+  const files = new Map();
+  let projectRoot;
+  try { projectRoot = fs.realpathSync(sourceRoot); } catch { return []; }
+  for (const mapFile of artifactSourceMaps(outdir)) {
+    let map;
+    try { map = JSON.parse(fs.readFileSync(mapFile, 'utf8')); } catch { continue; }
+    for (const source of Array.isArray(map.sources) ? map.sources : []) {
+      const real = mappedSourceFile(mapFile, source);
+      if (!real) continue;
+      if (!real.startsWith(projectRoot + path.sep)) continue;
+      if (real.includes(`${path.sep}node_modules${path.sep}`)) continue;
+      const relative = path.relative(projectRoot, real).replaceAll('\\', '/');
+      if (!relative || relative.startsWith('../')) continue;
+      files.set(relative, { absolute: real, relative });
+    }
+  }
+  return [...files.values()].sort((a, b) => a.relative.localeCompare(b.relative));
+}
+async function buildWithVite(viteEntry, registrations) {
+  const vite = await import(moduleSpecifier(viteEntry));
   fs.rmSync(outdir, { recursive: true, force: true });
   fs.mkdirSync(outdir, { recursive: true });
   const entry = path.join(scratch, 'probe-entry.mjs');
   fs.writeFileSync(entry, entrySource(registrations));
-  const result = await esbuild.build({
-    absWorkingDir: project,
-    entryPoints: [entry],
-    outdir,
-    bundle: true,
-    format: 'esm',
-    platform: 'browser',
-    target: 'es2022',
-    sourcemap: true,
-    splitting: true,
-    metafile: true,
-    treeShaking: false,
-    minify: false,
-    keepNames: true,
+  const facadePlugin = {
+    name: 'dui-route-probe-facades',
+    enforce: 'pre',
+    resolveId(id) {
+      return Object.prototype.hasOwnProperty.call(facades, id) ? { id: facades[id], moduleSideEffects: true } : null;
+    },
+  };
+  await vite.build({
+    root: project,
+    appType: 'custom',
+    cacheDir: path.join(scratch, 'vite-cache'),
+    clearScreen: false,
     logLevel: 'silent',
-    plugins: [{
-      name: 'dui-route-probe-facades',
-      setup(build) {
-        build.onResolve({ filter: /^[^./]/ }, (args) => (
-          Object.prototype.hasOwnProperty.call(facades, args.path) ? { path: facades[args.path] } : undefined
-        ));
-      },
-    }],
+    plugins: [facadePlugin],
     define: {
       'process.env.NODE_ENV': '"production"',
-      'import.meta.env': '{"MODE":"production","PROD":true,"DEV":false,"BASE_URL":"/"}',
     },
-    loader: {
-      '.png': 'file', '.jpg': 'file', '.jpeg': 'file', '.gif': 'file', '.webp': 'file', '.avif': 'file', '.svg': 'file',
-      '.woff': 'file', '.woff2': 'file', '.ttf': 'file', '.otf': 'file', '.mp4': 'file', '.webm': 'file',
-      '.scss': 'empty', '.sass': 'empty', '.less': 'empty', '.styl': 'empty', '.wasm': 'empty',
+    build: {
+      target: 'es2022',
+      outDir: outdir,
+      emptyOutDir: true,
+      copyPublicDir: false,
+      sourcemap: true,
+      minify: false,
+      reportCompressedSize: false,
+      lib: {
+        entry,
+        formats: ['es'],
+        fileName: () => 'probe-entry.js',
+      },
+      rollupOptions: {
+        external: [],
+        output: {
+          preserveModules: false,
+        },
+      },
     },
   });
-  return result;
 }
-const first = await build([]);
-const registrations = projectInputFiles(first.metafile);
-await build(registrations);
-console.log(JSON.stringify({ status: 'ok', routers: config.routers.length, registrations: registrations.length }));
+function errorMessage(error) {
+  if (error instanceof Error && error.message) return error.message;
+  if (error && typeof error === 'object' && typeof error.message === 'string') return error.message;
+  return String(error);
+}
+const buildTools = [
+  {
+    name: 'vite',
+    resolve: () => resolveViteEntry(project),
+    build: buildWithVite,
+  },
+];
+function detectBuildTool() {
+  const errors = [];
+  for (const tool of buildTools) {
+    try {
+      const entry = tool.resolve();
+      if (entry) return { ...tool, entry };
+    } catch (error) {
+      errors.push(`${tool.name}: ${errorMessage(error)}`);
+    }
+  }
+  throw new Error(`the project does not expose a supported build tool through its installed dependencies (${errors.join('; ') || 'none detected'})`);
+}
+try {
+  const tool = detectBuildTool();
+  await tool.build(tool.entry, []);
+  const registrations = projectInputFiles();
+  await tool.build(tool.entry, registrations);
+  if (!fs.existsSync(path.join(outdir, 'probe-entry.js'))) {
+    throw new Error(`the ${tool.name} build did not emit probe-entry.js`);
+  }
+  console.log(JSON.stringify({ status: 'ok', buildTool: tool.name, routers: config.routers.length, registrations: registrations.length }));
+} catch (error) {
+  console.error(errorMessage(error));
+  process.exit(1);
+}
+
 "##;
 
 #[cfg(test)]
@@ -1392,7 +1476,7 @@ mod tests {
         }
     }
 
-    fn write_router_fixture(root: &Path, esbuild_shim: bool) -> bool {
+    fn write_router_fixture(root: &Path, vite_shim: bool) -> bool {
         let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../fixtures/react-router-object")
             .canonicalize()
@@ -1441,29 +1525,27 @@ export function Route() { return null; }
 export function Routes() { return null; }
 "#,
         );
-        if !esbuild_shim {
+        if !vite_shim {
             return true;
         }
         let repo = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../..")
             .canonicalize()
             .expect("repo root");
-        let main = repo.join("node_modules/esbuild/lib/main.js");
-        if !main.is_file() {
+        let vite = repo.join("apps/canvas/node_modules/vite/dist/node/index.js");
+        if !vite.is_file() {
             return false;
         }
         write(
             root,
-            "node_modules/esbuild/package.json",
-            r#"{"name":"esbuild","main":"./index.js"}"#,
+            "node_modules/vite/package.json",
+            r#"{"name":"vite","type":"module","exports":{".":"./index.mjs","./package.json":"./package.json"}}"#,
         );
+        let vite_url = url::Url::from_file_path(&vite).expect("vite module file URL");
         write(
             root,
-            "node_modules/esbuild/index.js",
-            &format!(
-                "module.exports = require({});",
-                serde_json::to_string(&main.to_string_lossy()).expect("json")
-            ),
+            "node_modules/vite/index.mjs",
+            &format!(r#"export * from "{vite_url}";"#),
         );
         true
     }
@@ -1498,9 +1580,7 @@ export function Routes() { return null; }
     fn executed_route_table_resolves_helpers_wrappers_lazy_and_redirects() {
         let dir = tempfile::tempdir().expect("fixture");
         if !write_router_fixture(dir.path(), true) {
-            eprintln!(
-                "skipping executed route test: repository esbuild dependency is not installed"
-            );
+            eprintln!("skipping executed route test: repository Vite dependency is not installed");
             return;
         }
         let mut model = dui_lang_typescript::extract(dir.path(), Path::new("src/main.tsx"))
