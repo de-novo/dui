@@ -458,6 +458,10 @@ fn ident(s: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_'))
 }
 
+pub(crate) fn has_structural_error(f: &File) -> bool {
+    structural_error(f, f.tree.root_node()).is_some()
+}
+
 // The CSS grammar may mark a media range, container query or an empty var() fallback as an
 // error. These remain inside an intact rule; conditions stay unknown and values are parsed
 // from source. A genuinely broken rule or declaration still rejects the sheet.

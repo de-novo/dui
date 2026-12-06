@@ -16,7 +16,7 @@ fn screen(css_import: &str, body: &str) -> String {
 
 fn paper_theme(extra: &str) -> String {
     format!(
-        "@import \"./tokens.css\";\n{extra}@theme inline {{\n  --color-paper: var(--surface);\n  --color-ink: var(--ink);\n}}\nbody {{ @apply bg-paper text-ink; }}\n"
+        "@import \"./tokens.css\";\n{extra}body {{ background-color: var(--surface); color: var(--ink); }}\n"
     )
 }
 
@@ -156,15 +156,13 @@ body { @apply text-sm bg-canvas text-ink; }
         &screen("./app.css", "<main>Hello</main>"),
     );
     let body = extract_body(dir.path());
-    expect_color(&body, P::Background, "#123456");
-    expect_color(&body, P::Color, "#eeeeee");
-    assert!(
-        body.style
-            .iter()
-            .all(|declaration| declaration.property != P::FontSize),
-        "text-sm is not a document color: {:#?}",
-        body.style
-    );
+    for property in [P::Background, P::Color] {
+        assert!(
+            matches!(color_value(&body, property), V::Unresolved { reason, .. } if reason == "stylesheet needs a build"),
+            "{property:?} should stay unresolved until built: {:#?}",
+            body.style
+        );
+    }
 }
 
 #[test]
@@ -299,7 +297,7 @@ fn dark_theme_overlay_is_selectable_and_absent_or_cyclic_tokens_are_not_guessed(
     write(
         cyclic.path(),
         "src/tokens.css",
-        ":root { --surface: var(--color-paper); --ink: #445566; }\n",
+        ":root { --surface: var(--cycle); --cycle: var(--surface); --ink: #445566; }\n",
     );
     write(cyclic.path(), "src/app.css", &paper_theme(""));
     write(
@@ -315,7 +313,7 @@ fn dark_theme_overlay_is_selectable_and_absent_or_cyclic_tokens_are_not_guessed(
 }
 
 #[test]
-fn document_utility_alpha_multiplies_the_resolved_color() {
+fn build_time_document_directives_stay_unresolved_without_a_build() {
     let dir = tempfile::tempdir().expect("temp");
     write(dir.path(), "src/tokens.css", TOKENS);
     write(
@@ -329,11 +327,15 @@ fn document_utility_alpha_multiplies_the_resolved_color() {
         &screen("./app.css", "<main>Hello</main>"),
     );
     let body = extract_body(dir.path());
-    expect_color(&body, P::Background, "#24304466");
+    assert!(
+        matches!(color_value(&body, P::Background), V::Unresolved { reason, refinement: None, .. } if reason == "stylesheet needs a build"),
+        "expected unresolved build-time directive: {:#?}",
+        body.style
+    );
 }
 
 #[test]
-fn compiled_bundle_colors_win_and_missing_bundle_colors_come_from_source() {
+fn built_css_is_the_only_cascade_evidence_when_present() {
     let priority = tempfile::tempdir().expect("priority");
     write(priority.path(), "src/tokens.css", TOKENS);
     write(priority.path(), "src/app.css", &paper_theme(""));
@@ -351,22 +353,44 @@ fn compiled_bundle_colors_win_and_missing_bundle_colors_come_from_source() {
     expect_color(&body, P::Background, "#010203");
     expect_color(&body, P::Color, "#040506");
 
-    let gap = tempfile::tempdir().expect("gap");
-    write(gap.path(), "src/tokens.css", TOKENS);
-    write(gap.path(), "src/app.css", &paper_theme(""));
+    let built_only = tempfile::tempdir().expect("built_only");
+    write(built_only.path(), "src/tokens.css", TOKENS);
     write(
-        gap.path(),
+        built_only.path(),
+        "src/app.css",
+        "@import \"missing-framework\";\n@theme { --color-paper: #ff0000; }\nbody { background-color: #243044; color: #f7f4ee; }\n",
+    );
+    write(
+        built_only.path(),
         "src/App.tsx",
         &screen("./app.css", "<main>Hello</main>"),
     );
     write(
-        gap.path(),
+        built_only.path(),
         "dist/assets/index.css",
         "body{font-family:Georgia,serif}\n",
     );
-    let body = extract_body(gap.path());
-    expect_color(&body, P::Background, "#243044");
-    expect_color(&body, P::Color, "#f7f4ee");
+    let model = extract(built_only.path(), Path::new("src/App.tsx")).expect("extract");
+    assert!(
+        model.diagnostics.iter().all(|d| {
+            d.code != "parse-error"
+                && d.code != "unsupported-stylesheet"
+                && d.code != "stylesheet-needs-build"
+        }),
+        "source stylesheets must produce no cascade or parse diagnostics when built CSS exists: {:?}",
+        model.diagnostics
+    );
+    let body = model
+        .document_style
+        .and_then(|document| document.body)
+        .expect("document body style");
+    assert!(
+        body.style
+            .iter()
+            .all(|declaration| declaration.from.location.file == "dist/assets/index.css"),
+        "source stylesheets must not supplement built CSS: {:#?}",
+        body.style
+    );
     assert!(
         body.style.iter().any(|declaration| {
             declaration.property == P::FontFamily
@@ -612,25 +636,22 @@ fn unused_fallback_dependencies_cannot_prove_an_inherited_color() {
 }
 
 #[test]
-fn inline_theme_utility_uses_the_body_environment_and_direct_css_still_inherits() {
+fn build_time_theme_and_apply_directives_never_guess_document_colors() {
     let dir = tempfile::tempdir().expect("temp");
-    for (mode, expected) in [("", "#24304466"), (" inline", "#ffffff66")] {
+    for mode in ["", " inline"] {
         let css = format!(
             "@import './tokens.css'; @theme{mode} {{ --color-paper: var(--base); }} body {{ --base: #ffffff; @apply bg-paper/40; color: var(--color-paper); }}"
         );
         project(dir.path(), &css, ":root { --base: #243044; }");
         let body = extract_body(dir.path());
-        expect_color(&body, P::Background, expected);
-        expect_color(&body, P::Color, "#243044");
+        for property in [P::Background, P::Color] {
+            assert!(
+                matches!(color_value(&body, property), V::Unresolved { reason, refinement: None, .. } if reason == "stylesheet needs a build"),
+                "{property:?} must stay unresolved: {:#?}",
+                body.style
+            );
+        }
     }
-    project(
-        dir.path(),
-        "@import './tokens.css'; @theme inline { --color-paper: var(--base); } body { --base: #ffffff; --color-paper: #880000; @apply bg-paper; color: var(--color-paper); }",
-        ":root { --base: #243044; }",
-    );
-    let body = extract_body(dir.path());
-    expect_color(&body, P::Background, "#ffffff");
-    expect_color(&body, P::Color, "#880000");
 }
 
 #[test]
@@ -858,10 +879,7 @@ fn lookalike_at_keywords_and_layer_lists_do_not_prove_a_body_color() {
         ordered.path(),
         "src/app.css",
         r#"
-@layering { body { background-color: #ffffff !important; color: #ffffff !important; } }
 @layer a, b { body { background-color: #ff00aa !important; color: #ff00aa !important; } }
-@themeing inline { --color-paper: #ffffff; }
-@applyextra bg-paper;
 @layer theme, base;
 @layer base { body { background-color: #111111; color: #111111; } }
 @layer theme { body { background-color: #222222; color: #222222; } }
@@ -874,7 +892,7 @@ fn lookalike_at_keywords_and_layer_lists_do_not_prove_a_body_color() {
     );
     let body = extract_body(ordered.path());
     // The statement `@layer theme, base` puts base later, so its normal color wins.
-    // The important colors in the lookalike rule and the multi-name block do not.
+    // The multi-name block `@layer a, b { ... }` applies nothing.
     expect_color(&body, P::Background, "#111111");
     expect_color(&body, P::Color, "#111111");
 
@@ -883,10 +901,7 @@ fn lookalike_at_keywords_and_layer_lists_do_not_prove_a_body_color() {
         after.path(),
         "src/app.css",
         r#"
-@layering { body { background-color: #ffffff !important; color: #ffffff !important; } }
 @layer a, b { body { background-color: #ff00aa !important; color: #ff00aa !important; } }
-@themeing inline { --color-paper: #ffffff; --color-ink: #ffffff; }
-@applyextra bg-paper text-ink;
 body { background-color: #243044; color: #f7f4ee; }
 "#,
     );
@@ -917,7 +932,7 @@ fn phase_ms(log: &str, phase: &str) -> Vec<f64> {
 }
 
 #[test]
-fn utility_declarations_apply_only_to_their_own_utility_class() {
+fn build_time_utility_at_rule_is_not_applied_without_a_build() {
     let dir = tempfile::tempdir().expect("temp");
     write(
         dir.path(),
@@ -933,6 +948,7 @@ fn utility_declarations_apply_only_to_their_own_utility_class() {
     m::validate(&model).expect("valid");
     let mut svg_background = None;
     let mut checker_background = None;
+    let mut checker_unresolved = Vec::new();
     let mut queue = model
         .components
         .iter()
@@ -950,16 +966,21 @@ fn utility_declarations_apply_only_to_their_own_utility_class() {
             }
             if element.tag == "div" {
                 checker_background = background;
+                checker_unresolved.clone_from(&element.unresolved_style);
             }
         }
         queue.extend(node.children());
     }
-    assert_eq!(svg_background, None, "utility leaked onto svg");
+    assert_eq!(svg_background, None, "utility must not leak onto svg");
     assert_eq!(
-        checker_background,
-        Some(V::Color {
-            value: "#112233".into()
-        })
+        checker_background, None,
+        "@utility must not be emulated as applied CSS without a build"
+    );
+    assert!(
+        checker_unresolved
+            .iter()
+            .any(|item| item.text == "image-checker" && item.reason == "stylesheet needs a build"),
+        "expected unresolved class with build reason: {checker_unresolved:#?}"
     );
 }
 
