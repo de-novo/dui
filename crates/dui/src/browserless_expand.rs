@@ -1776,23 +1776,36 @@ fn runtime_sheet_css(css: &str, media: &str) -> String {
 /// parsed through the same concatenated built-CSS path instead of being simulated.
 fn runtime_stylesheet_cascade(execution: &Value) -> Option<sm::BuiltCssCascade> {
     let sheets = execution.get("stylesheets")?.as_array()?;
+    let runtime_sheet = |sheet: &Value| {
+        sheet.get("initial").and_then(Value::as_bool) != Some(true)
+            || sheet.get("runtimeModified").and_then(Value::as_bool) == Some(true)
+    };
+    if !sheets.iter().any(runtime_sheet) {
+        return None;
+    }
     let mut owned = Vec::<(String, String)>::new();
     let mut unreadable = false;
     for (position, sheet) in sheets.iter().enumerate() {
+        let is_runtime = runtime_sheet(sheet);
         if sheet.get("disabled").and_then(Value::as_bool) == Some(true)
             || sheet.get("status").and_then(Value::as_str) == Some("failed")
         {
+            if is_runtime {
+                unreadable = true;
+            }
             continue;
         }
         let css = sheet.get("cssText").and_then(Value::as_str);
         let supported = sheet.get("status").and_then(Value::as_str) == Some("readable")
             && sheet.get("unsupportedReason").is_none_or(Value::is_null);
         let css_has_import = css.is_some_and(|css| css.to_ascii_lowercase().contains("@import"));
-        if !supported || css_has_import {
+        if (!supported || css_has_import) && is_runtime {
             unreadable = true;
         }
         let Some(css) = css else {
-            unreadable = true;
+            if is_runtime {
+                unreadable = true;
+            }
             continue;
         };
         let kind = sheet
@@ -1905,6 +1918,26 @@ fn apply_runtime_stylesheet_cascade(model: &mut SourceModel, execution: &Value) 
                     .into(),
             location: None,
         });
+    }
+    if let Some(sheets) = execution.get("stylesheets").and_then(Value::as_array) {
+        for sheet in sheets {
+            let initial = sheet.get("initial").and_then(Value::as_bool) == Some(true);
+            let unreadable_initial = matches!(
+                sheet.get("status").and_then(Value::as_str),
+                Some("unreadable" | "failed")
+            );
+            if initial && unreadable_initial {
+                model.diagnostics.push(sm::Diagnostic {
+                    code: "initial-stylesheet-unreadable".into(),
+                    message: sheet
+                        .get("reason")
+                        .and_then(Value::as_str)
+                        .unwrap_or("An initial document stylesheet could not be read.")
+                        .into(),
+                    location: None,
+                });
+            }
+        }
     }
 }
 
