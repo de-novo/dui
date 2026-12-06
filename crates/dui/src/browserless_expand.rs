@@ -909,12 +909,6 @@ fn convert_node(
                     }
                 }
             }
-            let measurement_unresolved = node
-                .get("measurement")
-                .and_then(Value::as_object)
-                .is_some_and(|measurement| {
-                    measurement.get("status").and_then(Value::as_str) == Some("unresolved")
-                });
             if let Some(measurement) = node.get("measurement").and_then(Value::as_object)
                 && measurement.get("status").and_then(Value::as_str) == Some("unresolved")
             {
@@ -1011,26 +1005,8 @@ fn convert_node(
                 "id":format!("runtime-dom@{next_id}"),
                 "tag":node.get("tag").and_then(Value::as_str).unwrap_or("div"),
                 "props":props,
-                "propSources":if measurement_unresolved {
-                    json!([{"kind":"opaque","text":"unresolved runtime measurement evidence"}])
-                } else {
-                    json!([])
-                },
-                "classEvidence":if measurement_unresolved {
-                    let classes = node
-                        .get("attributes")
-                        .and_then(Value::as_object)
-                        .and_then(|attributes| attributes.get("class"))
-                        .and_then(Value::as_str)
-                        .map(|class| class
-                            .split_ascii_whitespace()
-                            .map(|name| json!({"name":name,"presence":"maybe"}))
-                            .collect::<Vec<_>>())
-                        .unwrap_or_default();
-                    json!({"closed":false,"classes":classes})
-                } else {
-                    json!(null)
-                },
+                "propSources":json!([]),
+                "classEvidence":json!(null),
                 "children":children,
                 "location":location_for(provenance, project),
             }))
