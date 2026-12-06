@@ -1390,7 +1390,7 @@ fn utility_group(
     if base.contains('/') && !base.contains('[') {
         return ("named-group", UtilityCertainty::NonConflicting);
     }
-    ("unknown", UtilityCertainty::NonConflicting)
+    ("unknown", UtilityCertainty::Uncertain)
 }
 
 fn same_conflict_group(left: &str, right: &str) -> bool {
