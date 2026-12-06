@@ -5204,28 +5204,7 @@ impl Context<'_> {
             }
             return self.placeholder(n, id, "Missing table render input");
         }
-        let forwards_menu_children = name.split_once('.').is_some_and(|(namespace, member)| {
-            matches!(member, "Root" | "Trigger")
-                && self
-                    .file
-                    .bindings
-                    .get(namespace)
-                    .is_some_and(|(module, export)| {
-                        module == "@radix-ui/react-dropdown-menu" && export == "*"
-                    })
-        }) && open
-            .children_by_field_name("attribute", &mut open.walk())
-            .any(|attribute| {
-                first(attribute)
-                    .filter(|spread| spread.kind() == "spread_element")
-                    .and_then(first)
-                    .is_some_and(|value| {
-                        self.slots
-                            .iter()
-                            .any(|slot| slot.name == format!("...{}", self.file.text(value)))
-                    })
-            });
-        let forwards_slot = name.ends_with(".Provider") || forwards_menu_children;
+        let forwards_slot = name.ends_with(".Provider");
         if forwards_slot || self.is_react_context(name) {
             let context_name = name.strip_suffix(".Provider").unwrap_or(name);
             let provides = self
