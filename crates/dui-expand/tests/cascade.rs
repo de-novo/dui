@@ -1020,6 +1020,10 @@ fn border_reset_rule() -> Value {
             json!({"cssProperty":"border-right-width","value":zero()}),
             json!({"cssProperty":"border-bottom-width","value":zero()}),
             json!({"cssProperty":"border-left-width","value":zero()}),
+            json!({"cssProperty":"border-top-style","value":{"kind":"keyword","value":"solid"}}),
+            json!({"cssProperty":"border-right-style","value":{"kind":"keyword","value":"solid"}}),
+            json!({"cssProperty":"border-bottom-style","value":{"kind":"keyword","value":"solid"}}),
+            json!({"cssProperty":"border-left-style","value":{"kind":"keyword","value":"solid"}}),
         ],
         json!(null),
     )

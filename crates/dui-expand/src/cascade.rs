@@ -8601,9 +8601,13 @@ fn inherited_direction_value(
         color_scheme,
         0,
     ) {
-        InheritedKeyword::Initial => Some("ltr".to_owned()),
         InheritedKeyword::Value(value) if value == "ltr" || value == "rtl" => Some(value),
-        _ => None,
+        InheritedKeyword::Unknown => None,
+        _ => match selector_directionality(tree, element) {
+            SelectorDirectionality::Ltr => Some("ltr".to_owned()),
+            SelectorDirectionality::Rtl => Some("rtl".to_owned()),
+            SelectorDirectionality::Unknown => None,
+        },
     }
 }
 
@@ -8900,7 +8904,13 @@ fn resolve_inherited_keywords_node(
                             context.insert(property, (value, from));
                         }
                     }
-                    InheritedSpecified::Unknown | InheritedSpecified::MatchParent(_) => {
+                    InheritedSpecified::Unknown => {
+                        context.remove(&property);
+                    }
+                    InheritedSpecified::MatchParent(index) => {
+                        if let Some(declaration) = element.style.get_mut(index) {
+                            declaration.value = unresolved_match_parent();
+                        }
                         context.remove(&property);
                     }
                     InheritedSpecified::Value(value) => {
@@ -9011,6 +9021,16 @@ fn resolve_explicit_inherit_node(
 ) {
     match node {
         sm::Node::Element(element) => {
+            for declaration in &mut element.style {
+                if declaration.property == sm::StyleProperty::TextAlign
+                    && matches!(
+                        &declaration.value,
+                        sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case("match-parent")
+                    )
+                {
+                    declaration.value = unresolved_match_parent();
+                }
+            }
             if let Some(parent_style) = parent_style {
                 for declaration in &mut element.style {
                     let is_explicit_inherit = matches!(
