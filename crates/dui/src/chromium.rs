@@ -859,6 +859,8 @@ impl Browser {
                 "--disable-background-networking",
                 "--no-first-run",
                 "--no-default-browser-check",
+                "--use-mock-keychain",
+                "--password-store=basic",
                 "--disable-component-update",
                 "--disable-sync",
                 "--disable-extensions",

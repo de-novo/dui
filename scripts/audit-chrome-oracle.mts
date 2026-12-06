@@ -639,6 +639,27 @@ function chromeComparable(
       .replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase())
       .replace(/^flow/, "")
       .toLowerCase();
+  // CSS coordinating list properties repeat their list to match the number of layers, which
+  // background-image sets (so it is not one of them). A single model value is therefore
+  // equivalent to a computed list made only of that value.
+  const repeatableListProperties = new Set([
+    "backgroundAttachment",
+    "backgroundBlendMode",
+    "backgroundClip",
+    "backgroundOrigin",
+    "backgroundPosition",
+    "backgroundRepeat",
+    "backgroundSize",
+  ]);
+  if (property && repeatableListProperties.has(property)) {
+    const actualLayers = splitTopLevel(actual, ",");
+    if (
+      actualLayers.length > 1 &&
+      actualLayers.every((layer) => keyword(layer) === keyword(expected))
+    ) {
+      return true;
+    }
+  }
   return keyword(expected) === keyword(actual);
 }
 

@@ -222,6 +222,7 @@ dependencies = [
  "dui-app",
  "dui-built-css",
  "dui-core",
+ "dui-css",
  "dui-expand",
  "dui-lang-html",
  "dui-lang-typescript",

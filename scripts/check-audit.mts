@@ -185,6 +185,8 @@ try {
       [
         "--headless=new",
         "--disable-gpu",
+        "--use-mock-keychain",
+        "--password-store=basic",
         "--no-sandbox",
         "--virtual-time-budget=6000",
         "--dump-dom",

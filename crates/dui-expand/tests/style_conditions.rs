@@ -48,6 +48,7 @@ fn proven_equality_conditions_select_style_declarations() {
             values: InputValues::default(),
             viewport: None,
             root_font_size: None,
+            settled_execution: false,
         },
     )
     .expect("expansion")

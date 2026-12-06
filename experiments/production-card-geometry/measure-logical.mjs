@@ -271,6 +271,7 @@ for (const frame of frames) {
   const chrome = spawn("google-chrome", [
     "--headless=new", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage",
     "--force-device-scale-factor=1",
+    "--use-mock-keychain", "--password-store=basic",
     `--window-size=${frame.hostW},${frame.hostH}`,
     "--remote-debugging-port=9222",
     `--user-data-dir=/tmp/chrome-502-logical-${frame.name}`,

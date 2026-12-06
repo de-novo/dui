@@ -758,6 +758,8 @@ document.querySelector("output").textContent=JSON.stringify([...document.querySe
           "--disable-background-networking",
           "--allow-file-access-from-files",
           "--no-first-run",
+          "--use-mock-keychain",
+          "--password-store=basic",
           `--user-data-dir=${join(builtProject, "browser-profile")}`,
           ...(captureDir ? [`--screenshot=${capture}`] : []),
           "--dump-dom",

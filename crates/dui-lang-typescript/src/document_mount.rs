@@ -220,6 +220,7 @@ fn parse_html_elements(path: &str, src: &str) -> Vec<ParsedElement> {
                     out.push(ParsedElement {
                         fact: m::DocumentElementFacts {
                             tag: src[name_node.byte_range()].to_ascii_lowercase(),
+                            closed: true,
                             classes,
                             attributes,
                             location: fonts::html_location(

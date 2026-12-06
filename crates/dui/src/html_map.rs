@@ -244,7 +244,7 @@ fn image_magic_matches(extension: &str, bytes: &[u8]) -> bool {
 
 /// Copy bounded image assets produced by the reusable HTML extractor. The archive write re-reads
 /// source bytes and re-checks length, digest, extension and magic instead of trusting metadata.
-fn copy_media_assets(
+pub(crate) fn copy_media_assets(
     project: &Path,
     out: &Path,
     assets: &[dui_lang_html::MediaAsset],

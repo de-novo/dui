@@ -588,9 +588,11 @@ pub struct ElementClassFact {
     pub sources: Vec<CallerClassSource>,
 }
 
-/// Expansion-time evidence for an element's class set. When `closed` is false an opaque
-/// runtime string can add classes outside this list, so absence of a token is not a proof.
-/// When it is true, tokens not listed are absent; `maybe` tokens are the only uncertain ones.
+/// Tri-state evidence for an element's class set. Static extraction uses it when client
+/// scripts make the parsed class attribute only pre-script evidence; expansion also uses it
+/// for open runtime class expressions. When `closed` is false an opaque runtime string can
+/// add classes outside this list, so absence of a token is not a proof. When it is true,
+/// tokens not listed are absent; `maybe` tokens are the only uncertain ones.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ElementClassEvidence {
@@ -927,17 +929,33 @@ pub struct DocumentStyle {
     pub font_faces: Vec<FontFace>,
     /// Static mount ancestor chain from the entry HTML document, ordered outermost-first
     /// from `html` through the element passed to the UI root mount. Absent means the chain
-    /// is unproven; present entries are closed facts of the parsed document.
+    /// is unproven; present entries are facts of the parsed document, with `closed`
+    /// recording whether executable client scripts leave them runtime-closed.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub mount_ancestors: Vec<DocumentElementFacts>,
 }
 
+fn document_element_facts_closed() -> bool {
+    true
+}
+
+fn document_element_facts_is_closed(closed: &bool) -> bool {
+    *closed
+}
+
 /// Static facts of one element in the entry HTML document. `classes` is the parsed class
 /// attribute as a set; `attributes` includes every static attribute, including `class`.
+/// `closed` is false when executable client scripts mean those parsed facts are only the
+/// pre-script state rather than a closed runtime proof.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct DocumentElementFacts {
     pub tag: String,
+    #[serde(
+        default = "document_element_facts_closed",
+        skip_serializing_if = "document_element_facts_is_closed"
+    )]
+    pub closed: bool,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub classes: Vec<String>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]

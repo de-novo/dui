@@ -1063,10 +1063,10 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
     if let Some(value) = crate::value::color(raw) {
         return value;
     }
-    if css_property == "font-family" && !raw.is_empty() && !raw.ends_with(',') {
-        return m::StyleValue::Keyword {
-            value: raw.split_whitespace().collect::<Vec<_>>().join(" "),
-        };
+    if matches!(css_property, "font-family")
+        && let Some(value) = crate::value::font_family_list(raw)
+    {
+        return m::StyleValue::Keyword { value };
     }
     if let Ok(value) = raw.parse::<f64>()
         && value.is_finite()

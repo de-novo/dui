@@ -313,6 +313,7 @@ fn execute_work(work: &ExecutionWork, cancel: &Arc<AtomicBool>) -> Value {
             media: dui_expand::MediaEnvironment::default(),
         }),
         root_font_size: None,
+        settled_execution: false,
     };
     let execute = browserless_expand::ExecuteOptions {
         enabled: true,

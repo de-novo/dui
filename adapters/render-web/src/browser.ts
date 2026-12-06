@@ -1204,6 +1204,7 @@ function applyResolvedStyle(
   setSize("max-width", "maxWidth");
   setSize("min-height", "minHeight");
   setSize("max-height", "maxHeight");
+  setNumber("aspect-ratio", "aspectRatio");
 
   setColor("color", "color");
   setColor("background-color", "background");
@@ -1695,13 +1696,15 @@ function applyImageFallbackDimensions(entry: RenderedElement): void {
   if (
     !entry.element.classList.contains("dui-placeholder") ||
     entry.imageFallbackWidth === undefined ||
-    entry.imageFallbackHeight === undefined ||
-    entry.element.style.width ||
-    entry.element.style.height
+    entry.imageFallbackHeight === undefined
   )
     return;
-  entry.element.style.width = `${entry.imageFallbackWidth}px`;
-  entry.element.style.height = `${entry.imageFallbackHeight}px`;
+  if (!entry.element.style.aspectRatio)
+    entry.element.style.aspectRatio = `${entry.imageFallbackWidth} / ${entry.imageFallbackHeight}`;
+  if (!entry.element.style.width && !entry.element.style.height) {
+    entry.element.style.width = `${entry.imageFallbackWidth}px`;
+    entry.element.style.height = `${entry.imageFallbackHeight}px`;
+  }
 }
 
 function copyImageLayoutToPlaceholder(image: HTMLImageElement, replacement: HTMLElement): void {
@@ -1890,6 +1893,44 @@ function expandedRootFontSize(model: Json): number | undefined {
   return Number.isFinite(value) && value > 0 ? value : undefined;
 }
 
+function archivedFontSources(face: Json, input: Required<RenderInput>): string[] {
+  if (!input.assetBaseUrl) return [];
+  const urls: string[] = [];
+  for (const source of face.sources ?? []) {
+    const asset = typeof source?.asset === "string" ? source.asset : "";
+    if (!asset) continue;
+    const url = new URL(asset, input.assetBaseUrl).href;
+    const format =
+      typeof source.format === "string" && source.format ? ` format("${source.format}")` : "";
+    urls.push(`url("${url}")${format}`);
+  }
+  return urls;
+}
+
+function installDocumentFontFaces(model: Json, input: Required<RenderInput>): Promise<void> {
+  const loads: Promise<unknown>[] = [];
+  for (const face of model.documentStyle?.fontFaces ?? []) {
+    const family = typeof face.family === "string" ? face.family : "";
+    const source = archivedFontSources(face, input).join(", ");
+    if (!family || !source) continue;
+    try {
+      const font = new FontFace(family, source, {
+        display: typeof face.display === "string" ? face.display : undefined,
+        stretch: typeof face.stretch === "string" ? face.stretch : undefined,
+        style: typeof face.style === "string" ? face.style : undefined,
+        unicodeRange: typeof face.unicodeRange === "string" ? face.unicodeRange : undefined,
+        weight: typeof face.weight === "string" ? face.weight : undefined,
+      });
+      document.fonts.add(font);
+      loads.push(font.load().catch(() => undefined));
+    } catch {
+      // Invalid archived font evidence must not make the rest of the model unrenderable.
+    }
+  }
+  if (!loads.length) return Promise.resolve();
+  return Promise.all(loads).then(() => undefined);
+}
+
 function expandedColorScheme(model: Json): "light" | "dark" | undefined {
   const scheme = model.documentStyle?.colorScheme;
   return scheme === "light" || scheme === "dark" ? scheme : undefined;
@@ -1956,6 +1997,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
   ensureRendererCss();
   ensureBuiltCustomPropertyCss(model);
   const input = normalizeInput(rawInput);
+  const fontsSettled = installDocumentFontFaces(model, input);
   applyDocumentRootFontSize(model, input);
   applyDocumentColorScheme(model, input);
   const component = input.component
@@ -2144,6 +2186,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     element.dataset.duiNode = node.id;
     if (node.id) targets.set(node.id, element);
     applyProps(element, node, scope);
+    if (missingImageBytes) element.classList.add("dui-placeholder");
     if (!missingImageBytes && element instanceof HTMLImageElement) watchImageAsset(element, node);
     applyUnresolvedPropDiagnostics(element, node);
     applyUnresolvedSelectValue(element, node);
@@ -2235,7 +2278,9 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     },
   };
   if (pendingImageLoads === 0) resolveImagesSettled();
-  (window as any).__duiRenderSettled = imagesSettled;
+  (window as any).__duiRenderSettled = Promise.all([imagesSettled, fontsSettled]).then(
+    () => undefined,
+  );
   (window as any).__duiRenderReady = true;
 }
 

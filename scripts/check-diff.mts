@@ -329,6 +329,8 @@ try {
       chrome,
       [
         "--headless=new",
+        "--use-mock-keychain",
+        "--password-store=basic",
         "--disable-gpu",
         "--no-sandbox",
         "--virtual-time-budget=3000",
@@ -343,6 +345,8 @@ try {
       chrome,
       [
         "--headless=new",
+        "--use-mock-keychain",
+        "--password-store=basic",
         "--disable-gpu",
         "--no-sandbox",
         "--virtual-time-budget=3000",

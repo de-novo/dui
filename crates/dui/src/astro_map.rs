@@ -1,7 +1,10 @@
 //! Astro static-site source models. The default path reads source files and the static build;
 //! it never starts a browser, application server, or even the static loopback file server.
 use crate::{Reply, analysis, archive, failure, replay::io};
-use dui_core::source_model::{Component, Edge, Screen, SourceFile, SourceModel, validate};
+use dui_core::source_model::{
+    Component, DocumentElementFacts, Edge, Element, Expr, Language, Node, Screen, SourceFile,
+    SourceModel, validate,
+};
 use dui_ports::SurfaceAdapter;
 use serde_json::{Value, json};
 use std::{
@@ -36,6 +39,7 @@ pub(crate) struct AstroExtraction {
     pub(crate) model: SourceModel,
     routes: Vec<Value>,
     pub(crate) source_state: Value,
+    assets: Vec<dui_lang_html::MediaAsset>,
 }
 
 pub(crate) fn extract(
@@ -72,7 +76,7 @@ pub(crate) fn extract(
         .cloned()
         .ok_or_else(|| failure(3, "Astro extraction did not produce a source model"))?;
     let model_text = serde_json::to_string_pretty(&model_json).map_err(io)?;
-    let model = SourceModel::from_json(&model_text).map_err(|errors| {
+    let mut model = SourceModel::from_json(&model_text).map_err(|errors| {
         failure(
             3,
             &format!(
@@ -102,11 +106,241 @@ pub(crate) fn extract(
                 "Astro extraction did not produce source invalidation state",
             )
         })?;
+    let assets =
+        attach_static_html_evidence(project, &mut model).map_err(|error| failure(3, &error))?;
     Ok(AstroExtraction {
         model,
         routes,
         source_state,
+        assets,
     })
+}
+
+type StaticElementExactKey = (String, u32, u32, u32, u32, String);
+type StaticElementLineKey = (String, u32, u32, String);
+
+fn static_element_exact_key(element: &Element) -> StaticElementExactKey {
+    (
+        element.location.file.clone(),
+        element.location.line,
+        element.location.column,
+        element.location.start,
+        element.location.end,
+        element.tag.to_ascii_lowercase(),
+    )
+}
+
+fn static_element_line_key(element: &Element) -> StaticElementLineKey {
+    (
+        element.location.file.clone(),
+        element.location.line,
+        element.location.column,
+        element.tag.to_ascii_lowercase(),
+    )
+}
+
+fn index_static_elements<'a>(
+    node: &'a Node,
+    exact: &mut BTreeMap<StaticElementExactKey, &'a Element>,
+    by_line: &mut BTreeMap<StaticElementLineKey, &'a Element>,
+) {
+    if let Node::Element(element) = node {
+        exact.insert(static_element_exact_key(element), element);
+        by_line.insert(static_element_line_key(element), element);
+    }
+    for child in node.children() {
+        index_static_elements(child, exact, by_line);
+    }
+}
+
+fn enrich_static_elements(
+    node: &mut Node,
+    exact: &BTreeMap<StaticElementExactKey, &Element>,
+    by_line: &BTreeMap<StaticElementLineKey, &Element>,
+) {
+    if let Node::Element(element) = node {
+        let donor = exact
+            .get(&static_element_exact_key(element))
+            .or_else(|| by_line.get(&static_element_line_key(element)));
+        if let Some(donor) = donor {
+            for name in ["assetSrc", "intrinsicWidth", "intrinsicHeight"] {
+                if let Some(value) = donor.props.get(name) {
+                    element.props.insert(name.to_owned(), value.clone());
+                }
+            }
+            element.style.clone_from(&donor.style);
+            element.unresolved_style.clone_from(&donor.unresolved_style);
+            element.prop_sources.clone_from(&donor.prop_sources);
+            element.class_evidence.clone_from(&donor.class_evidence);
+        }
+    }
+    for child in node.children_mut() {
+        enrich_static_elements(child, exact, by_line);
+    }
+}
+
+fn literal_attribute(expr: &Expr) -> Option<String> {
+    let Expr::Literal { value } = expr else {
+        return None;
+    };
+    match value {
+        Value::String(text) => Some(text.clone()),
+        Value::Bool(true) => Some(String::new()),
+        Value::Number(number) => Some(number.to_string()),
+        _ => None,
+    }
+}
+
+fn static_document_element_facts(element: &Element) -> DocumentElementFacts {
+    let mut attributes = BTreeMap::new();
+    for (name, expr) in &element.props {
+        if let Some(value) = literal_attribute(expr) {
+            attributes.insert(name.clone(), value);
+        }
+    }
+    let classes = attributes
+        .get("class")
+        .map(|class| {
+            class
+                .split_ascii_whitespace()
+                .map(str::to_owned)
+                .collect::<BTreeSet<_>>()
+                .into_iter()
+                .collect()
+        })
+        .unwrap_or_default();
+    DocumentElementFacts {
+        tag: element.tag.to_ascii_lowercase(),
+        closed: element
+            .class_evidence
+            .as_ref()
+            .is_none_or(|evidence| evidence.closed),
+        classes,
+        attributes,
+        location: element.location.clone(),
+    }
+}
+
+fn static_mount_ancestors(root: &Node) -> Vec<DocumentElementFacts> {
+    let Node::Element(html) = root else {
+        return Vec::new();
+    };
+    if !html.tag.eq_ignore_ascii_case("html") {
+        return Vec::new();
+    }
+    let Some(body) = html.children.iter().find_map(|child| match child {
+        Node::Element(element) if element.tag.eq_ignore_ascii_case("body") => Some(element),
+        _ => None,
+    }) else {
+        return Vec::new();
+    };
+    vec![
+        static_document_element_facts(html),
+        static_document_element_facts(body),
+    ]
+}
+
+fn static_html_entries(model: &SourceModel) -> Vec<PathBuf> {
+    let mut entries: Vec<String> = model
+        .files
+        .iter()
+        .filter_map(|file| {
+            (file.path.ends_with(".html") && file.path.starts_with("dist/"))
+                .then(|| file.path.trim_start_matches("dist/").to_owned())
+        })
+        .collect();
+    entries.sort();
+    entries.dedup();
+    if let Some(index) = entries.iter().position(|path| path == "index.html") {
+        let entry = entries.remove(index);
+        entries.insert(0, entry);
+    }
+    entries.into_iter().map(PathBuf::from).collect()
+}
+
+fn invalid_model_message(errors: &[dui_core::source_model::ModelError]) -> String {
+    errors
+        .iter()
+        .map(|error| format!("{}: {}", error.pointer, error.message))
+        .collect::<Vec<_>>()
+        .join("; ")
+}
+
+fn merge_static_html_evidence(
+    model: &mut SourceModel,
+    extraction: &dui_lang_html::Extraction,
+    entry_file: &str,
+) -> Result<(), String> {
+    let donor = &extraction.model;
+    let mut exact = BTreeMap::new();
+    let mut by_line = BTreeMap::new();
+    for component in &donor.components {
+        index_static_elements(&component.root, &mut exact, &mut by_line);
+    }
+    for component in &mut model.components {
+        enrich_static_elements(&mut component.root, &exact, &by_line);
+    }
+
+    model.built_css_cascade.clone_from(&donor.built_css_cascade);
+    let mut document_style = donor.document_style.clone().unwrap_or_default();
+    if document_style.mount_ancestors.is_empty()
+        && let Some(component) = donor
+            .components
+            .iter()
+            .find(|component| component.location.file == entry_file)
+    {
+        let ancestors = static_mount_ancestors(&component.root);
+        if !ancestors.is_empty() {
+            document_style.mount_ancestors = ancestors;
+        }
+    }
+    model.document_style = Some(document_style);
+
+    for donor_file in &donor.files {
+        if donor_file.language == Language::Html {
+            if let Some(file) = model
+                .files
+                .iter_mut()
+                .find(|file| file.path == donor_file.path)
+            {
+                file.imports.clone_from(&donor_file.imports);
+            }
+        } else if donor_file.language == Language::Css {
+            if let Some(file) = model
+                .files
+                .iter_mut()
+                .find(|file| file.path == donor_file.path)
+            {
+                file.language = Language::Css;
+                file.sha256.clone_from(&donor_file.sha256);
+                file.imports.clone_from(&donor_file.imports);
+            } else {
+                model.files.push(donor_file.clone());
+            }
+        }
+    }
+    model.files.sort_by(|a, b| a.path.cmp(&b.path));
+    for diagnostic in &donor.diagnostics {
+        if !model.diagnostics.contains(diagnostic) {
+            model.diagnostics.push(diagnostic.clone());
+        }
+    }
+    validate(model).map_err(|errors| invalid_model_message(&errors))
+}
+
+fn attach_static_html_evidence(
+    project: &Path,
+    model: &mut SourceModel,
+) -> Result<Vec<dui_lang_html::MediaAsset>, String> {
+    let entries = static_html_entries(model);
+    if entries.is_empty() {
+        return Ok(Vec::new());
+    }
+    let entry_file = format!("dist/{}", entries[0].to_string_lossy().replace('\\', "/"));
+    let extraction =
+        dui_lang_html::extract_with_assets_in_root_entries(project, Path::new("dist"), &entries)?;
+    merge_static_html_evidence(model, &extraction, &entry_file)?;
+    Ok(extraction.assets)
 }
 
 pub(crate) struct HotAstro {
@@ -136,7 +370,7 @@ pub(crate) fn extract_hot(
         request["changed"] = json!(changed);
     }
     match worker_request(&request) {
-        Ok(value) => match apply_hot_response(value, previous) {
+        Ok(value) => match apply_hot_response(value, previous, project) {
             Ok(extracted) => Ok(extracted),
             Err(_) => full_fallback(project, source_state),
         },
@@ -160,7 +394,11 @@ fn full_fallback(project: &Path, source_state: &Value) -> Result<HotAstro, Strin
     })
 }
 
-fn apply_hot_response(value: Value, previous: &SourceModel) -> Result<HotAstro, String> {
+fn apply_hot_response(
+    value: Value,
+    previous: &SourceModel,
+    project: &Path,
+) -> Result<HotAstro, String> {
     let source_state = value
         .get("sourceState")
         .cloned()
@@ -171,14 +409,9 @@ fn apply_hot_response(value: Value, previous: &SourceModel) -> Result<HotAstro, 
         let model = if value["empty"].as_bool().unwrap_or(false) {
             previous.clone()
         } else {
-            let model = splice_route(previous, &value)?;
-            validate(&model).map_err(|errors| {
-                errors
-                    .iter()
-                    .map(|error| format!("{}: {}", error.pointer, error.message))
-                    .collect::<Vec<_>>()
-                    .join("; ")
-            })?;
+            let mut model = splice_route(previous, &value)?;
+            validate(&model).map_err(|errors| invalid_model_message(&errors))?;
+            attach_static_html_evidence(project, &mut model)?;
             model
         };
         let parsed_set: BTreeSet<_> = parsed.iter().cloned().collect();
@@ -197,7 +430,8 @@ fn apply_hot_response(value: Value, previous: &SourceModel) -> Result<HotAstro, 
         });
     }
     if value["mode"] == "full" || value.get("model").is_some() {
-        let model = model_from_value(value.get("model").unwrap_or(&Value::Null))?;
+        let mut model = model_from_value(value.get("model").unwrap_or(&Value::Null))?;
+        attach_static_html_evidence(project, &mut model)?;
         let parsed = model.files.iter().map(|file| file.path.clone()).collect();
         return Ok(HotAstro {
             model,
@@ -422,11 +656,16 @@ fn manifest(extraction: &AstroExtraction, capture: bool) -> Value {
 }
 
 fn attach_model(
+    project: &Path,
     out: &Path,
     extraction: &AstroExtraction,
     report: &mut Value,
 ) -> Result<(), (u8, Value)> {
     analysis::store_serialized(&out.join("source-model.json"), &extraction.model)?;
+    crate::html_map::copy_media_assets(project, out, &extraction.assets)
+        .map_err(|error| failure(2, &error))?;
+    crate::tsx_map::copy_font_assets(project, out, &extraction.model)
+        .map_err(|error| failure(2, &error))?;
     fs::write(
         out.join("astro-source-state.json"),
         serde_json::to_vec_pretty(&extraction.source_state).map_err(io)?,
@@ -563,7 +802,7 @@ pub(crate) fn capture(project: &Path, capture: bool) -> Reply {
                 false,
             )?
         };
-        attach_model(out, &extraction, &mut report)?;
+        attach_model(project, out, &extraction, &mut report)?;
         Ok(report)
     })
 }
@@ -692,6 +931,134 @@ mod tests {
         );
         assert_eq!(hot.model, open(project, Some(state)).model);
         assert_partition(hot);
+    }
+
+    fn find_element<'a>(node: &'a Node, tag: &str) -> Option<&'a Element> {
+        if let Node::Element(element) = node
+            && element.tag == tag
+        {
+            return Some(element);
+        }
+        node.children()
+            .into_iter()
+            .find_map(|child| find_element(child, tag))
+    }
+
+    #[test]
+    fn static_html_artifact_carries_class_and_built_css_evidence() {
+        let dir = tempfile::tempdir().expect("fixture");
+        let root = dir.path();
+        write(
+            &root.join("package.json"),
+            r#"{"dependencies":{"astro":"^7.0.0"}}"#,
+        );
+        write(
+            &root.join("src/pages/index.astro"),
+            "<main>Evidence</main>\n",
+        );
+        write(
+            &root.join("dist/assets/site.css"),
+            ".shell { max-width: 42rem; margin-left: auto; margin-right: auto; } .icon { width: 24px; height: 24px; }\n",
+        );
+        std::fs::create_dir_all(root.join("dist/images")).unwrap();
+        std::fs::write(
+            root.join("dist/images/dot.png"),
+            b"\x89PNG\r\n\x1a\n0123456789",
+        )
+        .unwrap();
+        let document = "<!doctype html><html class=\"light\" lang=\"en\"><head><script>document.documentElement.setAttribute(\"class\", window.theme);</script><link rel=\"stylesheet\" href=\"/assets/site.css\"></head><body class=\"page\"><p>é😀😀</p><main class=\"shell\" style=\"padding-left: 4px\"><svg class=\"icon\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M0 0h24v24H0z\"/></svg><img src=\"images/dot.png\" width=\"1\" height=\"1\" alt=\"\"><h1>Evidence</h1></main></body></html>";
+        write(&root.join("dist/index.html"), document);
+
+        let extracted = open(root, None);
+        let model = &extracted.model;
+        let cascade = model.built_css_cascade.as_ref().expect("built CSS cascade");
+        assert!(
+            cascade.rules.iter().any(|rule| rule.selector == ".shell"),
+            "missing .shell rule in {cascade:#?}"
+        );
+        let css = model
+            .files
+            .iter()
+            .find(|file| file.path == "dist/assets/site.css")
+            .expect("CSS source file");
+        assert_eq!(css.language, Language::Css);
+        let html = model
+            .files
+            .iter()
+            .find(|file| file.path == "dist/index.html")
+            .expect("HTML source file");
+        assert_eq!(html.imports, vec!["dist/assets/site.css".to_owned()]);
+
+        let component = model
+            .components
+            .iter()
+            .find(|component| component.id == "astro:/")
+            .expect("index component");
+        let main = find_element(&component.root, "main").expect("main element");
+        assert!(
+            matches!(main.props.get("class"), Some(Expr::Literal { value }) if value == "shell"),
+            "class prop missing: {:?}",
+            main.props
+        );
+        let main_byte_offset = document.find("<main").expect("main byte offset");
+        assert_eq!(
+            main.location.start as usize, main_byte_offset,
+            "location start must be a UTF-8 byte offset"
+        );
+        assert_eq!(
+            main.location.column as usize,
+            document[..main_byte_offset].chars().count() + 1,
+            "location column must count Unicode scalar values"
+        );
+        assert!(
+            !main.style.iter().any(|declaration| {
+                declaration.from.syntax == dui_core::source_model::StyleSyntax::Stylesheet
+            }),
+            "stylesheet declarations must stay in the shared cascade: {:?}",
+            main.style
+        );
+        assert!(
+            main.style.iter().any(|declaration| {
+                declaration.property == dui_core::source_model::StyleProperty::PaddingStart
+                    && declaration.from.syntax == dui_core::source_model::StyleSyntax::Inline
+            }),
+            "inline padding evidence missing: {:?}",
+            main.style
+        );
+        let svg = find_element(&component.root, "svg").expect("SVG element");
+        assert!(
+            matches!(svg.props.get("class"), Some(Expr::Literal { value }) if value == "icon"),
+            "SVG class prop missing: {:?}",
+            svg.props
+        );
+        assert!(
+            !svg.style.iter().any(|declaration| {
+                declaration.from.syntax == dui_core::source_model::StyleSyntax::Stylesheet
+            }),
+            "SVG stylesheet declarations must stay in the shared cascade: {:?}",
+            svg.style
+        );
+
+        let image = find_element(&component.root, "img").expect("image element");
+        assert!(
+            matches!(image.props.get("assetSrc"), Some(Expr::Literal { value }) if value.as_str().is_some_and(|text| text.starts_with("asset-"))),
+            "image asset reference missing: {:?}",
+            image.props
+        );
+
+        let document_style = model.document_style.as_ref().expect("document style");
+        let html_facts = document_style
+            .mount_ancestors
+            .iter()
+            .find(|facts| facts.tag == "html")
+            .expect("html mount facts");
+        assert!(html_facts.classes.iter().any(|class| class == "light"));
+        let body_facts = document_style
+            .mount_ancestors
+            .iter()
+            .find(|facts| facts.tag == "body")
+            .expect("body mount facts");
+        assert!(body_facts.classes.iter().any(|class| class == "page"));
     }
 
     #[test]

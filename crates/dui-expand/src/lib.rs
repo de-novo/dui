@@ -243,6 +243,7 @@ pub fn evaluate_static_expression(
         values,
         viewport: None,
         root_font_size: None,
+        settled_execution: false,
     };
     let mut expander = Expander::new(model, &options);
     let mut budget = 262_144;
@@ -282,6 +283,9 @@ pub struct ExpandOptions {
     /// Explicit operator override for the document root font size. When present it
     /// wins over the size proven from `documentStyle.root`.
     pub root_font_size: Option<f64>,
+    /// Whether the input tree is the settled result of the explicit execution path.
+    /// Static expansion remains the pre-runtime document state.
+    pub settled_execution: bool,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -2169,6 +2173,7 @@ struct ElementInput<'a> {
     package: Option<String>,
     prop_sources: &'a [sm::Expr],
     props: &'a BTreeMap<String, sm::Expr>,
+    class_evidence: Option<&'a sm::ElementClassEvidence>,
     style: &'a [sm::StyleDeclaration],
     unresolved_style: &'a [sm::UnresolvedStyle],
     children: &'a [sm::Node],
@@ -5928,6 +5933,7 @@ impl<'a> Expander<'a> {
                 package: None,
                 prop_sources: &[],
                 props: &prop_exprs,
+                class_evidence: None,
                 style: &[],
                 unresolved_style: &[],
                 children: &children,
@@ -6557,6 +6563,7 @@ impl<'a> Expander<'a> {
             package,
             prop_sources,
             props,
+            class_evidence: input_class_evidence,
             style,
             unresolved_style,
             children,
@@ -6570,9 +6577,11 @@ impl<'a> Expander<'a> {
         {
             resolved.insert("className".to_owned(), RuntimeValue::String(exact));
         }
-        let class_evidence = class_text.as_ref().and_then(|text| {
-            let evidence = text.evidence();
-            (!evidence.closed || !evidence.classes.is_empty()).then_some(evidence)
+        let class_evidence = input_class_evidence.cloned().or_else(|| {
+            class_text.as_ref().and_then(|text| {
+                let evidence = text.evidence();
+                (!evidence.closed || !evidence.classes.is_empty()).then_some(evidence)
+            })
         });
         let children_prop = resolved.get("children").cloned();
         let expanded_children = if let Some(content) = &children_prop {
@@ -6681,6 +6690,7 @@ impl<'a> Expander<'a> {
                     package: element.package.clone(),
                     prop_sources: &element.prop_sources,
                     props: &element.props,
+                    class_evidence: element.class_evidence.as_ref(),
                     style: &element.style,
                     unresolved_style: &element.unresolved_style,
                     children: &element.children,
@@ -6980,6 +6990,7 @@ impl<'a> Expander<'a> {
                         package: None,
                         prop_sources: &[],
                         props: &create.props,
+                        class_evidence: None,
                         style: &[],
                         unresolved_style: &[],
                         children: &create.children,
@@ -7742,6 +7753,7 @@ pub fn expand_model(
         options.viewport,
         proven_color_scheme,
         &dom_attrs_closed,
+        options.settled_execution,
     );
     simplify_proven_equality_conditions(&mut component.root);
     drop_empty_unresolved_values(&mut component.root);
@@ -7816,10 +7828,7 @@ pub fn expand_model(
                 .to_owned(),
         );
     }
-    let web_input = matches!(
-        model.extractor.name.as_str(),
-        "dui-lang-html" | "dui-lang-typescript"
-    );
+    let web_input = cascade::web_document_input(model);
     if web_input
         && !output
             .files
@@ -7977,6 +7986,7 @@ mod tests {
                 },
                 viewport: None,
                 root_font_size: None,
+                settled_execution: false,
             },
         )
     }
@@ -9224,6 +9234,7 @@ mod tests {
                     media: MediaEnvironment::default(),
                 }),
                 root_font_size: override_size,
+                settled_execution: false,
             },
         )
         .expect("expansion")
@@ -9400,6 +9411,7 @@ mod tests {
                 values,
                 viewport: None,
                 root_font_size: None,
+                settled_execution: false,
             },
         )
         .expect("expansion");
@@ -10716,6 +10728,7 @@ mod tests {
                 values: values.clone(),
                 viewport: None,
                 root_font_size: None,
+                settled_execution: false,
             },
         )
         .expect("language expansion");
@@ -10759,6 +10772,7 @@ mod tests {
                 values,
                 viewport: None,
                 root_font_size: None,
+                settled_execution: false,
             },
         )
         .expect("resource expansion");
@@ -10809,6 +10823,7 @@ mod tests {
                 values,
                 viewport: None,
                 root_font_size: None,
+                settled_execution: false,
             },
         )
         .expect("unknown expansion");
