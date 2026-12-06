@@ -7070,6 +7070,39 @@ fn unresolved_intersection_observer_measurement(tree: &ElementTree, element: usi
         })
 }
 
+fn animation_may_match_with_uncertain_attributes(
+    table: &sm::BuiltCssCascade,
+    rule_ids: &[String],
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> bool {
+    let mut elements = tree.elements.clone();
+    let record = &mut elements[element];
+    let attribute_names = record.attrs.keys().cloned().collect::<Vec<_>>();
+    record.unknown_attrs.extend(attribute_names);
+    record.attrs_open = true;
+    let uncertain_tree = ElementTree {
+        elements,
+        by_id: tree.by_id.clone(),
+    };
+    // Clone the table as well as the tree: selector-match caches are keyed by selector
+    // pointer and element index, so reusing the original rules could incorrectly reuse
+    // states proved against the certain post-script DOM.
+    let uncertain_table = table.clone();
+    let properties = singleton_cached("animation");
+    rule_ids.iter().any(|rule_id| {
+        let Some(rule_index) = rule_index_by_id(table, rule_id) else {
+            return true;
+        };
+        let rule = &uncertain_table.rules[rule_index];
+        contribution(rule, properties.as_ref(), None).is_some()
+            && rule_state_uncached(rule, &uncertain_tree, element, viewport, color_scheme).0
+                != Tri::No
+    })
+}
+
 fn css_animation_may_override(
     table: &sm::BuiltCssCascade,
     tree: &ElementTree,
@@ -7095,7 +7128,17 @@ fn css_animation_may_override(
     if !environment_can_match {
         return false;
     }
-    if settled_execution && unresolved_intersection_observer_measurement(tree, element) {
+    if settled_execution
+        && unresolved_intersection_observer_measurement(tree, element)
+        && animation_may_match_with_uncertain_attributes(
+            table,
+            rule_ids.as_slice(),
+            tree,
+            element,
+            viewport,
+            color_scheme,
+        )
+    {
         return true;
     }
     let properties = singleton_cached("animation");

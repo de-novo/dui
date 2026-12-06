@@ -1578,7 +1578,49 @@ fn unresolved_intersection_observer_measurement_degrades_execution_animation_evi
     let animation_rule = rule(
         "r2",
         "test",
-        json!({"compounds":[class(&["animated"])]}),
+        json!({"compounds":[{"classes":["animated"],"pseudoClasses":[{"name":"not","selectors":[{"compounds":[{"attributes":[{"name":"no-intersect"}]}]}]}]}]}),
+        [0, 1, 0],
+        None,
+        2,
+        false,
+        "animation",
+        vec![
+            json!({"cssProperty":"animation","value":{"kind":"unresolved","text":"fade 500ms both","reason":"Cannot determine style value locally from built CSS"}}),
+        ],
+        json!(null),
+    );
+    let mut target_node = element(
+        "target@0",
+        "div",
+        "card animated",
+        vec![],
+        vec![declaration("width", "width")],
+    );
+    target_node["props"]["no-intersect"] = json!({"kind":"literal","value":true});
+    target_node["props"]["data-dui-measurement"] = json!({"kind":"literal","value":"unresolved"});
+    target_node["props"]["data-dui-measurement-reads"] =
+        json!({"kind":"literal","value":"IntersectionObserver"});
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(root, vec![width_rule, animation_rule], vec![]);
+    let static_target = target(&expand_with_execution(&source, Some(800.0), false).model);
+    assert!(
+        matches!(width(&static_target), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+        "static expansion is not affected by execution measurement evidence: {static_target:#?}"
+    );
+    let executed_target = target(&expand_with_execution(&source, Some(800.0), true).model);
+    assert!(
+        matches!(width(&executed_target), Some(sm::StyleValue::Unresolved { reason, .. }) if reason == "CSS animation keyframe effects are not part of the cascade proof"),
+        "undelivered IntersectionObserver state makes animation applicability unproven: {executed_target:#?}"
+    );
+}
+
+#[test]
+fn unresolved_intersection_observer_measurement_does_not_reopen_unmatched_animation_rules() {
+    let width_rule = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
+    let animation_rule = rule(
+        "r2",
+        "test",
+        json!({"compounds":[{"classes":["animated"],"pseudoClasses":[{"name":"not","selectors":[{"compounds":[{"attributes":[{"name":"no-intersect"}]}]}]}]}]}),
         [0, 1, 0],
         None,
         2,
@@ -1601,15 +1643,10 @@ fn unresolved_intersection_observer_measurement_degrades_execution_animation_evi
         json!({"kind":"literal","value":"IntersectionObserver"});
     let root = element("root@0", "section", "shell", vec![target_node], vec![]);
     let source = model(root, vec![width_rule, animation_rule], vec![]);
-    let static_target = target(&expand_with_execution(&source, Some(800.0), false).model);
+    let target = target(&expand_with_execution(&source, Some(800.0), true).model);
     assert!(
-        matches!(width(&static_target), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
-        "static expansion is not affected by execution measurement evidence: {static_target:#?}"
-    );
-    let executed_target = target(&expand_with_execution(&source, Some(800.0), true).model);
-    assert!(
-        matches!(width(&executed_target), Some(sm::StyleValue::Unresolved { reason, .. }) if reason == "CSS animation keyframe effects are not part of the cascade proof"),
-        "undelivered IntersectionObserver state makes animation applicability unproven: {executed_target:#?}"
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+        "uncertain observer delivery must not reopen unrelated class evidence: {target:#?}"
     );
 }
 
