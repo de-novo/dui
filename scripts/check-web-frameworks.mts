@@ -122,6 +122,14 @@ try {
       );
       const home = sourceModel.screens.find((screen: { route?: string }) => screen.route === "/");
       assert.ok(home?.component, "vue home route component");
+      const nights = sourceModel.screens.find(
+        (screen: { route?: string }) => screen.route === "/nights",
+      );
+      assert.ok(nights?.component, "vue route uses the declared path rather than its name");
+      assert.ok(
+        !sourceModel.screens.some((screen: { route?: string }) => screen.route === "/nights/"),
+        "vue route name trailing punctuation is not part of the declared path",
+      );
       const expandedPath = join(temp, "vue-expanded.json");
       execFileSync(
         dui,

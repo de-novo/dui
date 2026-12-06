@@ -105,13 +105,14 @@ function vueRoutes(): RouteFact[] {
     const routePattern =
       /["'](\/[^"']*)["']:\s*RouteRecordInfo<\s*["']\/[^"']*["'],\s*["'](\/[^"']*)["']/gs;
     for (const match of body.matchAll(routePattern))
-      facts.push({ name: match[1], path: normalizePath(match[1]) });
+      facts.push({ name: match[1], path: normalizePath(match[2]) });
     const filesToRoutes = new Map<string, string[]>();
-    const filePattern = /'((?:src\/)?pages\/[^']+\.vue)':\s*\{\s*routes:\s*([\s\S]*?)\n\s*views:/g;
+    const filePattern =
+      /["']((?:src\/)?pages\/[^"']+\.vue)["']:\s*\{\s*routes:\s*([\s\S]*?)\n\s*views:/g;
     for (const match of source.matchAll(filePattern)) {
       filesToRoutes.set(
         match[1],
-        [...match[2].matchAll(/'(\/[^']*)'/g)].map((name) => name[1]),
+        [...match[2].matchAll(/["'](\/[^"']*)["']/g)].map((name) => name[1]),
       );
     }
     for (const fact of facts) {
