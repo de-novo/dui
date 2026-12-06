@@ -3166,6 +3166,28 @@ pub fn extract(project: &Path, entry: &Path) -> Result<m::SourceModel, String> {
     extract_with_css_input(project, entry, built.as_ref())
 }
 
+pub fn extract_with_oracle<'a>(
+    project: &Path,
+    entry: &Path,
+    oracle: Option<&mut (dyn dui_ports::TypeOracleSession + 'a)>,
+) -> Result<m::SourceModel, String> {
+    let built = discover_built_css(project);
+    let mut cache = ParseCache::default();
+    extract_in_context_impl(
+        project,
+        entry,
+        built.as_ref(),
+        None,
+        None,
+        &mut cache,
+        true,
+        oracle,
+        &[],
+        false,
+    )
+    .map(|(model, _)| model)
+}
+
 pub fn extract_with_css(
     project: &Path,
     entry: &Path,
@@ -3211,6 +3233,31 @@ pub fn extract_in_context(
     extract_in_context_input(project, entry, input.as_ref(), width, root_attribute)
 }
 
+pub fn extract_in_context_with_oracle<'a>(
+    project: &Path,
+    entry: &Path,
+    built_css: Option<&Path>,
+    width: Option<u32>,
+    root_attribute: Option<(&str, &str)>,
+    oracle: Option<&mut (dyn dui_ports::TypeOracleSession + 'a)>,
+) -> Result<m::SourceModel, String> {
+    let input = built_css.map(built_css::BuiltCssInput::single);
+    let mut cache = ParseCache::default();
+    extract_in_context_impl(
+        project,
+        entry,
+        input.as_ref(),
+        width,
+        root_attribute,
+        &mut cache,
+        true,
+        oracle,
+        &[],
+        false,
+    )
+    .map(|(model, _)| model)
+}
+
 fn extract_in_context_input(
     project: &Path,
     entry: &Path,
@@ -3227,6 +3274,9 @@ fn extract_in_context_input(
         root_attribute,
         &mut cache,
         true,
+        None,
+        &[],
+        false,
     )
     .map(|(model, _)| model)
 }
@@ -3240,7 +3290,18 @@ pub fn extract_incremental(
     cache: &mut ParseCache,
 ) -> Result<(m::SourceModel, LoadStats), String> {
     let built = discover_built_css_for_cache(project, cache);
-    extract_in_context_impl(project, entry, built.as_ref(), None, None, cache, true)
+    extract_in_context_impl(
+        project,
+        entry,
+        built.as_ref(),
+        None,
+        None,
+        cache,
+        true,
+        None,
+        &[],
+        false,
+    )
 }
 
 /// Extract through a watcher that can prove whether module-resolution structure changed.
@@ -3254,6 +3315,27 @@ pub fn extract_incremental_watched(
     cache: &mut ParseCache,
     dependency_structure_changed: bool,
 ) -> Result<(m::SourceModel, LoadStats), String> {
+    extract_incremental_watched_with_oracle(
+        project,
+        entry,
+        cache,
+        dependency_structure_changed,
+        None,
+        &[],
+        false,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn extract_incremental_watched_with_oracle<'a>(
+    project: &Path,
+    entry: &Path,
+    cache: &mut ParseCache,
+    dependency_structure_changed: bool,
+    oracle: Option<&mut (dyn dui_ports::TypeOracleSession + 'a)>,
+    changed_files: &[PathBuf],
+    invalidate_all: bool,
+) -> Result<(m::SourceModel, LoadStats), String> {
     let built = discover_built_css_for_cache(project, cache);
     extract_in_context_impl(
         project,
@@ -3263,6 +3345,9 @@ pub fn extract_incremental_watched(
         None,
         cache,
         dependency_structure_changed,
+        oracle,
+        changed_files,
+        invalidate_all,
     )
 }
 
@@ -4252,6 +4337,31 @@ pub fn extract_entries_watched(
     previous: &mut WatchedEntries,
     changed: &[String],
 ) -> Result<(m::SourceModel, LoadStats), String> {
+    extract_entries_watched_with_oracle(
+        project,
+        entries,
+        cache,
+        dependency_structure_changed,
+        previous,
+        changed,
+        None,
+        &[],
+        false,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn extract_entries_watched_with_oracle<'a>(
+    project: &Path,
+    entries: &[PathBuf],
+    cache: &mut ParseCache,
+    dependency_structure_changed: bool,
+    previous: &mut WatchedEntries,
+    changed: &[String],
+    mut oracle: Option<&mut (dyn dui_ports::TypeOracleSession + 'a)>,
+    changed_files: &[PathBuf],
+    invalidate_all: bool,
+) -> Result<(m::SourceModel, LoadStats), String> {
     if dependency_structure_changed
         || changed.is_empty()
         || changed
@@ -4267,6 +4377,7 @@ pub fn extract_entries_watched(
     let built = discover_built_css_for_cache(project, cache);
     let mut merged = None;
     let mut stats = LoadStats::default();
+    let mut synced = false;
     for entry in entries {
         use std::collections::btree_map::Entry;
         let model = match previous.models.entry(entry.clone()) {
@@ -4277,6 +4388,12 @@ pub fn extract_entries_watched(
                 slot.into_mut()
             }
             Entry::Vacant(slot) => {
+                let (sync_changed, sync_invalidate) = if !synced {
+                    synced = true;
+                    (changed_files, invalidate_all)
+                } else {
+                    (&[][..], false)
+                };
                 let (model, next) = extract_in_context_impl(
                     project,
                     entry,
@@ -4285,6 +4402,11 @@ pub fn extract_entries_watched(
                     None,
                     cache,
                     dependency_structure_changed,
+                    oracle
+                        .as_mut()
+                        .map(|session| &mut **session as &mut dyn dui_ports::TypeOracleSession),
+                    sync_changed,
+                    sync_invalidate,
                 )?;
                 stats.parsed.extend(next.parsed);
                 stats.reused.extend(next.reused);
@@ -4316,8 +4438,30 @@ pub fn extract_entries_watched(
 }
 
 pub fn extract_entries(project: &Path, entries: &[PathBuf]) -> Result<m::SourceModel, String> {
+    extract_entries_with_oracle(project, entries, None)
+}
+
+pub fn extract_entries_with_oracle<'a>(
+    project: &Path,
+    entries: &[PathBuf],
+    oracle: Option<&mut (dyn dui_ports::TypeOracleSession + 'a)>,
+) -> Result<m::SourceModel, String> {
     let mut cache = ParseCache::default();
-    extract_entries_incremental(project, entries, &mut cache, true).map(|(model, _)| model)
+    extract_entries_watched_with_oracle(
+        project,
+        entries,
+        &mut cache,
+        true,
+        &mut WatchedEntries {
+            discard_after_merge: true,
+            ..Default::default()
+        },
+        &[],
+        oracle,
+        &[],
+        false,
+    )
+    .map(|(model, _)| model)
 }
 
 fn remove_outer_ancestor_incompleteness(node: &mut m::Node) {
@@ -4335,7 +4479,8 @@ fn remove_outer_ancestor_incompleteness(node: &mut m::Node) {
     }
 }
 
-fn extract_in_context_impl(
+#[allow(clippy::too_many_arguments)]
+fn extract_in_context_impl<'a>(
     project: &Path,
     entry: &Path,
     built_css: Option<&built_css::BuiltCssInput>,
@@ -4343,6 +4488,9 @@ fn extract_in_context_impl(
     root_attribute: Option<(&str, &str)>,
     cache: &mut ParseCache,
     refresh_imports: bool,
+    oracle: Option<&mut (dyn dui_ports::TypeOracleSession + 'a)>,
+    changed_files: &[PathBuf],
+    invalidate_all: bool,
 ) -> Result<(m::SourceModel, LoadStats), String> {
     if let Some((name, value)) = root_attribute
         && (built_css.is_none()
@@ -4376,13 +4524,16 @@ fn extract_in_context_impl(
             files,
         },
         stats,
-    ) = syntax::load_cached(
+    ) = syntax::load_cached_with_oracle(
         project,
         entry,
         &built_paths,
         &mut diagnostics,
         cache,
         refresh_imports,
+        oracle,
+        changed_files,
+        invalidate_all,
     )?;
     log_extract_phase("load_cached", load_cached_start);
     let built_sheet_start = Instant::now();

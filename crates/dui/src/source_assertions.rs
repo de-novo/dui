@@ -27,7 +27,9 @@ fn extract_model(project: &Path) -> Result<Option<dui_core::source_model::Source
                 .to_owned());
         }
     };
-    dui_lang_typescript::extract(project, &entry).map(Some)
+    let mut semantic_service = crate::tsx_map::start_semantic_service(project);
+    dui_lang_typescript::extract_with_oracle(project, &entry, semantic_service.as_deref_mut())
+        .map(Some)
 }
 
 /// Derive route assertions once when router discovery writes a capture profile. The pure

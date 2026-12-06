@@ -41,6 +41,44 @@ fn large_router_fixture_maps_without_browser_and_degrades_mutated_locals() {
         !model.screens.is_empty(),
         "expected at least one screen from large-router fixture"
     );
+    let ts_parse_errors: Vec<_> = model
+        .diagnostics
+        .iter()
+        .filter(|d| {
+            d.code == "parse-error"
+                && d.location
+                    .as_ref()
+                    .is_none_or(|loc| !loc.file.ends_with(".css"))
+        })
+        .collect();
+    assert!(
+        ts_parse_errors.is_empty(),
+        "expected zero TypeScript/JavaScript parse-error diagnostics: {ts_parse_errors:?}"
+    );
+    let unresolved_imports: Vec<_> = model
+        .diagnostics
+        .iter()
+        .filter(|d| d.code == "unresolved-import")
+        .collect();
+    assert!(
+        unresolved_imports.is_empty(),
+        "expected zero unresolved-import diagnostics: {unresolved_imports:?}"
+    );
+    assert!(
+        model.files.iter().any(|f| f.path == "src/types/index.ts"),
+        "expected src/types/index.ts to remain in model files"
+    );
+    assert!(
+        model.files.iter().any(|f| f.path == "src/types/records.ts"),
+        "expected src/types/records.ts to resolve through the compiler"
+    );
+    assert!(
+        model.files.iter().any(|f| {
+            f.path == "src/components/RouteChrome.tsx"
+                && f.imports.iter().any(|imp| imp == "src/types/session.d.ts")
+        }),
+        "expected @/types/session to resolve to src/types/session.d.ts"
+    );
     assert!(
         model.components.iter().any(|c| c.name == "StatusPage"),
         "expected healthy page components to survive"

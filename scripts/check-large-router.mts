@@ -29,11 +29,45 @@ try {
   };
   assert.equal(report.browser, null, "default dui map must not launch a browser");
   const model = JSON.parse(readFileSync(join(report.output, "source-model.json"), "utf8")) as {
+    files: Array<{ path: string; imports: string[] }>;
     screens: Array<{ id: string; route?: string; name: string }>;
     components: Array<{ name: string }>;
-    diagnostics: Array<{ code: string; location?: { file: string; line: number } }>;
+    diagnostics: Array<{
+      code: string;
+      message: string;
+      location?: { file: string; line: number };
+    }>;
   };
   assert.ok(model.screens.length > 0, "expected at least one discovered screen");
+  const tsParseErrors = model.diagnostics.filter(
+    (d) => d.code === "parse-error" && !d.location?.file?.endsWith(".css"),
+  );
+  assert.deepEqual(
+    tsParseErrors,
+    [],
+    `expected zero TypeScript/JavaScript parse-error diagnostics, found: ${JSON.stringify(tsParseErrors)}`,
+  );
+  const unresolvedImports = model.diagnostics.filter((d) => d.code === "unresolved-import");
+  assert.deepEqual(
+    unresolvedImports,
+    [],
+    `expected zero unresolved-import diagnostics, found: ${JSON.stringify(unresolvedImports)}`,
+  );
+  assert.ok(
+    model.files.some((f) => f.path === "src/types/index.ts"),
+    "expected src/types/index.ts to remain in model files",
+  );
+  assert.ok(
+    model.files.some((f) => f.path === "src/types/records.ts"),
+    "expected src/types/records.ts to be resolved via compiler",
+  );
+  assert.ok(
+    model.files.some(
+      (f) =>
+        f.path === "src/components/RouteChrome.tsx" && f.imports.includes("src/types/session.d.ts"),
+    ),
+    "expected @/types/session to resolve to src/types/session.d.ts",
+  );
   assert.ok(
     model.diagnostics.some(
       (d) =>

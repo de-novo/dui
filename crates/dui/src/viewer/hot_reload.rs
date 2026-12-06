@@ -3,7 +3,9 @@
 use super::execution::ExecutionService;
 use crate::tsx_map;
 use dui_core::source_model::{Node, SourceModel};
-use dui_lang_typescript::{ParseCache, extract_entries_watched, extract_incremental_watched};
+use dui_lang_typescript::{
+    ParseCache, extract_entries_watched_with_oracle, extract_incremental_watched_with_oracle,
+};
 use serde_json::{Value, json};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -680,7 +682,8 @@ fn projected_state(
     projection
 }
 
-fn extract_current(
+#[allow(clippy::too_many_arguments)]
+fn extract_current<'a>(
     project: &Path,
     source_root: &Path,
     entries: &[PathBuf],
@@ -691,6 +694,7 @@ fn extract_current(
     compose_next_routes: bool,
     astro_state: &mut Option<Value>,
     previous_model: &SourceModel,
+    oracle: Option<&mut (dyn dui_ports::TypeOracleSession + 'a)>,
 ) -> Result<(SourceModel, dui_lang_typescript::LoadStats), String> {
     if let Some(baseline) = astro_state.as_ref() {
         // The first pass has not diffed the tree, so an empty list must hash sources.
@@ -731,16 +735,28 @@ fn extract_current(
             },
         ));
     }
+    let changed_paths = semantic_changed_paths(source_root, changed);
     let (extracted, stats) = if let [entry] = entries {
-        extract_incremental_watched(source_root, entry, cache, dependency_structure_changed)?
+        extract_incremental_watched_with_oracle(
+            source_root,
+            entry,
+            cache,
+            dependency_structure_changed,
+            oracle,
+            &changed_paths,
+            dependency_structure_changed,
+        )?
     } else {
-        extract_entries_watched(
+        extract_entries_watched_with_oracle(
             source_root,
             entries,
             cache,
             dependency_structure_changed,
             previous,
             changed,
+            oracle,
+            &changed_paths,
+            dependency_structure_changed,
         )?
     };
     if !compose_next_routes {
@@ -891,6 +907,7 @@ fn watch_loop(
             compose_next_routes,
             &mut astro_state,
             previous.as_ref(),
+            semantic_service.as_deref_mut(),
         ) {
             Ok((model, stats)) => {
                 let model = apply_hot_semantic_overlay(
@@ -1004,6 +1021,7 @@ fn watch_loop(
                 compose_next_routes,
                 &mut astro_state,
                 previous.as_ref(),
+                semantic_service.as_deref_mut(),
             ) {
                 Ok((model, stats)) => {
                     let model = apply_hot_semantic_overlay(
@@ -1119,6 +1137,7 @@ mod tests {
                 false,
                 &mut None,
                 &baseline,
+                None,
             )
             .expect("extract");
             assert_eq!(model.screens.len(), 1);
@@ -1162,6 +1181,7 @@ mod tests {
             false,
             &mut None,
             &baseline,
+            None,
         )
         .expect("workspace extraction");
         assert!(
