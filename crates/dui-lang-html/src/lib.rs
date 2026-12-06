@@ -826,7 +826,7 @@ impl Build<'_> {
             let slugged = slug(&id);
             self.overlay_screens.push((index, id, slugged));
         }
-        let (mut style, mut unresolved_style) = self.style(index);
+        let (mut style, mut unresolved_style) = (Vec::new(), Vec::new());
         if let Some(inline) = node.attrs.get("style").and_then(Value::as_str) {
             let (inline_style, inline_unresolved) =
                 inline_style_declarations(inline, &node.location);
@@ -1571,6 +1571,53 @@ mod tests {
     }
 
     #[test]
+    fn static_elements_keep_facts_without_materializing_stylesheet_declarations() {
+        let dir = tempfile::tempdir().expect("temp");
+        fs::write(
+            dir.path().join("style.css"),
+            ".card { width: 42px; color: #123456; }",
+        )
+        .expect("css");
+        fs::write(
+            dir.path().join("index.html"),
+            r#"<!doctype html><html><head><link rel="stylesheet" href="./style.css"></head><body><main class="card" data-kind="hero" style="margin-top: 4px"></main></body></html>"#,
+        )
+        .expect("html");
+        let extraction = extract_with_assets(dir.path(), Path::new("index.html")).expect("extract");
+        assert!(
+            extraction
+                .model
+                .built_css_cascade
+                .as_ref()
+                .is_some_and(|cascade| cascade.rules.iter().any(|rule| rule.selector == ".card")),
+            "the shared cascade table keeps the compiled rule"
+        );
+        let root_node = &extraction
+            .model
+            .components
+            .iter()
+            .find(|component| component.id.ends_with("#document"))
+            .expect("document")
+            .root;
+        let element = find_class(root_node, "card").expect("card");
+        assert_eq!(class_list(element), ["card"]);
+        assert!(element.props.get("data-kind").and_then(literal_str) == Some("hero"));
+        assert!(
+            element.style.iter().any(|declaration| declaration.property
+                == m::StyleProperty::MarginTop
+                && declaration.from.syntax == m::StyleSyntax::Inline),
+            "inline style attributes stay as inline declarations: {element:#?}"
+        );
+        assert!(
+            !element
+                .style
+                .iter()
+                .any(|declaration| declaration.from.syntax == m::StyleSyntax::Stylesheet),
+            "stylesheet winners must come from the shared cascade during expansion: {element:#?}"
+        );
+    }
+
+    #[test]
     fn local_font_face_records_descriptors_and_archive_source() {
         let dir = tempfile::tempdir().expect("temp");
         fs::write(dir.path().join("fixture-sans.woff2"), font_bytes()).expect("font");
@@ -1933,33 +1980,39 @@ html { color: black; }
             .find(|component| component.id.ends_with("#document"))
             .expect("document")
             .root;
-        for (class, property) in [
-            ("docs-canvas", m::StyleProperty::Background),
-            ("docs-canvas", m::StyleProperty::Color),
-            ("docs-canvas", m::StyleProperty::MinHeight),
-            ("docs-canvas", m::StyleProperty::AlignItems),
-            ("measure", m::StyleProperty::PaddingStart),
-            ("measure", m::StyleProperty::PaddingEnd),
-            ("inset-(--pad)", m::StyleProperty::MinHeight),
-            ("inset-(--pad)", m::StyleProperty::BorderTopStyle),
+        for (selector, properties) in [
+            (
+                ".docs-canvas",
+                vec!["background-color", "color", "min-height"],
+            ),
+            (".cluster", vec!["place-items"]),
+            (
+                ".measure",
+                vec![
+                    "padding-inline-start",
+                    "padding-inline-end",
+                    "border-top-style",
+                ],
+            ),
+            (".inset-\\(--pad\\)", vec!["min-height", "border-top-style"]),
         ] {
+            for property in properties {
+                assert!(
+                    cascade_has_css_property(cascade, selector, property),
+                    "missing shared cascade evidence for {selector} {property}"
+                );
+            }
+        }
+        for class in ["docs-canvas", "measure", "inset-(--pad)"] {
             let element = find_class(root_node, class).expect(class);
-            let evidence = cascade_reference(element, property)
-                .unwrap_or_else(|| panic!("missing cascade evidence for {class} {property:?}"));
             assert!(
-                cascade
-                    .candidate_sets
+                !element
+                    .style
                     .iter()
-                    .any(|set| set.id == evidence.candidate_set_id)
+                    .any(|declaration| declaration.from.syntax == m::StyleSyntax::Stylesheet),
+                "{class} must not materialize per-element stylesheet declarations: {element:#?}"
             );
         }
-        assert!(
-            declaration(
-                find_class(root_node, "docs-canvas").expect("main"),
-                m::StyleProperty::Top
-            )
-            .is_none()
-        );
         m::validate(&extraction.model).expect("synthetic model");
     }
 
@@ -2024,14 +2077,25 @@ html { color: black; }
             .find(|component| component.id.ends_with("#document"))
             .expect("document")
             .root;
-        for (class, property) in [
-            ("note", m::StyleProperty::Color),
-            ("chip", m::StyleProperty::Background),
-            ("banner", m::StyleProperty::Background),
-            ("inline-order", m::StyleProperty::Color),
+        for (selector, property) in [
+            (".note", "color"),
+            (".chip", "background-color"),
+            (".banner", "background-color"),
+            (".inline-order", "color"),
         ] {
             assert!(
-                cascade_reference(find_class(root_node, class).expect(class), property).is_some()
+                cascade_has_css_property(cascade, selector, property),
+                "missing shared cascade evidence for {selector} {property}"
+            );
+        }
+        for class in ["note", "chip", "banner", "inline-order"] {
+            let element = find_class(root_node, class).expect(class);
+            assert!(
+                !element
+                    .style
+                    .iter()
+                    .any(|declaration| declaration.from.syntax == m::StyleSyntax::Stylesheet),
+                "{class} must not materialize per-element stylesheet declarations: {element:#?}"
             );
         }
         m::validate(&extraction.model).expect("model");
@@ -2068,21 +2132,33 @@ html { color: black; }
             .expect("document")
             .root;
         let element = find_class(root_node, "evidence").expect("evidence");
+        let cascade = extraction
+            .model
+            .built_css_cascade
+            .as_ref()
+            .expect("shared cascade");
         for property in [
-            m::StyleProperty::Display,
-            m::StyleProperty::RowGap,
-            m::StyleProperty::ColumnGap,
-            m::StyleProperty::GridColumnMinimum,
-            m::StyleProperty::PaddingStart,
-            m::StyleProperty::MarginTop,
-            m::StyleProperty::MarginBottom,
-            m::StyleProperty::BorderTopWidth,
+            "display",
+            "row-gap",
+            "column-gap",
+            "grid-template-columns",
+            "padding-inline-start",
+            "margin-top",
+            "margin-bottom",
+            "border-top-width",
         ] {
             assert!(
-                cascade_reference(element, property).is_some(),
-                "missing stylesheet evidence for {property:?}"
+                cascade_has_css_property(cascade, ".evidence", property),
+                "missing shared cascade evidence for .evidence {property}"
             );
         }
+        assert!(
+            !element
+                .style
+                .iter()
+                .any(|declaration| declaration.from.syntax == m::StyleSyntax::Stylesheet),
+            "evidence must not materialize per-element stylesheet declarations: {element:#?}"
+        );
         assert!(element.style.iter().any(|declaration| {
             declaration.property == m::StyleProperty::Width
                 && declaration.from.syntax == m::StyleSyntax::Inline
@@ -2092,11 +2168,6 @@ html { color: black; }
                 && declaration.from.syntax == m::StyleSyntax::Inline
         }));
         assert_eq!(extraction.assets.len(), 1);
-        let cascade = extraction
-            .model
-            .built_css_cascade
-            .as_ref()
-            .expect("shared cascade");
         assert!(cascade.rules.iter().any(|rule| {
             rule.declarations.iter().any(|declaration| {
                 declaration
@@ -2404,24 +2475,28 @@ if ({"##,
             .collect()
     }
 
-    fn cascade_reference(
-        element: &m::Element,
-        property: m::StyleProperty,
-    ) -> Option<&m::BuiltCssCascadeReference> {
-        element
-            .style
-            .iter()
-            .rev()
-            .find(|declaration| declaration.property == property)
-            .and_then(|declaration| declaration.cascade.as_ref())
+    fn literal_str(expr: &m::Expr) -> Option<&str> {
+        let m::Expr::Literal { value } = expr else {
+            return None;
+        };
+        value.as_str()
     }
 
-    fn declaration(element: &m::Element, property: m::StyleProperty) -> Option<m::StyleValue> {
-        element
-            .style
-            .iter()
-            .rev()
-            .find(|declaration| declaration.property == property)
-            .map(|declaration| declaration.value.clone())
+    fn cascade_has_css_property(
+        cascade: &m::BuiltCssCascade,
+        selector: &str,
+        css_property: &str,
+    ) -> bool {
+        cascade.rules.iter().any(|rule| {
+            rule.selector == selector
+                && rule.declarations.iter().any(|declaration| {
+                    declaration.css_property == css_property
+                        || declaration
+                            .longhands
+                            .iter()
+                            .chain(declaration.omitted_longhand_resets.iter())
+                            .any(|longhand| longhand.css_property == css_property)
+                })
+        })
     }
 }

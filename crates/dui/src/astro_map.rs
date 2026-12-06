@@ -1005,11 +1005,10 @@ mod tests {
             "location column must count Unicode scalar values"
         );
         assert!(
-            main.style.iter().any(|declaration| {
-                declaration.property == dui_core::source_model::StyleProperty::MaxWidth
-                    && declaration.cascade.is_some()
+            !main.style.iter().any(|declaration| {
+                declaration.from.syntax == dui_core::source_model::StyleSyntax::Stylesheet
             }),
-            "max-width cascade evidence missing: {:?}",
+            "stylesheet declarations must stay in the shared cascade: {:?}",
             main.style
         );
         assert!(
@@ -1027,11 +1026,10 @@ mod tests {
             svg.props
         );
         assert!(
-            svg.style.iter().any(|declaration| {
-                declaration.property == dui_core::source_model::StyleProperty::Width
-                    && declaration.cascade.is_some()
+            !svg.style.iter().any(|declaration| {
+                declaration.from.syntax == dui_core::source_model::StyleSyntax::Stylesheet
             }),
-            "SVG width cascade evidence missing: {:?}",
+            "SVG stylesheet declarations must stay in the shared cascade: {:?}",
             svg.style
         );
 
