@@ -26,6 +26,15 @@ try {
   const report = JSON.parse(result.stdout) as {
     browser: unknown;
     output: string;
+    screenDiscovery?: {
+      routeExecution?: {
+        executed: boolean;
+        reason: string | null;
+        screens: number;
+        unresolved: number;
+        redirects: number;
+      };
+    };
   };
   assert.equal(report.browser, null, "default dui map must not launch a browser");
   const model = JSON.parse(readFileSync(join(report.output, "source-model.json"), "utf8")) as {
@@ -33,7 +42,32 @@ try {
     components: Array<{ name: string }>;
     diagnostics: Array<{ code: string; location?: { file: string; line: number } }>;
   };
-  assert.ok(model.screens.length > 0, "expected at least one discovered screen");
+  assert.equal(model.screens.length, 36, "executed large-router table should produce 36 screens");
+  assert.deepEqual(report.screenDiscovery?.routeExecution, {
+    executed: true,
+    reason: null,
+    screens: 36,
+    unresolved: 0,
+    redirects: 4,
+  });
+  const routes = new Set(model.screens.map((screen) => screen.route));
+  for (const route of [
+    "/login",
+    "/workspace/reports/analytics",
+    "/workspace/settings/api-keys",
+    "/workspace/admin/audit-log",
+    "/workspace/orders/:orderId",
+  ]) {
+    assert.ok(routes.has(route), `expected executed screen route ${route}`);
+  }
+  assert.ok(
+    !routes.has("/home") && !routes.has("/legacy/orders"),
+    "redirect routes must not be represented as screens",
+  );
+  assert.ok(
+    model.diagnostics.filter((d) => d.code === "redirect-route").length === 4,
+    "expected four redirect-route diagnostics",
+  );
   assert.ok(
     model.diagnostics.some(
       (d) =>
