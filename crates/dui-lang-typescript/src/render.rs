@@ -2217,22 +2217,6 @@ impl Context<'_> {
         if let Some(expr) = self.project_function_class_call(local, args, substitutions, depth) {
             return Some(expr);
         }
-        if let Some((module, export)) = self.file.bindings.get(local)
-            && super::compiled_display::class_join(self.files, module, export, 0)
-        {
-            return Some(m::Expr::Array {
-                items: children(args)
-                    .into_iter()
-                    .map(|n| {
-                        if let Some(substitutions) = substitutions {
-                            self.expr_substituted(n, substitutions, depth)
-                        } else {
-                            self.expr(n)
-                        }
-                    })
-                    .collect(),
-            });
-        }
         None
     }
 

@@ -373,44 +373,6 @@ pub(crate) fn hook(
     ))
 }
 
-pub(crate) fn class_join(files: &super::Files, module: &str, name: &str, depth: usize) -> bool {
-    if depth > 8 {
-        return false;
-    }
-    if matches!(
-        (module, name),
-        ("cn", "cn") | ("clsx", "default" | "clsx") | ("classnames", "default")
-    ) {
-        return true;
-    }
-    let Some(file) = files.get(module) else {
-        return false;
-    };
-    super::children(file.tree.root_node())
-        .into_iter()
-        .filter(|n| n.kind() == "export_statement")
-        .any(|statement| {
-            let Some(source) = super::field(statement, "source") else {
-                return false;
-            };
-            let target = super::export_text(file.text(source));
-            let next = file.reexports.get(target).map_or(target, String::as_str);
-            let Some(clause) = super::children(statement)
-                .into_iter()
-                .find(|n| n.kind() == "export_clause")
-            else {
-                return false;
-            };
-            super::children(clause).into_iter().any(|part| {
-                let Some(local) = file.name(part, "name") else {
-                    return false;
-                };
-                file.name(part, "alias").unwrap_or(local) == name
-                    && class_join(files, next, local, depth + 1)
-            })
-        })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
