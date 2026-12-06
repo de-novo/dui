@@ -1,0 +1,14 @@
+:root {
+  --fixture-surface: #f8fafc;
+  --fixture-panel: #ffffff;
+  --fixture-border: #cbd5e1;
+  --fixture-ink: #0f172a;
+  --fixture-muted: #475569;
+  --fixture-accent: #1d4ed8;
+}
+
+.fixture-panel {
+  background-color: var(--fixture-panel);
+  border: 1px solid var(--fixture-border);
+  border-radius: 10px;
+}

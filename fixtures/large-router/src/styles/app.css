@@ -1,0 +1,24 @@
+@import "tailwindcss";
+@import "@fixture/tokens/styles.css";
+
+@theme {
+  --color-canvas: #f8fafc;
+  --color-ink: #0f172a;
+  --color-brand: #1d4ed8;
+}
+
+@custom-variant compact (&:where([data-density="compact"], [data-density="compact"] *));
+
+@utility page-frame {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+body {
+  margin: 0;
+  background-color: var(--fixture-surface);
+  color: var(--fixture-ink);
+  font-family: system-ui, -apple-system, sans-serif;
+}

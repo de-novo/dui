@@ -29,6 +29,7 @@ pub(super) struct Compiler<'a> {
     first_visit_hooks: bool,
     element_rects: bool,
     static_html: Option<String>,
+    diagnostics: Vec<m::Diagnostic>,
 }
 
 #[derive(Clone, Default)]
@@ -36,6 +37,7 @@ struct Lexical {
     names: BTreeMap<String, usize>,
     captured: BTreeSet<String>,
     copy_mutable_objects: BTreeSet<String>,
+    program_mutables: BTreeSet<String>,
 }
 
 impl Lexical {
@@ -110,6 +112,21 @@ fn opaque_statements(file: &File, statements: &[Ast<'_>]) -> m::Expr {
 
 fn is_opaque(expr: &m::Expr) -> bool {
     matches!(expr, m::Expr::Opaque { .. })
+}
+
+fn rooted_at_binding(expr: &m::Expr) -> bool {
+    if matches!(expr, m::Expr::Binding { .. }) {
+        return true;
+    }
+    if let m::Expr::Index { object, .. } | m::Expr::OptionalIndex { object, .. } = expr {
+        return rooted_at_binding(object);
+    }
+    if let m::Expr::Builtin { name, arguments } = expr
+        && name == "get"
+    {
+        return arguments.first().is_some_and(rooted_at_binding);
+    }
+    false
 }
 
 fn object_key(file: &File, key: Ast<'_>) -> Option<String> {
@@ -914,6 +931,22 @@ impl<'a> Compiler<'a> {
             first_visit_hooks: false,
             element_rects: false,
             static_html: None,
+            diagnostics: Vec::new(),
+        }
+    }
+
+    pub(super) fn take_diagnostics(&mut self) -> Vec<m::Diagnostic> {
+        std::mem::take(&mut self.diagnostics)
+    }
+
+    fn record_unrepresentable(&mut self, file: &File, node: Ast<'_>, message: String) {
+        let diagnostic = m::Diagnostic {
+            code: "unrepresentable-mutation".into(),
+            message,
+            location: Some(file.loc(node)),
+        };
+        if !self.diagnostics.contains(&diagnostic) {
+            self.diagnostics.push(diagnostic);
         }
     }
 
@@ -1329,13 +1362,20 @@ impl<'a> Compiler<'a> {
             return None;
         };
         let mut inner = outer;
+        inner.program_mutables.clear();
+        let mut param_names = BTreeSet::new();
         let mut patterns = Vec::new();
         for (pattern, names) in parameters {
             for name in names {
                 inner = inner.with(&name);
+                inner.program_mutables.insert(name.clone());
+                param_names.insert(name);
             }
             patterns.push(pattern);
         }
+        inner
+            .copy_mutable_objects
+            .retain(|name| param_names.contains(name));
         let body = field(function, "body")?;
         let body = if body.kind() == "statement_block" {
             let chain = self
@@ -2876,6 +2916,11 @@ impl<'a> Compiler<'a> {
                                 || lexical.with(name),
                                 |value| lexical_after_value(file, &lexical, name, value),
                             );
+                            if mutable {
+                                lexical.program_mutables.insert(name.clone());
+                            } else {
+                                lexical.program_mutables.remove(name);
+                            }
                         }
                     }
                 }
@@ -2954,6 +2999,7 @@ impl<'a> Compiler<'a> {
                     };
                     let mut loop_lexical = lexical.clone();
                     for name in names {
+                        loop_lexical.program_mutables.remove(&name);
                         loop_lexical = loop_lexical.with(&name);
                     }
                     let body_node = field(statement, "body")?;
@@ -2999,6 +3045,7 @@ impl<'a> Compiler<'a> {
                     );
                     let mut loop_lexical = lexical.clone();
                     for name in names {
+                        loop_lexical.program_mutables.remove(&name);
                         loop_lexical = loop_lexical.with(&name);
                     }
                     let body_node = field(statement, "body")?;
@@ -3173,6 +3220,11 @@ impl<'a> Compiler<'a> {
                                             lexical_after_value(file, &loop_lexical, name, value)
                                         },
                                     );
+                                    if mutable {
+                                        loop_lexical.program_mutables.insert(name.clone());
+                                    } else {
+                                        loop_lexical.program_mutables.remove(name);
+                                    }
                                 }
                             }
                         } else {
@@ -3266,12 +3318,28 @@ impl<'a> Compiler<'a> {
             };
             match (property, argument_nodes.len()) {
                 ("push", 1..) => {
+                    if !rooted_at_binding(&receiver) {
+                        self.record_unrepresentable(
+                            file,
+                            expression,
+                            "Mutating a collection outside the current pure program cannot be represented; expression remains unresolved.".into(),
+                        );
+                        return None;
+                    }
                     return Some(m::ProgramStatement::Push {
                         target: receiver,
                         values: compile_arguments(self),
                     });
                 }
                 ("add", 1) => {
+                    if !rooted_at_binding(&receiver) {
+                        self.record_unrepresentable(
+                            file,
+                            expression,
+                            "Mutating a set outside the current pure program cannot be represented; expression remains unresolved.".into(),
+                        );
+                        return None;
+                    }
                     let mut values = compile_arguments(self);
                     return Some(m::ProgramStatement::SetAdd {
                         target: receiver,
@@ -3279,6 +3347,14 @@ impl<'a> Compiler<'a> {
                     });
                 }
                 ("set", 2) => {
+                    if !rooted_at_binding(&receiver) {
+                        self.record_unrepresentable(
+                            file,
+                            expression,
+                            "Mutating a map outside the current pure program cannot be represented; expression remains unresolved.".into(),
+                        );
+                        return None;
+                    }
                     let mut values = compile_arguments(self);
                     let value = values.pop()?;
                     let key = values.pop()?;
@@ -3336,6 +3412,16 @@ impl<'a> Compiler<'a> {
                 return None;
             }
             let name = file.text(left).to_owned();
+            if !lexical.program_mutables.contains(&name) {
+                self.record_unrepresentable(
+                    file,
+                    expression,
+                    format!(
+                        "Assignment to `{name}` mutates a binding outside the current pure program; expression remains unresolved."
+                    ),
+                );
+                return None;
+            }
             let right = self.expression(
                 file,
                 field(expression, "right")?,
