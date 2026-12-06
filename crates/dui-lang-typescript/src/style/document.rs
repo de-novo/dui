@@ -1074,6 +1074,7 @@ pub(crate) fn unresolved_for_build(
         && document.body.is_none()
         && document.display_classes.is_empty()
         && document.external_stylesheets.is_empty()
+        && document.style_evidence.is_empty()
         && document.font_faces.is_empty()
         && document.mount_ancestors.is_empty();
     (!empty).then_some(document)
