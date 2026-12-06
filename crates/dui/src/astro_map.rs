@@ -170,6 +170,8 @@ fn enrich_static_elements(
             }
             element.style.clone_from(&donor.style);
             element.unresolved_style.clone_from(&donor.unresolved_style);
+            element.prop_sources.clone_from(&donor.prop_sources);
+            element.class_evidence.clone_from(&donor.class_evidence);
         }
     }
     for child in node.children_mut() {
@@ -209,6 +211,10 @@ fn static_document_element_facts(element: &Element) -> DocumentElementFacts {
         .unwrap_or_default();
     DocumentElementFacts {
         tag: element.tag.to_ascii_lowercase(),
+        closed: element
+            .class_evidence
+            .as_ref()
+            .is_none_or(|evidence| evidence.closed),
         classes,
         attributes,
         location: element.location.clone(),

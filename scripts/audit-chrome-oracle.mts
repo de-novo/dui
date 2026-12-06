@@ -564,7 +564,11 @@ function backgroundPatternComparable(expected: string, actual: string): boolean 
   return normalizeBackgroundPattern(expected) === normalizeBackgroundPattern(actual);
 }
 
-function chromeComparable(expected: string | null, actual: string | undefined): boolean | null {
+function chromeComparable(
+  expected: string | null,
+  actual: string | undefined,
+  property?: string,
+): boolean | null {
   if (expected === null || actual === undefined) return null;
   if (expected.includes("\n")) return backgroundPatternComparable(expected, actual);
   const expectedColor = colorChannels(expected);
@@ -582,6 +586,24 @@ function chromeComparable(expected: string | null, actual: string | undefined): 
       .replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase())
       .replace(/^flow/, "")
       .toLowerCase();
+  // CSS coordinate list properties repeat their list to match the number of layers.
+  // A single model value is therefore equivalent to a computed list made only of that value.
+  const repeatableListProperties = new Set([
+    "backgroundAttachment",
+    "backgroundBlendMode",
+    "backgroundClip",
+    "backgroundImage",
+    "backgroundOrigin",
+    "backgroundPosition",
+    "backgroundRepeat",
+    "backgroundSize",
+  ]);
+  if (property && repeatableListProperties.has(property)) {
+    const actualLayers = splitTopLevel(actual, ",");
+    if (actualLayers.length > 1 && actualLayers.every((layer) => keyword(layer) === keyword(expected))) {
+      return true;
+    }
+  }
   return keyword(expected) === keyword(actual);
 }
 
@@ -1089,7 +1111,7 @@ ${dom.computed.backgroundSize}`
           reason: audited.note ?? "unsupported model value",
         });
       } else {
-        const matched = chromeComparable(audited.value, chromeValue);
+        const matched = chromeComparable(audited.value, chromeValue, declaration.property);
         if (matched === true) {
           counts.match += 1;
           rows.push({ ...row, outcome: "match", comparedValue: audited.value });

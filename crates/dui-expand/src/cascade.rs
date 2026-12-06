@@ -403,6 +403,10 @@ fn source_has_unknown_spread(source: Option<&sm::Node>) -> bool {
 
 fn open_spread_for_source(source: Option<&sm::Node>) -> bool {
     source_has_unknown_spread(source)
+        || matches!(source, Some(sm::Node::Element(element)) if element
+            .prop_sources
+            .iter()
+            .any(|expr| matches!(expr, sm::Expr::Opaque { .. })))
 }
 
 fn static_class_expr(expr: &sm::Expr) -> bool {
@@ -711,11 +715,24 @@ fn static_document_facts(
     BTreeSet<String>,
     bool,
 ) {
+    let classes = fact.classes.iter().cloned().collect::<BTreeSet<_>>();
     (
-        ClassEvidence::Closed(fact.classes.iter().cloned().collect()),
-        fact.attributes.clone(),
-        BTreeSet::new(),
-        false,
+        if fact.closed {
+            ClassEvidence::Closed(classes)
+        } else {
+            ClassEvidence::PartiallyKnown(BTreeSet::new())
+        },
+        if fact.closed {
+            fact.attributes.clone()
+        } else {
+            BTreeMap::new()
+        },
+        if fact.closed {
+            BTreeSet::new()
+        } else {
+            fact.attributes.keys().cloned().collect()
+        },
+        !fact.closed,
     )
 }
 
@@ -728,10 +745,22 @@ fn add_static_synthetic(
     elements.push(ElementRecord {
         tag: fact.tag.to_ascii_lowercase(),
         opaque_component: false,
-        classes: ClassEvidence::Closed(fact.classes.iter().cloned().collect()),
-        attrs: fact.attributes.clone(),
-        unknown_attrs: BTreeSet::new(),
-        attrs_open: false,
+        classes: if fact.closed {
+            ClassEvidence::Closed(fact.classes.iter().cloned().collect())
+        } else {
+            ClassEvidence::PartiallyKnown(BTreeSet::new())
+        },
+        attrs: if fact.closed {
+            fact.attributes.clone()
+        } else {
+            BTreeMap::new()
+        },
+        unknown_attrs: if fact.closed {
+            BTreeSet::new()
+        } else {
+            fact.attributes.keys().cloned().collect()
+        },
+        attrs_open: !fact.closed,
         dynamic_class: false,
         parent,
         children: Vec::new(),
@@ -2849,7 +2878,7 @@ thread_local! {
     static WRITING_PROOF_CACHE: RefCell<BTreeMap<(usize, usize), WritingProof>> =
         RefCell::new(BTreeMap::new());
     static DECISION_CACHE: RefCell<
-        BTreeMap<(usize, usize, sm::StyleProperty, usize, usize, bool), Decision>,
+        BTreeMap<(usize, usize, sm::StyleProperty, usize, usize, bool, bool), Decision>,
     > = RefCell::new(BTreeMap::new());
     static FILL_LONGHAND_DECISION_CACHE: RefCell<BTreeMap<(usize, usize, usize), Decision>> =
         RefCell::new(BTreeMap::new());
@@ -6581,6 +6610,44 @@ fn compose_translate_decision(transform: Decision, translate: Decision) -> Decis
     }
 }
 
+fn css_animation_may_override(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+    settled_execution: bool,
+) -> bool {
+    if !settled_execution {
+        return false;
+    }
+    let rule_ids = inferred_candidate_rule_ids(table, "animation");
+    if rule_ids.is_empty() {
+        return false;
+    }
+    let properties = singleton_cached("animation");
+    let decision = decide_simple(
+        table,
+        rule_ids.as_slice(),
+        properties.as_ref(),
+        None,
+        None,
+        Some(Rc::as_ptr(&rule_ids) as usize),
+        tree,
+        element,
+        viewport,
+        color_scheme,
+    );
+    match decision {
+        Decision::Absent => false,
+        Decision::Winner { value, .. } => !matches!(
+            value,
+            sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case("none")
+        ),
+        Decision::Unresolved { .. } => true,
+    }
+}
+
 fn decide_declaration(
     table: &sm::BuiltCssCascade,
     direction_rule_ids: BTreeSet<String>,
@@ -6592,6 +6659,7 @@ fn decide_declaration(
     element: usize,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
+    settled_execution: bool,
 ) -> Decision {
     let candidate_key = inferred_rule_ids
         .as_ref()
@@ -6609,6 +6677,7 @@ fn decide_declaration(
             element,
             viewport,
             color_scheme,
+            settled_execution,
         );
     }
     let context = element_context_id(table, tree, element, viewport, color_scheme);
@@ -6619,6 +6688,7 @@ fn decide_declaration(
         cascade_css_property_id(&reference.css_property),
         candidate_key,
         inferred_rule_ids.is_some(),
+        settled_execution,
     );
     if let Some(cached) = DECISION_CACHE.with(|cache| cache.borrow().get(&key).cloned()) {
         return cached;
@@ -6634,6 +6704,7 @@ fn decide_declaration(
         element,
         viewport,
         color_scheme,
+        settled_execution,
     );
     DECISION_CACHE.with(|cache| {
         cache.borrow_mut().insert(key, decision.clone());
@@ -6652,6 +6723,7 @@ fn decide_declaration_uncached(
     element: usize,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
+    settled_execution: bool,
 ) -> Decision {
     let base_rule_ids;
     let candidate_cache_key;
@@ -6818,6 +6890,20 @@ fn decide_declaration_uncached(
     } else {
         decision
     };
+    let decision = if matches!(decision, Decision::Winner { .. })
+        && css_animation_may_override(
+            table,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+            settled_execution,
+        ) {
+        let reason = "CSS animation keyframe effects are not part of the cascade proof".to_owned();
+        unresolved_decision(reason.clone(), vec![reason])
+    } else {
+        decision
+    };
     if let Decision::Winner { value, .. } = &decision
         && !accepts_style_value(property, value)
     {
@@ -6841,6 +6927,7 @@ fn collect_decisions(
     rows: &mut Vec<BuiltCssCascadeRowReport>,
     counts: &mut (u64, u64, u64),
     residue: &mut BTreeMap<String, u64>,
+    settled_execution: bool,
 ) {
     if let sm::Node::Element(element) = node {
         if let Some(element_index) = tree.by_id.get(&element.id).copied() {
@@ -6912,6 +6999,7 @@ fn collect_decisions(
                     element_index,
                     viewport,
                     color_scheme,
+                    settled_execution,
                 );
                 let (outcome, rule_id, reasons) = match &decision {
                     Decision::Winner { rule_id, .. } => {
@@ -6980,6 +7068,7 @@ fn collect_decisions(
                     element_index,
                     viewport,
                     color_scheme,
+                    settled_execution,
                 );
                 if let Decision::Winner { rule_id, .. } = &decision {
                     counts.0 += 1;
@@ -7019,6 +7108,7 @@ fn collect_decisions(
             rows,
             counts,
             residue,
+            settled_execution,
         );
     }
 }
@@ -7112,6 +7202,7 @@ fn collect_user_agent_decisions(
     decisions: &mut BTreeMap<String, Vec<(usize, sm::StyleProperty, String, Decision)>>,
     rows: &mut Vec<BuiltCssCascadeRowReport>,
     counts: &mut (u64, u64, u64),
+    settled_execution: bool,
 ) {
     if let sm::Node::Element(element) = node
         && let Some(element_index) = tree.by_id.get(&element.id).copied()
@@ -7158,6 +7249,7 @@ fn collect_user_agent_decisions(
                 element_index,
                 viewport,
                 color_scheme,
+                settled_execution,
             );
             if has_possible && !winner_is_important(table, &decision) {
                 continue;
@@ -7196,6 +7288,7 @@ fn collect_user_agent_decisions(
             decisions,
             rows,
             counts,
+            settled_execution,
         );
     }
 }
@@ -7393,6 +7486,7 @@ mod tests {
         attributes.insert("lang".to_owned(), "en".to_owned());
         let fact = dui_core::source_model::DocumentElementFacts {
             tag: "html".into(),
+            closed: true,
             classes: vec![],
             attributes,
             location: dui_core::source_model::Location {
@@ -7945,25 +8039,12 @@ fn resolve_explicit_inherit_node(
                     if !is_explicit_inherit {
                         continue;
                     }
-                    let parent_has_active_declaration = parent_style.iter().any(|parent| {
-                        parent.property == declaration.property
-                            && style_condition_state(parent.when.as_ref(), viewport, color_scheme)
-                                != Tri::No
-                    });
                     declaration.value = proven_parent_style_value(
                         parent_style,
                         declaration.property,
                         viewport,
                         color_scheme,
                     )
-                    .or_else(|| {
-                        (!parent_has_active_declaration)
-                            .then(|| {
-                                inherited_property_css(declaration.property)
-                                    .and_then(initial_inherited_value)
-                            })
-                            .flatten()
-                    })
                     .unwrap_or_else(|| sm::StyleValue::Unresolved {
                         text: "inherit".into(),
                         reason: "Cannot prove the parent computed value for explicit inherit"
@@ -8028,6 +8109,7 @@ fn decide_with_merged_table(
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
     dom_attrs_closed: &BTreeMap<String, bool>,
+    settled_execution: bool,
 ) -> BuiltCssCascadeReport {
     let mut report = BuiltCssCascadeReport::default();
     let table = &merged_table;
@@ -8087,6 +8169,7 @@ fn decide_with_merged_table(
         &mut report.rows,
         &mut counts,
         &mut residue,
+        settled_execution,
     );
     collect_user_agent_decisions(
         root,
@@ -8099,6 +8182,7 @@ fn decide_with_merged_table(
         &mut decisions,
         &mut report.rows,
         &mut counts,
+        settled_execution,
     );
     apply_decisions(root, &decisions);
     let inherited = inherited_context(table, &tree, viewport, color_scheme);
@@ -8157,6 +8241,7 @@ pub(crate) fn decide_built_css_cascade(
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
     dom_attrs_closed: &BTreeMap<String, bool>,
+    settled_execution: bool,
 ) -> BuiltCssCascadeReport {
     let web_input = matches!(
         source_model.extractor.name.as_str(),
@@ -8195,6 +8280,7 @@ pub(crate) fn decide_built_css_cascade(
         viewport,
         color_scheme,
         dom_attrs_closed,
+        settled_execution,
     );
     if web_input {
         apply_chromium_select_control_values(root);

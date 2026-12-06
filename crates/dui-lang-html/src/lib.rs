@@ -693,6 +693,7 @@ struct Build<'a> {
     skip_dialogs: BTreeSet<usize>,
     overlay_mode: bool,
     script_facts: scripts::ScriptFacts,
+    executable_scripts: bool,
 }
 
 impl Build<'_> {
@@ -852,15 +853,45 @@ impl Build<'_> {
                 .filter_map(|child| self.convert(child))
                 .collect()
         };
+        let class_evidence = self.executable_scripts.then(|| {
+            let classes = node
+                .attrs
+                .get("class")
+                .and_then(Value::as_str)
+                .map(|class| {
+                    class
+                        .split_ascii_whitespace()
+                        .map(|name| m::ElementClassFact {
+                            name: name.to_owned(),
+                            presence: m::ElementClassPresence::Maybe,
+                            sources: vec![],
+                        })
+                        .collect()
+                })
+                .unwrap_or_default();
+            m::ElementClassEvidence {
+                closed: false,
+                classes,
+            }
+        });
+        let prop_sources = self
+            .executable_scripts
+            .then(|| {
+                vec![m::Expr::Opaque {
+                    text: "document client script attribute mutation".into(),
+                    reads: vec![],
+                }]
+            })
+            .unwrap_or_default();
         Some(m::Node::Element(m::Element {
-            prop_sources: vec![],
+            prop_sources,
             id: format!("{}#e{}", self.dom.path, node.location.start),
             tag,
             role: None,
             module: None,
             package: None,
             props,
-            class_evidence: None,
+            class_evidence,
             style,
             unresolved_style,
             children,
@@ -1056,7 +1087,7 @@ fn build_shared_cascade(
     })
 }
 
-fn document_element_facts(dom: &Dom, index: usize) -> m::DocumentElementFacts {
+fn document_element_facts(dom: &Dom, index: usize, closed: bool) -> m::DocumentElementFacts {
     let node = &dom.nodes[index];
     let mut attributes = BTreeMap::new();
     for (name, value) in &node.attrs {
@@ -1083,6 +1114,7 @@ fn document_element_facts(dom: &Dom, index: usize) -> m::DocumentElementFacts {
         .unwrap_or_default();
     m::DocumentElementFacts {
         tag: node.tag.clone().unwrap_or_default(),
+        closed,
         classes,
         attributes,
         location: node.location.clone(),
@@ -1100,8 +1132,8 @@ fn document_style(
     };
     let mount_ancestors = match (html, body) {
         (Some(html), Some(body)) => vec![
-            document_element_facts(build.dom, html),
-            document_element_facts(build.dom, body),
+            document_element_facts(build.dom, html, !build.executable_scripts),
+            document_element_facts(build.dom, body, !build.executable_scripts),
         ],
         _ => vec![],
     };
@@ -1194,6 +1226,7 @@ fn extract_document(
             (index, id, slugged)
         })
         .collect();
+    let executable_scripts = scripts::document_has_executable_scripts(dom);
     let script_facts =
         scripts::analyze_first_visit_scripts(site_root, site_prefix, dom, diagnostics);
     let mut build = Build {
@@ -1209,6 +1242,7 @@ fn extract_document(
         skip_dialogs: dialogs.into_iter().collect(),
         overlay_mode: false,
         script_facts,
+        executable_scripts,
     };
     let document = document_style(&build, html, body);
     let root_index = html.or(body).unwrap_or(0);
@@ -1618,6 +1652,74 @@ mod tests {
     }
 
     #[test]
+    fn executable_scripts_open_static_class_and_mount_evidence() {
+        let dir = tempfile::tempdir().expect("temp");
+        fs::write(
+            dir.path().join("index.html"),
+            r#"<!doctype html><html class="shell"><head><script>document.body.dataset.ready = "1";</script></head><body><main class="reveal base"></main></body></html>"#,
+        )
+        .expect("html");
+        let model = extract(dir.path(), Path::new("index.html")).expect("extract");
+        let document = model.document_style.clone().expect("document style");
+        assert!(
+            document.mount_ancestors.iter().all(|facts| !facts.closed),
+            "executable document scripts open every mount ancestor: {document:#?}"
+        );
+        let root_node = &model
+            .components
+            .iter()
+            .find(|component| component.id.ends_with("#document"))
+            .expect("document")
+            .root;
+        let element = find_class(root_node, "reveal").expect("reveal element");
+        let evidence = element
+            .class_evidence
+            .as_ref()
+            .expect("open class evidence");
+        assert!(!evidence.closed);
+        for name in ["reveal", "base"] {
+            assert!(
+                evidence.classes.iter().any(
+                    |fact| fact.name == name && fact.presence == m::ElementClassPresence::Maybe
+                ),
+                "static script-visible class `{name}` is only pre-script evidence: {evidence:#?}"
+            );
+        }
+        assert!(
+            element
+                .prop_sources
+                .iter()
+                .any(|expr| matches!(expr, m::Expr::Opaque { .. })),
+            "script mutation evidence keeps attributes open: {element:#?}"
+        );
+    }
+
+    #[test]
+    fn script_free_static_documents_keep_closed_evidence() {
+        let dir = tempfile::tempdir().expect("temp");
+        fs::write(
+            dir.path().join("index.html"),
+            r#"<!doctype html><html><body><main class="card"></main></body></html>"#,
+        )
+        .expect("html");
+        let model = extract(dir.path(), Path::new("index.html")).expect("extract");
+        let document = model.document_style.clone().expect("document style");
+        assert!(
+            document.mount_ancestors.iter().all(|facts| facts.closed),
+            "script-free mount ancestors stay closed: {document:#?}"
+        );
+        let root_node = &model
+            .components
+            .iter()
+            .find(|component| component.id.ends_with("#document"))
+            .expect("document")
+            .root;
+        let element = find_class(root_node, "card").expect("card element");
+        assert!(element.class_evidence.is_none());
+        assert!(element.prop_sources.is_empty());
+    }
+
+    #[test]
     fn local_font_face_records_descriptors_and_archive_source() {
         let dir = tempfile::tempdir().expect("temp");
         fs::write(dir.path().join("fixture-sans.woff2"), font_bytes()).expect("font");
@@ -1903,12 +2005,14 @@ html { color: black; }
             .expect("html facts");
         assert_eq!(html.classes, vec!["dark".to_owned()]);
         assert_eq!(html.attributes.get("data-theme"), Some(&"dark".to_owned()));
+        assert!(!html.closed);
         let body = document
             .mount_ancestors
             .iter()
             .find(|facts| facts.tag == "body")
             .expect("body facts");
         assert_eq!(body.classes, vec!["font-app".to_owned()]);
+        assert!(!body.closed);
 
         let component = extraction
             .model

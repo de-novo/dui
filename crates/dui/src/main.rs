@@ -536,6 +536,7 @@ fn expand_command_with_os_language(
         values,
         viewport,
         root_font_size: font_size,
+        settled_execution: false,
     };
     let execution_model_sha256 = execute
         .enabled

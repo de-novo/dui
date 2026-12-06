@@ -909,6 +909,12 @@ fn convert_node(
                     }
                 }
             }
+            let measurement_unresolved = node
+                .get("measurement")
+                .and_then(Value::as_object)
+                .is_some_and(|measurement| {
+                    measurement.get("status").and_then(Value::as_str) == Some("unresolved")
+                });
             if let Some(measurement) = node.get("measurement").and_then(Value::as_object)
                 && measurement.get("status").and_then(Value::as_str) == Some("unresolved")
             {
@@ -1005,6 +1011,26 @@ fn convert_node(
                 "id":format!("runtime-dom@{next_id}"),
                 "tag":node.get("tag").and_then(Value::as_str).unwrap_or("div"),
                 "props":props,
+                "propSources":if measurement_unresolved {
+                    json!([{"kind":"opaque","text":"unresolved runtime measurement evidence"}])
+                } else {
+                    json!([])
+                },
+                "classEvidence":if measurement_unresolved {
+                    let classes = node
+                        .get("attributes")
+                        .and_then(Value::as_object)
+                        .and_then(|attributes| attributes.get("class"))
+                        .and_then(Value::as_str)
+                        .map(|class| class
+                            .split_ascii_whitespace()
+                            .map(|name| json!({"name":name,"presence":"maybe"}))
+                            .collect::<Vec<_>>())
+                        .unwrap_or_default();
+                    json!({"closed":false,"classes":classes})
+                } else {
+                    json!(null)
+                },
                 "children":children,
                 "location":location_for(provenance, project),
             }))
@@ -3026,6 +3052,8 @@ pub fn prepare_model(
             .viewport
             .and_then(|viewport| viewport.height)
             .unwrap_or_else(|| height.unwrap_or(920.0));
+        let mut execution_expand_options = expand_options.clone();
+        execution_expand_options.settled_execution = true;
         let mut input_boxes: Option<Value> = None;
         let mut input_round = 0u32;
         let mut rounds = Vec::new();
@@ -3037,19 +3065,20 @@ pub fn prepare_model(
                 .get("count")
                 .and_then(Value::as_u64)
                 .unwrap_or_default();
-            let expanded = match dui_expand::expand_model(&executed_model, expand_options) {
-                Ok(expanded) => expanded,
-                Err(error) => {
-                    rounds.push(json!({
-                        "round": round,
-                        "measurementInputRound": input_round,
-                        "measurementReads": reads,
-                        "layoutError": format!("expansion-unavailable: {error}"),
-                    }));
-                    stop_reason = Some(format!("expansion-unavailable: {error}"));
-                    break;
-                }
-            };
+            let expanded =
+                match dui_expand::expand_model(&executed_model, &execution_expand_options) {
+                    Ok(expanded) => expanded,
+                    Err(error) => {
+                        rounds.push(json!({
+                            "round": round,
+                            "measurementInputRound": input_round,
+                            "measurementReads": reads,
+                            "layoutError": format!("expansion-unavailable: {error}"),
+                        }));
+                        stop_reason = Some(format!("expansion-unavailable: {error}"));
+                        break;
+                    }
+                };
             let feedback_model = annotated_feedback_model(&expanded.model, model_path);
             let feedback = match measurement_feedback(
                 &feedback_model,

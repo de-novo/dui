@@ -26,7 +26,10 @@ test("audit resolves forced inherit through a proven parent value", () => {
               {
                 kind: "element",
                 tag: "div",
-                style: [{ property: "borderRadius", value: length0 }],
+                style: [
+              { property: "borderRadius", value: length0 },
+              { property: "backgroundClip", value: { kind: "keyword", value: "border-box" } },
+            ],
                 props: {},
                 children: [
                   {
@@ -63,7 +66,7 @@ test("audit resolves forced inherit through a proven parent value", () => {
           xpath: "/html[1]/body[1]/div[1]",
           rendered: true,
           text: { own: "", inner: "x" },
-          computed: { borderRadius: "0px" },
+          computed: { borderRadius: "0px", backgroundClip: "border-box, border-box" },
         },
         {
           index: 3,
@@ -96,7 +99,7 @@ test("audit resolves forced inherit through a proven parent value", () => {
     assert.equal(result.status, 0, result.stderr);
     const report = JSON.parse(readFileSync(outPath, "utf8"));
     assert.equal(report.counts.wrong, 0);
-    assert.equal(report.counts.match, 2);
+    assert.equal(report.counts.match, 3);
     const inheritedRow = report.rows.find(
       (row: Record<string, unknown>) => row.tag === "span" && row.property === "borderRadius",
     );

@@ -2538,6 +2538,20 @@ fn collect_scripts(
     }
 }
 
+pub(crate) fn document_has_executable_scripts(dom: &Dom) -> bool {
+    dom.nodes.iter().any(|node| {
+        if node.tag.as_deref() != Some("script") || !script_type(&node.attrs) {
+            return false;
+        }
+        let module = node
+            .attrs
+            .get("type")
+            .and_then(Value::as_str)
+            .is_some_and(|ty| ty.trim().eq_ignore_ascii_case("module"));
+        module || !node.attrs.contains_key("nomodule")
+    })
+}
+
 pub(crate) fn analyze_first_visit_scripts(
     site_root: &Path,
     site_prefix: &str,

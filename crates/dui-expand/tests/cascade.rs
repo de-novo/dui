@@ -109,7 +109,11 @@ fn class(classes: &[&str]) -> Value {
     json!({"classes":classes})
 }
 
-fn expand(source: &sm::SourceModel, width: Option<f64>) -> dui_expand::ExpandedModel {
+fn expand_with_execution(
+    source: &sm::SourceModel,
+    width: Option<f64>,
+    settled_execution: bool,
+) -> dui_expand::ExpandedModel {
     expand_model(
         source,
         &ExpandOptions {
@@ -123,9 +127,14 @@ fn expand(source: &sm::SourceModel, width: Option<f64>) -> dui_expand::ExpandedM
                 media: MediaEnvironment::default(),
             }),
             root_font_size: None,
+            settled_execution,
         },
     )
     .expect("expansion")
+}
+
+fn expand(source: &sm::SourceModel, width: Option<f64>) -> dui_expand::ExpandedModel {
+    expand_with_execution(source, width, false)
 }
 
 fn target(model: &sm::SourceModel) -> sm::Element {
@@ -1154,12 +1163,14 @@ fn closed_static_html_attributes_eliminate_dark_theme_custom_property() {
         mount_ancestors: vec![
             sm::DocumentElementFacts {
                 tag: "html".into(),
+                closed: true,
                 classes: vec![],
                 attributes: std::collections::BTreeMap::from([("lang".into(), "en".into())]),
                 location: serde_json::from_value(location()).expect("location"),
             },
             sm::DocumentElementFacts {
                 tag: "body".into(),
+                closed: true,
                 classes: vec![],
                 attributes: Default::default(),
                 location: serde_json::from_value(location()).expect("location"),
@@ -1171,6 +1182,89 @@ fn closed_static_html_attributes_eliminate_dark_theme_custom_property() {
     let target = target(&expanded.model);
     assert!(
         matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 12.0),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn open_static_script_class_evidence_degrades_class_dependent_cascade_values() {
+    let width_rule = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
+    let target_decl = declaration("width", "width");
+    let mut target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    target_node["classEvidence"] = json!({
+        "closed":false,
+        "classes":[{"name":"card","presence":"maybe"}],
+    });
+    target_node["propSources"] = json!([{
+        "kind":"opaque",
+        "text":"document client script attribute mutation",
+    }]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(root, vec![width_rule], vec![]);
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Unresolved { .. })),
+        "open script evidence must not prove a class-selected value: {target:#?}"
+    );
+    assert!(
+        expanded
+            .report
+            .built_css_cascade
+            .rows
+            .iter()
+            .any(|row| row.property == sm::StyleProperty::Width && row.outcome == "unresolved"),
+        "{:#?}",
+        expanded.report.built_css_cascade.rows
+    );
+}
+
+#[test]
+fn closed_static_class_evidence_still_proves_class_dependent_cascade_values() {
+    let width_rule = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
+    let target_decl = declaration("width", "width");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(root, vec![width_rule], vec![]);
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn possible_css_animation_keyframes_degrade_statically_cascaded_values() {
+    let width_rule = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
+    let animation_rule = rule(
+        "r2",
+        "test",
+        json!({"compounds":[class(&["animated"])]}),
+        [0, 1, 0],
+        None,
+        2,
+        false,
+        "animation",
+        vec![
+            json!({"cssProperty":"animation","value":{"kind":"unresolved","text":"fade 500ms both","reason":"Cannot determine style value locally from built CSS"}}),
+        ],
+        json!(null),
+    );
+    let target_decl = declaration("width", "width");
+    let target_node = element(
+        "target@0",
+        "div",
+        "card animated",
+        vec![],
+        vec![target_decl],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(root, vec![width_rule, animation_rule], vec![]);
+    let expanded = expand_with_execution(&source, Some(800.0), true);
+    let target = target(&expanded.model);
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Unresolved { reason, .. }) if reason == "CSS animation keyframe effects are not part of the cascade proof"),
         "{target:#?}"
     );
 }
