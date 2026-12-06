@@ -5015,7 +5015,6 @@ fn extract_in_context_impl<'a>(
                 .get(&id)
                 .unwrap_or(&signatures[&id])
                 .clone();
-            render::apply_variant_defaults(file, f, &mut slot_values);
             if let Some(p) = preview
                 && !slot_values.iter().any(|slot| slot.name == "$previewLocale")
                 && p.has_consumer(file, f)
