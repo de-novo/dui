@@ -2252,7 +2252,7 @@ fn empty_string_subscripts_use_index_expressions() {
 }
 
 #[test]
-fn source_color_alpha_reads_local_package_stylesheet() {
+fn bare_package_stylesheet_uses_exports_and_marks_build_time_css_unresolved() {
     let dir = tempfile::tempdir().expect("project");
     let root = dir.path();
     let package = root.join("node_modules/palette");
@@ -2264,18 +2264,18 @@ fn source_color_alpha_reads_local_package_stylesheet() {
     .expect("manifest");
     fs::write(
         package.join("source.css"),
-        "@theme { --color-foam: #bed8; }",
+        ".surface { background-color: #112233; }",
     )
-    .expect("theme");
+    .expect("plain package css");
     fs::write(
         root.join("base.css"),
-        "@import \"tailwindcss\"; @import \"palette\"; .elsewhere { background-color: #0000ff; }",
+        "@import \"palette\"; .elsewhere { background-color: #0000ff; }",
     )
     .expect("import");
     fs::write(
         root.join("App.tsx"),
         r#"import "./base.css"; export default function App() {
-      return <main className="bg-foam/25 text-absent/8">Sample</main>;
+      return <main className="surface">Sample</main>;
     }"#,
     )
     .expect("component");
@@ -2300,14 +2300,40 @@ fn source_color_alpha_reads_local_package_stylesheet() {
             .any(|entry| entry.property == m::StyleProperty::Background
                 && entry.value
                     == m::StyleValue::Color {
-                        value: "#bbeedd22".into()
+                        value: "#112233".into()
                     })
     );
+
+    // Build-time-only syntax in an imported package stylesheet is not applied CSS.
+    fs::write(
+        package.join("source.css"),
+        "@theme { --color-foam: #bed8; }",
+    )
+    .expect("build-time package css");
+    let unbuilt = extract(root, Path::new("App.tsx")).expect("extract build-time css");
     assert!(
-        el.unresolved_style
+        unbuilt
+            .files
             .iter()
-            .any(|s| s.text == "text-absent/8")
+            .any(|f| f.path == "node_modules/palette/source.css")
     );
+    let unbuilt_app = unbuilt
+        .components
+        .iter()
+        .find(|c| c.name == "App")
+        .expect("component");
+    let m::Node::Element(unbuilt_el) = &unbuilt_app.root else {
+        panic!("root element")
+    };
+    assert!(
+        unbuilt_el
+            .unresolved_style
+            .iter()
+            .any(|s| s.text == "surface" && s.reason == "stylesheet needs a build"),
+        "expected unresolved class with build reason: {:?}",
+        unbuilt_el.unresolved_style
+    );
+
     fs::write(
         package.join("package.json"),
         r#"{"exports":{".":"./other.js"},"style":"source.css"}"#,

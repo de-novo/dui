@@ -4959,3 +4959,338 @@ fn runtime_inline_camel_case_string_keeps_css_declaration_source() {
         "runtime marginTop keeps a CSS declaration as its inline provenance: {target:#?}"
     );
 }
+
+#[test]
+fn repeated_component_instances_each_keep_closed_dom_attribute_proof() {
+    let base_color = rule(
+        "r1",
+        ".ctrl",
+        json!({"compounds":[class(&["ctrl"])]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "color",
+        vec![json!({"cssProperty":"color","value":{"kind":"color","value":"#191919"}})],
+        json!(null),
+    );
+    let pressed_color = rule(
+        "r2",
+        ".ctrl[aria-pressed=true]",
+        json!({"compounds":[{"classes":["ctrl"],"attributes":[{"name":"aria-pressed","operator":"equals","value":"true"}]}]}),
+        [0, 2, 0],
+        None,
+        2,
+        false,
+        "color",
+        vec![json!({"cssProperty":"color","value":{"kind":"color","value":"#ffffff"}})],
+        json!(null),
+    );
+    let icon_border = rule(
+        "r3",
+        "svg",
+        json!({"compounds":[{"tag":"svg"}]}),
+        [0, 0, 1],
+        None,
+        3,
+        false,
+        "border-top-color",
+        vec![
+            json!({"cssProperty":"border-top-color","value":{"kind":"keyword","value":"currentcolor"}}),
+        ],
+        json!(null),
+    );
+    let btn_loc = json!({"file":"src/test.tsx","line":10,"column":1,"start":100,"end":120});
+    let svg_loc = json!({"file":"src/test.tsx","line":11,"column":1,"start":121,"end":140});
+    let button_component = json!({
+        "id": "src/test.tsx#Ctrl",
+        "name": "Ctrl",
+        "location": btn_loc,
+        "slots": [{
+            "id": "src/test.tsx#Ctrl.pressed",
+            "name": "pressed",
+            "kind": "prop",
+            "type": {"kind": "boolean"},
+            "optional": true,
+            "origin": "syntax",
+            "location": btn_loc,
+        }],
+        "root": {
+            "kind": "element",
+            "id": "src/test.tsx#Ctrl@0",
+            "tag": "button",
+            "props": {
+                "className": {"kind": "literal", "value": "ctrl"},
+                "aria-pressed": {"kind": "slot", "slot": "src/test.tsx#Ctrl.pressed"},
+            },
+            "style": [],
+            "children": [{
+                "kind": "element",
+                "id": "src/test.tsx#Ctrl@0.0",
+                "tag": "svg",
+                "props": {},
+                "style": [],
+                "children": [],
+                "location": svg_loc,
+            }],
+            "location": btn_loc,
+        },
+    });
+    let root_component = json!({
+        "id": "root",
+        "name": "root",
+        "location": location(),
+        "root": {
+            "kind": "element",
+            "id": "root@0",
+            "tag": "div",
+            "props": {},
+            "style": [],
+            "children": [
+                {"kind": "instance", "id": "inst@0", "component": "src/test.tsx#Ctrl", "props": {}, "children": [], "location": location()},
+                {"kind": "instance", "id": "inst@1", "component": "src/test.tsx#Ctrl", "props": {}, "children": [], "location": location()},
+                {"kind": "instance", "id": "inst@2", "component": "src/test.tsx#Ctrl", "props": {"pressed": {"kind": "literal", "value": true}}, "children": [], "location": location()},
+            ],
+            "location": location(),
+        },
+    });
+    let source = model_components(
+        vec![root_component, button_component],
+        vec![base_color, pressed_color, icon_border],
+        vec![],
+    );
+    let expanded = expand(&source, Some(800.0));
+    let sm::Node::Element(root) = &expanded
+        .model
+        .components
+        .iter()
+        .find(|component| component.id == "root")
+        .expect("root component")
+        .root
+    else {
+        panic!("expected root element");
+    };
+    let expected = ["#191919", "#191919", "#ffffff"];
+    assert_eq!(root.children.len(), expected.len());
+    for (index, expected_color) in expected.iter().enumerate() {
+        let sm::Node::Element(button) = &root.children[index] else {
+            panic!("expected button at index {index}");
+        };
+        assert!(
+            button.style.iter().any(|declaration| {
+                declaration.property == sm::StyleProperty::Color
+                    && matches!(&declaration.value, sm::StyleValue::Color { value } if value == expected_color)
+            }),
+            "button {index} should resolve color {expected_color}: {button:#?}"
+        );
+        let sm::Node::Element(svg) = &button.children[0] else {
+            panic!("expected svg child at index {index}");
+        };
+        assert!(
+            svg.style.iter().any(|declaration| {
+                declaration.property == sm::StyleProperty::BorderTopColor
+                    && matches!(&declaration.value, sm::StyleValue::Color { value } if value == expected_color)
+            }),
+            "svg {index} should resolve currentcolor border-top-color {expected_color}: {svg:#?}"
+        );
+    }
+}
+
+#[test]
+fn repeated_component_instances_do_not_clobber_open_spread_across_siblings() {
+    let base_color = rule(
+        "r1",
+        ".ctrl",
+        json!({"compounds":[class(&["ctrl"])]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "color",
+        vec![json!({"cssProperty":"color","value":{"kind":"color","value":"#191919"}})],
+        json!(null),
+    );
+    let pressed_color = rule(
+        "r2",
+        ".ctrl[aria-pressed=true]",
+        json!({"compounds":[{"classes":["ctrl"],"attributes":[{"name":"aria-pressed","operator":"equals","value":"true"}]}]}),
+        [0, 2, 0],
+        None,
+        2,
+        false,
+        "color",
+        vec![json!({"cssProperty":"color","value":{"kind":"color","value":"#ffffff"}})],
+        json!(null),
+    );
+    let btn_loc = json!({"file":"src/test.tsx","line":10,"column":1,"start":100,"end":120});
+    let button_component = json!({
+        "id": "src/test.tsx#Ctrl",
+        "name": "Ctrl",
+        "location": btn_loc,
+        "slots": [{
+            "id": "src/test.tsx#Ctrl....rest",
+            "name": "...rest",
+            "kind": "prop",
+            "type": {"kind": "unknown"},
+            "origin": "syntax",
+            "location": btn_loc,
+        }],
+        "root": {
+            "kind": "element",
+            "id": "src/test.tsx#Ctrl@0",
+            "tag": "button",
+            "propSources": [{"kind": "slot", "slot": "src/test.tsx#Ctrl....rest"}],
+            "props": {
+                "className": {"kind": "literal", "value": "ctrl"},
+            },
+            "style": [],
+            "children": [],
+            "location": btn_loc,
+        },
+    });
+    let root_component = json!({
+        "id": "root",
+        "name": "root",
+        "location": location(),
+        "root": {
+            "kind": "element",
+            "id": "root@0",
+            "tag": "div",
+            "props": {},
+            "style": [],
+            "children": [
+                {
+                    "kind": "instance",
+                    "id": "inst@0",
+                    "component": "src/test.tsx#Ctrl",
+                    "propSources": [{"kind": "opaque", "text": "dynamicProps"}],
+                    "props": {},
+                    "children": [],
+                    "location": location(),
+                },
+                {
+                    "kind": "instance",
+                    "id": "inst@1",
+                    "component": "src/test.tsx#Ctrl",
+                    "props": {},
+                    "children": [],
+                    "location": location(),
+                },
+            ],
+            "location": location(),
+        },
+    });
+    let source = model_components(
+        vec![root_component, button_component],
+        vec![base_color, pressed_color],
+        vec![],
+    );
+    let expanded = expand(&source, Some(800.0));
+    let sm::Node::Element(root) = &expanded
+        .model
+        .components
+        .iter()
+        .find(|component| component.id == "root")
+        .expect("root component")
+        .root
+    else {
+        panic!("expected root element");
+    };
+    let sm::Node::Element(open_button) = &root.children[0] else {
+        panic!("expected first button");
+    };
+    assert!(
+        open_button.style.iter().any(|declaration| {
+            declaration.property == sm::StyleProperty::Color
+                && matches!(declaration.value, sm::StyleValue::Unresolved { .. })
+        }),
+        "an instance with an unproven spread must stay unresolved even when a sibling is closed: {open_button:#?}"
+    );
+    let sm::Node::Element(closed_button) = &root.children[1] else {
+        panic!("expected second button");
+    };
+    assert!(
+        closed_button.style.iter().any(|declaration| {
+            declaration.property == sm::StyleProperty::Color
+                && matches!(&declaration.value, sm::StyleValue::Color { value } if value == "#191919")
+        }),
+        "a closed sibling instance still proves color #191919: {closed_button:#?}"
+    );
+}
+
+#[test]
+fn unproven_prop_with_undefined_placeholder_is_not_treated_as_absent() {
+    let base_color = rule(
+        "r1",
+        ".ctrl",
+        json!({"compounds":[class(&["ctrl"])]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "color",
+        vec![json!({"cssProperty":"color","value":{"kind":"color","value":"#191919"}})],
+        json!(null),
+    );
+    let pressed_color = rule(
+        "r2",
+        ".ctrl[aria-pressed=true]",
+        json!({"compounds":[{"classes":["ctrl"],"attributes":[{"name":"aria-pressed","operator":"equals","value":"true"}]}]}),
+        [0, 2, 0],
+        None,
+        2,
+        false,
+        "color",
+        vec![json!({"cssProperty":"color","value":{"kind":"color","value":"#ffffff"}})],
+        json!(null),
+    );
+    let root_component = json!({
+        "id": "root",
+        "name": "root",
+        "location": location(),
+        "slots": [{
+            "id": "root.pressed",
+            "name": "pressed",
+            "kind": "prop",
+            "type": {"kind": "boolean"},
+            "optional": true,
+            "origin": "syntax",
+            "location": location(),
+        }],
+        "root": {
+            "kind": "element",
+            "id": "root@0",
+            "tag": "button",
+            "props": {
+                "className": {"kind": "literal", "value": "ctrl"},
+                "aria-pressed": {"kind": "slot", "slot": "root.pressed"},
+            },
+            "style": [],
+            "children": [],
+            "location": location(),
+        },
+    });
+    let source = model_components(
+        vec![root_component],
+        vec![base_color, pressed_color],
+        vec![],
+    );
+    let expanded = expand(&source, Some(800.0));
+    let sm::Node::Element(button) = &expanded
+        .model
+        .components
+        .iter()
+        .find(|component| component.id == "root")
+        .expect("root component")
+        .root
+    else {
+        panic!("expected root button");
+    };
+    assert!(
+        button.style.iter().any(|declaration| {
+            declaration.property == sm::StyleProperty::Color
+                && matches!(declaration.value, sm::StyleValue::Unresolved { .. })
+        }),
+        "an unproven root prop must keep [aria-pressed=true] uncertain: {button:#?}"
+    );
+}

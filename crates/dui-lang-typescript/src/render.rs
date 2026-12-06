@@ -32,7 +32,7 @@ pub struct Context<'a> {
     pub class_render: bool,
     pub signatures: &'a BTreeMap<String, Vec<m::Slot>>,
     pub modules: style::modules::Bindings<'a>,
-    pub tailwind: bool,
+    pub stylesheet_needs_build: bool,
     pub built: Option<&'a style::built::Sheet<'a>>,
     pub sources: &'a [style::built::Sheet<'a>],
     pub items: Vec<(String, String, Vec<String>)>,
@@ -3889,6 +3889,24 @@ impl Context<'_> {
         Ok(out)
     }
 
+    fn mark_stylesheet_needs_build(&self, el: &mut m::Element) {
+        if self.built.is_some() || !self.stylesheet_needs_build {
+            return;
+        }
+        for declaration in &mut el.style {
+            if declaration.from.syntax == m::StyleSyntax::Stylesheet
+                && !declaration.from.location.file.ends_with(".module.css")
+            {
+                declaration.value = m::StyleValue::Unresolved {
+                    text: declaration.from.text.clone(),
+                    reason: crate::css_source::NEEDS_BUILD_REASON.into(),
+                    refinement: None,
+                };
+                declaration.cascade = None;
+            }
+        }
+    }
+
     fn apply_sheet_classes(&mut self, open: Ast<'_>, el: &mut m::Element, classes: Option<&str>) {
         let sheets: Vec<&style::built::Sheet<'_>> = if let Some(sheet) = self.built {
             vec![sheet]
@@ -3904,6 +3922,7 @@ impl Context<'_> {
                 self.model.built_css_cascade.as_mut(),
             );
         }
+        self.mark_stylesheet_needs_build(el);
     }
 
     fn ensure_unresolved_class(&self, el: &mut m::Element, text: &str, location: m::Location) {
@@ -3914,10 +3933,15 @@ impl Context<'_> {
         {
             return;
         }
+        let reason = if self.built.is_none() && self.stylesheet_needs_build {
+            crate::css_source::NEEDS_BUILD_REASON
+        } else {
+            "Unsupported style syntax"
+        };
         el.unresolved_style.push(m::UnresolvedStyle {
             syntax: m::StyleSyntax::Class,
             text: text.into(),
-            reason: "Unsupported style syntax".into(),
+            reason: reason.into(),
             location,
         });
     }
@@ -3953,8 +3977,7 @@ impl Context<'_> {
                 Some(*value),
                 self.file.text(*value),
                 self.file.loc(*value),
-                &self.model.tokens,
-                self.tailwind,
+                self.stylesheet_needs_build,
                 &mut el,
             );
         }
@@ -3965,8 +3988,7 @@ impl Context<'_> {
                 Some(*value),
                 self.file.text(*value),
                 self.file.loc(*value),
-                &self.model.tokens,
-                self.tailwind,
+                self.stylesheet_needs_build,
                 &mut el,
             );
         }
@@ -4011,8 +4033,7 @@ impl Context<'_> {
                 Some(*value),
                 self.file.text(*value),
                 self.file.loc(*value),
-                &self.model.tokens,
-                self.tailwind,
+                self.stylesheet_needs_build,
                 &mut el,
             );
         }
@@ -4024,7 +4045,7 @@ impl Context<'_> {
                 continue;
             };
             if key == "style" || key == "className" {
-                style::attribute(self.file, attribute, &self.model.tokens, self.tailwind, el);
+                style::attribute(self.file, attribute, self.stylesheet_needs_build, el);
             }
         }
         if let Some((value, _)) = &hook.class_name {
@@ -4034,8 +4055,7 @@ impl Context<'_> {
                 Some(*value),
                 self.file.text(*value),
                 self.file.loc(*value),
-                &self.model.tokens,
-                self.tailwind,
+                self.stylesheet_needs_build,
                 &mut el,
             );
         }
@@ -5778,13 +5798,7 @@ impl Context<'_> {
                 {
                     el.props.insert(key.into(), self.expr(unwrap_expr(*value)));
                 }
-                style::attribute(
-                    self.file,
-                    attribute,
-                    &self.model.tokens,
-                    self.tailwind,
-                    &mut el,
-                );
+                style::attribute(self.file, attribute, self.stylesheet_needs_build, &mut el);
                 continue;
             }
             let expr = parts
@@ -5835,6 +5849,7 @@ impl Context<'_> {
                     self.model.built_css_cascade.as_mut(),
                 );
             }
+            self.mark_stylesheet_needs_build(&mut el);
             if let Some(variant) = variant_classes {
                 for (choice, classes) in variant.cases {
                     let mut conditional = el.clone();
@@ -5850,6 +5865,7 @@ impl Context<'_> {
                             self.model.built_css_cascade.as_mut(),
                         );
                     }
+                    self.mark_stylesheet_needs_build(&mut conditional);
                     for mut declaration in conditional.style {
                         if el.style.iter().any(|existing| *existing == declaration) {
                             continue;

@@ -1303,9 +1303,32 @@ fn intake_sheet(
                     format!("{key}: {reason}"),
                 ),
             }
-        } else if sheet.base_url.is_none()
-            && let Some(path) = normalize_local_path(&sheet.id, &import)
-        {
+        } else if sheet.base_url.is_none() {
+            let mut declared_workspace = None;
+            let resolved_path = match crate::css_source::resolve_css_import(
+                project,
+                &sheet.id,
+                &import,
+                &mut declared_workspace,
+            ) {
+                crate::css_source::CssImportResolution::Css(path) => Some(path),
+                crate::css_source::CssImportResolution::UnresolvedBarePackage
+                | crate::css_source::CssImportResolution::NonCss(_)
+                | crate::css_source::CssImportResolution::Remote => continue,
+                crate::css_source::CssImportResolution::MissingLocal => {
+                    if let Some(path) = normalize_local_path(&sheet.id, &import) {
+                        font_diagnostic(
+                            diagnostics,
+                            &sheet.location(sheet.tree.root_node()),
+                            format!("{path}: imported stylesheet is unavailable"),
+                        );
+                    }
+                    continue;
+                }
+            };
+            let Some(path) = resolved_path else {
+                continue;
+            };
             if !seen_sheets.insert(path.clone()) {
                 continue;
             }
@@ -1328,6 +1351,9 @@ fn intake_sheet(
             }
             match fs::read_to_string(&full) {
                 Ok(src) if src.len() as u64 <= MAX_CSS_BYTES => {
+                    if !crate::css_source::unknown_at_rules(&path, &src).is_empty() {
+                        continue;
+                    }
                     extra_files.push(m::SourceFile {
                         path: path.clone(),
                         language: m::Language::Css,

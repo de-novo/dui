@@ -1,4 +1,4 @@
-//! Parser view for source-only directive arguments that do not declare styles.
+//! Parser view for standard `@container <name> (...)` preludes not covered by the CSS grammar.
 //! The AST keeps original byte offsets; selectors and declaration values always use the original text.
 use std::borrow::Cow;
 
@@ -6,27 +6,6 @@ fn argument_range(statement: &str) -> Option<std::ops::Range<usize>> {
     let keyword_end = statement.find(char::is_whitespace)?;
     let args = statement[keyword_end..].trim();
     match &statement[..keyword_end] {
-        "@source" => {
-            let quote = args.chars().next()?;
-            if !matches!(quote, '\'' | '"') {
-                return None;
-            }
-            let content = args.strip_prefix(quote)?.strip_suffix(quote)?;
-            if content.is_empty() || content.contains([quote, '\\', '\n', '\r']) {
-                return None;
-            }
-        }
-        "@custom-variant" => {
-            let (name, condition) = args.split_once(char::is_whitespace)?;
-            let condition = condition.trim();
-            if !identifier(name)
-                || !condition.starts_with('(')
-                || !condition.ends_with(')')
-                || condition.contains(['{', '}', ';', '\\'])
-            {
-                return None;
-            }
-        }
         "@container" => {
             let (name, condition) = args.split_once(char::is_whitespace)?;
             let condition = condition.trim();
@@ -36,11 +15,10 @@ fn argument_range(statement: &str) -> Option<std::ops::Range<usize>> {
             // The sheet reader already leaves all container conditions uncertain.
             let start = keyword_end + statement[keyword_end..].len()
                 - statement[keyword_end..].trim_start().len();
-            return Some(start..start + name.len());
+            Some(start..start + name.len())
         }
-        _ => return None,
+        _ => None,
     }
-    Some(keyword_end..statement.len())
 }
 
 fn identifier(value: &str) -> bool {
@@ -101,26 +79,13 @@ pub(crate) fn parser_input(source: &str) -> Cow<'_, [u8]> {
                 && bytes[offset] == b'@'
             {
                 let statement = &source[offset..index];
-                if (c == b'{') == statement.starts_with("@container")
+                if c == b'{'
+                    && statement.starts_with("@container")
                     && let Some(range) = argument_range(statement)
                 {
                     for ch in &mut result.to_mut()[offset + range.start..offset + range.end] {
                         if !ch.is_ascii_whitespace() {
                             *ch = b' ';
-                        }
-                    }
-                } else if c == b'{' && statement.starts_with("@utility") {
-                    let keyword_end = "@utility".len();
-                    let args = statement[keyword_end..].trim();
-                    if identifier(args) {
-                        let name_start =
-                            offset + statement[keyword_end..].find(args).unwrap() + keyword_end;
-                        if name_start > offset {
-                            let bytes = result.to_mut();
-                            for ch in &mut bytes[offset..name_start - 1] {
-                                *ch = b' ';
-                            }
-                            bytes[name_start - 1] = b'.';
                         }
                     }
                 }
