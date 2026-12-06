@@ -1571,6 +1571,38 @@ fn missing_style_evidence_degrades_user_agent_values() {
 }
 
 #[test]
+fn unreadable_document_stylesheet_is_incomplete_not_missing_evidence() {
+    let target_node = element("target@0", "button", "card", vec![], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let mut source = model(root, vec![], vec![]);
+    source.built_css_cascade = None;
+    source.screens = serde_json::from_value(json!([{
+        "id":"route:/","name":"home","route":"/","component":"root","origin":"syntax","location":location()
+    }]))
+    .expect("screens");
+    source.document_style = serde_json::from_value(json!({
+        "styleEvidence":[{
+            "screen":"route:/",
+            "observed":["stylesheet-link"],
+            "unreadableStylesheets":[{"href":"https://assets.example.test/site.css","reason":"external stylesheet rules are unavailable without fetching"}]
+        }]
+    }))
+    .expect("document style");
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    let text_align = target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::TextAlign)
+        .map(|declaration| &declaration.value);
+    assert!(
+        matches!(text_align, Some(sm::StyleValue::Keyword { value }) if value == "center"),
+        "explicit incomplete evidence must not be treated as silently missing evidence: {target:#?}"
+    );
+    assert_eq!(expanded.report.built_css_cascade.style_evidence_missing, 0);
+}
+
+#[test]
 fn unreadable_document_stylesheet_keeps_decided_values_and_screen_marker() {
     let target_node = element("target@0", "div", "card", vec![], vec![]);
     let root = element("root@0", "section", "shell", vec![target_node], vec![]);
