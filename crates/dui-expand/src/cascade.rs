@@ -7121,9 +7121,6 @@ fn animation_may_match_with_uncertain_attributes_uncached(
         elements,
         by_id: tree.by_id.clone(),
     };
-    // Clone the table as well as the tree: selector-match caches are keyed by selector
-    // pointer and element index, so reusing the original rules could incorrectly reuse
-    // states proved against the certain post-script DOM.
     let uncertain_table = table.clone();
     let properties = singleton_cached("animation");
     rule_ids.iter().any(|rule_id| {
@@ -8543,7 +8540,6 @@ fn border_style_computation(
         }
     }
     let Some((index, state)) = relevant else {
-        // The initial border style is none, so the corresponding used width is zero.
         return BorderStyleComputation::ZeroWidth;
     };
     if state == Tri::Maybe {
