@@ -376,6 +376,33 @@ fn cascade_completion_projects_grid_tracks_without_a_local_declaration() {
 }
 
 #[test]
+fn cascade_completion_keeps_an_unproven_winner_unresolved() {
+    let mut target_node = element("target@0", "div", "card", vec![], vec![]);
+    target_node["classEvidence"] = json!({
+        "closed":true,
+        "classes":[{"name":"card","presence":"maybe","sources":[]}],
+    });
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let width_rule = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
+    let expanded = expand(&model(root, vec![width_rule], vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Unresolved { .. })),
+        "an unproven completion winner must stay visible as unresolved, not disappear: {target:#?}"
+    );
+    assert!(
+        expanded
+            .report
+            .built_css_cascade
+            .rows
+            .iter()
+            .any(|row| row.property == sm::StyleProperty::Width && row.outcome == "unresolved"),
+        "{:#?}",
+        expanded.report.built_css_cascade.rows
+    );
+}
+
+#[test]
 fn proven_inherited_typography_is_materialized_on_children() {
     let child = element("target@0", "span", "child", vec![], vec![]);
     let mut middle = element("middle@0", "div", "middle", vec![child], vec![]);
@@ -1314,7 +1341,7 @@ fn closed_static_class_evidence_still_proves_class_dependent_cascade_values() {
 }
 
 #[test]
-fn possible_css_animation_keyframes_degrade_statically_cascaded_values() {
+fn possible_css_animation_keyframes_degrade_static_and_executed_values() {
     let width_rule = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
     let animation_rule = rule(
         "r2",
@@ -1340,12 +1367,14 @@ fn possible_css_animation_keyframes_degrade_statically_cascaded_values() {
     );
     let root = element("root@0", "section", "shell", vec![target_node], vec![]);
     let source = model(root, vec![width_rule, animation_rule], vec![]);
-    let expanded = expand_with_execution(&source, Some(800.0), true);
-    let target = target(&expanded.model);
-    assert!(
-        matches!(width(&target), Some(sm::StyleValue::Unresolved { reason, .. }) if reason == "CSS animation keyframe effects are not part of the cascade proof"),
-        "{target:#?}"
-    );
+    for settled_execution in [false, true] {
+        let expanded = expand_with_execution(&source, Some(800.0), settled_execution);
+        let target = target(&expanded.model);
+        assert!(
+            matches!(width(&target), Some(sm::StyleValue::Unresolved { reason, .. }) if reason == "CSS animation keyframe effects are not part of the cascade proof"),
+            "settled_execution={settled_execution}: {target:#?}"
+        );
+    }
 }
 
 #[test]
@@ -2971,6 +3000,47 @@ fn inherited_keyword_uses_a_proven_intermediate_value() {
         matches!(weight, Some(sm::StyleValue::Number { value }) if *value == 500.0),
         "the child inherits the intermediate element's proven weight: {child:#?}"
     );
+}
+
+#[test]
+fn inherited_keyword_walks_absent_intermediate_values_to_the_initial_value() {
+    let child_style = vec![
+        direct_declaration(
+            "fontWeight",
+            json!({"kind":"keyword","value":"inherit"}),
+            "font-weight:inherit;",
+        ),
+        direct_declaration(
+            "letterSpacing",
+            json!({"kind":"keyword","value":"inherit"}),
+            "letter-spacing:inherit;",
+        ),
+    ];
+    let child = element("child@0", "span", "child", vec![], child_style);
+    let middle = element("middle@0", "div", "middle", vec![child], vec![]);
+    let root = element("root@0", "section", "shell", vec![middle], vec![]);
+    let dummy = width_rule("r1", json!({"compounds":[class(&["unused"])]}), 1, 1.0);
+    let expanded = expand(&model(root, vec![dummy], vec![]), Some(800.0));
+    let child = nested_target(&expanded.model, &[0, 0]);
+    for (property, expected) in [
+        (sm::StyleProperty::FontWeight, "400"),
+        (sm::StyleProperty::LetterSpacing, "normal"),
+    ] {
+        let value = child
+            .style
+            .iter()
+            .find(|declaration| declaration.property == property)
+            .map(|declaration| &declaration.value);
+        let proven = match (value, expected) {
+            (Some(sm::StyleValue::Number { value }), "400") => *value == 400.0,
+            (Some(sm::StyleValue::Keyword { value }), "normal") => value == "normal",
+            _ => false,
+        };
+        assert!(
+            proven,
+            "{property:?} must inherit through absent intermediate declarations up to the root initial value: {child:#?}"
+        );
+    }
 }
 
 #[test]

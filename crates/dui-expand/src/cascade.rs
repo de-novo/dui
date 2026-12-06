@@ -6997,11 +6997,8 @@ fn css_animation_may_override(
     element: usize,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
-    settled_execution: bool,
+    _settled_execution: bool,
 ) -> bool {
-    if !settled_execution {
-        return false;
-    }
     let rule_ids = inferred_candidate_rule_ids(table, "animation");
     if rule_ids.is_empty() {
         return false;
@@ -7459,23 +7456,45 @@ fn collect_decisions(
                     color_scheme,
                     settled_execution,
                 );
-                if let Decision::Winner { rule_id, .. } = &decision {
-                    counts.0 += 1;
-                    rows.push(BuiltCssCascadeRowReport {
-                        node_id: element.id.clone(),
-                        property,
-                        css_property: reference.css_property.clone(),
-                        outcome: "winner".to_owned(),
-                        rule_id: Some(rule_id.clone()),
-                        reasons: Vec::new(),
-                        incompleteness: reference.incompleteness.clone(),
-                    });
-                    node_decisions.push((
-                        usize::MAX,
-                        property,
-                        reference.css_property.clone(),
-                        decision,
-                    ));
+                match &decision {
+                    Decision::Winner { rule_id, .. } => {
+                        counts.0 += 1;
+                        rows.push(BuiltCssCascadeRowReport {
+                            node_id: element.id.clone(),
+                            property,
+                            css_property: reference.css_property.clone(),
+                            outcome: "winner".to_owned(),
+                            rule_id: Some(rule_id.clone()),
+                            reasons: Vec::new(),
+                            incompleteness: reference.incompleteness.clone(),
+                        });
+                        node_decisions.push((
+                            usize::MAX,
+                            property,
+                            reference.css_property.clone(),
+                            decision,
+                        ));
+                    }
+                    Decision::Unresolved { reason, reasons } => {
+                        counts.2 += 1;
+                        *residue.entry(reason.clone()).or_insert(0) += 1;
+                        rows.push(BuiltCssCascadeRowReport {
+                            node_id: element.id.clone(),
+                            property,
+                            css_property: reference.css_property.clone(),
+                            outcome: "unresolved".to_owned(),
+                            rule_id: None,
+                            reasons: reasons.clone(),
+                            incompleteness: reference.incompleteness.clone(),
+                        });
+                        node_decisions.push((
+                            usize::MAX,
+                            property,
+                            reference.css_property.clone(),
+                            decision,
+                        ));
+                    }
+                    Decision::Absent => {}
                 }
             }
             if !node_decisions.is_empty() {
@@ -7720,7 +7739,7 @@ fn apply_decisions(
                         removals.insert(index);
                     }
                 }
-                for (index, property, _, decision) in items {
+                for (index, property, declaration_css_property, decision) in items {
                     match decision {
                         Decision::Winner { value, from, .. } => {
                             if *index == usize::MAX {
@@ -7746,9 +7765,27 @@ fn apply_decisions(
                             // an unresolved outcome means the extracted value was only a
                             // hypothesis. Keeping the old concrete value would turn that
                             // hypothesis into a false fact.
-                            if *index != usize::MAX
-                                && let Some(declaration) = element.style.get(*index)
-                            {
+                            if *index == usize::MAX {
+                                additions.push(sm::StyleDeclaration {
+                                    property: *property,
+                                    value: sm::StyleValue::Unresolved {
+                                        text: format!(
+                                            "{}: unproven cascade winner",
+                                            declaration_css_property
+                                        ),
+                                        reason: reason.clone(),
+                                        refinement: None,
+                                    },
+                                    when: None,
+                                    provenance: None,
+                                    cascade: None,
+                                    from: sm::StyleSource {
+                                        syntax: sm::StyleSyntax::Stylesheet,
+                                        text: declaration_css_property.clone(),
+                                        location: element.location.clone(),
+                                    },
+                                });
+                            } else if let Some(declaration) = element.style.get(*index) {
                                 replacements.insert(
                                     *index,
                                     (
@@ -7974,6 +8011,25 @@ fn initial_inherited_value(css_property: &str) -> Option<sm::StyleValue> {
     }
 }
 
+fn inherited_initial_source(css_property: &str, tree: &ElementTree) -> sm::StyleSource {
+    let location = tree
+        .elements
+        .iter()
+        .find_map(|element| element.location.clone())
+        .unwrap_or(sm::Location {
+            file: dui_css::ua::HTML_USER_AGENT_PATH.into(),
+            line: 1,
+            column: 1,
+            start: 0,
+            end: 0,
+        });
+    sm::StyleSource {
+        syntax: sm::StyleSyntax::UserAgent,
+        text: format!("{css_property}: initial"),
+        location,
+    }
+}
+
 fn inherited_seed_value(
     table: &sm::BuiltCssCascade,
     tree: &ElementTree,
@@ -7987,7 +8043,10 @@ fn inherited_seed_value(
     if depth > 32 {
         return None;
     }
-    let initial = || None;
+    let initial = || {
+        initial_inherited_value(css_property)
+            .map(|value| (value, inherited_initial_source(css_property, tree)))
+    };
     let parent_value = |element: usize, depth: usize| {
         tree.element(element).parent.map_or_else(initial, |parent| {
             inherited_seed_value(
