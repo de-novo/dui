@@ -1743,7 +1743,7 @@ fn text_align_match_parent_uses_a_centered_parent_computed_value() {
 }
 
 #[test]
-fn text_align_match_parent_maps_start_through_ltr_direction_to_left() {
+fn text_align_match_parent_inherits_start_in_ltr_context() {
     let child = text_align_match_parent_case(
         vec![text_align_rule("r1", "child", 1, "match-parent")],
         vec![
@@ -1760,13 +1760,13 @@ fn text_align_match_parent_maps_start_through_ltr_direction_to_left() {
         ],
     );
     assert!(
-        matches!(text_align_value(&child), Some(sm::StyleValue::Keyword { value }) if value == "left"),
+        matches!(text_align_value(&child), Some(sm::StyleValue::Keyword { value }) if value == "start"),
         "{child:#?}"
     );
 }
 
 #[test]
-fn text_align_match_parent_maps_start_through_rtl_direction_to_right() {
+fn text_align_match_parent_inherits_start_in_rtl_context() {
     let child = text_align_match_parent_case(
         vec![text_align_rule("r1", "child", 1, "match-parent")],
         vec![
@@ -1783,13 +1783,39 @@ fn text_align_match_parent_maps_start_through_rtl_direction_to_right() {
         ],
     );
     assert!(
-        matches!(text_align_value(&child), Some(sm::StyleValue::Keyword { value }) if value == "right"),
+        matches!(text_align_value(&child), Some(sm::StyleValue::Keyword { value }) if value == "start"),
         "{child:#?}"
     );
 }
 
 #[test]
-fn text_align_match_parent_is_unresolved_when_the_parent_direction_is_unproven() {
+fn text_align_match_parent_uses_static_document_initial_alignment() {
+    let child = element("child@0", "li", "child", vec![], vec![]);
+    let section = element("section@0", "section", "shell", vec![child], vec![]);
+    let fragment =
+        json!({"kind":"fragment","id":"fragment@0","children":[section],"location":location()});
+    let mut source = model(
+        fragment,
+        vec![text_align_rule("r1", "child", 1, "match-parent")],
+        vec![],
+    );
+    source.document_style = serde_json::from_value(json!({
+        "mountAncestors":[
+            {"tag":"html","closed":true,"classes":[],"attributes":{"dir":"ltr"},"location":location()},
+            {"tag":"body","closed":true,"classes":[],"attributes":{},"location":location()}
+        ]
+    }))
+    .expect("document style");
+    let expanded = expand(&source, Some(800.0));
+    let child = nested_target(&expanded.model, &[0]);
+    assert!(
+        matches!(text_align_value(&child), Some(sm::StyleValue::Keyword { value }) if value == "start"),
+        "{child:#?}"
+    );
+}
+
+#[test]
+fn text_align_match_parent_inherits_start_when_the_parent_direction_is_unproven() {
     let child = text_align_match_parent_case(
         vec![text_align_rule("r1", "child", 1, "match-parent")],
         vec![
@@ -1806,7 +1832,7 @@ fn text_align_match_parent_is_unresolved_when_the_parent_direction_is_unproven()
         ],
     );
     assert!(
-        matches!(text_align_value(&child), Some(sm::StyleValue::Unresolved { reason, .. }) if reason == "Cannot prove the parent computed value or direction for text-align: match-parent"),
+        matches!(text_align_value(&child), Some(sm::StyleValue::Keyword { value }) if value == "start"),
         "{child:#?}"
     );
 }
@@ -1822,8 +1848,65 @@ fn text_align_match_parent_is_unresolved_when_the_parent_value_is_unproven() {
         )],
     );
     assert!(
-        matches!(text_align_value(&child), Some(sm::StyleValue::Unresolved { reason, .. }) if reason == "Cannot prove the parent computed value or direction for text-align: match-parent"),
+        matches!(text_align_value(&child), Some(sm::StyleValue::Unresolved { reason, .. }) if reason == "Cannot prove the parent computed value for text-align: match-parent"),
         "{child:#?}"
+    );
+}
+
+fn table_text_align_case(table_style: Vec<Value>) -> sm::Element {
+    let th = element("th@0", "th", "cell", vec![], vec![]);
+    let tr = element("tr@0", "tr", "row", vec![th], vec![]);
+    let mut table = element("table@0", "table", "table", vec![tr], vec![]);
+    table["style"] = json!(table_style);
+    let mut source = model(
+        table,
+        vec![width_rule(
+            "r1",
+            json!({"compounds":[class(&["unused"])]}),
+            1,
+            1.0,
+        )],
+        vec![],
+    );
+    source.document_style = serde_json::from_value(json!({
+        "mountAncestors":[
+            {"tag":"html","closed":true,"classes":[],"attributes":{},"location":location()},
+            {"tag":"body","closed":true,"classes":[],"attributes":{},"location":location()}
+        ]
+    }))
+    .expect("document style");
+    let expanded = expand(&source, Some(800.0));
+    nested_target(&expanded.model, &[0, 0])
+}
+
+#[test]
+fn th_user_agent_center_applies_only_when_the_parent_alignment_is_initial() {
+    let th = table_text_align_case(vec![]);
+    let values = th
+        .style
+        .iter()
+        .filter(|declaration| declaration.property == sm::StyleProperty::TextAlign)
+        .collect::<Vec<_>>();
+    assert_eq!(values.len(), 1, "{th:#?}");
+    assert!(
+        matches!(values[0].value, sm::StyleValue::Keyword { ref value } if value == "center"),
+        "{th:#?}"
+    );
+
+    let th = table_text_align_case(vec![direct_declaration(
+        "textAlign",
+        json!({"kind":"keyword","value":"left"}),
+        "text-align:left;",
+    )]);
+    let values = th
+        .style
+        .iter()
+        .filter(|declaration| declaration.property == sm::StyleProperty::TextAlign)
+        .collect::<Vec<_>>();
+    assert_eq!(values.len(), 1, "{th:#?}");
+    assert!(
+        matches!(values[0].value, sm::StyleValue::Keyword { ref value } if value == "left"),
+        "{th:#?}"
     );
 }
 
