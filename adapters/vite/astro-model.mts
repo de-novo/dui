@@ -180,14 +180,11 @@ function lineCol(text: string, start: number): { line: number; column: number } 
       utf8Offsets[i] = byte;
       const code = text.charCodeAt(i);
       if (code === 10) newlines.push(i);
-      if (code >= 0xdc00 && code <= 0xdfff) {
-        const lead = text.charCodeAt(i - 1);
-        if (lead >= 0xd800 && lead <= 0xdbff) surrogateTails.push(i);
-      }
       if (code >= 0xd800 && code <= 0xdbff && i + 1 < text.length) {
         const trail = text.charCodeAt(i + 1);
         if (trail >= 0xdc00 && trail <= 0xdfff) {
           utf8Offsets[i + 1] = byte;
+          surrogateTails.push(i + 1);
           byte += 4;
           i += 1;
           continue;

@@ -948,7 +948,7 @@ mod tests {
             &root.join("dist/assets/site.css"),
             ".shell { max-width: 42rem; margin-left: auto; margin-right: auto; }\n",
         );
-        let document = "<!doctype html><html class=\"light\" lang=\"en\"><head><link rel=\"stylesheet\" href=\"/assets/site.css\"></head><body class=\"page\"><p>é</p><main class=\"shell\" style=\"padding-left: 4px\"><h1>Evidence</h1></main></body></html>";
+        let document = "<!doctype html><html class=\"light\" lang=\"en\"><head><link rel=\"stylesheet\" href=\"/assets/site.css\"></head><body class=\"page\"><p>é😀😀</p><main class=\"shell\" style=\"padding-left: 4px\"><h1>Evidence</h1></main></body></html>";
         write(&root.join("dist/index.html"), document);
 
         let extracted = open(root, None);
@@ -982,10 +982,15 @@ mod tests {
             "class prop missing: {:?}",
             main.props
         );
+        let main_byte_offset = document.find("<main").expect("main byte offset");
         assert_eq!(
-            main.location.start as usize,
-            document.find("<main").expect("main byte offset"),
+            main.location.start as usize, main_byte_offset,
             "location start must be a UTF-8 byte offset"
+        );
+        assert_eq!(
+            main.location.column as usize,
+            document[..main_byte_offset].chars().count() + 1,
+            "location column must count Unicode scalar values"
         );
         assert!(
             main.style.iter().any(|declaration| {
