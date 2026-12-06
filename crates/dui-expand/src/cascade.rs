@@ -7978,6 +7978,15 @@ fn apply_decisions(
                             // an unresolved outcome means the extracted value was only a
                             // hypothesis. Keeping the old concrete value would turn that
                             // hypothesis into a false fact.
+                            let completion_inference_limitation = matches!(
+                                reason.as_str(),
+                                "the winning built-CSS value is not representable for the model property"
+                                    | "constituent longhands do not all have proven cascade values"
+                                    | "constituent longhands resolve to different values"
+                            );
+                            if *index == usize::MAX && completion_inference_limitation {
+                                continue;
+                            }
                             if *index == usize::MAX {
                                 additions.push(sm::StyleDeclaration {
                                     property: *property,
