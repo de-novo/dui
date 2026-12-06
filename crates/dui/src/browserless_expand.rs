@@ -150,6 +150,7 @@ fn has_artifact_evidence(root: &Path) -> bool {
 
 fn discover_artifact_root(
     project: &Path,
+    archive: &Path,
     execution: &Map<String, Value>,
     explicit: Option<&Path>,
 ) -> Option<PathBuf> {
@@ -165,6 +166,10 @@ fn discover_artifact_root(
         };
         if path.is_dir() {
             return Some(path);
+        }
+        let archived = archive.join(configured);
+        if archived.is_dir() {
+            return Some(archived);
         }
     }
     [
@@ -210,6 +215,7 @@ fn route_html_candidates(artifact: &Path, base_url: &str) -> Vec<PathBuf> {
 
 fn discover_html(
     project: &Path,
+    archive: &Path,
     artifact: &Path,
     execution: &Map<String, Value>,
     explicit: Option<&Path>,
@@ -222,6 +228,10 @@ fn discover_html(
         let path = path_in_project(project, configured);
         if path.is_file() {
             return Some(path);
+        }
+        let archived = archive.join(configured);
+        if archived.is_file() {
+            return Some(archived);
         }
     }
     route_html_candidates(artifact, base_url)
@@ -1394,6 +1404,7 @@ fn validate_executed_tree(
     base_url: &str,
     static_document: bool,
     allow_static_module_scripts: bool,
+    route_shell: bool,
 ) -> Result<(), String> {
     if static_document {
         validate_static_document_execution(execution, allow_static_module_scripts)?;
@@ -1430,27 +1441,46 @@ fn validate_executed_tree(
     let tree = execution
         .get("tree")
         .ok_or_else(|| "execution output has no settled DOM tree".to_owned())?;
+    let route_shell_proven = route_shell
+        && execution
+            .get("mount")
+            .and_then(|mount| mount.get("shellHasServerMarkup"))
+            .and_then(Value::as_bool)
+            == Some(true)
+        && url::Url::parse(base_url).is_ok_and(|url| {
+            let path = url.path().trim_end_matches('/');
+            let path = if path.is_empty() { "/" } else { path };
+            model.screens.iter().any(|screen| {
+                screen.component == component
+                    && screen
+                        .route
+                        .as_deref()
+                        .is_some_and(|route| route.trim_end_matches('/') == path || route == path)
+            })
+        });
     let root_proven = if static_document {
         static_document_root_proof(tree, root_tag)
     } else {
-        execution_tree_has_root_proof(
-            tree,
-            model,
-            component,
-            root_tag,
-            proof_location,
-            end_line,
-            project,
-        ) || entry_mount_proof(
-            execution,
-            model,
-            component,
-            root_tag,
-            proof_location,
-            end_line,
-            project,
-            base_url,
-        )
+        route_shell_proven
+            || execution_tree_has_root_proof(
+                tree,
+                model,
+                component,
+                root_tag,
+                proof_location,
+                end_line,
+                project,
+            )
+            || entry_mount_proof(
+                execution,
+                model,
+                component,
+                root_tag,
+                proof_location,
+                end_line,
+                project,
+                base_url,
+            )
     };
     if root_proven {
         return Ok(());
@@ -2077,6 +2107,8 @@ struct ProbeContext {
     bootstrap_js: Option<PathBuf>,
     static_document: bool,
     static_document_module_scripts: bool,
+    route_shell: bool,
+    shell_classic_scripts: bool,
     timeout: Duration,
     memory_cap_bytes: u64,
     cancellation: Option<Arc<AtomicBool>>,
@@ -2101,6 +2133,7 @@ fn execute_probe(
         measurement_feedback,
         probe_global: None,
         document_scripts: context.static_document,
+        shell_classic_scripts: context.shell_classic_scripts,
         timeout: context.timeout,
         memory_cap_bytes: context.memory_cap_bytes,
         output_size_cap_bytes: 64 * 1024 * 1024,
@@ -2117,6 +2150,7 @@ fn execute_probe(
         &context.base_url,
         context.static_document,
         context.static_document_module_scripts,
+        context.route_shell,
     )?;
     let mut converted = model_with_executed_root(
         model,
@@ -3187,10 +3221,39 @@ pub fn prepare_model(
             "execution-input-missing: snapshot.json does not declare projectRoot".into(),
         ));
     };
-    let (_selected, _environment, execution) = execution_overlay(inputs, state);
-    let Some(artifact) =
-        discover_artifact_root(&project, &execution, options.artifact_root.as_deref())
-    else {
+    let (_selected, _environment, mut execution) = execution_overlay(inputs, state);
+    let archive = model_path.parent().unwrap_or_else(|| Path::new("."));
+    let mut route_shell = false;
+    if let Some(route) = route_for_component(model, component)
+        && let Some(shells) = execution.get("routeShells").and_then(Value::as_object)
+    {
+        let Some(entry) = shells.get(&route).and_then(Value::as_object) else {
+            return Ok(fallback(format!(
+                "execution-input-missing: route {route}: no prerendered HTML evidence was recorded for this route"
+            )));
+        };
+        if let Some(reason) = entry.get("reason").and_then(Value::as_str) {
+            return Ok(fallback(format!("execution-input-missing: {reason}")));
+        }
+        let html = entry.get("html").and_then(Value::as_str).map(str::to_owned);
+        let root = entry
+            .get("artifactRoot")
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        route_shell = entry.get("routeShell").and_then(Value::as_bool) == Some(true);
+        if let Some(html) = html {
+            execution.insert("html".into(), json!(html));
+        }
+        if let Some(root) = root {
+            execution.insert("artifactRoot".into(), json!(root));
+        }
+    }
+    let Some(artifact) = discover_artifact_root(
+        &project,
+        archive,
+        &execution,
+        options.artifact_root.as_deref(),
+    ) else {
         return Ok(fallback(
             "execution-input-missing: no built client artifact root was found".into(),
         ));
@@ -3198,6 +3261,7 @@ pub fn prepare_model(
     let base_url = execution_base_url(options, &execution, model, component);
     let Some(html) = discover_html(
         &project,
+        archive,
         &artifact,
         &execution,
         options.html.as_deref(),
@@ -3207,11 +3271,14 @@ pub fn prepare_model(
             "execution-input-missing: no HTML shell was found in the client build output; server build output was not inspected because execution is client-only".into(),
         ));
     };
+    let shell_classic_scripts =
+        execution.get("classicScripts").and_then(Value::as_str) == Some("document-order");
     let explicit_client_entry = options.module.is_some()
         || execution.get("module").is_some()
         || options.bootstrap_js.is_some()
         || execution.get("bootstrapJs").is_some()
-        || execution.get("bootData").is_some();
+        || execution.get("bootData").is_some()
+        || shell_classic_scripts;
     let classification = classify_static_document(
         model,
         component,
@@ -3221,15 +3288,17 @@ pub fn prepare_model(
         &base_url,
         explicit_client_entry,
     );
-    if let DocumentClassification::UnsupportedStaticDocument(reason) = classification {
+    if let DocumentClassification::UnsupportedStaticDocument(reason) = &classification
+        && !shell_classic_scripts
+    {
         return Ok(fallback(format!("execution-input-missing: {reason}")));
     }
     let static_document = matches!(
-        classification,
+        &classification,
         DocumentClassification::StaticDocument { .. }
     );
     let static_document_module_scripts = matches!(
-        classification,
+        &classification,
         DocumentClassification::StaticDocument {
             module_scripts: 1..,
             ..
@@ -3258,6 +3327,8 @@ pub fn prepare_model(
             }
             Some(module)
         } else if html_has_module_scripts(&html) {
+            None
+        } else if shell_classic_scripts {
             None
         } else {
             return Ok(fallback(
@@ -3296,6 +3367,9 @@ pub fn prepare_model(
         }),
         static_document,
         static_document_module_scripts,
+        route_shell,
+        shell_classic_scripts: execution.get("classicScripts").and_then(Value::as_str)
+            == Some("document-order"),
         timeout,
         memory_cap_bytes: memory,
         cancellation: options.cancellation.clone(),

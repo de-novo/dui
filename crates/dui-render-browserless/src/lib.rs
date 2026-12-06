@@ -205,6 +205,9 @@ impl Renderer for BrowserlessRenderer {
         if job.document_scripts {
             command.arg("--document-scripts");
         }
+        if job.shell_classic_scripts {
+            command.arg("--shell-classic-scripts");
+        }
         command
             .current_dir(&job.artifact_root)
             .stdin(Stdio::null())
