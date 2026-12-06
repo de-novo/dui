@@ -1240,16 +1240,47 @@ fn extract_document(
     (screens, components, edges, document)
 }
 
-/// Extract a source model and bounded local media assets from a static HTML entry served under
-/// `site_root`, which must be `project` or a directory inside `project`.
+fn entry_site_relative(
+    project: &Path,
+    site_root: &Path,
+    site_prefix: &str,
+    entry: &Path,
+) -> Result<String, String> {
+    let entry_full = if entry.is_absolute() {
+        entry.to_owned()
+    } else if site_root.join(entry).is_file() {
+        site_root.join(entry)
+    } else {
+        project.join(entry)
+    };
+    let entry_full = entry_full.canonicalize().map_err(|e| e.to_string())?;
+    if !entry_full.starts_with(site_root) || !entry_full.is_file() {
+        return Err(if site_prefix.is_empty() {
+            "HTML entry must be inside the project".into()
+        } else {
+            "HTML entry must be inside the HTML root".into()
+        });
+    }
+    entry_full
+        .strip_prefix(site_root)
+        .map_err(|e| e.to_string())
+        .map(|path| path.to_string_lossy().replace('\\', "/"))
+}
+
+/// Extract a source model and bounded local media assets from static HTML entries served under
+/// `site_root`, which must be `project` or a directory inside `project`. Entries seed the crawl in
+/// the order given; literal same-root links then add further documents breadth-first.
 ///
 /// Leading-slash `href` / `src` references and screen routes resolve relative to `site_root`,
 /// while recorded source file paths, locations and media asset paths remain project-relative.
-pub fn extract_with_assets_in_root(
+pub fn extract_with_assets_in_root_entries<P: AsRef<Path>>(
     project: &Path,
     site_root: &Path,
-    entry: &Path,
+    entries: &[P],
 ) -> Result<Extraction, String> {
+    if entries.is_empty() {
+        return Err("at least one HTML entry is required".into());
+    }
     let project = project.canonicalize().map_err(|e| e.to_string())?;
     let site_full = if site_root.is_absolute() {
         site_root.to_owned()
@@ -1265,28 +1296,17 @@ pub fn extract_with_assets_in_root(
         .map_err(|e| e.to_string())?
         .to_string_lossy()
         .replace('\\', "/");
-    let entry_full = if entry.is_absolute() {
-        entry.to_owned()
-    } else if site_root.join(entry).is_file() {
-        site_root.join(entry)
-    } else {
-        project.join(entry)
-    };
-    let entry_full = entry_full.canonicalize().map_err(|e| e.to_string())?;
-    if !entry_full.starts_with(&site_root) || !entry_full.is_file() {
-        return Err(if site_prefix.is_empty() {
-            "HTML entry must be inside the project".into()
-        } else {
-            "HTML entry must be inside the HTML root".into()
-        });
+    let mut html_paths = Vec::new();
+    let mut seen = BTreeSet::new();
+    for entry in entries {
+        let site_path = entry_site_relative(&project, &site_root, &site_prefix, entry.as_ref())?;
+        if seen.insert(site_path.clone()) {
+            html_paths.push(site_path);
+        }
     }
-    let entry_site_rel = entry_full
-        .strip_prefix(&site_root)
-        .map_err(|e| e.to_string())?
-        .to_string_lossy()
-        .replace('\\', "/");
-    let mut html_paths = vec![entry_site_rel.clone()];
-    let mut seen = BTreeSet::from([entry_site_rel.clone()]);
+    let Some(entry_site_rel) = html_paths.first().cloned() else {
+        return Err("at least one HTML entry is required".into());
+    };
     let mut doms = BTreeMap::new();
     let mut diagnostics = Vec::new();
     let mut cursor = 0usize;
@@ -1464,6 +1484,16 @@ pub fn extract_with_assets_in_root(
         model,
         assets: assets.into_values().collect(),
     })
+}
+
+/// Extract a source model and bounded local media assets from one static HTML entry served under
+/// `site_root`. This is the single-entry form of [`extract_with_assets_in_root_entries`].
+pub fn extract_with_assets_in_root(
+    project: &Path,
+    site_root: &Path,
+    entry: &Path,
+) -> Result<Extraction, String> {
+    extract_with_assets_in_root_entries(project, site_root, &[entry])
 }
 
 /// Extract a source model and bounded local media assets from a static HTML entry.

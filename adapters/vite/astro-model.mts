@@ -158,6 +158,7 @@ function sha(path: string): string {
 let indexedText: string | undefined;
 let newlines: number[] = [];
 let surrogateTails: number[] = [];
+let utf8Offsets: number[] = [];
 function preceding(offsets: number[], position: number): number {
   let lo = 0;
   let hi = offsets.length;
@@ -173,14 +174,28 @@ function lineCol(text: string, start: number): { line: number; column: number } 
     indexedText = text;
     newlines = [];
     surrogateTails = [];
+    utf8Offsets = Array.from({ length: text.length + 1 }, () => 0);
+    let byte = 0;
     for (let i = 0; i < text.length; i++) {
+      utf8Offsets[i] = byte;
       const code = text.charCodeAt(i);
       if (code === 10) newlines.push(i);
       if (code >= 0xdc00 && code <= 0xdfff) {
         const lead = text.charCodeAt(i - 1);
         if (lead >= 0xd800 && lead <= 0xdbff) surrogateTails.push(i);
       }
+      if (code >= 0xd800 && code <= 0xdbff && i + 1 < text.length) {
+        const trail = text.charCodeAt(i + 1);
+        if (trail >= 0xdc00 && trail <= 0xdfff) {
+          utf8Offsets[i + 1] = byte;
+          byte += 4;
+          i += 1;
+          continue;
+        }
+      }
+      byte += code < 0x80 ? 1 : code < 0x800 ? 2 : 3;
     }
+    utf8Offsets[text.length] = byte;
   }
   const line = preceding(newlines, start);
   const begin = line === 0 ? 0 : newlines[line - 1] + 1;
@@ -189,7 +204,15 @@ function lineCol(text: string, start: number): { line: number; column: number } 
 }
 function location(file: string, text: string, start: number, end: number) {
   const at = lineCol(text, start);
-  return { file, line: at.line, column: at.column, start, end: Math.max(end, start + 1) };
+  const byteStart = utf8Offsets[start] ?? utf8Offsets[utf8Offsets.length - 1] ?? 0;
+  const byteEnd = utf8Offsets[end] ?? utf8Offsets[utf8Offsets.length - 1] ?? byteStart;
+  return {
+    file,
+    line: at.line,
+    column: at.column,
+    start: byteStart,
+    end: Math.max(byteEnd, byteStart + 1),
+  };
 }
 function htmlRoute(file: string): string | undefined {
   const relativeFile = relative(dist, file).split(sep).join("/");
@@ -533,27 +556,6 @@ function extractProject(
     return { file, before, after, routes };
   }
 
-  const visualProps = new Set([
-    "open",
-    "type",
-    "checked",
-    "disabled",
-    "placeholder",
-    "value",
-    "selected",
-    "multiple",
-    "rows",
-    "cols",
-    "min",
-    "max",
-    "step",
-    "alt",
-    "title",
-    "colspan",
-    "rowspan",
-    "for",
-    "href",
-  ]);
   const routeSet = new Set<string>();
   const pageRows = htmlFiles
     .map((file) => ({ file, route: htmlRoute(file) }))
@@ -708,7 +710,6 @@ function extractProject(
       if (invisibleTags.has(node.tag) || node.tag === "svg") return undefined;
       const props: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(node.attrs)) {
-        if (!visualProps.has(key)) continue;
         props[key] = { kind: "literal", value };
       }
       const children: unknown[] = [];
