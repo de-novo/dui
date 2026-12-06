@@ -1075,7 +1075,7 @@ fn uniform_border_width_shorthand_sees_logical_longhand_competitors() {
     assert!(
         matches!(
             border_width_value(&target, sm::StyleProperty::BorderWidth),
-            Some(sm::StyleValue::Unresolved { .. })
+            None
         ),
         "a non-uniform shorthand must not mask a logical longhand with the physical reset value: {target:#?}"
     );

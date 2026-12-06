@@ -7649,7 +7649,7 @@ fn collect_decisions(
                     writing_mode_rule_ids.clone(),
                     property,
                     &reference,
-                    Some(rule_ids),
+                    Some(rule_ids.clone()),
                     tree,
                     element_index,
                     viewport,
@@ -7676,23 +7676,30 @@ fn collect_decisions(
                         ));
                     }
                     Decision::Unresolved { reason, reasons } => {
-                        counts.2 += 1;
-                        *residue.entry(reason.clone()).or_insert(0) += 1;
-                        rows.push(BuiltCssCascadeRowReport {
-                            node_id: element.id.clone(),
-                            property,
-                            css_property: reference.css_property.clone(),
-                            outcome: "unresolved".to_owned(),
-                            rule_id: None,
-                            reasons: reasons.clone(),
-                            incompleteness: reference.incompleteness.clone(),
-                        });
-                        node_decisions.push((
-                            usize::MAX,
-                            property,
-                            reference.css_property.clone(),
-                            decision,
-                        ));
+                        let inferred_constituent_limit = matches!(
+                            reason.as_str(),
+                            "constituent longhands do not all have proven cascade values"
+                                | "constituent longhands resolve to different values"
+                        );
+                        if !inferred_constituent_limit {
+                            counts.2 += 1;
+                            *residue.entry(reason.clone()).or_insert(0) += 1;
+                            rows.push(BuiltCssCascadeRowReport {
+                                node_id: element.id.clone(),
+                                property,
+                                css_property: reference.css_property.clone(),
+                                outcome: "unresolved".to_owned(),
+                                rule_id: None,
+                                reasons: reasons.clone(),
+                                incompleteness: reference.incompleteness.clone(),
+                            });
+                            node_decisions.push((
+                                usize::MAX,
+                                property,
+                                reference.css_property.clone(),
+                                decision,
+                            ));
+                        }
                     }
                     Decision::Absent => {}
                 }
@@ -7981,8 +7988,6 @@ fn apply_decisions(
                             let completion_inference_limitation = matches!(
                                 reason.as_str(),
                                 "the winning built-CSS value is not representable for the model property"
-                                    | "constituent longhands do not all have proven cascade values"
-                                    | "constituent longhands resolve to different values"
                             );
                             if *index == usize::MAX && completion_inference_limitation {
                                 continue;
