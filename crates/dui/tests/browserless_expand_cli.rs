@@ -1166,3 +1166,153 @@ document.head.appendChild(missing);
         serde_json::to_string_pretty(group).unwrap_or_default()
     );
 }
+
+fn insert_head_fixture_markup(root: &Path, markup: &str) {
+    let html_path = root.join("project/dist/index.html");
+    let html = fs::read_to_string(&html_path).expect("fixture html");
+    fs::write(
+        html_path,
+        html.replace("</head>", &format!("{markup}</head>")),
+    )
+    .expect("fixture html with head markup");
+}
+
+fn runtime_target_script(setup: &str) -> String {
+    runtime_style_script(&format!(
+        r#"
+const target = document.createElement('span');
+target.setAttribute('class', 'runtime-order-target');
+target.textContent = 'ordered';
+window.__duiTarget = target;
+{setup}
+"#
+    ))
+}
+
+fn runtime_order_font_size(out: &Path) -> Option<f64> {
+    let root = expanded_root(out, "src/routes/login.tsx#LoginCard");
+    let target = find_element_by_tag(&root, "span").expect("executed span");
+    style_entries(target, "fontSize")
+        .into_iter()
+        .find_map(style_length_px)
+}
+
+#[test]
+fn initial_only_stylesheets_do_not_replace_the_map_time_cascade() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(directory.path(), &runtime_target_script(""));
+    insert_head_fixture_markup(
+        directory.path(),
+        r#"<style>.runtime-order-target { font-size: 23px; }</style>"#,
+    );
+    let out = directory.path().join("initial-only.json");
+    let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(
+        runtime_order_font_size(&out),
+        None,
+        "an initial-only sheet must not create an executed replacement cascade"
+    );
+}
+
+#[test]
+fn prepended_runtime_stylesheet_orders_before_build_css() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        &runtime_target_script(
+            r#"
+const style = document.createElement('style');
+style.textContent = '.runtime-order-target { font-size: 11px; }';
+document.head.insertBefore(style, document.head.firstChild);
+"#,
+        ),
+    );
+    fs::write(
+        directory.path().join("project/dist/assets/build.css"),
+        ".runtime-order-target { font-size: 20px; }",
+    )
+    .expect("build css");
+    insert_head_fixture_markup(
+        directory.path(),
+        r#"<link rel="stylesheet" href="/assets/build.css">"#,
+    );
+    let out = directory.path().join("prepended-runtime.json");
+    let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(runtime_order_font_size(&out), Some(20.0));
+}
+
+#[test]
+fn appended_runtime_stylesheet_orders_after_build_css() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        &runtime_target_script(
+            r#"
+const style = document.createElement('style');
+style.textContent = '.runtime-order-target { font-size: 20px; }';
+document.head.appendChild(style);
+"#,
+        ),
+    );
+    fs::write(
+        directory.path().join("project/dist/assets/build.css"),
+        ".runtime-order-target { font-size: 11px; }",
+    )
+    .expect("build css");
+    insert_head_fixture_markup(
+        directory.path(),
+        r#"<link rel="stylesheet" href="/assets/build.css">"#,
+    );
+    let out = directory.path().join("appended-runtime.json");
+    let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(runtime_order_font_size(&out), Some(20.0));
+}
+
+#[test]
+fn cssom_modified_initial_style_participates_as_a_runtime_sheet() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        &runtime_target_script(
+            r#"
+const sheet = document.querySelector('style').sheet;
+sheet.deleteRule(0);
+sheet.insertRule('.runtime-order-target { font-size: 17px; }', 0);
+"#,
+        ),
+    );
+    insert_head_fixture_markup(
+        directory.path(),
+        r#"<style>.runtime-order-target { font-size: 10px; }</style>"#,
+    );
+    let out = directory.path().join("modified-initial.json");
+    let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(runtime_order_font_size(&out), Some(17.0));
+}
+
+#[test]
+fn unreadable_initial_stylesheet_does_not_degrade_runtime_winners() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        &runtime_target_script(
+            r#"
+const style = document.createElement('style');
+style.textContent = '.runtime-order-target { font-size: 12px; }';
+document.head.appendChild(style);
+"#,
+        ),
+    );
+    insert_head_fixture_markup(
+        directory.path(),
+        r#"<link rel="stylesheet" href="https://external.invalid/initial-font.css">"#,
+    );
+    let out = directory.path().join("unreadable-initial.json");
+    let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(runtime_order_font_size(&out), Some(12.0));
+}
