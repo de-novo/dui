@@ -43,6 +43,7 @@ pub struct Context<'a> {
     /// JSX const initializers currently being lowered, so a missed cycle cannot recurse.
     pub jsx_const_uses: Vec<usize>,
     pub model: &'a mut m::SourceModel,
+    pub pending_diagnostics: std::cell::RefCell<Vec<m::Diagnostic>>,
     pub registry: Option<&'a RegistryPackages>,
     pub use_render_rule: Option<String>,
 }
@@ -363,12 +364,16 @@ fn eval_static(
         "identifier" | "shorthand_property_identifier" => {
             let name = file.text(n);
             if let Some(declarator) = find_declarator(file, file.tree.root_node(), name)
+                && crate::declaration_is_immutable(file, declarator, name)
                 && let Some(value) = field(declarator, "value")
             {
                 return eval_static(files, file, value, depth + 1);
             }
             let (target, export) = symbol(files, file, name)?;
             let declarator = find_declarator(target, target.tree.root_node(), export)?;
+            if !crate::declaration_is_immutable(target, declarator, export) {
+                return None;
+            }
             eval_static(files, target, field(declarator, "value")?, depth + 1)
         }
         "member_expression" => {
@@ -2550,6 +2555,7 @@ impl Context<'_> {
                             .child(0)
                             .is_some_and(|token| token.kind() == "const")
                             && statement.end_byte() <= usage.start_byte()
+                            && !crate::local_is_mutated(self.file, block, name)
                             && let Some(value) = field(declarator, "value").map(unwrap_expr)
                             && !mentions_identifier(self.file, value, name)
                             && let Some(expr) = self
@@ -3298,18 +3304,34 @@ impl Context<'_> {
         }
     }
 
-    fn pure_expression(&self, n: Ast<'_>) -> Option<m::Expr> {
-        let mut compiler = crate::pure::Compiler::new(self.files, Some(self.pure_host_scope()));
-        if n.kind() == "call_expression" {
-            compiler.compile_render_call(self.file, n)
-        } else {
-            compiler.compile_render_expression(self.file, n)
+    fn record_pure_diagnostics(&self, diagnostics: Vec<m::Diagnostic>) {
+        if diagnostics.is_empty() {
+            return;
+        }
+        let mut pending = self.pending_diagnostics.borrow_mut();
+        for diagnostic in diagnostics {
+            if !pending.contains(&diagnostic) {
+                pending.push(diagnostic);
+            }
         }
     }
 
+    fn pure_expression(&self, n: Ast<'_>) -> Option<m::Expr> {
+        let mut compiler = crate::pure::Compiler::new(self.files, Some(self.pure_host_scope()));
+        let expr = if n.kind() == "call_expression" {
+            compiler.compile_render_call(self.file, n)
+        } else {
+            compiler.compile_render_expression(self.file, n)
+        };
+        self.record_pure_diagnostics(compiler.take_diagnostics());
+        expr
+    }
+
     fn pure_expression_lazy(&self, n: Ast<'_>) -> Option<m::Expr> {
-        crate::pure::Compiler::new(self.files, Some(self.pure_host_scope()))
-            .compile_render_expression_lazy(self.file, n)
+        let mut compiler = crate::pure::Compiler::new(self.files, Some(self.pure_host_scope()));
+        let expr = compiler.compile_render_expression_lazy(self.file, n);
+        self.record_pure_diagnostics(compiler.take_diagnostics());
+        expr
     }
 
     fn pure_expression_with_locals(
@@ -3325,16 +3347,20 @@ impl Context<'_> {
             host.names.insert(name.clone(), expr.clone());
         }
         let mut compiler = crate::pure::Compiler::new(self.files, Some(host.clone()));
-        if n.kind() == "call_expression" {
+        let expr = if n.kind() == "call_expression" {
             compiler.compile_render_call(self.file, n)
         } else {
             compiler
                 .compile_render_expression(self.file, n)
                 .or_else(|| {
                     let mut lazy = crate::pure::Compiler::new(self.files, Some(host.clone()));
-                    lazy.compile_render_expression_lazy(self.file, n)
+                    let expr = lazy.compile_render_expression_lazy(self.file, n);
+                    self.record_pure_diagnostics(lazy.take_diagnostics());
+                    expr
                 })
-        }
+        };
+        self.record_pure_diagnostics(compiler.take_diagnostics());
+        expr
     }
 
     /// Immutable values declared earlier in one statement block are local evidence, not
@@ -3380,6 +3406,10 @@ impl Context<'_> {
                 continue;
             }
             let name = self.file.text(pattern).to_owned();
+            if crate::local_is_mutated(self.file, block, &name) {
+                out.remove(&name);
+                continue;
+            }
             let Some(value) = field(declarator, "value").map(unwrap_expr) else {
                 out.remove(&name);
                 continue;

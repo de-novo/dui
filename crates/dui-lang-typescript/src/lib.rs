@@ -456,7 +456,28 @@ fn empty_object_values_slice(file: &File, slots: &[m::Slot], node: Ast<'_>) -> O
     })
 }
 
-fn pure_slot_expr(files: &Files, file: &File, slots: &[m::Slot], node: Ast<'_>) -> Option<m::Expr> {
+fn push_unique_diagnostics(target: &mut Vec<m::Diagnostic>, incoming: Vec<m::Diagnostic>) {
+    for diagnostic in incoming {
+        let duplicate = target.iter().any(|existing| {
+            existing == &diagnostic
+                || (existing.code == diagnostic.code
+                    && existing.code == "unrepresentable-mutation"
+                    && existing.location.is_some()
+                    && existing.location == diagnostic.location)
+        });
+        if !duplicate {
+            target.push(diagnostic);
+        }
+    }
+}
+
+fn pure_slot_expr(
+    files: &Files,
+    file: &File,
+    slots: &[m::Slot],
+    node: Ast<'_>,
+    diagnostics: &mut Vec<m::Diagnostic>,
+) -> Option<m::Expr> {
     let mut names = BTreeMap::new();
     for slot in slots {
         names.insert(
@@ -474,11 +495,260 @@ fn pure_slot_expr(files: &Files, file: &File, slots: &[m::Slot], node: Ast<'_>) 
             names,
         }),
     );
-    if node.kind() == "call_expression" {
+    let expr = if node.kind() == "call_expression" {
         compiler.compile_render_call(file, node)
     } else {
         compiler.compile_expression(file, node)
+    };
+    push_unique_diagnostics(diagnostics, compiler.take_diagnostics());
+    expr
+}
+
+fn is_function_ast_kind(kind: &str) -> bool {
+    matches!(
+        kind,
+        "arrow_function"
+            | "function_expression"
+            | "function_declaration"
+            | "generator_function"
+            | "generator_function_declaration"
+            | "method_definition"
+    )
+}
+
+fn collect_ast_pattern_names(file: &File, node: Ast<'_>, out: &mut BTreeSet<String>) {
+    match node.kind() {
+        "identifier" | "shorthand_property_identifier_pattern" => {
+            out.insert(file.text(node).to_owned());
+        }
+        "member_expression" | "subscript_expression" | "property_identifier" => {}
+        "required_parameter" | "optional_parameter" => {
+            if let Some(pattern) = field(node, "pattern") {
+                collect_ast_pattern_names(file, pattern, out);
+            }
+        }
+        "object_pattern"
+        | "array_pattern"
+        | "pair_pattern"
+        | "object_assignment_pattern"
+        | "rest_pattern"
+        | "assignment_pattern"
+        | "parenthesized_expression"
+        | "spread_element" => {
+            for child in children(node) {
+                collect_ast_pattern_names(file, child, out);
+            }
+        }
+        _ => {}
     }
+}
+
+fn collect_function_shadowed_names(file: &File, function: Ast<'_>, out: &mut BTreeSet<String>) {
+    if let Some(parameter) = field(function, "parameter") {
+        collect_ast_pattern_names(file, parameter, out);
+    }
+    if let Some(parameters) = field(function, "parameters") {
+        for parameter in children(parameters) {
+            collect_ast_pattern_names(file, parameter, out);
+        }
+    }
+    if let Some(body) = field(function, "body")
+        && body.kind() == "statement_block"
+    {
+        for statement in children(body) {
+            match statement.kind() {
+                "lexical_declaration" | "variable_declaration" => {
+                    for declarator in children(statement) {
+                        if let Some(name) = field(declarator, "name") {
+                            collect_ast_pattern_names(file, name, out);
+                        }
+                    }
+                }
+                "function_declaration" | "class_declaration" => {
+                    if let Some(name) = file.name(statement, "name") {
+                        out.insert(name.to_owned());
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+}
+
+fn mutation_root_name<'a>(file: &'a File, mut node: Ast<'_>) -> Option<&'a str> {
+    let mut depth = 0usize;
+    while depth < 24 {
+        depth += 1;
+        node = unwrap_expr(node);
+        match node.kind() {
+            "identifier" => return Some(file.text(node)),
+            "member_expression" | "subscript_expression" => {
+                node = field(node, "object")?;
+            }
+            "non_null_expression" => {
+                node = first(node)?;
+            }
+            "call_expression" => {
+                let function = field(node, "function")?;
+                if function.kind() == "member_expression"
+                    && file.name(function, "property") == Some("get")
+                {
+                    node = field(function, "object")?;
+                } else {
+                    return None;
+                }
+            }
+            _ => return None,
+        }
+    }
+    None
+}
+
+fn is_effect_hook_call(file: &File, node: Ast<'_>) -> bool {
+    if node.kind() != "call_expression" {
+        return false;
+    }
+    let Some(function) = field(node, "function").map(unwrap_expr) else {
+        return false;
+    };
+    let name = match function.kind() {
+        "identifier" => Some(file.text(function)),
+        "member_expression" => file.name(function, "property"),
+        _ => None,
+    };
+    matches!(name, Some("useEffect" | "useLayoutEffect"))
+}
+
+fn is_jsx_event_handler(file: &File, node: Ast<'_>) -> bool {
+    if node.kind() != "jsx_attribute" {
+        return false;
+    }
+    let Some(name_node) = children(node).into_iter().next() else {
+        return false;
+    };
+    let name = file.text(name_node);
+    name.strip_prefix("on")
+        .and_then(|rest| rest.chars().next())
+        .is_some_and(|ch| ch.is_ascii_uppercase())
+}
+
+fn collect_mutated_locals<'a>(
+    file: &File,
+    node: Ast<'a>,
+    scope_id: usize,
+    shadowed: &BTreeSet<String>,
+    out: &mut BTreeMap<String, Ast<'a>>,
+) {
+    if node.id() != scope_id {
+        if is_jsx_event_handler(file, node) || is_effect_hook_call(file, node) {
+            return;
+        }
+        if is_function_ast_kind(node.kind()) {
+            let mut inner = shadowed.clone();
+            collect_function_shadowed_names(file, node, &mut inner);
+            for child in children(node) {
+                collect_mutated_locals(file, child, scope_id, &inner, out);
+            }
+            return;
+        }
+    }
+    match node.kind() {
+        "assignment_expression" | "augmented_assignment_expression" => {
+            if let Some(left) = field(node, "left")
+                && let Some(name) = mutation_root_name(file, left)
+                && !shadowed.contains(name)
+            {
+                out.entry(name.to_owned()).or_insert(node);
+            }
+        }
+        "update_expression" => {
+            if let Some(target) = field(node, "argument").or_else(|| first(node))
+                && let Some(name) = mutation_root_name(file, target)
+                && !shadowed.contains(name)
+            {
+                out.entry(name.to_owned()).or_insert(node);
+            }
+        }
+        "call_expression" => {
+            if let Some(function) = field(node, "function").map(unwrap_expr)
+                && function.kind() == "member_expression"
+                && let Some(property) = file.name(function, "property")
+            {
+                if matches!(
+                    property,
+                    "push"
+                        | "pop"
+                        | "shift"
+                        | "unshift"
+                        | "splice"
+                        | "sort"
+                        | "reverse"
+                        | "fill"
+                        | "copyWithin"
+                        | "set"
+                        | "add"
+                        | "delete"
+                        | "clear"
+                ) {
+                    if let Some(object) = field(function, "object")
+                        && let Some(name) = mutation_root_name(file, object)
+                        && !shadowed.contains(name)
+                    {
+                        out.entry(name.to_owned()).or_insert(node);
+                    }
+                } else if property == "assign"
+                    && field(function, "object")
+                        .map(unwrap_expr)
+                        .is_some_and(|object| {
+                            object.kind() == "identifier" && file.text(object) == "Object"
+                        })
+                    && let Some(first_arg) = field(node, "arguments").and_then(first)
+                    && let Some(name) = mutation_root_name(file, first_arg)
+                    && !shadowed.contains(name)
+                {
+                    out.entry(name.to_owned()).or_insert(node);
+                }
+            }
+        }
+        _ => {}
+    }
+    for child in children(node) {
+        collect_mutated_locals(file, child, scope_id, shadowed, out);
+    }
+}
+
+pub(crate) fn mutated_locals<'a>(file: &File, scope: Ast<'a>) -> BTreeMap<String, Ast<'a>> {
+    let mut out = BTreeMap::new();
+    let shadowed = BTreeSet::new();
+    collect_mutated_locals(file, scope, scope.id(), &shadowed, &mut out);
+    out
+}
+
+pub(crate) fn local_is_mutated(file: &File, scope: Ast<'_>, name: &str) -> bool {
+    mutated_locals(file, scope).contains_key(name)
+}
+
+pub(crate) fn declaration_is_immutable(file: &File, declarator: Ast<'_>, name: &str) -> bool {
+    let Some(declaration) = declarator.parent() else {
+        return false;
+    };
+    if declaration.kind() != "lexical_declaration"
+        || !declaration
+            .child(0)
+            .is_some_and(|token| token.kind() == "const")
+    {
+        return false;
+    }
+    let mut cursor = declaration;
+    let mut scope = file.tree.root_node();
+    while let Some(parent) = cursor.parent() {
+        if matches!(parent.kind(), "statement_block" | "program") {
+            scope = parent;
+            break;
+        }
+        cursor = parent;
+    }
+    !local_is_mutated(file, scope, name)
 }
 
 fn derived_expr(
@@ -960,7 +1230,8 @@ fn provider_state_initial(
                 return None;
             }
             let initial = field(value, "arguments").and_then(first)?;
-            if let Some(expr) = pure_zero_arg_initializer(files, file, &[], initial) {
+            let mut ignored = Vec::new();
+            if let Some(expr) = pure_zero_arg_initializer(files, file, &[], initial, &mut ignored) {
                 return Some(expr);
             }
             if let Some(value) = render::static_literal(file, initial) {
@@ -1407,6 +1678,7 @@ fn slots(
     let Some(body) = field(f, "body") else {
         return out;
     };
+    let mutated = mutated_locals(file, body);
     for var in children(body)
         .into_iter()
         .filter(|d| matches!(d.kind(), "lexical_declaration" | "variable_declaration"))
@@ -1519,7 +1791,7 @@ fn slots(
             if pat.kind() == "object_pattern"
                 && value.kind() != "identifier"
                 && let Some(base) = derived_expr(file, &out, props_object, value, 0)
-                    .or_else(|| pure_slot_expr(files, file, &out, value))
+                    .or_else(|| pure_slot_expr(files, file, &out, value, sample_diagnostics))
             {
                 for (prop, local, default, bind) in destructured_props(file, pat) {
                     if out.iter().any(|slot| slot.name == local) {
@@ -1558,31 +1830,56 @@ fn slots(
                 }
                 continue;
             }
-            if pat.kind() == "identifier"
-                && !matches!(
+            if pat.kind() == "identifier" {
+                let name = file.text(pat);
+                if let Some(&mutation_node) = mutated.get(name) {
+                    push_unique_diagnostics(
+                        sample_diagnostics,
+                        vec![m::Diagnostic {
+                            code: "unrepresentable-mutation".into(),
+                            message: format!(
+                                "Local `{name}` is mutated during render and cannot be represented in the source model; affected values remain unresolved."
+                            ),
+                            location: Some(file.loc(mutation_node)),
+                        }],
+                    );
+                    out.push(m::Slot {
+                        id: format!("{id}.{name}"),
+                        name: name.into(),
+                        kind: m::SlotKind::External,
+                        ty: unknown(),
+                        optional: true,
+                        initial: None,
+                        first_visit: None,
+                        measurement: None,
+                        source: Some(file.text(value).into()),
+                        origin: m::Origin::Syntax,
+                        location: file.loc(var),
+                    });
+                } else if !matches!(
                     value.kind(),
                     "arrow_function"
                         | "function_expression"
                         | "object"
                         | "array"
                         | "template_string"
-                )
-            {
-                let name = file.text(pat);
-                out.push(m::Slot {
-                    id: format!("{id}.{name}"),
-                    name: name.into(),
-                    kind: m::SlotKind::External,
-                    ty: unknown(),
-                    optional: true,
-                    initial: derived_expr(file, &out, props_object, value, 0)
-                        .or_else(|| pure_slot_expr(files, file, &out, value)),
-                    first_visit: None,
-                    measurement: measurement::evidence(files, file, &out, props_object, value),
-                    source: Some(file.text(value).into()),
-                    origin: m::Origin::Syntax,
-                    location: file.loc(var),
-                });
+                ) {
+                    out.push(m::Slot {
+                        id: format!("{id}.{name}"),
+                        name: name.into(),
+                        kind: m::SlotKind::External,
+                        ty: unknown(),
+                        optional: true,
+                        initial: derived_expr(file, &out, props_object, value, 0).or_else(|| {
+                            pure_slot_expr(files, file, &out, value, sample_diagnostics)
+                        }),
+                        first_visit: None,
+                        measurement: measurement::evidence(files, file, &out, props_object, value),
+                        source: Some(file.text(value).into()),
+                        origin: m::Origin::Syntax,
+                        location: file.loc(var),
+                    });
+                }
             }
             continue;
         }
@@ -1625,7 +1922,7 @@ fn slots(
                 .collect::<Vec<_>>();
             let context_initials = context_object_initial(files, file, call, id, &destructured);
             let record_initial = hook_record::initial(files, file, f, call, id, &out);
-            let pure_initial = pure_slot_expr(files, file, &out, call);
+            let pure_initial = pure_slot_expr(files, file, &out, call, sample_diagnostics);
             for bind in children(pat) {
                 let name_node = match bind.kind() {
                     "shorthand_property_identifier_pattern" => Some(bind),
@@ -1735,7 +2032,9 @@ fn slots(
                     {
                         return value;
                     }
-                    if let Some(value) = pure_zero_arg_initializer(files, file, &out, n) {
+                    if let Some(value) =
+                        pure_zero_arg_initializer(files, file, &out, n, sample_diagnostics)
+                    {
                         return value;
                     }
                     render::static_literal(file, n)
@@ -1748,6 +2047,18 @@ fn slots(
                 })
                 .unwrap_or(m::Expr::Undefined),
             )
+        } else if let Some(&mutation_node) = mutated.get(name) {
+            push_unique_diagnostics(
+                sample_diagnostics,
+                vec![m::Diagnostic {
+                    code: "unrepresentable-mutation".into(),
+                    message: format!(
+                        "Local `{name}` is mutated during render and cannot be represented in the source model; affected values remain unresolved."
+                    ),
+                    location: Some(file.loc(mutation_node)),
+                }],
+            );
+            None
         } else if file
             .bindings
             .get(callee)
@@ -1763,17 +2074,17 @@ fn slots(
             .and_then(|callback| {
                 let body = field(callback, "body")?;
                 if body.kind() == "statement_block" {
-                    pure_zero_arg_initializer(files, file, &out, callback)
+                    pure_zero_arg_initializer(files, file, &out, callback, sample_diagnostics)
                 } else {
                     derived_expr(file, &out, props_object, body, 0)
-                        .or_else(|| pure_slot_expr(files, file, &out, body))
+                        .or_else(|| pure_slot_expr(files, file, &out, body, sample_diagnostics))
                 }
             })
         } else {
             hook_record::initial(files, file, f, call, id, &out)
                 .or_else(|| first_visit_hook_expression(files, file, &out, call))
                 .or_else(|| empty_object_values_slice(file, &out, call))
-                .or_else(|| pure_slot_expr(files, file, &out, call))
+                .or_else(|| pure_slot_expr(files, file, &out, call, sample_diagnostics))
                 .or_else(|| compiled_display::hook(files, file, call))
                 .or_else(|| {
                     measurement::measurement_call_expr(files, file, call, &out, props_object)
@@ -1907,6 +2218,7 @@ fn pure_zero_arg_initializer(
     file: &File,
     slots: &[m::Slot],
     node: Ast<'_>,
+    diagnostics: &mut Vec<m::Diagnostic>,
 ) -> Option<m::Expr> {
     if !matches!(
         node.kind(),
@@ -1935,7 +2247,9 @@ fn pure_zero_arg_initializer(
             names,
         }),
     );
-    let function = compiler.compile_state_initializer_reference(file, node)?;
+    let function = compiler.compile_state_initializer_reference(file, node);
+    push_unique_diagnostics(diagnostics, compiler.take_diagnostics());
+    let function = function?;
     Some(m::Expr::Call {
         callee: Box::new(function),
         arguments: vec![],
@@ -2323,6 +2637,7 @@ fn constant_env(file: &File, function: Ast<'_>, slots: &[m::Slot]) -> BTreeMap<S
         }
     }
     if let Some(body) = field(function, "body").filter(|body| body.kind() == "statement_block") {
+        let mutated = mutated_locals(file, body);
         for statement in children(body) {
             if statement.kind() == "return_statement" {
                 break;
@@ -2335,6 +2650,7 @@ fn constant_env(file: &File, function: Ast<'_>, slots: &[m::Slot]) -> BTreeMap<S
                     if file.text(statement).trim_start().starts_with("const")
                         && let Some(name_node) =
                             field(declarator, "name").filter(|n| n.kind() == "identifier")
+                        && !mutated.contains_key(file.text(name_node))
                         && let Some(value) = field(declarator, "value")
                             .and_then(|value| env_literal(file, value, slots))
                     {
@@ -2456,10 +2772,14 @@ fn lower_table_template(
         constants: BTreeMap::new(),
         jsx_const_uses: Vec::new(),
         model,
+        pending_diagnostics: std::cell::RefCell::new(Vec::new()),
         registry: None,
         use_render_rule: None,
     };
-    serde_json::to_value(cx.render_function(function, id)).ok()
+    let rendered = serde_json::to_value(cx.render_function(function, id)).ok();
+    let pending = cx.pending_diagnostics.into_inner();
+    push_unique_diagnostics(&mut model.diagnostics, pending);
+    rendered
 }
 
 fn table_diagnostic(model: &mut m::SourceModel, code: &str, message: &str, location: m::Location) {
@@ -2596,6 +2916,7 @@ fn materialize_tanstack_tables(
                 constants: constant_env(file, component_function, local_slots),
                 jsx_const_uses: Vec::new(),
                 model,
+                pending_diagnostics: std::cell::RefCell::new(Vec::new()),
                 registry: None,
                 use_render_rule: None,
             };
@@ -3125,6 +3446,7 @@ fn semantic_fingerprint(
     hash_part(&mut hasher, "factory-field-facts");
     // The source keyword `undefined` is a proven value, distinct from opaque text.
     hash_part(&mut hasher, "source-proven-undefined");
+    hash_part(&mut hasher, "mutable-local-degrade");
     hash_part(&mut hasher, entry);
     hash_part(&mut hasher, &artifact.len().to_string());
     for path in artifact {
@@ -3989,7 +4311,7 @@ pub fn extract_entries_watched(
     stats.reused.sort();
     stats.reused.dedup();
     canonicalize_cascade_candidate_sets(&mut merged);
-    m::validate(&merged).map_err(|errs| format!("invalid merged source model: {errs:?}"))?;
+    validate_or_degrade_components(&mut merged, "invalid merged source model")?;
     Ok((merged, stats))
 }
 
@@ -4525,6 +4847,7 @@ fn extract_in_context_impl(
                 constants: constant_env(file, f, slot),
                 jsx_const_uses: Vec::new(),
                 model: &mut model,
+                pending_diagnostics: std::cell::RefCell::new(Vec::new()),
                 registry: Some(&registry_packages),
                 use_render_rule: registry_packages
                     .render_rule(&file.path)
@@ -4534,6 +4857,8 @@ fn extract_in_context_impl(
             canvas_camera::apply(&cx, f, &mut root);
             let mut initials = cx.collection_initials(f);
             let mut factories = cx.factory_initials(referenced);
+            let pending = cx.pending_diagnostics.into_inner();
+            push_unique_diagnostics(&mut model.diagnostics, pending);
             for slot in &mut slot_values {
                 if let Some(initial) = initials.remove(&slot.id) {
                     slot.initial = Some(initial);
@@ -4766,11 +5091,61 @@ fn extract_in_context_impl(
                 root_font_size: None,
                 color_scheme: None,
                 external_stylesheets: vec![],
+                style_evidence: vec![],
                 font_faces: vec![],
                 mount_ancestors: vec![],
             });
-        document.external_stylesheets = resources.external_stylesheets;
+        document.external_stylesheets = resources.external_stylesheets.clone();
         document.font_faces = intake.faces;
+        if !resources.external_stylesheets.is_empty() {
+            let screens: Vec<String> = model
+                .screens
+                .iter()
+                .map(|screen| screen.id.clone())
+                .collect();
+            for screen in screens {
+                for href in &resources.external_stylesheets {
+                    document.record_style_evidence(
+                        &screen,
+                        Some(m::StyleEvidenceKind::StylesheetLink),
+                        Some(m::UnreadableStylesheet {
+                            href: href.clone(),
+                            reason: "external stylesheet rules are unavailable without fetching"
+                                .into(),
+                        }),
+                    );
+                }
+            }
+        }
+    }
+    if !resources.local_stylesheets.is_empty() {
+        let screens: Vec<String> = model
+            .screens
+            .iter()
+            .map(|screen| screen.id.clone())
+            .collect();
+        let document = model.document_style.get_or_insert_with(Default::default);
+        for screen in screens {
+            for (path, _) in &resources.local_stylesheets {
+                let Ok(src) = fs::read_to_string(project.join(path)) else {
+                    continue;
+                };
+                if dui_css::StylesheetFile::parse(path.clone(), src).is_err() {
+                    continue;
+                }
+                document.record_readable_stylesheet(
+                    &screen,
+                    Some(m::StyleEvidenceKind::StylesheetLink),
+                    m::ReadableStylesheet {
+                        href: None,
+                        file: Some(path.clone()),
+                        cascade_file: None,
+                        source_start: None,
+                        source_end: None,
+                    },
+                );
+            }
+        }
     }
     log_extract_phase("font_face_scan", font_face_start);
     static_selection::apply(project, &files, &mut model);
@@ -4779,8 +5154,109 @@ fn extract_in_context_impl(
     model.components.sort_by(|a, b| a.id.cmp(&b.id));
     canonicalize_cascade_candidate_sets(&mut model);
     let validate_start = Instant::now();
-    m::validate(&model).map_err(|errs| format!("invalid source model: {errs:?}"))?;
+    validate_or_degrade_components(&mut model, "invalid source model")?;
     log_extract_phase("validate_model", validate_start);
     log_extract_phase("extract_total", extract_start);
     Ok((model, stats))
+}
+
+fn component_index_from_pointer(pointer: &str) -> Option<usize> {
+    let rest = pointer.strip_prefix("/components/")?;
+    let (index, suffix) = rest.split_once('/')?;
+    if suffix.is_empty() {
+        return None;
+    }
+    index.parse().ok()
+}
+
+fn collect_node_ids(node: &m::Node, out: &mut BTreeSet<String>) {
+    out.insert(node.id().to_owned());
+    for child in node.children() {
+        collect_node_ids(child, out);
+    }
+}
+
+pub fn validate_or_degrade_components(
+    model: &mut m::SourceModel,
+    label: &str,
+) -> Result<(), String> {
+    let max_rounds = model.components.len().saturating_add(1);
+    let mut degraded = BTreeSet::new();
+    for _ in 0..max_rounds {
+        let errs = match m::validate(model) {
+            Ok(()) => return Ok(()),
+            Err(errs) => errs,
+        };
+        let mut offending: BTreeMap<usize, Vec<String>> = BTreeMap::new();
+        for err in &errs {
+            if let Some(index) = component_index_from_pointer(&err.pointer)
+                && index < model.components.len()
+                && !degraded.contains(&index)
+            {
+                offending.entry(index).or_default().push(err.to_string());
+            }
+        }
+        if offending.is_empty() {
+            return Err(format!("{label}: {errs:?}"));
+        }
+        let known_files: BTreeSet<String> =
+            model.files.iter().map(|file| file.path.clone()).collect();
+        for (index, messages) in offending {
+            degraded.insert(index);
+            let summary = messages
+                .iter()
+                .take(3)
+                .cloned()
+                .collect::<Vec<_>>()
+                .join("; ");
+            let mut old_nodes = BTreeSet::new();
+            let component = &mut model.components[index];
+            collect_node_ids(&component.root, &mut old_nodes);
+            let placeholder_id = format!("{}@0", component.id);
+            old_nodes.remove(&placeholder_id);
+            component.root = m::Node::Placeholder(m::Placeholder {
+                id: placeholder_id,
+                reason: format!("Unrepresentable component model: {summary}"),
+                subject: Some(component.name.clone()),
+                location: component.location.clone(),
+            });
+            let component_location = component.location.clone();
+            let mut seen_ids = BTreeSet::new();
+            let mut seen_names = BTreeSet::new();
+            component.slots.retain_mut(|slot| {
+                if slot.kind != m::SlotKind::Prop
+                    || slot.id.trim().is_empty()
+                    || slot.name.trim().is_empty()
+                    || !seen_ids.insert(slot.id.clone())
+                    || !seen_names.insert(slot.name.clone())
+                {
+                    return false;
+                }
+                slot.initial = None;
+                slot.first_visit = None;
+                slot.measurement = None;
+                slot.ty = m::TypeRef::Unknown { text: None };
+                if !known_files.contains(&slot.location.file) {
+                    slot.location = component_location.clone();
+                }
+                true
+            });
+            let name = component.name.clone();
+            let prefix = format!("{}@", component.id);
+            model
+                .edges
+                .retain(|edge| !old_nodes.contains(&edge.from) && !edge.from.starts_with(&prefix));
+            push_unique_diagnostics(
+                &mut model.diagnostics,
+                vec![m::Diagnostic {
+                    code: "invalid-component-model".into(),
+                    message: format!(
+                        "Component `{name}` could not be represented in the source model and was replaced with a placeholder: {summary}"
+                    ),
+                    location: Some(component_location),
+                }],
+            );
+        }
+    }
+    m::validate(model).map_err(|errs| format!("{label}: {errs:?}"))
 }

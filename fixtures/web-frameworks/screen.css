@@ -24,3 +24,16 @@ a {
   color: inherit;
   text-underline-offset: 0.2em;
 }
+
+.fixture-shell {
+  max-width: 30rem;
+  padding: 2rem;
+}
+
+.fixture-padded {
+  padding-inline: 1.5rem;
+}
+
+.fixture-active {
+  border-inline-start: 0.2rem solid currentColor;
+}

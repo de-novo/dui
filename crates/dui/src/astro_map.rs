@@ -266,6 +266,15 @@ fn invalid_model_message(errors: &[dui_core::source_model::ModelError]) -> Strin
         .join("; ")
 }
 
+fn normalize_static_route(route: &str) -> &str {
+    let without_html = route.strip_suffix(".html").unwrap_or(route);
+    if without_html != "/" {
+        without_html.strip_suffix('/').unwrap_or(without_html)
+    } else {
+        without_html
+    }
+}
+
 fn merge_static_html_evidence(
     model: &mut SourceModel,
     extraction: &dui_lang_html::Extraction,
@@ -283,6 +292,36 @@ fn merge_static_html_evidence(
 
     model.built_css_cascade.clone_from(&donor.built_css_cascade);
     let mut document_style = donor.document_style.clone().unwrap_or_default();
+    let target_screen_by_route: BTreeMap<String, String> = model
+        .screens
+        .iter()
+        .filter_map(|screen| {
+            screen
+                .route
+                .as_deref()
+                .map(|route| (normalize_static_route(route).to_owned(), screen.id.clone()))
+        })
+        .collect();
+    let donor_screen_by_id: BTreeMap<&str, &dui_core::source_model::Screen> = donor
+        .screens
+        .iter()
+        .map(|screen| (screen.id.as_str(), screen))
+        .collect();
+    for evidence in &mut document_style.style_evidence {
+        if let Some(target) = donor_screen_by_id
+            .get(evidence.screen.as_str())
+            .and_then(|screen| screen.route.as_deref())
+            .and_then(|route| target_screen_by_route.get(normalize_static_route(route)))
+        {
+            evidence.screen.clone_from(target);
+        }
+    }
+    document_style.style_evidence.retain(|evidence| {
+        model
+            .screens
+            .iter()
+            .any(|screen| screen.id == evidence.screen)
+    });
     if document_style.mount_ancestors.is_empty()
         && let Some(component) = donor
             .components

@@ -10,7 +10,9 @@ const groups = [
   "optionalDependencies",
   "peerDependencies",
 ] as const;
-type Manifest = Partial<Record<(typeof groups)[number] | "overrides", Versions>>;
+type Manifest = Partial<Record<(typeof groups)[number] | "overrides", Versions>> & {
+  workspaces?: string[];
+};
 
 process.chdir(join(import.meta.dirname, ".."));
 const catalog: Versions = JSON.parse(readFileSync("dependency-catalog.json", "utf8"));
@@ -46,8 +48,19 @@ function lockMatches(file: string, manifest: Manifest): boolean {
 
 const manifests = [
   "package.json",
-  ...globSync("{adapters,apps,fixtures,packages}/*/package.json").sort(),
+  ...globSync("{adapters,apps,fixtures,packages}/**/package.json")
+    .filter((file) => !file.includes("node_modules/"))
+    .sort(),
 ];
+const workspaceMembers = new Set<string>();
+for (const file of manifests) {
+  const manifest: Manifest = JSON.parse(readFileSync(file, "utf8"));
+  for (const pattern of manifest.workspaces ?? []) {
+    for (const member of globSync(join(dirname(file), pattern, "package.json"))) {
+      workspaceMembers.add(member);
+    }
+  }
+}
 for (const file of manifests) {
   const manifest: Manifest = JSON.parse(readFileSync(file, "utf8"));
   let changed = false;
@@ -65,6 +78,7 @@ for (const file of manifests) {
     }
   }
   if (write && changed) writeFileSync(file, JSON.stringify(manifest, null, 2) + "\n");
+  if (workspaceMembers.has(file)) continue;
   const lock = join(dirname(file), "package-lock.json");
   if (lockMatches(lock, manifest)) continue;
   if (!write) {

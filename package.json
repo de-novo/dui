@@ -50,6 +50,7 @@
     "check:field-shape": "tsc --project scripts && cargo build --locked -p dui && node scripts/check-field-shape.mts",
     "check:source-model-additive": "tsc --project scripts && node scripts/check-source-model-additive.mts",
     "check:browserless-map": "tsc --project scripts && cargo build --locked && node scripts/check-browserless-map.mts",
+    "check:large-router": "tsc --project scripts && cargo build --locked -p dui && node scripts/check-large-router.mts",
     "check:map-thumbnails": "tsc --project scripts && cargo build --locked && node scripts/check-map-thumbnails.mts",
     "check:fact-overlays": "tsc --project scripts && cargo build --locked && node scripts/check-fact-overlays.mts",
     "check:html-snapshots": "tsc --project scripts && cargo build --locked && node scripts/check-html-snapshots.mts",
