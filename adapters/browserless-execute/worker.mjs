@@ -68,6 +68,36 @@ function stylesheetOwner(node) {
   return (node.getAttribute('rel') ?? '').split(/\s+/).some((part) => part.toLowerCase() === 'stylesheet');
 }
 
+// Initial inline-sheet evidence is captured before application code runs. CSSOM
+// serialization is compared with the settled serialization so runtime mutations are
+// evidence rather than guesses. The raw source range is best-effort provenance used
+// only to replace the corresponding map-time rules when the sheet changed.
+const initialStyleEvidence = new WeakMap();
+let initialStyleSearchIndex = 0;
+for (const node of window.document.querySelectorAll('style')) {
+  if (!stylesheetOwner(node)) continue;
+  const textContent = node.textContent ?? '';
+  let sourceStartByte;
+  let sourceEndByte;
+  if (textContent) {
+    const start = html.indexOf(textContent, initialStyleSearchIndex);
+    if (start >= 0) {
+      const end = start + textContent.length;
+      initialStyleSearchIndex = end;
+      sourceStartByte = Buffer.byteLength(html.slice(0, start), 'utf8');
+      sourceEndByte = Buffer.byteLength(html.slice(0, end), 'utf8');
+    }
+  }
+  const initialSheet = node.sheet ?? null;
+  const evidence = cssomStylesheetText(initialSheet);
+  initialStyleEvidence.set(node, {
+    cssText: evidence.status === 'readable' ? evidence.cssText : undefined,
+    textContent,
+    sourceStartByte,
+    sourceEndByte,
+  });
+}
+
 function define(name, value) {
   try {
     Object.defineProperty(window, name, { value, configurable: true, writable: true });
@@ -1408,6 +1438,14 @@ function collectStylesheets() {
     const kind = node.localName;
     const sheet = node.sheet ?? [...window.document.styleSheets].find((candidate) => candidate.ownerNode === node) ?? null;
     const evidence = kind === 'link' ? linkedStylesheetEvidence(node, sheet) : cssomStylesheetText(sheet);
+    const initialEvidence = initialStyleEvidence.get(node);
+    const initial = initialStylesheetOwners.has(node);
+    const runtimeModified = Boolean(
+      initial
+        && kind === 'style'
+        && initialEvidence
+        && initialEvidence.cssText !== evidence.cssText,
+    );
     out.push({
       order: index,
       kind,
@@ -1415,7 +1453,12 @@ function collectStylesheets() {
       ownerXpath: xpath(node),
       media: stylesheetMedia(sheet, node),
       disabled: Boolean(sheet?.disabled ?? node.disabled),
-      initial: initialStylesheetOwners.has(node),
+      initial,
+      runtimeModified,
+      initialCssText: initialEvidence?.cssText,
+      initialText: initialEvidence?.textContent,
+      sourceStartByte: initialEvidence?.sourceStartByte,
+      sourceEndByte: initialEvidence?.sourceEndByte,
       ...evidence,
     });
   });
