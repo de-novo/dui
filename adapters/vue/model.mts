@@ -17,6 +17,7 @@ type Binding = {
   name: string;
   kind: "component" | "value" | "unknown";
   file?: string;
+  module?: string;
   exportName?: string;
   value?: unknown;
   columns?: TableColumn[];
@@ -33,6 +34,7 @@ type Ctx = {
   bindings: Map<string, Binding>;
   constants: Map<string, unknown>;
   propNames: Set<string>;
+  propObjects: Set<string>;
   loops: { name: string; list: string }[];
   slots: Map<string, Any>;
   diagnostics: Any[];
@@ -515,7 +517,7 @@ function paginatedRows(
 function parseReexport(
   file: string,
   exportName: string,
-): { file: string; exportName: string } | undefined {
+): { file?: string; module?: string; exportName: string } | undefined {
   if (!existsSync(join(app, file)) || extname(file) === ".vue") return undefined;
   const text = readFileSync(join(app, file), "utf8");
   const pattern = new RegExp(
@@ -528,10 +530,14 @@ function parseReexport(
     )?.[1];
     if (!named) return undefined;
     const resolved = resolveFile(named, file);
-    return resolved ? { file: resolved, exportName } : undefined;
+    return resolved || !named.startsWith(".")
+      ? { file: resolved, module: resolved ? undefined : named, exportName }
+      : undefined;
   }
   const resolved = resolveFile(target, file);
-  return resolved ? { file: resolved, exportName: "default" } : undefined;
+  return resolved || !target.startsWith(".")
+    ? { file: resolved, module: resolved ? undefined : target, exportName: "default" }
+    : undefined;
 }
 function componentName(file: string) {
   const base = basename(file, extname(file));
@@ -555,6 +561,32 @@ function unknownType(text?: string) {
 }
 function byteCompare(a: string, b: string) {
   return a < b ? -1 : a > b ? 1 : 0;
+}
+function definePropsObjectNames(script: string): Set<string> {
+  const names = new Set<string>();
+  if (!ts || !script.trim()) return names;
+  const sf = sourceFile("script.ts", script);
+  const isDefineProps = (node: Any): boolean => {
+    if (!node) return false;
+    if (node.kind === ts.SyntaxKind.CallExpression) {
+      if (node.expression?.kind === ts.SyntaxKind.Identifier && node.expression.text === "defineProps")
+        return true;
+      if (node.expression?.kind === ts.SyntaxKind.Identifier && node.expression.text === "withDefaults")
+        return node.arguments?.some(isDefineProps);
+    }
+    return false;
+  };
+  const visit = (node: Any) => {
+    if (
+      node.kind === ts.SyntaxKind.VariableDeclaration &&
+      node.name?.kind === ts.SyntaxKind.Identifier &&
+      isDefineProps(node.initializer)
+    )
+      names.add(node.name.text);
+    ts.forEachChild(node, visit);
+  };
+  if (sf) visit(sf);
+  return names;
 }
 function propSlot(ctx: Ctx, name: string, type = unknownType()) {
   const id = `${ctx.componentId}.${name}`;
@@ -627,7 +659,7 @@ function exprFromTs(node: Any, ctx: Ctx, itemList: string | undefined, original:
     };
   if (
     node.kind === K.BinaryExpression &&
-    ["&&", "||", "??", "===", "!==", ">", ">=", "<", "<="].includes(node.operatorToken.getText())
+    ["+", "&&", "||", "??", "===", "!==", ">", ">=", "<", "<="].includes(node.operatorToken.getText())
   )
     return {
       kind: "binary",
@@ -651,79 +683,125 @@ function exprFromTs(node: Any, ctx: Ctx, itemList: string | undefined, original:
     const rootName = path[0];
     const loop = ctx.loops.find((entry) => entry.name === rootName);
     if (loop) return { kind: "item", list: loop.list, path: path.slice(1) };
+    if (ctx.propObjects.has(rootName) && path.length > 1) {
+      const slot = propSlot(ctx, path[1]);
+      return { kind: "slot", slot, path: path.slice(2) };
+    }
     const slot = propSlot(ctx, rootName);
     return { kind: "slot", slot, path: path.slice(1) };
   }
   if (itemList && node.kind === K.Identifier) return { kind: "item", list: itemList, path: [] };
   return { kind: "opaque", text: original };
 }
+const classHelperRules = [
+  { id: "clsx-2", package: "clsx", module: "clsx", symbol: "default", helper: "clsx", minimum: [2, 0, 0], maximumMajor: 3 },
+  { id: "clsx-2", package: "clsx", module: "clsx", symbol: "clsx", helper: "clsx", minimum: [2, 0, 0], maximumMajor: 3 },
+  { id: "tailwind-merge-3", package: "tailwind-merge", module: "tailwind-merge", symbol: "twMerge", helper: "tailwindMerge", minimum: [3, 0, 0], maximumMajor: 4 },
+  { id: "cn-0", package: "cn", module: "cn", symbol: "cn", helper: "cn", minimum: [0, 5, 0], maximumMajor: 1 },
+];
+function installedVersion(packageName: string): string | undefined {
+  let directory = resolve(app);
+  while (true) {
+    const metadata = join(directory, "node_modules", packageName, "package.json");
+    if (existsSync(metadata)) {
+      try {
+        return JSON.parse(readFileSync(metadata, "utf8")).version;
+      } catch {
+        return undefined;
+      }
+    }
+    const parent = dirname(directory);
+    if (parent === directory) return undefined;
+    directory = parent;
+  }
+}
+function semverParts(version: string): number[] | undefined {
+  const match = version.match(/^(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$/);
+  return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : undefined;
+}
+function versionInRange(version: string, minimum: number[], maximumMajor: number) {
+  const parts = semverParts(version);
+  if (!parts || parts[0] >= maximumMajor) return false;
+  for (let index = 0; index < 3; index += 1) {
+    if (parts[index] < minimum[index]) return false;
+    if (parts[index] > minimum[index]) return true;
+  }
+  return true;
+}
+function registryClassFor(binding: Binding | undefined): Any | undefined {
+  if (!binding?.module || !binding.exportName) return undefined;
+  const rule = classHelperRules.find(
+    (entry) => entry.module === binding.module && entry.symbol === binding.exportName,
+  );
+  if (!rule) return undefined;
+  const version = installedVersion(rule.package);
+  if (!version || !versionInRange(version, rule.minimum, rule.maximumMajor)) return undefined;
+  return {
+    rule: rule.id,
+    package: `${rule.package}@${version}`,
+    helper: rule.helper,
+  };
+}
+function classExprFromText(text: string, ctx: Ctx): Any {
+  const clean = text.trim();
+  if (!clean) return { kind: "opaque", text };
+  if (!ts) return { kind: "opaque", text: clean };
+  const sf = sourceFile("expr.ts", `(${clean});`);
+  const expr = sf?.statements?.[0]?.expression?.expression;
+  if (!expr) return { kind: "opaque", text: clean };
+  return classExprFromTs(expr, ctx, clean);
+}
+function classExprFromTs(node: Any, ctx: Ctx, original: string): Any {
+  const K = ts.SyntaxKind;
+  while (
+    node.kind === K.ParenthesizedExpression ||
+    node.kind === K.AsExpression ||
+    node.kind === K.SatisfiesExpression ||
+    node.kind === K.NonNullExpression
+  ) {
+    node = node.expression;
+  }
+  if (node.kind === K.CallExpression && node.expression?.kind === K.Identifier) {
+    const registry = registryClassFor(ctx.bindings.get(node.expression.text));
+    if (registry) {
+      return {
+        kind: "registryClass",
+        registryClass: {
+          ...registry,
+          arguments: node.arguments.map((argument: Any) => classExprFromTs(argument, ctx, original)),
+        },
+      };
+    }
+  }
+  if (node.kind === K.ArrayLiteralExpression) {
+    return {
+      kind: "array",
+      items: node.elements.map((item: Any) => classExprFromTs(item, ctx, original)),
+    };
+  }
+  if (node.kind === K.ObjectLiteralExpression) {
+    const items: Any[] = [];
+    for (const prop of node.properties) {
+      if (prop.kind !== K.PropertyAssignment || prop.name?.kind === K.ComputedPropertyName)
+        return { kind: "opaque", text: original };
+      const key = prop.name?.text;
+      if (!key) return { kind: "opaque", text: original };
+      items.push({
+        kind: "conditional",
+        condition: exprFromTs(prop.initializer, ctx, undefined, original),
+        consequent: literalExpr(key),
+        alternate: literalExpr(""),
+      });
+    }
+    return items.length === 1 ? items[0] : { kind: "array", items };
+  }
+  return exprFromTs(node, ctx, undefined, original);
+}
 function length(value: number, unit = "px") {
   return { kind: "length", value, unit };
 }
 function keyword(value: string) {
   return { kind: "keyword", value };
-}
-function classStyles(classText: string, location: Location) {
-  const styles: Any[] = [];
-  const unresolved: Any[] = [];
-  const spacing = (n: string) => length(Number(n) * 0.25, "rem");
-  for (const cls of classText.split(/\s+/).filter(Boolean)) {
-    const add = (property: string, value: Any) =>
-      styles.push({ property, value, from: { syntax: "class", text: cls, location } });
-    if (cls === "flex") add("direction", keyword("row"));
-    else if (cls === "flex-col") add("direction", keyword("column"));
-    else if (cls === "grid") add("display", keyword("grid"));
-    else if (cls === "hidden") add("display", keyword("none"));
-    else if (/^items-(start|center|end|stretch|baseline)$/.test(cls))
-      add("alignItems", keyword(cls.slice(6)));
-    else if (cls === "justify-center") add("justifyContent", keyword("center"));
-    else if (cls === "justify-end") add("justifyContent", keyword("end"));
-    else if (cls === "justify-between") add("justifyContent", keyword("spaceBetween"));
-    else if (cls === "flex-wrap") add("wrap", keyword("wrap"));
-    else if (cls === "flex-1" || cls === "grow") add("grow", { kind: "number", value: 1 });
-    else if (/^gap-(\d+(?:\.\d+)?)$/.test(cls)) add("gap", spacing(cls.slice(4)));
-    else if (/^p[xy]?-(\d+(?:\.\d+)?)$/.test(cls)) {
-      const n = cls.match(/(\d+(?:\.\d+)?)$/)![1];
-      if (cls.startsWith("px-")) {
-        add("paddingStart", spacing(n));
-        add("paddingEnd", spacing(n));
-      } else if (cls.startsWith("py-")) {
-        add("paddingTop", spacing(n));
-        add("paddingBottom", spacing(n));
-      } else {
-        add("paddingTop", spacing(n));
-        add("paddingBottom", spacing(n));
-        add("paddingStart", spacing(n));
-        add("paddingEnd", spacing(n));
-      }
-    } else if (/^(w|h)-(\d+(?:\.\d+)?)$/.test(cls)) {
-      add(cls[0] === "w" ? "width" : "height", spacing(cls.match(/(\d+(?:\.\d+)?)$/)![1]));
-    } else if (cls === "w-full") add("width", { kind: "length", value: 100, unit: "percent" });
-    else if (cls === "h-full") add("height", { kind: "length", value: 100, unit: "percent" });
-    else if (cls === "min-w-0") add("minWidth", length(0));
-    else if (cls === "border") add("borderWidth", length(1));
-    else if (cls.startsWith("rounded")) add("borderRadius", length(cls === "rounded" ? 4 : 6));
-    else if (/^text-(xs|sm|base|lg|xl)$/.test(cls)) {
-      const sizes: Record<string, number> = { xs: 12, sm: 14, base: 16, lg: 18, xl: 20 };
-      add("fontSize", length(sizes[cls.slice(5)]));
-    } else if (cls.startsWith("font-")) {
-      const weights: Record<string, number> = { medium: 500, semibold: 600, bold: 700 };
-      const weight = weights[cls.slice(5)];
-      if (weight) add("fontWeight", { kind: "number", value: weight });
-      else
-        unresolved.push({
-          syntax: "class",
-          text: cls,
-          reason: "unsupported font utility",
-          location,
-        });
-    } else if (cls === "text-center") add("textAlign", keyword("center"));
-    else if (cls === "relative") add("position", keyword("relative"));
-    else if (cls === "sticky" || cls === "absolute" || cls === "fixed")
-      add("position", keyword(cls));
-    else unresolved.push({ syntax: "class", text: cls, reason: "unsupported utility", location });
-  }
-  return { styles, unresolved };
 }
 function isComponentTag(tag: string) {
   return /^[A-Z]/.test(tag) || tag.includes("-");
@@ -851,18 +929,7 @@ function tableModel(
     kind: "element",
     tag: "table",
     props: {},
-    style: [
-      {
-        property: "width",
-        value: { kind: "length", value: 100, unit: "percent" },
-        from: { syntax: "class", text: "table semantics", location },
-      },
-      {
-        property: "borderCollapse",
-        value: keyword("collapse"),
-        from: { syntax: "class", text: "table semantics", location },
-      },
-    ],
+    style: [],
     unresolvedStyle: [],
     children: [
       {
@@ -975,11 +1042,13 @@ async function buildComponent(file: string): Promise<Any> {
         const add = (local: string, exportName: string) => {
           let resolvedTarget = target;
           let resolvedExport = exportName;
+          let resolvedModule = target ? undefined : spec;
           if (target && extname(target) !== ".vue") {
             const reexport = parseReexport(target, exportName);
             if (reexport) {
               resolvedTarget = reexport.file;
               resolvedExport = reexport.exportName;
+              resolvedModule = reexport.module;
             }
           }
           const isVue = resolvedTarget?.endsWith(".vue");
@@ -991,6 +1060,7 @@ async function buildComponent(file: string): Promise<Any> {
             name: local,
             kind: isVue ? "component" : value !== undefined || columns.length ? "value" : "unknown",
             file: resolvedTarget,
+            module: resolvedModule,
             exportName: resolvedExport,
             value,
             columns,
@@ -1011,6 +1081,7 @@ async function buildComponent(file: string): Promise<Any> {
       bindings,
       constants,
       propNames: new Set(),
+      propObjects: definePropsObjectNames(parsed.script),
       loops: [],
       slots: new Map(),
       diagnostics,
@@ -1181,13 +1252,13 @@ async function buildComponent(file: string): Promise<Any> {
       const props: Record<string, Any> = {};
       const styleParts: Any[] = [];
       const unresolvedStyle: Any[] = [];
+      const classItems: Any[] = [];
       let columnsBinding: Binding | undefined;
       for (const prop of node.props ?? []) {
         if (prop.type === 6) {
           if (prop.name === "class") {
-            const classes = classStyles(prop.value?.content ?? "", location);
-            styleParts.push(...classes.styles);
-            unresolvedStyle.push(...classes.unresolved);
+            const text = prop.value?.content ?? "";
+            if (text.trim()) classItems.push(literalExpr(text));
           } else if (!/^data-|^aria-|^role$/.test(prop.name)) {
             props[prop.name] = literalExpr(prop.value?.content ?? "");
           }
@@ -1196,8 +1267,12 @@ async function buildComponent(file: string): Promise<Any> {
         if (prop.type !== 7) continue;
         if (prop.name === "bind") {
           const name = prop.arg?.content;
-          if (!name || name === "key" || name === "class" || name === "style") continue;
+          if (!name || name === "key" || name === "style") continue;
           const expression = prop.exp?.content ?? "";
+          if (name === "class") {
+            if (expression.trim()) classItems.push(classExprFromText(expression, ctx));
+            continue;
+          }
           props[name] = exprFromText(expression, ctx);
           if (name === "columns") {
             const rootName = expression.trim().split(/[.([]/, 1)[0];
@@ -1207,6 +1282,8 @@ async function buildComponent(file: string): Promise<Any> {
           props.modelValue = exprFromText(prop.exp?.content ?? "", ctx);
         }
       }
+      if (classItems.length === 1) props.class = classItems[0];
+      else if (classItems.length > 1) props.class = { kind: "array", items: classItems };
       const children = convertChildren(node.children ?? [], loops);
       let result: Any[];
       const binding = bindings.get(rawTag) ?? bindings.get(pascal(rawTag));
