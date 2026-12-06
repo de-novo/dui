@@ -38,8 +38,14 @@ try {
   };
   assert.equal(report.browser, null, "default dui map must not launch a browser");
   const model = JSON.parse(readFileSync(join(report.output, "source-model.json"), "utf8")) as {
-    screens: Array<{ id: string; route?: string; name: string }>;
-    components: Array<{ name: string }>;
+    screens: Array<{
+      id: string;
+      route?: string;
+      name: string;
+      component: string;
+      layoutChain?: string[];
+    }>;
+    components: Array<{ id: string; name: string }>;
     diagnostics: Array<{ code: string; location?: { file: string; line: number } }>;
   };
   assert.equal(model.screens.length, 36, "executed large-router table should produce 36 screens");
@@ -63,6 +69,31 @@ try {
   assert.ok(
     !routes.has("/home") && !routes.has("/legacy/orders"),
     "redirect routes must not be represented as screens",
+  );
+  const byRoute = new Map(model.screens.map((screen) => [screen.route, screen]));
+  assert.equal(
+    byRoute.get("/workspace/reports/analytics")?.component,
+    "src/pages/LazyAnalyticsPage.tsx#LazyAnalyticsPage",
+    "routed screens must use the real leaf source component",
+  );
+  assert.equal(
+    byRoute.get("/workspace/settings/api-keys")?.component,
+    "src/pages/LazyApiKeysPage.tsx#LazyApiKeysPage",
+  );
+  assert.equal(
+    byRoute.get("/workspace/admin/audit-log")?.component,
+    "src/pages/LazyAuditLogPage.tsx#LazyAuditLogPage",
+  );
+  assert.deepEqual(byRoute.get("/workspace/reports/analytics")?.layoutChain, [
+    "src/layouts/RootLayout.tsx#RootLayout",
+    "src/components/RouteChrome.tsx#SessionGate",
+    "src/layouts/WorkspaceLayout.tsx#WorkspaceLayout",
+    "src/layouts/ReportsLayout.tsx#ReportsLayout",
+    "src/components/RouteChrome.tsx#SessionGate",
+  ]);
+  assert.ok(
+    model.components.every((component) => !component.id.startsWith("executed-route:")),
+    "executed discovery must not synthesize route composition components",
   );
   assert.ok(
     model.diagnostics.filter((d) => d.code === "redirect-route").length === 4,

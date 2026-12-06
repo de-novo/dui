@@ -243,6 +243,13 @@
         "component": {
           "$ref": "#/$defs/id"
         },
+        "layoutChain": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
         "origin": {
           "$ref": "#/$defs/origin"
         },

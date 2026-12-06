@@ -1779,6 +1779,7 @@ pub(crate) fn project_model(model: &SourceModel) -> SourceProjection {
                 "component":s.component, "location":s.location, "sourceModel":true
             });
             if let Some(template)=&s.route_template {node["routeTemplate"]=json!(template);}
+            if !s.layout_chain.is_empty() {node["layoutChain"]=json!(s.layout_chain);}
             node
         })
         .collect();
@@ -1799,7 +1800,7 @@ pub(crate) fn project_model(model: &SourceModel) -> SourceProjection {
         "Only navigation declared in supported TSX syntax is mapped. Runtime-only navigation is unknown.",
         "React Router object routes are read by executing the router module graph in the confined browserless sandbox when the installed project dependencies support that build; otherwise statically resolvable paths, nested children, element components and literal lazy imports remain as fallback. Wildcard routes are not named screens; unresolvable executed routes stay visible as placeholders with reasons.",
         "Imperative navigation is mapped only when a useNavigate call is reachable from an onClick handler. Forwarded callbacks, effects and runtime-only navigation are not resolved.",
-        "Executed React Router object routes compose nested layout and guard chains. Static fallback routes that resolve to the same path use the deepest leaf screen.",
+        "Executed React Router object routes keep the innermost routed source component as the screen and record enclosing layout and guard components as additive layout-chain evidence. Static fallback routes that resolve to the same path use the deepest leaf screen.",
     ];
     if nodes.is_empty() {
         limitations.push(

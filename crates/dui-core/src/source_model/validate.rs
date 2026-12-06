@@ -535,6 +535,14 @@ impl<'a> Check<'a> {
                     format!("unknown component {:?}", screen.component),
                 );
             }
+            for (chain_index, component) in screen.layout_chain.iter().enumerate() {
+                if !self.components.contains_key(component.as_str()) {
+                    self.error(
+                        format!("{pointer}/layoutChain/{chain_index}"),
+                        format!("unknown component {:?}", component),
+                    );
+                }
+            }
             self.location(&format!("{pointer}/location"), &screen.location);
         }
 
@@ -2421,6 +2429,14 @@ impl FeatureScan {
     fn model(&mut self, model: &SourceModel) {
         if model.built_css_cascade.is_some() {
             self.mark(ReaderFeature::BuiltCssCascade, "/builtCssCascade");
+        }
+        for (index, screen) in model.screens.iter().enumerate() {
+            if !screen.layout_chain.is_empty() {
+                self.mark(
+                    ReaderFeature::ScreenLayoutChain,
+                    &format!("/screens/{index}/layoutChain"),
+                );
+            }
         }
         for (index, component) in model.components.iter().enumerate() {
             let pointer = format!("/components/{index}");

@@ -1488,6 +1488,7 @@ fn extract_document(
         name: component.name.clone(),
         route: Some(route.clone()),
         component: component_id.clone(),
+        layout_chain: Vec::new(),
         origin: m::Origin::Syntax,
         location: dom.nodes[root_index].location.clone(),
     }];
@@ -1512,6 +1513,7 @@ fn extract_document(
                 name: title,
                 route: Some(format!("{route}#overlay:{slugged}")),
                 component: overlay_component_id,
+                layout_chain: Vec::new(),
                 origin: m::Origin::Syntax,
                 location: dom.nodes[*dialog_index].location.clone(),
             });

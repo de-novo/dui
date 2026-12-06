@@ -8,7 +8,7 @@ use dui_core::source_model as sm;
 use dui_ports::BrowserlessExecutionJob;
 use serde_json::{Value, json};
 use std::{
-    collections::{BTreeMap, BTreeSet},
+    collections::BTreeSet,
     fs,
     path::{Path, PathBuf},
     process::{Command, Stdio},
@@ -786,6 +786,7 @@ fn visit_route(
         return result;
     }
     let mut child_inherited = inherited.to_vec();
+    child_inherited.extend(own_wrappers.iter().cloned());
     if let Some(component) = &own_component {
         child_inherited.push(component.clone());
     }
@@ -835,55 +836,6 @@ fn visit_route(
         });
     }
     result
-}
-
-fn compose_chain(
-    chain: &[String],
-    index: usize,
-    owner: &str,
-    suffix: String,
-    location: &sm::Location,
-) -> sm::Node {
-    let children = if index + 1 < chain.len() {
-        vec![compose_chain(
-            chain,
-            index + 1,
-            owner,
-            format!("{suffix}.0"),
-            location,
-        )]
-    } else {
-        Vec::new()
-    };
-    sm::Node::Instance(sm::Instance {
-        prop_sources: Vec::new(),
-        id: format!("{owner}@{suffix}"),
-        component: chain[index].clone(),
-        props: BTreeMap::new(),
-        children,
-        location: location.clone(),
-    })
-}
-
-fn screen_component(model: &mut sm::SourceModel, screen: &FlatScreen) -> Option<String> {
-    let component = screen.component.clone()?;
-    if screen.chain.is_empty() {
-        return Some(component);
-    }
-    let mut full = screen.chain.clone();
-    full.push(component);
-    let id = format!("executed-route:{}#route", screen.route);
-    if model.component(&id).is_none() {
-        let root = compose_chain(&full, 0, &id, "0".into(), &screen.location);
-        model.components.push(sm::Component {
-            id: id.clone(),
-            name: format!("{} route", screen.route),
-            location: screen.location.clone(),
-            slots: Vec::new(),
-            root,
-        });
-    }
-    Some(id)
 }
 
 fn unresolved_component(model: &mut sm::SourceModel, screen: &FlatScreen, reason: &str) -> String {
@@ -957,7 +909,7 @@ fn merge_executed_routes(
     });
     let mut seen = BTreeSet::new();
     let mut unresolved = 0;
-    for mut screen in visit.screens {
+    for screen in visit.screens {
         if !seen.insert(screen.route.clone()) {
             continue;
         }
@@ -971,24 +923,22 @@ fn merge_executed_routes(
             });
             (component, format!("{} (unresolved)", screen.route))
         } else {
-            let leaf = screen.component.clone();
-            let Some(component) = screen_component(model, &screen) else {
+            let Some(component) = screen.component.clone() else {
                 continue;
             };
-            let name = leaf
-                .as_ref()
-                .and_then(|leaf| model.component(leaf))
+            let name = model
+                .component(&component)
                 .map(|component| component.name.clone())
                 .unwrap_or_else(|| screen.route.clone());
             (component, name)
         };
-        screen.component = Some(component.clone());
         model.screens.push(sm::Screen {
             route_template: None,
             id: format!("route:{}", screen.route),
             name,
             route: Some(screen.route.clone()),
             component,
+            layout_chain: screen.chain.clone(),
             origin: sm::Origin::Syntax,
             location: screen.location.clone(),
         });
@@ -1420,7 +1370,6 @@ console.log(JSON.stringify({ status: 'ok', routers: config.routers.length, regis
 #[cfg(test)]
 mod tests {
     use super::*;
-    use dui_core::source_model::Node;
     use std::path::Path;
 
     fn write(root: &Path, path: &str, text: &str) {
@@ -1519,23 +1468,6 @@ export function Routes() { return null; }
         true
     }
 
-    fn chain(model: &sm::SourceModel, component: &str) -> Vec<String> {
-        let mut out = Vec::new();
-        let mut node = &model.component(component).expect("component").root;
-        loop {
-            let Node::Instance(instance) = node else {
-                break;
-            };
-            out.push(instance.component.clone());
-            if let [child] = instance.children.as_slice() {
-                node = child;
-            } else {
-                break;
-            }
-        }
-        out
-    }
-
     #[test]
     fn router_factory_invocation_scan_accepts_only_exported_zero_argument_factories() {
         assert_eq!(
@@ -1609,33 +1541,51 @@ export function Routes() { return null; }
                 .find(|screen| screen.route.as_deref() == Some(route))
                 .expect(route)
         };
+        assert_eq!(screen("/orders").component, "src/pages/Orders.tsx#Orders");
         assert_eq!(
-            chain(&model, &screen("/orders").component),
-            vec!["src/pages/Shell.tsx#Shell", "src/pages/Orders.tsx#Orders"]
+            screen("/orders").layout_chain,
+            vec!["src/pages/Shell.tsx#Shell"]
         );
         assert_eq!(
-            chain(&model, &screen("/guarded").component),
+            screen("/guarded").component,
+            "src/pages/Guarded.tsx#Guarded"
+        );
+        assert_eq!(
+            screen("/guarded").layout_chain,
             vec![
                 "src/pages/Shell.tsx#Shell",
-                "src/pages/SessionGate.tsx#SessionGate",
-                "src/pages/Guarded.tsx#Guarded"
+                "src/pages/SessionGate.tsx#SessionGate"
             ]
         );
-        assert!(
-            chain(&model, &screen("/lazy").component)
-                .contains(&"src/pages/LazyPanel.tsx#LazyPanel".to_owned())
+        assert_eq!(
+            screen("/lazy").component,
+            "src/pages/LazyPanel.tsx#LazyPanel"
+        );
+        assert_eq!(
+            screen("/lazy/panel").component,
+            "src/pages/LazyChild.tsx#LazyChild"
+        );
+        assert_eq!(
+            screen("/lazy/panel").layout_chain,
+            vec![
+                "src/pages/Shell.tsx#Shell",
+                "src/pages/LazyPanel.tsx#LazyPanel"
+            ]
+        );
+        assert_eq!(
+            screen("/react-lazy").component,
+            "src/pages/Reports.tsx#Reports"
+        );
+        assert_eq!(
+            screen("/direct-component").component,
+            "src/pages/Orders.tsx#Orders"
         );
         assert!(
-            chain(&model, &screen("/lazy/panel").component)
-                .contains(&"src/pages/LazyChild.tsx#LazyChild".to_owned())
-        );
-        assert!(
-            chain(&model, &screen("/react-lazy").component)
-                .contains(&"src/pages/Reports.tsx#Reports".to_owned())
-        );
-        assert!(
-            chain(&model, &screen("/direct-component").component)
-                .contains(&"src/pages/Orders.tsx#Orders".to_owned())
+            !model
+                .components
+                .iter()
+                .any(|component| component.id.starts_with("executed-route:")),
+            "executed discovery must not synthesize route composition components"
         );
         let broken = screen("/broken-lazy");
         assert!(broken.name.contains("unresolved"));
