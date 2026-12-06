@@ -7989,6 +7989,7 @@ mod tests {
                 },
                 viewport: None,
                 root_font_size: None,
+                settled_execution: false,
             },
         )
     }
