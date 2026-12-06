@@ -7828,10 +7828,7 @@ pub fn expand_model(
                 .to_owned(),
         );
     }
-    let web_input = matches!(
-        model.extractor.name.as_str(),
-        "dui-lang-html" | "dui-lang-typescript"
-    );
+    let web_input = cascade::web_document_input(model);
     if web_input
         && !output
             .files

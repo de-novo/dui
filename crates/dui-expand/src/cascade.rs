@@ -8680,6 +8680,15 @@ fn canonicalize_axis_gap_declarations(node: &mut sm::Node) {
     }
 }
 
+pub(crate) fn web_document_input(model: &sm::SourceModel) -> bool {
+    matches!(
+        model.extractor.name.as_str(),
+        "dui-lang-html" | "dui-lang-typescript"
+    ) || model.document_style.as_ref().is_some_and(|document| {
+        document.root.is_some() || document.body.is_some() || !document.mount_ancestors.is_empty()
+    })
+}
+
 pub(crate) fn decide_built_css_cascade(
     root: &mut sm::Node,
     source_model: &sm::SourceModel,
@@ -8688,10 +8697,7 @@ pub(crate) fn decide_built_css_cascade(
     dom_attrs_closed: &BTreeMap<String, bool>,
     settled_execution: bool,
 ) -> BuiltCssCascadeReport {
-    let web_input = matches!(
-        source_model.extractor.name.as_str(),
-        "dui-lang-html" | "dui-lang-typescript"
-    );
+    let web_input = web_document_input(source_model);
     if source_model.built_css_cascade.is_none() && !web_input {
         return BuiltCssCascadeReport::default();
     }

@@ -1364,6 +1364,32 @@ fn closed_static_class_evidence_still_proves_class_dependent_cascade_values() {
 }
 
 #[test]
+fn html_document_evidence_enables_the_user_agent_cascade() {
+    let target_node = element("target@0", "button", "card", vec![], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let dummy = width_rule("r1", json!({"compounds":[class(&["unused"])]}), 1, 1.0);
+    let mut source = model(root, vec![dummy], vec![]);
+    source.document_style = serde_json::from_value(json!({
+        "mountAncestors":[
+            {"tag":"html","closed":true,"classes":[],"attributes":{},"location":location()},
+            {"tag":"body","closed":true,"classes":[],"attributes":{},"location":location()}
+        ]
+    }))
+    .expect("document style");
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    let text_align = target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::TextAlign)
+        .map(|declaration| &declaration.value);
+    assert!(
+        matches!(text_align, Some(sm::StyleValue::Keyword { value }) if value == "center"),
+        "HTML document evidence must include the UA cascade independent of extractor naming: {target:#?}"
+    );
+}
+
+#[test]
 fn possible_css_animation_keyframes_degrade_static_and_executed_values() {
     let width_rule = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
     let animation_rule = rule(
