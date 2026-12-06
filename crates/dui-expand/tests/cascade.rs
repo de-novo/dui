@@ -1568,6 +1568,93 @@ fn possible_css_animation_keyframes_degrade_static_and_executed_values() {
     }
 }
 
+#[test]
+fn unresolved_intersection_observer_measurement_degrades_execution_animation_evidence() {
+    let width_rule = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
+    let animation_rule = rule(
+        "r2",
+        "test",
+        json!({"compounds":[class(&["animated"])]}),
+        [0, 1, 0],
+        None,
+        2,
+        false,
+        "animation",
+        vec![
+            json!({"cssProperty":"animation","value":{"kind":"unresolved","text":"fade 500ms both","reason":"Cannot determine style value locally from built CSS"}}),
+        ],
+        json!(null),
+    );
+    let mut target_node = element(
+        "target@0",
+        "div",
+        "card",
+        vec![],
+        vec![declaration("width", "width")],
+    );
+    target_node["props"]["data-dui-measurement"] = json!({"kind":"literal","value":"unresolved"});
+    target_node["props"]["data-dui-measurement-reads"] =
+        json!({"kind":"literal","value":"IntersectionObserver"});
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(root, vec![width_rule, animation_rule], vec![]);
+    let static_target = target(&expand_with_execution(&source, Some(800.0), false).model);
+    assert!(
+        matches!(width(&static_target), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+        "static expansion is not affected by execution measurement evidence: {static_target:#?}"
+    );
+    let executed_target = target(&expand_with_execution(&source, Some(800.0), true).model);
+    assert!(
+        matches!(width(&executed_target), Some(sm::StyleValue::Unresolved { reason, .. }) if reason == "CSS animation keyframe effects are not part of the cascade proof"),
+        "undelivered IntersectionObserver state makes animation applicability unproven: {executed_target:#?}"
+    );
+}
+
+#[test]
+fn border_width_computes_to_zero_when_the_same_side_style_is_none() {
+    let target_node = element(
+        "target@0",
+        "div",
+        "card",
+        vec![],
+        vec![
+            direct_declaration(
+                "borderRightWidth",
+                json!({"kind":"length","value":1.0,"unit":"px"}),
+                "border-right-width:1px;",
+            ),
+            direct_declaration(
+                "borderRightStyle",
+                json!({"kind":"keyword","value":"none"}),
+                "border-right-style:none;",
+            ),
+        ],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let expanded = expand(
+        &model(
+            root,
+            vec![width_rule(
+                "r-unused",
+                json!({"compounds":[class(&["unused"])]}),
+                1,
+                42.0,
+            )],
+            vec![],
+        ),
+        Some(800.0),
+    );
+    let target = target(&expanded.model);
+    let width = target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::BorderRightWidth)
+        .map(|declaration| &declaration.value);
+    assert!(
+        matches!(width, Some(sm::StyleValue::Length { value, unit: sm::LengthUnit::Px }) if *value == 0.0),
+        "{target:#?}"
+    );
+}
+
 fn text_align_rule(id: &str, class_name: &str, order: u32, value: &str) -> Value {
     rule(
         id,

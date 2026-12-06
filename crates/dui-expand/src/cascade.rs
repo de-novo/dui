@@ -7058,17 +7058,32 @@ fn compose_translate_decision(transform: Decision, translate: Decision) -> Decis
     }
 }
 
+fn unresolved_intersection_observer_measurement(tree: &ElementTree, element: usize) -> bool {
+    let record = tree.element(element);
+    let measurement = record.attrs.get("data-dui-measurement");
+    let reads = record.attrs.get("data-dui-measurement-reads");
+    measurement.is_some_and(|value| value == "unresolved")
+        && reads.is_some_and(|value| {
+            value
+                .split(|c: char| c == ',' || c.is_ascii_whitespace())
+                .any(|part| part == "IntersectionObserver")
+        })
+}
+
 fn css_animation_may_override(
     table: &sm::BuiltCssCascade,
     tree: &ElementTree,
     element: usize,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
-    _settled_execution: bool,
+    settled_execution: bool,
 ) -> bool {
     let rule_ids = inferred_candidate_rule_ids(table, "animation");
     if rule_ids.is_empty() {
         return false;
+    }
+    if settled_execution && unresolved_intersection_observer_measurement(tree, element) {
+        return true;
     }
     let properties = singleton_cached("animation");
     let decision = decide_simple(
@@ -8414,6 +8429,160 @@ fn inherited_specified_value(
     }
 }
 
+#[derive(Clone, Copy, Eq, PartialEq)]
+enum BorderStyleComputation {
+    ZeroWidth,
+    Other,
+    Unknown,
+}
+
+fn border_style_computation(
+    element: &sm::Element,
+    property: sm::StyleProperty,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> BorderStyleComputation {
+    let mut relevant = None;
+    for (index, declaration) in element.style.iter().enumerate() {
+        if declaration.property != property {
+            continue;
+        }
+        let state = style_condition_state(declaration.when.as_ref(), viewport, color_scheme);
+        if state != Tri::No {
+            relevant = Some((index, state));
+        }
+    }
+    let Some((index, state)) = relevant else {
+        // The initial border style is none, so the corresponding used width is zero.
+        return BorderStyleComputation::ZeroWidth;
+    };
+    if state == Tri::Maybe {
+        return BorderStyleComputation::Unknown;
+    }
+    match &element.style[index].value {
+        sm::StyleValue::Keyword { value } if value == "none" || value == "hidden" => {
+            BorderStyleComputation::ZeroWidth
+        }
+        sm::StyleValue::Keyword { .. } => BorderStyleComputation::Other,
+        _ => BorderStyleComputation::Unknown,
+    }
+}
+
+fn border_width_is_zero(value: &sm::StyleValue) -> bool {
+    match value {
+        sm::StyleValue::Length { value, .. } => value.abs() <= f64::EPSILON,
+        sm::StyleValue::Number { value } => value.abs() <= f64::EPSILON,
+        _ => false,
+    }
+}
+
+fn compute_border_widths_element(
+    element: &mut sm::Element,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) {
+    use sm::StyleProperty as P;
+    for (width_property, style_property) in [
+        (P::BorderTopWidth, P::BorderTopStyle),
+        (P::BorderRightWidth, P::BorderRightStyle),
+        (P::BorderBottomWidth, P::BorderBottomStyle),
+        (P::BorderLeftWidth, P::BorderLeftStyle),
+    ] {
+        let style = border_style_computation(element, style_property, viewport, color_scheme);
+        if style == BorderStyleComputation::Other {
+            continue;
+        }
+        for index in 0..element.style.len() {
+            if element.style[index].property != width_property
+                || style_condition_state(element.style[index].when.as_ref(), viewport, color_scheme)
+                    != Tri::Yes
+                || border_width_is_zero(&element.style[index].value)
+            {
+                continue;
+            }
+            match style {
+                BorderStyleComputation::ZeroWidth => {
+                    element.style[index].value = sm::StyleValue::Length {
+                        value: 0.0,
+                        unit: sm::LengthUnit::Px,
+                    };
+                }
+                BorderStyleComputation::Unknown => {
+                    if !matches!(
+                        element.style[index].value,
+                        sm::StyleValue::Unresolved { .. }
+                    ) {
+                        element.style[index].value = sm::StyleValue::Unresolved {
+                            text: element.style[index].from.text.clone(),
+                            reason:
+                                "Cannot prove the border style needed to compute the border width"
+                                    .into(),
+                            refinement: None,
+                        };
+                    }
+                }
+                BorderStyleComputation::Other => {}
+            }
+        }
+    }
+}
+
+fn compute_border_widths_node(
+    node: &mut sm::Node,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) {
+    match node {
+        sm::Node::Element(element) => {
+            compute_border_widths_element(element, viewport, color_scheme);
+            for child in &mut element.children {
+                compute_border_widths_node(child, viewport, color_scheme);
+            }
+        }
+        sm::Node::Layer(layer) => {
+            for child in &mut layer.children {
+                compute_border_widths_node(child, viewport, color_scheme);
+            }
+        }
+        sm::Node::Fragment(fragment) => {
+            for child in &mut fragment.children {
+                compute_border_widths_node(child, viewport, color_scheme);
+            }
+        }
+        sm::Node::Instance(instance) => {
+            for child in &mut instance.children {
+                compute_border_widths_node(child, viewport, color_scheme);
+            }
+        }
+        sm::Node::Branch(branch) => {
+            for arm in &mut branch.arms {
+                for child in &mut arm.children {
+                    compute_border_widths_node(child, viewport, color_scheme);
+                }
+            }
+        }
+        sm::Node::List(list) => {
+            for child in &mut list.children {
+                compute_border_widths_node(child, viewport, color_scheme);
+            }
+        }
+        sm::Node::RenderFunction(function) => {
+            for child in &mut function.children {
+                compute_border_widths_node(child, viewport, color_scheme);
+            }
+        }
+        sm::Node::CreateElement(create) => {
+            for child in &mut create.children {
+                compute_border_widths_node(child, viewport, color_scheme);
+            }
+        }
+        sm::Node::Text(_)
+        | sm::Node::Outlet(_)
+        | sm::Node::Invoke(_)
+        | sm::Node::Placeholder(_) => {}
+    }
+}
+
 fn inherited_direction_value(
     table: &sm::BuiltCssCascade,
     direction_rule_ids: BTreeSet<String>,
@@ -9005,6 +9174,7 @@ fn decide_with_merged_table(
         settled_execution,
     );
     apply_decisions(root, &decisions);
+    compute_border_widths_node(root, viewport, color_scheme);
     let inherited = inherited_context(table, &tree, viewport, color_scheme);
     let initial_text_align = inherited
         .get(&sm::StyleProperty::TextAlign)
