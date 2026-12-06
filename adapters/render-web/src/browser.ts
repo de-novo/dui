@@ -1204,6 +1204,7 @@ function applyResolvedStyle(
   setSize("max-width", "maxWidth");
   setSize("min-height", "minHeight");
   setSize("max-height", "maxHeight");
+  setNumber("aspect-ratio", "aspectRatio");
 
   setColor("color", "color");
   setColor("background-color", "background");
@@ -1695,13 +1696,15 @@ function applyImageFallbackDimensions(entry: RenderedElement): void {
   if (
     !entry.element.classList.contains("dui-placeholder") ||
     entry.imageFallbackWidth === undefined ||
-    entry.imageFallbackHeight === undefined ||
-    entry.element.style.width ||
-    entry.element.style.height
+    entry.imageFallbackHeight === undefined
   )
     return;
-  entry.element.style.width = `${entry.imageFallbackWidth}px`;
-  entry.element.style.height = `${entry.imageFallbackHeight}px`;
+  if (!entry.element.style.aspectRatio)
+    entry.element.style.aspectRatio = `${entry.imageFallbackWidth} / ${entry.imageFallbackHeight}`;
+  if (!entry.element.style.width && !entry.element.style.height) {
+    entry.element.style.width = `${entry.imageFallbackWidth}px`;
+    entry.element.style.height = `${entry.imageFallbackHeight}px`;
+  }
 }
 
 function copyImageLayoutToPlaceholder(image: HTMLImageElement, replacement: HTMLElement): void {
@@ -2144,6 +2147,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     element.dataset.duiNode = node.id;
     if (node.id) targets.set(node.id, element);
     applyProps(element, node, scope);
+    if (missingImageBytes) element.classList.add("dui-placeholder");
     if (!missingImageBytes && element instanceof HTMLImageElement) watchImageAsset(element, node);
     applyUnresolvedPropDiagnostics(element, node);
     applyUnresolvedSelectValue(element, node);
