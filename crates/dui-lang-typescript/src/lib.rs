@@ -4766,11 +4766,32 @@ fn extract_in_context_impl(
                 root_font_size: None,
                 color_scheme: None,
                 external_stylesheets: vec![],
+                style_evidence: vec![],
                 font_faces: vec![],
                 mount_ancestors: vec![],
             });
-        document.external_stylesheets = resources.external_stylesheets;
+        document.external_stylesheets = resources.external_stylesheets.clone();
         document.font_faces = intake.faces;
+        if !resources.external_stylesheets.is_empty() {
+            let screens: Vec<String> = model
+                .screens
+                .iter()
+                .map(|screen| screen.id.clone())
+                .collect();
+            for screen in screens {
+                for href in &resources.external_stylesheets {
+                    document.record_style_evidence(
+                        &screen,
+                        Some(m::StyleEvidenceKind::StylesheetLink),
+                        Some(m::UnreadableStylesheet {
+                            href: href.clone(),
+                            reason: "external stylesheet rules are unavailable without fetching"
+                                .into(),
+                        }),
+                    );
+                }
+            }
+        }
     }
     log_extract_phase("font_face_scan", font_face_start);
     static_selection::apply(project, &files, &mut model);

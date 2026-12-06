@@ -1536,6 +1536,77 @@ fn html_document_evidence_enables_the_user_agent_cascade() {
 }
 
 #[test]
+fn missing_style_evidence_degrades_user_agent_values() {
+    let target_node = element("target@0", "button", "card", vec![], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let mut source = model(root, vec![], vec![]);
+    source.built_css_cascade = None;
+    source.screens = serde_json::from_value(json!([{
+        "id":"route:/","name":"home","route":"/","component":"root","origin":"syntax","location":location()
+    }]))
+    .expect("screens");
+    source.document_style = serde_json::from_value(json!({
+        "styleEvidence":[{
+            "screen":"route:/",
+            "observed":["class-attribute","stylesheet-link"]
+        }]
+    }))
+    .expect("document style");
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    let text_align = target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::TextAlign)
+        .map(|declaration| &declaration.value);
+    assert!(
+        matches!(text_align, Some(sm::StyleValue::Unresolved { reason, .. }) if reason == "style evidence missing"),
+        "a class-bearing model without cascade evidence must not present the UA default as fact: {target:#?}"
+    );
+    assert!(
+        expanded.report.built_css_cascade.style_evidence_missing > 0,
+        "{:#?}",
+        expanded.report.built_css_cascade
+    );
+}
+
+#[test]
+fn unreadable_document_stylesheet_keeps_decided_values_and_screen_marker() {
+    let target_node = element("target@0", "div", "card", vec![], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let width_rule = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
+    let mut source = model(root, vec![width_rule], vec![]);
+    source.screens = serde_json::from_value(json!([{
+        "id":"route:/","name":"home","route":"/","component":"root","origin":"syntax","location":location()
+    }]))
+    .expect("screens");
+    source.document_style = serde_json::from_value(json!({
+        "styleEvidence":[{
+            "screen":"route:/",
+            "observed":["stylesheet-link"],
+            "unreadableStylesheets":[{"href":"https://fonts.example.test/sheet.css","reason":"external stylesheet rules are unavailable without fetching"}]
+        }]
+    }))
+    .expect("document style");
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+        "unreadable initial document sheets mark evidence incomplete but do not degrade decided values: {target:#?}"
+    );
+    let evidence = &expanded
+        .model
+        .document_style
+        .as_ref()
+        .expect("document")
+        .style_evidence;
+    assert_eq!(evidence.len(), 1);
+    assert_eq!(evidence[0].screen, "route:/");
+    assert_eq!(evidence[0].unreadable_stylesheets.len(), 1);
+    assert_eq!(expanded.report.built_css_cascade.style_evidence_missing, 0);
+}
+
+#[test]
 fn possible_css_animation_keyframes_degrade_static_and_executed_values() {
     let width_rule = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
     let animation_rule = rule(

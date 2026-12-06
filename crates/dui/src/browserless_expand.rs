@@ -1908,7 +1908,69 @@ fn append_runtime_stylesheet_files(model: &mut SourceModel, execution: &Value) {
     }
 }
 
+fn record_initial_stylesheet_evidence(model: &mut SourceModel, execution: &Value) {
+    if let Some(sheets) = execution.get("stylesheets").and_then(Value::as_array) {
+        for sheet in sheets {
+            let initial = sheet.get("initial").and_then(Value::as_bool) == Some(true);
+            let unreadable_initial = matches!(
+                sheet.get("status").and_then(Value::as_str),
+                Some("unreadable" | "failed")
+            );
+            if initial && unreadable_initial {
+                let reason = sheet
+                    .get("reason")
+                    .and_then(Value::as_str)
+                    .unwrap_or("An initial document stylesheet could not be read.")
+                    .to_owned();
+                if !model.diagnostics.iter().any(|diagnostic| {
+                    diagnostic.code == "initial-stylesheet-unreadable"
+                        && diagnostic.message == reason
+                }) {
+                    model.diagnostics.push(sm::Diagnostic {
+                        code: "initial-stylesheet-unreadable".into(),
+                        message: reason.clone(),
+                        location: None,
+                    });
+                }
+                let kind = sheet
+                    .get("kind")
+                    .and_then(Value::as_str)
+                    .unwrap_or("stylesheet");
+                let observed = if kind == "style" {
+                    sm::StyleEvidenceKind::StyleElement
+                } else {
+                    sm::StyleEvidenceKind::StylesheetLink
+                };
+                let href = sheet
+                    .get("href")
+                    .and_then(Value::as_str)
+                    .filter(|href| !href.is_empty())
+                    .or_else(|| sheet.get("ownerXpath").and_then(Value::as_str))
+                    .unwrap_or(kind)
+                    .to_owned();
+                let screens: Vec<String> = model
+                    .screens
+                    .iter()
+                    .map(|screen| screen.id.clone())
+                    .collect();
+                let document = model.document_style.get_or_insert_with(Default::default);
+                for screen in screens {
+                    document.record_style_evidence(
+                        &screen,
+                        Some(observed),
+                        Some(sm::UnreadableStylesheet {
+                            href: href.clone(),
+                            reason: reason.clone(),
+                        }),
+                    );
+                }
+            }
+        }
+    }
+}
+
 fn apply_runtime_stylesheet_cascade(model: &mut SourceModel, execution: &Value) {
+    record_initial_stylesheet_evidence(model, execution);
     let Some(table) = runtime_stylesheet_cascade(execution, model.built_css_cascade.is_some())
     else {
         return;
@@ -1927,26 +1989,6 @@ fn apply_runtime_stylesheet_cascade(model: &mut SourceModel, execution: &Value) 
                     .into(),
             location: None,
         });
-    }
-    if let Some(sheets) = execution.get("stylesheets").and_then(Value::as_array) {
-        for sheet in sheets {
-            let initial = sheet.get("initial").and_then(Value::as_bool) == Some(true);
-            let unreadable_initial = matches!(
-                sheet.get("status").and_then(Value::as_str),
-                Some("unreadable" | "failed")
-            );
-            if initial && unreadable_initial {
-                model.diagnostics.push(sm::Diagnostic {
-                    code: "initial-stylesheet-unreadable".into(),
-                    message: sheet
-                        .get("reason")
-                        .and_then(Value::as_str)
-                        .unwrap_or("An initial document stylesheet could not be read.")
-                        .into(),
-                    location: None,
-                });
-            }
-        }
     }
 }
 

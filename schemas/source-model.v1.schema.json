@@ -2289,6 +2289,64 @@
           "items": {
             "$ref": "#/$defs/documentElementFacts"
           }
+        },
+        "styleEvidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/screenStyleEvidence"
+          }
+        }
+      }
+    },
+    "styleEvidenceKind": {
+      "enum": [
+        "class-attribute",
+        "style-attribute",
+        "stylesheet-link",
+        "style-element",
+        "stylesheet-import"
+      ]
+    },
+    "unreadableStylesheet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "href",
+        "reason"
+      ],
+      "properties": {
+        "href": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "screenStyleEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "screen"
+      ],
+      "properties": {
+        "screen": {
+          "$ref": "#/$defs/id"
+        },
+        "observed": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/styleEvidenceKind"
+          },
+          "uniqueItems": true
+        },
+        "unreadableStylesheets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/unreadableStylesheet"
+          }
         }
       }
     },

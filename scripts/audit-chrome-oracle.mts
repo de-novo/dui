@@ -986,7 +986,34 @@ function main(): void {
   const alignment = alignElements(modelAlignment, chromeAlignment, alignmentMode);
   const chromeParents = chromeParentMap(chrome);
   const rows: Json[] = [];
-  const counts = { match: 0, wrong: 0, unresolved: 0, notComparable: 0, missing: 0, dropped: 0 };
+  const counts = {
+    match: 0,
+    wrong: 0,
+    unresolved: 0,
+    styleEvidenceMissing: 0,
+    styleEvidenceIncomplete: 0,
+    styleEvidenceIncompleteSheets: 0,
+    notComparable: 0,
+    missing: 0,
+    dropped: 0,
+  };
+  const targetScreens = new Set(
+    (model.screens ?? [])
+      .filter((screen: Json) => screen.component === options.component)
+      .map((screen: Json) => screen.id),
+  );
+  const incompleteScreens = new Set<string>();
+  const incompleteSheets = new Set<string>();
+  for (const evidence of model.documentStyle?.styleEvidence ?? []) {
+    if (!targetScreens.has(evidence.screen)) continue;
+    const sheets = evidence.unreadableStylesheets ?? [];
+    if (sheets.length > 0) incompleteScreens.add(evidence.screen);
+    for (const sheet of sheets) incompleteSheets.add(`${evidence.screen}
+${sheet.href}
+${sheet.reason}`);
+  }
+  counts.styleEvidenceIncomplete = incompleteScreens.size;
+  counts.styleEvidenceIncompleteSheets = incompleteSheets.size;
   for (const pair of alignment.pairs) {
     const index = pair.modelIndex;
     const element = modelWithParents[pair.modelIndex];
@@ -1105,6 +1132,7 @@ ${dom.computed.backgroundSize}`
       };
       if (audited.unresolved) {
         counts.unresolved += 1;
+        if (declaration.value.reason === "style evidence missing") counts.styleEvidenceMissing += 1;
         rows.push({ ...row, outcome: "unresolved", reason: declaration.value.reason });
       } else if (!audited.comparable || audited.value === null) {
         counts.notComparable += 1;
@@ -1160,7 +1188,7 @@ ${dom.computed.backgroundSize}`
   const output = JSON.stringify(report, null, 2);
   if (options.out) writeFileSync(options.out, `${output}\n`);
   console.log(
-    `match ${counts.match}; wrong ${counts.wrong}; unresolved ${counts.unresolved}; not-comparable ${counts.notComparable}; missing ${counts.missing}; dropped ${counts.dropped}; paired ${alignment.paired}/${modelWithParents.length}; unpaired model ${alignment.unpairedModel}, chrome ${alignment.unpairedChrome}; tag mismatches ${alignment.tagMismatches.length}; low confidence ${alignment.lowConfidence.length}; mean confidence ${alignment.meanConfidence.toFixed(2)}`,
+    `match ${counts.match}; wrong ${counts.wrong}; unresolved ${counts.unresolved}; styleEvidenceMissing ${counts.styleEvidenceMissing}; styleEvidenceIncomplete ${counts.styleEvidenceIncomplete}; not-comparable ${counts.notComparable}; missing ${counts.missing}; dropped ${counts.dropped}; paired ${alignment.paired}/${modelWithParents.length}; unpaired model ${alignment.unpairedModel}, chrome ${alignment.unpairedChrome}; tag mismatches ${alignment.tagMismatches.length}; low confidence ${alignment.lowConfidence.length}; mean confidence ${alignment.meanConfidence.toFixed(2)}`,
   );
   for (const row of report.wrong.slice(0, 80)) {
     console.log(

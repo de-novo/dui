@@ -7750,6 +7750,7 @@ pub fn expand_model(
     expander.report.built_css_cascade = cascade::decide_built_css_cascade(
         &mut component.root,
         model,
+        &options.component,
         options.viewport,
         proven_color_scheme,
         &dom_attrs_closed,
@@ -7771,6 +7772,14 @@ pub fn expand_model(
         document_style
             .display_classes
             .retain(|component, _| component == "*" || component == &options.component);
+        let target_screens: BTreeSet<&str> = output
+            .screens
+            .iter()
+            .map(|screen| screen.id.as_str())
+            .collect();
+        document_style
+            .style_evidence
+            .retain(|evidence| target_screens.contains(evidence.screen.as_str()));
     }
     for motion in &mut output.motion {
         if let Some(mapped) = id_map.get(&motion.target) {

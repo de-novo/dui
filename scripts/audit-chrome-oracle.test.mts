@@ -286,3 +286,98 @@ test("audit does not align opaque package component nodes as DOM elements", () =
     rmSync(stage, { recursive: true, force: true });
   }
 });
+
+test("audit exposes missing and incomplete style evidence counts", () => {
+  const stage = mkdtempSync(join(tmpdir(), "dui-audit-style-evidence-"));
+  try {
+    const modelPath = join(stage, "model.json");
+    const chromePath = join(stage, "chrome.json");
+    const outPath = join(stage, "audit.json");
+    const model = {
+      documentStyle: {
+        rootFontSize: { unit: "px", value: 16 },
+        styleEvidence: [
+          {
+            screen: "route:/",
+            observed: ["class-attribute", "stylesheet-link"],
+            unreadableStylesheets: [
+              {
+                href: "https://example.invalid/sheet.css",
+                reason: "external stylesheet rules are unavailable without fetching",
+              },
+            ],
+          },
+        ],
+      },
+      screens: [
+        {
+          id: "route:/",
+          name: "home",
+          route: "/",
+          component: "test#Root",
+        },
+      ],
+      components: [
+        {
+          id: "test#Root",
+          root: {
+            kind: "element",
+            tag: "body",
+            style: [],
+            props: {},
+            children: [
+              {
+                kind: "element",
+                tag: "div",
+                style: [
+                  {
+                    property: "textAlign",
+                    value: {
+                      kind: "unresolved",
+                      text: "text-align: center",
+                      reason: "style evidence missing",
+                    },
+                  },
+                ],
+                props: {},
+                children: [{ kind: "text", parts: [{ kind: "literal", value: "x" }] }],
+              },
+            ],
+          },
+        },
+      ],
+    };
+    const chrome = {
+      viewport: { width: 390, height: 844 },
+      elements: [
+        { index: 0, tag: "html", xpath: "/html[1]", rendered: true, text: {} },
+        { index: 1, tag: "body", xpath: "/html[1]/body[1]", rendered: true, text: {}, computed: {} },
+        {
+          index: 2,
+          tag: "div",
+          xpath: "/html[1]/body[1]/div[1]",
+          rendered: true,
+          text: { own: "x", inner: "x" },
+          computed: { textAlign: "center" },
+        },
+      ],
+    };
+    writeFileSync(modelPath, JSON.stringify(model));
+    writeFileSync(chromePath, JSON.stringify(chrome));
+    const script = resolve(import.meta.dirname, "audit-chrome-oracle.mts");
+    const result = spawnSync(
+      process.execPath,
+      [script, "--model", modelPath, "--component", "test#Root", "--chrome", chromePath, "--out", outPath],
+      { encoding: "utf8" },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    const report = JSON.parse(readFileSync(outPath, "utf8"));
+    assert.equal(report.counts.unresolved, 1);
+    assert.equal(report.counts.styleEvidenceMissing, 1);
+    assert.equal(report.counts.styleEvidenceIncomplete, 1);
+    assert.equal(report.counts.styleEvidenceIncompleteSheets, 1);
+    assert.match(result.stdout, /styleEvidenceMissing 1/);
+  } finally {
+    rmSync(stage, { recursive: true, force: true });
+  }
+});

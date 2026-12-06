@@ -909,6 +909,198 @@ enum OrderedCssInput {
     },
 }
 
+fn stylesheet_import_evidence(
+    site_root: &Path,
+    site_prefix: &str,
+    base_site_path: &str,
+    project_path: &str,
+    src: &str,
+    depth: usize,
+    seen: &mut BTreeSet<String>,
+    observed: &mut BTreeSet<m::StyleEvidenceKind>,
+    unreadable: &mut Vec<m::UnreadableStylesheet>,
+) {
+    if depth > 8 || seen.len() >= 32 {
+        unreadable.push(m::UnreadableStylesheet {
+            href: project_path.to_owned(),
+            reason: "stylesheet import closure exceeds the bounded scan".into(),
+        });
+        return;
+    }
+    if !seen.insert(project_path.to_owned()) {
+        return;
+    }
+    let file = match dui_css::StylesheetFile::parse(project_path.to_owned(), src.to_owned()) {
+        Ok(file) => file,
+        Err(_) => {
+            unreadable.push(m::UnreadableStylesheet {
+                href: project_path.to_owned(),
+                reason: "stylesheet rules could not be extracted".into(),
+            });
+            return;
+        }
+    };
+    for import in dui_css::fonts::scan_fonts(&file).imports {
+        observed.insert(m::StyleEvidenceKind::StylesheetImport);
+        let url = import.url;
+        if url.starts_with("//") || url.contains("://") {
+            unreadable.push(m::UnreadableStylesheet {
+                href: url,
+                reason: "external stylesheet rules are unavailable without fetching".into(),
+            });
+            continue;
+        }
+        if url.starts_with("data:") {
+            unreadable.push(m::UnreadableStylesheet {
+                href: url,
+                reason: "embedded stylesheet rules are not extracted".into(),
+            });
+            continue;
+        }
+        let Some(import_site) = normalize_relative(base_site_path, &url) else {
+            unreadable.push(m::UnreadableStylesheet {
+                href: url,
+                reason: "stylesheet reference escapes the served document root".into(),
+            });
+            continue;
+        };
+        let import_project = project_relative(site_prefix, &import_site);
+        let Some(full) = safe_project_path(site_root, &import_site) else {
+            unreadable.push(m::UnreadableStylesheet {
+                href: url,
+                reason: "stylesheet is unavailable inside the served document root".into(),
+            });
+            continue;
+        };
+        match fs::read(full) {
+            Ok(bytes) => match String::from_utf8(bytes) {
+                Ok(import_src) => stylesheet_import_evidence(
+                    site_root,
+                    site_prefix,
+                    &import_site,
+                    &import_project,
+                    &import_src,
+                    depth + 1,
+                    seen,
+                    observed,
+                    unreadable,
+                ),
+                Err(_) => unreadable.push(m::UnreadableStylesheet {
+                    href: url,
+                    reason: "stylesheet is not UTF-8".into(),
+                }),
+            },
+            Err(_) => unreadable.push(m::UnreadableStylesheet {
+                href: url,
+                reason: "stylesheet could not be read".into(),
+            }),
+        }
+    }
+}
+
+fn document_style_evidence(
+    site_root: &Path,
+    site_prefix: &str,
+    dom: &Dom,
+    screen_ids: &[String],
+) -> Vec<m::ScreenStyleEvidence> {
+    let mut observed = BTreeSet::new();
+    let mut unreadable = Vec::new();
+    let mut seen_imports = BTreeSet::new();
+    for node in &dom.nodes {
+        if node.attrs.contains_key("class") {
+            observed.insert(m::StyleEvidenceKind::ClassAttribute);
+        }
+        if node.attrs.contains_key("style") {
+            observed.insert(m::StyleEvidenceKind::StyleAttribute);
+        }
+        match node.tag.as_deref() {
+            Some("link") => {
+                let rel = node
+                    .attrs
+                    .get("rel")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default();
+                if !rel
+                    .split_ascii_whitespace()
+                    .any(|part| part.eq_ignore_ascii_case("stylesheet"))
+                {
+                    continue;
+                }
+                observed.insert(m::StyleEvidenceKind::StylesheetLink);
+                let Some(href) = node.attrs.get("href").and_then(Value::as_str) else {
+                    continue;
+                };
+                let Some(site_path) = normalize_relative(&dom.site_path, href) else {
+                    unreadable.push(m::UnreadableStylesheet {
+                        href: href.to_owned(),
+                        reason: "external stylesheet rules are unavailable without fetching".into(),
+                    });
+                    continue;
+                };
+                let project_path = project_relative(site_prefix, &site_path);
+                let Some(full) = safe_project_path(site_root, &site_path) else {
+                    unreadable.push(m::UnreadableStylesheet {
+                        href: href.to_owned(),
+                        reason: "stylesheet is unavailable inside the served document root".into(),
+                    });
+                    continue;
+                };
+                match fs::read_to_string(full) {
+                    Ok(src) => stylesheet_import_evidence(
+                        site_root,
+                        site_prefix,
+                        &site_path,
+                        &project_path,
+                        &src,
+                        0,
+                        &mut seen_imports,
+                        &mut observed,
+                        &mut unreadable,
+                    ),
+                    Err(_) => unreadable.push(m::UnreadableStylesheet {
+                        href: href.to_owned(),
+                        reason: "stylesheet could not be read as UTF-8".into(),
+                    }),
+                }
+            }
+            Some("style") => {
+                observed.insert(m::StyleEvidenceKind::StyleElement);
+                if let Some((start, end)) = node.raw_text_range
+                    && end > start
+                    && let Some(src) = dom.src.get(start..end)
+                {
+                    let project_path = dom.path.clone();
+                    stylesheet_import_evidence(
+                        site_root,
+                        site_prefix,
+                        &dom.site_path,
+                        &project_path,
+                        src,
+                        0,
+                        &mut seen_imports,
+                        &mut observed,
+                        &mut unreadable,
+                    );
+                }
+            }
+            _ => {}
+        }
+    }
+    if observed.is_empty() && unreadable.is_empty() {
+        return Vec::new();
+    }
+    let observed: Vec<_> = observed.into_iter().collect();
+    screen_ids
+        .iter()
+        .map(|screen| m::ScreenStyleEvidence {
+            screen: screen.clone(),
+            observed: observed.clone(),
+            unreadable_stylesheets: unreadable.clone(),
+        })
+        .collect()
+}
+
 fn ordered_css_inputs(
     doms: &BTreeMap<String, Dom>,
     html_paths: &[String],
@@ -1120,6 +1312,7 @@ fn document_style(
             root_font_size: None,
             color_scheme: None,
             external_stylesheets: vec![],
+            style_evidence: vec![],
             font_faces: vec![],
             mount_ancestors,
         })
@@ -1424,11 +1617,29 @@ pub fn extract_with_assets_in_root_entries<P: AsRef<Path>>(
             &mut assets,
             &mut diagnostics,
         );
+        let evidence = document_style_evidence(
+            &site_root,
+            &site_prefix,
+            dom,
+            &s.iter().map(|screen| screen.id.clone()).collect::<Vec<_>>(),
+        );
         screens.extend(s);
         components.extend(c);
         edges.extend(e);
-        if site_path == &entry_site_rel {
-            document_style = document;
+        if !evidence.is_empty() {
+            let target = document_style.get_or_insert_with(m::DocumentStyle::default);
+            target.style_evidence.extend(evidence);
+        }
+        if site_path == &entry_site_rel
+            && let Some(document) = document
+        {
+            let target = document_style.get_or_insert_with(m::DocumentStyle::default);
+            target.display_classes = document.display_classes;
+            target.root = document.root;
+            target.body = document.body;
+            target.root_font_size = document.root_font_size;
+            target.color_scheme = document.color_scheme;
+            target.mount_ancestors = document.mount_ancestors;
         }
     }
 
@@ -1440,6 +1651,7 @@ pub fn extract_with_assets_in_root_entries<P: AsRef<Path>>(
             root_font_size: None,
             color_scheme: None,
             external_stylesheets: vec![],
+            style_evidence: vec![],
             font_faces: vec![],
             mount_ancestors: vec![],
         });
@@ -1617,6 +1829,64 @@ mod tests {
                 .iter()
                 .any(|declaration| declaration.from.syntax == m::StyleSyntax::Stylesheet),
             "stylesheet winners must come from the shared cascade during expansion: {element:#?}"
+        );
+        let evidence = &extraction
+            .model
+            .document_style
+            .as_ref()
+            .expect("document style")
+            .style_evidence;
+        assert!(
+            evidence.iter().any(|entry| entry.screen == "route:/"
+                && entry
+                    .observed
+                    .contains(&m::StyleEvidenceKind::ClassAttribute)
+                && entry
+                    .observed
+                    .contains(&m::StyleEvidenceKind::StyleAttribute)
+                && entry
+                    .observed
+                    .contains(&m::StyleEvidenceKind::StylesheetLink)
+                && entry.unreadable_stylesheets.is_empty()),
+            "static extraction records the style-bearing input it read: {evidence:#?}"
+        );
+    }
+
+    #[test]
+    fn unreadable_linked_stylesheet_is_screen_level_incomplete_evidence() {
+        let dir = tempfile::tempdir().expect("temp");
+        fs::write(
+            dir.path().join("index.html"),
+            r#"<!doctype html><html><head><link rel="stylesheet" href="https://cdn.example.test/site.css"></head><body><main class="card">Hello</main></body></html>"#,
+        )
+        .expect("html");
+        let model = extract(dir.path(), Path::new("index.html")).expect("extract");
+        let evidence = &model
+            .document_style
+            .as_ref()
+            .expect("document style")
+            .style_evidence;
+        let entry = evidence
+            .iter()
+            .find(|entry| entry.screen == "route:/")
+            .expect("entry evidence");
+        assert!(
+            entry
+                .observed
+                .contains(&m::StyleEvidenceKind::StylesheetLink)
+                && entry
+                    .observed
+                    .contains(&m::StyleEvidenceKind::ClassAttribute),
+            "{entry:#?}"
+        );
+        assert_eq!(entry.unreadable_stylesheets.len(), 1);
+        assert_eq!(
+            entry.unreadable_stylesheets[0].href,
+            "https://cdn.example.test/site.css"
+        );
+        assert!(
+            entry.unreadable_stylesheets[0].reason.contains("external"),
+            "{entry:#?}"
         );
     }
 

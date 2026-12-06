@@ -194,6 +194,11 @@ export type Model = {
     body?: DocumentElementStyle;
     colorScheme?: "light" | "dark";
     externalStylesheets?: string[];
+    styleEvidence?: {
+      screen: string;
+      observed?: string[];
+      unreadableStylesheets?: { href: string; reason: string }[];
+    }[];
     fontFaces?: {
       id: string;
       family: string;
@@ -1525,6 +1530,15 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
     doc.head.append(style);
     const components = new Map(model.components?.map((c) => [c.id, c]));
     const unresolved = new Set<string>();
+    const targetScreens = new Set(
+      model.screens?.filter((screen) => screen.component === componentId).map((screen) => screen.id),
+    );
+    for (const evidence of model.documentStyle?.styleEvidence ?? []) {
+      if (!targetScreens.has(evidence.screen)) continue;
+      for (const sheet of evidence.unreadableStylesheets ?? []) {
+        unresolved.add(`Style evidence incomplete: ${sheet.href} — ${sheet.reason}`);
+      }
+    }
     const translationProblems = new Map<string, { start: number; message: string }[]>();
     for (const diagnostic of model.diagnostics ?? []) {
       const d = diagnostic as {

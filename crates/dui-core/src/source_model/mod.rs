@@ -923,6 +923,10 @@ pub struct DocumentStyle {
     /// resources such as web fonts; the renderer must not execute the document.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub external_stylesheets: Vec<String>,
+    /// Screen-scoped evidence about style-bearing input observed in served documents.
+    /// Extraction writes the facts even when it cannot model the referenced styles.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub style_evidence: Vec<ScreenStyleEvidence>,
     /// Web font faces declared by stylesheets. Local and materialized remote sources are
     /// content-addressed archive assets; the renderer never fetches a remote font itself.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -933,6 +937,76 @@ pub struct DocumentStyle {
     /// recording whether executable client scripts leave them runtime-closed.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub mount_ancestors: Vec<DocumentElementFacts>,
+}
+
+/// A kind of style-bearing source evidence observed in a served web document.
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum StyleEvidenceKind {
+    ClassAttribute,
+    StyleAttribute,
+    StylesheetLink,
+    StyleElement,
+    StylesheetImport,
+}
+
+/// A stylesheet in the served document whose rules extraction could not read.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct UnreadableStylesheet {
+    pub href: String,
+    pub reason: String,
+}
+
+/// Style-bearing input evidence scoped to one screen's served document.
+/// `observed` is input evidence, not a cascade decision; `unreadableStylesheets`
+/// lists sheets whose rules are absent because they could not be read.
+#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ScreenStyleEvidence {
+    pub screen: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub observed: Vec<StyleEvidenceKind>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unreadable_stylesheets: Vec<UnreadableStylesheet>,
+}
+
+impl DocumentStyle {
+    /// Record screen-scoped style input evidence without duplicating a kind or sheet.
+    pub fn record_style_evidence(
+        &mut self,
+        screen: &str,
+        observed: Option<StyleEvidenceKind>,
+        unreadable: Option<UnreadableStylesheet>,
+    ) {
+        let index = self
+            .style_evidence
+            .iter()
+            .position(|evidence| evidence.screen == screen)
+            .unwrap_or_else(|| {
+                self.style_evidence.push(ScreenStyleEvidence {
+                    screen: screen.to_owned(),
+                    observed: Vec::new(),
+                    unreadable_stylesheets: Vec::new(),
+                });
+                self.style_evidence.len() - 1
+            });
+        let evidence = &mut self.style_evidence[index];
+        if let Some(kind) = observed
+            && !evidence.observed.contains(&kind)
+        {
+            evidence.observed.push(kind);
+            evidence.observed.sort();
+        }
+        if let Some(sheet) = unreadable
+            && !evidence
+                .unreadable_stylesheets
+                .iter()
+                .any(|existing| existing.href == sheet.href)
+        {
+            evidence.unreadable_stylesheets.push(sheet);
+        }
+    }
 }
 
 fn document_element_facts_closed() -> bool {
