@@ -671,6 +671,12 @@ function exprFromTs(node: Any, ctx: Ctx, itemList: string | undefined, original:
   if (node.kind === K.ObjectLiteralExpression) {
     const properties: Record<string, Any> = {};
     for (const prop of node.properties) {
+      if (prop.kind === K.ShorthandPropertyAssignment) {
+        const key = prop.name?.text;
+        if (!key) return { kind: "opaque", text: original };
+        properties[key] = exprFromTs(prop.name, ctx, itemList, original);
+        continue;
+      }
       if (prop.kind !== K.PropertyAssignment) return { kind: "opaque", text: original };
       const key = prop.name?.text;
       if (!key) return { kind: "opaque", text: original };
@@ -728,6 +734,135 @@ function versionInRange(version: string, minimum: number[], maximumMajor: number
   }
   return true;
 }
+function staticClassText(value: unknown): string | undefined {
+  const parts: string[] = [];
+  const append = (entry: unknown): boolean => {
+    if (typeof entry === "string" || typeof entry === "number") {
+      parts.push(String(entry));
+      return true;
+    }
+    if (Array.isArray(entry)) return entry.every(append);
+    if (entry && typeof entry === "object") {
+      for (const [key, enabled] of Object.entries(entry)) {
+        if (enabled) parts.push(key);
+      }
+      return true;
+    }
+    return entry == null || typeof entry === "boolean";
+  };
+  return append(value) ? parts.filter(Boolean).join(" ") : undefined;
+}
+function scalarChoice(value: unknown): string | undefined {
+  return ["string", "number", "boolean"].includes(typeof value) ? String(value) : undefined;
+}
+function cvaConfig(file: string, exportName: string): Any | undefined {
+  if (!ts || !existsSync(join(app, file))) return undefined;
+  const text = readFileSync(join(app, file), "utf8");
+  const sf = sourceFile(file, text);
+  if (!sf) return undefined;
+  let declaration: Any;
+  const visit = (node: Any) => {
+    if (declaration) return;
+    if (
+      node.kind === ts.SyntaxKind.VariableDeclaration &&
+      node.name?.kind === ts.SyntaxKind.Identifier &&
+      node.name.text === exportName &&
+      node.initializer
+    )
+      declaration = node;
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  let init = declaration?.initializer;
+  while (
+    init &&
+    (init.kind === ts.SyntaxKind.AsExpression ||
+      init.kind === ts.SyntaxKind.SatisfiesExpression ||
+      init.kind === ts.SyntaxKind.ParenthesizedExpression)
+  )
+    init = init.expression;
+  if (!init || init.kind !== ts.SyntaxKind.CallExpression) return undefined;
+  const callee = init.expression;
+  if (callee?.kind !== ts.SyntaxKind.Identifier) return undefined;
+  const cvaImport = sf.statements.find((statement: Any) => {
+    if (
+      statement.kind !== ts.SyntaxKind.ImportDeclaration ||
+      statement.moduleSpecifier?.text !== "class-variance-authority"
+    )
+      return false;
+    return statement.importClause?.namedBindings?.elements?.some(
+      (element: Any) =>
+        element.name.text === callee.text &&
+        (element.propertyName?.text ?? element.name.text) === "cva",
+    );
+  });
+  if (!cvaImport) return undefined;
+  const [baseNode, configNode] = init.arguments ?? [];
+  const baseValue = baseNode ? staticValue(baseNode, new Map()) : { known: true, value: undefined };
+  if (!baseValue.known) return undefined;
+  const base = baseNode ? staticClassText(baseValue.value) : undefined;
+  if (baseNode && base === undefined) return undefined;
+  const configValue = configNode ? staticValue(configNode, new Map()) : { known: true, value: {} };
+  if (!configValue.known || !configValue.value || typeof configValue.value !== "object")
+    return undefined;
+  const input = configValue.value as Record<string, unknown>;
+  const variants: Record<string, Record<string, string>> = {};
+  const defaultVariants: Record<string, string> = {};
+  const compoundVariants: Any[] = [];
+  if (input.variants !== undefined) {
+    if (!input.variants || typeof input.variants !== "object" || Array.isArray(input.variants))
+      return undefined;
+    for (const [group, choices] of Object.entries(input.variants as Record<string, unknown>)) {
+      if (!choices || typeof choices !== "object" || Array.isArray(choices)) return undefined;
+      variants[group] = {};
+      for (const [choice, value] of Object.entries(choices as Record<string, unknown>)) {
+        const textValue = staticClassText(value);
+        if (textValue === undefined) return undefined;
+        variants[group][choice] = textValue;
+      }
+    }
+  }
+  if (input.defaultVariants !== undefined) {
+    if (
+      !input.defaultVariants ||
+      typeof input.defaultVariants !== "object" ||
+      Array.isArray(input.defaultVariants)
+    )
+      return undefined;
+    for (const [group, value] of Object.entries(input.defaultVariants as Record<string, unknown>)) {
+      const choice = scalarChoice(value);
+      if (choice === undefined) return undefined;
+      defaultVariants[group] = choice;
+    }
+  }
+  if (input.compoundVariants !== undefined) {
+    if (!Array.isArray(input.compoundVariants)) return undefined;
+    for (const entry of input.compoundVariants) {
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) return undefined;
+      const when: Record<string, string[]> = {};
+      const classes: string[] = [];
+      for (const [key, value] of Object.entries(entry as Record<string, unknown>)) {
+        if (key === "class" || key === "className") {
+          const textValue = staticClassText(value);
+          if (textValue === undefined) return undefined;
+          classes.push(textValue);
+        } else {
+          const values = Array.isArray(value) ? value.map(scalarChoice) : [scalarChoice(value)];
+          if (values.some((item) => item === undefined)) return undefined;
+          when[key] = values as string[];
+        }
+      }
+      compoundVariants.push({ variants: when, classes });
+    }
+  }
+  return {
+    kind: "cva",
+    ...(base !== undefined ? { base } : {}),
+    variants,
+    defaultVariants,
+    compoundVariants,
+  };
+}
 function registryClassFor(binding: Binding | undefined): Any | undefined {
   if (!binding?.module || !binding.exportName) return undefined;
   const rule = classHelperRules.find(
@@ -769,6 +904,23 @@ function classExprFromTs(node: Any, ctx: Ctx, original: string): Any {
         registryClass: {
           ...registry,
           arguments: node.arguments.map((argument: Any) => classExprFromTs(argument, ctx, original)),
+        },
+      };
+    }
+    const binding = ctx.bindings.get(node.expression.text);
+    const config = binding?.file && binding.exportName ? cvaConfig(binding.file, binding.exportName) : undefined;
+    const version = config ? installedVersion("class-variance-authority") : undefined;
+    if (config && version && versionInRange(version, [0, 7, 0], 1)) {
+      return {
+        kind: "registryClass",
+        registryClass: {
+          rule: "cva-0",
+          package: `class-variance-authority@${version}`,
+          helper: "cva",
+          arguments: node.arguments.map((argument: Any) =>
+            exprFromTs(argument, ctx, undefined, original),
+          ),
+          config,
         },
       };
     }
