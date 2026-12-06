@@ -35,7 +35,6 @@ mod style;
 mod syntax;
 mod workspace_package;
 mod workspace_scope;
-mod zustand;
 use dui_core::source_model as m;
 pub use fonts::cached_font_bytes;
 use serde_json::{Value, json};
@@ -1533,7 +1532,6 @@ fn slots(
     id: &str,
     sample_diagnostics: &mut Vec<m::Diagnostic>,
     public_names: &mut BTreeMap<String, String>,
-    registry: &registry_package::RegistryPackages,
 ) -> Vec<m::Slot> {
     if f.kind() == "method_definition" {
         let mut slots = class_view::props(file, f, id);
@@ -1999,10 +1997,7 @@ fn slots(
         let name = file.text(bind);
         let arg = field(call, "arguments").and_then(first);
         let first_visit = (!local)
-            .then(|| {
-                external_store::first_visit_expr(files, file, call)
-                    .or_else(|| zustand::first_visit_expr(files, file, call, registry))
-            })
+            .then(|| external_store::first_visit_expr(files, file, call))
             .flatten();
         let initial = if local {
             Some(
@@ -4803,7 +4798,6 @@ fn extract_in_context_impl<'a>(
                             &id,
                             &mut sample_diagnostics,
                             &mut public_names,
-                            &registry_packages,
                         );
                         if !public_names.is_empty() {
                             let mut keys = std::collections::BTreeSet::new();

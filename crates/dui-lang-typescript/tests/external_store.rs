@@ -1,6 +1,6 @@
 use dui_core::source_model as m;
 use dui_lang_typescript::extract;
-use serde_json::{Value, json};
+use serde_json::json;
 use std::{fs, path::Path};
 
 fn component<'a>(model: &'a m::SourceModel, name: &str) -> &'a m::Component {
@@ -96,7 +96,7 @@ fn install_zustand(dir: &tempfile::TempDir, version: &str) {
 }
 
 #[test]
-fn zustand_create_selectors_prove_first_visit_literals_only_when_installed_and_in_range() {
+fn third_party_store_create_selectors_remain_unproven_in_static_extraction() {
     let dir = tempfile::tempdir().expect("project");
     install_zustand(&dir, "5.1.0");
     fs::write(
@@ -130,59 +130,7 @@ export default function App(){
     .expect("app");
     let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
     let app = component(&model, "App");
-    for (name, expected) in [
-        ("overlay", Value::Null),
-        ("team", Value::Null),
-        ("open", json!(false)),
-    ] {
-        assert_eq!(
-            slot(app, name).first_visit,
-            Some(m::Expr::Literal { value: expected }),
-            "{name}"
-        );
-    }
-}
-
-#[test]
-fn zustand_proof_requires_the_versioned_installed_rule_and_static_persist_options() {
-    for (version, options, expect_proven) in [
-        ("4.6.0", r#"{name:'chat'}"#, false),
-        (
-            "5.1.0",
-            r#"{name:'chat',storage:createJSONStorage(() => sessionStorage)}"#,
-            false,
-        ),
-        ("5.1.0", r#"{name:'chat',skipHydration:true}"#, true),
-    ] {
-        let dir = tempfile::tempdir().expect("project");
-        install_zustand(&dir, version);
-        fs::write(
-            dir.path().join("store.ts"),
-            format!(
-                r#"
-import {{create}} from 'zustand';
-import {{persist,createJSONStorage}} from 'zustand/middleware';
-export const useChat = create()(
-  persist((set)=>({{open:false,setOpen:(open)=>set({{open}})}}),{options})
-);
-"#
-            ),
-        )
-        .expect("store");
-        fs::write(
-            dir.path().join("App.tsx"),
-            r#"
-import {useChat} from './store';
-export default function App(){ const open=useChat((state)=>state.open); return <main>{String(open)}</main> }
-"#,
-        )
-        .expect("app");
-        let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
-        let app = component(&model, "App");
-        assert_eq!(
-            slot(app, "open").first_visit.is_some(),
-            expect_proven,
-            "{version} {options}"
-        );
+    for name in ["overlay", "team", "open"] {
+        assert_eq!(slot(app, name).first_visit, None, "{name}");
     }
 }
