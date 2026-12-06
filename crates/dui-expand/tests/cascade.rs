@@ -1693,6 +1693,35 @@ fn runtime_cascade_file_matches_an_inline_sheet_despite_html_offsets() {
 }
 
 #[test]
+fn content_identical_project_file_alias_counts_as_represented() {
+    let target_decl = declaration("width", "width");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let represented = stylesheet_rule_with_file("r1", 1, "dist/assets/app.css");
+    let mut source = style_evidence_model(
+        root,
+        vec![represented],
+        json!({"href":"/assets/app.css","file":"assets/app.css"}),
+    );
+    source.files.push(sm::SourceFile {
+        path: "assets/app.css".into(),
+        language: sm::Language::Css,
+        sha256: "1111111111111111111111111111111111111111111111111111111111111111".into(),
+        imports: vec![],
+    });
+    for file in &mut source.files {
+        if file.path == "dist/assets/app.css" {
+            file.sha256 = "1111111111111111111111111111111111111111111111111111111111111111".into();
+        }
+    }
+    source
+        .files
+        .sort_by(|left, right| left.path.cmp(&right.path));
+    let expanded = expand(&source, Some(800.0));
+    assert_eq!(expanded.report.built_css_cascade.style_evidence_missing, 0);
+}
+
+#[test]
 fn inline_stylesheet_range_must_overlap_the_cascade_source() {
     let target_node = element("target@0", "button", "card", vec![], vec![]);
     let root = element("root@0", "section", "shell", vec![target_node], vec![]);

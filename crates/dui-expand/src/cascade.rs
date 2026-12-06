@@ -9367,17 +9367,64 @@ fn declaration_matches_stylesheet(sheet: &sm::ReadableStylesheet, location: &sm:
             .is_some_and(|href| href == &location.file)
 }
 
+fn nonzero_sha256(hash: &str) -> bool {
+    hash.len() == 64
+        && hash.bytes().all(|byte| byte.is_ascii_hexdigit())
+        && hash.bytes().any(|byte| byte != b'0')
+}
+
+/// Extraction can retain two project files for one served asset (for example an
+/// installed document root and its `dist` copy) while cascade discovery keeps
+/// only one copy. Equal nonzero content hashes are exact rule identity, unlike
+/// a path suffix; use them only for a whole file-backed sheet, never for an
+/// inline byte range.
+fn stylesheet_hash_matches_location(
+    sheet: &sm::ReadableStylesheet,
+    location: &sm::Location,
+    source_model: &sm::SourceModel,
+) -> bool {
+    if sheet.source_start.is_some() || sheet.source_end.is_some() {
+        return false;
+    }
+    let Some(file) = &sheet.file else {
+        return false;
+    };
+    let Some(sheet_hash) = source_model
+        .files
+        .iter()
+        .find(|source| &source.path == file)
+        .map(|source| &source.sha256)
+    else {
+        return false;
+    };
+    if !nonzero_sha256(sheet_hash) {
+        return false;
+    }
+    source_model
+        .files
+        .iter()
+        .any(|source| source.path == location.file && &source.sha256 == sheet_hash)
+}
+
 fn stylesheet_represented_in_cascade(
     sheet: &sm::ReadableStylesheet,
-    cascade: Option<&sm::BuiltCssCascade>,
+    source_model: &sm::SourceModel,
 ) -> bool {
-    cascade.is_some_and(|cascade| {
-        cascade.rules.iter().any(|rule| {
-            rule.declarations.iter().any(|declaration| {
-                declaration_matches_stylesheet(sheet, &declaration.from.location)
+    source_model
+        .built_css_cascade
+        .as_ref()
+        .is_some_and(|cascade| {
+            cascade.rules.iter().any(|rule| {
+                rule.declarations.iter().any(|declaration| {
+                    declaration_matches_stylesheet(sheet, &declaration.from.location)
+                        || stylesheet_hash_matches_location(
+                            sheet,
+                            &declaration.from.location,
+                            source_model,
+                        )
+                })
             })
         })
-    })
 }
 
 fn readable_sheet_is_marked_unreadable(
@@ -9412,7 +9459,7 @@ fn screen_stylesheet_evidence_missing(source_model: &sm::SourceModel, component:
             if readable_sheet_is_marked_unreadable(sheet, &evidence.unreadable_stylesheets) {
                 continue;
             }
-            if !stylesheet_represented_in_cascade(sheet, source_model.built_css_cascade.as_ref()) {
+            if !stylesheet_represented_in_cascade(sheet, source_model) {
                 return true;
             }
         }
