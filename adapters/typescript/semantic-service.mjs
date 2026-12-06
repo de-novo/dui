@@ -692,7 +692,14 @@ function inspectFiles(request) {
 
   const toOpen = [];
   for (const item of resolvedItems) {
-    if (!item.absFile || openedExtraFiles.has(item.absFile)) continue;
+    if (
+      !item.absFile ||
+      openedExtraFiles.has(item.absFile) ||
+      item.absFile.includes("/node_modules/") ||
+      item.absFile.includes("\\node_modules\\")
+    ) {
+      continue;
+    }
     if (!open.program.getSourceFile(item.absFile)) {
       toOpen.push(item.absFile);
     }

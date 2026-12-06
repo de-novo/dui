@@ -2153,7 +2153,7 @@ fn load_inner<'a>(
             let modified = metadata.modified().ok();
             let is_built = built_css.iter().any(|built| built == &path);
             let is_css = path.ends_with(".css");
-            let want_compiler = compiler_available && !is_css;
+            let want_compiler = compiler_available && !is_css && !path_in_node_modules(&path);
             let metadata_hit = cache
                 .as_ref()
                 .and_then(|cache| cache.files.get(&path))
