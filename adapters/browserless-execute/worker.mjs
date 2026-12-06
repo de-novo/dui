@@ -1807,6 +1807,15 @@ function mountEvidence() {
 
 let moduleError = null;
 try {
+  // Linked author CSS is part of the document input. jsdom loads it
+  // asynchronously through the local resource interceptor; wait for the
+  // document load boundary (bounded by the execution watchdog) before running
+  // app code so measurement reads cannot race that input.
+  if (window.document.readyState !== 'complete') {
+    await new Promise((resolve) => {
+      window.addEventListener('load', resolve, { once: true });
+    });
+  }
   // A bootstrap is explicit input, not a framework special case. Build tools that
   // emit hydration data can supply it here without changing the executor.
   if (bootstrapPath) {
