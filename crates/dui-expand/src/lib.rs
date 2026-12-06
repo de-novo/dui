@@ -2190,6 +2190,8 @@ struct Expander<'a> {
     report: ExpandReport,
     viewport_values: Vec<sm::MockValue>,
     dom_attrs_closed: BTreeMap<String, bool>,
+    dom_instance_source_ids: BTreeMap<String, String>,
+    next_dom_instance: usize,
     runtime_elements: usize,
 }
 
@@ -3338,6 +3340,8 @@ impl<'a> Expander<'a> {
             values: &options.values,
             viewport_values: Vec::new(),
             dom_attrs_closed: BTreeMap::new(),
+            dom_instance_source_ids: BTreeMap::new(),
+            next_dom_instance: 0,
             runtime_elements: 0,
             report: ExpandReport {
                 component: options.component.clone(),
@@ -5506,6 +5510,16 @@ impl<'a> Expander<'a> {
             if value.known
                 && let Some(entries) = Self::object_entries(&value.value)
             {
+                if let RuntimeValue::Object(object) = &value.value
+                    && !object.closed
+                {
+                    attrs_closed = false;
+                    for key in out.keys().cloned().collect::<Vec<_>>() {
+                        if !object.excluded_keys.contains(&key) {
+                            out.insert(key, RuntimeValue::Unknown);
+                        }
+                    }
+                }
                 for (key, value) in entries {
                     out.insert(key, value);
                 }
@@ -5532,17 +5546,20 @@ impl<'a> Expander<'a> {
         for (name, expr) in props {
             let mut budget = 262_144;
             let value = self.eval_expr(expr, scope, None, &mut budget);
-            if matches!(value.value, RuntimeValue::Undefined | RuntimeValue::Null) {
+            if !value.known {
+                if name.starts_with("...") {
+                    attrs_closed = false;
+                } else {
+                    out.insert(name.clone(), RuntimeValue::Unknown);
+                }
                 continue;
             }
-            if !value.known {
-                out.insert(name.clone(), RuntimeValue::Unknown);
+            if matches!(value.value, RuntimeValue::Undefined | RuntimeValue::Null) {
+                out.remove(name);
                 continue;
             }
             if name.starts_with("...") {
-                if !value.known {
-                    attrs_closed = false;
-                } else if let RuntimeValue::Object(object) = &value.value {
+                if let RuntimeValue::Object(object) = &value.value {
                     if !object.closed {
                         attrs_closed = false;
                     }
@@ -5572,9 +5589,13 @@ impl<'a> Expander<'a> {
         delegated: &BTreeMap<String, RuntimeValue>,
         contexts: &Option<Rc<BTreeMap<String, Eval>>>,
         class_unproven: bool,
+        delegated_attrs_closed: bool,
     ) -> sm::Node {
         match node {
             sm::Node::Element(mut element) => {
+                if !delegated_attrs_closed {
+                    self.dom_attrs_closed.insert(element.id.clone(), false);
+                }
                 let render_class = element.props.get("className").and_then(Self::expr_runtime);
                 if let Some(internal_class) = delegated.get("className") {
                     let merged = match (render_class, internal_class.clone()) {
@@ -5684,7 +5705,13 @@ impl<'a> Expander<'a> {
                     .children
                     .into_iter()
                     .map(|child| {
-                        self.merge_delegated_node(child, delegated, contexts, class_unproven)
+                        self.merge_delegated_node(
+                            child,
+                            delegated,
+                            contexts,
+                            class_unproven,
+                            delegated_attrs_closed,
+                        )
                     })
                     .collect();
                 sm::Node::Fragment(fragment)
@@ -6570,7 +6597,12 @@ impl<'a> Expander<'a> {
             location,
         } = input;
         let (mut resolved, attrs_closed) = self.evaluate_element_props(props, prop_sources, scope);
-        self.dom_attrs_closed.insert(id.to_owned(), attrs_closed);
+        let instance_id = format!("__dui-dom-instance/{}#{id}", self.next_dom_instance);
+        self.next_dom_instance += 1;
+        self.dom_attrs_closed
+            .insert(instance_id.clone(), attrs_closed);
+        self.dom_instance_source_ids
+            .insert(instance_id.clone(), id.to_owned());
         let class_text = self.eval_ordered_element_class_text(props, prop_sources, scope);
         if let Some(text) = &class_text
             && let Some(exact) = text.exact()
@@ -6627,7 +6659,7 @@ impl<'a> Expander<'a> {
         }
         vec![sm::Node::Element(sm::Element {
             prop_sources: vec![],
-            id: id.to_owned(),
+            id: instance_id,
             tag: tag.to_owned(),
             role,
             module,
@@ -6872,7 +6904,8 @@ impl<'a> Expander<'a> {
                     if tag_value.known
                         && let RuntimeValue::NodeContent(content) = &tag_value.value
                     {
-                        let (delegated, _) = self.evaluate_element_props(&create.props, &[], scope);
+                        let (delegated, delegated_attrs_closed) =
+                            self.evaluate_element_props(&create.props, &[], scope);
                         let class_unproven = create.props.get("className").is_some_and(|expr| {
                             let mut budget = 262_144;
                             !self.eval_expr(expr, scope, None, &mut budget).known
@@ -6887,6 +6920,7 @@ impl<'a> Expander<'a> {
                                     &delegated,
                                     &scope.contexts,
                                     class_unproven,
+                                    delegated_attrs_closed,
                                 )
                             })
                             .collect();
@@ -7012,16 +7046,25 @@ impl<'a> Expander<'a> {
     }
 }
 
-fn assign_expanded_ids(root: &mut sm::Node, component: &str) -> BTreeMap<String, String> {
+fn assign_expanded_ids(
+    root: &mut sm::Node,
+    component: &str,
+    dom_instance_source_ids: &BTreeMap<String, String>,
+    raw_dom_attrs_closed: &BTreeMap<String, bool>,
+) -> (BTreeMap<String, String>, BTreeMap<String, bool>) {
     let mut counter = 0usize;
     let mut used = BTreeSet::new();
     let mut mapping = BTreeMap::new();
+    let mut dom_attrs_closed = BTreeMap::new();
     fn visit(
         node: &mut sm::Node,
         component: &str,
         counter: &mut usize,
         used: &mut BTreeSet<String>,
         mapping: &mut BTreeMap<String, String>,
+        dom_instance_source_ids: &BTreeMap<String, String>,
+        raw_dom_attrs_closed: &BTreeMap<String, bool>,
+        dom_attrs_closed: &mut BTreeMap<String, bool>,
     ) {
         let old = node.id().to_owned();
         let mut candidate = format!("dui-expand/{component}/{}", *counter);
@@ -7031,7 +7074,16 @@ fn assign_expanded_ids(root: &mut sm::Node, component: &str) -> BTreeMap<String,
         }
         *counter += 1;
         used.insert(candidate.clone());
-        mapping.entry(old).or_insert_with(|| candidate.clone());
+        let source_id = dom_instance_source_ids
+            .get(&old)
+            .map(String::as_str)
+            .unwrap_or(&old);
+        mapping
+            .entry(source_id.to_owned())
+            .or_insert_with(|| candidate.clone());
+        if let Some(&closed) = raw_dom_attrs_closed.get(&old) {
+            dom_attrs_closed.insert(candidate.clone(), closed);
+        }
         let children: Vec<&mut sm::Node> = match node {
             sm::Node::Element(node) => {
                 node.id = candidate;
@@ -7086,11 +7138,29 @@ fn assign_expanded_ids(root: &mut sm::Node, component: &str) -> BTreeMap<String,
             }
         };
         for child in children {
-            visit(child, component, counter, used, mapping);
+            visit(
+                child,
+                component,
+                counter,
+                used,
+                mapping,
+                dom_instance_source_ids,
+                raw_dom_attrs_closed,
+                dom_attrs_closed,
+            );
         }
     }
-    visit(root, component, &mut counter, &mut used, &mut mapping);
-    mapping
+    visit(
+        root,
+        component,
+        &mut counter,
+        &mut used,
+        &mut mapping,
+        dom_instance_source_ids,
+        raw_dom_attrs_closed,
+        &mut dom_attrs_closed,
+    );
+    (mapping, dom_attrs_closed)
 }
 
 fn count_style_value_refinements(value: &sm::StyleValue) -> u64 {
@@ -7717,7 +7787,12 @@ pub fn expand_model(
     expander.report.synthetic_root = synthetic_root;
     let mut output = model.clone();
     let mut root = root;
-    let id_map = assign_expanded_ids(&mut root, &options.component);
+    let (id_map, dom_attrs_closed) = assign_expanded_ids(
+        &mut root,
+        &options.component,
+        &expander.dom_instance_source_ids,
+        &expander.dom_attrs_closed,
+    );
     drop_empty_unresolved_values(&mut root);
     for motion in &mut output.motion {
         if let Some(mapped) = id_map.get(&motion.target) {
@@ -7742,11 +7817,6 @@ pub fn expand_model(
         return Err(error("target component disappeared while expanding"));
     };
     component.root = root;
-    let dom_attrs_closed = expander
-        .dom_attrs_closed
-        .iter()
-        .filter_map(|(old, closed)| id_map.get(old).map(|new| (new.clone(), *closed)))
-        .collect();
     expander.report.built_css_cascade = cascade::decide_built_css_cascade(
         &mut component.root,
         model,
