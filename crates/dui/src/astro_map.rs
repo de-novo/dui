@@ -163,6 +163,11 @@ fn enrich_static_elements(
             .get(&static_element_exact_key(element))
             .or_else(|| by_line.get(&static_element_line_key(element)));
         if let Some(donor) = donor {
+            for name in ["assetSrc", "intrinsicWidth", "intrinsicHeight"] {
+                if let Some(value) = donor.props.get(name) {
+                    element.props.insert(name.to_owned(), value.clone());
+                }
+            }
             element.style.clone_from(&donor.style);
             element.unresolved_style.clone_from(&donor.unresolved_style);
         }
@@ -949,7 +954,13 @@ mod tests {
             &root.join("dist/assets/site.css"),
             ".shell { max-width: 42rem; margin-left: auto; margin-right: auto; } .icon { width: 24px; height: 24px; }\n",
         );
-        let document = "<!doctype html><html class=\"light\" lang=\"en\"><head><script>document.documentElement.setAttribute(\"class\", window.theme);</script><link rel=\"stylesheet\" href=\"/assets/site.css\"></head><body class=\"page\"><p>é😀😀</p><main class=\"shell\" style=\"padding-left: 4px\"><svg class=\"icon\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M0 0h24v24H0z\"/></svg><h1>Evidence</h1></main></body></html>";
+        std::fs::create_dir_all(root.join("dist/images")).unwrap();
+        std::fs::write(
+            root.join("dist/images/dot.png"),
+            b"\x89PNG\r\n\x1a\n0123456789",
+        )
+        .unwrap();
+        let document = "<!doctype html><html class=\"light\" lang=\"en\"><head><script>document.documentElement.setAttribute(\"class\", window.theme);</script><link rel=\"stylesheet\" href=\"/assets/site.css\"></head><body class=\"page\"><p>é😀😀</p><main class=\"shell\" style=\"padding-left: 4px\"><svg class=\"icon\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M0 0h24v24H0z\"/></svg><img src=\"images/dot.png\" width=\"1\" height=\"1\" alt=\"\"><h1>Evidence</h1></main></body></html>";
         write(&root.join("dist/index.html"), document);
 
         let extracted = open(root, None);
@@ -1022,6 +1033,13 @@ mod tests {
             }),
             "SVG width cascade evidence missing: {:?}",
             svg.style
+        );
+
+        let image = find_element(&component.root, "img").expect("image element");
+        assert!(
+            matches!(image.props.get("assetSrc"), Some(Expr::Literal { value }) if value.as_str().is_some_and(|text| text.starts_with("asset-"))),
+            "image asset reference missing: {:?}",
+            image.props
         );
 
         let document_style = model.document_style.as_ref().expect("document style");
