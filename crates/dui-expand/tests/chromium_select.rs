@@ -37,6 +37,7 @@ fn expand_selects(children: Vec<Value>) -> Vec<sm::Element> {
                 media: MediaEnvironment::default(),
             }),
             root_font_size: None,
+            settled_execution: false,
         },
     )
     .expect("expansion");

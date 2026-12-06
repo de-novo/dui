@@ -122,6 +122,7 @@ export default function App() {
             values: InputValues::default(),
             viewport: None,
             root_font_size: None,
+            settled_execution: false,
         },
     )
     .expect("expand");

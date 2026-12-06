@@ -9236,6 +9236,7 @@ mod tests {
                     media: MediaEnvironment::default(),
                 }),
                 root_font_size: override_size,
+                settled_execution: false,
             },
         )
         .expect("expansion")
@@ -9412,6 +9413,7 @@ mod tests {
                 values,
                 viewport: None,
                 root_font_size: None,
+                settled_execution: false,
             },
         )
         .expect("expansion");
@@ -10728,6 +10730,7 @@ mod tests {
                 values: values.clone(),
                 viewport: None,
                 root_font_size: None,
+                settled_execution: false,
             },
         )
         .expect("language expansion");
@@ -10771,6 +10774,7 @@ mod tests {
                 values,
                 viewport: None,
                 root_font_size: None,
+                settled_execution: false,
             },
         )
         .expect("resource expansion");
@@ -10821,6 +10825,7 @@ mod tests {
                 values,
                 viewport: None,
                 root_font_size: None,
+                settled_execution: false,
             },
         )
         .expect("unknown expansion");
