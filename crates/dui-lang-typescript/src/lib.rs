@@ -5181,6 +5181,7 @@ fn extract_in_context_impl<'a>(
                 name: c.name.clone(),
                 route: None,
                 component: c.id.clone(),
+                layout_chain: Vec::new(),
                 origin: m::Origin::Syntax,
                 location: c.location.clone(),
             })

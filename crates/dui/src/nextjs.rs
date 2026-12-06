@@ -236,6 +236,7 @@ pub(crate) fn attach_route_model(
             name: page_name,
             route: Some(route.path.clone()),
             component: component_id,
+            layout_chain: Vec::new(),
             origin: sm::Origin::Syntax,
             location: page_location,
         });

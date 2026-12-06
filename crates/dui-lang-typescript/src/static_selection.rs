@@ -1082,6 +1082,7 @@ fn link_props(
                 route: None,
                 route_template: None,
                 component: screen_id,
+                layout_chain: Vec::new(),
                 origin: m::Origin::Syntax,
                 location: screen_location.clone(),
             });

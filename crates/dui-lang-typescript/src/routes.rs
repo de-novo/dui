@@ -794,6 +794,7 @@ fn discover_object_routes(files: &Files, model: &mut m::SourceModel) {
             name: name.into(),
             route: Some(route),
             component: chosen.component.clone(),
+            layout_chain: Vec::new(),
             origin: m::Origin::Syntax,
             location: chosen.location.clone(),
         });
@@ -1428,6 +1429,7 @@ fn discover_tanstack_routes(files: &Files, model: &mut m::SourceModel) {
                     route_template: Some(full),
                     route: None,
                     component,
+                    layout_chain: Vec::new(),
                     origin: m::Origin::Syntax,
                     location: route.location.clone(),
                 });
@@ -1452,6 +1454,7 @@ fn discover_tanstack_routes(files: &Files, model: &mut m::SourceModel) {
                 name: name.into(),
                 route: Some(full),
                 component: component.clone(),
+                layout_chain: Vec::new(),
                 origin: m::Origin::Syntax,
                 location: route.location.clone(),
             });

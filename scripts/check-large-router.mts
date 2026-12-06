@@ -30,8 +30,14 @@ interface ElementNode {
 
 interface SourceModel {
   files: Array<{ path: string; language: string; imports?: string[] }>;
-  screens: Array<{ id: string; route?: string; name: string }>;
-  components: Array<{ name: string; root: ElementNode }>;
+  screens: Array<{
+    id: string;
+    route?: string;
+    name: string;
+    component: string;
+    layoutChain?: string[];
+  }>;
+  components: Array<{ id: string; name: string; root: ElementNode }>;
   builtCssCascade?: { rules: Array<{ id: string }> } | null;
   documentStyle?: {
     body?: { style: StyleDeclaration[] };
@@ -43,7 +49,24 @@ interface SourceModel {
   }>;
 }
 
-function mapFixture(projectDir: string, homeDir: string): SourceModel {
+interface MapReport {
+  browser: unknown;
+  output: string;
+  screenDiscovery?: {
+    routeExecution?: {
+      executed: boolean;
+      reason: string | null;
+      screens: number;
+      unresolved: number;
+      redirects: number;
+    };
+  };
+}
+
+function mapFixtureReport(
+  projectDir: string,
+  homeDir: string,
+): { report: MapReport; model: SourceModel } {
   const result = spawnSync(binary, ["map", projectDir], {
     encoding: "utf8",
     env: {
@@ -57,12 +80,72 @@ function mapFixture(projectDir: string, homeDir: string): SourceModel {
     0,
     `dui map failed on ${projectDir} (exit ${result.status}):\n${result.stderr}\n${result.stdout}`,
   );
-  const report = JSON.parse(result.stdout) as {
-    browser: unknown;
-    output: string;
-  };
+  const report = JSON.parse(result.stdout) as MapReport;
   assert.equal(report.browser, null, "default dui map must not launch a browser");
-  return JSON.parse(readFileSync(join(report.output, "source-model.json"), "utf8")) as SourceModel;
+  const model = JSON.parse(
+    readFileSync(join(report.output, "source-model.json"), "utf8"),
+  ) as SourceModel;
+  return { report, model };
+}
+
+function mapFixture(projectDir: string, homeDir: string): SourceModel {
+  return mapFixtureReport(projectDir, homeDir).model;
+}
+
+// Executed route discovery (#848) needs the fixture's own dependencies, so it is checked on
+// the installed copy.
+function assertExecutedRoutes(report: MapReport, model: SourceModel) {
+  assert.equal(model.screens.length, 36, "executed large-router table should produce 36 screens");
+  assert.deepEqual(report.screenDiscovery?.routeExecution, {
+    executed: true,
+    reason: null,
+    screens: 36,
+    unresolved: 0,
+    redirects: 4,
+  });
+  const routes = new Set(model.screens.map((screen) => screen.route));
+  for (const route of [
+    "/login",
+    "/workspace/reports/analytics",
+    "/workspace/settings/api-keys",
+    "/workspace/admin/audit-log",
+    "/workspace/orders/:orderId",
+  ]) {
+    assert.ok(routes.has(route), `expected executed screen route ${route}`);
+  }
+  assert.ok(
+    !routes.has("/home") && !routes.has("/legacy/orders"),
+    "redirect routes must not be represented as screens",
+  );
+  const byRoute = new Map(model.screens.map((screen) => [screen.route, screen]));
+  assert.equal(
+    byRoute.get("/workspace/reports/analytics")?.component,
+    "src/pages/LazyAnalyticsPage.tsx#LazyAnalyticsPage",
+    "routed screens must use the real leaf source component",
+  );
+  assert.equal(
+    byRoute.get("/workspace/settings/api-keys")?.component,
+    "src/pages/LazyApiKeysPage.tsx#LazyApiKeysPage",
+  );
+  assert.equal(
+    byRoute.get("/workspace/admin/audit-log")?.component,
+    "src/pages/LazyAuditLogPage.tsx#LazyAuditLogPage",
+  );
+  assert.deepEqual(byRoute.get("/workspace/reports/analytics")?.layoutChain, [
+    "src/layouts/RootLayout.tsx#RootLayout",
+    "src/components/RouteChrome.tsx#SessionGate",
+    "src/layouts/WorkspaceLayout.tsx#WorkspaceLayout",
+    "src/layouts/ReportsLayout.tsx#ReportsLayout",
+    "src/components/RouteChrome.tsx#SessionGate",
+  ]);
+  assert.ok(
+    model.components.every((component) => !component.id.startsWith("executed-route:")),
+    "executed discovery must not synthesize route composition components",
+  );
+  assert.ok(
+    model.diagnostics.filter((d) => d.code === "redirect-route").length === 4,
+    "expected four redirect-route diagnostics",
+  );
 }
 
 function assertCleanCompilerDiagnostics(model: SourceModel, label: string) {
@@ -169,7 +252,9 @@ try {
       `npm ${args.join(" ")} failed (exit ${step.status}):\n${step.stderr}\n${step.stdout}`,
     );
   }
-  const built = mapFixture(builtProject, join(stage, "home-built"));
+  const builtMap = mapFixtureReport(builtProject, join(stage, "home-built"));
+  const built = builtMap.model;
+  assertExecutedRoutes(builtMap.report, built);
   assertCleanCompilerDiagnostics(built, "built");
   assert.ok(
     (built.builtCssCascade?.rules.length ?? 0) > 0,
@@ -211,7 +296,7 @@ try {
   console.log(
     JSON.stringify({
       status: "ok",
-      screens: unbuilt.screens.length,
+      screens: built.screens.length,
       components: unbuilt.components.length,
       unbuiltDiagnostics: unbuilt.diagnostics.length,
       builtCascadeRules: built.builtCssCascade?.rules.length ?? 0,

@@ -199,6 +199,9 @@ impl Renderer for BrowserlessRenderer {
         if let Some(measurements) = &job.measurement_feedback {
             command.arg("--measurements").arg(measurements);
         }
+        if let Some(probe_global) = &job.probe_global {
+            command.arg("--probe-global").arg(probe_global);
+        }
         if job.document_scripts {
             command.arg("--document-scripts");
         }

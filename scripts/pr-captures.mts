@@ -113,6 +113,12 @@ function capture(binary: string, root: string, app: string, sha: string, stage: 
   if (snapshot.commit !== sha || snapshot.app !== (app === "." ? "" : app) || snapshot.dirty) {
     throw new Error("Archive provenance does not match the clean requested app and commit");
   }
+  const report = JSON.parse(readFileSync(join(output, "report.json"), "utf8")) as {
+    diagnostics?: unknown[];
+  };
+  if (Array.isArray(report.diagnostics) && report.diagnostics.length > 0) {
+    console.log("Compiler diagnostics", app, sha, JSON.stringify(report.diagnostics.slice(0, 20)));
+  }
   return {
     output,
     rendered:

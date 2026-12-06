@@ -1779,6 +1779,7 @@ pub(crate) fn project_model(model: &SourceModel) -> SourceProjection {
                 "component":s.component, "location":s.location, "sourceModel":true
             });
             if let Some(template)=&s.route_template {node["routeTemplate"]=json!(template);}
+            if !s.layout_chain.is_empty() {node["layoutChain"]=json!(s.layout_chain);}
             node
         })
         .collect();
@@ -1797,9 +1798,9 @@ pub(crate) fn project_model(model: &SourceModel) -> SourceProjection {
     }
     let mut limitations = vec![
         "Only navigation declared in supported TSX syntax is mapped. Runtime-only navigation is unknown.",
-        "React Router object routes support statically resolvable paths, nested children, element components and literal lazy imports; wildcard routes are not named screens.",
+        "React Router object routes are read by bundling the router module graph with the project's own detected build tool through its public API and configuration, then executing the temporary artifact in the confined browserless sandbox. When no supported build tool is installed or the build or execution fails, statically resolvable paths, nested children, element components and literal lazy imports remain as fallback. Wildcard routes are not named screens; unresolvable executed routes stay visible as placeholders with reasons.",
         "Imperative navigation is mapped only when a useNavigate call is reachable from an onClick handler. Forwarded callbacks, effects and runtime-only navigation are not resolved.",
-        "Nested routes that resolve to the same path use the deepest leaf screen; parent layout composition is not represented.",
+        "Executed React Router object routes keep the innermost routed source component as the screen and record enclosing layout and guard components as additive layout-chain evidence. Static fallback routes that resolve to the same path use the deepest leaf screen.",
     ];
     if nodes.is_empty() {
         limitations.push(
@@ -2089,6 +2090,17 @@ pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
         "kind":"map-overlay",
         "overlayMs":overlay_started.elapsed().as_secs_f64()*1000.0,
     }));
+    let executed_routes_started = std::time::Instant::now();
+    let executed_routes = crate::executed_routes::apply(&project_dir, &source_root, &mut model);
+    log_map_timing(json!({
+        "kind":"map-executed-routes",
+        "executedRoutesMs":executed_routes_started.elapsed().as_secs_f64()*1000.0,
+        "attempted":executed_routes.attempted,
+        "executed":executed_routes.executed,
+        "screens":executed_routes.screens,
+        "unresolved":executed_routes.unresolved,
+        "redirects":executed_routes.redirects,
+    }));
     let inputs_started = std::time::Instant::now();
     let source_inputs = crate::source_inputs::configured_with_root_and_oracle(
         &project_dir,
@@ -2103,6 +2115,15 @@ pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
     let projection_started = std::time::Instant::now();
     let mut projection = project_model(&model);
     record_member(&mut projection.discovery, &source_root, &project_dir);
+    if executed_routes.attempted {
+        projection.discovery["routeExecution"] = json!({
+            "executed":executed_routes.executed,
+            "screens":executed_routes.screens,
+            "unresolved":executed_routes.unresolved,
+            "redirects":executed_routes.redirects,
+            "reason":executed_routes.reason,
+        });
+    }
     let mut graph = json!({"nodes":projection.nodes,"edges":projection.edges,"cells":[],"overview":[],"screenDiscovery":projection.discovery,
          "sourceModel":"source-model.json","sourceEntry":source_entry});
     let mut report = json!({"screenDiscovery":projection.discovery,"sourceModel":"source-model.json","sourceEntry":source_entry,"browser":null,

@@ -5346,6 +5346,7 @@ impl Context<'_> {
                     name: target.into(),
                     route: Some(route),
                     component,
+                    layout_chain: Vec::new(),
                     origin: m::Origin::Syntax,
                     location: location.clone(),
                 });

@@ -2099,6 +2099,7 @@ fn execute_probe(
         state: context.state.clone(),
         bootstrap_js: context.bootstrap_js.clone(),
         measurement_feedback,
+        probe_global: None,
         document_scripts: context.static_document,
         timeout: context.timeout,
         memory_cap_bytes: context.memory_cap_bytes,

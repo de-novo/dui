@@ -172,6 +172,8 @@ pub struct BrowserlessExecutionJob {
     pub state: Value,
     pub bootstrap_js: Option<PathBuf>,
     pub measurement_feedback: Option<PathBuf>,
+    /// Optional global object serialized as execution evidence for discovery probes.
+    pub probe_global: Option<String>,
     pub document_scripts: bool,
     pub timeout: Duration,
     pub memory_cap_bytes: u64,
@@ -201,6 +203,7 @@ impl Default for BrowserlessExecutionJob {
             state: Value::Null,
             bootstrap_js: None,
             measurement_feedback: None,
+            probe_global: None,
             document_scripts: false,
             timeout: Duration::from_secs(10),
             memory_cap_bytes: 512 * 1024 * 1024,

@@ -173,6 +173,11 @@ pub struct Screen {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub route_template: Option<String>,
     pub component: String,
+    /// Enclosing layout, guard and wrapper components proven by route composition,
+    /// outermost first. This is evidence about the screen's source composition, not a
+    /// synthesized component or a rendering instruction.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub layout_chain: Vec<String>,
     pub origin: Origin,
     pub location: Location,
 }
@@ -2014,6 +2019,7 @@ pub enum ReaderFeature {
     ElementPropSources,
     LocalProgram,
     ExpansionEnvironment,
+    ScreenLayoutChain,
 }
 
 /// Reader-declared support for additive schema-v1 features.
@@ -2067,6 +2073,7 @@ impl ReaderCapabilities {
             ReaderFeature::ElementPropSources,
             ReaderFeature::LocalProgram,
             ReaderFeature::ExpansionEnvironment,
+            ReaderFeature::ScreenLayoutChain,
         ] {
             capabilities.features.insert(feature);
         }
