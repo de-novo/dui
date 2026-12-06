@@ -408,3 +408,131 @@ fn exact_concatenation_in_hidden_build_output_proves_constituent_order() {
         model.diagnostics
     );
 }
+
+#[test]
+fn built_css_ignores_source_build_time_stylesheets_and_emits_no_css_parse_diagnostics() {
+    let dir = tempfile::tempdir().expect("temp");
+    write(
+        dir.path(),
+        "node_modules/framework-css/package.json",
+        r#"{"name":"framework-css","exports":{".":{"style":"./index.css"}}}"#,
+    );
+    write(
+        dir.path(),
+        "node_modules/framework-css/index.css",
+        "@layer theme { @theme default { --color-a: #111; } }\n@custom-variant dark (&:where(.dark, .dark *));\n",
+    );
+    write(
+        dir.path(),
+        "src/app.css",
+        "@import \"framework-css\";\n@theme { --color-ink: #0f172a; }\n@utility panel { padding: 12px; }\n",
+    );
+    write(
+        dir.path(),
+        "src/App.tsx",
+        "import \"./app.css\";\nexport default function App() { return <main className=\"card\">Card</main>; }\n",
+    );
+    write(
+        dir.path(),
+        "dist/assets/index.css",
+        ".card{color:#00aa55}\n",
+    );
+
+    let model = extract(dir.path(), Path::new("src/App.tsx")).expect("extract");
+    assert_eq!(
+        color(&model).value,
+        V::Color {
+            value: "#00aa55".into()
+        }
+    );
+    assert!(
+        model
+            .files
+            .iter()
+            .all(|file| { !file.path.ends_with(".css") || file.path == "dist/assets/index.css" }),
+        "source stylesheets should not be loaded when built CSS exists: {:?}",
+        model.files.iter().map(|f| &f.path).collect::<Vec<_>>()
+    );
+    assert!(
+        model.diagnostics.iter().all(|diagnostic| {
+            diagnostic.code != "parse-error"
+                && diagnostic.code != "unsupported-stylesheet"
+                && diagnostic.code != "stylesheet-needs-build"
+        }),
+        "unexpected CSS diagnostics when built CSS exists: {:?}",
+        model.diagnostics
+    );
+}
+
+#[test]
+fn without_a_build_bare_workspace_import_resolves_and_build_time_css_stays_unresolved() {
+    let dir = tempfile::tempdir().expect("temp");
+    write(
+        dir.path(),
+        "package.json",
+        r#"{"name":"app","private":true,"workspaces":["packages/*"]}"#,
+    );
+    write(
+        dir.path(),
+        "packages/tokens/package.json",
+        r#"{"name":"@ws/tokens","exports":{"./styles.css":"./styles.css"}}"#,
+    );
+    write(
+        dir.path(),
+        "packages/tokens/styles.css",
+        ":root { --surface: #f8fafc; }\n.panel { background-color: var(--surface); }\n",
+    );
+    write(
+        dir.path(),
+        "src/app.css",
+        "@import \"uninstalled-css-framework\";\n@import \"@ws/tokens/styles.css\";\n@theme { --color-brand: #1d4ed8; }\n@utility frame { padding: 16px; }\nbody { background-color: var(--surface); }\n",
+    );
+    write(
+        dir.path(),
+        "src/App.tsx",
+        "import \"./app.css\";\nexport default function App() { return <main className=\"panel frame\">Card</main>; }\n",
+    );
+
+    let model = extract(dir.path(), Path::new("src/App.tsx")).expect("extract");
+    assert!(
+        model
+            .files
+            .iter()
+            .any(|file| file.path == "packages/tokens/styles.css"),
+        "expected bare workspace stylesheet import to resolve: {:?}",
+        model.files.iter().map(|f| &f.path).collect::<Vec<_>>()
+    );
+    assert!(
+        model.diagnostics.iter().all(|diagnostic| {
+            diagnostic.code != "parse-error"
+                && diagnostic.code != "unsupported-stylesheet"
+                && diagnostic.code != "unsupported-font-resource"
+        }),
+        "unexpected parse/font diagnostics: {:?}",
+        model.diagnostics
+    );
+    assert!(
+        model
+            .diagnostics
+            .iter()
+            .any(|diagnostic| diagnostic.code == "stylesheet-needs-build"),
+        "expected stylesheet-needs-build diagnostic: {:?}",
+        model.diagnostics
+    );
+    let root = root_element(&model);
+    assert!(
+        root.unresolved_style
+            .iter()
+            .any(|item| item.text == "frame" && item.reason == "stylesheet needs a build"),
+        "expected unresolved class with reason: {:?}",
+        root.unresolved_style
+    );
+    assert!(
+        root.style.iter().all(|decl| matches!(
+            &decl.value,
+            V::Unresolved { reason, .. } if reason == "stylesheet needs a build"
+        )),
+        "expected stylesheet declarations affected by build-time CSS to stay unresolved: {:?}",
+        root.style
+    );
+}

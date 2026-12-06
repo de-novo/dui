@@ -41,6 +41,8 @@ pub struct File {
     unresolved_json: bool,
     pub parse_diagnostics: Vec<Diagnostic>,
     pub import_diagnostics: Vec<Diagnostic>,
+    pub(crate) build_time_at_rules: Vec<crate::css_source::BuildTimeFinding>,
+    pub(crate) build_time_imports: Vec<crate::css_source::BuildTimeFinding>,
     pub(crate) assignment_cache: RefCell<BTreeMap<String, bool>>,
     pub sha256: String,
 }
@@ -661,11 +663,6 @@ fn resolve(
                 .then(|| installed_script(root, from, request))
                 .flatten()
         })
-        .or_else(|| {
-            from.ends_with(".css")
-                .then(|| installed_stylesheet(root, from, request))
-                .flatten()
-        })
 }
 
 enum ResolveOutcome {
@@ -1006,56 +1003,6 @@ fn installed_script(root: &Path, from: &str, request: &str) -> Option<String> {
         .find_map(|path| relative(root, &path))
 }
 
-/// Follow the explicit root stylesheet of an installed package for a CSS import.
-/// Never traverse a package's JS entry or resolve URLs, subpaths or external symlinks.
-fn installed_stylesheet(root: &Path, from: &str, request: &str) -> Option<String> {
-    let valid_part = |s: &str| {
-        !s.is_empty()
-            && !s.starts_with('.')
-            && s.bytes()
-                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'))
-    };
-    let valid = match request.split_once('/') {
-        Some((scope, name)) => scope.strip_prefix('@').is_some_and(valid_part) && valid_part(name),
-        None => valid_part(request),
-    };
-    if !valid {
-        return None;
-    }
-    for parent in root
-        .join(from)
-        .parent()?
-        .ancestors()
-        .take_while(|p| p.starts_with(root))
-    {
-        let package = parent.join("node_modules").join(request);
-        if !package.is_dir() {
-            continue;
-        }
-        let package = package.canonicalize().ok()?;
-        if !package.starts_with(root) {
-            return None;
-        }
-        let manifest = package.join("package.json").canonicalize().ok()?;
-        if !manifest.starts_with(&package) || manifest.metadata().ok()?.len() > 1024 * 1024 {
-            return None;
-        }
-        let json: serde_json::Value = serde_json::from_slice(&fs::read(manifest).ok()?).ok()?;
-        let style = if let Some(exports) = json.get("exports") {
-            let entry = exports.get(".").unwrap_or(exports);
-            entry.as_str().or_else(|| entry.get("style")?.as_str())?
-        } else {
-            json.get("style")?.as_str()?
-        };
-        let path = package.join(style).canonicalize().ok()?;
-        if !path.starts_with(&package) || path.extension()?.to_str()? != "css" {
-            return None;
-        }
-        return relative(root, &path);
-    }
-    None
-}
-
 /// Read the import statements of an already parsed file against the current filesystem. This
 /// refreshes added and removed imports without re-parsing the file's source.
 struct ImportScan {
@@ -1068,6 +1015,7 @@ struct ImportScan {
     dynamic_imports: BTreeMap<String, String>,
     json_modules: BTreeMap<String, JsonModule>,
     unresolved_json: bool,
+    build_time_imports: Vec<crate::css_source::BuildTimeFinding>,
 }
 
 const JSON_MODULE_LIMIT: u64 = 1_048_576;
@@ -1421,6 +1369,25 @@ fn read_json_module_with_compiler(
     read_json_module(root, from, request, aliases, packages)
 }
 
+fn is_non_module_css(path: &str) -> bool {
+    path.ends_with(".css") && !path.ends_with(".module.css")
+}
+
+fn push_fallback_diagnostic(
+    diagnostics: &mut Vec<Diagnostic>,
+    file: &File,
+    request: &str,
+    node: Ast<'_>,
+) {
+    diagnostics.push(Diagnostic {
+        code: "compiler-fallback-import".into(),
+        message: format!(
+            "Import `{request}` could not be resolved without an official TypeScript compiler"
+        ),
+        location: Some(file.loc(node)),
+    });
+}
+
 #[allow(clippy::too_many_arguments)]
 fn scan_imports(
     root: &Path,
@@ -1430,6 +1397,10 @@ fn scan_imports(
     package_files: &mut BTreeMap<String, Option<Arc<File>>>,
     parser: &mut Parser,
     compiler_facts: Option<&CompilerFileFacts>,
+    declared_workspace: &mut Option<BTreeMap<String, Option<PathBuf>>>,
+    has_built_css: bool,
+    is_built: bool,
+    built_css: &[String],
 ) -> ImportScan {
     let mut imports = BTreeSet::new();
     let mut ordered_imports = Vec::new();
@@ -1440,16 +1411,68 @@ fn scan_imports(
     let mut dynamic_imports = BTreeMap::new();
     let mut json_modules = BTreeMap::new();
     let mut unresolved_json = false;
-    let push_fallback_diagnostic =
-        |diagnostics: &mut Vec<Diagnostic>, request: &str, node: Ast<'_>| {
-            diagnostics.push(Diagnostic {
-            code: "compiler-fallback-import".into(),
-            message: format!(
-                "Import `{request}` could not be resolved without an official TypeScript compiler"
-            ),
-            location: Some(file.loc(node)),
-        });
+    let mut build_time_imports = Vec::new();
+
+    if file.path.ends_with(".css") {
+        if !is_built {
+            for stmt in children(file.tree.root_node())
+                .into_iter()
+                .filter(|n| n.kind() == "import_statement")
+            {
+                let Some((request, node)) = crate::css_source::import_request(file, stmt) else {
+                    continue;
+                };
+                match crate::css_source::resolve_css_import(
+                    root,
+                    &file.path,
+                    &request,
+                    declared_workspace,
+                ) {
+                    crate::css_source::CssImportResolution::Css(resolved) => {
+                        if resolved != file.path {
+                            imports.insert(resolved.clone());
+                            ordered_imports.push(resolved);
+                        }
+                    }
+                    crate::css_source::CssImportResolution::NonCss(target) => {
+                        build_time_imports.push(crate::css_source::BuildTimeFinding {
+                            summary: format!("non-CSS stylesheet import {request} -> {target}"),
+                            location: file.loc(node),
+                        });
+                    }
+                    crate::css_source::CssImportResolution::UnresolvedBarePackage => {
+                        build_time_imports.push(crate::css_source::BuildTimeFinding {
+                            summary: format!("unresolved package stylesheet import {request}"),
+                            location: file.loc(node),
+                        });
+                    }
+                    crate::css_source::CssImportResolution::MissingLocal => {
+                        if request.starts_with('.') {
+                            diagnostics.push(Diagnostic {
+                                code: "unresolved-import".into(),
+                                message: request,
+                                location: Some(file.loc(node)),
+                            });
+                        }
+                    }
+                    crate::css_source::CssImportResolution::Remote => {}
+                }
+            }
+        }
+        return ImportScan {
+            imports,
+            ordered_imports,
+            bindings,
+            binding_resolutions,
+            diagnostics,
+            reexports,
+            dynamic_imports,
+            json_modules,
+            unresolved_json,
+            build_time_imports,
         };
+    }
+
     for stmt in children(file.tree.root_node())
         .into_iter()
         .filter(|n| n.kind() == "import_statement")
@@ -1465,6 +1488,9 @@ fn scan_imports(
         let Some(request) = raw.get(1..raw.len().saturating_sub(1)) else {
             continue;
         };
+        if has_built_css && is_non_module_css(request) {
+            continue;
+        }
         if request.ends_with(".json") {
             let loaded = read_json_module_with_compiler(
                 root,
@@ -1519,13 +1545,19 @@ fn scan_imports(
             } else if compiler_facts.is_none_or(|facts| !facts.in_program)
                 && !file.path.contains("node_modules/")
             {
-                push_fallback_diagnostic(&mut diagnostics, request, source);
+                push_fallback_diagnostic(&mut diagnostics, file, request, source);
             }
             continue;
         }
         let mut module = request.to_owned();
         match resolve_module(root, &file.path, request, aliases, packages, compiler_facts) {
             ResolveOutcome::Resolved(resolved) => {
+                if has_built_css
+                    && is_non_module_css(&resolved)
+                    && !built_css.iter().any(|built| built == &resolved)
+                {
+                    continue;
+                }
                 module = resolved;
                 if module != file.path {
                     imports.insert(module.clone());
@@ -1541,7 +1573,7 @@ fn scan_imports(
                 });
             }
             ResolveOutcome::FallbackUnhandled => {
-                push_fallback_diagnostic(&mut diagnostics, request, source);
+                push_fallback_diagnostic(&mut diagnostics, file, request, source);
             }
         }
         let mut imported = Vec::new();
@@ -1630,7 +1662,7 @@ fn scan_imports(
                 });
             }
             ResolveOutcome::FallbackUnhandled => {
-                push_fallback_diagnostic(&mut diagnostics, request, source);
+                push_fallback_diagnostic(&mut diagnostics, file, request, source);
             }
         }
     }
@@ -1663,7 +1695,7 @@ fn scan_imports(
                         });
                     }
                     ResolveOutcome::FallbackUnhandled => {
-                        push_fallback_diagnostic(&mut diagnostics, request, argument);
+                        push_fallback_diagnostic(&mut diagnostics, file, request, argument);
                     }
                 }
             }
@@ -1734,6 +1766,7 @@ fn scan_imports(
         dynamic_imports,
         unresolved_json,
         json_modules,
+        build_time_imports,
     }
 }
 
@@ -1768,6 +1801,8 @@ pub(crate) fn parse_file(path: &str, src: String, parser: &mut Parser) -> Result
         unresolved_json: false,
         parse_diagnostics: Vec::new(),
         import_diagnostics: Vec::new(),
+        build_time_at_rules: Vec::new(),
+        build_time_imports: Vec::new(),
         assignment_cache: RefCell::new(BTreeMap::new()),
         sha256: String::new(),
     })
@@ -1865,13 +1900,6 @@ fn apply_syntax_facts(
 ) -> Result<(), String> {
     file.parse_diagnostics.clear();
     if file.path.ends_with(".css") {
-        if file.tree.root_node().has_error() {
-            file.parse_diagnostics.push(Diagnostic {
-                code: "parse-error".into(),
-                message: "Source contains syntax the parser could not read".into(),
-                location: Some(file.loc(file.tree.root_node())),
-            });
-        }
         return Ok(());
     }
     if let Some(facts) = compiler_facts.filter(|facts| facts.in_program) {
@@ -1970,6 +1998,7 @@ pub(crate) struct RenderedFile {
 
 struct CachedFile {
     built_css: bool,
+    has_built_css: bool,
     compiler_used: bool,
     sha256: String,
     len: u64,
@@ -2126,6 +2155,8 @@ fn load_inner<'a>(
         .collect::<Result<_, String>>()?;
     let mut pending = vec![entry.clone()];
     pending.extend(built_css.iter().cloned());
+    let has_built_css = !built_css.is_empty();
+    let mut declared_workspace = None;
     let mut files = BTreeMap::new();
     let mut package_files: BTreeMap<String, Option<Arc<File>>> = BTreeMap::new();
     let mut stats = LoadStats::default();
@@ -2160,6 +2191,7 @@ fn load_inner<'a>(
                 .filter(|cached| {
                     !refresh_imports
                         && cached.built_css == is_built
+                        && cached.has_built_css == has_built_css
                         && cached.compiler_used == want_compiler
                         && cached.len == len
                         && cached.modified == modified
@@ -2186,16 +2218,23 @@ fn load_inner<'a>(
                             && cached.built_css == is_built
                             && cached.compiler_used == want_compiler
                     })
-                    .map(|cached| cached.file.clone());
-                if let Some(file) = content_hit {
+                    .map(|cached| (cached.has_built_css, cached.file.clone()));
+                if let Some((cached_has_built, file)) = content_hit {
                     stats.reused.push(path.clone());
-                    reused_parse = true;
+                    reused_parse = cached_has_built == has_built_css;
                     file
                 } else {
                     stats.parsed.push(path.clone());
+                    let build_time_at_rules = if is_css && !is_built {
+                        crate::css_source::unknown_at_rules(&path, &src)
+                    } else {
+                        Vec::new()
+                    };
                     let mut parsed = parse_file(&path, src, &mut parser)?;
+                    parsed.build_time_at_rules = build_time_at_rules;
                     if is_css
                         && !is_built
+                        && parsed.build_time_at_rules.is_empty()
                         && let std::borrow::Cow::Owned(view) =
                             crate::style::directives::parser_input(&parsed.src)
                     {
@@ -2267,7 +2306,8 @@ fn load_inner<'a>(
                 mut file,
             } = item;
             let facts = compiler_facts[index].as_ref();
-            let used_compiler = oracle.is_some() && !path.ends_with(".css");
+            let used_compiler =
+                oracle.is_some() && !path.ends_with(".css") && !path_in_node_modules(&path);
             if needs_syntax_apply {
                 let mut updated = (*file).clone();
                 apply_syntax_facts(&mut updated, facts, &mut parser)?;
@@ -2284,6 +2324,10 @@ fn load_inner<'a>(
                     &mut package_files,
                     &mut parser,
                     facts,
+                    &mut declared_workspace,
+                    has_built_css,
+                    is_built,
+                    &built_css,
                 );
                 if file.imports != scan.imports
                     || file.ordered_imports != scan.ordered_imports
@@ -2293,6 +2337,7 @@ fn load_inner<'a>(
                     || file.dynamic_imports != scan.dynamic_imports
                     || file.unresolved_json != scan.unresolved_json
                     || file.json_modules != scan.json_modules
+                    || file.build_time_imports != scan.build_time_imports
                     || file.import_diagnostics != scan.diagnostics
                 {
                     let mut updated = (*file).clone();
@@ -2304,8 +2349,23 @@ fn load_inner<'a>(
                     updated.dynamic_imports = scan.dynamic_imports;
                     updated.unresolved_json = scan.unresolved_json;
                     updated.json_modules = scan.json_modules;
+                    updated.build_time_imports = scan.build_time_imports;
                     updated.import_diagnostics = scan.diagnostics;
                     file = Arc::new(updated);
+                }
+            }
+            if file.path.ends_with(".css") {
+                let suppress_css_parse_error = if is_built {
+                    !crate::style::built::has_structural_error(&file)
+                } else {
+                    !file.build_time_at_rules.is_empty() || !file.build_time_imports.is_empty()
+                };
+                if file.tree.root_node().has_error() && !suppress_css_parse_error {
+                    diagnostics.push(Diagnostic {
+                        code: "parse-error".into(),
+                        message: "Source contains syntax the parser could not read".into(),
+                        location: Some(file.loc(file.tree.root_node())),
+                    });
                 }
             }
             diagnostics.extend(file.import_diagnostics.iter().cloned());
@@ -2314,6 +2374,7 @@ fn load_inner<'a>(
                     path.clone(),
                     CachedFile {
                         built_css: is_built,
+                        has_built_css,
                         compiler_used: used_compiler,
                         sha256: file.sha256.clone(),
                         len,
