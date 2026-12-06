@@ -30,7 +30,8 @@ interface Graph {
 
 const astroToolchain = process.argv[2];
 assert.ok(astroToolchain, "Pass the path to an installed Astro toolchain (see web-frameworks.yml)");
-const fixtures = resolve(import.meta.dirname, "../fixtures/web-frameworks");
+const repo = resolve(import.meta.dirname, "..");
+const fixtures = resolve(repo, "fixtures/web-frameworks");
 const dui = resolve(import.meta.dirname, "../target/debug/dui");
 const temp = await mkdtemp(join(tmpdir(), "dui-web-frameworks-"));
 const widths = [375, 1280];
@@ -41,6 +42,11 @@ try {
   await cp(join(fixtures, "package.json"), join(temp, "package.json"));
   await cp(join(fixtures, "package-lock.json"), join(temp, "package-lock.json"));
   execFileSync("npm", ["ci", "--no-audit", "--no-fund"], { cwd: temp, stdio: "inherit" });
+  await symlink(
+    resolve(temp, "node_modules/@typescript/typescript6"),
+    join(temp, "node_modules/typescript"),
+    "dir",
+  );
   await cp(join(fixtures, "screen.css"), join(temp, "screen.css"));
   for (const name of ["vue", "preact", "sveltekit", "astro"]) {
     const app = join(temp, name);
