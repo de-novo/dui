@@ -123,9 +123,24 @@ function vueRoutes(): RouteFact[] {
       fact.file ??= routeFileForName(fact.name);
     }
   }
-  return facts.filter(
+  const usable = facts.filter(
     (fact) => isConcrete(fact.path) && fact.file && existsSync(join(app, fact.file)),
   );
+  // Nested routes can share one declared URL when a parent record only supplies layout and its
+  // index child supplies the leaf page. The leaf chain already contains that parent, so keep the
+  // index record rather than emitting two screens for the same URL.
+  const byPath = new Map<string, RouteFact>();
+  for (const fact of usable) {
+    const existing = byPath.get(fact.path);
+    if (!existing) {
+      byPath.set(fact.path, fact);
+      continue;
+    }
+    const leaf = (candidate: RouteFact) => (candidate.name.endsWith("/") ? 1 : 0);
+    if (leaf(fact) > leaf(existing) || (leaf(fact) === leaf(existing) && fact.name < existing.name))
+      byPath.set(fact.path, fact);
+  }
+  return [...byPath.values()];
 }
 
 function loadVueCompiler() {
