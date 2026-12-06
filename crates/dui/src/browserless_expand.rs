@@ -1833,13 +1833,11 @@ fn runtime_stylesheet_cascade(execution: &Value) -> Option<sm::BuiltCssCascade> 
                 .push(UNREADABLE_RUNTIME_STYLESHEET_LIMIT.into());
             return Some(table);
         };
-        let parse_error = file.tree.root_node().has_error();
+        // Recoverable syntax errors are handled per rule by the same parser the map path
+        // uses for build CSS; they do not make the whole document unreadable.
         let mut parsed = dui_css::parse_file(&file);
         dui_css::finish_concatenated_cascade(&mut parsed, &combined.segments, &combined.line_maps);
         let mut table = parsed.model;
-        if parse_error {
-            unreadable = true;
-        }
         table.candidate_sets.clear();
         table
     };
