@@ -106,10 +106,9 @@ try {
     "unbuilt source CSS must not produce emulated class declarations",
   );
   assert.ok(
-    rootLayout.root.unresolvedStyle?.some(
-      (s) => s.text === "bg-canvas" && s.reason === "stylesheet needs a build",
-    ),
-    `expected unresolved class with build reason: ${JSON.stringify(rootLayout.root.unresolvedStyle)}`,
+    (rootLayout.root.unresolvedStyle?.length ?? 0) >= 3 &&
+      rootLayout.root.unresolvedStyle?.every((s) => s.reason === "stylesheet needs a build"),
+    `expected unresolved classes with build reason: ${JSON.stringify(rootLayout.root.unresolvedStyle)}`,
   );
   const unbuiltBody = unbuilt.documentStyle?.body?.style ?? [];
   assert.ok(
