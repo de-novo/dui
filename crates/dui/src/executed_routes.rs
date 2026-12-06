@@ -160,7 +160,11 @@ fn candidate_invokes(src: &str, tsx: bool) -> Vec<String> {
 fn router_candidates(source_root: &Path, model: &sm::SourceModel) -> Vec<RouterCandidate> {
     let mut out = Vec::new();
     for file in &model.files {
-        if !matches!(file.language, sm::Language::Typescript) || file.path.ends_with(".css") {
+        if !matches!(file.language, sm::Language::Typescript)
+            || file.path.ends_with(".css")
+            || file.path.starts_with("node_modules/")
+            || file.path.contains("/node_modules/")
+        {
             continue;
         }
         let absolute = source_root.join(&file.path);
@@ -505,7 +509,7 @@ fn component_use(
             }
         }
         Some("library") => Ok(None),
-        Some("intrinsic") => Ok(None),
+        Some("intrinsic") | Some("symbol") => Ok(None),
         Some(other) => Err(format!(
             "route element type {other} is not a project component"
         )),
@@ -1527,13 +1531,16 @@ import { Home } from "./pages/Home";
 import { Orders } from "./pages/index";
 import { Guarded } from "./pages/Guarded";
 import { SessionGate } from "./pages/SessionGate";
+import { LazyChild } from "./pages/LazyChild";
 const LazyReports = lazy(() => import("./pages/Reports"));
 export const router = createBrowserRouter([
   { path: "/", element: <Shell />, children: [
     { index: true, element: <Home /> },
     { path: "orders", element: routeElement(<Orders />) },
     { path: "guarded", element: <SessionGate><Guarded /></SessionGate> },
-    { path: "lazy", lazy: async () => ({ Component: (await import("./pages/LazyPanel")).LazyPanel }) },
+    { path: "lazy", lazy: async () => ({ Component: (await import("./pages/LazyPanel")).LazyPanel }), children: [
+      { path: "panel", element: <LazyChild /> },
+    ] },
     { path: "react-lazy", element: <LazyReports /> },
     { path: "old-orders", element: <Navigate to="/orders" replace /> },
   ] },
@@ -1574,6 +1581,11 @@ export const router = createBrowserRouter([
             root,
             "src/pages/SessionGate.tsx",
             "export function SessionGate({ children }: { children?: unknown }) { return <div>{children}</div>; }\n",
+        );
+        write(
+            root,
+            "src/pages/LazyChild.tsx",
+            "export function LazyChild() { return <section />; }\n",
         );
         write(
             root,
@@ -1663,6 +1675,7 @@ export const router = createBrowserRouter([
                 "/",
                 "/guarded",
                 "/lazy",
+                "/lazy/panel",
                 "/legacy",
                 "/orders",
                 "/react-lazy"
@@ -1690,6 +1703,10 @@ export const router = createBrowserRouter([
         assert!(
             chain(&model, &screen("/lazy").component)
                 .contains(&"src/pages/LazyPanel.tsx#LazyPanel".to_owned())
+        );
+        assert!(
+            chain(&model, &screen("/lazy/panel").component)
+                .contains(&"src/pages/LazyChild.tsx#LazyChild".to_owned())
         );
         assert!(
             chain(&model, &screen("/react-lazy").component)
