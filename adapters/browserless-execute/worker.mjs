@@ -786,7 +786,7 @@ function pageScrollHeight() {
 }
 function notifyViewportScroll() {
   for (const observer of intersectionObservers) {
-    for (const element of [...observer.observed]) observer.deliver(element);
+    for (const element of observer.observed) observer.deliver(element);
   }
 }
 function setViewportScroll(x, y) {

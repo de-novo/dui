@@ -27,9 +27,9 @@ test("audit resolves forced inherit through a proven parent value", () => {
                 kind: "element",
                 tag: "div",
                 style: [
-              { property: "borderRadius", value: length0 },
-              { property: "backgroundClip", value: { kind: "keyword", value: "border-box" } },
-            ],
+                  { property: "borderRadius", value: length0 },
+                  { property: "backgroundClip", value: { kind: "keyword", value: "border-box" } },
+                ],
                 props: {},
                 children: [
                   {
