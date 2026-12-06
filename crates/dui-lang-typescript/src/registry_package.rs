@@ -345,12 +345,6 @@ impl RegistryPackages {
         }
     }
 
-    pub(crate) fn installed(&self, path: &str, package: &str) -> bool {
-        self.installed
-            .get(path)
-            .is_some_and(|packages| packages.contains_key(package))
-    }
-
     pub(crate) fn render_rule(&self, path: &str) -> Option<(&str, String)> {
         self.render_rules
             .get(path)
@@ -429,13 +423,6 @@ impl RegistryPackages {
         }
         if let Some(rule) = self.zustand_create_rules.get(path) {
             out.push_str(&format!("store:{rule};"));
-        }
-        if let Some(version) = self
-            .installed
-            .get(path)
-            .and_then(|packages| packages.get("@xyflow/react"))
-        {
-            out.push_str(&format!("xyflow:{version};"));
         }
         if let Some(packages) = self.installed.get(path) {
             for package in ["clsx", "class-variance-authority", "tailwind-merge", "cn"] {

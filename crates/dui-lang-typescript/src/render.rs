@@ -5495,31 +5495,6 @@ impl Context<'_> {
         } else {
             None
         };
-        if component.is_none()
-            && binding.is_some_and(|(module, _)| module == "@xyflow/react")
-            && self
-                .registry
-                .is_some_and(|registry| registry.installed(&self.file.path, "@xyflow/react"))
-        {
-            let location = location.clone();
-            let placeholder = self.placeholder(
-                n,
-                format!("{id}.xyflow"),
-                "@xyflow/react layout is decided at runtime",
-            );
-            let children = self.child_nodes(n, &id);
-            if children.is_empty() {
-                return placeholder;
-            }
-            let mut content = vec![placeholder];
-            content.extend(children);
-            return m::Node::Fragment(m::Fragment {
-                provides: None,
-                children: content,
-                id,
-                location,
-            });
-        }
         let mut el = m::Element {
             prop_sources: vec![],
             id: id.clone(),
