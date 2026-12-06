@@ -1944,7 +1944,7 @@ html { color: black; }
     }
 
     #[test]
-    fn mount_ancestors_keep_static_facts_when_script_values_are_unproven() {
+    fn mount_ancestors_keep_static_facts_closed_when_script_values_are_unproven() {
         let temp = tempfile::tempdir().expect("tempdir");
         let root = temp.path();
         fs::write(root.join("style.css"), ".font-app{font-family:serif}").expect("css");
@@ -1962,14 +1962,14 @@ html { color: black; }
             .expect("html facts");
         assert_eq!(html.classes, vec!["dark".to_owned()]);
         assert_eq!(html.attributes.get("data-theme"), Some(&"dark".to_owned()));
-        assert!(!html.closed);
+        assert!(html.closed);
         let body = document
             .mount_ancestors
             .iter()
             .find(|facts| facts.tag == "body")
             .expect("body facts");
         assert_eq!(body.classes, vec!["font-app".to_owned()]);
-        assert!(!body.closed);
+        assert!(body.closed);
 
         let component = extraction
             .model
