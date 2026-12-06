@@ -28,6 +28,7 @@ const bootstrapPath = opt('--bootstrap-js');
 const measurementsPath = opt('--measurements');
 const probeGlobalName = opt('--probe-global');
 const documentScriptsMode = process.argv.includes('--document-scripts');
+const shellClassicScriptsMode = process.argv.includes('--shell-classic-scripts');
 const projectRoot = opt('--project-root') ? path.resolve(opt('--project-root')) : null;
 if (!htmlPath) {
   console.error('usage: execute-browserless.mjs --html index.html --root DIR [--module assets/x.js] [--state-json state.json] [--bootstrap-js bootstrap.js] --out dom.json');
@@ -1909,12 +1910,25 @@ async function linkInlineModule(mod, referrerFile) {
 const executedScripts = new WeakSet();
 const documentScriptFailures = [];
 const documentScriptCounts = { inline: 0, external: 0 };
+function runWithCurrentScript(script, source, filename) {
+  const ownCurrentScript = Object.getOwnPropertyDescriptor(window.document, 'currentScript');
+  Object.defineProperty(window.document, 'currentScript', {
+    configurable: true,
+    get: () => script,
+  });
+  try {
+    return vm.runInContext(source, context, { filename });
+  } finally {
+    if (ownCurrentScript) Object.defineProperty(window.document, 'currentScript', ownCurrentScript);
+    else delete window.document.currentScript;
+  }
+}
 function executeInlineScript(script) {
   if (executedScripts.has(script)) return;
   if (!executableClassicScript(script)) return;
   executedScripts.add(script);
   try {
-    vm.runInContext(script.textContent ?? '', context, { filename: path.resolve(htmlPath) });
+    runWithCurrentScript(script, script.textContent ?? '', path.resolve(htmlPath));
     if (documentScriptsMode) documentScriptCounts.inline += 1;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
@@ -1923,6 +1937,8 @@ function executeInlineScript(script) {
   }
 }
 function executeExternalClassicScript(script) {
+  if (executedScripts.has(script) || !executableClassicScript(script)) return;
+  executedScripts.add(script);
   const src = script.getAttribute('src') ?? '';
   let url = null;
   try { url = new URL(src, baseUrl); } catch { /* recorded below */ }
@@ -1938,7 +1954,8 @@ function executeExternalClassicScript(script) {
     return;
   }
   try {
-    vm.runInContext(readFileSync(file, 'utf8'), context, { filename: file });
+    network.answered.push({ url: url.href, type: 'script', source: 'local-file', file });
+    runWithCurrentScript(script, readFileSync(file, 'utf8'), file);
     documentScriptCounts.external += 1;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
@@ -1972,7 +1989,7 @@ function executeInitialClassicScripts() {
   for (const script of window.document.querySelectorAll('script')) {
     if (!executableClassicScript(script)) continue;
     if (script.hasAttribute('src')) {
-      if (documentScriptsMode) executeExternalClassicScript(script);
+      if (documentScriptsMode || shellClassicScriptsMode) executeExternalClassicScript(script);
     } else {
       executeInlineScript(script);
     }
@@ -1988,8 +2005,10 @@ const scriptObserver = new window.MutationObserver((records) => {
     }
   }
   for (const script of added) {
-    if (script.src) network.pending.push({ url: script.src, type: 'script' });
-    else executeInlineScript(script);
+    if (script.src) {
+      if (shellClassicScriptsMode) executeExternalClassicScript(script);
+      else network.pending.push({ url: script.src, type: 'script' });
+    } else executeInlineScript(script);
   }
 });
 scriptObserver.observe(window.document, { childList: true, subtree: true });
@@ -2141,7 +2160,7 @@ try {
     entries = [{ src: entryOverride, inline: null, index: -1 }];
   } else {
     const scripts = [...window.document.querySelectorAll('script[type="module"]')];
-    if (!scripts.length && !documentScriptsMode) throw new Error('no module script entry in HTML');
+    if (!scripts.length && !documentScriptsMode && !(shellClassicScriptsMode && documentScriptCounts.external > 0)) throw new Error('no module script entry in HTML');
     entries = scripts.map((script, index) => ({
       src: script.hasAttribute('src') ? new URL(script.getAttribute('src'), baseUrl).pathname : null,
       inline: script.hasAttribute('src') ? null : (script.textContent ?? ''),
@@ -2371,6 +2390,13 @@ const result = {
   },
   timerDrain,
   viewportScrollThrough,
+  shellScripts: shellClassicScriptsMode
+    ? {
+        ordering: 'document-order',
+        externalExecuted: documentScriptCounts.external,
+        failures: documentScriptFailures,
+      }
+    : undefined,
   documentScripts: documentScriptsMode
     ? {
         ...documentScriptMutations,
