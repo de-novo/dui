@@ -949,6 +949,55 @@ observer.observe(box);
 }
 
 #[test]
+fn svg_and_canvas_text_measurements_are_deterministic_and_do_not_throw() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+const probe = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+probe.setAttribute('data-probe', 'transient');
+const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+text.setAttribute('font-size', '10');
+text.textContent = 'Apr 1';
+probe.appendChild(text);
+svg.appendChild(probe);
+root.appendChild(svg);
+document.body.appendChild(root);
+const box = probe.getBBox();
+const length = text.getComputedTextLength();
+probe.remove();
+const permanent = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+const canvas = document.createElement('canvas');
+const context = canvas.getContext('2d');
+context.font = '12px sans-serif';
+permanent.setAttribute('data-box', box.width.toFixed(2));
+permanent.setAttribute('data-length', length.toFixed(2));
+permanent.setAttribute('data-canvas', context.measureText('Apr 1').width.toFixed(2));
+svg.appendChild(permanent);
+"#,
+    );
+    let out = directory.path().join("svg-measurement.json");
+    let report = directory.path().join("svg-measurement-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["execution"]["status"], "executed");
+    let expanded = fs::read_to_string(&out).expect("expanded output");
+    assert!(expanded.contains("data-box"), "{expanded}");
+    assert!(expanded.contains("23.60"), "{expanded}");
+    assert!(expanded.contains("28.32"), "{expanded}");
+    assert!(!expanded.contains("transient"), "{expanded}");
+    let report = report_json(&report);
+    assert!(
+        report["layoutBridge"].to_string().contains("deterministic"),
+        "{}",
+        report["layoutBridge"]
+    );
+}
+
+#[test]
 fn cli_language_reaches_navigator_and_intl_inside_execution() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_fixture(
