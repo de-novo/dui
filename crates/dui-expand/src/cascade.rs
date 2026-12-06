@@ -7082,6 +7082,19 @@ fn css_animation_may_override(
     if rule_ids.is_empty() {
         return false;
     }
+    let environment_can_match = rule_ids.iter().any(|rule_id| {
+        let Some(rule) = rule_index_by_id(table, rule_id).map(|index| &table.rules[index]) else {
+            return true;
+        };
+        !dui_css::rule_targets_pseudo_element(rule)
+            && rule
+                .when
+                .iter()
+                .all(|condition| media_state(condition, viewport, color_scheme).0 != Tri::No)
+    });
+    if !environment_can_match {
+        return false;
+    }
     if settled_execution && unresolved_intersection_observer_measurement(tree, element) {
         return true;
     }
