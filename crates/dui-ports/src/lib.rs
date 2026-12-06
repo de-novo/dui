@@ -16,6 +16,7 @@ use dui_core::{
 };
 use serde_json::{Value, json};
 use std::{
+    collections::BTreeMap,
     fs,
     path::{Path, PathBuf},
     sync::{Arc, atomic::AtomicBool},
@@ -39,6 +40,55 @@ pub struct TypeOracleHealth {
     pub capabilities: Vec<String>,
 }
 
+/// A single syntactic diagnostic reported by the official compiler.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct CompilerDiagnostic {
+    pub line: u32,
+    pub column: u32,
+    pub start: u32,
+    pub end: u32,
+    pub message: String,
+}
+
+/// A UTF-8 byte range in source text corresponding to a compiler AST node.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct CompilerTextRange {
+    pub start: u32,
+    pub end: u32,
+    pub kind: String,
+}
+
+/// Official compiler module resolution outcome for one import/export/type-query specifier.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum CompilerModuleResolution {
+    File {
+        path: PathBuf,
+        is_declaration: bool,
+        is_external_library: bool,
+    },
+    Ambient,
+    Unresolved {
+        matches_paths: bool,
+    },
+}
+
+/// Request for compiler syntax verification, type-only region lookup, and module resolution.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct CompilerFileRequest {
+    pub file: PathBuf,
+    pub error_ranges: Vec<(u32, u32)>,
+}
+
+/// Compiler-verified syntax and module-resolution facts for one source file.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct CompilerFileFacts {
+    pub in_program: bool,
+    pub syntax_ok: bool,
+    pub syntax_errors: Vec<CompilerDiagnostic>,
+    pub type_only_regions: Vec<CompilerTextRange>,
+    pub resolutions: BTreeMap<String, CompilerModuleResolution>,
+}
+
 /// A batched compiler-type query session. Implementations live in concrete adapters;
 /// callers treat every error as unavailable type evidence and keep syntax facts.
 pub trait TypeOracleSession: Send {
@@ -59,6 +109,19 @@ pub trait TypeOracleSession: Send {
         changed_files: &[PathBuf],
         invalidate_all: bool,
     ) -> Result<Value, String>;
+
+    /// Inspect files through the official compiler for module resolution, syntactic validity,
+    /// and enclosing type-only AST spans covering any syntax-tree error ranges.
+    fn inspect_files(
+        &mut self,
+        requests: &[CompilerFileRequest],
+        changed_files: &[PathBuf],
+        invalidate_all: bool,
+    ) -> Result<Vec<CompilerFileFacts>, String> {
+        let _ = (requests, changed_files, invalidate_all);
+        Ok(Vec::new())
+    }
+
     fn health(&mut self) -> Result<TypeOracleHealth, String>;
 }
 

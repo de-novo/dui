@@ -50,14 +50,26 @@ function stableTypeScriptSeven(version) {
   );
 }
 
-function memoryBytes() {
+let cachedMemory = { value: 0, at: 0 };
+
+function memoryBytes(force = false) {
+  const now = Date.now();
+  if (!force && cachedMemory.value > 0 && now - cachedMemory.at < 500) {
+    return cachedMemory.value;
+  }
   let total = process.memoryUsage().rss;
-  if (process.platform === "win32") return total;
+  if (process.platform === "win32") {
+    cachedMemory = { value: total, at: now };
+    return total;
+  }
   const ps = spawnSync("ps", ["-eo", "pid=,ppid=,rss="], {
     encoding: "utf8",
     timeout: 1000,
   });
-  if (ps.error || ps.status !== 0) return total;
+  if (ps.error || ps.status !== 0) {
+    cachedMemory = { value: total, at: now };
+    return total;
+  }
   const children = new Map();
   for (const line of ps.stdout.split("\n")) {
     const match = line.trim().match(/^(\d+)\s+(\d+)\s+(\d+)$/);
@@ -76,6 +88,7 @@ function memoryBytes() {
     total += child.rss;
     stack.push(...(children.get(child.pid) ?? []));
   }
+  cachedMemory = { value: total, at: now };
   return total;
 }
 
@@ -90,12 +103,14 @@ function packageVersion() {
 const compilerPackage = packageVersion();
 const version = compilerPackage?.version;
 const sync = await importProjectExport("sync");
+const ast = await importProjectExport("ast");
 const capabilities = [];
 function capability(name, present) {
   if (present) capabilities.push(name);
   return present;
 }
 const checkerPrototype = sync?.Checker?.prototype;
+const programPrototype = sync?.Program?.prototype;
 const missing = [];
 for (const [name, present] of [
   ["typescript/unstable/sync", Boolean(sync?.API)],
@@ -110,6 +125,15 @@ for (const [name, present] of [
   ["Checker.getTypeArguments", typeof checkerPrototype?.getTypeArguments === "function"],
 ]) {
   if (!capability(name, present)) missing.push(name);
+}
+for (const [name, present] of [
+  ["typescript/unstable/ast", Boolean(ast?.SyntaxKind)],
+  ["Program.getSourceFile", typeof programPrototype?.getSourceFile === "function"],
+  ["Program.getSourceFileNames", typeof programPrototype?.getSourceFileNames === "function"],
+  ["Program.getSyntacticDiagnostics", typeof programPrototype?.getSyntacticDiagnostics === "function"],
+  ["Checker.getSymbolAtLocation", typeof checkerPrototype?.getSymbolAtLocation === "function"],
+]) {
+  capability(name, present);
 }
 
 let api = null;
@@ -142,7 +166,10 @@ if (unavailable) {
 }
 
 const { SymbolFlags, TypeFlags, SignatureKind } = sync ?? {};
+const SyntaxKind = ast?.SyntaxKind;
 const fileDataCache = new Map();
+const openedExtraFiles = new Set();
+const programFileNamesCache = new WeakMap();
 
 function conversionForText(text) {
   const bytesAt = new Uint32Array(text.length + 1);
@@ -402,12 +429,400 @@ function queryTypes(request) {
   return inputTypes;
 }
 
+function lookupProgramFileName(program, canonicalPath) {
+  let byLower = programFileNamesCache.get(program);
+  if (!byLower) {
+    byLower = new Map();
+    for (const fileName of program.getSourceFileNames?.() ?? []) {
+      byLower.set(fileName.toLowerCase(), fileName);
+    }
+    programFileNamesCache.set(program, byLower);
+  }
+  return byLower.get(canonicalPath.toLowerCase());
+}
+
+function clampPosition(position, length) {
+  if (!Number.isFinite(position) || position < 0) return 0;
+  if (position > length) return length;
+  return position;
+}
+
+function nodeStart(sf, node) {
+  const pos = clampPosition(node.pos, sf.text.length);
+  if (typeof ast?.skipTrivia === "function") {
+    return clampPosition(ast.skipTrivia(sf.text, pos), sf.text.length);
+  }
+  return pos;
+}
+
+function hasDeclareModifier(node) {
+  if (!SyntaxKind || !Array.isArray(node.modifiers)) return false;
+  return node.modifiers.some((modifier) => modifier.kind === SyntaxKind.DeclareKeyword);
+}
+
+function rangeOverlapsAny(start, end, errorRanges) {
+  for (const [eStart, eEnd] of errorRanges) {
+    if (eStart === eEnd) {
+      if (eStart >= start && eStart <= end) return true;
+    } else if (eStart < end && eEnd > start) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function findCharBackward(text, from, limit, target) {
+  let cursor = from - 1;
+  while (cursor >= limit) {
+    const ch = text[cursor];
+    if (ch === target) return cursor;
+    if (/\s/.test(ch)) {
+      cursor -= 1;
+      continue;
+    }
+    if (ch === "/" && cursor > limit && text[cursor - 1] === "*") {
+      const open = text.lastIndexOf("/*", cursor - 2);
+      if (open < limit) return -1;
+      cursor = open - 1;
+      continue;
+    }
+    return -1;
+  }
+  return -1;
+}
+
+function findCharForward(text, from, limit, target) {
+  let cursor = from;
+  while (cursor < limit) {
+    const ch = text[cursor];
+    if (ch === target) return cursor;
+    if (/\s/.test(ch)) {
+      cursor += 1;
+      continue;
+    }
+    if (ch === "/" && cursor + 1 < limit && text[cursor + 1] === "*") {
+      const close = text.indexOf("*/", cursor + 2);
+      if (close < 0 || close + 2 > limit) return -1;
+      cursor = close + 2;
+      continue;
+    }
+    return -1;
+  }
+  return -1;
+}
+
+function findTypeOnlyRegions(sf, bytesAt, rawErrorRanges) {
+  if (!SyntaxKind || !rawErrorRanges.length) return [];
+  const text = sf.text;
+  const textLen = text.length;
+  const data = { bytesAt };
+  const errorRanges = rawErrorRanges
+    .filter((pair) => Array.isArray(pair) && pair.length === 2)
+    .map(([startByte, endByte]) => {
+      const start = byteToPosition(data, startByte);
+      const end = byteToPosition(data, endByte);
+      return start <= end ? [start, end] : [end, start];
+    });
+  if (!errorRanges.length) return [];
+
+  const matched = [];
+  const pushIfOverlaps = (start, end, kindName) => {
+    const s = clampPosition(start, textLen);
+    const e = clampPosition(end, textLen);
+    if (s >= e) return false;
+    if (!rangeOverlapsAny(s, e, errorRanges)) return false;
+    matched.push({ start: s, end: e, kind: kindName });
+    return true;
+  };
+
+  const isWholeTypeOnly = (node) => {
+    if (
+      node.kind === SyntaxKind.TypeAliasDeclaration ||
+      node.kind === SyntaxKind.InterfaceDeclaration
+    ) {
+      return true;
+    }
+    if (node.kind === SyntaxKind.ExportDeclaration && node.isTypeOnly) {
+      return true;
+    }
+    if (node.kind === SyntaxKind.ImportDeclaration && node.importClause?.isTypeOnly) {
+      return true;
+    }
+    if (node.kind === SyntaxKind.ImportEqualsDeclaration && node.isTypeOnly) {
+      return true;
+    }
+    if (hasDeclareModifier(node)) {
+      return true;
+    }
+    if (node.kind === SyntaxKind.ModuleDeclaration && sf.isDeclarationFile) {
+      return true;
+    }
+    return false;
+  };
+
+  const visit = (node) => {
+    if (!node) return;
+    const start = nodeStart(sf, node);
+    const end = clampPosition(node.end, textLen);
+    if (!rangeOverlapsAny(start, end, errorRanges)) return;
+
+    const kindName = SyntaxKind[node.kind] ?? String(node.kind);
+    if (isWholeTypeOnly(node)) {
+      pushIfOverlaps(start, end, kindName);
+      return;
+    }
+
+    if (
+      (node.kind === SyntaxKind.AsExpression || node.kind === SyntaxKind.SatisfiesExpression) &&
+      node.type &&
+      node.expression
+    ) {
+      const typeStart = nodeStart(sf, node.type);
+      const typeEnd = clampPosition(node.type.end, textLen);
+      if (rangeOverlapsAny(node.expression.end, typeEnd, errorRanges)) {
+        pushIfOverlaps(node.expression.end, typeEnd, kindName);
+      } else if (rangeOverlapsAny(typeStart, typeEnd, errorRanges)) {
+        pushIfOverlaps(node.expression.end, typeEnd, kindName);
+      }
+      visit(node.expression);
+      return;
+    }
+
+    if (node.type) {
+      const typeStart = nodeStart(sf, node.type);
+      const typeEnd = clampPosition(node.type.end, textLen);
+      if (rangeOverlapsAny(typeStart, typeEnd, errorRanges)) {
+        const colon = findCharBackward(text, typeStart, start, ":");
+        if (colon >= 0) {
+          pushIfOverlaps(colon, typeEnd, `${kindName}.type`);
+        }
+      }
+    }
+
+    if (Array.isArray(node.typeArguments) && node.typeArguments.length > 0) {
+      const firstArg = node.typeArguments[0];
+      const lastArg = node.typeArguments[node.typeArguments.length - 1];
+      const open = findCharBackward(text, nodeStart(sf, firstArg), start, "<");
+      const close = findCharForward(text, clampPosition(lastArg.end, textLen), end, ">");
+      if (open >= 0 && close >= 0 && rangeOverlapsAny(open, close + 1, errorRanges)) {
+        pushIfOverlaps(open, close + 1, `${kindName}.typeArguments`);
+      }
+    }
+
+    if (Array.isArray(node.typeParameters) && node.typeParameters.length > 0) {
+      const firstParam = node.typeParameters[0];
+      const lastParam = node.typeParameters[node.typeParameters.length - 1];
+      const open = findCharBackward(text, nodeStart(sf, firstParam), start, "<");
+      const close = findCharForward(text, clampPosition(lastParam.end, textLen), end, ">");
+      if (open >= 0 && close >= 0 && rangeOverlapsAny(open, close + 1, errorRanges)) {
+        pushIfOverlaps(open, close + 1, `${kindName}.typeParameters`);
+      }
+    }
+
+    if (typeof node.forEachChild === "function") {
+      node.forEachChild((child) => {
+        if (child !== node.type) visit(child);
+      });
+    }
+  };
+
+  visit(sf);
+  matched.sort((a, b) => a.start - b.start || b.end - a.end);
+  const merged = [];
+  for (const item of matched) {
+    const previous = merged[merged.length - 1];
+    if (previous && item.start <= previous.end) {
+      if (item.end > previous.end) {
+        previous.end = item.end;
+      }
+      continue;
+    }
+    merged.push({ start: item.start, end: item.end, kind: item.kind });
+  }
+  return merged.map((item) => ({
+    start: bytesAt[item.start],
+    end: bytesAt[item.end],
+    kind: item.kind,
+  }));
+}
+
+function matchesCompilerPaths(compilerOptions, specifier) {
+  const paths = compilerOptions?.paths;
+  if (!paths || typeof paths !== "object") return false;
+  for (const pattern of Object.keys(paths)) {
+    const star = pattern.indexOf("*");
+    if (star >= 0) {
+      const prefix = pattern.slice(0, star);
+      const suffix = pattern.slice(star + 1);
+      if (
+        specifier.length >= prefix.length + suffix.length &&
+        specifier.startsWith(prefix) &&
+        specifier.endsWith(suffix)
+      ) {
+        return true;
+      }
+    } else if (pattern === specifier) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function resolutionPriority(status) {
+  if (status === "file") return 3;
+  if (status === "ambient") return 2;
+  return 1;
+}
+
+function inspectFiles(request) {
+  const open = openProject(
+    Array.isArray(request.fileChanges)
+      ? request.fileChanges.map((file) => resolve(root, file))
+      : [],
+    request.invalidateAll === true,
+  );
+  const items = Array.isArray(request.files) ? request.files : [];
+  if (!items.length) return [];
+
+  const resolvedItems = items.map((item) => ({
+    rawFile: typeof item?.file === "string" ? item.file : "",
+    absFile: typeof item?.file === "string" ? resolve(root, item.file) : "",
+    errorRanges: Array.isArray(item?.errorRanges) ? item.errorRanges : [],
+  }));
+
+  const toOpen = [];
+  for (const item of resolvedItems) {
+    if (
+      !item.absFile ||
+      openedExtraFiles.has(item.absFile) ||
+      item.absFile.includes("/node_modules/") ||
+      item.absFile.includes("\\node_modules\\")
+    ) {
+      continue;
+    }
+    if (!open.program.getSourceFile(item.absFile)) {
+      toOpen.push(item.absFile);
+    }
+  }
+  if (toOpen.length > 0) {
+    const next = api.updateSnapshot({ openFiles: toOpen });
+    const nextProject = next.getProject(tsconfig);
+    if (snapshot && snapshot !== next && typeof snapshot.dispose === "function") {
+      snapshot.dispose();
+    }
+    snapshot = next;
+    if (nextProject) project = nextProject;
+    for (const file of toOpen) openedExtraFiles.add(file);
+  }
+
+  const results = [];
+  for (const item of resolvedItems) {
+    if (!item.absFile) {
+      results.push({
+        inProgram: false,
+        syntaxOk: false,
+        syntaxErrors: [],
+        typeOnlyRegions: [],
+        resolutions: {},
+      });
+      continue;
+    }
+    let fileProject = project?.program?.getSourceFile(item.absFile)
+      ? project
+      : snapshot?.getDefaultProjectForFile?.(item.absFile);
+    const sf = fileProject?.program?.getSourceFile?.(item.absFile);
+    if (!fileProject || !sf) {
+      results.push({
+        inProgram: false,
+        syntaxOk: false,
+        syntaxErrors: [],
+        typeOnlyRegions: [],
+        resolutions: {},
+      });
+      continue;
+    }
+
+    const bytesAt = conversionForText(sf.text);
+    const rawSyntax = fileProject.program.getSyntacticDiagnostics?.(item.absFile) ?? [];
+    const syntaxErrors = rawSyntax.map((diag) => {
+      const pos = clampPosition(diag.pos, sf.text.length);
+      const end = clampPosition(diag.end, sf.text.length);
+      const lc = sf.getLineAndCharacterOfPosition(pos);
+      return {
+        line: lc.line + 1,
+        column: lc.character + 1,
+        start: bytesAt[pos],
+        end: bytesAt[end],
+        message: typeof diag.text === "string" ? diag.text : "TypeScript syntax error",
+      };
+    });
+    const syntaxOk = syntaxErrors.length === 0;
+    const typeOnlyRegions =
+      syntaxOk && item.errorRanges.length > 0
+        ? findTypeOnlyRegions(sf, bytesAt, item.errorRanges)
+        : [];
+
+    const imports = sf.imports ?? [];
+    const symbols =
+      imports.length > 0 && typeof fileProject.checker?.getSymbolAtLocation === "function"
+        ? fileProject.checker.getSymbolAtLocation(imports)
+        : [];
+    const resolutions = {};
+    for (let index = 0; index < imports.length; index += 1) {
+      const imp = imports[index];
+      const spec = imp?.text;
+      if (typeof spec !== "string" || !spec) continue;
+      const sym = symbols[index];
+      const decl = sym?.valueDeclaration ?? sym?.declarations?.[0];
+      let entry;
+      if (decl && SyntaxKind && decl.kind === SyntaxKind.SourceFile) {
+        const resolvedSf = fileProject.program.getSourceFile(decl.path);
+        const resolvedPath =
+          resolvedSf?.fileName ?? lookupProgramFileName(fileProject.program, decl.path) ?? decl.path;
+        const isDeclaration =
+          typeof resolvedSf?.isDeclarationFile === "boolean"
+            ? resolvedSf.isDeclarationFile
+            : /\.(d\.mts|d\.cts|d\.ts)$/i.test(resolvedPath);
+        const isExternalLibrary = resolvedSf
+          ? Boolean(fileProject.program.isSourceFileFromExternalLibrary?.(resolvedSf))
+          : resolvedPath.includes("/node_modules/") || resolvedPath.includes("\\node_modules\\");
+        entry = {
+          status: "file",
+          path: resolvedPath,
+          isDeclaration,
+          isExternalLibrary,
+        };
+      } else if (decl && SyntaxKind && decl.kind === SyntaxKind.ModuleDeclaration) {
+        entry = { status: "ambient" };
+      } else {
+        entry = {
+          status: "unresolved",
+          matchesPaths: matchesCompilerPaths(fileProject.compilerOptions, spec),
+        };
+      }
+      const existing = resolutions[spec];
+      if (!existing || resolutionPriority(entry.status) > resolutionPriority(existing.status)) {
+        resolutions[spec] = entry;
+      }
+    }
+
+    results.push({
+      inProgram: true,
+      syntaxOk,
+      syntaxErrors,
+      typeOnlyRegions,
+      resolutions,
+    });
+  }
+  return results;
+}
+
 function health() {
   return {
     ok: !closed && !unavailable,
     compiler: version ?? null,
     capabilities,
-    memoryBytes: memoryBytes(),
+    memoryBytes: memoryBytes(true),
   };
 }
 
@@ -435,6 +850,18 @@ lines.on("line", (line) => {
         api?.close?.();
       } catch {}
       process.exit(0);
+    }
+    if (request.op === "inspectFiles") {
+      if (unavailable) throw Error(unavailable);
+      const files = inspectFiles(request);
+      send({
+        id,
+        status: "ok",
+        compiler: version,
+        files,
+        memoryBytes: memoryBytes(),
+      });
+      return;
     }
     if (request.op !== "query") {
       send({ id, status: "error", reason: "unknown operation" });

@@ -29,7 +29,7 @@ interface ElementNode {
 }
 
 interface SourceModel {
-  files: Array<{ path: string; language: string }>;
+  files: Array<{ path: string; language: string; imports?: string[] }>;
   screens: Array<{
     id: string;
     route?: string;
@@ -148,11 +148,43 @@ function assertExecutedRoutes(report: MapReport, model: SourceModel) {
   );
 }
 
+function assertCleanCompilerDiagnostics(model: SourceModel, label: string) {
+  const parseErrors = model.diagnostics.filter((d) => d.code === "parse-error");
+  assert.deepEqual(
+    parseErrors,
+    [],
+    `expected zero parse-error diagnostics (${label}), found: ${JSON.stringify(parseErrors)}`,
+  );
+  const unresolvedImports = model.diagnostics.filter((d) => d.code === "unresolved-import");
+  assert.deepEqual(
+    unresolvedImports,
+    [],
+    `expected zero unresolved-import diagnostics (${label}), found: ${JSON.stringify(unresolvedImports)}`,
+  );
+  assert.ok(
+    model.files.some((f) => f.path === "src/types/index.ts"),
+    `expected src/types/index.ts to remain in model files (${label})`,
+  );
+  assert.ok(
+    model.files.some((f) => f.path === "src/types/records.ts"),
+    `expected src/types/records.ts to be resolved via compiler (${label})`,
+  );
+  assert.ok(
+    model.files.some(
+      (f) =>
+        f.path === "src/components/RouteChrome.tsx" &&
+        (f.imports ?? []).includes("src/types/session.d.ts"),
+    ),
+    `expected @/types/session to resolve to src/types/session.d.ts (${label})`,
+  );
+}
+
 try {
   // 1. Without a build: bare workspace package @import resolves, and build-time CSS stays
   // unresolved with reason "stylesheet needs a build" and zero CSS parse errors.
   const unbuilt = mapFixture(fixture, join(stage, "home-unbuilt"));
   assert.ok(unbuilt.screens.length > 0, "expected at least one discovered screen");
+  assertCleanCompilerDiagnostics(unbuilt, "unbuilt");
   assert.ok(
     unbuilt.diagnostics.some(
       (d) =>
@@ -223,6 +255,7 @@ try {
   const builtMap = mapFixtureReport(builtProject, join(stage, "home-built"));
   const built = builtMap.model;
   assertExecutedRoutes(builtMap.report, built);
+  assertCleanCompilerDiagnostics(built, "built");
   assert.ok(
     (built.builtCssCascade?.rules.length ?? 0) > 0,
     "expected builtCssCascade rules from dist/assets/*.css",
