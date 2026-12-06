@@ -17,7 +17,6 @@ type Binding = {
   name: string;
   kind: "component" | "value" | "unknown";
   file?: string;
-  module?: string;
   exportName?: string;
   value?: unknown;
   columns?: TableColumn[];
@@ -517,7 +516,7 @@ function paginatedRows(
 function parseReexport(
   file: string,
   exportName: string,
-): { file?: string; module?: string; exportName: string } | undefined {
+): { file: string; exportName: string } | undefined {
   if (!existsSync(join(app, file)) || extname(file) === ".vue") return undefined;
   const text = readFileSync(join(app, file), "utf8");
   const pattern = new RegExp(
@@ -530,14 +529,10 @@ function parseReexport(
     )?.[1];
     if (!named) return undefined;
     const resolved = resolveFile(named, file);
-    return resolved || !named.startsWith(".")
-      ? { file: resolved, module: resolved ? undefined : named, exportName }
-      : undefined;
+    return resolved ? { file: resolved, exportName } : undefined;
   }
   const resolved = resolveFile(target, file);
-  return resolved || !target.startsWith(".")
-    ? { file: resolved, module: resolved ? undefined : target, exportName: "default" }
-    : undefined;
+  return resolved ? { file: resolved, exportName: "default" } : undefined;
 }
 function componentName(file: string) {
   const base = basename(file, extname(file));
@@ -569,9 +564,15 @@ function definePropsObjectNames(script: string): Set<string> {
   const isDefineProps = (node: Any): boolean => {
     if (!node) return false;
     if (node.kind === ts.SyntaxKind.CallExpression) {
-      if (node.expression?.kind === ts.SyntaxKind.Identifier && node.expression.text === "defineProps")
+      if (
+        node.expression?.kind === ts.SyntaxKind.Identifier &&
+        node.expression.text === "defineProps"
+      )
         return true;
-      if (node.expression?.kind === ts.SyntaxKind.Identifier && node.expression.text === "withDefaults")
+      if (
+        node.expression?.kind === ts.SyntaxKind.Identifier &&
+        node.expression.text === "withDefaults"
+      )
         return node.arguments?.some(isDefineProps);
     }
     return false;
@@ -659,7 +660,9 @@ function exprFromTs(node: Any, ctx: Ctx, itemList: string | undefined, original:
     };
   if (
     node.kind === K.BinaryExpression &&
-    ["+", "&&", "||", "??", "===", "!==", ">", ">=", "<", "<="].includes(node.operatorToken.getText())
+    ["+", "&&", "||", "??", "===", "!==", ">", ">=", "<", "<="].includes(
+      node.operatorToken.getText(),
+    )
   )
     return {
       kind: "binary",
@@ -699,191 +702,6 @@ function exprFromTs(node: Any, ctx: Ctx, itemList: string | undefined, original:
   if (itemList && node.kind === K.Identifier) return { kind: "item", list: itemList, path: [] };
   return { kind: "opaque", text: original };
 }
-function classHelperRules(): Any[] {
-  try {
-    const pack = JSON.parse(process.env.DUI_CLASS_HELPER_RULES_JSON ?? "{}");
-    return (pack.classHelperRules ?? []).map((rule: Any) => ({
-      ...rule,
-      minimum: String(rule.versions?.minimum ?? "0.0.0").split(".").map(Number),
-      maximumMajor: Number(rule.versions?.maximumMajor ?? 0),
-    }));
-  } catch {
-    return [];
-  }
-}
-const registryClassHelperRules = classHelperRules();
-function installedVersion(packageName: string): string | undefined {
-  let directory = resolve(app);
-  while (true) {
-    const metadata = join(directory, "node_modules", packageName, "package.json");
-    if (existsSync(metadata)) {
-      try {
-        return JSON.parse(readFileSync(metadata, "utf8")).version;
-      } catch {
-        return undefined;
-      }
-    }
-    const parent = dirname(directory);
-    if (parent === directory) return undefined;
-    directory = parent;
-  }
-}
-function semverParts(version: string): number[] | undefined {
-  const match = version.match(/^(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$/);
-  return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : undefined;
-}
-function versionInRange(version: string, minimum: number[], maximumMajor: number) {
-  const parts = semverParts(version);
-  if (!parts || parts[0] >= maximumMajor) return false;
-  for (let index = 0; index < 3; index += 1) {
-    if (parts[index] < minimum[index]) return false;
-    if (parts[index] > minimum[index]) return true;
-  }
-  return true;
-}
-function staticClassText(value: unknown): string | undefined {
-  const parts: string[] = [];
-  const append = (entry: unknown): boolean => {
-    if (typeof entry === "string" || typeof entry === "number") {
-      parts.push(String(entry));
-      return true;
-    }
-    if (Array.isArray(entry)) return entry.every(append);
-    if (entry && typeof entry === "object") {
-      for (const [key, enabled] of Object.entries(entry)) {
-        if (enabled) parts.push(key);
-      }
-      return true;
-    }
-    return entry == null || typeof entry === "boolean";
-  };
-  return append(value) ? parts.filter(Boolean).join(" ") : undefined;
-}
-function scalarChoice(value: unknown): string | undefined {
-  return ["string", "number", "boolean"].includes(typeof value) ? String(value) : undefined;
-}
-function cvaConfig(file: string, exportName: string, registryRule: Any): Any | undefined {
-  if (!ts || !existsSync(join(app, file))) return undefined;
-  const text = readFileSync(join(app, file), "utf8");
-  const sf = sourceFile(file, text);
-  if (!sf) return undefined;
-  let declaration: Any;
-  const visit = (node: Any) => {
-    if (declaration) return;
-    if (
-      node.kind === ts.SyntaxKind.VariableDeclaration &&
-      node.name?.kind === ts.SyntaxKind.Identifier &&
-      node.name.text === exportName &&
-      node.initializer
-    )
-      declaration = node;
-    ts.forEachChild(node, visit);
-  };
-  visit(sf);
-  let init = declaration?.initializer;
-  while (
-    init &&
-    (init.kind === ts.SyntaxKind.AsExpression ||
-      init.kind === ts.SyntaxKind.SatisfiesExpression ||
-      init.kind === ts.SyntaxKind.ParenthesizedExpression)
-  )
-    init = init.expression;
-  if (!init || init.kind !== ts.SyntaxKind.CallExpression) return undefined;
-  const callee = init.expression;
-  if (callee?.kind !== ts.SyntaxKind.Identifier) return undefined;
-  const cvaImport = sf.statements.find((statement: Any) => {
-    if (
-      statement.kind !== ts.SyntaxKind.ImportDeclaration ||
-      statement.moduleSpecifier?.text !== registryRule.module
-    )
-      return false;
-    return statement.importClause?.namedBindings?.elements?.some(
-      (element: Any) =>
-        element.name.text === callee.text &&
-        (element.propertyName?.text ?? element.name.text) === registryRule.symbol,
-    );
-  });
-  if (!cvaImport) return undefined;
-  const [baseNode, configNode] = init.arguments ?? [];
-  const baseValue = baseNode ? staticValue(baseNode, new Map()) : { known: true, value: undefined };
-  if (!baseValue.known) return undefined;
-  const base = baseNode ? staticClassText(baseValue.value) : undefined;
-  if (baseNode && base === undefined) return undefined;
-  const configValue = configNode ? staticValue(configNode, new Map()) : { known: true, value: {} };
-  if (!configValue.known || !configValue.value || typeof configValue.value !== "object")
-    return undefined;
-  const input = configValue.value as Record<string, unknown>;
-  const variants: Record<string, Record<string, string>> = {};
-  const defaultVariants: Record<string, string> = {};
-  const compoundVariants: Any[] = [];
-  if (input.variants !== undefined) {
-    if (!input.variants || typeof input.variants !== "object" || Array.isArray(input.variants))
-      return undefined;
-    for (const [group, choices] of Object.entries(input.variants as Record<string, unknown>)) {
-      if (!choices || typeof choices !== "object" || Array.isArray(choices)) return undefined;
-      variants[group] = {};
-      for (const [choice, value] of Object.entries(choices as Record<string, unknown>)) {
-        const textValue = staticClassText(value);
-        if (textValue === undefined) return undefined;
-        variants[group][choice] = textValue;
-      }
-    }
-  }
-  if (input.defaultVariants !== undefined) {
-    if (
-      !input.defaultVariants ||
-      typeof input.defaultVariants !== "object" ||
-      Array.isArray(input.defaultVariants)
-    )
-      return undefined;
-    for (const [group, value] of Object.entries(input.defaultVariants as Record<string, unknown>)) {
-      const choice = scalarChoice(value);
-      if (choice === undefined) return undefined;
-      defaultVariants[group] = choice;
-    }
-  }
-  if (input.compoundVariants !== undefined) {
-    if (!Array.isArray(input.compoundVariants)) return undefined;
-    for (const entry of input.compoundVariants) {
-      if (!entry || typeof entry !== "object" || Array.isArray(entry)) return undefined;
-      const when: Record<string, string[]> = {};
-      const classes: string[] = [];
-      for (const [key, value] of Object.entries(entry as Record<string, unknown>)) {
-        if (key === "class" || key === "className") {
-          const textValue = staticClassText(value);
-          if (textValue === undefined) return undefined;
-          classes.push(textValue);
-        } else {
-          const values = Array.isArray(value) ? value.map(scalarChoice) : [scalarChoice(value)];
-          if (values.some((item) => item === undefined)) return undefined;
-          when[key] = values as string[];
-        }
-      }
-      compoundVariants.push({ variants: when, classes });
-    }
-  }
-  return {
-    kind: "cva",
-    ...(base !== undefined ? { base } : {}),
-    variants,
-    defaultVariants,
-    compoundVariants,
-  };
-}
-function registryClassFor(binding: Binding | undefined): Any | undefined {
-  if (!binding?.module || !binding.exportName) return undefined;
-  const rule = registryClassHelperRules.find(
-    (entry) => entry.module === binding.module && entry.symbol === binding.exportName,
-  );
-  if (!rule) return undefined;
-  const version = installedVersion(rule.package);
-  if (!version || !versionInRange(version, rule.minimum, rule.maximumMajor)) return undefined;
-  return {
-    rule: rule.id,
-    package: `${rule.package}@${version}`,
-    helper: rule.helper,
-  };
-}
 function classExprFromText(text: string, ctx: Ctx): Any {
   const clean = text.trim();
   if (!clean) return { kind: "opaque", text };
@@ -902,39 +720,6 @@ function classExprFromTs(node: Any, ctx: Ctx, original: string): Any {
     node.kind === K.NonNullExpression
   ) {
     node = node.expression;
-  }
-  if (node.kind === K.CallExpression && node.expression?.kind === K.Identifier) {
-    const registry = registryClassFor(ctx.bindings.get(node.expression.text));
-    if (registry) {
-      return {
-        kind: "registryClass",
-        registryClass: {
-          ...registry,
-          arguments: node.arguments.map((argument: Any) => classExprFromTs(argument, ctx, original)),
-        },
-      };
-    }
-    const binding = ctx.bindings.get(node.expression.text);
-    const cvaRule = registryClassHelperRules.find((entry) => entry.helper === "cva");
-    const config =
-      cvaRule && binding?.file && binding.exportName
-        ? cvaConfig(binding.file, binding.exportName, cvaRule)
-        : undefined;
-    const version = config ? installedVersion(cvaRule.package) : undefined;
-    if (config && version && versionInRange(version, cvaRule.minimum, cvaRule.maximumMajor)) {
-      return {
-        kind: "registryClass",
-        registryClass: {
-          rule: cvaRule.id,
-          package: `${cvaRule.package}@${version}`,
-          helper: cvaRule.helper,
-          arguments: node.arguments.map((argument: Any) =>
-            exprFromTs(argument, ctx, undefined, original),
-          ),
-          config,
-        },
-      };
-    }
   }
   if (node.kind === K.ArrayLiteralExpression) {
     return {
@@ -959,12 +744,6 @@ function classExprFromTs(node: Any, ctx: Ctx, original: string): Any {
     return items.length === 1 ? items[0] : { kind: "array", items };
   }
   return exprFromTs(node, ctx, undefined, original);
-}
-function length(value: number, unit = "px") {
-  return { kind: "length", value, unit };
-}
-function keyword(value: string) {
-  return { kind: "keyword", value };
 }
 function isComponentTag(tag: string) {
   return /^[A-Z]/.test(tag) || tag.includes("-");
@@ -1205,13 +984,11 @@ async function buildComponent(file: string): Promise<Any> {
         const add = (local: string, exportName: string) => {
           let resolvedTarget = target;
           let resolvedExport = exportName;
-          let resolvedModule = target ? undefined : spec;
           if (target && extname(target) !== ".vue") {
             const reexport = parseReexport(target, exportName);
             if (reexport) {
               resolvedTarget = reexport.file;
               resolvedExport = reexport.exportName;
-              resolvedModule = reexport.module;
             }
           }
           const isVue = resolvedTarget?.endsWith(".vue");
@@ -1223,7 +1000,6 @@ async function buildComponent(file: string): Promise<Any> {
             name: local,
             kind: isVue ? "component" : value !== undefined || columns.length ? "value" : "unknown",
             file: resolvedTarget,
-            module: resolvedModule,
             exportName: resolvedExport,
             value,
             columns,

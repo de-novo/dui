@@ -153,6 +153,18 @@ try {
         ["fixture-active", "fixture-padded", "fixture-shell"],
         "Vue class evidence",
       );
+      const probe = nodes.find((node) => node.tag === "output");
+      assert.ok(probe, "expanded vue runtime class probe");
+      assert.equal(
+        probe.classEvidence?.closed,
+        false,
+        "a non-literal Vue class expression stays open instead of being emulated",
+      );
+      assert.deepEqual(
+        probe.classEvidence?.classes ?? [],
+        [],
+        "an opaque Vue class expression contributes no static class facts",
+      );
       const style = new Map<string, any>(main.style?.map((part: any) => [part.property, part]));
       assert.deepEqual(style.get("maxWidth")?.value, { kind: "length", value: 30, unit: "rem" });
       assert.deepEqual(style.get("paddingTop")?.value, { kind: "length", value: 2, unit: "rem" });
@@ -162,7 +174,11 @@ try {
         unit: "rem",
       });
       for (const part of main.style ?? []) {
-        assert.notEqual(part.from?.syntax, "class", "class syntax must not emulate stylesheet values");
+        assert.notEqual(
+          part.from?.syntax,
+          "class",
+          "class syntax must not emulate stylesheet values",
+        );
       }
     }
     if (process.env.DUI_WEB_EVIDENCE) {
