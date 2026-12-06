@@ -5398,6 +5398,27 @@ fn model_properties_for_css_property(css_property: &str) -> Vec<sm::StylePropert
         // model properties. Cascade decisions are shared; projection below is per model
         // property, so the shared declaration never becomes one ambiguous scalar.
         "transform-origin" => vec![P::TransformOriginX, P::TransformOriginY],
+        "grid-template-columns" => vec![P::GridTemplateColumns, P::GridColumnMinimum],
+        "background" => vec![
+            P::Background,
+            P::FillLayers,
+            P::BackgroundClip,
+            P::DotRadius,
+            P::DotColor,
+            P::TileWidth,
+            P::TileHeight,
+        ],
+        "background-image" => vec![P::FillLayers, P::DotColor, P::DotRadius],
+        "background-size" => vec![P::FillLayers, P::TileWidth, P::TileHeight],
+        "background-clip" => vec![P::FillLayers, P::BackgroundClip],
+        "box-shadow" => vec![
+            P::BoxShadow,
+            P::ShadowX,
+            P::ShadowY,
+            P::ShadowBlur,
+            P::ShadowSpread,
+            P::ShadowColor,
+        ],
         _ => model_property_for_css_property(css_property)
             .into_iter()
             .collect(),

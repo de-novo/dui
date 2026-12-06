@@ -338,6 +338,35 @@ fn cascade_completion_applies_type_rules_without_a_local_declaration() {
 }
 
 #[test]
+fn cascade_completion_projects_grid_tracks_without_a_local_declaration() {
+    let target_node = element("target@0", "div", "grid-2", vec![], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let grid = rule(
+        "r1",
+        ".grid-2",
+        json!({"compounds":[class(&["grid-2"])]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "grid-template-columns",
+        vec![
+            json!({"cssProperty":"grid-template-columns","value":{"kind":"length","unit":"px","value":300.0}}),
+        ],
+        json!(null),
+    );
+    let expanded = expand(&model(root, vec![grid], vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    assert!(
+        target.style.iter().any(|declaration| {
+            declaration.property == sm::StyleProperty::GridColumnMinimum
+                && matches!(&declaration.value, sm::StyleValue::Length { value, .. } if *value == 300.0)
+        }),
+        "grid track evidence must be completed from the shared cascade: {target:#?}"
+    );
+}
+
+#[test]
 fn proven_inherited_typography_is_materialized_on_children() {
     let child = element("target@0", "span", "child", vec![], vec![]);
     let mut middle = element("middle@0", "div", "middle", vec![child], vec![]);
