@@ -272,10 +272,11 @@ fn merge_static_html_evidence(
 
     model.built_css_cascade.clone_from(&donor.built_css_cascade);
     let mut document_style = donor.document_style.clone().unwrap_or_default();
-    if let Some(component) = donor
-        .components
-        .iter()
-        .find(|component| component.location.file == entry_file)
+    if document_style.mount_ancestors.is_empty()
+        && let Some(component) = donor
+            .components
+            .iter()
+            .find(|component| component.location.file == entry_file)
     {
         let ancestors = static_mount_ancestors(&component.root);
         if !ancestors.is_empty() {
@@ -948,7 +949,7 @@ mod tests {
             &root.join("dist/assets/site.css"),
             ".shell { max-width: 42rem; margin-left: auto; margin-right: auto; }\n",
         );
-        let document = "<!doctype html><html class=\"light\" lang=\"en\"><head><link rel=\"stylesheet\" href=\"/assets/site.css\"></head><body class=\"page\"><p>é😀😀</p><main class=\"shell\" style=\"padding-left: 4px\"><h1>Evidence</h1></main></body></html>";
+        let document = "<!doctype html><html class=\"light\" lang=\"en\"><head><script>document.documentElement.setAttribute(\"class\", window.theme);</script><link rel=\"stylesheet\" href=\"/assets/site.css\"></head><body class=\"page\"><p>é😀😀</p><main class=\"shell\" style=\"padding-left: 4px\"><h1>Evidence</h1></main></body></html>";
         write(&root.join("dist/index.html"), document);
 
         let extracted = open(root, None);

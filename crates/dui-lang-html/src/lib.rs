@@ -1056,6 +1056,39 @@ fn build_shared_cascade(
     })
 }
 
+fn document_element_facts(dom: &Dom, index: usize) -> m::DocumentElementFacts {
+    let node = &dom.nodes[index];
+    let mut attributes = BTreeMap::new();
+    for (name, value) in &node.attrs {
+        let value = match value {
+            Value::String(text) => Some(text.clone()),
+            Value::Bool(true) => Some(String::new()),
+            Value::Number(number) => Some(number.to_string()),
+            _ => None,
+        };
+        if let Some(value) = value {
+            attributes.insert(name.clone(), value);
+        }
+    }
+    let classes = attributes
+        .get("class")
+        .map(|class| {
+            class
+                .split_ascii_whitespace()
+                .map(str::to_owned)
+                .collect::<BTreeSet<_>>()
+                .into_iter()
+                .collect()
+        })
+        .unwrap_or_default();
+    m::DocumentElementFacts {
+        tag: node.tag.clone().unwrap_or_default(),
+        classes,
+        attributes,
+        location: node.location.clone(),
+    }
+}
+
 fn document_style(
     build: &Build<'_>,
     html: Option<usize>,
@@ -1065,9 +1098,16 @@ fn document_style(
         let (style, _) = build.style(index);
         (!style.is_empty()).then_some(m::DocumentElementStyle { style })
     };
+    let mount_ancestors = match (html, body) {
+        (Some(html), Some(body)) => vec![
+            document_element_facts(build.dom, html),
+            document_element_facts(build.dom, body),
+        ],
+        _ => vec![],
+    };
     let root = html.and_then(one);
     let body = body.and_then(one);
-    if root.is_none() && body.is_none() {
+    if root.is_none() && body.is_none() && mount_ancestors.is_empty() {
         None
     } else {
         Some(m::DocumentStyle {
@@ -1078,7 +1118,7 @@ fn document_style(
             color_scheme: None,
             external_stylesheets: vec![],
             font_faces: vec![],
-            mount_ancestors: vec![],
+            mount_ancestors,
         })
     }
 }
@@ -1795,6 +1835,51 @@ html { color: black; }
         let json = extraction.model.to_json().expect("json");
         assert!(json.contains("\"table\""));
         assert!(json.contains("assetSrc"));
+    }
+
+    #[test]
+    fn mount_ancestors_keep_static_facts_when_script_values_are_unproven() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let root = temp.path();
+        fs::write(root.join("style.css"), ".font-app{font-family:serif}").expect("css");
+        fs::write(
+            root.join("index.html"),
+            r#"<!doctype html><html class="dark" data-theme="dark"><head><link rel="stylesheet" href="./style.css"><script>document.documentElement.setAttribute("class", window.theme);</script></head><body class="font-app"><main>Hello</main></body></html>"#,
+        )
+        .expect("html");
+        let extraction = extract_with_assets(root, Path::new("index.html")).expect("extract");
+        let document = extraction.model.document_style.expect("document style");
+        let html = document
+            .mount_ancestors
+            .iter()
+            .find(|facts| facts.tag == "html")
+            .expect("html facts");
+        assert_eq!(html.classes, vec!["dark".to_owned()]);
+        assert_eq!(html.attributes.get("data-theme"), Some(&"dark".to_owned()));
+        let body = document
+            .mount_ancestors
+            .iter()
+            .find(|facts| facts.tag == "body")
+            .expect("body facts");
+        assert_eq!(body.classes, vec!["font-app".to_owned()]);
+
+        let component = extraction
+            .model
+            .components
+            .iter()
+            .find(|component| component.id == "index.html#document")
+            .expect("document component");
+        let m::Node::Element(root_element) = &component.root else {
+            panic!("document root must be the html element");
+        };
+        assert!(
+            matches!(
+                root_element.props.get("class"),
+                Some(m::Expr::Opaque { .. })
+            ),
+            "test requires unproven runtime script evidence: {:?}",
+            root_element.props.get("class")
+        );
     }
 
     #[test]
