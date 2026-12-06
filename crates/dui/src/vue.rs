@@ -11,14 +11,18 @@ fn package_has_vue(package: &Value) -> bool {
         .any(|key| package[key].get("vue").is_some())
 }
 
-pub(crate) fn is_vue_project(project: &Path) -> bool {
+fn app_root(project: &Path) -> std::path::PathBuf {
     let profile: Value = fs::read(project.join("dui.json"))
         .ok()
         .and_then(|bytes| serde_json::from_slice(&bytes).ok())
         .unwrap_or_else(|| json!({}));
-    let app = profile["appRoot"]
+    profile["appRoot"]
         .as_str()
-        .map_or_else(|| project.to_path_buf(), |rel| project.join(rel));
+        .map_or_else(|| project.to_path_buf(), |rel| project.join(rel))
+}
+
+pub(crate) fn is_vue_project(project: &Path) -> bool {
+    let app = app_root(project);
     let package: Value = fs::read(app.join("package.json"))
         .ok()
         .and_then(|bytes| serde_json::from_slice(&bytes).ok())
@@ -66,7 +70,7 @@ pub(crate) fn extract_source_model(project: &Path) -> Result<SourceModel, (u8, V
         ));
     }
     let text = String::from_utf8(output.stdout).map_err(|e| failure(3, &e.to_string()))?;
-    SourceModel::from_json(&text).map_err(|errors| {
+    let mut model = SourceModel::from_json(&text).map_err(|errors| {
         failure(
             3,
             &format!(
@@ -79,7 +83,38 @@ pub(crate) fn extract_source_model(project: &Path) -> Result<SourceModel, (u8, V
                     .join("; ")
             ),
         )
-    })
+    })?;
+    if let Some(evidence) = dui_built_css::cascade_model(&app_root(project))
+        .map_err(|message| failure(3, &format!("built CSS evidence failed: {message}")))?
+    {
+        model.built_css_cascade = Some(evidence.cascade);
+        let mut known: std::collections::BTreeSet<_> =
+            model.files.iter().map(|file| file.path.clone()).collect();
+        for file in evidence.files {
+            if known.insert(file.path.clone()) {
+                model.files.push(file);
+            }
+        }
+        model
+            .files
+            .sort_by(|left, right| left.path.cmp(&right.path));
+        model.diagnostics.extend(evidence.diagnostics);
+        dui_core::source_model::validate(&model).map_err(|errors| {
+            failure(
+                3,
+                &format!(
+                    "Vue built CSS evidence produced an invalid model: {}",
+                    errors
+                        .iter()
+                        .take(8)
+                        .map(ToString::to_string)
+                        .collect::<Vec<_>>()
+                        .join("; ")
+                ),
+            )
+        })?;
+    }
+    Ok(model)
 }
 
 /// Attach neutral screen components produced by the Vue adapter to the browserless Vite map.

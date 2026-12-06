@@ -1,0 +1,11 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "preserve",
+    "strict": true,
+    "types": []
+  },
+  "include": ["main.js", "vite.config.js", "src/**/*.vue", "src/**/*.ts"]
+}

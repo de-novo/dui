@@ -1,21 +1,16 @@
-import { createApp, h } from "vue";
-import { createRouter, createWebHistory, RouterLink, RouterView } from "vue-router";
-import pages from "./pages.json";
+import { createApp } from "vue";
+import { createRouter, createWebHistory, RouterView } from "vue-router";
+import HomePage from "./src/pages/index.vue";
+import NightsPage from "./src/pages/nights/index.vue";
+import PerseidPage from "./src/pages/nights/perseid.vue";
 import "../screen.css";
 
-const routes = pages.map((page) => ({
-  path: page.path,
-  component: {
-    render() {
-      const next = pages.find((entry) => entry.path === page.next);
-      return h("main", [
-        h("h1", page.heading),
-        h("p", page.body),
-        h(RouterLink, { to: next.path }, () => next.heading),
-      ]);
-    },
-  },
-}));
-
-const router = createRouter({ history: createWebHistory(), routes });
+const router = createRouter({
+  history: createWebHistory(),
+  routes: [
+    { path: "/", component: HomePage },
+    { path: "/nights", component: NightsPage },
+    { path: "/nights/perseid", component: PerseidPage },
+  ],
+});
 createApp(RouterView).use(router).mount("#app");
