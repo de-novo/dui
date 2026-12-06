@@ -675,6 +675,12 @@ enum ResolveOutcome {
     FallbackUnhandled,
 }
 
+fn path_in_node_modules(path: &str) -> bool {
+    Path::new(path)
+        .components()
+        .any(|part| part.as_os_str() == "node_modules")
+}
+
 fn resolve_module(
     root: &Path,
     from: &str,
@@ -723,19 +729,25 @@ fn resolve_module(
         return match entry {
             CompilerModuleResolution::File {
                 path,
-                is_declaration: _,
-                is_external_library,
+                is_declaration,
+                is_external_library: _,
             } => {
+                // Canonical path distinguishes third-party node_modules packages from
+                // first-party workspace packages symlinked through node_modules.
                 let rel = relative(root, path);
-                let is_node_module = *is_external_library
-                    || rel
-                        .as_deref()
-                        .is_some_and(|value| value.contains("node_modules/"))
-                    || rel.is_none();
+                let is_node_module = rel.as_deref().is_none_or(path_in_node_modules);
                 if !is_node_module {
                     let Some(rel) = rel else {
                         return ResolveOutcome::Unresolved;
                     };
+                    if *is_declaration
+                        && !request.starts_with('.')
+                        && let Some(ws_source) = packages
+                            .resolve(root, from, request)
+                            .filter(|p| packages.allows_local(root, from, &root.join(p)))
+                    {
+                        return ResolveOutcome::Resolved(ws_source);
+                    }
                     if packages.allows_local(root, from, &root.join(&rel)) {
                         ResolveOutcome::Resolved(rel)
                     } else {
@@ -1669,10 +1681,10 @@ fn scan_imports(
             if let CompilerModuleResolution::File {
                 path,
                 is_declaration: _,
-                is_external_library: false,
+                is_external_library: _,
             } = entry
                 && let Some(rel) = relative(root, path)
-                && !rel.contains("node_modules/")
+                && !path_in_node_modules(&rel)
                 && rel != file.path
                 && packages.allows_local(root, &file.path, &root.join(&rel))
                 && imports.insert(rel.clone())

@@ -407,3 +407,79 @@ export default function App() {
         model.diagnostics
     );
 }
+
+#[cfg(unix)]
+#[test]
+fn compiler_preserves_symlinked_monorepo_workspace_package_sources() {
+    let Some(workspace) = node_and_ts7_available() else {
+        return;
+    };
+    let root = temp_project_in_workspace(&workspace);
+    write_file(
+        root.path(),
+        "package.json",
+        r#"{"name":"mono-root","private":true,"workspaces":["packages/*","apps/*"]}"#,
+    );
+    write_file(
+        root.path(),
+        "packages/ui/package.json",
+        r#"{"name":"@ws/ui","type":"module","exports":{"./button":"./src/button.tsx"}}"#,
+    );
+    write_file(
+        root.path(),
+        "packages/ui/src/button.tsx",
+        "export function Button() { return <button>Go</button>; }\n",
+    );
+    write_file(
+        root.path(),
+        "apps/web/package.json",
+        r#"{"name":"@ws/web","type":"module","dependencies":{"@ws/ui":"workspace:*"}}"#,
+    );
+    write_file(
+        root.path(),
+        "apps/web/tsconfig.json",
+        r#"{"compilerOptions":{"target":"ES2022","module":"ESNext","moduleResolution":"Bundler","jsx":"react-jsx"},"include":["src/**/*.tsx"]}"#,
+    );
+    write_file(
+        root.path(),
+        "apps/web/src/App.tsx",
+        r#"import { Button } from "@ws/ui/button";
+export default function App() {
+  return <main><Button /></main>;
+}
+"#,
+    );
+    let scope_dir = root.path().join("node_modules/@ws");
+    fs::create_dir_all(&scope_dir).expect("node_modules/@ws");
+    std::os::unix::fs::symlink(root.path().join("packages/ui"), scope_dir.join("ui"))
+        .expect("symlink workspace package");
+
+    let app_dir = root.path().join("apps/web");
+    let mut oracle = start_oracle(&app_dir);
+    let mut cache = dui_lang_typescript::ParseCache::for_source_root(root.path(), &app_dir);
+    let (model, _) = dui_lang_typescript::extract_incremental_watched_with_oracle(
+        root.path(),
+        Path::new("apps/web/src/App.tsx"),
+        &mut cache,
+        true,
+        Some(oracle.as_mut()),
+        &[],
+        false,
+    )
+    .expect("extract workspace member with compiler");
+    m::validate(&model).expect("valid workspace source model");
+
+    assert!(
+        model
+            .files
+            .iter()
+            .any(|f| f.path == "packages/ui/src/button.tsx"),
+        "symlinked first-party workspace package must resolve to its source file: {:?}",
+        model.files
+    );
+    assert!(
+        model.components.iter().any(|c| c.name == "Button"),
+        "workspace package component must be extracted: {:?}",
+        model.components.iter().map(|c| &c.name).collect::<Vec<_>>()
+    );
+}
