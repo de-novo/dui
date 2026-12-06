@@ -8714,17 +8714,16 @@ fn resolve_text_align_match_parent_node(
                 InheritedSpecified::Absent => {}
                 InheritedSpecified::Unknown => text_align = None,
                 InheritedSpecified::Value(value) => {
-                    let chromium_ua_center = element.tag == "th"
+                    let html_th_user_agent_center = element.tag == "th"
                         && element.style.iter().any(|declaration| {
                             declaration.property == sm::StyleProperty::TextAlign
                                 && declaration.from.syntax == sm::StyleSyntax::UserAgent
-                                && declaration.from.text == "text-align: center;"
                                 && matches!(
                                     &declaration.value,
                                     sm::StyleValue::Keyword { value } if value == "center"
                                 )
                         });
-                    if chromium_ua_center {
+                    if html_th_user_agent_center {
                         let adjusted = match parent_text_align.as_ref() {
                             Some(sm::StyleValue::Keyword { value: parent })
                                 if parent == "start" =>
@@ -8738,7 +8737,10 @@ fn resolve_text_align_match_parent_node(
                             for declaration in &mut element.style {
                                 if declaration.property == sm::StyleProperty::TextAlign
                                     && declaration.from.syntax == sm::StyleSyntax::UserAgent
-                                    && declaration.from.text == "text-align: center;"
+                                    && matches!(
+                                        &declaration.value,
+                                        sm::StyleValue::Keyword { value } if value == "center"
+                                    )
                                 {
                                     declaration.value = adjusted.clone();
                                 }
@@ -8753,7 +8755,10 @@ fn resolve_text_align_match_parent_node(
                             for declaration in &mut element.style {
                                 if declaration.property == sm::StyleProperty::TextAlign
                                     && declaration.from.syntax == sm::StyleSyntax::UserAgent
-                                    && declaration.from.text == "text-align: center;"
+                                    && matches!(
+                                        &declaration.value,
+                                        sm::StyleValue::Keyword { value } if value == "center"
+                                    )
                                 {
                                     declaration.value = unresolved.clone();
                                 }
