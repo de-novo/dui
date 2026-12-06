@@ -217,9 +217,11 @@ export default function App() {
         panic!("Button root must remain an intrinsic button")
     };
     assert!(
-        root.style
-            .iter()
-            .all(|declaration| declaration.when.as_ref().and_then(|w| w.expr.as_ref()).is_none()),
+        root.style.iter().all(|declaration| declaration
+            .when
+            .as_ref()
+            .and_then(|w| w.expr.as_ref())
+            .is_none()),
         "unmodeled variant factories must not invent conditional styles: {:#?}",
         root.style
     );
