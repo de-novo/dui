@@ -3278,6 +3278,8 @@ thread_local! {
         RefCell::new(BTreeMap::new());
     static RULE_STATE_CACHE: RefCell<BTreeMap<(usize, usize), (Tri, Vec<String>)>> =
         RefCell::new(BTreeMap::new());
+    static UNCERTAIN_ANIMATION_CACHE: RefCell<BTreeMap<(usize, usize, String), bool>> =
+        RefCell::new(BTreeMap::new());
     static COMPOUND_MATCH_CACHE: RefCell<BTreeMap<(usize, usize, usize), Tri>> =
         RefCell::new(BTreeMap::new());
     static COMPLEX_MATCH_CACHE: RefCell<BTreeMap<(usize, usize, usize), Tri>> =
@@ -4389,6 +4391,7 @@ fn clear_custom_value_cache(preserve_cross_round_decisions: bool, preserve_tree_
     CUSTOM_VALUE_CACHE.with(|cache| cache.borrow_mut().clear());
     RULE_INDEX_CACHE.with(|cache| cache.borrow_mut().clear());
     RULE_STATE_CACHE.with(|cache| cache.borrow_mut().clear());
+    UNCERTAIN_ANIMATION_CACHE.with(|cache| cache.borrow_mut().clear());
     COMPOUND_MATCH_CACHE.with(|cache| cache.borrow_mut().clear());
     COMPLEX_MATCH_CACHE.with(|cache| cache.borrow_mut().clear());
     INFERRED_CANDIDATES_CACHE.with(|cache| cache.borrow_mut().clear());
@@ -7071,6 +7074,37 @@ fn unresolved_intersection_observer_measurement(tree: &ElementTree, element: usi
 }
 
 fn animation_may_match_with_uncertain_attributes(
+    table: &sm::BuiltCssCascade,
+    rule_ids: &[String],
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> bool {
+    let key = (
+        cascade_table_id(table),
+        element,
+        cascade_environment_key(viewport, color_scheme),
+    );
+    if let Some(cached) = UNCERTAIN_ANIMATION_CACHE.with(|cache| cache.borrow().get(&key).copied())
+    {
+        return cached;
+    }
+    let result = animation_may_match_with_uncertain_attributes_uncached(
+        table,
+        rule_ids,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+    );
+    UNCERTAIN_ANIMATION_CACHE.with(|cache| {
+        cache.borrow_mut().insert(key, result);
+    });
+    result
+}
+
+fn animation_may_match_with_uncertain_attributes_uncached(
     table: &sm::BuiltCssCascade,
     rule_ids: &[String],
     tree: &ElementTree,
