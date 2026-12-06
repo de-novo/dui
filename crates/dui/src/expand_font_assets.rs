@@ -1,0 +1,181 @@
+use serde_json::Value;
+use sha2::{Digest, Sha256};
+use std::collections::BTreeSet;
+use std::fs;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+
+const MAX_FONT_BYTES: u64 = 4 * 1024 * 1024;
+const MAX_TOTAL_FONT_BYTES: u64 = 12 * 1024 * 1024;
+
+#[derive(Default)]
+pub struct FontMaterializeOutcome {
+    pub copied: usize,
+    pub bytes: u64,
+    pub linked: usize,
+}
+
+fn font_extension(path: &str) -> Option<&'static str> {
+    Some(
+        match path.rsplit_once('.')?.1.to_ascii_lowercase().as_str() {
+            "woff2" => "woff2",
+            "woff" => "woff",
+            "ttf" => "ttf",
+            "otf" => "otf",
+            _ => return None,
+        },
+    )
+}
+
+fn font_magic_matches(extension: &str, bytes: &[u8]) -> bool {
+    match extension {
+        "woff2" => bytes.starts_with(b"wOF2"),
+        "woff" => bytes.starts_with(b"wOFF"),
+        "ttf" => bytes.starts_with(&[0, 1, 0, 0]) || bytes.starts_with(b"true"),
+        "otf" => bytes.starts_with(b"OTTO"),
+        _ => false,
+    }
+}
+
+fn font_asset_name_parts(asset: &str) -> Option<(&str, &'static str)> {
+    let rest = asset.strip_prefix("asset-")?;
+    let (digest, _) = rest.rsplit_once('.')?;
+    if digest.len() != 64
+        || !digest
+            .bytes()
+            .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
+    {
+        return None;
+    }
+    Some((digest, font_extension(asset)?))
+}
+
+fn parent_directory(path: &Path) -> Option<PathBuf> {
+    path.parent().map(|parent| {
+        if parent.as_os_str().is_empty() {
+            PathBuf::from(".")
+        } else {
+            parent.to_path_buf()
+        }
+    })
+}
+
+fn write_asset(destination: &Path, asset: &str, bytes: &[u8]) -> Option<()> {
+    let path = destination.join(asset);
+    if fs::read(&path).is_ok_and(|existing| existing == bytes) {
+        return Some(());
+    }
+    tempfile::NamedTempFile::new_in(destination)
+        .ok()
+        .and_then(|mut temporary| {
+            temporary.write_all(bytes).ok()?;
+            temporary.persist(&path).ok()
+        })
+        .map(|_| ())
+}
+
+/// Copy archived font bytes referenced by expanded document font faces beside the
+/// expanded model. The expander remains pure; this composition-root shell validates
+/// the content-addressed evidence before writing bounded files.
+pub fn materialize_font_assets(
+    model: &Value,
+    model_path: &Path,
+    out_path: Option<&Path>,
+) -> FontMaterializeOutcome {
+    let mut outcome = FontMaterializeOutcome::default();
+    let Some(archive) = parent_directory(model_path) else {
+        return outcome;
+    };
+    let Some(destination) = out_path.and_then(parent_directory) else {
+        return outcome;
+    };
+    let mut names = BTreeSet::new();
+    for face in model
+        .get("documentStyle")
+        .and_then(|document| document.get("fontFaces"))
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        for source in face
+            .get("sources")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+        {
+            if let Some(asset) = source.get("asset").and_then(Value::as_str) {
+                names.insert(asset.to_owned());
+            }
+        }
+    }
+    let mut total = 0u64;
+    let mut written = BTreeSet::new();
+    for asset in names {
+        let Some((digest, extension)) = font_asset_name_parts(&asset) else {
+            continue;
+        };
+        let Ok(bytes) = fs::read(archive.join(&asset)) else {
+            continue;
+        };
+        if bytes.is_empty()
+            || bytes.len() as u64 > MAX_FONT_BYTES
+            || format!("{:x}", Sha256::digest(&bytes)) != digest
+            || !font_magic_matches(extension, &bytes)
+        {
+            continue;
+        }
+        total = total.saturating_add(bytes.len() as u64);
+        if total > MAX_TOTAL_FONT_BYTES {
+            break;
+        }
+        outcome.linked += 1;
+        if destination != archive && write_asset(&destination, &asset, &bytes).is_some() {
+            written.insert(asset);
+        }
+    }
+    outcome.copied = written.len();
+    outcome.bytes = total;
+    outcome
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn copies_valid_archived_font_faces_and_rejects_digest_mismatch() {
+        for valid in [true, false] {
+            let dir = tempfile::tempdir().expect("tempdir");
+            let archive = dir.path().join("archive");
+            fs::create_dir_all(&archive).expect("archive");
+            let font = b"wOF2fixture-font";
+            let digest = if valid {
+                format!("{:x}", Sha256::digest(font))
+            } else {
+                "0".repeat(64)
+            };
+            let asset = format!("asset-{digest}.woff2");
+            fs::write(archive.join(&asset), font).expect("font");
+            let model_path = archive.join("source-model.json");
+            let out = dir.path().join("out").join("expanded.json");
+            fs::create_dir_all(out.parent().expect("out parent")).expect("out parent");
+            let model = json!({
+                "documentStyle":{"fontFaces":[{"sources":[{"kind":"asset","asset":asset}]}]}
+            });
+            let outcome = materialize_font_assets(&model, &model_path, Some(&out));
+            if valid {
+                assert_eq!(outcome.linked, 1);
+                assert_eq!(outcome.copied, 1);
+                assert_eq!(
+                    fs::read(out.parent().expect("out parent").join(&asset)).expect("copied"),
+                    font
+                );
+            } else {
+                assert_eq!(outcome.linked, 0);
+                assert_eq!(outcome.copied, 0);
+                assert!(!out.parent().expect("out parent").join(&asset).exists());
+            }
+        }
+    }
+}

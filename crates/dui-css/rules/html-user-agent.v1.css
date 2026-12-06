@@ -43,10 +43,12 @@ h5 { font-size: 0.83em; margin: 1.67em 0; }
 h6 { font-size: 0.67em; margin: 2.33em 0; }
 
 /* HTML Standard 15.3.7: lists */
-ol, ul, menu { margin: 1em 0; padding-inline-start: 40px; }
-li { display: list-item; text-align: start; }
+dir, dd, dl, dt, menu, ol, ul { display: block; }
+li { display: list-item; text-align: match-parent; }
+dir, dl, menu, ol, ul { margin-block: 1em; }
+:is(dir, dl, menu, ol, ul) :is(dir, dl, menu, ol, ul) { margin-block: 0; }
 dd { margin-inline-start: 40px; }
-dt { display: block; }
+dir, menu, ol, ul { padding-inline-start: 40px; }
 
 /* HTML Standard 15.3.8: tables */
 table { display: table; box-sizing: border-box; border-collapse: separate; border-spacing: 2px; }

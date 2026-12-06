@@ -826,7 +826,7 @@ impl Build<'_> {
             let slugged = slug(&id);
             self.overlay_screens.push((index, id, slugged));
         }
-        let (mut style, mut unresolved_style) = self.style(index);
+        let (mut style, mut unresolved_style) = (Vec::new(), Vec::new());
         if let Some(inline) = node.attrs.get("style").and_then(Value::as_str) {
             let (inline_style, inline_unresolved) =
                 inline_style_declarations(inline, &node.location);
@@ -852,15 +852,17 @@ impl Build<'_> {
                 .filter_map(|child| self.convert(child))
                 .collect()
         };
+        let class_evidence = None;
+        let prop_sources = vec![];
         Some(m::Node::Element(m::Element {
-            prop_sources: vec![],
+            prop_sources,
             id: format!("{}#e{}", self.dom.path, node.location.start),
             tag,
             role: None,
             module: None,
             package: None,
             props,
-            class_evidence: None,
+            class_evidence,
             style,
             unresolved_style,
             children,
@@ -1056,6 +1058,40 @@ fn build_shared_cascade(
     })
 }
 
+fn document_element_facts(dom: &Dom, index: usize, closed: bool) -> m::DocumentElementFacts {
+    let node = &dom.nodes[index];
+    let mut attributes = BTreeMap::new();
+    for (name, value) in &node.attrs {
+        let value = match value {
+            Value::String(text) => Some(text.clone()),
+            Value::Bool(true) => Some(String::new()),
+            Value::Number(number) => Some(number.to_string()),
+            _ => None,
+        };
+        if let Some(value) = value {
+            attributes.insert(name.clone(), value);
+        }
+    }
+    let classes = attributes
+        .get("class")
+        .map(|class| {
+            class
+                .split_ascii_whitespace()
+                .map(str::to_owned)
+                .collect::<BTreeSet<_>>()
+                .into_iter()
+                .collect()
+        })
+        .unwrap_or_default();
+    m::DocumentElementFacts {
+        tag: node.tag.clone().unwrap_or_default(),
+        closed,
+        classes,
+        attributes,
+        location: node.location.clone(),
+    }
+}
+
 fn document_style(
     build: &Build<'_>,
     html: Option<usize>,
@@ -1065,9 +1101,16 @@ fn document_style(
         let (style, _) = build.style(index);
         (!style.is_empty()).then_some(m::DocumentElementStyle { style })
     };
+    let mount_ancestors = match (html, body) {
+        (Some(html), Some(body)) => vec![
+            document_element_facts(build.dom, html, true),
+            document_element_facts(build.dom, body, true),
+        ],
+        _ => vec![],
+    };
     let root = html.and_then(one);
     let body = body.and_then(one);
-    if root.is_none() && body.is_none() {
+    if root.is_none() && body.is_none() && mount_ancestors.is_empty() {
         None
     } else {
         Some(m::DocumentStyle {
@@ -1078,7 +1121,7 @@ fn document_style(
             color_scheme: None,
             external_stylesheets: vec![],
             font_faces: vec![],
-            mount_ancestors: vec![],
+            mount_ancestors,
         })
     }
 }
@@ -1240,16 +1283,47 @@ fn extract_document(
     (screens, components, edges, document)
 }
 
-/// Extract a source model and bounded local media assets from a static HTML entry served under
-/// `site_root`, which must be `project` or a directory inside `project`.
+fn entry_site_relative(
+    project: &Path,
+    site_root: &Path,
+    site_prefix: &str,
+    entry: &Path,
+) -> Result<String, String> {
+    let entry_full = if entry.is_absolute() {
+        entry.to_owned()
+    } else if site_root.join(entry).is_file() {
+        site_root.join(entry)
+    } else {
+        project.join(entry)
+    };
+    let entry_full = entry_full.canonicalize().map_err(|e| e.to_string())?;
+    if !entry_full.starts_with(site_root) || !entry_full.is_file() {
+        return Err(if site_prefix.is_empty() {
+            "HTML entry must be inside the project".into()
+        } else {
+            "HTML entry must be inside the HTML root".into()
+        });
+    }
+    entry_full
+        .strip_prefix(site_root)
+        .map_err(|e| e.to_string())
+        .map(|path| path.to_string_lossy().replace('\\', "/"))
+}
+
+/// Extract a source model and bounded local media assets from static HTML entries served under
+/// `site_root`, which must be `project` or a directory inside `project`. Entries seed the crawl in
+/// the order given; literal same-root links then add further documents breadth-first.
 ///
 /// Leading-slash `href` / `src` references and screen routes resolve relative to `site_root`,
 /// while recorded source file paths, locations and media asset paths remain project-relative.
-pub fn extract_with_assets_in_root(
+pub fn extract_with_assets_in_root_entries<P: AsRef<Path>>(
     project: &Path,
     site_root: &Path,
-    entry: &Path,
+    entries: &[P],
 ) -> Result<Extraction, String> {
+    if entries.is_empty() {
+        return Err("at least one HTML entry is required".into());
+    }
     let project = project.canonicalize().map_err(|e| e.to_string())?;
     let site_full = if site_root.is_absolute() {
         site_root.to_owned()
@@ -1265,28 +1339,17 @@ pub fn extract_with_assets_in_root(
         .map_err(|e| e.to_string())?
         .to_string_lossy()
         .replace('\\', "/");
-    let entry_full = if entry.is_absolute() {
-        entry.to_owned()
-    } else if site_root.join(entry).is_file() {
-        site_root.join(entry)
-    } else {
-        project.join(entry)
-    };
-    let entry_full = entry_full.canonicalize().map_err(|e| e.to_string())?;
-    if !entry_full.starts_with(&site_root) || !entry_full.is_file() {
-        return Err(if site_prefix.is_empty() {
-            "HTML entry must be inside the project".into()
-        } else {
-            "HTML entry must be inside the HTML root".into()
-        });
+    let mut html_paths = Vec::new();
+    let mut seen = BTreeSet::new();
+    for entry in entries {
+        let site_path = entry_site_relative(&project, &site_root, &site_prefix, entry.as_ref())?;
+        if seen.insert(site_path.clone()) {
+            html_paths.push(site_path);
+        }
     }
-    let entry_site_rel = entry_full
-        .strip_prefix(&site_root)
-        .map_err(|e| e.to_string())?
-        .to_string_lossy()
-        .replace('\\', "/");
-    let mut html_paths = vec![entry_site_rel.clone()];
-    let mut seen = BTreeSet::from([entry_site_rel.clone()]);
+    let Some(entry_site_rel) = html_paths.first().cloned() else {
+        return Err("at least one HTML entry is required".into());
+    };
     let mut doms = BTreeMap::new();
     let mut diagnostics = Vec::new();
     let mut cursor = 0usize;
@@ -1466,6 +1529,16 @@ pub fn extract_with_assets_in_root(
     })
 }
 
+/// Extract a source model and bounded local media assets from one static HTML entry served under
+/// `site_root`. This is the single-entry form of [`extract_with_assets_in_root_entries`].
+pub fn extract_with_assets_in_root(
+    project: &Path,
+    site_root: &Path,
+    entry: &Path,
+) -> Result<Extraction, String> {
+    extract_with_assets_in_root_entries(project, site_root, &[entry])
+}
+
 /// Extract a source model and bounded local media assets from a static HTML entry.
 ///
 /// `entry` may be project-relative or absolute. Linked same-project `.html` documents are read
@@ -1498,6 +1571,109 @@ mod tests {
             r#"<!doctype html><html><head><link rel="stylesheet" href="./style.css"><title>font</title></head><body><main><p>Mark</p></main></body></html>"#,
         )
         .expect("html");
+    }
+
+    #[test]
+    fn static_elements_keep_facts_without_materializing_stylesheet_declarations() {
+        let dir = tempfile::tempdir().expect("temp");
+        fs::write(
+            dir.path().join("style.css"),
+            ".card { width: 42px; color: #123456; }",
+        )
+        .expect("css");
+        fs::write(
+            dir.path().join("index.html"),
+            r#"<!doctype html><html><head><link rel="stylesheet" href="./style.css"></head><body><main class="card" data-kind="hero" style="margin-top: 4px"></main></body></html>"#,
+        )
+        .expect("html");
+        let extraction = extract_with_assets(dir.path(), Path::new("index.html")).expect("extract");
+        assert!(
+            extraction
+                .model
+                .built_css_cascade
+                .as_ref()
+                .is_some_and(|cascade| cascade.rules.iter().any(|rule| rule.selector == ".card")),
+            "the shared cascade table keeps the compiled rule"
+        );
+        let root_node = &extraction
+            .model
+            .components
+            .iter()
+            .find(|component| component.id.ends_with("#document"))
+            .expect("document")
+            .root;
+        let element = find_class(root_node, "card").expect("card");
+        assert_eq!(class_list(element), ["card"]);
+        assert!(element.props.get("data-kind").and_then(literal_str) == Some("hero"));
+        assert!(
+            element.style.iter().any(|declaration| declaration.property
+                == m::StyleProperty::MarginTop
+                && declaration.from.syntax == m::StyleSyntax::Inline),
+            "inline style attributes stay as inline declarations: {element:#?}"
+        );
+        assert!(
+            !element
+                .style
+                .iter()
+                .any(|declaration| declaration.from.syntax == m::StyleSyntax::Stylesheet),
+            "stylesheet winners must come from the shared cascade during expansion: {element:#?}"
+        );
+    }
+
+    #[test]
+    fn executable_scripts_keep_static_class_and_mount_evidence_closed() {
+        let dir = tempfile::tempdir().expect("temp");
+        fs::write(
+            dir.path().join("index.html"),
+            r#"<!doctype html><html class="shell"><head><script>document.body.dataset.ready = "1";</script></head><body><main class="reveal base"></main></body></html>"#,
+        )
+        .expect("html");
+        let model = extract(dir.path(), Path::new("index.html")).expect("extract");
+        let document = model.document_style.clone().expect("document style");
+        assert!(
+            document.mount_ancestors.iter().all(|facts| facts.closed),
+            "executable document scripts do not open static mount ancestors: {document:#?}"
+        );
+        let root_node = &model
+            .components
+            .iter()
+            .find(|component| component.id.ends_with("#document"))
+            .expect("document")
+            .root;
+        let element = find_class(root_node, "reveal").expect("reveal element");
+        assert!(
+            element.class_evidence.is_none(),
+            "static class attributes are closed authored evidence: {element:#?}"
+        );
+        assert!(
+            element.prop_sources.is_empty(),
+            "script presence alone must not open static attributes: {element:#?}"
+        );
+    }
+
+    #[test]
+    fn script_free_static_documents_keep_closed_evidence() {
+        let dir = tempfile::tempdir().expect("temp");
+        fs::write(
+            dir.path().join("index.html"),
+            r#"<!doctype html><html><body><main class="card"></main></body></html>"#,
+        )
+        .expect("html");
+        let model = extract(dir.path(), Path::new("index.html")).expect("extract");
+        let document = model.document_style.clone().expect("document style");
+        assert!(
+            document.mount_ancestors.iter().all(|facts| facts.closed),
+            "script-free mount ancestors stay closed: {document:#?}"
+        );
+        let root_node = &model
+            .components
+            .iter()
+            .find(|component| component.id.ends_with("#document"))
+            .expect("document")
+            .root;
+        let element = find_class(root_node, "card").expect("card element");
+        assert!(element.class_evidence.is_none());
+        assert!(element.prop_sources.is_empty());
     }
 
     #[test]
@@ -1768,6 +1944,53 @@ html { color: black; }
     }
 
     #[test]
+    fn mount_ancestors_keep_static_facts_closed_when_script_values_are_unproven() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let root = temp.path();
+        fs::write(root.join("style.css"), ".font-app{font-family:serif}").expect("css");
+        fs::write(
+            root.join("index.html"),
+            r#"<!doctype html><html class="dark" data-theme="dark"><head><link rel="stylesheet" href="./style.css"><script>document.documentElement.setAttribute("class", window.theme);</script></head><body class="font-app"><main>Hello</main></body></html>"#,
+        )
+        .expect("html");
+        let extraction = extract_with_assets(root, Path::new("index.html")).expect("extract");
+        let document = extraction.model.document_style.expect("document style");
+        let html = document
+            .mount_ancestors
+            .iter()
+            .find(|facts| facts.tag == "html")
+            .expect("html facts");
+        assert_eq!(html.classes, vec!["dark".to_owned()]);
+        assert_eq!(html.attributes.get("data-theme"), Some(&"dark".to_owned()));
+        assert!(html.closed);
+        let body = document
+            .mount_ancestors
+            .iter()
+            .find(|facts| facts.tag == "body")
+            .expect("body facts");
+        assert_eq!(body.classes, vec!["font-app".to_owned()]);
+        assert!(body.closed);
+
+        let component = extraction
+            .model
+            .components
+            .iter()
+            .find(|component| component.id == "index.html#document")
+            .expect("document component");
+        let m::Node::Element(root_element) = &component.root else {
+            panic!("document root must be the html element");
+        };
+        assert!(
+            matches!(
+                root_element.props.get("class"),
+                Some(m::Expr::Opaque { .. })
+            ),
+            "test requires unproven runtime script evidence: {:?}",
+            root_element.props.get("class")
+        );
+    }
+
+    #[test]
     fn compiles_an_independent_layered_stylesheet() {
         let temp = tempfile::tempdir().expect("tempdir");
         let root = temp.path();
@@ -1818,33 +2041,39 @@ html { color: black; }
             .find(|component| component.id.ends_with("#document"))
             .expect("document")
             .root;
-        for (class, property) in [
-            ("docs-canvas", m::StyleProperty::Background),
-            ("docs-canvas", m::StyleProperty::Color),
-            ("docs-canvas", m::StyleProperty::MinHeight),
-            ("docs-canvas", m::StyleProperty::AlignItems),
-            ("measure", m::StyleProperty::PaddingStart),
-            ("measure", m::StyleProperty::PaddingEnd),
-            ("inset-(--pad)", m::StyleProperty::MinHeight),
-            ("inset-(--pad)", m::StyleProperty::BorderTopStyle),
+        for (selector, properties) in [
+            (
+                ".docs-canvas",
+                vec!["background-color", "color", "min-height"],
+            ),
+            (".cluster", vec!["place-items"]),
+            (
+                ".measure",
+                vec![
+                    "padding-inline-start",
+                    "padding-inline-end",
+                    "border-top-style",
+                ],
+            ),
+            (".inset-\\(--pad\\)", vec!["min-height", "border-top-style"]),
         ] {
+            for property in properties {
+                assert!(
+                    cascade_has_css_property(cascade, selector, property),
+                    "missing shared cascade evidence for {selector} {property}"
+                );
+            }
+        }
+        for class in ["docs-canvas", "measure", "inset-(--pad)"] {
             let element = find_class(root_node, class).expect(class);
-            let evidence = cascade_reference(element, property)
-                .unwrap_or_else(|| panic!("missing cascade evidence for {class} {property:?}"));
             assert!(
-                cascade
-                    .candidate_sets
+                !element
+                    .style
                     .iter()
-                    .any(|set| set.id == evidence.candidate_set_id)
+                    .any(|declaration| declaration.from.syntax == m::StyleSyntax::Stylesheet),
+                "{class} must not materialize per-element stylesheet declarations: {element:#?}"
             );
         }
-        assert!(
-            declaration(
-                find_class(root_node, "docs-canvas").expect("main"),
-                m::StyleProperty::Top
-            )
-            .is_none()
-        );
         m::validate(&extraction.model).expect("synthetic model");
     }
 
@@ -1909,14 +2138,25 @@ html { color: black; }
             .find(|component| component.id.ends_with("#document"))
             .expect("document")
             .root;
-        for (class, property) in [
-            ("note", m::StyleProperty::Color),
-            ("chip", m::StyleProperty::Background),
-            ("banner", m::StyleProperty::Background),
-            ("inline-order", m::StyleProperty::Color),
+        for (selector, property) in [
+            (".note", "color"),
+            (".chip", "background-color"),
+            (".banner", "background-color"),
+            (".inline-order", "color"),
         ] {
             assert!(
-                cascade_reference(find_class(root_node, class).expect(class), property).is_some()
+                cascade_has_css_property(cascade, selector, property),
+                "missing shared cascade evidence for {selector} {property}"
+            );
+        }
+        for class in ["note", "chip", "banner", "inline-order"] {
+            let element = find_class(root_node, class).expect(class);
+            assert!(
+                !element
+                    .style
+                    .iter()
+                    .any(|declaration| declaration.from.syntax == m::StyleSyntax::Stylesheet),
+                "{class} must not materialize per-element stylesheet declarations: {element:#?}"
             );
         }
         m::validate(&extraction.model).expect("model");
@@ -1953,21 +2193,33 @@ html { color: black; }
             .expect("document")
             .root;
         let element = find_class(root_node, "evidence").expect("evidence");
+        let cascade = extraction
+            .model
+            .built_css_cascade
+            .as_ref()
+            .expect("shared cascade");
         for property in [
-            m::StyleProperty::Display,
-            m::StyleProperty::RowGap,
-            m::StyleProperty::ColumnGap,
-            m::StyleProperty::GridColumnMinimum,
-            m::StyleProperty::PaddingStart,
-            m::StyleProperty::MarginTop,
-            m::StyleProperty::MarginBottom,
-            m::StyleProperty::BorderTopWidth,
+            "display",
+            "row-gap",
+            "column-gap",
+            "grid-template-columns",
+            "padding-inline-start",
+            "margin-top",
+            "margin-bottom",
+            "border-top-width",
         ] {
             assert!(
-                cascade_reference(element, property).is_some(),
-                "missing stylesheet evidence for {property:?}"
+                cascade_has_css_property(cascade, ".evidence", property),
+                "missing shared cascade evidence for .evidence {property}"
             );
         }
+        assert!(
+            !element
+                .style
+                .iter()
+                .any(|declaration| declaration.from.syntax == m::StyleSyntax::Stylesheet),
+            "evidence must not materialize per-element stylesheet declarations: {element:#?}"
+        );
         assert!(element.style.iter().any(|declaration| {
             declaration.property == m::StyleProperty::Width
                 && declaration.from.syntax == m::StyleSyntax::Inline
@@ -1977,11 +2229,6 @@ html { color: black; }
                 && declaration.from.syntax == m::StyleSyntax::Inline
         }));
         assert_eq!(extraction.assets.len(), 1);
-        let cascade = extraction
-            .model
-            .built_css_cascade
-            .as_ref()
-            .expect("shared cascade");
         assert!(cascade.rules.iter().any(|rule| {
             rule.declarations.iter().any(|declaration| {
                 declaration
@@ -2289,24 +2536,28 @@ if ({"##,
             .collect()
     }
 
-    fn cascade_reference(
-        element: &m::Element,
-        property: m::StyleProperty,
-    ) -> Option<&m::BuiltCssCascadeReference> {
-        element
-            .style
-            .iter()
-            .rev()
-            .find(|declaration| declaration.property == property)
-            .and_then(|declaration| declaration.cascade.as_ref())
+    fn literal_str(expr: &m::Expr) -> Option<&str> {
+        let m::Expr::Literal { value } = expr else {
+            return None;
+        };
+        value.as_str()
     }
 
-    fn declaration(element: &m::Element, property: m::StyleProperty) -> Option<m::StyleValue> {
-        element
-            .style
-            .iter()
-            .rev()
-            .find(|declaration| declaration.property == property)
-            .map(|declaration| declaration.value.clone())
+    fn cascade_has_css_property(
+        cascade: &m::BuiltCssCascade,
+        selector: &str,
+        css_property: &str,
+    ) -> bool {
+        cascade.rules.iter().any(|rule| {
+            rule.selector == selector
+                && rule.declarations.iter().any(|declaration| {
+                    declaration.css_property == css_property
+                        || declaration
+                            .longhands
+                            .iter()
+                            .chain(declaration.omitted_longhand_resets.iter())
+                            .any(|longhand| longhand.css_property == css_property)
+                })
+        })
     }
 }

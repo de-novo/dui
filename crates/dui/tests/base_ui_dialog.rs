@@ -75,6 +75,7 @@ fn expand(model: &sm::SourceModel, name: &str, values: InputValues) -> ExpandedM
             values,
             viewport: None,
             root_font_size: None,
+            settled_execution: false,
         },
     )
     .expect("expand")

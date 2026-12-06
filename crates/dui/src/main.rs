@@ -10,6 +10,7 @@ mod chromium;
 mod coverage;
 mod design_audit;
 mod electron;
+mod expand_font_assets;
 mod expand_image_assets;
 mod gpui;
 mod host;
@@ -535,6 +536,7 @@ fn expand_command_with_os_language(
         values,
         viewport,
         root_font_size: font_size,
+        settled_execution: false,
     };
     let execution_model_sha256 = execute
         .enabled
@@ -590,6 +592,8 @@ fn expand_command_with_os_language(
     }
     let materialized =
         expand_image_assets::materialize_expanded_model(&mut expanded_model, model_path, out_path);
+    let materialized_fonts =
+        expand_font_assets::materialize_font_assets(&expanded_model, model_path, out_path);
     let model_json =
         serde_json::to_vec_pretty(&expanded_model).map_err(|e| failure(3, &e.to_string()))?;
     if let Some(cascade_report_path) = cascade_report_path {
@@ -625,6 +629,11 @@ fn expand_command_with_os_language(
                 "linked": materialized.linked,
                 "copied": materialized.copied,
                 "bytes": materialized.bytes,
+            },
+            "materializedFonts": {
+                "linked": materialized_fonts.linked,
+                "copied": materialized_fonts.copied,
+                "bytes": materialized_fonts.bytes,
             },
         }))
     } else {

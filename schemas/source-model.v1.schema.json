@@ -2303,6 +2303,9 @@
         "tag": {
           "$ref": "#/$defs/text"
         },
+        "closed": {
+          "type": "boolean"
+        },
         "classes": {
           "type": "array",
           "items": {
