@@ -9207,7 +9207,6 @@ fn decide_with_merged_table(
         settled_execution,
     );
     apply_decisions(root, &decisions);
-    compute_border_widths_node(root, viewport, color_scheme);
     let inherited = inherited_context(table, &tree, viewport, color_scheme);
     let initial_text_align = inherited
         .get(&sm::StyleProperty::TextAlign)
@@ -9222,6 +9221,7 @@ fn decide_with_merged_table(
     );
     resolve_inherited_keywords_node(root, &inherited, viewport, color_scheme);
     resolve_explicit_inherit_node(root, None, viewport, color_scheme);
+    compute_border_widths_node(root, viewport, color_scheme);
     report.decided_winner = counts.0;
     report.decided_absent = counts.1;
     report.still_unresolved = counts.2;
