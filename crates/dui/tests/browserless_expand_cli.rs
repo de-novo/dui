@@ -1427,3 +1427,205 @@ requestAnimationFrame(frame);
         serde_json::to_string_pretty(target).unwrap_or_default()
     );
 }
+
+fn write_layout_chain_fixture(root: &Path, script: &str) {
+    let project = root.join("project");
+    fs::create_dir_all(project.join("dist/assets")).expect("project assets");
+    fs::write(project.join("dist/assets/index.js"), script).expect("client module");
+    fs::write(
+        project.join("dist/index.html"),
+        r#"<!doctype html><html><head><title>layout-chain</title></head><body><div id="root"></div><script type="module" src="/assets/index.js"></script></body></html>"#,
+    )
+    .expect("client shell");
+    let model_dir = root.join("model");
+    fs::create_dir_all(&model_dir).expect("model dir");
+    let loc = serde_json::json!({"file":"src/app.tsx","line":1,"column":1,"start":0,"end":1});
+    let source_model = serde_json::json!({
+        "schemaVersion": 1,
+        "extractor": {"name": "dui-lang-typescript", "version": "0.2.0"},
+        "files": [{"path": "src/app.tsx", "language": "typescript", "sha256": "0000000000000000000000000000000000000000000000000000000000000000"}],
+        "screens": [{
+            "id": "route:/workspace",
+            "name": "WorkspacePage",
+            "route": "/workspace",
+            "component": "src/app.tsx#WorkspacePage",
+            "layoutChain": ["src/app.tsx#RootLayout"],
+            "origin": "syntax",
+            "location": loc,
+        }],
+        "components": [
+            {
+                "id": "src/app.tsx#RootLayout",
+                "name": "RootLayout",
+                "location": loc,
+                "root": {
+                    "kind": "element",
+                    "id": "src/app.tsx#RootLayout@0",
+                    "tag": "div",
+                    "children": [
+                        {
+                            "kind": "element",
+                            "id": "src/app.tsx#RootLayout@0.0",
+                            "tag": "header",
+                            "children": [{
+                                "kind": "text",
+                                "id": "src/app.tsx#RootLayout@0.0.0",
+                                "parts": [{"kind": "literal", "value": "Shell"}],
+                                "location": loc,
+                            }],
+                            "location": loc,
+                        },
+                        {
+                            "kind": "element",
+                            "id": "src/app.tsx#RootLayout@0.1",
+                            "tag": "Outlet",
+                            "module": "react-router",
+                            "location": loc,
+                        }
+                    ],
+                    "location": loc,
+                }
+            },
+            {
+                "id": "src/app.tsx#WorkspacePage",
+                "name": "WorkspacePage",
+                "location": loc,
+                "root": {
+                    "kind": "element",
+                    "id": "src/app.tsx#WorkspacePage@0",
+                    "tag": "section",
+                    "children": [{
+                        "kind": "text",
+                        "id": "src/app.tsx#WorkspacePage@0.0",
+                        "parts": [{"kind": "literal", "value": "Workspace Body"}],
+                        "location": loc,
+                    }],
+                    "location": loc,
+                }
+            }
+        ],
+        "edges": [],
+        "diagnostics": [],
+    });
+    fs::write(
+        model_dir.join("source-model.json"),
+        serde_json::to_vec_pretty(&source_model).expect("source model json"),
+    )
+    .expect("source model");
+    fs::write(
+        model_dir.join("snapshot.json"),
+        serde_json::to_vec(&serde_json::json!({"projectRoot": project})).expect("snapshot json"),
+    )
+    .expect("snapshot");
+}
+
+#[test]
+fn layout_chain_routed_screen_executes_and_validates_composed_tree() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_layout_chain_fixture(
+        directory.path(),
+        r#"
+const mount = document.getElementById('root');
+const shell = document.createElement('div');
+const header = document.createElement('header');
+header.textContent = 'Shell';
+const section = document.createElement('section');
+section.textContent = 'Executed Workspace';
+shell.append(header, section);
+mount.append(shell);
+"#,
+    );
+    let out = directory.path().join("layout-chain-exec.json");
+    let output = Command::new(env!("CARGO_BIN_EXE_dui"))
+        .args([
+            "expand",
+            directory
+                .path()
+                .join("model/source-model.json")
+                .to_str()
+                .expect("model path"),
+            "--component",
+            "src/app.tsx#WorkspacePage",
+            "--width",
+            "1280",
+            "--height",
+            "800",
+            "--out",
+            out.to_str().expect("out path"),
+            "--execute",
+        ])
+        .output()
+        .expect("run dui expand");
+    let stderr = String::from_utf8_lossy(&output.stderr).to_string();
+    assert!(
+        output.status.success(),
+        "expand failed: {} {stderr}",
+        String::from_utf8_lossy(&output.stdout)
+    );
+    let response: Value = serde_json::from_slice(&output.stdout).expect("response json");
+    assert_eq!(response["execution"]["status"], "executed", "{response}");
+    let root = expanded_root(&out, "src/app.tsx#WorkspacePage");
+    assert!(find_element_by_tag(&root, "header").is_some());
+    assert!(find_element_by_tag(&root, "section").is_some());
+    assert!(expanded_text(&root).contains("Executed Workspace"));
+}
+
+#[test]
+fn layout_chain_routed_screen_without_leaf_tag_falls_back_labelled() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_layout_chain_fixture(
+        directory.path(),
+        r#"
+const mount = document.getElementById('root');
+const shell = document.createElement('div');
+const header = document.createElement('header');
+header.textContent = 'Shell';
+const redirected = document.createElement('main');
+redirected.textContent = 'Redirected';
+shell.append(header, redirected);
+mount.append(shell);
+"#,
+    );
+    let out = directory.path().join("layout-chain-fallback.json");
+    let output = Command::new(env!("CARGO_BIN_EXE_dui"))
+        .args([
+            "expand",
+            directory
+                .path()
+                .join("model/source-model.json")
+                .to_str()
+                .expect("model path"),
+            "--component",
+            "src/app.tsx#WorkspacePage",
+            "--width",
+            "1280",
+            "--height",
+            "800",
+            "--out",
+            out.to_str().expect("out path"),
+            "--execute",
+        ])
+        .output()
+        .expect("run dui expand");
+    let stderr = String::from_utf8_lossy(&output.stderr).to_string();
+    assert!(
+        output.status.success(),
+        "expand failed: {} {stderr}",
+        String::from_utf8_lossy(&output.stdout)
+    );
+    let response: Value = serde_json::from_slice(&output.stdout).expect("response json");
+    assert_eq!(
+        response["execution"]["status"], "execution-failed",
+        "{response}"
+    );
+    assert!(
+        response["execution"]["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("execution-proof-missing")),
+        "{response}"
+    );
+    let root = expanded_root(&out, "src/app.tsx#WorkspacePage");
+    assert!(find_element_by_tag(&root, "header").is_some());
+    assert!(find_element_by_tag(&root, "section").is_some());
+    assert!(expanded_text(&root).contains("Workspace Body"));
+}

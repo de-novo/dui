@@ -5536,12 +5536,22 @@ impl Context<'_> {
                 location,
             });
         }
+        let router_outlet = binding.is_some_and(|(module, export)| {
+            matches!(
+                module.as_str(),
+                "react-router" | "react-router-dom" | "react-router/dom" | "@tanstack/react-router"
+            ) && export == "Outlet"
+        });
         let mut el = m::Element {
             prop_sources: vec![],
             id: id.clone(),
-            tag: alias
-                .as_ref()
-                .map_or_else(|| name.into(), |(_, export)| export.clone()),
+            tag: if router_outlet {
+                "Outlet".into()
+            } else {
+                alias
+                    .as_ref()
+                    .map_or_else(|| name.into(), |(_, export)| export.clone())
+            },
             role: None,
             module: alias.map(|(module, _)| module).or_else(|| {
                 binding

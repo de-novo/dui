@@ -1264,8 +1264,35 @@ fn execution_tree_has_root_proof(
         })
 }
 
+fn tree_contains_element_tag(node: &Value, expected_tag: &str) -> bool {
+    if node.get("kind").and_then(Value::as_str) == Some("element")
+        && node.get("tag").and_then(Value::as_str) == Some(expected_tag)
+    {
+        return true;
+    }
+    node.get("children")
+        .and_then(Value::as_array)
+        .is_some_and(|children| {
+            children
+                .iter()
+                .any(|child| tree_contains_element_tag(child, expected_tag))
+        })
+}
+
+fn component_root_tag<'a>(model: &'a SourceModel, component_id: &str) -> Option<Option<&'a str>> {
+    let component = model
+        .components
+        .iter()
+        .find(|entry| entry.id == component_id)?;
+    Some(match &component.root {
+        Node::Element(root) => Some(root.tag.as_str()),
+        _ => None,
+    })
+}
+
 fn entry_mount_proof(
     execution: &Value,
+    tree: &Value,
     model: &SourceModel,
     component_id: &str,
     tag: Option<&str>,
@@ -1274,36 +1301,57 @@ fn entry_mount_proof(
     project: Option<&Path>,
     base_url: &str,
 ) -> bool {
-    let screen_bound = url::Url::parse(base_url).is_ok_and(|url| {
-        let path = url.path().trim_end_matches('/');
-        let path = if path.is_empty() { "/" } else { path };
-        model.screens.iter().any(|screen| {
-            screen.component == component_id
-                && screen
-                    .route
-                    .as_deref()
-                    .is_some_and(|route| route.trim_end_matches('/') == path || route == path)
+    let bound_screens: Vec<&dui_core::source_model::Screen> = url::Url::parse(base_url)
+        .map(|url| {
+            let path = url.path().trim_end_matches('/');
+            let path = if path.is_empty() { "/" } else { path };
+            model
+                .screens
+                .iter()
+                .filter(|screen| {
+                    screen.component == component_id
+                        && screen.route.as_deref().is_some_and(|route| {
+                            route.trim_end_matches('/') == path || route == path
+                        })
+                })
+                .collect()
         })
-    });
+        .unwrap_or_default();
+    let screen_bound = !bound_screens.is_empty();
+    let leaf_tag_present = tag.is_none_or(|expected| tree_contains_element_tag(tree, expected));
     execution
         .get("mount")
         .and_then(|mount| mount.get("addedElements"))
         .and_then(Value::as_array)
         .is_some_and(|elements| {
             elements.iter().any(|element| {
-                let tag_matches = tag.is_none_or(|expected| {
-                    element.get("tag").and_then(Value::as_str) == Some(expected)
-                });
                 let mounted_into_empty_shell =
                     element.get("parentWasShell").and_then(Value::as_bool) == Some(true)
                         && element.get("parentInitiallyEmpty").and_then(Value::as_bool)
                             == Some(true)
                         && element.get("presentAtSettle").and_then(Value::as_bool) == Some(true);
-                if !tag_matches || !mounted_into_empty_shell {
+                if !mounted_into_empty_shell {
                     return false;
                 }
+                let mounted_tag = element.get("tag").and_then(Value::as_str);
                 if screen_bound {
-                    return true;
+                    let matches_bound_root = bound_screens.iter().any(|screen| {
+                        let Some(expected_mount_tag) = screen
+                            .layout_chain
+                            .first()
+                            .map(|outer| component_root_tag(model, outer))
+                            .unwrap_or(Some(tag))
+                        else {
+                            return false;
+                        };
+                        expected_mount_tag.is_none_or(|expected| mounted_tag == Some(expected))
+                            && (screen.layout_chain.is_empty() || leaf_tag_present)
+                    });
+                    return matches_bound_root;
+                }
+                let tag_matches = tag.is_none_or(|expected| mounted_tag == Some(expected));
+                if !tag_matches {
+                    return false;
                 }
                 let Some(provenance) = element.get("provenance").and_then(Value::as_object) else {
                     return false;
@@ -1443,6 +1491,7 @@ fn validate_executed_tree(
             project,
         ) || entry_mount_proof(
             execution,
+            tree,
             model,
             component,
             root_tag,
