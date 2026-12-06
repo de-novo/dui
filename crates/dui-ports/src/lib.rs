@@ -175,6 +175,9 @@ pub struct BrowserlessExecutionJob {
     /// Optional global object serialized as execution evidence for discovery probes.
     pub probe_global: Option<String>,
     pub document_scripts: bool,
+    /// Execute same-origin classic scripts referenced by the built HTML shell.
+    /// This is evidence from the emitted document, not a synthesized bootstrap.
+    pub shell_classic_scripts: bool,
     pub timeout: Duration,
     pub memory_cap_bytes: u64,
     pub output_size_cap_bytes: u64,
@@ -205,6 +208,7 @@ impl Default for BrowserlessExecutionJob {
             measurement_feedback: None,
             probe_global: None,
             document_scripts: false,
+            shell_classic_scripts: false,
             timeout: Duration::from_secs(10),
             memory_cap_bytes: 512 * 1024 * 1024,
             output_size_cap_bytes: 64 * 1024 * 1024,

@@ -1427,3 +1427,133 @@ requestAnimationFrame(frame);
         serde_json::to_string_pretty(target).unwrap_or_default()
     );
 }
+
+fn write_next_shell_fixture(root: &Path) {
+    let project = root.join("next-project");
+    fs::create_dir_all(&project).expect("next project");
+    let model_dir = root.join("next-model");
+    let view = model_dir.join("browserless-next");
+    fs::create_dir_all(view.join("_next/static/chunks")).expect("next chunks");
+    fs::create_dir_all(view.join("shells")).expect("next shells");
+    fs::write(
+        view.join("_next/static/chunks/app.js"),
+        r#"const main = document.querySelector('main');
+main.setAttribute('data-hydrated', 'yes');
+const span = document.createElement('span');
+span.id = 'hydrated-proof';
+span.textContent = 'Hydrated shell';
+main.appendChild(span);
+"#,
+    )
+    .expect("next client chunk");
+    fs::write(
+        view.join("shells/index.html"),
+        r#"<!doctype html><html lang="en"><head><title>Next fixture</title></head><body><main><h1>Server rendered</h1></main><script src="/_next/static/chunks/app.js" async=""></script><script>self.__next_f=self.__next_f||[];self.__next_f.push([1,"boot"])</script></body></html>"#,
+    )
+    .expect("next shell");
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../dui-expand/tests/fixtures/obora-shaped-model.json");
+    let mut model: Value =
+        serde_json::from_slice(&fs::read(fixture).expect("source model fixture"))
+            .expect("model json");
+    model["screens"] = serde_json::json!([
+        {
+            "id":"route:/",
+            "name":"Home",
+            "route":"/",
+            "component":"src/routes/login.tsx#LoginCard",
+            "origin":"syntax",
+            "location":{"file":"src/routes/login.tsx","line":1,"column":1,"start":0,"end":1}
+        },
+        {
+            "id":"route:/users/[id]",
+            "name":"User",
+            "route":"/users/[id]",
+            "component":"src/routes/login.tsx#LoginPage",
+            "origin":"syntax",
+            "location":{"file":"src/routes/login.tsx","line":1,"column":1,"start":0,"end":1}
+        }
+    ]);
+    fs::create_dir_all(&model_dir).expect("model dir");
+    fs::write(
+        model_dir.join("source-model.json"),
+        serde_json::to_vec(&model).expect("model json"),
+    )
+    .expect("source model");
+    fs::write(
+        model_dir.join("snapshot.json"),
+        serde_json::to_vec(&serde_json::json!({"projectRoot": project})).expect("snapshot json"),
+    )
+    .expect("snapshot");
+    fs::write(
+        root.join("next-inputs.json"),
+        serde_json::to_vec(&serde_json::json!({
+            "version": 1,
+            "defaultState": "default",
+            "states": {"default": {
+                "slots": {},
+                "expressions": {},
+                "execution": {
+                    "artifactRoot": "browserless-next",
+                    "classicScripts": "document-order",
+                    "routeShells": {
+                        "/": {"html":"browserless-next/shells/index.html","routeShell":true},
+                        "/users/[id]": {"reason":"route /users/[id]: no prerendered HTML document was emitted at .next/server/app/users/[id].html"}
+                    }
+                }
+            }}
+        }))
+        .expect("inputs json"),
+    )
+    .expect("next inputs");
+}
+
+fn run_next_expand(root: &Path, component: &str, out: &Path) -> Value {
+    let output = Command::new(env!("CARGO_BIN_EXE_dui"))
+        .arg("expand")
+        .arg(root.join("next-model/source-model.json"))
+        .arg("--component")
+        .arg(component)
+        .arg("--inputs")
+        .arg(root.join("next-inputs.json"))
+        .arg("--width")
+        .arg("390")
+        .arg("--height")
+        .arg("844")
+        .arg("--out")
+        .arg(out)
+        .arg("--execute")
+        .output()
+        .expect("dui expand runs");
+    serde_json::from_slice(&output.stdout).unwrap_or_else(|_| {
+        serde_json::json!({
+            "status":"not-json",
+            "stderr":String::from_utf8_lossy(&output.stderr)
+        })
+    })
+}
+
+#[test]
+fn next_prerendered_shell_executes_and_dynamic_route_falls_back_with_reason() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_next_shell_fixture(directory.path());
+    let prerendered = directory.path().join("next-executed.json");
+    let response = run_next_expand(
+        directory.path(),
+        "src/routes/login.tsx#LoginCard",
+        &prerendered,
+    );
+    assert_eq!(response["status"], "ok", "{response}");
+    assert_eq!(response["execution"]["status"], "executed");
+    let expanded = fs::read_to_string(&prerendered).expect("expanded output");
+    assert!(expanded.contains("Hydrated shell"));
+    assert!(expanded.contains("data-hydrated"));
+
+    let dynamic = directory.path().join("next-dynamic.json");
+    let response = run_next_expand(directory.path(), "src/routes/login.tsx#LoginPage", &dynamic);
+    assert_eq!(response["status"], "ok");
+    assert_eq!(response["execution"]["status"], "execution-failed");
+    let reason = response["execution"]["reason"].as_str().unwrap_or_default();
+    assert!(reason.contains("route /users/[id]"), "{reason}");
+    assert!(reason.contains("no prerendered HTML document"), "{reason}");
+}

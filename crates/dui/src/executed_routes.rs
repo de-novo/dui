@@ -325,6 +325,7 @@ fn execute_probe(
         measurement_feedback: None,
         probe_global: Some(PROBE_GLOBAL.into()),
         document_scripts: false,
+        shell_classic_scripts: false,
         timeout: Duration::from_secs(10),
         memory_cap_bytes: 512 * 1024 * 1024,
         output_size_cap_bytes: 64 * 1024 * 1024,
