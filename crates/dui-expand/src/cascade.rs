@@ -7626,7 +7626,10 @@ fn user_agent_inherited_uncertainty(tag: &str, property: sm::StyleProperty) -> b
             tag,
             "listing" | "optgroup" | "option" | "plaintext" | "pre" | "textarea" | "xmp"
         ),
-        P::TextAlign => matches!(tag, "button" | "center" | "input" | "select" | "textarea" | "th"),
+        P::TextAlign => matches!(
+            tag,
+            "button" | "center" | "input" | "select" | "textarea" | "th"
+        ),
         _ => false,
     }
 }

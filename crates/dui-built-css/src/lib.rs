@@ -799,7 +799,6 @@ pub fn discover(project: &Path) -> Option<BuiltCssInput> {
     Some(BuiltCssInput { files, diagnostics })
 }
 
-
 /// Cascade evidence extracted from the stylesheet files a project build emitted.
 pub struct BuiltCssCascadeEvidence {
     pub cascade: m::BuiltCssCascade,
@@ -823,8 +822,9 @@ pub fn cascade_model(project: &Path) -> Result<Option<BuiltCssCascadeEvidence>, 
     let mut files = Vec::new();
     for ordered in &input.files {
         let full = project.join(&ordered.path);
-        let bytes = fs::read(&full)
-            .map_err(|error| format!("cannot read built CSS {}: {error}", ordered.path.display()))?;
+        let bytes = fs::read(&full).map_err(|error| {
+            format!("cannot read built CSS {}: {error}", ordered.path.display())
+        })?;
         let src = String::from_utf8(bytes)
             .map_err(|_| format!("built CSS is not UTF-8: {}", ordered.path.display()))?;
         files.push(m::SourceFile {

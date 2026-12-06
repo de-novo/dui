@@ -95,7 +95,9 @@ pub(crate) fn extract_source_model(project: &Path) -> Result<SourceModel, (u8, V
                 model.files.push(file);
             }
         }
-        model.files.sort_by(|left, right| left.path.cmp(&right.path));
+        model
+            .files
+            .sort_by(|left, right| left.path.cmp(&right.path));
         model.diagnostics.extend(evidence.diagnostics);
         dui_core::source_model::validate(&model).map_err(|errors| {
             failure(
