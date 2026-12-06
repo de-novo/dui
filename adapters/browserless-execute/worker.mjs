@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Sandboxed browserless execution worker. Generic: project-specific bootstrap data is an explicit input.
-import { JSDOM } from 'jsdom';
+import { JSDOM, requestInterceptor } from 'jsdom';
 import vm from 'node:vm';
 import { readFileSync, writeFileSync, mkdirSync, existsSync, realpathSync } from 'node:fs';
 import path from 'node:path';
@@ -47,11 +47,27 @@ function insideRoot(file, base = rootReal) {
   return real === base || real.startsWith(base + path.sep);
 }
 
+const localResourceInterceptor = requestInterceptor(async (request) => {
+  const file = resolveLocal(request.url);
+  if (file) {
+    try {
+      return new Response(readFileSync(file), { status: 200 });
+    } catch {
+      return new Response(null, { status: 404 });
+    }
+  }
+  const declared = resourceEntry(request.url);
+  if (declared && typeof declared === 'object' && typeof declared.body === 'string') {
+    return new Response(declared.body, { status: 200 });
+  }
+  return new Response(null, { status: 404 });
+});
+
 const dom = new JSDOM(html, {
   url: baseUrl,
   runScripts: 'outside-only',
   pretendToBeVisual: true,
-  resources: undefined,
+  resources: { interceptors: [localResourceInterceptor] },
 });
 const { window } = dom;
 const context = dom.getInternalVMContext();
