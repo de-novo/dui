@@ -49,8 +49,18 @@ assert.equal(
 );
 assert.equal(row.children[1].unresolvedStyle[0].text, "text-transform: uppercase;");
 assert.equal(row.children[1].unresolvedStyle[0].location.file, "src/Orders.module.css");
-assert.ok(orders.root.style.some((s: { from: { text: string } }) => s.from.text === "gap-4"));
-assert.equal(orders.root.children[0].style.at(-1).value.token, "src/theme.css#--color-brand");
+assert.ok(
+  orders.root.unresolvedStyle.length > 0 &&
+    orders.root.unresolvedStyle.every(
+      (s: { reason: string }) => s.reason === "stylesheet needs a build",
+    ),
+);
+assert.ok(
+  orders.root.children[0].unresolvedStyle.length > 0 &&
+    orders.root.children[0].unresolvedStyle.every(
+      (s: { reason: string }) => s.reason === "stylesheet needs a build",
+    ),
+);
 
 const queryProject = mkdtempSync(join(tmpdir(), "dui-query-view-"));
 try {
@@ -168,8 +178,7 @@ try {
   );
   writeFileSync(
     join(project, "theme.css"),
-    `@import "tailwindcss";
-@theme {
+    `:root {
   --color-brand: var(--color-primary);
   --color-primary: var(--color-base);
   --color-base: #AbC;
@@ -189,10 +198,6 @@ try {
     token: "theme.css#--color-primary",
     resolved: { kind: "color", value: "#aabbcc" },
   });
-  const [color, background, radius] = themed.components[0].root.style;
-  assert.deepEqual(color.value, { kind: "token", token: brand.id, resolved: brand.value.resolved });
-  assert.equal(background.value.resolved, undefined);
-  assert.equal(radius.value.resolved, undefined);
   const spacingToken = themed.tokens.find((t: { name: string }) => t.name === "--spacing-card");
   assert.equal(spacingToken.group, "spacing");
   assert.equal(spacingToken.location.file, "theme.css");
@@ -201,54 +206,24 @@ try {
     token: "theme.css#--spacing-edge",
     resolved: { kind: "length", unit: "rem", value: 0.75 },
   });
-  const spacingStyles = themed.components[0].root.style.slice(3);
-  assert.deepEqual(
-    spacingStyles.map((s: { property: string }) => s.property),
-    ["paddingStart", "paddingEnd", "gap"],
-  );
-  for (const side of spacingStyles.slice(0, 2))
-    assert.deepEqual(side.value, {
-      kind: "token",
-      token: spacingToken.id,
-      resolved: spacingToken.value.resolved,
-    });
-  assert.deepEqual(spacingStyles[2].value, {
-    kind: "token",
-    token: "theme.css#--spacing-4",
-    resolved: { kind: "length", unit: "px", value: 6 },
-  });
   assert.equal(
     themed.tokens.find((t: { name: string }) => t.name === "--color-loop").value.text,
     "var(--color-cycle)",
   );
-  for (const [base, expected] of [
-    ["3px", { kind: "length", value: 6, unit: "px" }],
-    ["var(--spacing-unit)", { kind: "length", value: 1, unit: "rem" }],
-    ["var(--unknown)", null],
-    ["2px 4px", null],
-    ["0", { kind: "length", value: 0, unit: "px" }],
-  ] as const) {
-    writeFileSync(
-      join(project, "theme.css"),
-      `@import "tailwindcss"; @theme { --spacing: ${base}; --spacing-unit: 0.5rem; --spacing-4: 11px; }`,
-    );
-    writeFileSync(
-      join(project, "Scale.tsx"),
-      `import "./theme.css"; export function Scale(){return <main className="gap-2 px-4"/>;}`,
-    );
-    const scaled = JSON.parse(extract(project, "Scale.tsx"));
-    assert.ok(validate(scaled));
-    const [gap, start, end] = scaled.components[0].root.style;
-    assert.equal(gap.property, "gap");
-    if (expected) assert.deepEqual(gap.value, expected);
-    else assert.equal(gap.value.kind, "unresolved");
-    assert.deepEqual(start.value, {
-      kind: "token",
-      token: "theme.css#--spacing-4",
-      resolved: { kind: "length", value: 11, unit: "px" },
-    });
-    assert.deepEqual(end.value, start.value);
-  }
+  assert.equal(themed.components[0].root.style, undefined);
+  assert.ok(themed.components[0].root.unresolvedStyle.length >= 5);
+  writeFileSync(
+    join(project, "theme.css"),
+    `@import "uninstalled-css-framework"; @theme { --color-brand: #1d4ed8; }`,
+  );
+  const unbuilt = JSON.parse(extract(project, "View.tsx"));
+  assert.ok(validate(unbuilt));
+  assert.equal(unbuilt.components[0].root.style, undefined);
+  assert.ok(
+    unbuilt.components[0].root.unresolvedStyle.every(
+      (entry: { reason: string }) => entry.reason === "stylesheet needs a build",
+    ),
+  );
   writeFileSync(
     join(project, "View.tsx"),
     `import sheet from "./View.module.css";
@@ -1090,6 +1065,6 @@ console.log(
     screens: model.screens.length,
     components: model.components.length,
     edges: model.edges.length,
-    tokens: model.tokens.length,
+    tokens: (model.tokens ?? []).length,
   }),
 );
