@@ -1,1 +1,3 @@
-export function Orders() { return <section />; }
+export function Orders() {
+  return <section />;
+}

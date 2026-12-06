@@ -1,1 +1,3 @@
-export function Legacy() { return <section />; }
+export function Legacy() {
+  return <section />;
+}

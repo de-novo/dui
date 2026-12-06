@@ -1,1 +1,3 @@
-export function Guarded() { return <section />; }
+export function Guarded() {
+  return <section />;
+}

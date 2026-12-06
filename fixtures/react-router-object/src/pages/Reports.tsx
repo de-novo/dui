@@ -1,1 +1,3 @@
-export default function Reports() { return <section />; }
+export default function Reports() {
+  return <section />;
+}

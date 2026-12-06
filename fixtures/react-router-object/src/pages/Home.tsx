@@ -1,1 +1,3 @@
-export function Home() { return <section />; }
+export function Home() {
+  return <section />;
+}

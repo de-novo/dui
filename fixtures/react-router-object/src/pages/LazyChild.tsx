@@ -1,1 +1,3 @@
-export function LazyChild() { return <section />; }
+export function LazyChild() {
+  return <section />;
+}

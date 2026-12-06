@@ -1,1 +1,3 @@
-export function Shell() { return <main />; }
+export function Shell() {
+  return <main />;
+}

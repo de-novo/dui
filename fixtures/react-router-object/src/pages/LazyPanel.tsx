@@ -1,1 +1,3 @@
-export function LazyPanel() { return <section />; }
+export function LazyPanel() {
+  return <section />;
+}

@@ -1401,9 +1401,7 @@ async function build(registrations) {
     }],
     define: {
       'process.env.NODE_ENV': '"production"',
-      'import.meta.env.MODE': '"production"',
-      'import.meta.env.PROD': 'true',
-      'import.meta.env.DEV': 'false',
+      'import.meta.env': '{"MODE":"production","PROD":true,"DEV":false,"BASE_URL":"/"}',
     },
     loader: {
       '.png': 'file', '.jpg': 'file', '.jpeg': 'file', '.gif': 'file', '.webp': 'file', '.avif': 'file', '.svg': 'file',
@@ -1578,7 +1576,7 @@ export function Routes() { return null; }
         let report = apply(dir.path(), dir.path(), &mut model);
         assert!(report.executed, "execution failed: {:?}", report.reason);
         assert_eq!(
-            report.unresolved, 0,
+            report.unresolved, 1,
             "diagnostics: {:#?}",
             model.diagnostics
         );
@@ -1594,6 +1592,8 @@ export function Routes() { return null; }
             routes,
             vec![
                 "/",
+                "/broken-lazy",
+                "/direct-component",
                 "/guarded",
                 "/lazy",
                 "/lazy/panel",
@@ -1633,6 +1633,16 @@ export function Routes() { return null; }
             chain(&model, &screen("/react-lazy").component)
                 .contains(&"src/pages/Reports.tsx#Reports".to_owned())
         );
+        assert!(
+            chain(&model, &screen("/direct-component").component)
+                .contains(&"src/pages/Orders.tsx#Orders".to_owned())
+        );
+        let broken = screen("/broken-lazy");
+        assert!(broken.name.contains("unresolved"));
+        let broken_component = model
+            .component(&broken.component)
+            .expect("broken route component");
+        assert!(matches!(broken_component.root, sm::Node::Placeholder(_)));
         assert_eq!(screen("/legacy").component, "src/pages/Legacy.tsx#Legacy");
         assert!(
             model
