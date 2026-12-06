@@ -8365,7 +8365,7 @@ fn user_agent_inherited_uncertainty(tag: &str, property: sm::StyleProperty) -> b
         P::LineHeight => matches!(tag, "optgroup" | "option"),
         P::WhiteSpace => matches!(
             tag,
-            "listing" | "optgroup" | "option" | "plaintext" | "pre" | "textarea" | "xmp"
+            "listing" | "optgroup" | "option" | "plaintext" | "pre" | "text" | "textarea" | "xmp"
         ),
         P::TextAlign => matches!(tag, "center" | "th"),
         _ => false,
@@ -9249,6 +9249,11 @@ pub(crate) fn web_document_input(model: &sm::SourceModel) -> bool {
         "dui-lang-html" | "dui-lang-typescript"
     ) || model.document_style.as_ref().is_some_and(|document| {
         document.root.is_some() || document.body.is_some() || !document.mount_ancestors.is_empty()
+    }) || model.built_css_cascade.as_ref().is_some_and(|cascade| {
+        cascade
+            .support_baseline
+            .as_ref()
+            .is_some_and(|baseline| baseline.engine == sm::BuiltCssSupportEngine::Chromium)
     })
 }
 
