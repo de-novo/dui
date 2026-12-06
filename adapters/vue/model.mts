@@ -172,10 +172,14 @@ function loadVueCompiler() {
 }
 function loadTypescript(): Any {
   try {
-    const api = require("typescript");
-    return typeof api.createSourceFile === "function" && api.ScriptTarget && api.ScriptKind
-      ? api
-      : undefined;
+    for (const name of ["typescript", "@typescript/typescript6"]) {
+      try {
+        const api = require(name);
+        if (typeof api.createSourceFile === "function" && api.ScriptTarget && api.ScriptKind)
+          return api;
+      } catch {}
+    }
+    return undefined;
   } catch {
     return undefined;
   }
