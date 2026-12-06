@@ -1177,6 +1177,28 @@ fn insert_head_fixture_markup(root: &Path, markup: &str) {
     .expect("fixture html with head markup");
 }
 
+fn add_map_time_build_cascade(root: &Path, font_size: f64) {
+    let model_path = root.join("model/source-model.json");
+    let mut model: Value =
+        serde_json::from_slice(&fs::read(&model_path).expect("source model")).expect("model json");
+    let location =
+        serde_json::json!({"file":"dist/assets/build.css","line":1,"column":1,"start":0,"end":1});
+    let rule = serde_json::json!({
+        "id":"r000001","selector":".runtime-order-target",
+        "selectorAst":{"compounds":[{"classes":["runtime-order-target"]}]},
+        "specificity":[0,1,0],"sourceOrder":1,"important":false,
+        "declarations":[{"cssProperty":"font-size","important":false,
+            "longhands":[{"cssProperty":"font-size","value":{"kind":"length","value":font_size,"unit":"px"}}],
+            "from":{"syntax":"stylesheet","text":"font-size:build","location":location}}]
+    });
+    model["builtCssCascade"] = serde_json::json!({
+        "version":1,"layers":[],"rules":[rule],
+        "candidateSets":[],"matchLimits":[]
+    });
+    fs::write(model_path, serde_json::to_vec(&model).expect("model json"))
+        .expect("source model with build cascade");
+}
+
 fn runtime_target_script(setup: &str) -> String {
     runtime_style_script(&format!(
         r#"
@@ -1233,6 +1255,7 @@ document.head.insertBefore(style, document.head.firstChild);
         ".runtime-order-target { font-size: 20px; }",
     )
     .expect("build css");
+    add_map_time_build_cascade(directory.path(), 20.0);
     insert_head_fixture_markup(
         directory.path(),
         r#"<link rel="stylesheet" href="/assets/build.css">"#,
@@ -1261,6 +1284,7 @@ document.head.appendChild(style);
         ".runtime-order-target { font-size: 11px; }",
     )
     .expect("build css");
+    add_map_time_build_cascade(directory.path(), 11.0);
     insert_head_fixture_markup(
         directory.path(),
         r#"<link rel="stylesheet" href="/assets/build.css">"#,

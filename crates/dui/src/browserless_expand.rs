@@ -1774,7 +1774,10 @@ fn runtime_sheet_css(css: &str, media: &str) -> String {
 /// Build the author cascade observed by the settled execution. The probe output is the
 /// ordering evidence: document owner nodes first, then adopted sheets. Every sheet is
 /// parsed through the same concatenated built-CSS path instead of being simulated.
-fn runtime_stylesheet_cascade(execution: &Value) -> Option<sm::BuiltCssCascade> {
+fn runtime_stylesheet_cascade(
+    execution: &Value,
+    include_initial_sheets: bool,
+) -> Option<sm::BuiltCssCascade> {
     let sheets = execution.get("stylesheets")?.as_array()?;
     let runtime_sheet = |sheet: &Value| {
         sheet.get("initial").and_then(Value::as_bool) != Some(true)
@@ -1801,6 +1804,9 @@ fn runtime_stylesheet_cascade(execution: &Value) -> Option<sm::BuiltCssCascade> 
         let css_has_import = css.is_some_and(|css| css.to_ascii_lowercase().contains("@import"));
         if (!supported || css_has_import) && is_runtime {
             unreadable = true;
+        }
+        if !is_runtime && !include_initial_sheets {
+            continue;
         }
         let Some(css) = css else {
             if is_runtime {
@@ -1901,7 +1907,8 @@ fn append_runtime_stylesheet_files(model: &mut SourceModel, execution: &Value) {
 }
 
 fn apply_runtime_stylesheet_cascade(model: &mut SourceModel, execution: &Value) {
-    let Some(table) = runtime_stylesheet_cascade(execution) else {
+    let Some(table) = runtime_stylesheet_cascade(execution, model.built_css_cascade.is_some())
+    else {
         return;
     };
     append_runtime_stylesheet_files(model, execution);
