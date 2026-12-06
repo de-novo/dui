@@ -1729,6 +1729,52 @@ fn text_align_match_parent_maps_start_through_ltr_direction_to_left() {
 }
 
 #[test]
+fn text_align_match_parent_maps_start_through_rtl_direction_to_right() {
+    let child = text_align_match_parent_case(
+        vec![text_align_rule("r1", "child", 1, "match-parent")],
+        vec![
+            direct_declaration(
+                "writingDirection",
+                json!({"kind":"keyword","value":"rtl"}),
+                "direction:rtl;",
+            ),
+            direct_declaration(
+                "textAlign",
+                json!({"kind":"keyword","value":"start"}),
+                "text-align:start;",
+            ),
+        ],
+    );
+    assert!(
+        matches!(text_align_value(&child), Some(sm::StyleValue::Keyword { value }) if value == "right"),
+        "{child:#?}"
+    );
+}
+
+#[test]
+fn text_align_match_parent_is_unresolved_when_the_parent_direction_is_unproven() {
+    let child = text_align_match_parent_case(
+        vec![text_align_rule("r1", "child", 1, "match-parent")],
+        vec![
+            direct_declaration(
+                "writingDirection",
+                json!({"kind":"unresolved","text":"var(--direction)","reason":"test uncertainty"}),
+                "direction:var(--direction);",
+            ),
+            direct_declaration(
+                "textAlign",
+                json!({"kind":"keyword","value":"start"}),
+                "text-align:start;",
+            ),
+        ],
+    );
+    assert!(
+        matches!(text_align_value(&child), Some(sm::StyleValue::Unresolved { reason, .. }) if reason == "Cannot prove the parent computed value or direction for text-align: match-parent"),
+        "{child:#?}"
+    );
+}
+
+#[test]
 fn text_align_match_parent_is_unresolved_when_the_parent_value_is_unproven() {
     let child = text_align_match_parent_case(
         vec![text_align_rule("r1", "child", 1, "match-parent")],
