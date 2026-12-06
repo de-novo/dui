@@ -129,4 +129,38 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    fn form_control_overflow_clip_defaults_are_important() {
+        let table = html_user_agent_cascade();
+        for selector in [
+            r#"input:not([type="checkbox"]):not([type="radio"]):not([type="range"])"#,
+            "select",
+        ] {
+            let rules: Vec<_> = table
+                .model
+                .rules
+                .iter()
+                .filter(|rule| rule.selector == selector)
+                .collect();
+            assert!(!rules.is_empty(), "missing user-agent rule {selector}");
+            for css_property in ["overflow-x", "overflow-y"] {
+                assert!(
+                    rules.iter().any(|rule| {
+                        rule.declarations.iter().any(|declaration| {
+                            declaration.important
+                                && declaration.longhands.iter().any(|longhand| {
+                                    longhand.css_property == css_property
+                                        && matches!(
+                                            &longhand.value,
+                                            m::StyleValue::Keyword { value } if value == "clip"
+                                        )
+                                })
+                        })
+                    }),
+                    "{selector} {css_property} must be clip !important"
+                );
+            }
+        }
+    }
 }

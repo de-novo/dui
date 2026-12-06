@@ -83,6 +83,12 @@ input { padding: 1px 2px; text-align: start; }
 select, textarea { text-align: start; }
 textarea { padding: 2px; }
 input { border-width: 2px; border-style: inset; border-color: rgb(118,118,118); }
+/* Observed Chromium default (Chrome 158 getComputedStyle; the HTML Standard leaves form
+   control overflow to the engine): text-like, button-like, file, color, date and image inputs
+   and select clip their overflow with !important, so an author overflow value does not win.
+   Checkbox, radio and range inputs, textarea and button keep the author value. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) { overflow-x: clip !important; overflow-y: clip !important; }
+select { overflow-x: clip !important; overflow-y: clip !important; }
 textarea { border-width: 1px; border-style: solid; border-color: rgb(118,118,118); }
 button { border-width: 2px; border-style: outset; border-color: rgb(0,0,0); }
 select { border-width: 1px; border-style: solid; border-color: rgb(118,118,118); white-space: pre; }
