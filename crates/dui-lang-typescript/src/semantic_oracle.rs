@@ -252,6 +252,73 @@ impl TypeScriptSemanticSession {
     }
 }
 
+fn normalize_compiler_private_name(name: &str) -> Option<String> {
+    let rest = name.strip_prefix("__#")?;
+    let (counter, source) = rest.split_once("@#")?;
+    if counter.is_empty() || !counter.bytes().all(|byte| byte.is_ascii_digit()) || source.is_empty()
+    {
+        return None;
+    }
+    Some(format!("#{source}"))
+}
+
+fn shape_field_order_key(field: &Value) -> (String, bool, String) {
+    let object = field.as_object();
+    let name = object
+        .and_then(|field| field.get("name"))
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_owned();
+    let optional = object
+        .and_then(|field| field.get("optional"))
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    let shape = object
+        .and_then(|field| field.get("shape"))
+        .map(|shape| serde_json::to_string(shape).unwrap_or_default())
+        .unwrap_or_default();
+    (name, optional, shape)
+}
+
+fn normalize_compiler_shape(shape: &mut Value) {
+    match shape {
+        Value::Array(items) => {
+            for item in items {
+                normalize_compiler_shape(item);
+            }
+        }
+        Value::Object(object) => {
+            let normalized_name = object
+                .get("name")
+                .and_then(Value::as_str)
+                .and_then(normalize_compiler_private_name);
+            if let Some(name) = normalized_name {
+                object.insert("name".into(), Value::String(name));
+            }
+            for child in object.values_mut() {
+                normalize_compiler_shape(child);
+            }
+            if let Some(fields) = object.get_mut("fields").and_then(Value::as_array_mut) {
+                fields.sort_by(|left, right| {
+                    shape_field_order_key(left).cmp(&shape_field_order_key(right))
+                });
+            }
+        }
+        _ => {}
+    }
+}
+
+fn normalize_type_query_response(response: &mut Value) {
+    let Some(rows) = response.get_mut("inputTypes").and_then(Value::as_array_mut) else {
+        return;
+    };
+    for row in rows {
+        if let Some(shape) = row.get_mut("shape") {
+            normalize_compiler_shape(shape);
+        }
+    }
+}
+
 impl TypeOracleSession for TypeScriptSemanticSession {
     fn warm_types(
         &mut self,
@@ -273,12 +340,14 @@ impl TypeOracleSession for TypeScriptSemanticSession {
         changed_files: &[PathBuf],
         invalidate_all: bool,
     ) -> Result<Value, String> {
-        self.request(json!({
+        let mut response = self.request(json!({
             "op": "query",
             "queries": queries,
             "fileChanges": changed_files.iter().map(|file| file.to_string_lossy()).collect::<Vec<_>>(),
             "invalidateAll": invalidate_all,
-        }))
+        }))?;
+        normalize_type_query_response(&mut response);
+        Ok(response)
     }
 
     fn health(&mut self) -> Result<TypeOracleHealth, String> {
@@ -603,6 +672,81 @@ const bag = makeBag();
     }
 
     #[test]
+    fn unstable_compiler_private_fields_are_stable_across_service_runs() {
+        if !node_available() {
+            return;
+        }
+        let workspace = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../..")
+            .canonicalize()
+            .expect("workspace");
+        if !workspace
+            .join("node_modules/typescript/package.json")
+            .is_file()
+        {
+            return;
+        }
+        let target = workspace.join("target/semantic-oracle-test");
+        std::fs::create_dir_all(&target).expect("target fixture root");
+        let project = tempfile::tempdir_in(target).expect("project");
+        let source = r#"class Store {
+  #private = false;
+  cancelQueries(): void {}
+}
+export const store = new Store();
+"#;
+        std::fs::write(project.path().join("index.ts"), source).expect("source");
+        std::fs::write(
+            project.path().join("tsconfig.json"),
+            r#"{"compilerOptions":{"strict":true,"target":"ES2022"},"files":["index.ts"]}"#,
+        )
+        .expect("tsconfig");
+        let start = source.find("store = new Store()").expect("identifier");
+        let query = || {
+            vec![json!({
+                "id":"store",
+                "name":"store",
+                "slotKind":"external",
+                "file":project.path().join("index.ts"),
+                "start":start,
+                "end":start + "store".len(),
+                "anyKind":true,
+            })]
+        };
+        let query_once = || {
+            let mut service = TypeScriptSemanticSession::start(
+                project.path(),
+                Path::new("tsconfig.json"),
+                1024 * 1024 * 1024,
+                Duration::from_secs(10),
+                SERVICE_SOURCE,
+            )
+            .expect("service start result")
+            .expect("official compiler service");
+            service
+                .query_types(&query(), &[], false)
+                .expect("query succeeds")["inputTypes"][0]
+                .clone()
+        };
+        let first = query_once();
+        let second = query_once();
+        assert_eq!(first, second);
+        let fields = first["shape"]["fields"].as_array().expect("object fields");
+        let names = fields
+            .iter()
+            .map(|field| field["name"].as_str().expect("field name"))
+            .collect::<Vec<_>>();
+        assert!(
+            names.contains(&"#private"),
+            "private field must retain its source-level name: {names:?}"
+        );
+        assert!(
+            names.iter().all(|name| !name.starts_with("__#")),
+            "compiler-private symbol ids must not leak: {names:?}"
+        );
+    }
+
+    #[test]
     fn memory_cap_is_unavailable_evidence() {
         if !node_available() {
             return;
@@ -622,6 +766,50 @@ const bag = makeBag();
                 .health()
                 .expect_err("memory cap must fail the service")
                 .contains("memory cap")
+        );
+    }
+
+    #[test]
+    fn compiler_private_symbol_names_are_run_independent_and_sorted() {
+        let shape_for = |counter: u64, extra_first: bool| {
+            let mut fields = vec![
+                json!({"name":format!("__#{counter}@#private"),"optional":false,"shape":{"kind":"boolean"}}),
+                json!({"name":"cancelQueries","optional":false,"shape":{"kind":"unknown"}}),
+            ];
+            if extra_first {
+                fields.insert(
+                    0,
+                    json!({"name":"alpha","optional":true,"shape":{"kind":"string"}}),
+                );
+            }
+            json!({"kind":"object","fields":fields})
+        };
+        let mut six = shape_for(6, false);
+        let mut seventeen = shape_for(17, false);
+        normalize_compiler_shape(&mut six);
+        normalize_compiler_shape(&mut seventeen);
+        assert_eq!(six, seventeen);
+        let fields = six["fields"].as_array().expect("fields");
+        let names = fields
+            .iter()
+            .map(|field| field["name"].as_str().expect("name"))
+            .collect::<Vec<_>>();
+        assert_eq!(names, vec!["#private", "cancelQueries"]);
+
+        let mut response = json!({"inputTypes":[
+            {"id":"first","shape":shape_for(6,false)},
+            {"id":"second","shape":{"kind":"object","fields":[
+                {"name":"z","optional":false,"shape":{"kind":"object","fields":[
+                    {"name":"__#10@#nested","optional":false,"shape":{"kind":"string"}},
+                    {"name":"a","optional":false,"shape":{"kind":"number"}}
+                ]}}
+            ]}}
+        ]});
+        normalize_type_query_response(&mut response);
+        assert_eq!(response["inputTypes"][0]["shape"], six);
+        assert_eq!(
+            response["inputTypes"][1]["shape"]["fields"][0]["shape"]["fields"][0]["name"],
+            json!("#nested")
         );
     }
 }
