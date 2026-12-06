@@ -10,6 +10,7 @@ mod chromium;
 mod coverage;
 mod design_audit;
 mod electron;
+mod executed_routes;
 mod expand_font_assets;
 mod expand_image_assets;
 mod gpui;
