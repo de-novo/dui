@@ -97,6 +97,8 @@ async function launchChrome(executable, userDataDir) {
       "--force-device-scale-factor=1",
       "--no-first-run",
       "--no-default-browser-check",
+      "--use-mock-keychain",
+      "--password-store=basic",
       "--disable-extensions",
       "--allow-file-access-from-files",
       "--remote-debugging-address=127.0.0.1",

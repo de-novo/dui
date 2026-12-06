@@ -245,6 +245,8 @@ try {
       chromeExecutable(),
       [
         "--headless=new",
+        "--use-mock-keychain",
+        "--password-store=basic",
         "--disable-gpu",
         "--no-sandbox",
         "--virtual-time-budget=6000",

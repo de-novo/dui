@@ -33,6 +33,8 @@ export async function withChromiumPage<T>(verify: (page: ChromiumPage) => Promis
       "--disable-gpu",
       "--no-sandbox",
       "--no-first-run",
+      "--use-mock-keychain",
+      "--password-store=basic",
       "--no-startup-window",
       "--disable-dev-shm-usage",
       "--remote-debugging-port=0",
