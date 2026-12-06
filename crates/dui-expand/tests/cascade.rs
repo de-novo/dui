@@ -1952,7 +1952,15 @@ fn svg_text_case(svg_style: Vec<Value>, rules: Vec<Value>) -> dui_expand::Expand
     )];
     all_rules.extend(rules);
     let mut source = model(root, all_rules, vec![]);
-    source.extractor.name = "dui-lang-typescript".into();
+    source.extractor.name = "dui-test-components".into();
+    source
+        .built_css_cascade
+        .as_mut()
+        .expect("test cascade")
+        .support_baseline = Some(sm::BuiltCssSupportBaseline {
+        engine: sm::BuiltCssSupportEngine::Chromium,
+        data_version: "test".into(),
+    });
     expand(&source, Some(800.0))
 }
 
