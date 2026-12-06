@@ -98,6 +98,10 @@ slot { display: contents; }
 /* SVG 2 §6.8: SVG user-agent style sheet. */
 svg:not(:root), image, marker, pattern, symbol { overflow-x: hidden; overflow-y: hidden; }
 
+/* SVG 2 §11.5 requires block display behavior for text. The SVG 2 §6.8 user-agent
+   sheet has no text white-space default; nowrap is an observed Chromium default. */
+text { display: block; white-space: nowrap; }
+
 /* HTML Standard 15.3.11: the hr element */
 hr { margin: 0.5em auto; border-width: 1px; border-style: inset; }
 

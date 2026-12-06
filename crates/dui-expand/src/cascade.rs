@@ -8371,9 +8371,12 @@ fn user_agent_inherited_uncertainty(tag: &str, property: sm::StyleProperty) -> b
         P::LineHeight => matches!(tag, "optgroup" | "option"),
         P::WhiteSpace => matches!(
             tag,
-            "listing" | "optgroup" | "option" | "plaintext" | "pre" | "textarea" | "xmp"
+            "listing" | "optgroup" | "option" | "plaintext" | "pre" | "text" | "textarea" | "xmp"
         ),
-        P::TextAlign => matches!(tag, "center" | "th"),
+        P::TextAlign => matches!(
+            tag,
+            "button" | "center" | "input" | "select" | "textarea" | "th"
+        ),
         _ => false,
     }
 }
@@ -9258,6 +9261,11 @@ pub(crate) fn web_document_input(model: &sm::SourceModel) -> bool {
             || document.body.is_some()
             || !document.mount_ancestors.is_empty()
             || !document.style_evidence.is_empty()
+    }) || model.built_css_cascade.as_ref().is_some_and(|cascade| {
+        cascade
+            .support_baseline
+            .as_ref()
+            .is_some_and(|baseline| baseline.engine == sm::BuiltCssSupportEngine::Chromium)
     })
 }
 

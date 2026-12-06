@@ -104,4 +104,29 @@ mod tests {
         assert!(CHROMIUM_UA_BASELINE.contains("\"engine\": \"chromium\""));
         assert!(CHROMIUM_UA_BASELINE.contains("getComputedStyle"));
     }
+
+    #[test]
+    fn svg_text_user_agent_defaults_are_present() {
+        let table = html_user_agent_cascade();
+        let rule = table
+            .model
+            .rules
+            .iter()
+            .find(|rule| rule.selector == "text")
+            .expect("SVG text user-agent rule");
+        for (css_property, expected) in [("display", "block"), ("white-space", "nowrap")] {
+            assert!(
+                rule.declarations.iter().any(|declaration| {
+                    declaration.longhands.iter().any(|longhand| {
+                        longhand.css_property == css_property
+                            && matches!(
+                                &longhand.value,
+                                m::StyleValue::Keyword { value } if value == expected
+                            )
+                    })
+                }),
+                "text {css_property} must be {expected}: {rule:#?}"
+            );
+        }
+    }
 }

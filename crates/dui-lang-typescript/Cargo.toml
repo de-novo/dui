@@ -9,6 +9,7 @@ publish = false
 dui-core.workspace = true
 dui-ports.workspace = true
 dui-css.workspace = true
+dui-built-css.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
 tree-sitter.workspace = true
