@@ -10,6 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
 const CASCADE_REASON: &str = "Cannot prove the winning built CSS cascade";
+const FONT_WEIGHT_CSS_PROPERTY: &str = "font-weight";
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -550,7 +551,7 @@ fn presentation_value_supported(css_property: &str, value: &sm::StyleValue) -> b
         ) {
             return true;
         }
-        if css_property == "font-weight"
+        if css_property == FONT_WEIGHT_CSS_PROPERTY
             && matches!(value.as_str(), "normal" | "bold" | "bolder" | "lighter")
         {
             return true;
