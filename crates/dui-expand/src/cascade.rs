@@ -10,6 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
 const CASCADE_REASON: &str = "Cannot prove the winning built CSS cascade";
+const FONT_WEIGHT_CSS_PROPERTY: &str = "font-weight";
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -112,6 +113,10 @@ struct ElementRecord {
     inline_display: bool,
     inline_custom_properties: BTreeMap<String, String>,
     empty: Tri,
+    svg_namespace: bool,
+    location: Option<sm::Location>,
+    #[serde(skip)]
+    presentation_rule: Option<Rc<sm::BuiltCssRule>>,
 }
 
 #[derive(Serialize)]
@@ -186,6 +191,7 @@ struct ElementCascadeFingerprint<'a> {
     inline_display: bool,
     inline_custom_properties: &'a BTreeMap<String, String>,
     empty: Tri,
+    svg_namespace: bool,
 }
 
 fn tree_cascade_fingerprint(tree: &ElementTree, relevant_attrs: &BTreeSet<String>) -> Vec<u8> {
@@ -199,13 +205,19 @@ fn tree_cascade_fingerprint(tree: &ElementTree, relevant_attrs: &BTreeSet<String
             attrs: element
                 .attrs
                 .iter()
-                .filter(|(name, _)| relevant_attrs.contains(&name.to_ascii_lowercase()))
+                .filter(|(name, _)| {
+                    relevant_attrs.contains(&name.to_ascii_lowercase())
+                        || svg_presentation_attribute_name(name).is_some()
+                })
                 .map(|(name, value)| (name.as_str(), value.as_str()))
                 .collect(),
             unknown_attrs: element
                 .unknown_attrs
                 .iter()
-                .filter(|name| relevant_attrs.contains(&name.to_ascii_lowercase()))
+                .filter(|name| {
+                    relevant_attrs.contains(&name.to_ascii_lowercase())
+                        || svg_presentation_attribute_name(name).is_some()
+                })
                 .map(String::as_str)
                 .collect(),
             attrs_open: element.attrs_open,
@@ -217,6 +229,7 @@ fn tree_cascade_fingerprint(tree: &ElementTree, relevant_attrs: &BTreeSet<String
             inline_display: element.inline_display,
             inline_custom_properties: &element.inline_custom_properties,
             empty: element.empty,
+            svg_namespace: element.svg_namespace,
         })
         .collect();
     serde_json::to_vec(&rows).unwrap_or_default()
@@ -392,6 +405,312 @@ fn dom_attr_name(name: &str) -> Option<String> {
         other => other,
     };
     Some(name.to_ascii_lowercase())
+}
+
+fn svg_attribute_token(name: &str) -> String {
+    name.chars()
+        .filter(|character| *character != '-')
+        .collect::<String>()
+        .to_ascii_lowercase()
+}
+
+fn svg_presentation_attribute_name(name: &str) -> Option<&'static str> {
+    let token = svg_attribute_token(name);
+    Some(match token.as_str() {
+        "alignmentbaseline" => "alignment-baseline",
+        "baselineshift" => "baseline-shift",
+        "clip" => "clip",
+        "clippath" => "clip-path",
+        "cliprule" => "clip-rule",
+        "color" => "color",
+        "colorinterpolation" => "color-interpolation",
+        "colorinterpolationfilters" => "color-interpolation-filters",
+        "colorprofile" => "color-profile",
+        "colorrendering" => "color-rendering",
+        "cursor" => "cursor",
+        "cx" => "cx",
+        "cy" => "cy",
+        "d" => "d",
+        "direction" => "direction",
+        "display" => "display",
+        "dominantbaseline" => "dominant-baseline",
+        "enablebackground" => "enable-background",
+        "fill" => "fill",
+        "fillopacity" => "fill-opacity",
+        "fillrule" => "fill-rule",
+        "filter" => "filter",
+        "floodcolor" => "flood-color",
+        "floodopacity" => "flood-opacity",
+        "fontfamily" => "font-family",
+        "fontsize" => "font-size",
+        "fontsizeadjust" => "font-size-adjust",
+        "fontstretch" => "font-stretch",
+        "fontstyle" => "font-style",
+        "fontvariant" => "font-variant",
+        "fontweight" => "font-weight",
+        "glyphorientationhorizontal" => "glyph-orientation-horizontal",
+        "glyphorientationvertical" => "glyph-orientation-vertical",
+        "gradienttransform" => "transform",
+        "height" => "height",
+        "imagerendering" => "image-rendering",
+        "kerning" => "kerning",
+        "letterspacing" => "letter-spacing",
+        "lightingcolor" => "lighting-color",
+        "markerend" => "marker-end",
+        "markermid" => "marker-mid",
+        "markerstart" => "marker-start",
+        "mask" => "mask",
+        "masktype" => "mask-type",
+        "opacity" => "opacity",
+        "overflow" => "overflow",
+        "paintorder" => "paint-order",
+        "pathlength" => "path-length",
+        "patterntransform" => "transform",
+        "pointerevents" => "pointer-events",
+        "r" => "r",
+        "rx" => "rx",
+        "ry" => "ry",
+        "shaperendering" => "shape-rendering",
+        "stopcolor" => "stop-color",
+        "stopopacity" => "stop-opacity",
+        "stroke" => "stroke",
+        "strokedasharray" => "stroke-dasharray",
+        "strokedashoffset" => "stroke-dashoffset",
+        "strokelinecap" => "stroke-linecap",
+        "strokelinejoin" => "stroke-linejoin",
+        "strokemiterlimit" => "stroke-miterlimit",
+        "strokeopacity" => "stroke-opacity",
+        "strokewidth" => "stroke-width",
+        "textanchor" => "text-anchor",
+        "textdecoration" => "text-decoration",
+        "textoverflow" => "text-overflow",
+        "textrendering" => "text-rendering",
+        "transform" => "transform",
+        "transformorigin" => "transform-origin",
+        "unicodebidi" => "unicode-bidi",
+        "vectoreffect" => "vector-effect",
+        "visibility" => "visibility",
+        "whitespace" => "white-space",
+        "width" => "width",
+        "wordspacing" => "word-spacing",
+        "writingmode" => "writing-mode",
+        "x" => "x",
+        "y" => "y",
+        _ => return None,
+    })
+}
+
+fn svg_presentation_attribute_applies(tag: &str, attr: &str, property: &str) -> bool {
+    let token = svg_attribute_token(attr);
+    match property {
+        "cx" | "cy" => matches!(tag, "circle" | "ellipse"),
+        "r" => tag == "circle",
+        "rx" | "ry" => matches!(tag, "ellipse" | "rect"),
+        "d" => tag == "path",
+        "width" | "height" | "x" | "y" => {
+            matches!(tag, "foreignobject" | "image" | "rect" | "svg")
+        }
+        "transform" => match token.as_str() {
+            "transform" => !matches!(tag, "lineargradient" | "pattern" | "radialgradient"),
+            "gradienttransform" => matches!(tag, "lineargradient" | "radialgradient"),
+            "patterntransform" => tag == "pattern",
+            _ => false,
+        },
+        "fill" => !matches!(
+            tag,
+            "animate" | "animatemotion" | "animatetransform" | "discard" | "set"
+        ),
+        _ => true,
+    }
+}
+
+fn presentation_longhands(css_property: &str) -> Vec<&str> {
+    match css_property {
+        "overflow" => vec!["overflow-x", "overflow-y"],
+        "text-decoration" => vec!["text-decoration-line"],
+        other => vec![other],
+    }
+}
+
+fn presentation_unresolved(text: &str) -> sm::StyleValue {
+    sm::StyleValue::Unresolved {
+        text: text.into(),
+        reason: "Cannot type SVG presentation attribute value".into(),
+        refinement: None,
+    }
+}
+
+fn presentation_value_supported(css_property: &str, value: &sm::StyleValue) -> bool {
+    if matches!(value, sm::StyleValue::Unresolved { .. }) {
+        return true;
+    }
+    if let sm::StyleValue::Keyword { value } = value {
+        if matches!(
+            value.as_str(),
+            "inherit" | "initial" | "revert" | "revert-layer" | "unset"
+        ) {
+            return true;
+        }
+        if css_property == FONT_WEIGHT_CSS_PROPERTY
+            && matches!(value.as_str(), "normal" | "bold" | "bolder" | "lighter")
+        {
+            return true;
+        }
+    }
+    let properties = model_properties_for_css_property(css_property);
+    !properties.is_empty()
+        && properties
+            .iter()
+            .any(|property| accepts_style_value(*property, value))
+}
+
+fn finish_presentation_declaration(declaration: &mut sm::BuiltCssDeclaration, raw: &str) {
+    for longhand in &mut declaration.longhands {
+        if let sm::StyleValue::Number { value } = longhand.value {
+            let properties = model_properties_for_css_property(&longhand.css_property);
+            let number = sm::StyleValue::Number { value };
+            let length = sm::StyleValue::Length {
+                value,
+                unit: sm::LengthUnit::Px,
+            };
+            let number_supported = properties
+                .iter()
+                .any(|property| accepts_style_value(*property, &number));
+            let length_supported = properties
+                .iter()
+                .any(|property| accepts_style_value(*property, &length));
+            if !number_supported && length_supported {
+                longhand.value = length;
+            }
+        }
+        if !presentation_value_supported(&longhand.css_property, &longhand.value) {
+            longhand.value = presentation_unresolved(raw);
+        }
+    }
+}
+
+fn presentation_style_source(
+    element: &ElementRecord,
+    property: &str,
+    raw: &str,
+) -> sm::StyleSource {
+    sm::StyleSource {
+        syntax: sm::StyleSyntax::Inline,
+        text: format!("{property}:{raw};"),
+        location: element.location.clone().unwrap_or(sm::Location {
+            file: String::new(),
+            line: 0,
+            column: 0,
+            start: 0,
+            end: 0,
+        }),
+    }
+}
+
+fn presentation_declaration(
+    element: &ElementRecord,
+    property: &str,
+    raw: Option<&str>,
+) -> sm::BuiltCssDeclaration {
+    let text = raw.unwrap_or("");
+    let from = presentation_style_source(element, property, text);
+    if let Some(raw) = raw {
+        let mut declaration = dui_css::cascade::expand_declaration(property, raw, false, from);
+        finish_presentation_declaration(&mut declaration, raw);
+        declaration
+    } else {
+        sm::BuiltCssDeclaration {
+            css_property: property.into(),
+            important: false,
+            longhands: presentation_longhands(property)
+                .into_iter()
+                .map(|longhand| sm::BuiltCssLonghand {
+                    css_property: longhand.into(),
+                    value: sm::StyleValue::Unresolved {
+                        text: String::new(),
+                        reason: "SVG presentation attribute value is unproven".into(),
+                        refinement: None,
+                    },
+                })
+                .collect(),
+            omitted_longhand_resets: Vec::new(),
+            from,
+        }
+    }
+}
+
+fn svg_presentation_attribute_values<'a>(
+    element: &'a ElementRecord,
+) -> BTreeMap<&'static str, Option<&'a str>> {
+    let mut properties = BTreeMap::<&'static str, Option<&str>>::new();
+    if !element.svg_namespace || element.opaque_component {
+        return properties;
+    }
+    for (attr, raw) in &element.attrs {
+        if let Some(property) = svg_presentation_attribute_name(attr)
+            && svg_presentation_attribute_applies(&element.tag, attr, property)
+        {
+            properties.insert(property, Some(raw.as_str()));
+        }
+    }
+    for attr in &element.unknown_attrs {
+        if let Some(property) = svg_presentation_attribute_name(attr)
+            && svg_presentation_attribute_applies(&element.tag, attr, property)
+        {
+            properties.entry(property).or_insert(None);
+        }
+    }
+    properties
+}
+
+fn svg_presentation_rule(element: &ElementRecord) -> Option<sm::BuiltCssRule> {
+    let properties = svg_presentation_attribute_values(element);
+    if properties.is_empty() {
+        return None;
+    }
+    let declarations = properties
+        .into_iter()
+        .map(|(property, raw)| presentation_declaration(element, property, raw))
+        .collect();
+    Some(sm::BuiltCssRule {
+        id: "svg:presentation-attributes".into(),
+        selector: String::new(),
+        selector_ast: sm::CssSelectorAst::default(),
+        specificity: [0, 0, 0],
+        layer: None,
+        source_order: 0,
+        important: false,
+        when: Vec::new(),
+        match_limits: Vec::new(),
+        declarations,
+    })
+}
+
+fn svg_presentation_properties(element: &ElementRecord) -> BTreeSet<sm::StyleProperty> {
+    let mut out = BTreeSet::new();
+    if !element.svg_namespace || element.opaque_component {
+        return out;
+    }
+    let attrs = element.attrs.keys().chain(element.unknown_attrs.iter());
+    for attr in attrs {
+        let Some(property) = svg_presentation_attribute_name(attr) else {
+            continue;
+        };
+        if !svg_presentation_attribute_applies(&element.tag, attr, property) {
+            continue;
+        }
+        for longhand in presentation_longhands(property) {
+            out.extend(model_properties_for_css_property(longhand));
+        }
+    }
+    out
+}
+
+fn tree_svg_presentation_properties(tree: &ElementTree) -> BTreeSet<sm::StyleProperty> {
+    tree.elements
+        .iter()
+        .flat_map(svg_presentation_properties)
+        .collect()
 }
 
 fn source_has_unknown_spread(source: Option<&sm::Node>) -> bool {
@@ -700,6 +1019,9 @@ fn add_synthetic(
         inline_display: false,
         inline_custom_properties: BTreeMap::new(),
         empty: Tri::No,
+        svg_namespace: false,
+        location: None,
+        presentation_rule: None,
     });
     if let Some(parent) = parent {
         elements[parent].children.push(index);
@@ -770,6 +1092,9 @@ fn add_static_synthetic(
         inline_display: false,
         inline_custom_properties: BTreeMap::new(),
         empty: Tri::Yes,
+        svg_namespace: false,
+        location: Some(fact.location.clone()),
+        presentation_rule: None,
     });
     if let Some(parent) = parent {
         elements[parent].children.push(index);
@@ -926,6 +1251,9 @@ fn build_tree(
                     }),
                     inline_custom_properties: inline_custom_properties(element),
                     empty,
+                    svg_namespace: false,
+                    location: Some(element.location.clone()),
+                    presentation_rule: None,
                 });
                 elements[parent].children.push(index);
                 by_id.insert(element.id.clone(), index);
@@ -1183,7 +1511,31 @@ fn build_tree(
             }
         }
     }
+    mark_svg_namespace(&mut elements);
+    let presentation_rules: Vec<_> = elements.iter().map(svg_presentation_rule).collect();
+    for (element, rule) in elements.iter_mut().zip(presentation_rules) {
+        element.presentation_rule = rule.map(Rc::new);
+    }
     ElementTree { elements, by_id }
+}
+
+fn mark_svg_namespace(elements: &mut [ElementRecord]) {
+    for index in 0..elements.len() {
+        let mut svg = elements[index].tag == "svg";
+        let mut parent = elements[index].parent;
+        while let Some(ancestor) = parent {
+            if elements[ancestor].tag == "foreignobject" {
+                svg = false;
+                break;
+            }
+            if elements[ancestor].tag == "svg" {
+                svg = true;
+                break;
+            }
+            parent = elements[ancestor].parent;
+        }
+        elements[index].svg_namespace = svg;
+    }
 }
 
 fn compute_rendered_states(
@@ -2564,6 +2916,7 @@ struct ElementCascadeSignature {
     rule_states: ElementStateRows,
     direction_proof: Option<WritingProof>,
     inline_custom_properties: BTreeMap<String, String>,
+    presentation_attributes: BTreeMap<String, Option<String>>,
 }
 
 fn hash_bytes(hash: &mut u64, bytes: &[u8]) {
@@ -2600,6 +2953,22 @@ fn signature_fingerprint(signature: &ElementCascadeSignature) -> u64 {
         hash_bytes(&mut hash, name.as_bytes());
         hash_bytes(&mut hash, &(value.len() as u64).to_le_bytes());
         hash_bytes(&mut hash, value.as_bytes());
+    }
+    hash_bytes(
+        &mut hash,
+        &(signature.presentation_attributes.len() as u64).to_le_bytes(),
+    );
+    for (name, value) in &signature.presentation_attributes {
+        hash_bytes(&mut hash, &(name.len() as u64).to_le_bytes());
+        hash_bytes(&mut hash, name.as_bytes());
+        match value {
+            Some(value) => {
+                hash_bytes(&mut hash, &[1]);
+                hash_bytes(&mut hash, &(value.len() as u64).to_le_bytes());
+                hash_bytes(&mut hash, value.as_bytes());
+            }
+            None => hash_bytes(&mut hash, &[0]),
+        }
     }
     hash
 }
@@ -2749,6 +3118,10 @@ fn element_context_id_uncached(
             rule_states,
             direction_proof: dir_attribute_proof(tree, index),
             inline_custom_properties: tree.element(index).inline_custom_properties.clone(),
+            presentation_attributes: svg_presentation_attribute_values(tree.element(index))
+                .into_iter()
+                .map(|(property, value)| (property.to_owned(), value.map(str::to_owned)))
+                .collect(),
         };
         context = intern_context(intern_element_signature(signature), context);
     }
@@ -3007,6 +3380,7 @@ fn decide_simple(
         }
         None => CandidateRuleIdIter::Direct(candidate_rule_ids.iter()),
     };
+    let presentation_rule = tree.element(element).presentation_rule.as_deref();
     let mut candidates = Vec::new();
     for (candidate_position, rule_id) in candidate_rule_ids.enumerate() {
         let rule_index = cached_rule_indices
@@ -3047,6 +3421,20 @@ fn decide_simple(
             state,
             reasons,
             rank: rank(table, rule, &contribution),
+            rule_id: rule.id.clone(),
+            contribution,
+        });
+    }
+    if let Some(rule) = presentation_rule.as_ref()
+        && let Some(contribution) = contribution(rule, css_properties, shorthand_alias)
+    {
+        candidates.push(Candidate {
+            state: Tri::Yes,
+            reasons: Vec::new(),
+            // Presentation attributes are author-origin, specificity-zero declarations
+            // ordered before all other author declarations. The zero layer position is
+            // lower than unlayered author CSS even when the cascade has no named layers.
+            rank: (1, 0, [0, 0, 0], 0),
             rule_id: rule.id.clone(),
             contribution,
         });
@@ -5544,26 +5932,22 @@ fn current_color_value(
     let mut at = Some(element);
     while let Some(index) = at {
         let rule_ids = exact_rule_ids(table, "color");
-        let decision = if rule_ids.is_empty() {
-            Decision::Absent
-        } else {
-            let set = sm::BuiltCssCandidateSet {
-                id: "current-color-candidates".into(),
-                rule_ids: rule_ids.iter().cloned().collect(),
-            };
-            decide_simple(
-                table,
-                &set.rule_ids,
-                &singleton("color"),
-                None,
-                None,
-                None,
-                tree,
-                index,
-                viewport,
-                color_scheme,
-            )
+        let set = sm::BuiltCssCandidateSet {
+            id: "current-color-candidates".into(),
+            rule_ids: rule_ids.iter().cloned().collect(),
         };
+        let decision = decide_simple(
+            table,
+            &set.rule_ids,
+            &singleton("color"),
+            None,
+            None,
+            None,
+            tree,
+            index,
+            viewport,
+            color_scheme,
+        );
         let decision = resolve_custom_properties(
             decision,
             sm::StyleProperty::Color,
@@ -5794,9 +6178,6 @@ fn inherited_font_weight(
         })
     };
     let rule_ids = exact_rule_ids(table, "font-weight");
-    if rule_ids.is_empty() {
-        return fallback(depth);
-    }
     let set = sm::BuiltCssCandidateSet {
         id: "inherited-font-weight".into(),
         rule_ids: rule_ids.iter().cloned().collect(),
@@ -6937,6 +7318,8 @@ fn collect_decisions(
             // either proves the same winner again or degrades the declaration to unknown;
             // it must not preserve a merely guessed concrete value.
             let dynamic_stylesheet = tree.element(element_index).dynamic_class;
+            let element_presentation_properties =
+                svg_presentation_properties(tree.element(element_index));
             let mut node_decisions = Vec::new();
             for (style_index, declaration) in element.style.iter().enumerate() {
                 let cascade_incomplete = matches!(&declaration.value, sm::StyleValue::Unresolved { reason, .. } if reason == CASCADE_REASON);
@@ -6981,7 +7364,10 @@ fn collect_decisions(
                         continue;
                     };
                     let rule_ids = inferred_candidate_rule_ids(table, &css_property);
-                    if rule_ids.is_empty() && declaration.property != sm::StyleProperty::Transform {
+                    if rule_ids.is_empty()
+                        && declaration.property != sm::StyleProperty::Transform
+                        && !element_presentation_properties.contains(&declaration.property)
+                    {
                         continue;
                     }
                     (reference, Some(rule_ids))
@@ -7054,7 +7440,10 @@ fn collect_decisions(
                     continue;
                 };
                 let rule_ids = inferred_candidate_rule_ids(table, &css_property);
-                if rule_ids.is_empty() && property != sm::StyleProperty::Transform {
+                if rule_ids.is_empty()
+                    && property != sm::StyleProperty::Transform
+                    && !element_presentation_properties.contains(&property)
+                {
                     continue;
                 }
                 let decision = decide_declaration(
@@ -7614,26 +8003,22 @@ fn inherited_seed_value(
         })
     };
     let rule_ids = exact_rule_ids(table, css_property);
-    let decision = if rule_ids.is_empty() {
-        Decision::Absent
-    } else {
-        let set = sm::BuiltCssCandidateSet {
-            id: "inherited-value-candidates".into(),
-            rule_ids: rule_ids.iter().cloned().collect(),
-        };
-        decide_simple(
-            table,
-            &set.rule_ids,
-            &singleton(css_property),
-            None,
-            None,
-            None,
-            tree,
-            element,
-            viewport,
-            color_scheme,
-        )
+    let set = sm::BuiltCssCandidateSet {
+        id: "inherited-value-candidates".into(),
+        rule_ids: rule_ids.iter().cloned().collect(),
     };
+    let decision = decide_simple(
+        table,
+        &set.rule_ids,
+        &singleton(css_property),
+        None,
+        None,
+        None,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+    );
     let decision = resolve_custom_properties(
         decision,
         property,
@@ -8155,7 +8540,8 @@ fn decide_with_merged_table(
         .iter()
         .cloned()
         .collect();
-    let completion_properties = cascade_model_properties(table);
+    let mut completion_properties = cascade_model_properties(table);
+    completion_properties.extend(tree_svg_presentation_properties(&tree));
     collect_decisions(
         root,
         table,

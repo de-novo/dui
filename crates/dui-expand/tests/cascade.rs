@@ -405,6 +405,85 @@ fn proven_inherited_typography_is_materialized_on_children() {
     );
 }
 
+fn nested_target(model: &sm::SourceModel, path: &[usize]) -> sm::Element {
+    let mut node = &model.components[0].root;
+    for index in path {
+        node = &node.children()[*index];
+    }
+    let sm::Node::Element(element) = node else {
+        panic!("target element")
+    };
+    element.clone()
+}
+
+fn svg_font_size_case(font_size: &str, rules: Vec<Value>) -> sm::Element {
+    let mut group = element("group@0", "g", "tick", vec![], vec![]);
+    group["props"]["fontSize"] = json!({"kind":"literal","value":font_size});
+    let image = element("image@0", "svg", "chart", vec![group], vec![]);
+    let mut root = element("root@0", "section", "shell", vec![image], vec![]);
+    root["style"] = json!([direct_declaration(
+        "fontSize",
+        json!({"kind":"length","value":0.75,"unit":"rem"}),
+        "font-size:0.75rem;",
+    )]);
+    let mut all_rules = vec![width_rule(
+        "r-unused",
+        json!({"compounds":[class(&["unused"])]}),
+        1,
+        42.0,
+    )];
+    all_rules.extend(rules);
+    let expanded = expand(&model(root, all_rules, vec![]), Some(800.0));
+    nested_target(&expanded.model, &[0, 0])
+}
+
+fn font_size(element: &sm::Element) -> Option<&sm::StyleValue> {
+    element
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::FontSize)
+        .map(|declaration| &declaration.value)
+}
+
+#[test]
+fn svg_presentation_attribute_beats_inherited_font_size() {
+    let group = svg_font_size_case("10", vec![]);
+    assert!(
+        matches!(font_size(&group), Some(sm::StyleValue::Length { value, unit }) if *value == 10.0 && *unit == sm::LengthUnit::Px),
+        "the presentation attribute must become a 10px author declaration rather than inherit 0.75rem: {group:#?}"
+    );
+}
+
+#[test]
+fn author_font_size_rule_beats_svg_presentation_attribute() {
+    let author = rule(
+        "r1",
+        "g",
+        json!({"compounds":[{"tag":"g"}]}),
+        [0, 0, 1],
+        None,
+        1,
+        false,
+        "font-size",
+        vec![json!({"cssProperty":"font-size","value":{"kind":"length","value":12.0,"unit":"px"}})],
+        json!(null),
+    );
+    let group = svg_font_size_case("10", vec![author]);
+    assert!(
+        matches!(font_size(&group), Some(sm::StyleValue::Length { value, unit }) if *value == 12.0 && *unit == sm::LengthUnit::Px),
+        "any author-origin rule must beat the lower precedence presentation attribute: {group:#?}"
+    );
+}
+
+#[test]
+fn untypable_svg_presentation_attribute_is_unresolved_not_inherited() {
+    let group = svg_font_size_case("bogus", vec![]);
+    assert!(
+        matches!(font_size(&group), Some(sm::StyleValue::Unresolved { reason, .. }) if reason == "Cannot type SVG presentation attribute value"),
+        "the invalid attribute must block inheritance with an unresolved winner: {group:#?}"
+    );
+}
+
 #[test]
 fn match_limits_make_otherwise_matching_rules_uncertain() {
     let ast = json!({"compounds":[class(&["card"])]});
