@@ -958,6 +958,26 @@ pub struct UnreadableStylesheet {
     pub reason: String,
 }
 
+/// A stylesheet in the served document whose text extraction could read.
+/// `file` is the resolved project-relative stylesheet, or the containing HTML
+/// document for an inline sheet. `cascadeFile` is additive extraction provenance
+/// for a serialized sheet stored under a synthetic model file. Inline sheets use
+/// `sourceStart`/`sourceEnd` byte offsets in `file` when those are known.
+#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ReadableStylesheet {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub href: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub file: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cascade_file: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_start: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_end: Option<u32>,
+}
+
 /// Style-bearing input evidence scoped to one screen's served document.
 /// `observed` is input evidence, not a cascade decision; `unreadableStylesheets`
 /// lists sheets whose rules are absent because they could not be read.
@@ -969,6 +989,10 @@ pub struct ScreenStyleEvidence {
     pub observed: Vec<StyleEvidenceKind>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unreadable_stylesheets: Vec<UnreadableStylesheet>,
+    /// Readable initial stylesheets. These are document facts used to detect
+    /// sheets whose rules never entered the cascade; they are not decisions.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub readable_stylesheets: Vec<ReadableStylesheet>,
 }
 
 impl DocumentStyle {
@@ -1001,6 +1025,7 @@ impl DocumentStyle {
                     screen: screen.to_owned(),
                     observed: Vec::new(),
                     unreadable_stylesheets: Vec::new(),
+                    readable_stylesheets: Vec::new(),
                 });
                 self.style_evidence.len() - 1
             });
@@ -1018,6 +1043,49 @@ impl DocumentStyle {
                 .any(|existing| existing.href == sheet.href)
         {
             evidence.unreadable_stylesheets.push(sheet);
+        }
+    }
+
+    /// Record one readable initial stylesheet for a screen. File-backed sheets
+    /// deduplicate by file and inline byte range; otherwise exact href or
+    /// synthetic cascade-file identity deduplicates repeated observations.
+    pub fn record_readable_stylesheet(
+        &mut self,
+        screen: &str,
+        observed: Option<StyleEvidenceKind>,
+        sheet: ReadableStylesheet,
+    ) {
+        self.record_style_evidence(screen, observed, None);
+        let Some(evidence) = self
+            .style_evidence
+            .iter_mut()
+            .find(|evidence| evidence.screen == screen)
+        else {
+            return;
+        };
+        let duplicate = evidence.readable_stylesheets.iter().any(|existing| {
+            let same_file = match (&existing.file, &sheet.file) {
+                (Some(left), Some(right)) => {
+                    left == right
+                        && existing.source_start == sheet.source_start
+                        && existing.source_end == sheet.source_end
+                }
+                _ => false,
+            };
+            let same_href = match (&existing.href, &sheet.href) {
+                (Some(left), Some(right)) => left == right && sheet.file.is_none(),
+                _ => false,
+            };
+            let same_cascade_file = match (&existing.cascade_file, &sheet.cascade_file) {
+                (Some(left), Some(right)) => {
+                    left == right && sheet.file.is_none() && sheet.href.is_none()
+                }
+                _ => false,
+            };
+            same_file || same_href || same_cascade_file
+        });
+        if !duplicate {
+            evidence.readable_stylesheets.push(sheet);
         }
     }
 }

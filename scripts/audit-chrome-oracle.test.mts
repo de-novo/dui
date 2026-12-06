@@ -379,6 +379,8 @@ test("audit exposes missing and incomplete style evidence counts", () => {
         script,
         "--model",
         modelPath,
+        "--component",
+        "test#Root",
         "--chrome",
         chromePath,
         "--out",

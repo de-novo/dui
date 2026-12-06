@@ -9341,17 +9341,106 @@ fn screen_style_evidence_missing(
     !(cascade_rules || document_rules || node_has_modeled_style_values(root))
 }
 
+fn stylesheet_range_matches(sheet: &sm::ReadableStylesheet, location: &sm::Location) -> bool {
+    match (sheet.source_start, sheet.source_end) {
+        (Some(start), Some(end)) => location.start < end && start < location.end,
+        _ => true,
+    }
+}
+
+/// Whether a rule declaration is exact source evidence for a readable sheet.
+/// Paths are already resolved project-relative model paths; no suffix or seed
+/// matching is used because identical tails are not identity evidence. Inline
+/// sheets additionally require overlap with their byte range in the HTML file.
+fn declaration_matches_stylesheet(sheet: &sm::ReadableStylesheet, location: &sm::Location) -> bool {
+    sheet
+        .file
+        .as_ref()
+        .is_some_and(|file| file == &location.file && stylesheet_range_matches(sheet, location))
+        || sheet
+            .cascade_file
+            .as_ref()
+            .is_some_and(|file| file == &location.file)
+        || sheet
+            .href
+            .as_ref()
+            .is_some_and(|href| href == &location.file)
+}
+
+fn stylesheet_represented_in_cascade(
+    sheet: &sm::ReadableStylesheet,
+    cascade: Option<&sm::BuiltCssCascade>,
+) -> bool {
+    cascade.is_some_and(|cascade| {
+        cascade.rules.iter().any(|rule| {
+            rule.declarations.iter().any(|declaration| {
+                declaration_matches_stylesheet(sheet, &declaration.from.location)
+            })
+        })
+    })
+}
+
+fn readable_sheet_is_marked_unreadable(
+    sheet: &sm::ReadableStylesheet,
+    unreadable: &[sm::UnreadableStylesheet],
+) -> bool {
+    unreadable.iter().any(|entry| {
+        sheet.href.as_ref() == Some(&entry.href)
+            || sheet.file.as_ref() == Some(&entry.href)
+            || sheet.cascade_file.as_ref() == Some(&entry.href)
+    })
+}
+
+/// A readable initial sheet whose rules do not appear in the author cascade is
+/// missing evidence. Its unknown selectors and importance could affect every
+/// element, independent of whether other sheets are represented.
+fn screen_stylesheet_evidence_missing(source_model: &sm::SourceModel, component: &str) -> bool {
+    let Some(document) = &source_model.document_style else {
+        return false;
+    };
+    let target_screens: BTreeSet<&str> = source_model
+        .screens
+        .iter()
+        .filter(|screen| screen.component == component)
+        .map(|screen| screen.id.as_str())
+        .collect();
+    for evidence in &document.style_evidence {
+        if !target_screens.contains(evidence.screen.as_str()) {
+            continue;
+        }
+        for sheet in &evidence.readable_stylesheets {
+            if readable_sheet_is_marked_unreadable(sheet, &evidence.unreadable_stylesheets) {
+                continue;
+            }
+            if !stylesheet_represented_in_cascade(sheet, source_model.built_css_cascade.as_ref()) {
+                return true;
+            }
+        }
+    }
+    false
+}
+
 const STYLE_EVIDENCE_MISSING_REASON: &str = "style evidence missing";
 
-fn mark_user_agent_style_evidence_missing(node: &mut sm::Node) -> u64 {
+fn mark_style_evidence_missing(node: &mut sm::Node) -> u64 {
     let mut count = node
         .children_mut()
         .iter_mut()
-        .map(|child| mark_user_agent_style_evidence_missing(child))
+        .map(|child| mark_style_evidence_missing(child))
         .sum();
     if let sm::Node::Element(element) = node {
         for declaration in &mut element.style {
-            if declaration.when.is_none() && declaration.from.syntax == sm::StyleSyntax::UserAgent {
+            if declaration.when.is_none()
+                && matches!(
+                    declaration.from.syntax,
+                    sm::StyleSyntax::Class
+                        | sm::StyleSyntax::Inline
+                        | sm::StyleSyntax::Modifier
+                        | sm::StyleSyntax::Stylesheet
+                        | sm::StyleSyntax::Theme
+                        | sm::StyleSyntax::UserAgent
+                )
+            {
                 let text = match &declaration.value {
                     sm::StyleValue::Unresolved { text, .. } => text.clone(),
                     _ => declaration.from.text.clone(),
@@ -9404,8 +9493,9 @@ pub(crate) fn decide_built_css_cascade(
         );
     }
     canonicalize_axis_gap_declarations(root);
-    let missing_evidence =
-        web_input && screen_style_evidence_missing(root, source_model, component);
+    let missing_evidence = web_input
+        && (screen_style_evidence_missing(root, source_model, component)
+            || screen_stylesheet_evidence_missing(source_model, component));
     let mut report = decide_with_merged_table(
         root,
         source_model,
@@ -9419,7 +9509,7 @@ pub(crate) fn decide_built_css_cascade(
         apply_chromium_select_control_values(root);
     }
     if missing_evidence {
-        report.style_evidence_missing = mark_user_agent_style_evidence_missing(root);
+        report.style_evidence_missing = mark_style_evidence_missing(root);
     }
     report
 }

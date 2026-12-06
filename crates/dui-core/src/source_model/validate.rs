@@ -310,6 +310,41 @@ impl<'a> Check<'a> {
                     self.non_empty(format!("{sheet_pointer}/href"), &sheet.href);
                     self.non_empty(format!("{sheet_pointer}/reason"), &sheet.reason);
                 }
+                for (sheet_index, sheet) in evidence.readable_stylesheets.iter().enumerate() {
+                    let sheet_pointer =
+                        format!("{evidence_pointer}/readableStylesheets/{sheet_index}");
+                    if sheet.href.is_none() && sheet.file.is_none() && sheet.cascade_file.is_none()
+                    {
+                        self.error(
+                            sheet_pointer.clone(),
+                            "needs an href, file, or cascade file identity",
+                        );
+                    }
+                    if let Some(href) = &sheet.href {
+                        self.non_empty(format!("{sheet_pointer}/href"), href);
+                    }
+                    for (field, file) in
+                        [("file", &sheet.file), ("cascadeFile", &sheet.cascade_file)]
+                    {
+                        if let Some(file) = file {
+                            self.non_empty(format!("{sheet_pointer}/{field}"), file);
+                            if !is_relative_path(file) {
+                                self.error(
+                                    format!("{sheet_pointer}/{field}"),
+                                    "must be a project-relative path",
+                                );
+                            }
+                        }
+                    }
+                    match (sheet.source_start, sheet.source_end) {
+                        (Some(start), Some(end)) if end > start => {}
+                        (None, None) => {}
+                        _ => self.error(
+                            format!("{sheet_pointer}/sourceEnd"),
+                            "source start/end must both be present and non-empty",
+                        ),
+                    }
+                }
             }
             for (index, url) in document.external_stylesheets.iter().enumerate() {
                 if !(url.starts_with("https://")

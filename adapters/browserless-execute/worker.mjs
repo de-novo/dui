@@ -1775,6 +1775,7 @@ function collectStylesheets() {
       order: index,
       kind,
       href: kind === 'link' ? (node.getAttribute('href') ?? '') : undefined,
+      resolvedHref: kind === 'link' && node.getAttribute('href') ? new URL(node.getAttribute('href'), baseUrl).href : undefined,
       ownerXpath: xpath(node),
       media: stylesheetMedia(sheet, node),
       disabled: Boolean(sheet?.disabled ?? node.disabled),

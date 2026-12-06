@@ -4793,6 +4793,35 @@ fn extract_in_context_impl(
             }
         }
     }
+    if !resources.local_stylesheets.is_empty() {
+        let screens: Vec<String> = model
+            .screens
+            .iter()
+            .map(|screen| screen.id.clone())
+            .collect();
+        let document = model.document_style.get_or_insert_with(Default::default);
+        for screen in screens {
+            for (path, _) in &resources.local_stylesheets {
+                let Ok(src) = fs::read_to_string(project.join(path)) else {
+                    continue;
+                };
+                if dui_css::StylesheetFile::parse(path.clone(), src).is_err() {
+                    continue;
+                }
+                document.record_readable_stylesheet(
+                    &screen,
+                    Some(m::StyleEvidenceKind::StylesheetLink),
+                    m::ReadableStylesheet {
+                        href: None,
+                        file: Some(path.clone()),
+                        cascade_file: None,
+                        source_start: None,
+                        source_end: None,
+                    },
+                );
+            }
+        }
+    }
     log_extract_phase("font_face_scan", font_face_start);
     static_selection::apply(project, &files, &mut model);
     image::apply(project, &mut model);

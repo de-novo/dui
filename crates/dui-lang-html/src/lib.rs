@@ -909,16 +909,37 @@ enum OrderedCssInput {
     },
 }
 
+fn push_readable_stylesheet(
+    readable: &mut Vec<m::ReadableStylesheet>,
+    sheet: m::ReadableStylesheet,
+) {
+    if !readable
+        .iter()
+        .any(|existing| match (&existing.file, &sheet.file) {
+            (Some(left), Some(right)) => {
+                left == right
+                    && existing.source_start == sheet.source_start
+                    && existing.source_end == sheet.source_end
+            }
+            _ => existing.href == sheet.href && existing.cascade_file == sheet.cascade_file,
+        })
+    {
+        readable.push(sheet);
+    }
+}
+
 fn stylesheet_import_evidence(
     site_root: &Path,
     site_prefix: &str,
     base_site_path: &str,
     project_path: &str,
+    sheet: m::ReadableStylesheet,
     src: &str,
     depth: usize,
     seen: &mut BTreeSet<String>,
     observed: &mut BTreeSet<m::StyleEvidenceKind>,
     unreadable: &mut Vec<m::UnreadableStylesheet>,
+    readable: &mut Vec<m::ReadableStylesheet>,
 ) {
     if depth > 8 || seen.len() >= 32 {
         unreadable.push(m::UnreadableStylesheet {
@@ -940,6 +961,7 @@ fn stylesheet_import_evidence(
             return;
         }
     };
+    push_readable_stylesheet(readable, sheet);
     for import in dui_css::fonts::scan_fonts(&file).imports {
         observed.insert(m::StyleEvidenceKind::StylesheetImport);
         let url = import.url;
@@ -979,11 +1001,19 @@ fn stylesheet_import_evidence(
                     site_prefix,
                     &import_site,
                     &import_project,
+                    m::ReadableStylesheet {
+                        href: Some(url.clone()),
+                        file: Some(import_project.clone()),
+                        cascade_file: None,
+                        source_start: None,
+                        source_end: None,
+                    },
                     &import_src,
                     depth + 1,
                     seen,
                     observed,
                     unreadable,
+                    readable,
                 ),
                 Err(_) => unreadable.push(m::UnreadableStylesheet {
                     href: url,
@@ -1006,6 +1036,7 @@ fn document_style_evidence(
 ) -> Vec<m::ScreenStyleEvidence> {
     let mut observed = BTreeSet::new();
     let mut unreadable = Vec::new();
+    let mut readable = Vec::new();
     let mut seen_imports = BTreeSet::new();
     for node in &dom.nodes {
         if node.attrs.contains_key("class") {
@@ -1052,11 +1083,19 @@ fn document_style_evidence(
                         site_prefix,
                         &site_path,
                         &project_path,
+                        m::ReadableStylesheet {
+                            href: Some(href.to_owned()),
+                            file: Some(project_path.clone()),
+                            cascade_file: None,
+                            source_start: None,
+                            source_end: None,
+                        },
                         &src,
                         0,
                         &mut seen_imports,
                         &mut observed,
                         &mut unreadable,
+                        &mut readable,
                     ),
                     Err(_) => unreadable.push(m::UnreadableStylesheet {
                         href: href.to_owned(),
@@ -1076,11 +1115,19 @@ fn document_style_evidence(
                         site_prefix,
                         &dom.site_path,
                         &project_path,
+                        m::ReadableStylesheet {
+                            href: None,
+                            file: Some(project_path.clone()),
+                            cascade_file: None,
+                            source_start: u32::try_from(start).ok(),
+                            source_end: u32::try_from(end).ok(),
+                        },
                         src,
                         0,
                         &mut seen_imports,
                         &mut observed,
                         &mut unreadable,
+                        &mut readable,
                     );
                 }
             }
@@ -1097,6 +1144,7 @@ fn document_style_evidence(
             screen: screen.clone(),
             observed: observed.clone(),
             unreadable_stylesheets: unreadable.clone(),
+            readable_stylesheets: readable.clone(),
         })
         .collect()
 }

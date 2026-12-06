@@ -1570,6 +1570,146 @@ fn missing_style_evidence_degrades_user_agent_values() {
     );
 }
 
+fn stylesheet_rule_with_file(id: &str, order: u32, file: &str) -> Value {
+    let mut rule = width_rule(id, json!({"compounds":[class(&["card"])]}), order, 42.0);
+    rule["declarations"][0]["from"]["location"]["file"] = json!(file);
+    rule
+}
+
+fn style_evidence_model(root: Value, rules: Vec<Value>, readable: Value) -> sm::SourceModel {
+    let mut source = model(root, rules, vec![]);
+    source.screens = serde_json::from_value(json!([{
+        "id":"route:/","name":"home","route":"/","component":"root","origin":"syntax","location":location()
+    }]))
+    .expect("screens");
+    source.document_style = serde_json::from_value(json!({
+        "styleEvidence":[{
+            "screen":"route:/",
+            "observed":["stylesheet-link"],
+            "readableStylesheets":[readable]
+        }]
+    }))
+    .expect("document style");
+    for (path, language) in [
+        ("browserless-runtime-stylesheet/0001-style.css", "css"),
+        ("dist/assets/app.css", "css"),
+        ("index.html", "html"),
+    ] {
+        source.files.push(sm::SourceFile {
+            path: path.into(),
+            language: match language {
+                "css" => sm::Language::Css,
+                "html" => sm::Language::Html,
+                _ => unreachable!(),
+            },
+            sha256: "0000000000000000000000000000000000000000000000000000000000000000".into(),
+            imports: vec![],
+        });
+    }
+    source
+        .files
+        .sort_by(|left, right| left.path.cmp(&right.path));
+    source
+}
+
+#[test]
+fn missing_linked_build_sheet_degrades_runtime_sheet_and_user_agent_values() {
+    let target_node = element("target@0", "button", "card", vec![], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let runtime_rule = stylesheet_rule_with_file(
+        "runtime1",
+        1,
+        "browserless-runtime-stylesheet/0001-style.css",
+    );
+    let source = style_evidence_model(
+        root,
+        vec![runtime_rule],
+        json!({"href":"/assets/app.css","file":"dist/assets/app.css"}),
+    );
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    let text_align = target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::TextAlign)
+        .map(|declaration| &declaration.value);
+    assert!(
+        matches!(text_align, Some(sm::StyleValue::Unresolved { reason, .. }) if reason == "style evidence missing"),
+        "a missing linked build sheet must not leave UA facts decided: {target:#?}"
+    );
+    assert!(
+        target.style.iter().all(|declaration| {
+            declaration.when.is_some()
+                || matches!(&declaration.value, sm::StyleValue::Unresolved { reason, .. } if reason == "style evidence missing")
+        }),
+        "the unknown sheet can override runtime author winners too: {target:#?}"
+    );
+    assert!(
+        expanded.report.built_css_cascade.style_evidence_missing > 0,
+        "{:#?}",
+        expanded.report.built_css_cascade
+    );
+}
+
+#[test]
+fn represented_linked_sheet_leaves_cascade_values_unchanged() {
+    let target_decl = declaration("width", "width");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let represented = stylesheet_rule_with_file("r1", 1, "dist/assets/app.css");
+    let source = style_evidence_model(
+        root,
+        vec![represented],
+        json!({"href":"/assets/app.css","file":"dist/assets/app.css"}),
+    );
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+        "an exactly represented sheet must not degrade its cascade: {target:#?}"
+    );
+    assert_eq!(expanded.report.built_css_cascade.style_evidence_missing, 0);
+}
+
+#[test]
+fn runtime_cascade_file_matches_an_inline_sheet_despite_html_offsets() {
+    let target_decl = declaration("width", "width");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let represented =
+        stylesheet_rule_with_file("r1", 1, "browserless-runtime-stylesheet/0001-style.css");
+    let source = style_evidence_model(
+        root,
+        vec![represented],
+        json!({
+            "file":"index.html",
+            "cascadeFile":"browserless-runtime-stylesheet/0001-style.css",
+            "sourceStart":500,
+            "sourceEnd":620
+        }),
+    );
+    let expanded = expand(&source, Some(800.0));
+    assert_eq!(expanded.report.built_css_cascade.style_evidence_missing, 0);
+}
+
+#[test]
+fn inline_stylesheet_range_must_overlap_the_cascade_source() {
+    let target_node = element("target@0", "button", "card", vec![], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let represented_other_inline_sheet = stylesheet_rule_with_file("r1", 1, "index.html");
+    let source = style_evidence_model(
+        root,
+        vec![represented_other_inline_sheet],
+        json!({"file":"index.html","sourceStart":500,"sourceEnd":620}),
+    );
+    let expanded = expand(&source, Some(800.0));
+    assert!(
+        expanded.report.built_css_cascade.style_evidence_missing > 0,
+        "another rule from the HTML file must not prove this inline sheet: {:#?}",
+        expanded.report.built_css_cascade
+    );
+}
+
 #[test]
 fn unreadable_document_stylesheet_is_incomplete_not_missing_evidence() {
     let target_node = element("target@0", "button", "card", vec![], vec![]);
