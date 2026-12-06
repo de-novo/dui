@@ -3,9 +3,13 @@
 //! The Rust side is only process lifecycle and JSON-lines plumbing. Every type answer is
 //! produced by the target project's installed `typescript` 7.x package through
 //! `typescript/unstable/*`; unsupported or failing installations produce no evidence.
-use dui_ports::{Reply, TypeOracle, TypeOracleHealth, TypeOracleSession, failure};
+use dui_ports::{
+    CompilerDiagnostic, CompilerFileFacts, CompilerFileRequest, CompilerModuleResolution,
+    CompilerTextRange, Reply, TypeOracle, TypeOracleHealth, TypeOracleSession, failure,
+};
 use serde_json::{Value, json};
 use std::{
+    collections::BTreeMap,
     io::{BufRead, BufReader, Write},
     path::{Path, PathBuf},
     process::{Child, Command, Stdio},
@@ -319,6 +323,84 @@ fn normalize_type_query_response(response: &mut Value) {
     }
 }
 
+fn parse_compiler_file_facts(value: &Value) -> CompilerFileFacts {
+    let in_program = value
+        .get("inProgram")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    let syntax_ok = value
+        .get("syntaxOk")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    let syntax_errors = value
+        .get("syntaxErrors")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|item| {
+            Some(CompilerDiagnostic {
+                line: item.get("line")?.as_u64()?.try_into().ok()?,
+                column: item.get("column")?.as_u64()?.try_into().ok()?,
+                start: item.get("start")?.as_u64()?.try_into().ok()?,
+                end: item.get("end")?.as_u64()?.try_into().ok()?,
+                message: item.get("message")?.as_str()?.to_owned(),
+            })
+        })
+        .collect();
+    let type_only_regions = value
+        .get("typeOnlyRegions")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|item| {
+            Some(CompilerTextRange {
+                start: item.get("start")?.as_u64()?.try_into().ok()?,
+                end: item.get("end")?.as_u64()?.try_into().ok()?,
+                kind: item.get("kind")?.as_str()?.to_owned(),
+            })
+        })
+        .collect();
+    let mut resolutions = BTreeMap::new();
+    if let Some(entries) = value.get("resolutions").and_then(Value::as_object) {
+        for (specifier, entry) in entries {
+            let parsed = match entry.get("status").and_then(Value::as_str) {
+                Some("file") => {
+                    let Some(path) = entry.get("path").and_then(Value::as_str) else {
+                        continue;
+                    };
+                    CompilerModuleResolution::File {
+                        path: PathBuf::from(path),
+                        is_declaration: entry
+                            .get("isDeclaration")
+                            .and_then(Value::as_bool)
+                            .unwrap_or(false),
+                        is_external_library: entry
+                            .get("isExternalLibrary")
+                            .and_then(Value::as_bool)
+                            .unwrap_or(false),
+                    }
+                }
+                Some("ambient") => CompilerModuleResolution::Ambient,
+                Some("unresolved") => CompilerModuleResolution::Unresolved {
+                    matches_paths: entry
+                        .get("matchesPaths")
+                        .and_then(Value::as_bool)
+                        .unwrap_or(false),
+                },
+                _ => continue,
+            };
+            resolutions.insert(specifier.clone(), parsed);
+        }
+    }
+    CompilerFileFacts {
+        in_program,
+        syntax_ok,
+        syntax_errors,
+        type_only_regions,
+        resolutions,
+    }
+}
+
 impl TypeOracleSession for TypeScriptSemanticSession {
     fn warm_types(
         &mut self,
@@ -348,6 +430,40 @@ impl TypeOracleSession for TypeScriptSemanticSession {
         }))?;
         normalize_type_query_response(&mut response);
         Ok(response)
+    }
+
+    fn inspect_files(
+        &mut self,
+        requests: &[CompilerFileRequest],
+        changed_files: &[PathBuf],
+        invalidate_all: bool,
+    ) -> Result<Vec<CompilerFileFacts>, String> {
+        if requests.is_empty() {
+            return Ok(Vec::new());
+        }
+        let files: Vec<Value> = requests
+            .iter()
+            .map(|request| {
+                json!({
+                    "file": request.file.to_string_lossy(),
+                    "errorRanges": request
+                        .error_ranges
+                        .iter()
+                        .map(|(start, end)| [*start, *end])
+                        .collect::<Vec<_>>(),
+                })
+            })
+            .collect();
+        let response = self.request(json!({
+            "op": "inspectFiles",
+            "files": files,
+            "fileChanges": changed_files.iter().map(|file| file.to_string_lossy()).collect::<Vec<_>>(),
+            "invalidateAll": invalidate_all,
+        }))?;
+        let Some(rows) = response.get("files").and_then(Value::as_array) else {
+            return Err("compiler inspectFiles response missing files".into());
+        };
+        Ok(rows.iter().map(parse_compiler_file_facts).collect())
     }
 
     fn health(&mut self) -> Result<TypeOracleHealth, String> {

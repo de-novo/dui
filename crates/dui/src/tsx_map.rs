@@ -2049,7 +2049,7 @@ pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
     let source_entry = project_relative_entry(&source_root, &project_dir.join(&member_entry))
         .ok_or_else(|| failure(2, "entry outside source root"))?;
     let semantic_service_started = std::time::Instant::now();
-    let semantic_service = start_semantic_service(&project_dir);
+    let mut semantic_service = start_semantic_service(&project_dir);
     log_map_timing(json!({
         "kind":"map-semantic-start",
         "serviceStartMs":semantic_service_started.elapsed().as_secs_f64()*1000.0,
@@ -2057,11 +2057,14 @@ pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
     }));
     let mut cache = dui_lang_typescript::ParseCache::for_source_root(&source_root, &project_dir);
     let extraction_started = std::time::Instant::now();
-    let (model, _) = dui_lang_typescript::extract_incremental_watched(
+    let (model, _) = dui_lang_typescript::extract_incremental_watched_with_oracle(
         &source_root,
         Path::new(&source_entry),
         &mut cache,
         true,
+        semantic_service.as_deref_mut(),
+        &[],
+        false,
     )
     .map_err(|e| failure(2, &e))?;
     log_map_timing(json!({

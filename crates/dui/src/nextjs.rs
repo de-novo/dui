@@ -271,7 +271,12 @@ pub(crate) fn extracted_route_model(
     if entries.is_empty() {
         return Ok(None);
     }
-    let extracted = dui_lang_typescript::extract_entries(project, &entries)?;
+    let mut semantic_service = crate::tsx_map::start_semantic_service(project);
+    let extracted = dui_lang_typescript::extract_entries_with_oracle(
+        project,
+        &entries,
+        semantic_service.as_deref_mut(),
+    )?;
     attach_route_model(project, extracted, &routes).map(|model| Some((model, entries)))
 }
 

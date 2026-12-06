@@ -3,6 +3,10 @@ use dui_core::source_model::{
     BuiltCssCandidateSet, Component, Diagnostic, DocumentStyle, Edge, ItemSchema, Location, Slot,
     Token,
 };
+use dui_ports::{
+    CompilerFileFacts, CompilerFileRequest, CompilerModuleResolution, CompilerTextRange,
+    TypeOracleSession,
+};
 use sha2::{Digest, Sha256};
 use std::{
     cell::RefCell,
@@ -35,6 +39,8 @@ pub struct File {
     /// A template specifier is never entered. The value is the file's object, not a fallback.
     pub json_modules: BTreeMap<String, JsonModule>,
     unresolved_json: bool,
+    pub parse_diagnostics: Vec<Diagnostic>,
+    pub import_diagnostics: Vec<Diagnostic>,
     pub(crate) build_time_at_rules: Vec<crate::css_source::BuildTimeFinding>,
     pub(crate) build_time_imports: Vec<crate::css_source::BuildTimeFinding>,
     pub(crate) assignment_cache: RefCell<BTreeMap<String, bool>>,
@@ -569,6 +575,32 @@ fn installed_javascript_extension(path: &Path) -> bool {
         )
 }
 
+fn is_framework_host_binding(request: &str) -> bool {
+    matches!(
+        request,
+        "react" | "react/jsx-runtime" | "react/jsx-dev-runtime" | "react-dom"
+    ) || request.starts_with("react-dom/")
+}
+
+fn installed_relative_javascript(root: &Path, from: &str, request: &str) -> Option<String> {
+    if !request.starts_with('.') || !from.contains("node_modules/") {
+        return None;
+    }
+    let path = root.join(Path::new(from).parent()?).join(request);
+    module_candidates_for(path, true)
+        .into_iter()
+        .filter(|candidate| installed_javascript_extension(candidate))
+        .filter_map(|candidate| {
+            let canonical = candidate.canonicalize().ok()?;
+            if !canonical.starts_with(root) || !canonical.is_file() {
+                return None;
+            }
+            let metadata = fs::metadata(&canonical).ok()?;
+            (metadata.len() <= PACKAGE_MODULE_LIMIT).then_some(canonical)
+        })
+        .find_map(|candidate| relative(root, &candidate))
+}
+
 fn resolve(
     root: &Path,
     from: &str,
@@ -576,8 +608,12 @@ fn resolve(
     aliases: &[Alias],
     packages: &mut crate::workspace_package::WorkspacePackages,
 ) -> Option<String> {
+    let installed_javascript = from.contains("node_modules/");
     let mut bases = Vec::new();
     if request.starts_with('.') {
+        if installed_javascript {
+            return installed_relative_javascript(root, from, request);
+        }
         let path = root.join(Path::new(from).parent()?).join(request);
         if path.extension().is_some_and(|ext| ext == "js") {
             // Explicit emitted names only select a same-stem authored implementation.
@@ -606,7 +642,6 @@ fn resolve(
         }
         bases.push(root.join(request));
     }
-    let installed_javascript = from.contains("node_modules/");
     bases
         .into_iter()
         .flat_map(|path| module_candidates_for(path, installed_javascript))
@@ -628,6 +663,141 @@ fn resolve(
                 .then(|| installed_script(root, from, request))
                 .flatten()
         })
+}
+
+enum ResolveOutcome {
+    Resolved(String),
+    ExternalConfirmed,
+    Unresolved,
+    FallbackUnhandled,
+}
+
+fn path_in_node_modules(path: &str) -> bool {
+    Path::new(path)
+        .components()
+        .any(|part| part.as_os_str() == "node_modules")
+}
+
+fn resolve_module(
+    root: &Path,
+    from: &str,
+    request: &str,
+    aliases: &[Alias],
+    packages: &mut crate::workspace_package::WorkspacePackages,
+    compiler_facts: Option<&CompilerFileFacts>,
+) -> ResolveOutcome {
+    if from.ends_with(".css") {
+        return match resolve(root, from, request, aliases, packages) {
+            Some(target) => ResolveOutcome::Resolved(target),
+            None if request.starts_with('.') || uses_alias(request, aliases) => {
+                ResolveOutcome::Unresolved
+            }
+            None => ResolveOutcome::ExternalConfirmed,
+        };
+    }
+    if request.ends_with(".css") {
+        if let Some(target) = resolve(root, from, request, aliases, packages) {
+            return ResolveOutcome::Resolved(target);
+        }
+        if let Some(facts) = compiler_facts.filter(|facts| facts.in_program)
+            && matches!(
+                facts.resolutions.get(request),
+                Some(CompilerModuleResolution::Ambient | CompilerModuleResolution::File { .. })
+            )
+            && !request.starts_with('.')
+            && !uses_alias(request, aliases)
+        {
+            return ResolveOutcome::ExternalConfirmed;
+        }
+        return if request.starts_with('.') || uses_alias(request, aliases) {
+            ResolveOutcome::Unresolved
+        } else if compiler_facts.is_some_and(|facts| facts.in_program)
+            || from.contains("node_modules/")
+        {
+            ResolveOutcome::ExternalConfirmed
+        } else {
+            ResolveOutcome::FallbackUnhandled
+        };
+    }
+
+    if let Some(facts) = compiler_facts.filter(|facts| facts.in_program)
+        && let Some(entry) = facts.resolutions.get(request)
+    {
+        return match entry {
+            CompilerModuleResolution::File {
+                path,
+                is_declaration,
+                is_external_library: _,
+            } => {
+                // Canonical path distinguishes third-party node_modules packages from
+                // first-party workspace packages symlinked through node_modules.
+                let rel = relative(root, path);
+                let is_node_module = rel.as_deref().is_none_or(path_in_node_modules);
+                if !is_node_module {
+                    let Some(rel) = rel else {
+                        return ResolveOutcome::Unresolved;
+                    };
+                    if *is_declaration
+                        && !request.starts_with('.')
+                        && let Some(ws_source) = packages
+                            .resolve(root, from, request)
+                            .filter(|p| packages.allows_local(root, from, &root.join(p)))
+                    {
+                        return ResolveOutcome::Resolved(ws_source);
+                    }
+                    if packages.allows_local(root, from, &root.join(&rel)) {
+                        ResolveOutcome::Resolved(rel)
+                    } else {
+                        ResolveOutcome::Unresolved
+                    }
+                } else if from.contains("node_modules/") && request.starts_with('.') {
+                    if let Some(js_rel) = installed_relative_javascript(root, from, request) {
+                        ResolveOutcome::Resolved(js_rel)
+                    } else {
+                        ResolveOutcome::ExternalConfirmed
+                    }
+                } else if is_framework_host_binding(request) {
+                    ResolveOutcome::ExternalConfirmed
+                } else if !request.starts_with('.')
+                    && let Some(js_rel) = installed_script(root, from, request)
+                {
+                    ResolveOutcome::Resolved(js_rel)
+                } else {
+                    ResolveOutcome::ExternalConfirmed
+                }
+            }
+            CompilerModuleResolution::Ambient => ResolveOutcome::ExternalConfirmed,
+            CompilerModuleResolution::Unresolved { matches_paths } => {
+                if from.contains("node_modules/") && request.starts_with('.') {
+                    if let Some(js_rel) = installed_relative_javascript(root, from, request) {
+                        return ResolveOutcome::Resolved(js_rel);
+                    }
+                    return ResolveOutcome::Unresolved;
+                }
+                if request.starts_with('.') || *matches_paths || uses_alias(request, aliases) {
+                    return ResolveOutcome::Unresolved;
+                }
+                if is_framework_host_binding(request) || from.contains("node_modules/") {
+                    return ResolveOutcome::ExternalConfirmed;
+                }
+                if let Some(js_rel) = installed_script(root, from, request) {
+                    return ResolveOutcome::Resolved(js_rel);
+                }
+                ResolveOutcome::ExternalConfirmed
+            }
+        };
+    }
+
+    match resolve(root, from, request, aliases, packages) {
+        Some(target) => ResolveOutcome::Resolved(target),
+        None if request.starts_with('.') || uses_alias(request, aliases) => {
+            ResolveOutcome::Unresolved
+        }
+        None if is_framework_host_binding(request) || from.contains("node_modules/") => {
+            ResolveOutcome::ExternalConfirmed
+        }
+        None => ResolveOutcome::FallbackUnhandled,
+    }
 }
 
 const PACKAGE_MODULE_LIMIT: u64 = 1_048_576;
@@ -788,11 +958,7 @@ fn package_manifest_export_target(
 fn installed_script(root: &Path, from: &str, request: &str) -> Option<String> {
     // Framework runtime imports are semantic host bindings for the adapter, not package
     // modules to interpret.
-    if matches!(
-        request,
-        "react" | "react/jsx-runtime" | "react/jsx-dev-runtime" | "react-dom"
-    ) || request.starts_with("react-dom/")
-    {
+    if is_framework_host_binding(request) {
         return None;
     }
     let (package, subpath) = package_request(request)?;
@@ -986,27 +1152,38 @@ fn may_contain_dynamic_import(src: &str) -> bool {
     false
 }
 
-fn package_module_file(root: &Path, module: &str) -> Option<File> {
-    if !installed_javascript_extension(Path::new(module)) {
-        return None;
+fn package_module_file(
+    root: &Path,
+    module: &str,
+    cache: &mut BTreeMap<String, Option<Arc<File>>>,
+    parser: &mut Parser,
+) -> Option<Arc<File>> {
+    if let Some(cached) = cache.get(module) {
+        return cached.clone();
     }
-    let absolute = root.join(module).canonicalize().ok()?;
-    let root_canonical = root.canonicalize().ok()?;
-    if !absolute.starts_with(&root_canonical)
-        || !absolute.strip_prefix(&root_canonical).is_ok_and(|rest| {
-            rest.components()
-                .any(|part| part.as_os_str() == "node_modules")
-        })
-    {
-        return None;
-    }
-    let metadata = fs::metadata(&absolute).ok()?;
-    if !metadata.is_file() || metadata.len() > PACKAGE_MODULE_LIMIT {
-        return None;
-    }
-    let src = fs::read_to_string(absolute).ok()?;
-    let mut parser = Parser::new();
-    parse_file(module, src, &mut parser).ok()
+    let loaded = (|| {
+        if !installed_javascript_extension(Path::new(module)) {
+            return None;
+        }
+        let absolute = root.join(module).canonicalize().ok()?;
+        let root_canonical = root.canonicalize().ok()?;
+        if !absolute.starts_with(&root_canonical)
+            || !absolute.strip_prefix(&root_canonical).is_ok_and(|rest| {
+                rest.components()
+                    .any(|part| part.as_os_str() == "node_modules")
+            })
+        {
+            return None;
+        }
+        let metadata = fs::metadata(&absolute).ok()?;
+        if !metadata.is_file() || metadata.len() > PACKAGE_MODULE_LIMIT {
+            return None;
+        }
+        let src = fs::read_to_string(absolute).ok()?;
+        parse_file(module, src, parser).ok().map(Arc::new)
+    })();
+    cache.insert(module.to_owned(), loaded.clone());
+    loaded
 }
 
 fn direct_package_export(file: &File, requested: &str) -> bool {
@@ -1059,19 +1236,22 @@ fn direct_package_export(file: &File, requested: &str) -> bool {
 
 /// Follow static package re-exports only for the export a consumer actually imports.
 /// This keeps package barrels selective: unrelated re-exported modules are never entered.
+#[allow(clippy::too_many_arguments)]
 fn package_export_target(
     root: &Path,
     module: &str,
     requested: &str,
     aliases: &[Alias],
     packages: &mut crate::workspace_package::WorkspacePackages,
+    package_files: &mut BTreeMap<String, Option<Arc<File>>>,
+    parser: &mut Parser,
     depth: usize,
     visited: &mut BTreeSet<(String, String)>,
 ) -> Option<(String, String)> {
     if depth >= 8 || !visited.insert((module.to_owned(), requested.to_owned())) {
         return None;
     }
-    let file = package_module_file(root, module)?;
+    let file = package_module_file(root, module, package_files, parser)?;
     if direct_package_export(&file, requested) {
         return Some((module.to_owned(), requested.to_owned()));
     }
@@ -1120,24 +1300,103 @@ fn package_export_target(
         let Some(target) = resolve(root, &file.path, request, aliases, packages) else {
             continue;
         };
-        if let Some(resolved) =
-            package_export_target(root, &target, &local, aliases, packages, depth + 1, visited)
-        {
+        if let Some(resolved) = package_export_target(
+            root,
+            &target,
+            &local,
+            aliases,
+            packages,
+            package_files,
+            parser,
+            depth + 1,
+            visited,
+        ) {
             return Some(resolved);
         }
     }
     None
 }
 
+fn read_json_at(
+    root: &Path,
+    from: &str,
+    path: &Path,
+    packages: &mut crate::workspace_package::WorkspacePackages,
+) -> Option<JsonModule> {
+    if path.extension().and_then(|ext| ext.to_str()) != Some("json") {
+        return None;
+    }
+    let root_canon = root.canonicalize().ok()?;
+    let absolute = path.canonicalize().ok()?;
+    if !absolute.starts_with(&root_canon) || !packages.allows_local(root, from, &absolute) {
+        return None;
+    }
+    let meta = fs::metadata(&absolute).ok()?;
+    if !meta.is_file() || meta.len() > JSON_MODULE_LIMIT {
+        return None;
+    }
+    let bytes = fs::read(&absolute).ok()?;
+    let value: serde_json::Value = serde_json::from_slice(&bytes).ok()?;
+    if !value.is_object() {
+        return None;
+    }
+    let rel = absolute
+        .strip_prefix(&root_canon)
+        .ok()?
+        .to_str()?
+        .replace(std::path::MAIN_SEPARATOR, "/");
+    Some(JsonModule {
+        path: rel,
+        sha256: format!("{:x}", Sha256::digest(&bytes)),
+        value,
+    })
+}
+
+fn read_json_module_with_compiler(
+    root: &Path,
+    from: &str,
+    request: &str,
+    aliases: &[Alias],
+    packages: &mut crate::workspace_package::WorkspacePackages,
+    compiler_facts: Option<&CompilerFileFacts>,
+) -> Option<JsonModule> {
+    if let Some(facts) = compiler_facts.filter(|facts| facts.in_program)
+        && let Some(CompilerModuleResolution::File { path, .. }) = facts.resolutions.get(request)
+        && let Some(module) = read_json_at(root, from, path, packages)
+    {
+        return Some(module);
+    }
+    read_json_module(root, from, request, aliases, packages)
+}
+
 fn is_non_module_css(path: &str) -> bool {
     path.ends_with(".css") && !path.ends_with(".module.css")
 }
 
+fn push_fallback_diagnostic(
+    diagnostics: &mut Vec<Diagnostic>,
+    file: &File,
+    request: &str,
+    node: Ast<'_>,
+) {
+    diagnostics.push(Diagnostic {
+        code: "compiler-fallback-import".into(),
+        message: format!(
+            "Import `{request}` could not be resolved without an official TypeScript compiler"
+        ),
+        location: Some(file.loc(node)),
+    });
+}
+
+#[allow(clippy::too_many_arguments)]
 fn scan_imports(
     root: &Path,
     file: &File,
     aliases: &[Alias],
     packages: &mut crate::workspace_package::WorkspacePackages,
+    package_files: &mut BTreeMap<String, Option<Arc<File>>>,
+    parser: &mut Parser,
+    compiler_facts: Option<&CompilerFileFacts>,
     declared_workspace: &mut Option<BTreeMap<String, Option<PathBuf>>>,
     has_built_css: bool,
     is_built: bool,
@@ -1233,7 +1492,14 @@ fn scan_imports(
             continue;
         }
         if request.ends_with(".json") {
-            let loaded = read_json_module(root, &file.path, request, aliases, packages);
+            let loaded = read_json_module_with_compiler(
+                root,
+                &file.path,
+                request,
+                aliases,
+                packages,
+                compiler_facts,
+            );
             unresolved_json |= loaded.is_none();
             let mut imported = Vec::new();
             for clause in children(stmt)
@@ -1276,28 +1542,39 @@ fn scan_imports(
                     message: request.into(),
                     location: Some(file.loc(source)),
                 });
+            } else if compiler_facts.is_none_or(|facts| !facts.in_program)
+                && !file.path.contains("node_modules/")
+            {
+                push_fallback_diagnostic(&mut diagnostics, file, request, source);
             }
             continue;
         }
         let mut module = request.to_owned();
-        if let Some(resolved) = resolve(root, &file.path, request, aliases, packages) {
-            if has_built_css
-                && is_non_module_css(&resolved)
-                && !built_css.iter().any(|built| built == &resolved)
-            {
-                continue;
+        match resolve_module(root, &file.path, request, aliases, packages, compiler_facts) {
+            ResolveOutcome::Resolved(resolved) => {
+                if has_built_css
+                    && is_non_module_css(&resolved)
+                    && !built_css.iter().any(|built| built == &resolved)
+                {
+                    continue;
+                }
+                module = resolved;
+                if module != file.path {
+                    imports.insert(module.clone());
+                    ordered_imports.push(module.clone());
+                }
             }
-            module = resolved;
-            if module != file.path {
-                imports.insert(module.clone());
-                ordered_imports.push(module.clone());
+            ResolveOutcome::ExternalConfirmed => {}
+            ResolveOutcome::Unresolved => {
+                diagnostics.push(Diagnostic {
+                    code: "unresolved-import".into(),
+                    message: request.into(),
+                    location: Some(file.loc(source)),
+                });
             }
-        } else if request.starts_with('.') || uses_alias(request, aliases) {
-            diagnostics.push(Diagnostic {
-                code: "unresolved-import".into(),
-                message: request.into(),
-                location: Some(file.loc(source)),
-            });
+            ResolveOutcome::FallbackUnhandled => {
+                push_fallback_diagnostic(&mut diagnostics, file, request, source);
+            }
         }
         let mut imported = Vec::new();
         for clause in children(stmt)
@@ -1334,6 +1611,8 @@ fn scan_imports(
                     &name,
                     aliases,
                     packages,
+                    package_files,
+                    parser,
                     0,
                     &mut BTreeSet::new(),
                 )
@@ -1364,20 +1643,27 @@ fn scan_imports(
         let Some(request) = raw.get(1..raw.len().saturating_sub(1)) else {
             continue;
         };
-        if let Some(resolved) = resolve(root, &file.path, request, aliases, packages) {
-            if resolved != file.path {
-                reexports.insert(request.to_owned(), resolved.clone());
-                if !installed_javascript_extension(Path::new(&file.path)) {
-                    imports.insert(resolved.clone());
-                    ordered_imports.push(resolved);
+        match resolve_module(root, &file.path, request, aliases, packages, compiler_facts) {
+            ResolveOutcome::Resolved(resolved) => {
+                if resolved != file.path {
+                    reexports.insert(request.to_owned(), resolved.clone());
+                    if !installed_javascript_extension(Path::new(&file.path)) {
+                        imports.insert(resolved.clone());
+                        ordered_imports.push(resolved);
+                    }
                 }
             }
-        } else if request.starts_with('.') || uses_alias(request, aliases) {
-            diagnostics.push(Diagnostic {
-                code: "unresolved-import".into(),
-                message: request.into(),
-                location: Some(file.loc(source)),
-            });
+            ResolveOutcome::ExternalConfirmed => {}
+            ResolveOutcome::Unresolved => {
+                diagnostics.push(Diagnostic {
+                    code: "unresolved-import".into(),
+                    message: request.into(),
+                    location: Some(file.loc(source)),
+                });
+            }
+            ResolveOutcome::FallbackUnhandled => {
+                push_fallback_diagnostic(&mut diagnostics, file, request, source);
+            }
         }
     }
     let mut pending_nodes = if may_contain_dynamic_import(&file.src) {
@@ -1393,21 +1679,51 @@ fn scan_imports(
         {
             let raw = file.text(argument);
             if let Some(request) = raw.get(1..raw.len().saturating_sub(1)) {
-                if let Some(resolved) = resolve(root, &file.path, request, aliases, packages) {
-                    dynamic_imports.insert(request.to_owned(), resolved.clone());
-                    if resolved != file.path {
-                        imports.insert(resolved);
+                match resolve_module(root, &file.path, request, aliases, packages, compiler_facts) {
+                    ResolveOutcome::Resolved(resolved) => {
+                        dynamic_imports.insert(request.to_owned(), resolved.clone());
+                        if resolved != file.path {
+                            imports.insert(resolved);
+                        }
                     }
-                } else if request.starts_with('.') || uses_alias(request, aliases) {
-                    diagnostics.push(Diagnostic {
-                        code: "unresolved-import".into(),
-                        message: request.into(),
-                        location: Some(file.loc(argument)),
-                    });
+                    ResolveOutcome::ExternalConfirmed => {}
+                    ResolveOutcome::Unresolved => {
+                        diagnostics.push(Diagnostic {
+                            code: "unresolved-import".into(),
+                            message: request.into(),
+                            location: Some(file.loc(argument)),
+                        });
+                    }
+                    ResolveOutcome::FallbackUnhandled => {
+                        push_fallback_diagnostic(&mut diagnostics, file, request, argument);
+                    }
                 }
             }
         }
         pending_nodes.extend(children(node));
+    }
+    if let Some(facts) = compiler_facts.filter(|facts| facts.in_program)
+        && !file.path.ends_with(".css")
+        && !installed_javascript_extension(Path::new(&file.path))
+    {
+        for (request, entry) in &facts.resolutions {
+            if request.ends_with(".css") || request.ends_with(".json") {
+                continue;
+            }
+            if let CompilerModuleResolution::File {
+                path,
+                is_declaration: _,
+                is_external_library: _,
+            } = entry
+                && let Some(rel) = relative(root, path)
+                && !path_in_node_modules(&rel)
+                && rel != file.path
+                && packages.allows_local(root, &file.path, &root.join(&rel))
+                && imports.insert(rel.clone())
+            {
+                ordered_imports.push(rel);
+            }
+        }
     }
     if file.src.contains("require(") {
         let mut pending = vec![file.tree.root_node()];
@@ -1423,9 +1739,14 @@ fn scan_imports(
                 if let Some(request) = raw.get(1..raw.len().saturating_sub(1))
                     && request.ends_with(".json")
                 {
-                    if let Some(module) =
-                        read_json_module(root, &file.path, request, aliases, packages)
-                    {
+                    if let Some(module) = read_json_module_with_compiler(
+                        root,
+                        &file.path,
+                        request,
+                        aliases,
+                        packages,
+                        compiler_facts,
+                    ) {
                         json_modules.insert(format!("require:{request}"), module);
                     } else {
                         unresolved_json = true;
@@ -1449,16 +1770,19 @@ fn scan_imports(
     }
 }
 
-pub(crate) fn parse_file(path: &str, src: String, parser: &mut Parser) -> Result<File, String> {
-    let lang = if path.ends_with(".css") {
-        tree_sitter_css::LANGUAGE
-    } else if path.ends_with(".tsx") {
-        tree_sitter_typescript::LANGUAGE_TSX
+fn parser_language_for(path: &str) -> tree_sitter::Language {
+    if path.ends_with(".css") {
+        tree_sitter_css::LANGUAGE.into()
+    } else if path.ends_with(".tsx") || path.ends_with(".jsx") {
+        tree_sitter_typescript::LANGUAGE_TSX.into()
     } else {
-        tree_sitter_typescript::LANGUAGE_TYPESCRIPT
-    };
+        tree_sitter_typescript::LANGUAGE_TYPESCRIPT.into()
+    }
+}
+
+pub(crate) fn parse_file(path: &str, src: String, parser: &mut Parser) -> Result<File, String> {
     parser
-        .set_language(&lang.into())
+        .set_language(&parser_language_for(path))
         .map_err(|e| e.to_string())?;
     let tree = parser
         .parse(src.as_bytes(), None)
@@ -1475,11 +1799,178 @@ pub(crate) fn parse_file(path: &str, src: String, parser: &mut Parser) -> Result
         dynamic_imports: BTreeMap::new(),
         json_modules: BTreeMap::new(),
         unresolved_json: false,
+        parse_diagnostics: Vec::new(),
+        import_diagnostics: Vec::new(),
         build_time_at_rules: Vec::new(),
         build_time_imports: Vec::new(),
         assignment_cache: RefCell::new(BTreeMap::new()),
         sha256: String::new(),
     })
+}
+
+fn tree_error_ranges(tree: &Tree) -> Vec<(u32, u32)> {
+    let root = tree.root_node();
+    if !root.has_error() {
+        return Vec::new();
+    }
+    let mut ranges = Vec::new();
+    let mut stack = vec![root];
+    while let Some(node) = stack.pop() {
+        if node.is_error() || node.is_missing() {
+            ranges.push((node.start_byte() as u32, node.end_byte() as u32));
+            continue;
+        }
+        if !node.has_error() {
+            continue;
+        }
+        let mut cursor = node.walk();
+        let mut kids: Vec<Ast<'_>> = node.children(&mut cursor).collect();
+        kids.reverse();
+        stack.extend(kids);
+    }
+    ranges.sort();
+    ranges.dedup();
+    ranges
+}
+
+fn first_error_node(tree: &Tree) -> Option<Ast<'_>> {
+    let root = tree.root_node();
+    if !root.has_error() {
+        return None;
+    }
+    let mut stack = vec![root];
+    while let Some(node) = stack.pop() {
+        if node.is_error() || node.is_missing() {
+            return Some(node);
+        }
+        if !node.has_error() {
+            continue;
+        }
+        let mut cursor = node.walk();
+        let mut kids: Vec<Ast<'_>> = node.children(&mut cursor).collect();
+        kids.reverse();
+        stack.extend(kids);
+    }
+    Some(root)
+}
+
+fn location_from_byte_range(path: &str, src: &str, start: u32, end: u32) -> Location {
+    let mut start = (start as usize).min(src.len());
+    while start > 0 && !src.is_char_boundary(start) {
+        start -= 1;
+    }
+    let mut end = (end as usize).clamp(start, src.len());
+    while end < src.len() && !src.is_char_boundary(end) {
+        end += 1;
+    }
+    let prefix = &src[..start];
+    let line = prefix.bytes().filter(|byte| *byte == b'\n').count() as u32 + 1;
+    let line_start = prefix.rfind('\n').map_or(0, |index| index + 1);
+    let column = src[line_start..start].chars().count() as u32 + 1;
+    Location {
+        file: path.to_owned(),
+        line,
+        column,
+        start: start as u32,
+        end: end as u32,
+    }
+}
+
+fn mask_byte_ranges(src: &str, ranges: &[CompilerTextRange]) -> Vec<u8> {
+    let mut masked = src.as_bytes().to_vec();
+    for range in ranges {
+        let start = (range.start as usize).min(masked.len());
+        let end = (range.end as usize).clamp(start, masked.len());
+        if !src.is_char_boundary(start) || !src.is_char_boundary(end) {
+            continue;
+        }
+        for byte in &mut masked[start..end] {
+            if *byte != b'\n' && *byte != b'\r' {
+                *byte = b' ';
+            }
+        }
+    }
+    masked
+}
+
+fn apply_syntax_facts(
+    file: &mut File,
+    compiler_facts: Option<&CompilerFileFacts>,
+    parser: &mut Parser,
+) -> Result<(), String> {
+    file.parse_diagnostics.clear();
+    if file.path.ends_with(".css") {
+        return Ok(());
+    }
+    if let Some(facts) = compiler_facts.filter(|facts| facts.in_program) {
+        if !facts.syntax_ok {
+            if facts.syntax_errors.is_empty() {
+                let node = first_error_node(&file.tree).unwrap_or_else(|| file.tree.root_node());
+                file.parse_diagnostics.push(Diagnostic {
+                    code: "parse-error".into(),
+                    message: "TypeScript compiler reported syntax errors in source".into(),
+                    location: Some(file.loc(node)),
+                });
+            } else {
+                for error in &facts.syntax_errors {
+                    file.parse_diagnostics.push(Diagnostic {
+                        code: "parse-error".into(),
+                        message: error.message.clone(),
+                        location: Some(Location {
+                            file: file.path.clone(),
+                            line: error.line,
+                            column: error.column,
+                            start: error.start,
+                            end: error.end,
+                        }),
+                    });
+                }
+            }
+            return Ok(());
+        }
+        if file.tree.root_node().has_error() {
+            if !facts.type_only_regions.is_empty() {
+                let masked = mask_byte_ranges(&file.src, &facts.type_only_regions);
+                parser
+                    .set_language(&parser_language_for(&file.path))
+                    .map_err(|e| e.to_string())?;
+                file.tree = parser.parse(&masked, None).ok_or("parse interrupted")?;
+                for region in &facts.type_only_regions {
+                    file.parse_diagnostics.push(Diagnostic {
+                        code: "unparsed-type-syntax".into(),
+                        message: format!(
+                            "Type-only syntax ({}) accepted by the TypeScript compiler could not be parsed into the syntax tree; runtime declarations preserved",
+                            region.kind
+                        ),
+                        location: Some(location_from_byte_range(
+                            &file.path,
+                            &file.src,
+                            region.start,
+                            region.end,
+                        )),
+                    });
+                }
+            }
+            if file.tree.root_node().has_error() {
+                let node = first_error_node(&file.tree).unwrap_or_else(|| file.tree.root_node());
+                file.parse_diagnostics.push(Diagnostic {
+                    code: "parse-error".into(),
+                    message: "Source accepted by the TypeScript compiler contains non-type syntax the syntax tree parser could not read".into(),
+                    location: Some(file.loc(node)),
+                });
+            }
+        }
+        return Ok(());
+    }
+    if file.tree.root_node().has_error() {
+        let node = first_error_node(&file.tree).unwrap_or_else(|| file.tree.root_node());
+        file.parse_diagnostics.push(Diagnostic {
+            code: "parse-error".into(),
+            message: "Source contains syntax the fallback parser could not read without an official TypeScript compiler".into(),
+            location: Some(file.loc(node)),
+        });
+    }
+    Ok(())
 }
 
 pub struct Sources {
@@ -1508,6 +1999,7 @@ pub(crate) struct RenderedFile {
 struct CachedFile {
     built_css: bool,
     has_built_css: bool,
+    compiler_used: bool,
     sha256: String,
     len: u64,
     modified: Option<std::time::SystemTime>,
@@ -1587,13 +2079,17 @@ impl ParseCache {
     }
 }
 
-pub fn load_cached(
+#[allow(clippy::too_many_arguments)]
+pub fn load_cached_with_oracle<'a>(
     root: &Path,
     entry: &Path,
     built_css: &[PathBuf],
     diagnostics: &mut Vec<Diagnostic>,
     cache: &mut ParseCache,
     refresh_imports: bool,
+    oracle: Option<&mut (dyn TypeOracleSession + 'a)>,
+    changed_files: &[PathBuf],
+    invalidate_all: bool,
 ) -> Result<(Sources, LoadStats), String> {
     load_inner(
         root,
@@ -1602,16 +2098,33 @@ pub fn load_cached(
         diagnostics,
         Some(cache),
         refresh_imports,
+        oracle,
+        changed_files,
+        invalidate_all,
     )
 }
 
-fn load_inner(
+struct PreparedWaveFile {
+    path: String,
+    len: u64,
+    modified: Option<std::time::SystemTime>,
+    is_built: bool,
+    needs_syntax_apply: bool,
+    needs_import_scan: bool,
+    file: Arc<File>,
+}
+
+#[allow(clippy::too_many_arguments)]
+fn load_inner<'a>(
     root: &Path,
     entry: &Path,
     built_css: &[PathBuf],
     diagnostics: &mut Vec<Diagnostic>,
     mut cache: Option<&mut ParseCache>,
     refresh_imports: bool,
+    mut oracle: Option<&mut (dyn TypeOracleSession + 'a)>,
+    changed_files: &[PathBuf],
+    invalidate_all: bool,
 ) -> Result<(Sources, LoadStats), String> {
     let root = root.canonicalize().map_err(|e| e.to_string())?;
     let mut alias_scopes = BTreeMap::new();
@@ -1645,164 +2158,238 @@ fn load_inner(
     let has_built_css = !built_css.is_empty();
     let mut declared_workspace = None;
     let mut files = BTreeMap::new();
+    let mut package_files: BTreeMap<String, Option<Arc<File>>> = BTreeMap::new();
     let mut stats = LoadStats::default();
     let mut parser = Parser::new();
-    while let Some(path) = pending.pop() {
-        if files.contains_key(&path) {
-            continue;
-        }
-        let metadata = fs::metadata(root.join(&path)).map_err(|e| format!("{path}: {e}"))?;
-        let len = metadata.len();
-        let modified = metadata.modified().ok();
-        let is_built = built_css.iter().any(|built| built == &path);
-        let metadata_hit = cache
-            .as_ref()
-            .and_then(|cache| cache.files.get(&path))
-            .filter(|cached| {
-                !refresh_imports
-                    && cached.built_css == is_built
-                    && cached.has_built_css == has_built_css
-                    && cached.len == len
-                    && cached.modified == modified
-            })
-            .map(|cached| cached.file.clone());
-        let mut reused_parse = false;
-        let mut file = if let Some(file) = metadata_hit {
-            stats.reused.push(path.clone());
-            reused_parse = true;
-            file
-        } else {
-            let src = fs::read_to_string(root.join(&path)).map_err(|e| format!("{path}: {e}"))?;
-            if src.len() >= u32::MAX as usize {
-                return Err(format!("{path}: source exceeds model location range"));
+    let mut oracle_synced = false;
+    while !pending.is_empty() {
+        let mut wave_paths = Vec::new();
+        let mut wave_seen = BTreeSet::new();
+        for path in pending.drain(..) {
+            if !files.contains_key(&path) && wave_seen.insert(path.clone()) {
+                wave_paths.push(path);
             }
-            let sha256 = format!("{:x}", Sha256::digest(src.as_bytes()));
-            let content_hit = cache
+        }
+        wave_paths.sort();
+        if wave_paths.is_empty() {
+            break;
+        }
+        let compiler_available = oracle.is_some();
+        let mut prepared = Vec::with_capacity(wave_paths.len());
+        let mut inspect_indices = Vec::new();
+        let mut inspect_requests = Vec::new();
+        for path in wave_paths {
+            let metadata = fs::metadata(root.join(&path)).map_err(|e| format!("{path}: {e}"))?;
+            let len = metadata.len();
+            let modified = metadata.modified().ok();
+            let is_built = built_css.iter().any(|built| built == &path);
+            let is_css = path.ends_with(".css");
+            let want_compiler = compiler_available && !is_css && !path_in_node_modules(&path);
+            let metadata_hit = cache
                 .as_ref()
                 .and_then(|cache| cache.files.get(&path))
-                .filter(|cached| cached.sha256 == sha256 && cached.built_css == is_built)
-                .map(|cached| (cached.has_built_css, cached.file.clone()));
-            if let Some((cached_has_built, file)) = content_hit {
+                .filter(|cached| {
+                    !refresh_imports
+                        && cached.built_css == is_built
+                        && cached.has_built_css == has_built_css
+                        && cached.compiler_used == want_compiler
+                        && cached.len == len
+                        && cached.modified == modified
+                })
+                .map(|cached| cached.file.clone());
+            let mut reused_parse = false;
+            let mut needs_syntax_apply = false;
+            let file = if let Some(file) = metadata_hit {
                 stats.reused.push(path.clone());
-                reused_parse = cached_has_built == has_built_css;
-                if let Some(cache) = cache.as_mut() {
-                    cache.files.insert(
-                        path.clone(),
-                        CachedFile {
-                            built_css: is_built,
-                            has_built_css,
-                            sha256,
-                            len,
-                            modified,
-                            file: file.clone(),
-                        },
-                    );
-                }
+                reused_parse = true;
                 file
             } else {
-                stats.parsed.push(path.clone());
-                let build_time_at_rules = if path.ends_with(".css") && !is_built {
-                    crate::css_source::unknown_at_rules(&path, &src)
+                let src =
+                    fs::read_to_string(root.join(&path)).map_err(|e| format!("{path}: {e}"))?;
+                if src.len() >= u32::MAX as usize {
+                    return Err(format!("{path}: source exceeds model location range"));
+                }
+                let sha256 = format!("{:x}", Sha256::digest(src.as_bytes()));
+                let content_hit = cache
+                    .as_ref()
+                    .and_then(|cache| cache.files.get(&path))
+                    .filter(|cached| {
+                        cached.sha256 == sha256
+                            && cached.built_css == is_built
+                            && cached.compiler_used == want_compiler
+                    })
+                    .map(|cached| (cached.has_built_css, cached.file.clone()));
+                if let Some((cached_has_built, file)) = content_hit {
+                    stats.reused.push(path.clone());
+                    reused_parse = cached_has_built == has_built_css;
+                    file
                 } else {
-                    Vec::new()
-                };
-                let mut parsed = parse_file(&path, src, &mut parser)?;
-                parsed.build_time_at_rules = build_time_at_rules;
-                if path.ends_with(".css")
-                    && !is_built
-                    && parsed.build_time_at_rules.is_empty()
-                    && let std::borrow::Cow::Owned(view) =
-                        crate::style::directives::parser_input(&parsed.src)
-                {
-                    parsed.tree = parser.parse(&view, None).ok_or("parse interrupted")?;
-                    parsed.src =
-                        String::from_utf8(view).map_err(|_| "CSS directives are not UTF-8")?;
+                    stats.parsed.push(path.clone());
+                    let build_time_at_rules = if is_css && !is_built {
+                        crate::css_source::unknown_at_rules(&path, &src)
+                    } else {
+                        Vec::new()
+                    };
+                    let mut parsed = parse_file(&path, src, &mut parser)?;
+                    parsed.build_time_at_rules = build_time_at_rules;
+                    if is_css
+                        && !is_built
+                        && parsed.build_time_at_rules.is_empty()
+                        && let std::borrow::Cow::Owned(view) =
+                            crate::style::directives::parser_input(&parsed.src)
+                    {
+                        parsed.tree = parser.parse(&view, None).ok_or("parse interrupted")?;
+                        parsed.src =
+                            String::from_utf8(view).map_err(|_| "CSS directives are not UTF-8")?;
+                    }
+                    parsed.sha256 = sha256;
+                    needs_syntax_apply = true;
+                    Arc::new(parsed)
                 }
-                parsed.sha256 = sha256.clone();
-                if let Some(cache) = cache.as_mut() {
-                    cache.files.insert(
-                        path.clone(),
-                        CachedFile {
-                            built_css: is_built,
-                            has_built_css,
-                            sha256,
-                            len,
-                            modified,
-                            file: Arc::new(parsed.clone()),
-                        },
-                    );
-                }
-                Arc::new(parsed)
+            };
+            let needs_import_scan =
+                refresh_imports || !reused_parse || !json_modules_current(&root, &file);
+            let error_ranges = if needs_syntax_apply && !is_css {
+                tree_error_ranges(&file.tree)
+            } else {
+                Vec::new()
+            };
+            if want_compiler && (needs_syntax_apply || needs_import_scan) {
+                inspect_indices.push(prepared.len());
+                inspect_requests.push(CompilerFileRequest {
+                    file: root.join(&path),
+                    error_ranges,
+                });
             }
-        };
-        if refresh_imports || !reused_parse || !json_modules_current(&root, &file) {
-            let aliases = importer_aliases(&root, &file.path, &mut alias_scopes);
-            let mut scan = scan_imports(
-                &root,
-                &file,
-                &aliases,
-                &mut packages,
-                &mut declared_workspace,
-                has_built_css,
+            prepared.push(PreparedWaveFile {
+                path,
+                len,
+                modified,
                 is_built,
-                &built_css,
-            );
-            if file.imports != scan.imports
-                || file.ordered_imports != scan.ordered_imports
-                || file.bindings != scan.bindings
-                || file.binding_resolutions != scan.binding_resolutions
-                || file.reexports != scan.reexports
-                || file.dynamic_imports != scan.dynamic_imports
-                || file.unresolved_json != scan.unresolved_json
-                || file.json_modules != scan.json_modules
-                || file.build_time_imports != scan.build_time_imports
-            {
+                needs_syntax_apply,
+                needs_import_scan,
+                file,
+            });
+        }
+
+        let mut compiler_facts: Vec<Option<CompilerFileFacts>> = vec![None; prepared.len()];
+        if !inspect_requests.is_empty()
+            && let Some(session) = oracle.as_deref_mut()
+        {
+            let (sync_changed, sync_invalidate) = if !oracle_synced {
+                oracle_synced = true;
+                (changed_files, invalidate_all)
+            } else {
+                (&[][..], false)
+            };
+            match session.inspect_files(&inspect_requests, sync_changed, sync_invalidate) {
+                Ok(facts_list) if facts_list.len() == inspect_indices.len() => {
+                    for (idx, facts) in inspect_indices.into_iter().zip(facts_list) {
+                        compiler_facts[idx] = Some(facts);
+                    }
+                }
+                Ok(_) => {}
+                Err(_) => {
+                    oracle = None;
+                }
+            }
+        }
+
+        for (index, item) in prepared.into_iter().enumerate() {
+            let PreparedWaveFile {
+                path,
+                len,
+                modified,
+                is_built,
+                needs_syntax_apply,
+                needs_import_scan,
+                mut file,
+            } = item;
+            let facts = compiler_facts[index].as_ref();
+            let used_compiler =
+                oracle.is_some() && !path.ends_with(".css") && !path_in_node_modules(&path);
+            if needs_syntax_apply {
                 let mut updated = (*file).clone();
-                updated.imports = scan.imports;
-                updated.ordered_imports = scan.ordered_imports;
-                updated.bindings = scan.bindings;
-                updated.binding_resolutions = scan.binding_resolutions;
-                updated.reexports = scan.reexports;
-                updated.dynamic_imports = scan.dynamic_imports;
-                updated.unresolved_json = scan.unresolved_json;
-                updated.json_modules = scan.json_modules;
-                updated.build_time_imports = scan.build_time_imports;
+                apply_syntax_facts(&mut updated, facts, &mut parser)?;
                 file = Arc::new(updated);
             }
-            diagnostics.append(&mut scan.diagnostics);
-        }
-        let suppress_css_parse_error = file.path.ends_with(".css")
-            && (if is_built {
-                !crate::style::built::has_structural_error(&file)
-            } else {
-                !file.build_time_at_rules.is_empty() || !file.build_time_imports.is_empty()
-            });
-        if file.tree.root_node().has_error() && !suppress_css_parse_error {
-            diagnostics.push(Diagnostic {
-                code: "parse-error".into(),
-                message: "Source contains syntax the parser could not read".into(),
-                location: Some(file.loc(file.tree.root_node())),
-            });
-        }
-        if let Some(cache) = cache.as_mut() {
-            cache.files.insert(
-                path.clone(),
-                CachedFile {
-                    built_css: is_built,
+            diagnostics.extend(file.parse_diagnostics.iter().cloned());
+            if needs_import_scan {
+                let aliases = importer_aliases(&root, &file.path, &mut alias_scopes);
+                let scan = scan_imports(
+                    &root,
+                    &file,
+                    &aliases,
+                    &mut packages,
+                    &mut package_files,
+                    &mut parser,
+                    facts,
+                    &mut declared_workspace,
                     has_built_css,
-                    sha256: file.sha256.clone(),
-                    len,
-                    modified,
-                    file: file.clone(),
-                },
-            );
-        }
-        for module in &file.imports {
-            if !files.contains_key(module.as_str()) {
-                pending.push(module.clone());
+                    is_built,
+                    &built_css,
+                );
+                if file.imports != scan.imports
+                    || file.ordered_imports != scan.ordered_imports
+                    || file.bindings != scan.bindings
+                    || file.binding_resolutions != scan.binding_resolutions
+                    || file.reexports != scan.reexports
+                    || file.dynamic_imports != scan.dynamic_imports
+                    || file.unresolved_json != scan.unresolved_json
+                    || file.json_modules != scan.json_modules
+                    || file.build_time_imports != scan.build_time_imports
+                    || file.import_diagnostics != scan.diagnostics
+                {
+                    let mut updated = (*file).clone();
+                    updated.imports = scan.imports;
+                    updated.ordered_imports = scan.ordered_imports;
+                    updated.bindings = scan.bindings;
+                    updated.binding_resolutions = scan.binding_resolutions;
+                    updated.reexports = scan.reexports;
+                    updated.dynamic_imports = scan.dynamic_imports;
+                    updated.unresolved_json = scan.unresolved_json;
+                    updated.json_modules = scan.json_modules;
+                    updated.build_time_imports = scan.build_time_imports;
+                    updated.import_diagnostics = scan.diagnostics;
+                    file = Arc::new(updated);
+                }
             }
+            if file.path.ends_with(".css") {
+                let suppress_css_parse_error = if is_built {
+                    !crate::style::built::has_structural_error(&file)
+                } else {
+                    !file.build_time_at_rules.is_empty() || !file.build_time_imports.is_empty()
+                };
+                if file.tree.root_node().has_error() && !suppress_css_parse_error {
+                    diagnostics.push(Diagnostic {
+                        code: "parse-error".into(),
+                        message: "Source contains syntax the parser could not read".into(),
+                        location: Some(file.loc(file.tree.root_node())),
+                    });
+                }
+            }
+            diagnostics.extend(file.import_diagnostics.iter().cloned());
+            if let Some(cache) = cache.as_mut() {
+                cache.files.insert(
+                    path.clone(),
+                    CachedFile {
+                        built_css: is_built,
+                        has_built_css,
+                        compiler_used: used_compiler,
+                        sha256: file.sha256.clone(),
+                        len,
+                        modified,
+                        file: file.clone(),
+                    },
+                );
+            }
+            for module in &file.imports {
+                if !files.contains_key(module.as_str()) {
+                    pending.push(module.clone());
+                }
+            }
+            files.insert(path, file);
         }
-        files.insert(path, file);
     }
     Ok((
         Sources {

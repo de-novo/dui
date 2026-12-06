@@ -937,12 +937,14 @@ fn run_with(args: Vec<std::ffi::OsString>) -> Reply {
                 _ => return Err(failure(2, usage)),
             }
         }
-        let model = dui_lang_typescript::extract_in_context(
+        let mut semantic_service = tsx_map::start_semantic_service(Path::new(project));
+        let model = dui_lang_typescript::extract_in_context_with_oracle(
             Path::new(project),
             Path::new(entry),
             css,
             width,
             root_attribute,
+            semantic_service.as_deref_mut(),
         )
         .map_err(|reason| failure(2, &reason))?;
         let raw = model
