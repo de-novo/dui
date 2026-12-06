@@ -1340,3 +1340,36 @@ document.head.appendChild(style);
     assert_eq!(response["status"], "ok", "{stderr} {response}");
     assert_eq!(runtime_order_font_size(&out), Some(12.0));
 }
+
+#[test]
+fn performance_now_animation_reaches_its_final_virtual_time_state() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        &runtime_target_script(
+            r#"
+const start = performance.now();
+const frame = () => {
+  const progress = Math.min(1, (performance.now() - start) / 100);
+  target.style.opacity = String(progress);
+  if (progress < 1) requestAnimationFrame(frame);
+};
+requestAnimationFrame(frame);
+"#,
+        ),
+    );
+    let out = directory.path().join("performance-animation.json");
+    let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let target = find_element_by_tag(&root, "span").expect("executed span");
+    let opacity = style_entries(target, "opacity")
+        .into_iter()
+        .find_map(|entry| entry["value"]["value"].as_f64());
+    assert_eq!(
+        opacity,
+        Some(1.0),
+        "{}",
+        serde_json::to_string_pretty(target).unwrap_or_default()
+    );
+}

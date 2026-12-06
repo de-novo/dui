@@ -163,6 +163,15 @@ define('clearTimeout', (id) => virtualTimers.delete(id));
 define('clearInterval', (id) => virtualTimers.delete(id));
 define('requestAnimationFrame', (callback) => scheduleVirtual(callback, 16, [virtualNow], false));
 define('cancelAnimationFrame', (id) => virtualTimers.delete(id));
+// Animation libraries rightly use `performance.now()` as their clock. Expose
+// the same virtual clock that schedules their frames; otherwise a fast
+// deterministic execution samples wall-clock-dependent transition intermediates.
+const deterministicPerformance = Object.create(window.performance ?? null);
+Object.defineProperty(deterministicPerformance, 'now', { value: () => virtualNow });
+if (window.performance?.timeOrigin !== undefined) {
+  Object.defineProperty(deterministicPerformance, 'timeOrigin', { value: window.performance.timeOrigin });
+}
+define('performance', deterministicPerformance);
 async function drainVirtualTimers(maxCallbacks = 512) {
   let fired = 0;
   while (virtualTimers.size && fired < maxCallbacks) {
