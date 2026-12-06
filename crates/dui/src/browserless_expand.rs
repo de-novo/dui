@@ -1745,6 +1745,138 @@ fn execution_base_url(
 
 const LAYOUT_BRIDGE_MAX_ROUNDS: u32 = 4;
 const RUNTIME_INLINE_STYLE_PROP: &str = "data-dui-execution-inline-style";
+const UNREADABLE_RUNTIME_STYLESHEET_LIMIT: &str = "unreadable-runtime-stylesheet";
+
+fn empty_runtime_cascade() -> sm::BuiltCssCascade {
+    sm::BuiltCssCascade {
+        version: 1,
+        support_baseline: Some(sm::BuiltCssSupportBaseline {
+            engine: sm::BuiltCssSupportEngine::Chromium,
+            data_version: dui_css::supports::SUPPORT_DATA_VERSION.into(),
+        }),
+        layers: Vec::new(),
+        rules: Vec::new(),
+        registered_properties: Vec::new(),
+        candidate_sets: Vec::new(),
+        match_limits: Vec::new(),
+    }
+}
+
+fn runtime_sheet_css(css: &str, media: &str) -> String {
+    let media = media.trim();
+    if media.is_empty() || media.eq_ignore_ascii_case("all") {
+        css.to_owned()
+    } else {
+        format!("@media {media} {{\n{css}\n}}")
+    }
+}
+
+/// Build the author cascade observed by the settled execution. The probe output is the
+/// ordering evidence: document owner nodes first, then adopted sheets. Every sheet is
+/// parsed through the same concatenated built-CSS path instead of being simulated.
+fn runtime_stylesheet_cascade(execution: &Value) -> Option<sm::BuiltCssCascade> {
+    let sheets = execution.get("stylesheets")?.as_array()?;
+    let mut owned = Vec::<(String, String)>::new();
+    let mut unreadable = false;
+    for (position, sheet) in sheets.iter().enumerate() {
+        if sheet.get("disabled").and_then(Value::as_bool) == Some(true)
+            || sheet.get("status").and_then(Value::as_str) == Some("failed")
+        {
+            continue;
+        }
+        let css = sheet.get("cssText").and_then(Value::as_str);
+        let supported = sheet.get("status").and_then(Value::as_str) == Some("readable")
+            && sheet.get("unsupportedReason").is_none_or(Value::is_null);
+        let css_has_import = css.is_some_and(|css| css.to_ascii_lowercase().contains("@import"));
+        if !supported || css_has_import {
+            unreadable = true;
+        }
+        let Some(css) = css else {
+            unreadable = true;
+            continue;
+        };
+        let kind = sheet
+            .get("kind")
+            .and_then(Value::as_str)
+            .unwrap_or("stylesheet");
+        let path = format!("browserless-runtime-stylesheet/{position:04}-{kind}.css");
+        let media = sheet
+            .get("media")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        owned.push((path, runtime_sheet_css(css, media)));
+    }
+    let mut table = if owned.is_empty() {
+        empty_runtime_cascade()
+    } else {
+        let sources: Vec<_> = owned
+            .iter()
+            .enumerate()
+            .map(|(index, (path, css))| dui_css::StylesheetSource {
+                path,
+                src: css,
+                order_tied: false,
+                order_group: index as u32,
+            })
+            .collect();
+        let Ok(combined) = dui_css::combine_sources(&sources) else {
+            let mut table = empty_runtime_cascade();
+            table
+                .match_limits
+                .push(UNREADABLE_RUNTIME_STYLESHEET_LIMIT.into());
+            return Some(table);
+        };
+        let Ok(file) = dui_css::StylesheetFile::parse("<dui-runtime-css>.css", combined.src) else {
+            let mut table = empty_runtime_cascade();
+            table
+                .match_limits
+                .push(UNREADABLE_RUNTIME_STYLESHEET_LIMIT.into());
+            return Some(table);
+        };
+        let parse_error = file.tree.root_node().has_error();
+        let mut parsed = dui_css::parse_file(&file);
+        dui_css::finish_concatenated_cascade(&mut parsed, &combined.segments, &combined.line_maps);
+        let mut table = parsed.model;
+        if parse_error {
+            unreadable = true;
+        }
+        table.candidate_sets.clear();
+        table
+    };
+    if unreadable
+        && !table
+            .match_limits
+            .iter()
+            .any(|limit| limit == UNREADABLE_RUNTIME_STYLESHEET_LIMIT)
+    {
+        table
+            .match_limits
+            .push(UNREADABLE_RUNTIME_STYLESHEET_LIMIT.into());
+        table.match_limits.sort();
+        table.match_limits.dedup();
+    }
+    Some(table)
+}
+
+fn apply_runtime_stylesheet_cascade(model: &mut SourceModel, execution: &Value) {
+    let Some(table) = runtime_stylesheet_cascade(execution) else {
+        return;
+    };
+    let degraded = table
+        .match_limits
+        .iter()
+        .any(|limit| limit == UNREADABLE_RUNTIME_STYLESHEET_LIMIT);
+    model.built_css_cascade = Some(table);
+    if degraded {
+        model.diagnostics.push(sm::Diagnostic {
+            code: "runtime-stylesheet-unreadable".into(),
+            message:
+                "A runtime stylesheet could not be read or parsed; cascade winners are unresolved."
+                    .into(),
+            location: None,
+        });
+    }
+}
 
 struct ProbeContext {
     artifact_root: PathBuf,
@@ -1798,7 +1930,7 @@ fn execute_probe(
         context.static_document,
         context.static_document_module_scripts,
     )?;
-    let converted = model_with_executed_root(
+    let mut converted = model_with_executed_root(
         model,
         component,
         &execution.output,
@@ -1807,6 +1939,7 @@ fn execute_probe(
         context.static_document,
     )
     .map_err(|error| format!("execution-output-invalid: {error}"))?;
+    apply_runtime_stylesheet_cascade(&mut converted, &execution.output);
     Ok((execution.output, converted))
 }
 

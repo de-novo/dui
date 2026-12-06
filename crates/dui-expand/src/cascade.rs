@@ -10,6 +10,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
 const CASCADE_REASON: &str = "Cannot prove the winning built CSS cascade";
+const UNREADABLE_RUNTIME_STYLESHEET_LIMIT: &str = "unreadable-runtime-stylesheet";
+const UNREADABLE_RUNTIME_STYLESHEET_REASON: &str =
+    "A runtime stylesheet could not be read or parsed; cascade winners are unresolved";
 const FONT_WEIGHT_CSS_PROPERTY: &str = "font-weight";
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -3311,7 +3314,7 @@ impl<'a> Iterator for CandidateRuleIdIter<'a> {
     }
 }
 
-fn decide_simple(
+fn decide_simple_uncached(
     table: &sm::BuiltCssCascade,
     candidate_rule_ids: &[String],
     css_properties: &BTreeSet<String>,
@@ -3474,6 +3477,55 @@ fn decide_simple(
         };
     }
     Decision::Absent
+}
+
+fn runtime_stylesheet_unreadable(table: &sm::BuiltCssCascade) -> bool {
+    table
+        .match_limits
+        .iter()
+        .any(|limit| limit == UNREADABLE_RUNTIME_STYLESHEET_LIMIT)
+}
+
+fn degrade_runtime_stylesheet_decision(
+    table: &sm::BuiltCssCascade,
+    decision: Decision,
+) -> Decision {
+    if !runtime_stylesheet_unreadable(table) || !matches!(decision, Decision::Winner { .. }) {
+        return decision;
+    }
+    Decision::Unresolved {
+        reason: UNREADABLE_RUNTIME_STYLESHEET_REASON.into(),
+        reasons: vec![UNREADABLE_RUNTIME_STYLESHEET_REASON.into()],
+    }
+}
+
+fn decide_simple(
+    table: &sm::BuiltCssCascade,
+    candidate_rule_ids: &[String],
+    css_properties: &BTreeSet<String>,
+    shorthand_alias: Option<&str>,
+    extra_rule_ids: Option<&BTreeSet<String>>,
+    candidate_cache_key: Option<usize>,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> Decision {
+    degrade_runtime_stylesheet_decision(
+        table,
+        decide_simple_uncached(
+            table,
+            candidate_rule_ids,
+            css_properties,
+            shorthand_alias,
+            extra_rule_ids,
+            candidate_cache_key,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+        ),
+    )
 }
 
 fn exact_rule_ids_uncached(table: &sm::BuiltCssCascade, css_property: &str) -> BTreeSet<String> {
