@@ -10,6 +10,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
 const CASCADE_REASON: &str = "Cannot prove the winning built CSS cascade";
+const UNREADABLE_RUNTIME_STYLESHEET_LIMIT: &str = "unreadable-runtime-stylesheet";
+const UNREADABLE_RUNTIME_STYLESHEET_REASON: &str =
+    "A runtime stylesheet could not be read or parsed; cascade winners are unresolved";
 const FONT_WEIGHT_CSS_PROPERTY: &str = "font-weight";
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -39,6 +42,8 @@ pub struct BuiltCssCascadeRowReport {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub incompleteness: Vec<sm::BuiltCssCascadeIncompleteness>,
 }
+
+type CascadeDecisionItem = (usize, sm::StyleProperty, String, Decision);
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
 enum Tri {
@@ -3385,7 +3390,7 @@ impl<'a> Iterator for CandidateRuleIdIter<'a> {
     }
 }
 
-fn decide_simple(
+fn decide_simple_uncached(
     table: &sm::BuiltCssCascade,
     candidate_rule_ids: &[String],
     css_properties: &BTreeSet<String>,
@@ -3548,6 +3553,55 @@ fn decide_simple(
         };
     }
     Decision::Absent
+}
+
+fn runtime_stylesheet_unreadable(table: &sm::BuiltCssCascade) -> bool {
+    table
+        .match_limits
+        .iter()
+        .any(|limit| limit == UNREADABLE_RUNTIME_STYLESHEET_LIMIT)
+}
+
+fn degrade_runtime_stylesheet_decision(
+    table: &sm::BuiltCssCascade,
+    decision: Decision,
+) -> Decision {
+    if !runtime_stylesheet_unreadable(table) || !matches!(decision, Decision::Winner { .. }) {
+        return decision;
+    }
+    Decision::Unresolved {
+        reason: UNREADABLE_RUNTIME_STYLESHEET_REASON.into(),
+        reasons: vec![UNREADABLE_RUNTIME_STYLESHEET_REASON.into()],
+    }
+}
+
+fn decide_simple(
+    table: &sm::BuiltCssCascade,
+    candidate_rule_ids: &[String],
+    css_properties: &BTreeSet<String>,
+    shorthand_alias: Option<&str>,
+    extra_rule_ids: Option<&BTreeSet<String>>,
+    candidate_cache_key: Option<usize>,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> Decision {
+    degrade_runtime_stylesheet_decision(
+        table,
+        decide_simple_uncached(
+            table,
+            candidate_rule_ids,
+            css_properties,
+            shorthand_alias,
+            extra_rule_ids,
+            candidate_cache_key,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+        ),
+    )
 }
 
 fn exact_rule_ids_uncached(table: &sm::BuiltCssCascade, css_property: &str) -> BTreeSet<String> {
@@ -5348,103 +5402,7 @@ fn parse_substituted_value(text: &str, viewport: Option<Viewport>) -> Option<sm:
 }
 
 fn normalize_font_family_list(raw: &str) -> Option<String> {
-    let mut parts = Vec::new();
-    let mut current = String::new();
-    let mut quote = None;
-    let mut escaped = false;
-    for c in raw.trim().chars() {
-        if escaped {
-            current.push(c);
-            escaped = false;
-            continue;
-        }
-        if c == '\\' {
-            current.push(c);
-            escaped = true;
-            continue;
-        }
-        if let Some(mark) = quote {
-            if c == mark {
-                quote = None;
-            }
-            current.push(c);
-            continue;
-        }
-        match c {
-            '"' | '\'' => {
-                quote = Some(c);
-                current.push(c);
-            }
-            ',' => {
-                parts.push(current.trim().to_owned());
-                current.clear();
-            }
-            _ => current.push(c),
-        }
-    }
-    if quote.is_some() {
-        return None;
-    }
-    parts.push(current.trim().to_owned());
-    if parts.iter().any(|part| part.is_empty()) {
-        return None;
-    }
-    fn valid_unquoted_identifiers(part: &str) -> bool {
-        part.split_ascii_whitespace().all(|word| {
-            let mut chars = word.chars();
-            let Some(first) = chars.next() else {
-                return false;
-            };
-            let valid_start = |c: char| c.is_ascii_alphabetic() || c == '_' || !c.is_ascii();
-            let valid_continue =
-                |c: char| c.is_ascii_alphanumeric() || matches!(c, '-' | '_') || !c.is_ascii();
-            (valid_start(first) || first == '-' && chars.clone().next().is_some_and(valid_start))
-                && chars.all(valid_continue)
-        })
-    }
-    fn valid_quoted_family(part: &str) -> bool {
-        let Some(mark) = part.chars().next().filter(|c| matches!(c, '"' | '\'')) else {
-            return false;
-        };
-        let mut escaped = false;
-        for (index, c) in part.char_indices().skip(1) {
-            if escaped {
-                escaped = false;
-            } else if c == '\\' {
-                escaped = true;
-            } else if c == mark {
-                return part[index + c.len_utf8()..].trim().is_empty();
-            }
-        }
-        false
-    }
-    for part in parts.iter() {
-        if matches!(
-            part.to_ascii_lowercase().as_str(),
-            "initial" | "inherit" | "unset" | "revert" | "revert-layer" | "default"
-        ) {
-            return None;
-        }
-        let valid = if part.starts_with('"') || part.starts_with('\'') {
-            valid_quoted_family(part)
-        } else {
-            valid_unquoted_identifiers(part)
-        };
-        if !valid {
-            return None;
-        }
-    }
-    let parts: Vec<String> = parts
-        .into_iter()
-        .map(|part| {
-            if part == "BlinkMacSystemFont" {
-                "\"system-ui\"".into()
-            } else {
-                part
-            }
-        })
-        .collect();
-    Some(parts.join(", "))
+    dui_css::value::font_family_list(raw)
 }
 
 fn has_top_level_slash(text: &str) -> bool {
@@ -5618,6 +5576,12 @@ fn resolve_custom_properties(
             } else {
                 exact_typed
                     .or_else(|| {
+                        (property == sm::StyleProperty::FontFamily)
+                            .then(|| normalize_font_family_list(&text))
+                            .flatten()
+                            .map(|value| sm::StyleValue::Keyword { value })
+                    })
+                    .or_else(|| {
                         dui_css::declaration(&declaration_css_property, &text)
                             .map(|(_, value)| value)
                             .filter(|value| !matches!(value, sm::StyleValue::Unresolved { .. }))
@@ -5632,12 +5596,6 @@ fn resolve_custom_properties(
                         (property == sm::StyleProperty::BackdropBlur)
                             .then(|| parse_backdrop_blur_text(&text, viewport))
                             .flatten()
-                    })
-                    .or_else(|| {
-                        (property == sm::StyleProperty::FontFamily)
-                            .then(|| normalize_font_family_list(&text))
-                            .flatten()
-                            .map(|value| sm::StyleValue::Keyword { value })
                     })
             };
             if let Some(typed) = typed {
@@ -7501,7 +7459,7 @@ fn collect_decisions(
     tree: &ElementTree,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
-    decisions: &mut BTreeMap<String, Vec<(usize, sm::StyleProperty, String, Decision)>>,
+    decisions: &mut BTreeMap<String, Vec<CascadeDecisionItem>>,
     rows: &mut Vec<BuiltCssCascadeRowReport>,
     counts: &mut (u64, u64, u64),
     residue: &mut BTreeMap<String, u64>,
@@ -7622,7 +7580,7 @@ fn collect_decisions(
             for property in completion_properties.iter().copied() {
                 if node_decisions
                     .iter()
-                    .any(|(_, existing, _, _)| *existing == property)
+                    .any(|(_, existing, ..)| *existing == property)
                 {
                     continue;
                 }
@@ -7814,7 +7772,7 @@ fn collect_user_agent_decisions(
     tree: &ElementTree,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
-    decisions: &mut BTreeMap<String, Vec<(usize, sm::StyleProperty, String, Decision)>>,
+    decisions: &mut BTreeMap<String, Vec<CascadeDecisionItem>>,
     rows: &mut Vec<BuiltCssCascadeRowReport>,
     counts: &mut (u64, u64, u64),
     settled_execution: bool,
@@ -7908,10 +7866,7 @@ fn collect_user_agent_decisions(
     }
 }
 
-fn apply_decisions(
-    node: &mut sm::Node,
-    decisions: &BTreeMap<String, Vec<(usize, sm::StyleProperty, String, Decision)>>,
-) {
+fn apply_decisions(node: &mut sm::Node, decisions: &BTreeMap<String, Vec<CascadeDecisionItem>>) {
     match node {
         sm::Node::Element(element) => {
             if let Some(items) = decisions.get(&element.id) {

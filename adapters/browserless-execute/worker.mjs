@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Sandboxed browserless execution worker. Generic: project-specific bootstrap data is an explicit input.
-import { JSDOM } from 'jsdom';
+import { JSDOM, requestInterceptor } from 'jsdom';
 import vm from 'node:vm';
 import { readFileSync, writeFileSync, mkdirSync, existsSync, realpathSync } from 'node:fs';
 import path from 'node:path';
@@ -47,16 +47,72 @@ function insideRoot(file, base = rootReal) {
   return real === base || real.startsWith(base + path.sep);
 }
 
+const localResourceInterceptor = requestInterceptor(async (request) => {
+  const file = resolveLocal(request.url);
+  if (file) {
+    try {
+      return new Response(readFileSync(file), { status: 200 });
+    } catch {
+      return new Response(null, { status: 404 });
+    }
+  }
+  const declared = resourceEntry(request.url);
+  if (declared && typeof declared === 'object' && typeof declared.body === 'string') {
+    return new Response(declared.body, { status: 200 });
+  }
+  return new Response(null, { status: 404 });
+});
+
 const dom = new JSDOM(html, {
   url: baseUrl,
   runScripts: 'outside-only',
   pretendToBeVisual: true,
-  resources: undefined,
+  resources: { interceptors: [localResourceInterceptor] },
 });
 const { window } = dom;
 const context = dom.getInternalVMContext();
 const missingBrowserApis = [];
 const network = { answered: [], pending: [], failed: [] };
+const initialStylesheetOwners = new WeakSet(
+  [...window.document.querySelectorAll('style, link')].filter((node) => stylesheetOwner(node)),
+);
+
+function stylesheetOwner(node) {
+  if (!node || node.nodeType !== 1) return false;
+  if (node.localName === 'style') return true;
+  if (node.localName !== 'link') return false;
+  return (node.getAttribute('rel') ?? '').split(/\s+/).some((part) => part.toLowerCase() === 'stylesheet');
+}
+
+// Initial inline-sheet evidence is captured before application code runs. CSSOM
+// serialization is compared with the settled serialization so runtime mutations are
+// evidence rather than guesses. The raw source range is best-effort provenance used
+// only to replace the corresponding map-time rules when the sheet changed.
+const initialStyleEvidence = new WeakMap();
+let initialStyleSearchIndex = 0;
+for (const node of window.document.querySelectorAll('style')) {
+  if (!stylesheetOwner(node)) continue;
+  const textContent = node.textContent ?? '';
+  let sourceStartByte;
+  let sourceEndByte;
+  if (textContent) {
+    const start = html.indexOf(textContent, initialStyleSearchIndex);
+    if (start >= 0) {
+      const end = start + textContent.length;
+      initialStyleSearchIndex = end;
+      sourceStartByte = Buffer.byteLength(html.slice(0, start), 'utf8');
+      sourceEndByte = Buffer.byteLength(html.slice(0, end), 'utf8');
+    }
+  }
+  const initialSheet = node.sheet ?? null;
+  const evidence = cssomStylesheetText(initialSheet);
+  initialStyleEvidence.set(node, {
+    cssText: evidence.status === 'readable' ? evidence.cssText : undefined,
+    textContent,
+    sourceStartByte,
+    sourceEndByte,
+  });
+}
 
 function define(name, value) {
   try {
@@ -94,19 +150,28 @@ define('Math', deterministicMath);
 let nextTimerId = 1;
 let virtualNow = 0;
 const virtualTimers = new Map();
-function scheduleVirtual(callback, delay, args, repeat) {
+function scheduleVirtual(callback, delay, args, repeat, animationFrame = false) {
   if (typeof callback !== 'function') return 0;
   const id = nextTimerId++;
   const ms = Math.max(0, Number(delay) || 0);
-  virtualTimers.set(id, { callback, args, time: virtualNow + ms, repeat, interval: ms });
+  virtualTimers.set(id, { callback, args, time: virtualNow + ms, repeat, interval: ms, animationFrame });
   return id;
 }
 define('setTimeout', (callback, delay, ...args) => scheduleVirtual(callback, delay, args, false));
 define('setInterval', (callback, delay, ...args) => scheduleVirtual(callback, delay, args, true));
 define('clearTimeout', (id) => virtualTimers.delete(id));
 define('clearInterval', (id) => virtualTimers.delete(id));
-define('requestAnimationFrame', (callback) => scheduleVirtual(callback, 16, [virtualNow], false));
+define('requestAnimationFrame', (callback) => scheduleVirtual(callback, 16, [], false, true));
 define('cancelAnimationFrame', (id) => virtualTimers.delete(id));
+// Animation libraries rightly use `performance.now()` as their clock. Expose
+// the same virtual clock that schedules their frames; otherwise a fast
+// deterministic execution samples wall-clock-dependent transition intermediates.
+const deterministicPerformance = Object.create(window.performance ?? null);
+Object.defineProperty(deterministicPerformance, 'now', { value: () => virtualNow });
+if (window.performance?.timeOrigin !== undefined) {
+  Object.defineProperty(deterministicPerformance, 'timeOrigin', { value: window.performance.timeOrigin });
+}
+define('performance', deterministicPerformance);
 async function drainVirtualTimers(maxCallbacks = 512) {
   let fired = 0;
   while (virtualTimers.size && fired < maxCallbacks) {
@@ -122,7 +187,10 @@ async function drainVirtualTimers(maxCallbacks = 512) {
       virtualTimers.set(chosen.id, chosen.timer);
     }
     fired += 1;
-    try { chosen.timer.callback(...chosen.timer.args); } catch (error) {
+    try {
+      const args = chosen.timer.animationFrame ? [virtualNow] : chosen.timer.args;
+      chosen.timer.callback(...args);
+    } catch (error) {
       errors.push({ type: 'timer-error', message: error instanceof Error ? error.message : String(error) });
     }
     await new Promise((resolve) => queueMicrotask(resolve));
@@ -1390,6 +1458,120 @@ function serializeDocumentTree() {
   return serializeNode(window.document.documentElement);
 }
 
+function stylesheetMedia(sheet, owner) {
+  const value = sheet?.media?.mediaText ?? owner?.getAttribute('media') ?? '';
+  return String(value ?? '');
+}
+
+function cssomStylesheetText(sheet) {
+  if (!sheet) return { status: 'unreadable', reason: 'jsdom did not expose a CSSStyleSheet object' };
+  let rules;
+  try {
+    rules = sheet.cssRules;
+  } catch (error) {
+    return { status: 'unreadable', reason: `cssRules is unavailable: ${error instanceof Error ? error.message : String(error)}` };
+  }
+  if (!rules) return { status: 'unreadable', reason: 'cssRules is null' };
+  try {
+    const parts = [...rules].map((rule) => rule.cssText);
+    const unsupported = [...rules].some((rule) => rule.type === 3)
+      ? '@import in a runtime stylesheet cannot be resolved by the browserless cascade'
+      : undefined;
+    return { status: 'readable', cssText: parts.join('\n'), ruleCount: parts.length, unsupportedReason: unsupported };
+  } catch (error) {
+    return { status: 'unreadable', reason: `cssRules could not be serialized: ${error instanceof Error ? error.message : String(error)}` };
+  }
+}
+
+function declaredStylesheetText(href) {
+  if (!href) return null;
+  for (const candidate of [href, new URL(href, baseUrl).href]) {
+    const entry = resourceEntry(candidate);
+    if (entry && typeof entry === 'object' && typeof entry.body === 'string') return entry.body;
+  }
+  return null;
+}
+
+function linkedStylesheetEvidence(node, sheet) {
+  const href = node.getAttribute('href') ?? '';
+  const file = href ? resolveLocal(href) : null;
+  if (file) {
+    try {
+      return {
+        status: 'readable', source: 'local-file', file,
+        cssText: readFileSync(file, 'utf8'),
+      };
+    } catch (error) {
+      return { status: 'unreadable', source: 'local-file', file, reason: `local stylesheet could not be read: ${error instanceof Error ? error.message : String(error)}` };
+    }
+  }
+  const declared = declaredStylesheetText(href);
+  if (declared !== null) return { status: 'readable', source: 'declared-resource', cssText: declared };
+  const exact = resourceEntry(href) ?? resourceEntry(new URL(href, baseUrl).href);
+  if (exact === 'failed') return { status: 'failed', source: 'declared-resource', reason: 'declared stylesheet resource failed' };
+  return {
+    status: 'unreadable', source: sheet ? 'cssom' : 'unavailable-resource',
+    reason: 'stylesheet link does not resolve to a readable local artifact or declared resource',
+  };
+}
+
+function collectStylesheets() {
+  const out = [];
+  const owners = [...window.document.querySelectorAll('style, link')].filter((node) => stylesheetOwner(node));
+  owners.forEach((node, index) => {
+    const kind = node.localName;
+    const sheet = node.sheet ?? [...window.document.styleSheets].find((candidate) => candidate.ownerNode === node) ?? null;
+    const evidence = kind === 'link' ? linkedStylesheetEvidence(node, sheet) : cssomStylesheetText(sheet);
+    const initialEvidence = initialStyleEvidence.get(node);
+    const initial = initialStylesheetOwners.has(node);
+    const runtimeModified = Boolean(
+      initial
+        && kind === 'style'
+        && initialEvidence
+        && initialEvidence.cssText !== evidence.cssText,
+    );
+    out.push({
+      order: index,
+      kind,
+      href: kind === 'link' ? (node.getAttribute('href') ?? '') : undefined,
+      ownerXpath: xpath(node),
+      media: stylesheetMedia(sheet, node),
+      disabled: Boolean(sheet?.disabled ?? node.disabled),
+      initial,
+      runtimeModified,
+      initialCssText: initialEvidence?.cssText,
+      initialText: initialEvidence?.textContent,
+      sourceStartByte: initialEvidence?.sourceStartByte,
+      sourceEndByte: initialEvidence?.sourceEndByte,
+      ...evidence,
+    });
+  });
+  let adopted = [];
+  try {
+    adopted = Array.from(window.document.adoptedStyleSheets ?? []);
+  } catch (error) {
+    out.push({
+      order: owners.length,
+      kind: 'adopted',
+      status: 'unreadable',
+      reason: `adoptedStyleSheets is unreadable: ${error instanceof Error ? error.message : String(error)}`,
+    });
+    return out;
+  }
+  adopted.forEach((sheet, index) => {
+    const evidence = cssomStylesheetText(sheet);
+    out.push({
+      order: owners.length + index,
+      kind: 'adopted',
+      media: stylesheetMedia(sheet, null),
+      disabled: Boolean(sheet?.disabled),
+      initial: false,
+      ...evidence,
+    });
+  });
+  return out;
+}
+
 const moduleCache = new Map();
 const moduleRecords = new WeakMap();
 function asFileUrl(file) {
@@ -1693,6 +1875,15 @@ function mountEvidence() {
 
 let moduleError = null;
 try {
+  // Linked author CSS is part of the document input. jsdom loads it
+  // asynchronously through the local resource interceptor; wait for the
+  // document load boundary (bounded by the execution watchdog) before running
+  // app code so measurement reads cannot race that input.
+  if (window.document.readyState !== 'complete') {
+    await new Promise((resolve) => {
+      window.addEventListener('load', resolve, { once: true });
+    });
+  }
   // A bootstrap is explicit input, not a framework special case. Build tools that
   // emit hydration data can supply it here without changing the executor.
   if (bootstrapPath) {
@@ -1763,6 +1954,7 @@ for (let round = 0; round < 3; round += 1) {
 
 documentScriptObserver?.disconnect();
 const elements = serializeElements();
+const stylesheets = collectStylesheets();
 const images = elements
   .filter((element) => element.tag === 'img' && element.image)
   .map((element) => ({ xpath: element.xpath, ...element.image }));
@@ -1780,6 +1972,7 @@ const result = {
   elements,
   images,
   tree: serializeDocumentTree(),
+  stylesheets,
   measurementReads: {
     round: layoutMeasurements.round,
     count: measurementReadCount,

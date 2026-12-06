@@ -11,6 +11,7 @@ dui-lang-typescript.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 dui-core.workspace = true
+dui-css.workspace = true
 dui-expand.workspace = true
 dui-layout.workspace = true
 dui-render-browserless.workspace = true

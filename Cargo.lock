@@ -221,6 +221,7 @@ dependencies = [
  "base64 0.22.1",
  "dui-app",
  "dui-core",
+ "dui-css",
  "dui-expand",
  "dui-lang-html",
  "dui-lang-typescript",
