@@ -31,7 +31,8 @@ const workspaceNames = new Set(metadata.packages.map((p) => p.name));
 // - dui-expand: only dui-core and the pure dui-css shorthand evaluator
 // - dui-layout: only dui-core (renderer-independent layout pass)
 // - dui-storage, dui-host-*, dui-render-*: only dui-core, dui-ports
-// - language adapters (dui-lang-*): only dui-core, dui-ports, dui-css
+// - dui-built-css: only dui-core, dui-css (imperative build-artifact evidence discovery)
+// - language adapters (dui-lang-*): only dui-core, dui-ports, dui-css, dui-built-css
 // - dui (composition root): allowed to wire everything
 const allowedWorkspaceDeps: Record<string, Set<string>> = {
   "dui-core": new Set(),
@@ -41,6 +42,7 @@ const allowedWorkspaceDeps: Record<string, Set<string>> = {
   "dui-storage": new Set(["dui-core", "dui-ports"]),
   "dui-expand": new Set(["dui-core", "dui-css"]),
   "dui-layout": new Set(["dui-core"]),
+  "dui-built-css": new Set(["dui-core", "dui-css"]),
 };
 
 for (const pkg of metadata.packages) {
@@ -53,7 +55,7 @@ for (const pkg of metadata.packages) {
   const allowed =
     allowedWorkspaceDeps[pkg.name] ??
     (pkg.name.startsWith("dui-lang-")
-      ? new Set(["dui-core", "dui-ports", "dui-css"])
+      ? new Set(["dui-core", "dui-ports", "dui-css", "dui-built-css"])
       : pkg.name.startsWith("dui-host-") || pkg.name.startsWith("dui-render-")
         ? new Set(["dui-core", "dui-ports"])
         : null);

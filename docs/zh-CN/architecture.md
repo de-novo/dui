@@ -250,6 +250,7 @@ dui/
 │   │       ├── session/       # Decider: Command, Event, Effect, SessionState, decide, evolve
 │   │       └── hash.rs        # canonical content hashing, ordering helpers
 │   ├── dui-css/               # pure CSS parsing, values and cascade evidence tables
+│   ├── dui-built-css/         # imperative built-CSS artifact discovery, ordering evidence and cascade assembly
 │   ├── dui-ports/             # TypeOracle, Host, Renderer + typed request / response contracts
 │   ├── dui-app/               # imperative shell: Effect interpreter, content-hash cache, store, shared CLI / MCP use cases
 │   ├── dui-cli/               # the only binary `dui`: composition root, CLI, MCP server, embedded canvas server
@@ -274,9 +275,10 @@ dui/
 |---|---|---|
 | `dui-core` | 纯函数式核心：`model`、`pipeline`、`rules`、`session`、`hash` | 无 |
 | `dui-css` | 纯 CSS 样式表解析、值解析、级联证据表构建和多文件合并；无 I/O、时钟或随机性 | `dui-core` |
+| `dui-built-css` | Web 输入共享的构建输出样式表发现、顺序证据、文件读取和级联模型装配 | `dui-core`、`dui-css` |
 | `dui-ports` | 3 个端口 trait + 有类型契约（`TypeQuery`、`CompilerAnswers`、`DevBuild`、`Target`、`RenderJob`、`Observation`、`PortResult`） | `dui-core` |
 | `crates/adapters/*` | 每个实现一个具体端口 | `dui-ports`、`dui-core`（类型）—— **绝不依赖其他适配器** |
-| `dui-lang-typescript`、`dui-lang-html` | 无浏览器语言/源模型适配器；共享事实放入 `dui-core`，共享 CSS 证据放入 `dui-css`，绝不放入另一个语言适配器 | `dui-core`、`dui-ports`、`dui-css` —— **绝不依赖其他适配器** |
+| `dui-lang-typescript`、`dui-lang-html` | 无浏览器语言/源模型适配器；共享事实放入 `dui-core`，共享 CSS 证据放入 `dui-css` 和 `dui-built-css`，绝不放入另一个语言适配器 | `dui-core`、`dui-ports`、`dui-css`、`dui-built-css` —— **绝不依赖其他适配器** |
 | `dui-app` | Effect 解释器、缓存、存储、CLI 与 MCP 共用的用例；只面向端口 trait 工作 | `dui-core`、`dui-ports` —— **不依赖具体适配器** |
 | `dui-cli` | 唯一的二进制 `dui`；装配具体适配器（组合根）；CLI（JSON 输出、稳定退出码、无交互提问）、MCP 服务器、内嵌画布服务器 | 以上全部 |
 | `xtask` | 从 `stacks.toml` 生成三语言框架表和 CI 矩阵；强制依赖边界和许可证允许列表 | 不链接进 `dui` |
@@ -293,8 +295,11 @@ dui/
 flowchart BT
   core[dui-core]
   css[dui-css] --> core
+  builtcss[dui-built-css] --> css
+  builtcss --> core
   ports[dui-ports] --> core
-  lts[dui-lang-typescript] --> css
+  lts[dui-lang-typescript] --> builtcss
+  lts --> css
   lts --> core
   lhtml[dui-lang-html] --> css
   lhtml --> core
@@ -303,6 +308,7 @@ flowchart BT
   app[dui-app] --> ports
   app --> core
   cli[dui-cli] --> app
+  cli --> builtcss
   cli --> lts
   cli --> lhtml
   cli --> hv
@@ -311,7 +317,7 @@ flowchart BT
 
 箭头从使用方指向提供方。适配器之间没有箭头。只有 `dui-cli` 知道具体适配器。
 
-维护者决定（2026-12-03）：`dui-css` 是核心级共享库，不是适配器。TypeScript 与静态 HTML Web 适配器必须使用同一个 CSS 解析器和级联证据实现，否则每一项 CSS 改进都会在 Web 输入之间分叉。JSX/TSX 或 HTML 源证据以及文件读取仍留在语言适配器中；版本化级联证据的求值仍留在 `dui-expand` 中。
+维护者决定（2026-12-03）：`dui-css` 是核心级共享库，不是适配器。TypeScript 与静态 HTML Web 适配器必须使用同一个 CSS 解析器和级联证据实现，否则每一项 CSS 改进都会在 Web 输入之间分叉。JSX/TSX 或 HTML 源证据仍留在语言适配器中。构建输出发现和文件读取放在命令式 `dui-built-css` shell crate 中，使非 Rust Web 提取器也能接收相同证据；版本化级联证据的求值仍留在 `dui-expand` 中。
 
 ### 6.2 自动检查（任何违规都会让 CI 失败）
 
@@ -320,8 +326,9 @@ flowchart BT
 3. **依赖图**（`npm run check:deps`，读取 `cargo metadata`）：
    - `dui-core` 没有工作区依赖，也没有 async / I/O crate（如异步运行时、HTTP、进程、文件监听类 crate）——按纯 crate 允许列表检查；
    - `dui-css` 在工作区内只依赖 `dui-core`，只允许纯解析/哈希直接依赖，并且不使用文件系统、网络、进程、环境、时钟或随机性 API；
+   - `dui-built-css` 在工作区内只依赖 `dui-core` 和 `dui-css`；它是构建样式表证据的命令式文件系统 shell，不替代纯解析器；
    - `dui-ports` 在工作区内只依赖 `dui-core`；
-   - 每个适配器在工作区内只依赖 `dui-ports` / `dui-core`；语言适配器还可以依赖 `dui-css`；
+   - 每个适配器在工作区内只依赖 `dui-ports` / `dui-core`；语言适配器还可以依赖 `dui-css` 和 `dui-built-css`；
    - `dui-app` 不依赖任何适配器；
    - 只有 `dui-cli` 产出二进制文件。
 4. **许可证**（`cargo xtask check-licenses`，加上 Rust 的 `cargo-deny` 和 pnpm 工作区的同等检查）：直接和传递依赖必须是 MIT、Apache-2.0、BSD-2-Clause / BSD-3-Clause、ISC 或 Zlib。 仅限构建的例外：允许 Vite 和 Tailwind 为处理 CSS 而间接安装未经修改的 `lightningcss`（MPL-2.0）及其官方平台二进制包。构建工具还可将未经修改的 `tslib`（0BSD）作为可选的间接开发依赖安装。浏览器资源、Rust 可执行文件和发布归档中不得包含其代码或二进制文件。其他依赖仍须遵守允许列表。

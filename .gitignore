@@ -2,6 +2,8 @@
 /.dui/
 /node_modules/
 /fixtures/*/node_modules/
+/fixtures/*/*/node_modules/
+/fixtures/*/*/dist/
 /fixtures/*/target/
 /fixtures/declared-entry/js/app.js
 /fixtures/declared-entry/js/item.js

@@ -46,7 +46,9 @@ function lockMatches(file: string, manifest: Manifest): boolean {
 
 const manifests = [
   "package.json",
-  ...globSync("{adapters,apps,fixtures,packages}/*/package.json").sort(),
+  ...globSync("{adapters,apps,fixtures,packages}/**/package.json")
+    .filter((file) => !file.includes("node_modules/"))
+    .sort(),
 ];
 for (const file of manifests) {
   const manifest: Manifest = JSON.parse(readFileSync(file, "utf8"));
