@@ -693,7 +693,6 @@ struct Build<'a> {
     skip_dialogs: BTreeSet<usize>,
     overlay_mode: bool,
     script_facts: scripts::ScriptFacts,
-    executable_scripts: bool,
 }
 
 impl Build<'_> {
@@ -853,36 +852,8 @@ impl Build<'_> {
                 .filter_map(|child| self.convert(child))
                 .collect()
         };
-        let class_evidence = self.executable_scripts.then(|| {
-            let classes = node
-                .attrs
-                .get("class")
-                .and_then(Value::as_str)
-                .map(|class| {
-                    class
-                        .split_ascii_whitespace()
-                        .map(|name| m::ElementClassFact {
-                            name: name.to_owned(),
-                            presence: m::ElementClassPresence::Maybe,
-                            sources: vec![],
-                        })
-                        .collect()
-                })
-                .unwrap_or_default();
-            m::ElementClassEvidence {
-                closed: false,
-                classes,
-            }
-        });
-        let prop_sources = self
-            .executable_scripts
-            .then(|| {
-                vec![m::Expr::Opaque {
-                    text: "document client script attribute mutation".into(),
-                    reads: vec![],
-                }]
-            })
-            .unwrap_or_default();
+        let class_evidence = None;
+        let prop_sources = vec![];
         Some(m::Node::Element(m::Element {
             prop_sources,
             id: format!("{}#e{}", self.dom.path, node.location.start),
@@ -1132,8 +1103,8 @@ fn document_style(
     };
     let mount_ancestors = match (html, body) {
         (Some(html), Some(body)) => vec![
-            document_element_facts(build.dom, html, !build.executable_scripts),
-            document_element_facts(build.dom, body, !build.executable_scripts),
+            document_element_facts(build.dom, html, true),
+            document_element_facts(build.dom, body, true),
         ],
         _ => vec![],
     };
@@ -1226,7 +1197,6 @@ fn extract_document(
             (index, id, slugged)
         })
         .collect();
-    let executable_scripts = scripts::document_has_executable_scripts(dom);
     let script_facts =
         scripts::analyze_first_visit_scripts(site_root, site_prefix, dom, diagnostics);
     let mut build = Build {
@@ -1242,7 +1212,6 @@ fn extract_document(
         skip_dialogs: dialogs.into_iter().collect(),
         overlay_mode: false,
         script_facts,
-        executable_scripts,
     };
     let document = document_style(&build, html, body);
     let root_index = html.or(body).unwrap_or(0);
@@ -1652,7 +1621,7 @@ mod tests {
     }
 
     #[test]
-    fn executable_scripts_open_static_class_and_mount_evidence() {
+    fn executable_scripts_keep_static_class_and_mount_evidence_closed() {
         let dir = tempfile::tempdir().expect("temp");
         fs::write(
             dir.path().join("index.html"),
@@ -1662,8 +1631,8 @@ mod tests {
         let model = extract(dir.path(), Path::new("index.html")).expect("extract");
         let document = model.document_style.clone().expect("document style");
         assert!(
-            document.mount_ancestors.iter().all(|facts| !facts.closed),
-            "executable document scripts open every mount ancestor: {document:#?}"
+            document.mount_ancestors.iter().all(|facts| facts.closed),
+            "executable document scripts do not open static mount ancestors: {document:#?}"
         );
         let root_node = &model
             .components
@@ -1672,25 +1641,13 @@ mod tests {
             .expect("document")
             .root;
         let element = find_class(root_node, "reveal").expect("reveal element");
-        let evidence = element
-            .class_evidence
-            .as_ref()
-            .expect("open class evidence");
-        assert!(!evidence.closed);
-        for name in ["reveal", "base"] {
-            assert!(
-                evidence.classes.iter().any(
-                    |fact| fact.name == name && fact.presence == m::ElementClassPresence::Maybe
-                ),
-                "static script-visible class `{name}` is only pre-script evidence: {evidence:#?}"
-            );
-        }
         assert!(
-            element
-                .prop_sources
-                .iter()
-                .any(|expr| matches!(expr, m::Expr::Opaque { .. })),
-            "script mutation evidence keeps attributes open: {element:#?}"
+            element.class_evidence.is_none(),
+            "static class attributes are closed authored evidence: {element:#?}"
+        );
+        assert!(
+            element.prop_sources.is_empty(),
+            "script presence alone must not open static attributes: {element:#?}"
         );
     }
 
