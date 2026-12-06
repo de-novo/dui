@@ -972,6 +972,19 @@ pub struct ScreenStyleEvidence {
 }
 
 impl DocumentStyle {
+    /// Whether no document fact is present. Expansion uses this after target-specific filtering.
+    pub fn is_empty(&self) -> bool {
+        self.display_classes.is_empty()
+            && self.root.is_none()
+            && self.body.is_none()
+            && self.root_font_size.is_none()
+            && self.color_scheme.is_none()
+            && self.external_stylesheets.is_empty()
+            && self.style_evidence.is_empty()
+            && self.font_faces.is_empty()
+            && self.mount_ancestors.is_empty()
+    }
+
     /// Record screen-scoped style input evidence without duplicating a kind or sheet.
     pub fn record_style_evidence(
         &mut self,

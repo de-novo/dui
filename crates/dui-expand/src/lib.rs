@@ -7780,6 +7780,9 @@ pub fn expand_model(
         document_style
             .style_evidence
             .retain(|evidence| target_screens.contains(evidence.screen.as_str()));
+        if document_style.is_empty() {
+            output.document_style = None;
+        }
     }
     for motion in &mut output.motion {
         if let Some(mapped) = id_map.get(&motion.target) {
