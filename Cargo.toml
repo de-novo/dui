@@ -2,6 +2,7 @@
 members = [
   "crates/dui-core",
   "crates/dui-css",
+  "crates/dui-built-css",
   "crates/dui-expand",
   "crates/dui-layout",
   "crates/dui-render-browserless",
@@ -35,6 +36,7 @@ csv = "1"
 dui-app = { path = "crates/dui-app" }
 dui-core = { path = "crates/dui-core" }
 dui-css = { path = "crates/dui-css" }
+dui-built-css = { path = "crates/dui-built-css" }
 dui-expand = { path = "crates/dui-expand" }
 dui-layout = { path = "crates/dui-layout" }
 dui-ports = { path = "crates/dui-ports" }

@@ -220,6 +220,7 @@ version = "0.2.0"
 dependencies = [
  "base64 0.22.1",
  "dui-app",
+ "dui-built-css",
  "dui-core",
  "dui-expand",
  "dui-lang-html",
@@ -250,6 +251,18 @@ dependencies = [
  "serde_json",
  "sha2",
  "tempfile",
+]
+
+[[package]]
+name = "dui-built-css"
+version = "0.2.0"
+dependencies = [
+ "dui-core",
+ "dui-css",
+ "serde_json",
+ "sha2",
+ "tree-sitter",
+ "tree-sitter-html",
 ]
 
 [[package]]
@@ -305,6 +318,7 @@ name = "dui-lang-typescript"
 version = "0.2.0"
 dependencies = [
  "brotli-decompressor",
+ "dui-built-css",
  "dui-core",
  "dui-css",
  "dui-expand",
