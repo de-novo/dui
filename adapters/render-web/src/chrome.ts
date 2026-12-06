@@ -58,6 +58,8 @@ export class ChromeCdp {
       "--remote-debugging-port=0",
       `--user-data-dir=${profile}`,
       "--no-first-run",
+      "--use-mock-keychain",
+      "--password-store=basic",
       "--disable-background-networking",
       "--disable-component-update",
       "--disable-extensions",
