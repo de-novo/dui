@@ -3992,6 +3992,39 @@ fn custom_value_from_raw(raw: &str) -> CustomEnvironmentValue {
     }
 }
 
+fn custom_declaration_raw_text(text: &str) -> Option<&str> {
+    let (_, raw) = text.split_once(':')?;
+    let raw = raw.trim().trim_end_matches(';').trim();
+    let raw = raw
+        .strip_suffix("!important")
+        .map(str::trim_end)
+        .unwrap_or(raw);
+    Some(raw)
+}
+
+fn custom_value_from_winner(
+    value: &sm::StyleValue,
+    from: &sm::StyleSource,
+) -> CustomEnvironmentValue {
+    // CSS custom properties carry token streams. In particular a lexical unitless zero is
+    // a number token even though ordinary length parsing also accepts it as a zero length.
+    // Preserve that one ambiguous lexical form; other values already round-trip through
+    // their typed representation.
+    if from.syntax == sm::StyleSyntax::Stylesheet
+        && let Some(raw) = custom_declaration_raw_text(&from.text)
+        && matches!(raw, "0" | "+0" | "-0" | "0.0" | "+0.0" | "-0.0")
+        && matches!(value, sm::StyleValue::Length { value, .. } if *value == 0.0)
+    {
+        return custom_value_from_raw(raw);
+    }
+    style_value_css_text(value).map_or(CustomEnvironmentValue::Unknown, |raw| {
+        CustomEnvironmentValue::Value {
+            raw,
+            typed: value.clone(),
+        }
+    })
+}
+
 fn custom_initial_value(registration: RegistrationSemantics<'_>) -> CustomEnvironmentValue {
     match registration {
         RegistrationSemantics::Valid(registration) => registration
@@ -4259,7 +4292,7 @@ fn custom_property_value_uncached(
                     state = initial.clone();
                 }
             }
-            Decision::Winner { value, .. } => {
+            Decision::Winner { value, from, .. } => {
                 if let sm::StyleValue::Keyword { value: keyword } = &value {
                     match keyword.as_str() {
                         "inherit" => {}
@@ -4270,24 +4303,10 @@ fn custom_property_value_uncached(
                         }
                         "initial" => state = initial.clone(),
                         "revert" | "revert-layer" => state = CustomEnvironmentValue::Unknown,
-                        _ => {
-                            state = style_value_css_text(&value).map_or(
-                                CustomEnvironmentValue::Unknown,
-                                |raw| CustomEnvironmentValue::Value {
-                                    raw,
-                                    typed: value.clone(),
-                                },
-                            );
-                        }
+                        _ => state = custom_value_from_winner(&value, &from),
                     }
                 } else {
-                    state = style_value_css_text(&value).map_or(
-                        CustomEnvironmentValue::Unknown,
-                        |raw| CustomEnvironmentValue::Value {
-                            raw,
-                            typed: value.clone(),
-                        },
-                    );
+                    state = custom_value_from_winner(&value, &from);
                 }
             }
             Decision::Unresolved { .. } => state = CustomEnvironmentValue::Unknown,
@@ -5872,6 +5891,11 @@ fn inferred_candidate_rule_ids_uncached(
     }
     if let Some(parts) = uniform_shorthand_parts(css_property) {
         properties.extend(parts.iter().cloned());
+        for part in parts.iter() {
+            if let Some(competitors) = logical_competitors(part) {
+                properties.extend(competitors.iter().cloned());
+            }
+        }
     }
     let ids = table
         .rules
@@ -7148,7 +7172,29 @@ fn decide_declaration_uncached(
     let decision = if let Some(parts) = uniform_shorthand_parts(&reference.css_property) {
         let mut outcomes = Vec::new();
         for part in parts.iter() {
-            let part_properties = singleton_cached(part);
+            let part_properties = if let Some(competitors) = logical_competitors(part) {
+                match writing_proof(
+                    table,
+                    direction_rule_ids.clone(),
+                    writing_mode_rule_ids.clone(),
+                    tree,
+                    element,
+                    viewport,
+                    color_scheme,
+                ) {
+                    WritingProof::LtrHorizontal => competitors,
+                    WritingProof::Unsupported => {
+                        let reason = "logical and physical built-CSS property mapping requires a proven horizontal-tb ltr writing mode".to_owned();
+                        return unresolved_decision(reason.clone(), vec![reason]);
+                    }
+                    WritingProof::Unknown => {
+                        let reason = "document writing mode or direction is unproven".to_owned();
+                        return unresolved_decision(reason.clone(), vec![reason]);
+                    }
+                }
+            } else {
+                singleton_cached(part)
+            };
             let outcome = decide_simple(
                 table,
                 candidate_rule_ids,

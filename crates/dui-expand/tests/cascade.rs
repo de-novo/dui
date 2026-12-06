@@ -993,6 +993,148 @@ fn logical_length_rule(
     )
 }
 
+fn border_width_value(
+    target: &sm::Element,
+    property: sm::StyleProperty,
+) -> Option<&sm::StyleValue> {
+    target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == property)
+        .map(|declaration| &declaration.value)
+}
+
+fn border_reset_rule() -> Value {
+    let zero = || json!({"kind":"length","value":0,"unit":"px"});
+    rule(
+        "r1-reset",
+        "*",
+        json!({"compounds":[{"universal":true}]}),
+        [0, 0, 0],
+        Some("base"),
+        1,
+        false,
+        "border",
+        vec![
+            json!({"cssProperty":"border-top-width","value":zero()}),
+            json!({"cssProperty":"border-right-width","value":zero()}),
+            json!({"cssProperty":"border-bottom-width","value":zero()}),
+            json!({"cssProperty":"border-left-width","value":zero()}),
+        ],
+        json!(null),
+    )
+}
+
+fn border_logical_case(rules: Vec<Value>) -> (dui_expand::ExpandedModel, sm::Element) {
+    let target_node = element("target@0", "div", "card", vec![], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(
+        root,
+        rules,
+        vec![
+            json!({"name":"base","order":0}),
+            json!({"name":"utilities","order":1}),
+        ],
+    );
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    (expanded, target)
+}
+
+#[test]
+fn uniform_border_width_shorthand_sees_logical_longhand_competitors() {
+    let logical = logical_length_rule(
+        "r2-logical",
+        "border-inline-end-width",
+        2,
+        false,
+        Some("utilities"),
+        1.0,
+    );
+    let shorthand_candidate = rule(
+        "r0-unused",
+        "test",
+        json!({"compounds":[class(&["unused"])]}),
+        [0, 1, 0],
+        Some("utilities"),
+        0,
+        false,
+        "border-width",
+        vec![],
+        json!({"kind":"length","value":1,"unit":"px"}),
+    );
+    let (_, target) = border_logical_case(vec![shorthand_candidate, border_reset_rule(), logical]);
+    assert!(
+        matches!(border_width_value(&target, sm::StyleProperty::BorderRightWidth), Some(sm::StyleValue::Length { value, .. }) if *value == 1.0),
+        "{target:#?}"
+    );
+    assert!(
+        matches!(
+            border_width_value(&target, sm::StyleProperty::BorderWidth),
+            Some(sm::StyleValue::Unresolved { .. })
+        ),
+        "a non-uniform shorthand must not mask a logical longhand with the physical reset value: {target:#?}"
+    );
+}
+
+#[test]
+fn custom_property_lexical_zero_feeds_nested_calculation() {
+    let mut custom = rule(
+        "r2-custom",
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        Some("utilities"),
+        1,
+        false,
+        "--x",
+        vec![json!({"cssProperty":"--x","value":{"kind":"length","value":0,"unit":"px"}})],
+        json!(null),
+    );
+    custom["declarations"][0]["from"]["text"] = json!("--x:0;");
+    let mut start = rule(
+        "r3-start",
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        Some("utilities"),
+        2,
+        false,
+        "border-inline-start-width",
+        vec![
+            json!({"cssProperty":"border-inline-start-width","value":{"kind":"unresolved","text":"calc(1px * var(--x))","reason":"CSS custom property depends on the element cascade environment"}}),
+        ],
+        json!(null),
+    );
+    start["declarations"][0]["from"]["text"] =
+        json!("border-inline-start-width:calc(1px * var(--x));");
+    let mut end = rule(
+        "r4-end",
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        Some("utilities"),
+        3,
+        false,
+        "border-inline-end-width",
+        vec![
+            json!({"cssProperty":"border-inline-end-width","value":{"kind":"unresolved","text":"calc(1px * calc(1 - var(--x)))","reason":"CSS custom property depends on the element cascade environment"}}),
+        ],
+        json!(null),
+    );
+    end["declarations"][0]["from"]["text"] =
+        json!("border-inline-end-width:calc(1px * calc(1 - var(--x))); ");
+    let (_, target) = border_logical_case(vec![border_reset_rule(), custom, start, end]);
+    assert!(
+        matches!(border_width_value(&target, sm::StyleProperty::BorderLeftWidth), Some(sm::StyleValue::Length { value, .. }) if *value == 0.0),
+        "{target:#?}"
+    );
+    assert!(
+        matches!(border_width_value(&target, sm::StyleProperty::BorderRightWidth), Some(sm::StyleValue::Length { value, .. }) if *value == 1.0),
+        "{target:#?}"
+    );
+}
+
 #[test]
 fn logical_and_physical_padding_compete_in_one_ltr_cascade() {
     let physical = logical_length_rule("r1", "padding-left", 1, false, None, 4.0);
