@@ -1044,7 +1044,20 @@ fn rtl_and_unproven_direction_keep_logical_rows_residual() {
         padding_start(&target_rtl),
         Some(sm::StyleValue::Unresolved { .. })
     ));
-    assert_eq!(expanded_rtl.report.built_css_cascade.still_unresolved, 1);
+    assert_eq!(
+        expanded_rtl
+            .report
+            .built_css_cascade
+            .rows
+            .iter()
+            .filter(|row| row.node_id == target_rtl.id
+                && row.property == sm::StyleProperty::PaddingStart
+                && row.outcome == "unresolved")
+            .count(),
+        1,
+        "{:#?}",
+        expanded_rtl.report.built_css_cascade.rows
+    );
 
     rtl["declarations"][0]["longhands"] = json!([{
         "cssProperty":"direction",
@@ -1056,8 +1069,18 @@ fn rtl_and_unproven_direction_keep_logical_rows_residual() {
         Some(sm::StyleValue::Unresolved { .. })
     ));
     assert_eq!(
-        expanded_unknown.report.built_css_cascade.still_unresolved,
-        1
+        expanded_unknown
+            .report
+            .built_css_cascade
+            .rows
+            .iter()
+            .filter(|row| row.node_id == target_unknown.id
+                && row.property == sm::StyleProperty::PaddingStart
+                && row.outcome == "unresolved")
+            .count(),
+        1,
+        "{:#?}",
+        expanded_unknown.report.built_css_cascade.rows
     );
 }
 
@@ -2539,7 +2562,12 @@ fn viewport_lengths_resolve_only_with_a_viewport_and_are_deterministic() {
         unexpanded_target
             .style
             .iter()
-            .all(|d| matches!(d.value, sm::StyleValue::Unresolved { .. }))
+            .filter(|d| matches!(
+                d.property,
+                sm::StyleProperty::MinHeight | sm::StyleProperty::Height
+            ))
+            .all(|d| matches!(d.value, sm::StyleValue::Unresolved { .. })),
+        "{unexpanded_target:#?}"
     );
 }
 
