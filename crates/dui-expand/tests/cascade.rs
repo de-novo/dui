@@ -1568,6 +1568,91 @@ fn possible_css_animation_keyframes_degrade_static_and_executed_values() {
     }
 }
 
+fn text_align_rule(id: &str, class_name: &str, order: u32, value: &str) -> Value {
+    rule(
+        id,
+        "test",
+        json!({"compounds":[class(&[class_name])]}),
+        [0, 1, 0],
+        None,
+        order,
+        false,
+        "text-align",
+        vec![json!({"cssProperty":"text-align","value":{"kind":"keyword","value":value}})],
+        json!(null),
+    )
+}
+
+fn text_align_match_parent_case(rules: Vec<Value>, root_style: Vec<Value>) -> sm::Element {
+    let child = element("child@0", "li", "child", vec![], vec![]);
+    let mut root = element("root@0", "section", "shell", vec![child], vec![]);
+    root["style"] = json!(root_style);
+    let expanded = expand(&model(root, rules, vec![]), Some(800.0));
+    nested_target(&expanded.model, &[0])
+}
+
+fn text_align_value(element: &sm::Element) -> Option<&sm::StyleValue> {
+    element
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::TextAlign)
+        .map(|declaration| &declaration.value)
+}
+
+#[test]
+fn text_align_match_parent_uses_a_centered_parent_computed_value() {
+    let child = text_align_match_parent_case(
+        vec![
+            text_align_rule("r1", "shell", 1, "center"),
+            text_align_rule("r2", "child", 2, "match-parent"),
+        ],
+        vec![],
+    );
+    assert!(
+        matches!(text_align_value(&child), Some(sm::StyleValue::Keyword { value }) if value == "center"),
+        "{child:#?}"
+    );
+}
+
+#[test]
+fn text_align_match_parent_maps_start_through_ltr_direction_to_left() {
+    let child = text_align_match_parent_case(
+        vec![text_align_rule("r1", "child", 1, "match-parent")],
+        vec![
+            direct_declaration(
+                "writingDirection",
+                json!({"kind":"keyword","value":"ltr"}),
+                "direction:ltr;",
+            ),
+            direct_declaration(
+                "textAlign",
+                json!({"kind":"keyword","value":"start"}),
+                "text-align:start;",
+            ),
+        ],
+    );
+    assert!(
+        matches!(text_align_value(&child), Some(sm::StyleValue::Keyword { value }) if value == "left"),
+        "{child:#?}"
+    );
+}
+
+#[test]
+fn text_align_match_parent_is_unresolved_when_the_parent_value_is_unproven() {
+    let child = text_align_match_parent_case(
+        vec![text_align_rule("r1", "child", 1, "match-parent")],
+        vec![direct_declaration(
+            "textAlign",
+            json!({"kind":"unresolved","text":"var(--align)","reason":"test uncertainty"}),
+            "text-align:var(--align);",
+        )],
+    );
+    assert!(
+        matches!(text_align_value(&child), Some(sm::StyleValue::Unresolved { reason, .. }) if reason == "Cannot prove the parent computed value or direction for text-align: match-parent"),
+        "{child:#?}"
+    );
+}
+
 #[test]
 fn important_custom_property_layer_order_is_reversed() {
     let important = custom_rule(
