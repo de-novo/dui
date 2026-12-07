@@ -1604,6 +1604,66 @@ fn inherited_custom_property_resolves_var_width() {
 }
 
 #[test]
+fn nested_custom_property_vars_evaluate_at_the_declaring_element() {
+    let inherited_reference = rule(
+        "r1",
+        "test",
+        json!({"compounds":[class(&["shell"])]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "--font-mono",
+        vec![
+            json!({"cssProperty":"--font-mono","value":{"kind":"unresolved","text":"var(--font-geist-mono)","reason":"CSS custom property depends on the element cascade environment"}}),
+        ],
+        json!(null),
+    );
+    let descendant_only = custom_rule(
+        "r2",
+        "card",
+        2,
+        false,
+        None,
+        "--font-geist-mono",
+        json!({"kind":"keyword","value":"Geist Mono"}),
+    );
+    let width_rule = var_width_rule("r3", 3, "var(--font-mono, 9px)");
+    let target_decl = declaration("width", "width");
+    let mut target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    target_node["classEvidence"] = json!({
+        "closed":true,
+        "classes":[{"name":"card","presence":"present","sources":[]}],
+    });
+    let mut root_node = element("root@0", "section", "shell", vec![target_node], vec![]);
+    root_node["classEvidence"] = json!({
+        "closed":true,
+        "classes":[{"name":"shell","presence":"present","sources":[]}],
+    });
+    let mut source = model(
+        root_node,
+        vec![inherited_reference, descendant_only, width_rule],
+        vec![],
+    );
+    let mut body_node = element("body@0", "body", "", vec![], vec![]);
+    body_node["classEvidence"] = json!({"closed":true,"classes":[]});
+    let mut html_node = element("html@0", "html", "", vec![body_node], vec![]);
+    html_node["classEvidence"] = json!({"closed":true,"classes":[]});
+    let document: sm::Component = serde_json::from_value(json!({
+        "id":"document","name":"document","location":location(),
+        "root":html_node,
+    }))
+    .expect("document component");
+    source.components.push(document);
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 9.0),
+        "descendant-only variables must not resolve a custom property declared on an ancestor: {target:#?}"
+    );
+}
+
+#[test]
 fn omitted_border_color_currentcolor_uses_the_computed_color() {
     let mut border = rule(
         "r1",

@@ -193,6 +193,29 @@ pub struct BrowserlessExecutionOutput {
     pub stderr: String,
 }
 
+/// Input contract for one explicit in-process server render of built output. The build
+/// output closure is read-only to the worker; mutable worker files live in its temporary
+/// directory. `state` carries declared request inputs and their provenance.
+#[derive(Clone, Debug)]
+pub struct BrowserlessServerRenderJob {
+    pub build_output_root: PathBuf,
+    pub server_entry: PathBuf,
+    pub request_url: String,
+    pub state: Value,
+    pub timeout: Duration,
+    pub memory_cap_bytes: u64,
+    pub output_size_cap_bytes: u64,
+    pub cancellation: Option<Arc<AtomicBool>>,
+}
+
+/// Raw server-render evidence. The caller decides whether route and status evidence is
+/// sufficient to accept the HTML document.
+#[derive(Clone, Debug)]
+pub struct BrowserlessServerRenderOutput {
+    pub output: Value,
+    pub stderr: String,
+}
+
 impl Default for BrowserlessExecutionJob {
     fn default() -> Self {
         Self {
@@ -233,6 +256,16 @@ pub trait Renderer {
     ) -> Result<BrowserlessExecutionOutput, Box<dyn std::error::Error>> {
         let _ = job;
         Err("this renderer does not execute browserless client JavaScript".into())
+    }
+
+    /// Invoke a built server request handler in process without a browser, server process,
+    /// listening socket, or network. Renderers that cannot confine that work reject it.
+    fn render_browserless_server(
+        &mut self,
+        job: &BrowserlessServerRenderJob,
+    ) -> Result<BrowserlessServerRenderOutput, Box<dyn std::error::Error>> {
+        let _ = job;
+        Err("this renderer does not execute browserless server output".into())
     }
 
     fn capture(

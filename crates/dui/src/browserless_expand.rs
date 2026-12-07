@@ -7,7 +7,7 @@
 use crate::failure;
 use dui_core::source_model::{self as sm, Node, SourceModel};
 use dui_layout::{BoxNode, DeterministicTextMeasurer, LayoutInput, layout_model};
-use dui_ports::BrowserlessExecutionJob;
+use dui_ports::{BrowserlessExecutionJob, BrowserlessServerRenderJob};
 use serde_json::{Map, Number, Value, json};
 use sha2::{Digest, Sha256};
 use std::{
@@ -787,31 +787,6 @@ fn screen_matches_route(screen: &sm::Screen, route: &str) -> bool {
     false
 }
 
-fn inspect_router_outlets(node: &Value, total: &mut usize, empty: &mut usize) {
-    if node.get("kind").and_then(Value::as_str) != Some("element") {
-        return;
-    }
-    let Some(children) = node.get("children").and_then(Value::as_array) else {
-        return;
-    };
-    let elements: Vec<&Value> = children
-        .iter()
-        .filter(|child| child.get("kind").and_then(Value::as_str) == Some("element"))
-        .collect();
-    for (index, child) in elements.iter().enumerate() {
-        if child.get("tag").and_then(Value::as_str) == Some("router-outlet") {
-            *total += 1;
-            let has_activated_sibling = elements[index + 1..]
-                .iter()
-                .any(|sibling| sibling.get("tag").and_then(Value::as_str) != Some("router-outlet"));
-            if !has_activated_sibling {
-                *empty += 1;
-            }
-        }
-        inspect_router_outlets(child, total, empty);
-    }
-}
-
 fn route_for_component(model: &SourceModel, component: &str) -> Option<String> {
     model
         .screens
@@ -1485,12 +1460,10 @@ fn entry_mount_proof(
 ) -> bool {
     let (_requested, bound_screens) = bound_screens_for_url(model, component_id, base_url);
     let screen_bound = !bound_screens.is_empty();
+    if screen_bound && !settled_url_matches_route(execution, base_url) {
+        return false;
+    }
     let leaf_tag_present = tag.is_none_or(|expected| tree_contains_element_tag(tree, expected));
-    let initial_markup_replaced = execution
-        .get("mount")
-        .and_then(|mount| mount.get("initialShellMarkupReplaced"))
-        .and_then(Value::as_bool)
-        == Some(true);
     execution
         .get("mount")
         .and_then(|mount| mount.get("addedElements"))
@@ -1499,11 +1472,14 @@ fn entry_mount_proof(
             elements.iter().any(|element| {
                 let parent_ready = element.get("parentInitiallyEmpty").and_then(Value::as_bool)
                     == Some(true)
-                    || initial_markup_replaced;
+                    || element
+                        .get("parentInitialMarkupReplaced")
+                        .and_then(Value::as_bool)
+                        == Some(true);
                 let mounted_into_shell = element.get("parentWasShell").and_then(Value::as_bool)
                     == Some(true)
-                    && parent_ready
-                    && element.get("presentAtSettle").and_then(Value::as_bool) == Some(true);
+                    && element.get("presentAtSettle").and_then(Value::as_bool) == Some(true)
+                    && parent_ready;
                 if !mounted_into_shell {
                     return false;
                 }
@@ -1927,6 +1903,14 @@ fn validate_executed_tree(
     {
         return Ok(None);
     }
+    if !bound_screens.is_empty() && !settled_url_matches_route(execution, base_url) {
+        let expected = requested_route.as_deref().unwrap_or(base_url);
+        let actual =
+            settled_route_from_execution(execution).unwrap_or_else(|| "unknown".to_owned());
+        return Err(format!(
+            "execution-route-mismatch: requested route {expected} settled at {actual}"
+        ));
+    }
     let mounted = entry_mount_proof(
         execution,
         tree,
@@ -1957,19 +1941,10 @@ fn validate_executed_tree(
             ));
         }
         let settled_route = settled_route_from_execution(execution);
-        if let Some(actual_route) = settled_route.as_deref()
-            && actual_route != expected_route
-        {
+        if !settled_url_matches_route(execution, base_url) {
+            let actual = settled_route.as_deref().unwrap_or("unknown");
             return Err(format!(
-                "execution-route-mismatch: requested route {expected_route} settled at {actual_route}"
-            ));
-        }
-        let mut total_outlets = 0usize;
-        let mut empty_outlets = 0usize;
-        inspect_router_outlets(tree, &mut total_outlets, &mut empty_outlets);
-        if empty_outlets > 0 {
-            return Err(format!(
-                "execution-route-mismatch: route {expected_route} left {empty_outlets} router outlet(s) without an activated component"
+                "execution-route-mismatch: requested route {expected_route} settled at {actual}"
             ));
         }
         if let Some(wrong_marker) = conflicting_component_marker(tree, model, component) {
@@ -1978,8 +1953,9 @@ fn validate_executed_tree(
             ));
         }
         let settled_url = execution
-            .pointer("/location/href")
+            .get("settledUrl")
             .and_then(Value::as_str)
+            .or_else(|| execution.pointer("/location/href").and_then(Value::as_str))
             .unwrap_or(base_url);
         let observed_mode = execution
             .pointer("/routing/observedMode")
@@ -2004,7 +1980,6 @@ fn validate_executed_tree(
             "settledUrl": settled_url,
             "routingMode": routing_mode,
             "routingEvidence": execution.get("routing").cloned().unwrap_or(Value::Null),
-            "outletDepth": total_outlets,
             "pendingRequests": pending_requests,
         })));
     }
@@ -2644,6 +2619,150 @@ fn apply_runtime_stylesheet_cascade(
     }
 }
 
+fn server_document_html(
+    project: &Path,
+    route: &str,
+    server: &Value,
+    inputs: Option<&Value>,
+    state: Option<&str>,
+    timeout: Duration,
+    memory_cap_bytes: u64,
+    cancellation: Option<Arc<AtomicBool>>,
+) -> Result<(tempfile::TempDir, PathBuf, Value), String> {
+    let entry = server.get("entry").and_then(Value::as_str).ok_or_else(|| {
+        format!("execution-input-missing: route {route}: built server entry is not recorded")
+    })?;
+    let server_entry = path_in_project(project, entry);
+    if !server_entry.is_file() {
+        return Err(format!(
+            "execution-input-missing: route {route}: built server entry is missing at {entry}"
+        ));
+    }
+    let build_output = server
+        .get("buildOutput")
+        .and_then(Value::as_str)
+        .unwrap_or(".next");
+    let build_output = path_in_project(project, build_output);
+    let mut read_roots = vec![build_output.clone()];
+    if let Some(values) = server.get("dependencyRoots").and_then(Value::as_array) {
+        for value in values.iter().filter_map(Value::as_str) {
+            read_roots.push(path_in_project(project, value));
+        }
+    }
+    let read_roots: Vec<Value> = read_roots
+        .into_iter()
+        .filter_map(|path| path.canonicalize().ok())
+        .map(|path| json!(path.to_string_lossy()))
+        .collect();
+    let (_selected, environment, execution) = execution_overlay(inputs, state);
+    let mut resources = Map::new();
+    if let Some(values) = environment.get("resources").and_then(Value::as_object) {
+        merge_objects(&mut resources, values);
+    }
+    if let Some(values) = execution.get("resources").and_then(Value::as_object) {
+        merge_objects(&mut resources, values);
+    }
+    let project_root = project
+        .canonicalize()
+        .unwrap_or_else(|_| project.to_path_buf());
+    let mut worker_state = json!({
+        "environment": {"resources": resources},
+        "serverReadRoots": read_roots,
+        "serverRoute": server.get("route").and_then(Value::as_str).unwrap_or(route),
+        "serverRouteMatcher": server.get("matcher").cloned().unwrap_or(Value::Null),
+        "serverWorkingDirectory": project_root.to_string_lossy(),
+    });
+    if let Some(request) = execution.get("request").and_then(Value::as_object) {
+        worker_state["request"] = Value::Object(request.clone());
+    }
+    if let Some(server_request) = execution
+        .get("server")
+        .and_then(Value::as_object)
+        .and_then(|server| server.get("request"))
+        .and_then(Value::as_object)
+    {
+        let target = worker_state
+            .get_mut("request")
+            .and_then(Value::as_object_mut)
+            .expect("request object");
+        merge_objects(target, server_request);
+    }
+    if let Some(provenance) = layered_state(inputs, state).and_then(|(_, entry)| {
+        entry
+            .get("provenance")
+            .and_then(Value::as_object)
+            .and_then(|provenance| provenance.get("request"))
+            .cloned()
+    }) {
+        worker_state["requestProvenance"] = provenance;
+    }
+    let request_url = route.to_owned();
+    let job = BrowserlessServerRenderJob {
+        build_output_root: build_output.canonicalize().unwrap_or(build_output),
+        server_entry,
+        request_url,
+        state: worker_state,
+        timeout,
+        memory_cap_bytes,
+        output_size_cap_bytes: 64 * 1024 * 1024,
+        cancellation,
+    };
+    let mut renderer = dui_render_browserless::BrowserlessRenderer::new();
+    let rendered = dui_ports::Renderer::render_browserless_server(&mut renderer, &job)
+        .map_err(|error| error.to_string())?;
+    let output = rendered.output;
+    if let Some(message) = output
+        .get("error")
+        .and_then(|error| error.get("message"))
+        .and_then(Value::as_str)
+    {
+        let resource = output
+            .get("error")
+            .and_then(|error| error.get("resource"))
+            .and_then(Value::as_str)
+            .map(|resource| format!(" ({resource})"))
+            .unwrap_or_default();
+        return Err(format!(
+            "execution-failed: route {route}: {message}{resource}"
+        ));
+    }
+    if let Some(unresolved) = output
+        .get("diagnostics")
+        .and_then(|diagnostics| diagnostics.get("unresolvedInputs"))
+        .and_then(Value::as_array)
+        .filter(|items| !items.is_empty())
+    {
+        let reason = unresolved
+            .first()
+            .and_then(|item| item.get("reason"))
+            .and_then(Value::as_str)
+            .unwrap_or("unresolved server input");
+        return Err(format!("execution-input-missing: route {route}: {reason}"));
+    }
+    let status = output
+        .get("status")
+        .and_then(Value::as_u64)
+        .unwrap_or_default();
+    if !(200..400).contains(&status) {
+        return Err(format!(
+            "execution-failed: route {route}: built server returned status {status}"
+        ));
+    }
+    let html = output
+        .get("html")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    if html.trim().is_empty() {
+        return Err(format!(
+            "execution-input-missing: route {route}: built server returned no HTML document"
+        ));
+    }
+    let directory = tempfile::tempdir().map_err(|error| error.to_string())?;
+    let path = directory.path().join("index.html");
+    fs::write(&path, html).map_err(|error| error.to_string())?;
+    Ok((directory, path, output))
+}
+
 struct ProbeContext {
     artifact_root: PathBuf,
     html: PathBuf,
@@ -2661,6 +2780,7 @@ struct ProbeContext {
     timeout: Duration,
     memory_cap_bytes: u64,
     cancellation: Option<Arc<AtomicBool>>,
+    _server_html_tempdir: Option<tempfile::TempDir>,
 }
 
 fn state_input_provenance(
@@ -2689,8 +2809,17 @@ fn state_input_provenance(
         .and_then(|(_, state)| state.get("provenance").cloned())
         .and_then(|prov| prov.as_object().cloned())
         .is_some_and(|prov| {
-            prov.values()
-                .any(|entry| entry.as_str().is_some_and(|text| text.contains("mock")))
+            prov.values().any(|entry| {
+                matches!(entry.as_str(), Some("mock"))
+                    || entry.as_object().is_some_and(|obj| {
+                        matches!(
+                            obj.get("kind")
+                                .or_else(|| obj.get("label"))
+                                .and_then(Value::as_str),
+                            Some("mock")
+                        )
+                    })
+            })
         });
     if has_mock_resources
         || has_mock_storage
@@ -3930,6 +4059,7 @@ pub fn prepare_model(
     let (_selected, _environment, mut execution) = execution_overlay(inputs, state);
     let archive = model_path.parent().unwrap_or_else(|| Path::new("."));
     let mut route_shell = false;
+    let mut server_evidence = None;
     if let Some(route) = route_for_component(model, component)
         && let Some(shells) = execution.get("routeShells").and_then(Value::as_object)
     {
@@ -3939,27 +4069,71 @@ pub fn prepare_model(
             )));
         };
         if let Some(reason) = entry.get("reason").and_then(Value::as_str) {
-            return Ok(fallback(format!("execution-input-missing: {reason}")));
-        }
-        let html = entry.get("html").and_then(Value::as_str).map(str::to_owned);
-        let root = entry
-            .get("artifactRoot")
-            .and_then(Value::as_str)
-            .map(str::to_owned);
-        route_shell = entry.get("routeShell").and_then(Value::as_bool) == Some(true);
-        if let Some(html) = html {
-            execution.insert("html".into(), json!(html));
-        }
-        if let Some(root) = root {
-            execution.insert("artifactRoot".into(), json!(root));
+            if let Some(server) = entry.get("server") {
+                server_evidence = Some((route.clone(), server.clone()));
+                route_shell = true;
+            } else {
+                return Ok(fallback(format!("execution-input-missing: {reason}")));
+            }
+        } else {
+            let html = entry.get("html").and_then(Value::as_str).map(str::to_owned);
+            let root = entry
+                .get("artifactRoot")
+                .and_then(Value::as_str)
+                .map(str::to_owned);
+            route_shell = entry.get("routeShell").and_then(Value::as_bool) == Some(true);
+            if let Some(html) = html {
+                execution.insert("html".into(), json!(html));
+            }
+            if let Some(root) = root {
+                execution.insert("artifactRoot".into(), json!(root));
+            }
         }
     }
     let base_url = match execution_base_url(options, &execution, model, component) {
         Ok(url) => url,
         Err(reason) => return Ok(fallback(reason)),
     };
+    let timeout = Duration::from_millis(options.timeout_ms.unwrap_or(10_000).max(1));
+    let memory = options
+        .memory_mebibytes
+        .unwrap_or(512)
+        .clamp(64, 512)
+        .saturating_mul(1024 * 1024);
+    let mut server_html_tempdir = None;
+    let mut server_html = None;
+    if let Some((route, server)) = server_evidence.as_ref() {
+        match server_document_html(
+            &project,
+            route,
+            server,
+            inputs,
+            state,
+            timeout,
+            memory,
+            options.cancellation.clone(),
+        ) {
+            Ok((directory, html, _server_output)) => {
+                server_html_tempdir = Some(directory);
+                server_html = Some(html);
+            }
+            Err(reason) => return Ok(fallback(reason)),
+        }
+    }
     let mut shell_discovery: Option<crate::declared_shell::ResolvedDeclaredShell> = None;
-    let (artifact, html) = if options.html.is_none() && execution.get("html").is_none() {
+    let (artifact, html) = if let Some(html) = server_html {
+        let Some(artifact) = discover_artifact_root(
+            &project,
+            archive,
+            &execution,
+            options.artifact_root.as_deref(),
+        ) else {
+            return Ok(fallback(
+                "execution-input-missing: no built client artifact root was found".into(),
+            ));
+        };
+        (artifact, html)
+    } else if options.html.is_none() && execution.get("html").is_none() {
         match crate::declared_shell::discover_declared_shell(
             &project,
             options.artifact_root.as_deref(),
@@ -4095,12 +4269,6 @@ pub fn prepare_model(
     {
         environment.insert("language".into(), Value::String(language.to_owned()));
     }
-    let timeout = Duration::from_millis(options.timeout_ms.unwrap_or(10_000).max(1));
-    let memory = options
-        .memory_mebibytes
-        .unwrap_or(512)
-        .clamp(64, 512)
-        .saturating_mul(1024 * 1024);
     let mut context = ProbeContext {
         artifact_root: artifact,
         html,
@@ -4124,6 +4292,7 @@ pub fn prepare_model(
         timeout,
         memory_cap_bytes: memory,
         cancellation: options.cancellation.clone(),
+        _server_html_tempdir: server_html_tempdir,
     };
     let mut executed_cache = expand_options
         .and_then(|expand_options| {
