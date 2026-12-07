@@ -87,6 +87,16 @@ input { border-width: 2px; border-style: inset; border-color: rgb(118,118,118); 
 input[type="checkbox"], input[type="radio"] { padding: 0; border-width: 0; border-style: none; }
 input[type="range"] { padding: 0; border-width: 0; border-style: none; color: rgb(16,16,16); }
 input[type="button"], input[type="submit"], input[type="reset"] { white-space: pre; }
+/* Observed Chromium defaults (Chrome 158 getComputedStyle; the HTML Standard leaves widget
+   rendering to the engine): a file input has no padding or border and keeps white space, and a
+   disabled control greys its border and text. Checkbox and radio borders keep currentColor. */
+input[type="file"] { padding: 0; border-width: 0; border-style: none; white-space: pre; }
+input:disabled:not([type="checkbox"]):not([type="radio"]), select:disabled, textarea:disabled, button:disabled { border-color: rgba(118,118,118,0.3); }
+input:disabled, textarea:disabled { color: rgb(84,84,84); }
+input[type="button"]:disabled, input[type="submit"]:disabled, input[type="reset"]:disabled, input[type="color"]:disabled, button:disabled { color: rgba(16,16,16,0.3); }
+input[type="range"]:disabled { color: rgb(197,197,197); }
+select:disabled { color: rgb(128,128,128); opacity: 0.7; }
+optgroup:disabled { color: rgb(128,128,128); }
 /* Observed Chromium default (Chrome 158 getComputedStyle; the HTML Standard leaves form
    control overflow to the engine): text-like, button-like, file, color, date and image inputs
    and select clip their overflow with !important, so an author overflow value does not win.

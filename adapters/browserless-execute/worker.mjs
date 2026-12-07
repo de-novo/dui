@@ -165,6 +165,61 @@ function stylesheetOwner(node) {
   return (node.getAttribute('rel') ?? '').split(/\s+/).some((part) => part.toLowerCase() === 'stylesheet');
 }
 
+// A style element's sheet is re-parsed from its text whenever the text changes, so the
+// text is exactly its rules unless the sheet was changed afterwards through CSSOM. Those
+// CSSOM writes are recorded here; such a sheet's serialization is its only record.
+const cssomModifiedSheets = new WeakSet();
+function markCssomModified(sheet) {
+  if (sheet && typeof sheet === 'object') cssomModifiedSheets.add(sheet);
+}
+function sheetOfRule(rule) {
+  let current = rule;
+  while (current && !current.parentStyleSheet && current.parentRule) current = current.parentRule;
+  return current?.parentStyleSheet ?? null;
+}
+function patchCssomWrites(prototype, names, sheetOf) {
+  if (!prototype) return;
+  for (const name of names) {
+    const descriptor = Object.getOwnPropertyDescriptor(prototype, name);
+    if (descriptor && typeof descriptor.value === 'function') {
+      const original = descriptor.value;
+      Object.defineProperty(prototype, name, {
+        ...descriptor,
+        value(...args) {
+          markCssomModified(sheetOf(this));
+          return original.apply(this, args);
+        },
+      });
+    } else if (descriptor && typeof descriptor.set === 'function') {
+      const originalSet = descriptor.set;
+      Object.defineProperty(prototype, name, {
+        ...descriptor,
+        set(value) {
+          markCssomModified(sheetOf(this));
+          originalSet.call(this, value);
+        },
+      });
+    }
+  }
+}
+try {
+  patchCssomWrites(window.CSSStyleSheet?.prototype, ['insertRule', 'deleteRule', 'addRule', 'removeRule', 'replace', 'replaceSync'], (sheet) => sheet);
+  patchCssomWrites(window.CSSStyleRule?.prototype, ['selectorText'], sheetOfRule);
+  patchCssomWrites(window.CSSGroupingRule?.prototype, ['insertRule', 'deleteRule'], sheetOfRule);
+  patchCssomWrites(window.CSSMediaRule?.prototype, ['insertRule', 'deleteRule'], sheetOfRule);
+  // A rule's style shares its classes with element inline styles; writes to an inline
+  // style have no parent rule and mark nothing.
+  const styleSheetOf = (style) => sheetOfRule(style?.parentRule);
+  for (const prototype of [window.CSSStyleProperties?.prototype, window.CSSStyleDeclaration?.prototype]) {
+    if (!prototype) continue;
+    const setters = Object.getOwnPropertyNames(prototype)
+      .filter((name) => typeof Object.getOwnPropertyDescriptor(prototype, name)?.set === 'function');
+    patchCssomWrites(prototype, [...setters, 'setProperty', 'removeProperty'], styleSheetOf);
+  }
+} catch (error) {
+  missingBrowserApis.push(`CSSOM write tracking: ${error instanceof Error ? error.message : String(error)}`);
+}
+
 // Initial inline-sheet evidence is captured before application code runs. CSSOM
 // serialization is compared with the settled serialization so runtime mutations are
 // evidence rather than guesses. The raw source range is best-effort provenance used
@@ -491,7 +546,7 @@ Object.defineProperty(deterministicPerformance, 'setResourceTimingBufferSize', {
 });
 define('performance', deterministicPerformance);
 // Time-dependent DOM state: elements that a callback pending at settle (see
-// SETTLE_QUIET_MS) mutates or inserts are recorded, with their subtrees, so their values
+// SETTLE_QUIET_MS) mutates or inserts (with the inserted subtrees) are recorded, so their values
 // are reported as time-dependent instead of as a fact about the screen. While the
 // document never goes quiet, recurring timers' changes are recorded separately.
 const timeMutatedElements = new WeakSet();
@@ -671,6 +726,21 @@ if (!window.matchMedia) {
       addListener() {}, removeListener() {}, dispatchEvent() { return false; },
     };
   });
+}
+// Web Animations query (Web Animations 1, Animatable.getAnimations). The sandbox never plays
+// CSS transitions, CSS animations or script animations, so no element or document has a running
+// animation: the honest answer is an empty list. Code that feature-detects this query before
+// running its enter or leave hooks, or that waits for running animations to finish, then takes
+// the same path it takes in a browser once those animations are done. `Element.animate` stays
+// absent because answering it would mean playing keyframes.
+for (const prototype of [window.Element?.prototype, window.Document?.prototype]) {
+  if (prototype && typeof prototype.getAnimations !== 'function') {
+    Object.defineProperty(prototype, 'getAnimations', {
+      configurable: true,
+      writable: true,
+      value: function getAnimations() { return []; },
+    });
+  }
 }
 const layoutMeasurements = (() => {
   if (!measurementsPath) return { round: 0, boxes: {} };
@@ -2755,18 +2825,20 @@ function serializeElements() {
   return result;
 }
 
-function serializeNode(node, underTimeDependent = false) {
+function serializeNode(node, insertedByTimer = false) {
   if (node.nodeType === 3) {
     return { kind: 'text', value: node.nodeValue ?? '' };
   }
   if (node.nodeType !== 1) return null;
-  // Descendants inherit: their matched selectors and inherited values follow the
-  // changed attributes, classes and content of the element above them.
+  // A subtree a late callback inserted is time-dependent as a whole; an element whose
+  // attributes or text it changed is time-dependent itself.
   const neverSettled = settleTime === null && virtualTimers.size > 0;
-  const timeDependent = underTimeDependent
+  const inserted = insertedByTimer
     || timeInsertedNodes.has(node)
+    || (neverSettled && recurringInsertedNodes.has(node));
+  const timeDependent = inserted
     || timeMutatedElements.has(node)
-    || (neverSettled && (recurringInsertedNodes.has(node) || recurringMutatedElements.has(node)));
+    || (neverSettled && recurringMutatedElements.has(node));
   const attrs = {};
   for (const attr of node.attributes) attrs[attr.name] = attr.value;
   if (node.localName === 'input' && (node.type === 'checkbox' || node.type === 'radio')) {
@@ -2782,7 +2854,7 @@ function serializeNode(node, underTimeDependent = false) {
     measurement: measurementReadsForNode ? { status: 'unresolved', reads: measurementReadsForNode } : undefined,
     provenance: provenanceFor(node),
     timeDependent: timeDependent || undefined,
-    children: [...node.childNodes].map((child) => serializeNode(child, timeDependent)).filter(Boolean),
+    children: [...node.childNodes].map((child) => serializeNode(child, inserted)).filter(Boolean),
   };
 }
 function serializeDocumentTree() {
@@ -2815,29 +2887,12 @@ function cssomStylesheetText(sheet) {
 }
 
 // CSSOM serialization is lossy: jsdom merges some longhand pairs into names that are not
-// CSS properties. When a style element's rules are exactly what parsing its own text
-// yields, the text is the lossless source of those rules, so it is the evidence.
-// A sheet changed through CSSOM keeps the serialization, which is the only record of it.
-function reparsedStylesheetText(text) {
-  try {
-    const probeDocument = window.document.implementation.createHTMLDocument('');
-    const probe = probeDocument.createElement('style');
-    probe.textContent = text;
-    probeDocument.head.appendChild(probe);
-    return cssomStylesheetText(probe.sheet);
-  } catch (error) {
-    return { status: 'unreadable', reason: `style text could not be re-parsed: ${error instanceof Error ? error.message : String(error)}` };
-  }
-}
+// CSS properties. A style element's own text is the lossless source of its rules unless
+// the sheet was changed through CSSOM (cssomModifiedSheets).
 function styleElementEvidence(node, sheet) {
   const evidence = cssomStylesheetText(sheet);
-  if (evidence.status !== 'readable') return evidence;
-  const text = node.textContent ?? '';
-  const reparsed = reparsedStylesheetText(text);
-  if (reparsed.status === 'readable' && reparsed.cssText === evidence.cssText) {
-    return { ...evidence, cssText: text, source: 'element-text' };
-  }
-  return evidence;
+  if (evidence.status !== 'readable' || !sheet || cssomModifiedSheets.has(sheet)) return evidence;
+  return { ...evidence, cssText: node.textContent ?? '', source: 'element-text' };
 }
 
 function declaredStylesheetText(href) {
