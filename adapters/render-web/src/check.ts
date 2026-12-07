@@ -13,6 +13,7 @@ import {
   type Json,
 } from "./cells.js";
 import { ChromeCdp, chromeExecutable, type ChromePage } from "./chrome.js";
+import { SETTLE_STYLE_ANIMATIONS } from "./render-page.js";
 import {
   colorBounds,
   colorDistance,
@@ -258,6 +259,7 @@ async function checkCell(
       await cdp.evaluate(page, "window.__duiRenderSettled ?? Promise.resolve(true)", true);
       for (const action of (view.actions ?? []) as Action[]) await performAction(cdp, page, action);
       await performAction(cdp, page, { type: "waitFrame" });
+      await cdp.evaluate(page, SETTLE_STYLE_ANIMATIONS, true);
       const proven = await provenScreenshot(cdp, page);
       const { png, image } = proven;
       if (proven.staleFrames.length) {

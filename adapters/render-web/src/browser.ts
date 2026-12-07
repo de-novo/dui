@@ -2512,6 +2512,118 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
   (window as any).__duiRenderReady = true;
 }
 
+/** An app-declared CSS animation the renderer cannot bring to a settled end state. */
+type StyleAnimationIssue = {
+  node: string | null;
+  pseudoElement: string | null;
+  animationName: string;
+  reason: string;
+};
+
+type StyleAnimationReport = {
+  finishedTransitions: number;
+  finishedAnimations: number;
+  unresolved: StyleAnimationIssue[];
+  /** CSS transitions or animations still running after the last round (should be 0). */
+  running: number;
+};
+
+const STYLE_ANIMATION_ROUNDS = 4;
+const STYLE_ANIMATION_ATTRIBUTE = "data-dui-style-animation";
+
+function isStyleAnimation(animation: Animation): animation is CSSAnimation | CSSTransition {
+  return (
+    (typeof CSSTransition !== "undefined" && animation instanceof CSSTransition) ||
+    (typeof CSSAnimation !== "undefined" && animation instanceof CSSAnimation)
+  );
+}
+
+function styleAnimationIssue(animation: CSSAnimation, reason: string): StyleAnimationIssue {
+  const effect = animation.effect instanceof KeyframeEffect ? animation.effect : null;
+  const target = effect?.target ?? null;
+  const owner = target?.closest("[data-dui-node]") ?? null;
+  owner?.setAttribute(STYLE_ANIMATION_ATTRIBUTE, "unresolved");
+  return {
+    node: owner?.getAttribute("data-dui-node") ?? null,
+    pseudoElement: effect?.pseudoElement ?? null,
+    animationName: animation.animationName,
+    reason,
+  };
+}
+
+/**
+ * Brings app-declared CSS transitions and finite CSS animations to their end state through
+ * Web Animations, so a capture shows the settled page instead of a frame partway through.
+ * Only `CSSTransition` and `CSSAnimation` instances are touched: dui's own motion records are
+ * plain `Animation`s from `element.animate()` and keep their fixture-controlled time.
+ * An infinite CSS animation has no end state; it is held at its start time and reported
+ * unresolved, never sampled at whatever time the capture happens to land on.
+ */
+async function settleStyleAnimations(): Promise<StyleAnimationReport> {
+  const report: StyleAnimationReport = {
+    finishedTransitions: 0,
+    finishedAnimations: 0,
+    unresolved: [],
+    running: 0,
+  };
+  const held = new Set<Animation>();
+  for (let round = 0; round < STYLE_ANIMATION_ROUNDS; round += 1) {
+    let changed = false;
+    for (const animation of document.getAnimations()) {
+      if (!isStyleAnimation(animation) || held.has(animation)) continue;
+      if (animation instanceof CSSTransition) {
+        if (animation.playState === "finished") continue;
+        try {
+          animation.finish();
+          report.finishedTransitions += 1;
+          changed = true;
+        } catch {
+          held.add(animation);
+        }
+        continue;
+      }
+      const end = animation.effect?.getComputedTiming().endTime;
+      if (typeof end === "number" && Number.isFinite(end)) {
+        // An animation the stylesheet holds paused stays where the stylesheet holds it.
+        if (animation.playState !== "running") continue;
+        try {
+          animation.finish();
+          report.finishedAnimations += 1;
+          changed = true;
+        } catch {
+          held.add(animation);
+          report.unresolved.push(
+            styleAnimationIssue(animation, "CSS animation cannot be finished (zero playback rate)"),
+          );
+        }
+        continue;
+      }
+      held.add(animation);
+      animation.pause();
+      animation.currentTime = 0;
+      changed = true;
+      report.unresolved.push(
+        styleAnimationIssue(
+          animation,
+          "infinite CSS animation has no settled end state; shown at its start time",
+        ),
+      );
+    }
+    if (!changed) break;
+    await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+  }
+  report.running = document
+    .getAnimations()
+    .filter(
+      (animation) =>
+        isStyleAnimation(animation) && !held.has(animation) && animation.playState === "running",
+    ).length;
+  return report;
+}
+
+if (typeof window !== "undefined")
+  (window as any).__duiSettleStyleAnimations = settleStyleAnimations;
+
 function installDocument(name: string, model: Json, input?: RenderInput): void {
   const mount = document.getElementById(name);
   if (!mount) throw new Error(`missing #${name}`);

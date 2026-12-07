@@ -4,7 +4,7 @@ import { pathToFileURL } from "node:url";
 import { adapterRoot, type Json } from "./cells.js";
 import { ChromeCdp } from "./chrome.js";
 import { executedOrigin, MODEL_ASSET_ORIGIN, navigateExecuted } from "./executed-origin.js";
-import { pageHtml } from "./render-page.js";
+import { pageHtml, SETTLE_STYLE_ANIMATIONS } from "./render-page.js";
 
 function option(name: string): string | undefined {
   const index = process.argv.indexOf(name);
@@ -57,6 +57,7 @@ async function main(): Promise<void> {
     writeFileSync(htmlOut, html);
   }
   const cdp = await ChromeCdp.launch();
+  let styleAnimations: Json = {};
   try {
     const page = await cdp.page(width, height);
     const htmlPath = resolve(out.replace(/\.png$/i, ".html"));
@@ -71,6 +72,8 @@ async function main(): Promise<void> {
       "new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))",
       true,
     );
+    // App stylesheets can still be mid-transition here; capture their settled end state.
+    styleAnimations = (await cdp.evaluate(page, SETTLE_STYLE_ANIMATIONS, true)) as Json;
     writeFileSync(out, await cdp.screenshot(page));
     if (boxesOut) {
       const boxes = await cdp.evaluate(
@@ -86,6 +89,7 @@ async function main(): Promise<void> {
             width: rect.width,
             height: rect.height,
             visible: rect.width > 0 && rect.height > 0 && computed.display !== "none" && computed.visibility !== "hidden",
+            ...(element.getAttribute("data-dui-style-animation") ? { styleAnimation: element.getAttribute("data-dui-style-animation") } : {}),
             background: {
               image: computed.backgroundImage,
               size: computed.backgroundSize,
@@ -106,7 +110,7 @@ async function main(): Promise<void> {
   } finally {
     await cdp.close();
   }
-  console.log(JSON.stringify({ output: out, width, height, renderer: "web" }));
+  console.log(JSON.stringify({ output: out, width, height, renderer: "web", styleAnimations }));
 }
 
 await main();

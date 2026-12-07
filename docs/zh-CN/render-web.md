@@ -32,4 +32,6 @@ npm --prefix adapters/render-web run check:cell -- style.width=length:px
 
 在 Web 没有单一原生 API 的地方，适配器自行实现平台语义：中立 flex/grid 映射、点图案、五部分阴影字段、使用夹具字体缩放的 `sp` 长度、有序 transform 操作、`lineSpacing`、layer 顺序、role、条件声明以及 motion 触发器/easing。unresolved 值绘制成带标签的 placeholder。它们作为 placeholder 得到证明，而不是算作原生属性支持。
 
+在捕获之前（`render-model`、其 geometry 盒子以及 `check`），render-web 通过 Web Animations（`document.getAnimations()`，对每个 `CSSTransition` 和 `CSSAnimation` 调用 `finish()`）把样式表中的 CSS transition 和有限 CSS animation 推进到结束状态，因此捕获显示 Chrome 参考和模型所描述的稳定页面，相同模型得到相同测量（[#942](https://github.com/de-novo/dui/issues/942)）。样式表文本从不改写。样式表保持暂停的 animation 保持原位。无限 CSS animation 没有结束状态：它被固定在开始时间，并在 `render-model` 输出及其 geometry 盒子（`styleAnimation`）上带原因报告为 unresolved。dui 自己的 motion 记录是由夹具控制时间的普通 Web Animations，不会被改动。
+
 图像适配/声明宽高比和命中测试仍在设计笔记记录的 maintainer 决策之外，因此不在 0.4 单元列表中。
