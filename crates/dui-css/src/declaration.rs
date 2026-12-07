@@ -204,6 +204,43 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
                 matches!(raw, "none" | "auto" | "textfield" | "menulist" | "button")
                     .then(|| V::Keyword { value: raw.into() }),
             ),
+            "visibility" => {
+                let lower = raw.trim().to_ascii_lowercase();
+                (
+                    vec![P::Visibility],
+                    matches!(lower.as_str(), "visible" | "hidden" | "collapse")
+                        .then(|| V::Keyword { value: lower }),
+                )
+            }
+            "tab-size" => {
+                let trimmed = raw.trim();
+                let parsed = if let Ok(value) = trimmed.parse::<f64>()
+                    && value.is_finite()
+                    && value >= 0.0
+                {
+                    Some(V::Number { value })
+                } else {
+                    length(trimmed).filter(|v| match v {
+                        V::Length { value, unit } => {
+                            value.is_finite() && *value >= 0.0 && *unit != m::LengthUnit::Percent
+                        }
+                        V::Clamp {
+                            min,
+                            preferred,
+                            max,
+                        } => {
+                            min.value >= 0.0
+                                && preferred.value >= 0.0
+                                && max.value >= 0.0
+                                && min.unit != m::LengthUnit::Percent
+                                && preferred.unit != m::LengthUnit::Percent
+                                && max.unit != m::LengthUnit::Percent
+                        }
+                        _ => false,
+                    })
+                };
+                (vec![P::TabSize], parsed)
+            }
             "opacity" => (
                 vec![P::Opacity],
                 raw.parse::<f64>()
@@ -260,6 +297,54 @@ mod tests {
             let Some((_, value)) = declaration("aspect-ratio", invalid) else {
                 panic!("invalid aspect ratio must keep a declaration: {invalid}")
             };
+            assert!(
+                matches!(value, V::Unresolved { .. }),
+                "{invalid}: {value:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn visibility_parses_css_keywords_and_leaves_invalid_values_unresolved() {
+        for raw in ["visible", "hidden", "collapse", "HIDDEN"] {
+            let Some((props, V::Keyword { value })) = declaration("visibility", raw) else {
+                panic!("visibility must parse: {raw}");
+            };
+            assert_eq!(props, vec![P::Visibility]);
+            assert_eq!(value, raw.to_ascii_lowercase());
+        }
+        for invalid in ["none", "0", "visible hidden"] {
+            let Some((props, value)) = declaration("visibility", invalid) else {
+                panic!("invalid visibility must keep a declaration: {invalid}");
+            };
+            assert_eq!(props, vec![P::Visibility]);
+            assert!(
+                matches!(value, V::Unresolved { .. }),
+                "{invalid}: {value:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn tab_size_parses_non_negative_numbers_and_lengths() {
+        let Some((props, V::Number { value })) = declaration("tab-size", "4") else {
+            panic!("tab-size number must parse");
+        };
+        assert_eq!(props, vec![P::TabSize]);
+        assert!((value - 4.0).abs() < 0.000001);
+
+        let Some((props, V::Length { value, unit })) = declaration("tab-size", "16px") else {
+            panic!("tab-size length must parse");
+        };
+        assert_eq!(props, vec![P::TabSize]);
+        assert!((value - 16.0).abs() < 0.000001);
+        assert_eq!(unit, m::LengthUnit::Px);
+
+        for invalid in ["-2", "50%", "auto"] {
+            let Some((props, value)) = declaration("tab-size", invalid) else {
+                panic!("invalid tab-size must keep a declaration: {invalid}");
+            };
+            assert_eq!(props, vec![P::TabSize]);
             assert!(
                 matches!(value, V::Unresolved { .. }),
                 "{invalid}: {value:?}"

@@ -2976,6 +2976,7 @@ impl<'a> Builder<'a> {
                     class_evidence: None,
                     style: layer.style.clone(),
                     unresolved_style: Vec::new(),
+                    unmodeled_style: Vec::new(),
                     children: layer.children.clone(),
                     location: layer.location.clone(),
                 };
@@ -4826,6 +4827,7 @@ mod tests {
             class_evidence: None,
             style: Vec::new(),
             unresolved_style: Vec::new(),
+            unmodeled_style: Vec::new(),
             children,
             location: location(),
         }

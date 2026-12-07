@@ -1371,6 +1371,12 @@
                 "$ref": "#/$defs/unresolvedStyle"
               }
             },
+            "unmodeledStyle": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/unmodeledStyle"
+              }
+            },
             "children": {
               "$ref": "#/$defs/children"
             },
@@ -1839,7 +1845,9 @@
         "alignSelf",
         "alignContent",
         "fillLayers",
-        "appearance"
+        "appearance",
+        "visibility",
+        "tabSize"
       ]
     },
     "length": {
@@ -2680,6 +2688,38 @@
         },
         "reason": {
           "$ref": "#/$defs/text"
+        },
+        "location": {
+          "$ref": "#/$defs/location"
+        }
+      }
+    },
+    "unmodeledStyle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cssProperty",
+        "syntax",
+        "text",
+        "affectsPaint",
+        "affectsLayout",
+        "location"
+      ],
+      "properties": {
+        "cssProperty": {
+          "$ref": "#/$defs/text"
+        },
+        "syntax": {
+          "$ref": "#/$defs/styleSyntax"
+        },
+        "text": {
+          "$ref": "#/$defs/text"
+        },
+        "affectsPaint": {
+          "type": "boolean"
+        },
+        "affectsLayout": {
+          "type": "boolean"
         },
         "location": {
           "$ref": "#/$defs/location"

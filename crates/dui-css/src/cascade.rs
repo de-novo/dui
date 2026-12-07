@@ -2770,6 +2770,8 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::TileWidth | P::TileHeight => "background-size",
         P::BoxSizing => "box-sizing",
         P::Appearance => "appearance",
+        P::Visibility => "visibility",
+        P::TabSize => "tab-size",
         P::WritingDirection => "direction",
         P::Isolation => "isolation",
         P::Transform => "transform",

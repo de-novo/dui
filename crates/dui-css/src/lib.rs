@@ -12,6 +12,7 @@ pub mod evaluation;
 pub mod fill;
 pub mod fonts;
 pub mod properties;
+pub mod property_effects;
 mod source;
 pub mod supports;
 pub mod syntax;
