@@ -5,6 +5,7 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { adapterRoot, type Json } from "./cells.js";
 import { ChromeCdp, type ChromePage } from "./chrome.js";
+import { executedOrigin, MODEL_ASSET_ORIGIN, navigateExecuted } from "./executed-origin.js";
 import { decodePng, hexColor, sample } from "./png.js";
 import { pageHtml } from "./render-page.js";
 
@@ -1850,14 +1851,17 @@ async function main(): Promise<void> {
     await cdp.closePage(imagePage.page);
 
     // An executed model keeps the document's own root-relative hrefs, as Chrome does. The
-    // recorded executed document maps them to the served build output; a URL the record
-    // cannot place, or a mapped file that is missing, stays visibly unresolved.
+    // renderer serves the recorded document origin from the recorded build output, so the
+    // link and the root-relative URLs inside its CSS resolve as they did during execution.
+    // A missing file, an unparseable href, an unserved origin or a malformed record stays
+    // visibly unresolved.
     const served = join(scratch, "served");
     mkdirSync(join(served, "assets"), { recursive: true });
     writeFileSync(
       join(served, "assets/app.css"),
-      ".executed-target{display:block;width:123px;height:45px;background-color:rgb(1, 2, 3)}",
+      '@import "/assets/size.css";\n.executed-target{display:block;background-color:rgb(1, 2, 3)}',
     );
+    writeFileSync(join(served, "assets/size.css"), ".executed-target{width:123px;height:45px}");
     const link = (id: string, href: string) => ({
       kind: "element",
       id,
@@ -1869,7 +1873,7 @@ async function main(): Promise<void> {
       children: [],
       location,
     });
-    const executedModel = (executedDocument?: Json): Json => ({
+    const executedModel = (executedDocument: Json): Json => ({
       schemaVersion: 1,
       extractor: { name: "render-web-test", version: "0" },
       files: [{ path: "src/Test.tsx", language: "typescript", sha256: "0".repeat(64) }],
@@ -1899,16 +1903,30 @@ async function main(): Promise<void> {
           },
         },
       ],
-      ...(executedDocument ? { executedDocument } : {}),
+      executedDocument,
     });
-    const readExecuted = async (name: string, model: Json): Promise<Json> => {
-      const opened = await openModel(cdp, scratch, name, model, {
-        component: "root",
-        unresolvedLabels: true,
-      });
-      await cdp.evaluate(opened.page, "window.__duiRenderSettled", true);
+    const readExecuted = async (name: string, model: Json, serve: boolean): Promise<Json> => {
+      let page: ChromePage;
+      if (serve) {
+        const origin = executedOrigin(model);
+        assert.ok(origin && !("problem" in origin), JSON.stringify(origin));
+        const browserJs = readFileSync(resolve(adapterRoot, "dist/browser.js"), "utf8");
+        const html = pageHtml(
+          model,
+          { component: "root", unresolvedLabels: true, assetBaseUrl: `${MODEL_ASSET_ORIGIN}/` },
+          browserJs,
+          false,
+        );
+        page = await cdp.page(390, 844);
+        await navigateExecuted(cdp, page, origin, html, scratch);
+      } else {
+        page = (
+          await openModel(cdp, scratch, name, model, { component: "root", unresolvedLabels: true })
+        ).page;
+      }
+      await cdp.evaluate(page, "window.__duiRenderSettled", true);
       const result = (await cdp.evaluate(
-        opened.page,
+        page,
         `(() => {
           const target = document.querySelector('[data-dui-node="executed-target"]');
           const box = target.getBoundingClientRect();
@@ -1922,6 +1940,7 @@ async function main(): Promise<void> {
             };
           };
           return {
+            location: location.href,
             width: box.width,
             height: box.height,
             background: getComputedStyle(target).backgroundColor,
@@ -1933,39 +1952,49 @@ async function main(): Promise<void> {
           };
         })()`,
       )) as Json;
-      await cdp.closePage(opened.page);
+      await cdp.closePage(page);
       return result;
     };
-    const executed = await readExecuted(
-      "executed-resources",
-      executedModel({
-        url: "https://dui.local/nested/route",
-        servedRoot: pathToFileURL(`${served}/`).href,
-      }),
-    );
+    const record = {
+      url: "https://dui.local/nested/route",
+      servedRoot: pathToFileURL(`${served}/`).href,
+    };
+    const executed = await readExecuted("executed-resources", executedModel(record), true);
+    assert.equal(executed.location, record.url, JSON.stringify(executed));
     assert.equal(executed.width, 123, JSON.stringify(executed));
     assert.equal(executed.height, 45, JSON.stringify(executed));
     assert.equal(executed.background, "rgb(1, 2, 3)", JSON.stringify(executed));
-    assert.equal(executed.served.href, pathToFileURL(join(served, "assets/app.css")).href);
-    assert.equal(executed.served.executedHref, "/assets/app.css");
+    assert.equal(executed.served.href, "/assets/app.css", "the document's href stays as written");
     assert.equal(executed.served.resource, null);
     assert.equal(executed.missing.resource, "unresolved", JSON.stringify(executed));
-    assert.match(String(executed.missing.reason), /^\/assets\/missing\.css: /);
+    assert.match(String(executed.missing.reason), /^\/assets\/missing\.css: the served file/);
     assert.equal(executed.invalid.resource, "unresolved", JSON.stringify(executed));
-    assert.equal(executed.invalid.href, null, "an unplaceable href is not loaded");
+    assert.equal(executed.invalid.href, null, "an unparseable href is not loaded");
     assert.equal(executed.invalid.executedHref, "http://[invalid");
     assert.match(String(executed.documentUnresolved), /resource \/assets\/missing\.css: /);
     assert.match(String(executed.documentUnresolved), /resource http:\/\/\[invalid: /);
     assert.equal(executed.documentMarked, true);
 
+    const unserved = await readExecuted(
+      "executed-resources-unserved",
+      executedModel(record),
+      false,
+    );
+    assert.equal(unserved.served.resource, "unresolved", JSON.stringify(unserved));
+    assert.equal(unserved.served.href, null);
+    assert.match(String(unserved.served.reason), /origin is not served to this renderer/);
+    assert.notEqual(unserved.width, 123, "an unserved sheet is not applied from a guessed path");
+
     const malformed = await readExecuted(
       "executed-resources-malformed",
-      executedModel({ url: "https://dui.local/", servedRoot: "https://dui.local/" }),
+      executedModel({ url: "not a url", servedRoot: record.servedRoot }),
+      false,
     );
     assert.equal(malformed.served.resource, "unresolved", JSON.stringify(malformed));
-    assert.equal(malformed.served.href, null);
-    assert.match(String(malformed.served.reason), /served root is not a file directory URL/);
-    assert.notEqual(malformed.width, 123, "a sheet the record cannot place is not applied");
+    assert.match(String(malformed.served.reason), /executed document URL is not a valid URL/);
+    assert.deepEqual(executedOrigin(executedModel({ url: record.url, servedRoot: record.url })), {
+      problem: "executed served root is not a file directory URL",
+    });
   } finally {
     await cdp.close();
     rmSync(scratch, { recursive: true, force: true });

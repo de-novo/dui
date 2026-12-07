@@ -1937,56 +1937,18 @@ function installDocumentFontFaces(model: Json, input: Required<RenderInput>): Pr
   return Promise.all(loads).then(() => undefined);
 }
 
-type ExecutedResourceRoot =
-  | { documentUrl: URL; servedRoot: URL; problem?: undefined }
-  | { problem: string };
-
-type ExecutedResource =
-  | { kind: "mapped"; url: string }
-  | { kind: "external" }
-  | { kind: "unresolved"; reason: string };
-
-// An executed model records the document the executor ran and the build output it served
-// at that document origin's root path. Same-origin resource URLs map through exactly that
-// pair; anything the pair cannot place stays unresolved instead of being guessed.
-function executedResourceRoot(model: Json): ExecutedResourceRoot | undefined {
+// An executed model records the URL of the document the executor ran. Its same-origin
+// resources exist only where a renderer serves that origin from the recorded build output;
+// anywhere else they stay unresolved instead of being looked up by a guessed path.
+function executedDocumentUrl(model: Json): URL | { problem: string } | undefined {
   const record = model.executedDocument;
   if (record === undefined || record === null) return undefined;
   if (!isObject(record)) return { problem: "executed document record is malformed" };
-  let documentUrl: URL;
-  let servedRoot: URL;
   try {
-    documentUrl = new URL(String(record.url));
-    servedRoot = new URL(String(record.servedRoot));
+    return new URL(String(record.url));
   } catch {
-    return { problem: "executed document URL or served root is not a valid URL" };
+    return { problem: "executed document URL is not a valid URL" };
   }
-  if (servedRoot.protocol !== "file:" || !servedRoot.pathname.endsWith("/"))
-    return { problem: "executed served root is not a file directory URL" };
-  return { documentUrl, servedRoot };
-}
-
-function mapExecutedResource(href: string, root: ExecutedResourceRoot): ExecutedResource {
-  if (root.problem !== undefined) return { kind: "unresolved", reason: root.problem };
-  let resolved: URL;
-  try {
-    resolved = new URL(href, root.documentUrl);
-  } catch {
-    return { kind: "unresolved", reason: "href is not a valid URL" };
-  }
-  if (resolved.origin !== root.documentUrl.origin) return { kind: "external" };
-  let mapped: URL;
-  try {
-    mapped = new URL(`.${resolved.pathname}`, root.servedRoot);
-  } catch {
-    return {
-      kind: "unresolved",
-      reason: "same-origin path cannot be placed under the served root",
-    };
-  }
-  if (!mapped.href.startsWith(root.servedRoot.href))
-    return { kind: "unresolved", reason: "same-origin path leaves the served root" };
-  return { kind: "mapped", url: mapped.href };
 }
 
 function markResourceUnresolved(
@@ -2100,7 +2062,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     pendingImageLoads -= 1;
     if (pendingImageLoads === 0) resolveImagesSettled();
   };
-  const executedRoot = executedResourceRoot(model);
+  const executedDocument = executedDocumentUrl(model);
   const resourceLoads: Promise<void>[] = [];
   const labelLayer = document.createElement("div");
   labelLayer.className = "dui-unresolved-layer";
@@ -2196,19 +2158,33 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     });
   };
 
-  // Executed `<link>` hrefs are the document's own URLs, as in a browser. They load from the
-  // served build output through the recorded document pair; a URL the pair cannot place,
-  // or a mapped file that fails to load, is marked unresolved on the element and document.
+  // Executed `<link>` hrefs are the document's own URLs, as in a browser. They load only when
+  // this page runs at the executed document's origin, which the renderer serves from the
+  // recorded build output. Otherwise, and when a served file fails to load, the link is
+  // marked unresolved on the element and on the document.
   const watchExecutedResource = (link: HTMLLinkElement): void => {
-    if (!executedRoot) return;
+    if (!executedDocument) return;
     const href = link.getAttribute("href");
     if (!href) return;
-    const resource = mapExecutedResource(href, executedRoot);
-    if (resource.kind === "external") return;
-    link.dataset.duiExecutedHref = href;
-    if (resource.kind === "unresolved") {
+    const unresolved = (reason: string) => {
+      link.dataset.duiExecutedHref = href;
       link.removeAttribute("href");
-      markResourceUnresolved(link, href, resource.reason, input.unresolvedLabels);
+      markResourceUnresolved(link, href, reason, input.unresolvedLabels);
+    };
+    if (!(executedDocument instanceof URL)) {
+      unresolved(executedDocument.problem);
+      return;
+    }
+    let resolved: URL;
+    try {
+      resolved = new URL(href, executedDocument);
+    } catch {
+      unresolved("href is not a valid URL");
+      return;
+    }
+    if (resolved.origin !== executedDocument.origin) return;
+    if (window.location.origin !== executedDocument.origin) {
+      unresolved("the executed document origin is not served to this renderer");
       return;
     }
     if (link.relList.contains("stylesheet")) {
@@ -2230,7 +2206,6 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
         ),
       { once: true },
     );
-    link.href = resource.url;
   };
 
   const renderNode = (
