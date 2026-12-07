@@ -1,7 +1,7 @@
 //! Explicit runtime inputs for source-model cards. These values are reviewer-supplied
 //! fixtures, not source facts: the frozen model stays unchanged and the archive stores the
 //! inputs beside it for the viewer to pass through its renderer boundary.
-use crate::failure;
+use crate::{failure, session_state};
 use dui_core::source_model::{Expr, SlotKind, SourceModel};
 use serde_json::{Map, Value, json};
 use std::{
@@ -98,7 +98,13 @@ fn normalized(value: &Value) -> Result<Value, (u8, Value)> {
         let entry = object(raw, &format!("sourceInputs.states.{state}"))?;
         reject_unknown(
             entry,
-            &["slots", "expressions", "provenance", "environment"],
+            &[
+                "slots",
+                "expressions",
+                "provenance",
+                "environment",
+                "execution",
+            ],
             &format!("sourceInputs.states.{state}"),
         )?;
         if !entry.contains_key("slots")
@@ -107,7 +113,7 @@ fn normalized(value: &Value) -> Result<Value, (u8, Value)> {
             && !entry.contains_key("environment")
         {
             return Err(invalid(format!(
-                "state {state} must define slots, expressions, or environment"
+                "state {state} must define slots, expressions, environment, or execution"
             )));
         }
         let mut clean = Map::new();
@@ -131,6 +137,61 @@ fn normalized(value: &Value) -> Result<Value, (u8, Value)> {
                 )?,
             );
         }
+        if let Some(raw_execution) = entry.get("execution") {
+            let execution = object(
+                raw_execution,
+                &format!("sourceInputs.states.{state}.execution"),
+            )?;
+            reject_unknown(
+                execution,
+                &["storage", "sessionStorage", "cookies", "resources"],
+                &format!("sourceInputs.states.{state}.execution"),
+            )?;
+            for field in ["storage", "sessionStorage", "cookies"] {
+                if let Some(values) = execution.get(field) {
+                    let values = object(
+                        values,
+                        &format!("sourceInputs.states.{state}.execution.{field}"),
+                    )?;
+                    for (key, value) in values {
+                        if key.is_empty() || !value.is_string() {
+                            return Err(invalid(format!(
+                                "state {state} execution {field}.{key} must be a string"
+                            )));
+                        }
+                    }
+                }
+            }
+            if let Some(resources) = execution.get("resources") {
+                let resources = object(
+                    resources,
+                    &format!("sourceInputs.states.{state}.execution.resources"),
+                )?;
+                for (resource, response) in resources {
+                    if resource.is_empty() {
+                        return Err(invalid(format!(
+                            "state {state} execution resources has an empty key"
+                        )));
+                    }
+                    if response
+                        .as_str()
+                        .is_some_and(|kind| matches!(kind, "failed" | "unknown"))
+                    {
+                        continue;
+                    }
+                    let response = object(
+                        response,
+                        &format!("sourceInputs.states.{state}.execution.resources.{resource}"),
+                    )?;
+                    if response.get("body").is_none() {
+                        return Err(invalid(format!(
+                            "state {state} execution resource {resource} must declare a body"
+                        )));
+                    }
+                }
+            }
+            clean.insert("execution".into(), raw_execution.clone());
+        }
         if let Some(raw_provenance) = entry.get("provenance") {
             let provenance = object(
                 raw_provenance,
@@ -138,9 +199,36 @@ fn normalized(value: &Value) -> Result<Value, (u8, Value)> {
             )?;
             reject_unknown(
                 provenance,
-                &["slots", "expressions"],
+                &["slots", "expressions", "execution"],
                 &format!("sourceInputs.states.{state}.provenance"),
             )?;
+            if let Some(execution) = provenance.get("execution") {
+                let execution = object(
+                    execution,
+                    &format!("sourceInputs.states.{state}.provenance.execution"),
+                )?;
+                for (field, raw_values) in execution {
+                    if !matches!(
+                        field.as_str(),
+                        "storage" | "sessionStorage" | "cookies" | "resources"
+                    ) {
+                        return Err(invalid(format!(
+                            "state {state} provenance.execution has unknown field {field}"
+                        )));
+                    }
+                    let values = object(
+                        raw_values,
+                        &format!("sourceInputs.states.{state}.provenance.execution.{field}"),
+                    )?;
+                    for (key, value) in values {
+                        if key.is_empty() || value.as_str().is_none_or(str::is_empty) {
+                            return Err(invalid(format!(
+                                "state {state} execution provenance {field}.{key} must be a non-empty string"
+                            )));
+                        }
+                    }
+                }
+            }
             for field in ["slots", "expressions"] {
                 if let Some(raw_values) = provenance.get(field) {
                     let values = object(
@@ -2065,6 +2153,113 @@ fn with_generated_default(configured: Option<Value>, generated: Option<Value>) -
 /// Read, normalize, and validate the project-supplied source renderer inputs for one
 /// extraction. A malformed or unmatched input is a CLI error rather than a silent placeholder
 /// because the value was explicit reviewer evidence.
+fn add_authenticated_session_state(inputs: &mut Value, _source_root: &Path, model: &SourceModel) {
+    const STATE: &str = "mock:authenticated-session";
+    if inputs
+        .get("states")
+        .and_then(Value::as_object)
+        .is_some_and(|states| states.contains_key(STATE))
+    {
+        return;
+    }
+    let Some(storage) = session_state::derive_storage_session(model) else {
+        return;
+    };
+    let (resources, resource_provenance, _) = session_state::derive_response_mocks(model, &[]);
+    let mut execution = Map::new();
+    if !storage.storage.is_empty() {
+        execution.insert(
+            "storage".into(),
+            Value::Object(
+                storage
+                    .storage
+                    .iter()
+                    .map(|(key, value)| (key.clone(), json!(value)))
+                    .collect(),
+            ),
+        );
+    }
+    if !storage.session_storage.is_empty() {
+        execution.insert(
+            "sessionStorage".into(),
+            Value::Object(
+                storage
+                    .session_storage
+                    .iter()
+                    .map(|(key, value)| (key.clone(), json!(value)))
+                    .collect(),
+            ),
+        );
+    }
+    if !storage.cookies.is_empty() {
+        execution.insert(
+            "cookies".into(),
+            Value::Object(
+                storage
+                    .cookies
+                    .iter()
+                    .map(|(key, value)| (key.clone(), json!(value)))
+                    .collect(),
+            ),
+        );
+    }
+    if !resources.is_empty() {
+        execution.insert(
+            "resources".into(),
+            Value::Object(
+                resources
+                    .iter()
+                    .map(|(k, v)| (k.clone(), v.clone()))
+                    .collect(),
+            ),
+        );
+    }
+    let mut provenance_execution = Map::new();
+    let mut storage_provenance = Map::new();
+    let mut session_provenance = Map::new();
+    let mut cookie_provenance = Map::new();
+    for (compound, provenance) in storage.provenance {
+        let Some((field, key)) = compound.split_once('.') else {
+            continue;
+        };
+        if field == "storage" {
+            storage_provenance.insert(key.into(), json!(provenance));
+        } else if field == "sessionStorage" {
+            session_provenance.insert(key.into(), json!(provenance));
+        } else if field == "cookies" {
+            cookie_provenance.insert(key.into(), json!(provenance));
+        }
+    }
+    if !storage_provenance.is_empty() {
+        provenance_execution.insert("storage".into(), Value::Object(storage_provenance));
+    }
+    if !session_provenance.is_empty() {
+        provenance_execution.insert("sessionStorage".into(), Value::Object(session_provenance));
+    }
+    if !cookie_provenance.is_empty() {
+        provenance_execution.insert("cookies".into(), Value::Object(cookie_provenance));
+    }
+    if !resource_provenance.is_empty() {
+        provenance_execution.insert(
+            "resources".into(),
+            Value::Object(
+                resource_provenance
+                    .iter()
+                    .map(|(key, value)| (key.clone(), json!(value)))
+                    .collect(),
+            ),
+        );
+    }
+    let entry = json!({
+        "execution": Value::Object(execution),
+        "generated": true,
+        "provenance": {"execution": Value::Object(provenance_execution)}
+    });
+    if let Some(states) = inputs.get_mut("states").and_then(Value::as_object_mut) {
+        states.insert(STATE.into(), entry);
+    }
+}
+
 pub(crate) fn configured(
     project: &Path,
     model: &SourceModel,
@@ -2093,6 +2288,7 @@ pub(crate) fn configured_with_root_and_oracle(
         let mut merged = with_generated_default(None, generated);
         if let Some(inputs) = merged.as_mut() {
             add_mock_states(inputs, model, oracle);
+            add_authenticated_session_state(inputs, source_root, model);
             attach_static_assets(source_root, model, inputs)?;
             validate_references(model, inputs)?;
         }
@@ -2104,6 +2300,7 @@ pub(crate) fn configured_with_root_and_oracle(
         let mut merged = with_generated_default(None, generated);
         if let Some(inputs) = merged.as_mut() {
             add_mock_states(inputs, model, oracle);
+            add_authenticated_session_state(inputs, source_root, model);
             attach_static_assets(source_root, model, inputs)?;
             validate_references(model, inputs)?;
         }
@@ -2155,6 +2352,7 @@ pub(crate) fn configured_with_root_and_oracle(
     let mut merged = with_generated_default(Some(normalized), generated);
     if let Some(inputs) = merged.as_mut() {
         add_mock_states(inputs, model, oracle);
+        add_authenticated_session_state(inputs, source_root, model);
         attach_static_assets(source_root, model, inputs)?;
         validate_references(model, inputs)?;
     }

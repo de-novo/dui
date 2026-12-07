@@ -632,6 +632,12 @@ export function referenceCssFor(
     case "appearance":
       pushKeyword(css, "appearance", value);
       break;
+    case "visibility":
+      pushKeyword(css, "visibility", value);
+      break;
+    case "tabSize":
+      push(css, "tab-size", scalar);
+      break;
     case "aspectRatio":
       if (value.kind === "number") push(css, "aspect-ratio", String(value.value));
       else pushKeyword(css, "aspect-ratio", value);
@@ -656,6 +662,8 @@ const INHERITED_PROPERTIES = new Set([
   "lineHeight",
   "textAlign",
   "textTransform",
+  "tabSize",
+  "visibility",
   "whiteSpace",
   "writingDirection",
 ]);

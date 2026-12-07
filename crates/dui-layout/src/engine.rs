@@ -2977,6 +2977,7 @@ impl<'a> Builder<'a> {
                     class_evidence: None,
                     style: layer.style.clone(),
                     unresolved_style: Vec::new(),
+                    unmodeled_style: Vec::new(),
                     children: layer.children.clone(),
                     location: layer.location.clone(),
                 };
@@ -4828,6 +4829,7 @@ mod tests {
             class_evidence: None,
             style: Vec::new(),
             unresolved_style: Vec::new(),
+            unmodeled_style: Vec::new(),
             children,
             location: location(),
         }
@@ -4923,6 +4925,8 @@ mod tests {
             built_css_cascade: None,
             motion: Vec::new(),
             item_schemas: Vec::new(),
+            session_reads: vec![],
+            fetch_reads: vec![],
             tokens: Vec::new(),
             edges: Vec::new(),
             diagnostics: Vec::new(),

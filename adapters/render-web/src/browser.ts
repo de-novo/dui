@@ -236,6 +236,7 @@ const LENGTH_PROPERTIES = new Set([
   "backdropBlur",
   "lineHeight",
   "fontOpticalSize",
+  "tabSize",
 ]);
 
 function normalizeInput(input: RenderInput | undefined): Required<RenderInput> {
@@ -890,6 +891,15 @@ function positionUnresolvedLabels(
   for (const entry of rendered) {
     const label = entry.label;
     if (label.hidden) continue;
+    const computedStyle = getComputedStyle(entry.element);
+    if (
+      computedStyle.display === "none" ||
+      computedStyle.visibility === "hidden" ||
+      computedStyle.visibility === "collapse"
+    ) {
+      label.hidden = true;
+      continue;
+    }
     const target = entry.element.getBoundingClientRect();
     const targetDocument = {
       left: target.left + window.scrollX,
@@ -1215,6 +1225,11 @@ function applyResolvedStyle(
   setColor("background-color", "background");
   setColor("border-color", "borderColor");
   setNumber("opacity", "opacity");
+  const unknownVisibility = unresolved.some((issue) => issue.property === "visibility");
+  if (!unknownVisibility) setKeyword("visibility", "visibility");
+  if (values.tabSize?.kind === "number")
+    style.setProperty("tab-size", String(values.tabSize.value));
+  else setLength("tab-size", "tabSize");
 
   if (values.fontFamily?.kind === "keyword") style.fontFamily = String(values.fontFamily.value);
   setLength("font-size", "fontSize");
@@ -2080,10 +2095,11 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       );
       containUncertainPercentTransform(computed.values, computed.unresolved);
       const unresolved = elementUnresolvedIssues(entry.node, computed.unresolved);
+      const hasUnresolvedVisibility = unresolved.some((issue) => issue.property === "visibility");
       entry.element.dataset.duiUnresolved = unresolvedDataset(unresolved);
       entry.element.classList.toggle(
         "dui-unresolved",
-        input.unresolvedLabels && unresolved.length > 0,
+        (input.unresolvedLabels && unresolved.length > 0) || hasUnresolvedVisibility,
       );
       updateUnresolvedLabel(entry.label, unresolved, input.unresolvedLabels);
       applyResolvedStyle(
@@ -2291,6 +2307,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     );
     containUncertainPercentTransform(computed.values, computed.unresolved);
     const unresolved = elementUnresolvedIssues(node, computed.unresolved);
+    const hasUnresolvedVisibility = unresolved.some((issue) => issue.property === "visibility");
     const childValues = computed.values;
     const label = document.createElement("small");
     label.className = "dui-unresolved-label";
@@ -2306,7 +2323,10 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     applyInlineStyleProp(element, node, scope);
     applyImageFallbackDimensions(renderedEntry);
     element.dataset.duiUnresolved = unresolvedDataset(unresolved);
-    element.classList.toggle("dui-unresolved", input.unresolvedLabels && unresolved.length > 0);
+    element.classList.toggle(
+      "dui-unresolved",
+      (input.unresolvedLabels && unresolved.length > 0) || hasUnresolvedVisibility,
+    );
     const childTextOnlyHost = textOnlyHost ?? (textOnlyElement(element) ? element : undefined);
     const childNamespace = childNamespaceContext(element);
     for (const child of node.children ?? [])

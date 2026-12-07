@@ -1,6 +1,9 @@
 # dui 源码模型
 
 > ⚠️ 本译文可能已过时，请以[英文原文](../en/source-model.md)为准。
+> 也未同步 runtime storage/cookie read 观察值播种、三轮上限、哈希路由行为证据以及 `execution-routing-unresolved` 规则。
+> 也未同步顶层 `fetchReads` 编译器事实、先观察执行请求再生成类型化响应，以及未类型化请求保持 pending/unresolved 的规则。
+> 也未同步顶层 `sessionReads` 编译器/语法事实、类型化会话 mock 来源，以及行为式认证会话重试规则。
 > 也未同步 `builtCssCascade.keyframes`、关键帧 `propertiesUnknown` 以及媒体查询布尔形式 `booleanFeatures` 的 additive schema 规则。
 
 > 也未同步屏幕级 `documentStyle.styleEvidence`、缺失样式证据的 userAgent unresolved 降级，以及初始不可读样式表的 incomplete 标记规则。
@@ -28,12 +31,15 @@
 > 本文也未同步 built-CSS `transform-origin` 到 `transformOriginX`/`transformOriginY` 的逐实例级联投影与渲染器语义。
 
 > 也未同步 TypeScript 编译器语义叠加的 1024 位置批处理、一次性/常驻服务生命周期、1024 MiB 默认内存上限、健康检查回退，以及类型派生 mock 状态的既有审查优先级。
+> 也未同步带默认 `@namespace` 声明的样式表中选择器 compound 的 `namespace` 字段，以及 HTML 与 SVG user-agent 规则只匹配各自命名空间元素的规则。
 
 > 也未同步 `--execute` 的 settled runtime stylesheet CSSOM/链接证据、按最终文档顺序重建的作者 built-CSS cascade，以及不可读 runtime stylesheet 使 cascade winner 降级的规则。
 
 > 也未同步 `--execute` 以 settled 文档实际引用的全部初始与运行时样式表构建执行 cascade、未引用 lazy sheet 不参与、初始不可读 sheet 同样使 cascade winner 降级，以及 settled `style` 属性按 CSS declaration list 解析的规则；也未同步 `-webkit-appearance` 作为 `appearance` 的 legacy alias。
 
 > 也未同步存在构建产物 CSS 时仅以 built CSS 作为层叠证据、无构建产物时按包解析裸 CSS `@import` 以及构建期专用 CSS 语法记为 `"stylesheet needs a build"` 的规则（#850）。
+
+> 也未同步新增的 `visibility`、`tabSize` 样式属性，以及将模型词汇表之外的 CSS 胜出声明记录到 `unmodeledStyle` 并依据带规范引用的数据表（`crates/dui-css/rules/css-property-effects.v1.json`）将可能影响绘制或布局的属性以 `"unmodeled property <name>"` 降级到 `unresolvedStyle` 的规则（#917）。
 
 > 状态：schema 版本 1，2026-11-27 决定（[#353](https://github.com/de-novo/dui/issues/353)）。[默认流水线](roadmap.md#default-pipeline)的第 1 阶段。相关：[架构](architecture.md) · [领域模型](domain-model.md) · [路线图](roadmap.md)。
 

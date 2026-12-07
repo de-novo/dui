@@ -1,0 +1,492 @@
+{
+  "version": 1,
+  "description": "Clean-room CSS property effect classification derived from W3C and WHATWG CSS specifications. Properties absent from this table are treated conservatively as possibly affecting paint and layout.",
+  "properties": {
+    "cursor": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "interaction",
+      "spec": "CSS Basic User Interface Module Level 4 §6.1.1 (cursor): selects the pointing device cursor image on hover; does not affect element layout or static paint."
+    },
+    "pointer-events": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "interaction",
+      "spec": "SVG 2 §15.4 / CSS Basic User Interface Module Level 4 (pointer-events): controls hit-testing target eligibility for pointer events; does not affect layout or static paint."
+    },
+    "user-select": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "interaction",
+      "spec": "CSS Basic User Interface Module Level 4 §5.2 (user-select): controls whether text can be selected by the user; does not affect layout or static paint."
+    },
+    "-webkit-user-select": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "interaction",
+      "spec": "CSS Basic User Interface Module Level 4 §5.2 (prefixed user-select): controls text selection interaction only; does not affect layout or static paint."
+    },
+    "-moz-user-select": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "interaction",
+      "spec": "CSS Basic User Interface Module Level 4 §5.2 (prefixed user-select): controls text selection interaction only; does not affect layout or static paint."
+    },
+    "touch-action": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "interaction",
+      "spec": "Pointer Events Level 3 §9.1 (touch-action): restricts browser-handled touch gestures such as panning and zooming; does not affect layout or static paint."
+    },
+    "caret-color": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "interaction",
+      "spec": "CSS Basic User Interface Module Level 4 §4.1 (caret-color): sets the color of the text insertion caret shown only during active text-editing focus; does not affect layout or unfocused static paint."
+    },
+    "interactivity": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "interaction",
+      "spec": "CSS Basic User Interface Module Level 4 (interactivity): controls inertness for focus and hit-testing; does not affect layout or static paint."
+    },
+    "-webkit-tap-highlight-color": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "interaction",
+      "spec": "CSS Compat / Mobile WebKit tap highlight: sets the transient highlight drawn while a link is actively tapped; does not affect layout or static paint at rest."
+    },
+    "-webkit-user-drag": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "interaction",
+      "spec": "WebKit drag interaction control (-webkit-user-drag): controls drag-and-drop initiation only; does not affect layout or static paint."
+    },
+    "user-modify": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "interaction",
+      "spec": "CSS Basic User Interface legacy editing control (user-modify): controls whether content is editable; does not affect layout or static paint."
+    },
+    "-webkit-user-modify": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "interaction",
+      "spec": "CSS Basic User Interface legacy editing control (-webkit-user-modify): controls whether content is editable; does not affect layout or static paint."
+    },
+    "-moz-user-modify": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "interaction",
+      "spec": "CSS Basic User Interface legacy editing control (-moz-user-modify): controls whether content is editable; does not affect layout or static paint."
+    },
+    "transition": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "transition",
+      "spec": "CSS Transitions Level 1 §2.5 (transition): shorthand for time-based interpolation between style changes; does not alter settled static layout or paint."
+    },
+    "transition-property": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "transition",
+      "spec": "CSS Transitions Level 1 §2.1 (transition-property): selects properties eligible for time-based transitions; does not alter settled static layout or paint."
+    },
+    "transition-duration": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "transition",
+      "spec": "CSS Transitions Level 1 §2.2 (transition-duration): sets transition interpolation duration; does not alter settled static layout or paint."
+    },
+    "transition-timing-function": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "transition",
+      "spec": "CSS Transitions Level 1 §2.3 (transition-timing-function): sets transition easing curve; does not alter settled static layout or paint."
+    },
+    "transition-delay": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "transition",
+      "spec": "CSS Transitions Level 1 §2.4 (transition-delay): sets transition start delay; does not alter settled static layout or paint."
+    },
+    "transition-behavior": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "transition",
+      "spec": "CSS Transitions Level 2 §2.6 (transition-behavior): controls whether discrete properties participate in transitions; does not alter settled static layout or paint."
+    },
+    "-webkit-transition": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "transition",
+      "spec": "CSS Transitions Level 1 §2.5 (prefixed transition): shorthand for time-based interpolation; does not alter settled static layout or paint."
+    },
+    "-webkit-transition-property": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "transition",
+      "spec": "CSS Transitions Level 1 §2.1 (prefixed transition-property): selects transitioned properties; does not alter settled static layout or paint."
+    },
+    "-webkit-transition-duration": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "transition",
+      "spec": "CSS Transitions Level 1 §2.2 (prefixed transition-duration): sets transition duration; does not alter settled static layout or paint."
+    },
+    "-webkit-transition-timing-function": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "transition",
+      "spec": "CSS Transitions Level 1 §2.3 (prefixed transition-timing-function): sets transition easing; does not alter settled static layout or paint."
+    },
+    "-webkit-transition-delay": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "transition",
+      "spec": "CSS Transitions Level 1 §2.4 (prefixed transition-delay): sets transition delay; does not alter settled static layout or paint."
+    },
+    "animation-duration": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "animation-timing",
+      "spec": "CSS Animations Level 1 §4.3 (animation-duration): configures cycle duration only; active keyframed properties are governed separately by animation-name."
+    },
+    "animation-timing-function": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "animation-timing",
+      "spec": "CSS Animations Level 1 §4.4 (animation-timing-function): configures animation easing only; active keyframed properties are governed separately by animation-name."
+    },
+    "animation-delay": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "animation-timing",
+      "spec": "CSS Animations Level 1 §4.8 (animation-delay): configures animation start delay only; active keyframed properties are governed separately by animation-name."
+    },
+    "animation-iteration-count": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "animation-timing",
+      "spec": "CSS Animations Level 1 §4.5 (animation-iteration-count): configures animation repeat count only; active keyframed properties are governed separately by animation-name."
+    },
+    "animation-direction": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "animation-timing",
+      "spec": "CSS Animations Level 1 §4.6 (animation-direction): configures playback direction only; active keyframed properties are governed separately by animation-name."
+    },
+    "animation-fill-mode": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "animation-timing",
+      "spec": "CSS Animations Level 1 §4.9 (animation-fill-mode): configures fill outside playback only; active keyframed properties are governed separately by animation-name."
+    },
+    "animation-play-state": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "animation-timing",
+      "spec": "CSS Animations Level 1 §4.7 (animation-play-state): pauses or resumes playback only; active keyframed properties are governed separately by animation-name."
+    },
+    "animation-composition": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "animation-timing",
+      "spec": "CSS Animations Level 2 §3.3 (animation-composition): configures composite mode for active animations only; active keyframed properties are governed separately by animation-name."
+    },
+    "animation-timeline": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "animation-timing",
+      "spec": "CSS Animations Level 2 §3.2 (animation-timeline): associates a timeline with active animations only; active keyframed properties are governed separately by animation-name."
+    },
+    "animation-range": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "animation-timing",
+      "spec": "Scroll-driven Animations Module Level 1 §4.1 (animation-range): configures active timeline attachment range only; active keyframed properties are governed separately by animation-name."
+    },
+    "animation-range-start": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "animation-timing",
+      "spec": "Scroll-driven Animations Module Level 1 §4.1 (animation-range-start): configures active timeline start offset only; active keyframed properties are governed separately by animation-name."
+    },
+    "animation-range-end": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "animation-timing",
+      "spec": "Scroll-driven Animations Module Level 1 §4.1 (animation-range-end): configures active timeline end offset only; active keyframed properties are governed separately by animation-name."
+    },
+    "-webkit-animation-duration": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "animation-timing",
+      "spec": "CSS Animations Level 1 §4.3 (prefixed animation-duration): configures duration only; active keyframed properties are governed separately by animation-name."
+    },
+    "-webkit-animation-timing-function": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "animation-timing",
+      "spec": "CSS Animations Level 1 §4.4 (prefixed animation-timing-function): configures easing only; active keyframed properties are governed separately by animation-name."
+    },
+    "-webkit-animation-delay": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "animation-timing",
+      "spec": "CSS Animations Level 1 §4.8 (prefixed animation-delay): configures delay only; active keyframed properties are governed separately by animation-name."
+    },
+    "-webkit-animation-iteration-count": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "animation-timing",
+      "spec": "CSS Animations Level 1 §4.5 (prefixed animation-iteration-count): configures repeat count only; active keyframed properties are governed separately by animation-name."
+    },
+    "-webkit-animation-direction": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "animation-timing",
+      "spec": "CSS Animations Level 1 §4.6 (prefixed animation-direction): configures playback direction only; active keyframed properties are governed separately by animation-name."
+    },
+    "-webkit-animation-fill-mode": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "animation-timing",
+      "spec": "CSS Animations Level 1 §4.9 (prefixed animation-fill-mode): configures fill mode only; active keyframed properties are governed separately by animation-name."
+    },
+    "-webkit-animation-play-state": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "animation-timing",
+      "spec": "CSS Animations Level 1 §4.7 (prefixed animation-play-state): configures play state only; active keyframed properties are governed separately by animation-name."
+    },
+    "scroll-behavior": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "scroll",
+      "spec": "CSSOM View Module §4.1 (scroll-behavior): selects instant vs smooth scrolling animation during scroll operations; does not affect layout or static paint."
+    },
+    "overscroll-behavior": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "scroll",
+      "spec": "CSS Overscroll Behavior Module Level 1 §2 (overscroll-behavior): controls scroll boundary chaining and bounce effects during scrolling; does not affect layout or static paint."
+    },
+    "overscroll-behavior-x": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "scroll",
+      "spec": "CSS Overscroll Behavior Module Level 1 §2 (overscroll-behavior-x): controls horizontal scroll boundary chaining; does not affect layout or static paint."
+    },
+    "overscroll-behavior-y": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "scroll",
+      "spec": "CSS Overscroll Behavior Module Level 1 §2 (overscroll-behavior-y): controls vertical scroll boundary chaining; does not affect layout or static paint."
+    },
+    "overscroll-behavior-inline": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "scroll",
+      "spec": "CSS Overscroll Behavior Module Level 1 §2 (overscroll-behavior-inline): controls inline-axis scroll boundary chaining; does not affect layout or static paint."
+    },
+    "overscroll-behavior-block": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "scroll",
+      "spec": "CSS Overscroll Behavior Module Level 1 §2 (overscroll-behavior-block): controls block-axis scroll boundary chaining; does not affect layout or static paint."
+    },
+    "scroll-margin": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "scroll",
+      "spec": "CSS Scroll Snap Module Level 1 §6.2 (scroll-margin): defines scroll snap area outset; explicitly does not affect layout or static paint."
+    },
+    "scroll-margin-top": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "scroll",
+      "spec": "CSS Scroll Snap Module Level 1 §6.2 (scroll-margin-top): defines top scroll snap area outset; does not affect layout or static paint."
+    },
+    "scroll-margin-right": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "scroll",
+      "spec": "CSS Scroll Snap Module Level 1 §6.2 (scroll-margin-right): defines right scroll snap area outset; does not affect layout or static paint."
+    },
+    "scroll-margin-bottom": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "scroll",
+      "spec": "CSS Scroll Snap Module Level 1 §6.2 (scroll-margin-bottom): defines bottom scroll snap area outset; does not affect layout or static paint."
+    },
+    "scroll-margin-left": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "scroll",
+      "spec": "CSS Scroll Snap Module Level 1 §6.2 (scroll-margin-left): defines left scroll snap area outset; does not affect layout or static paint."
+    },
+    "scroll-margin-block": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "scroll",
+      "spec": "CSS Scroll Snap Module Level 1 §6.2 (scroll-margin-block): defines block-axis scroll snap area outset; does not affect layout or static paint."
+    },
+    "scroll-margin-block-start": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "scroll",
+      "spec": "CSS Scroll Snap Module Level 1 §6.2 (scroll-margin-block-start): defines block-start scroll snap area outset; does not affect layout or static paint."
+    },
+    "scroll-margin-block-end": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "scroll",
+      "spec": "CSS Scroll Snap Module Level 1 §6.2 (scroll-margin-block-end): defines block-end scroll snap area outset; does not affect layout or static paint."
+    },
+    "scroll-margin-inline": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "scroll",
+      "spec": "CSS Scroll Snap Module Level 1 §6.2 (scroll-margin-inline): defines inline-axis scroll snap area outset; does not affect layout or static paint."
+    },
+    "scroll-margin-inline-start": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "scroll",
+      "spec": "CSS Scroll Snap Module Level 1 §6.2 (scroll-margin-inline-start): defines inline-start scroll snap area outset; does not affect layout or static paint."
+    },
+    "scroll-margin-inline-end": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "scroll",
+      "spec": "CSS Scroll Snap Module Level 1 §6.2 (scroll-margin-inline-end): defines inline-end scroll snap area outset; does not affect layout or static paint."
+    },
+    "scroll-padding": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "scroll",
+      "spec": "CSS Scroll Snap Module Level 1 §6.1 (scroll-padding): defines optimal viewing region inset for scrolling/snapping; does not affect layout or static paint."
+    },
+    "scroll-padding-top": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "scroll",
+      "spec": "CSS Scroll Snap Module Level 1 §6.1 (scroll-padding-top): defines top scrollport viewing inset; does not affect layout or static paint."
+    },
+    "scroll-padding-right": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "scroll",
+      "spec": "CSS Scroll Snap Module Level 1 §6.1 (scroll-padding-right): defines right scrollport viewing inset; does not affect layout or static paint."
+    },
+    "scroll-padding-bottom": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "scroll",
+      "spec": "CSS Scroll Snap Module Level 1 §6.1 (scroll-padding-bottom): defines bottom scrollport viewing inset; does not affect layout or static paint."
+    },
+    "scroll-padding-left": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "scroll",
+      "spec": "CSS Scroll Snap Module Level 1 §6.1 (scroll-padding-left): defines left scrollport viewing inset; does not affect layout or static paint."
+    },
+    "scroll-padding-block": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "scroll",
+      "spec": "CSS Scroll Snap Module Level 1 §6.1 (scroll-padding-block): defines block-axis scrollport viewing inset; does not affect layout or static paint."
+    },
+    "scroll-padding-block-start": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "scroll",
+      "spec": "CSS Scroll Snap Module Level 1 §6.1 (scroll-padding-block-start): defines block-start scrollport viewing inset; does not affect layout or static paint."
+    },
+    "scroll-padding-block-end": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "scroll",
+      "spec": "CSS Scroll Snap Module Level 1 §6.1 (scroll-padding-block-end): defines block-end scrollport viewing inset; does not affect layout or static paint."
+    },
+    "scroll-padding-inline": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "scroll",
+      "spec": "CSS Scroll Snap Module Level 1 §6.1 (scroll-padding-inline): defines inline-axis scrollport viewing inset; does not affect layout or static paint."
+    },
+    "scroll-padding-inline-start": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "scroll",
+      "spec": "CSS Scroll Snap Module Level 1 §6.1 (scroll-padding-inline-start): defines inline-start scrollport viewing inset; does not affect layout or static paint."
+    },
+    "scroll-padding-inline-end": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "scroll",
+      "spec": "CSS Scroll Snap Module Level 1 §6.1 (scroll-padding-inline-end): defines inline-end scrollport viewing inset; does not affect layout or static paint."
+    },
+    "scroll-snap-type": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "scroll",
+      "spec": "CSS Scroll Snap Module Level 1 §4.1 (scroll-snap-type): configures scroll snap strictness and axis during scrolling; does not alter layout boxes or static paint."
+    },
+    "scroll-snap-align": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "scroll",
+      "spec": "CSS Scroll Snap Module Level 1 §5.1 (scroll-snap-align): defines snap alignment within a scroll container during scrolling; does not alter layout boxes or static paint."
+    },
+    "scroll-snap-stop": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "scroll",
+      "spec": "CSS Scroll Snap Module Level 1 §5.2 (scroll-snap-stop): controls whether scroll gestures may skip snap positions; does not alter layout boxes or static paint."
+    },
+    "will-change": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "hint",
+      "spec": "CSS Will Change Module Level 1 §2 (will-change): optimization hint advising the user agent about expected future changes; does not itself alter static layout or paint."
+    },
+    "view-transition-name": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "hint",
+      "spec": "CSS View Transitions Module Level 1 §3.1 (view-transition-name): names an element for snapshot capture during active view transitions; does not alter layout or static paint at rest."
+    },
+    "view-transition-class": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "hint",
+      "spec": "CSS View Transitions Module Level 2 (view-transition-class): groups named view-transition elements during active transitions; does not alter layout or static paint at rest."
+    },
+    "print-color-adjust": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "print",
+      "spec": "CSS Color Adjustment Module Level 1 §4 (print-color-adjust): advises print output color fidelity; has no effect on screen layout or paint."
+    },
+    "-webkit-print-color-adjust": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "print",
+      "spec": "CSS Color Adjustment Module Level 1 §4 (prefixed print-color-adjust): advises print output color fidelity; has no effect on screen layout or paint."
+    },
+    "-moz-tab-size": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "non-chromium-prefix",
+      "spec": "CSS Text Module Level 3 §4.2 (-moz-tab-size): Gecko-only prefixed alias for standard tab-size; ignored by Chromium while standard tab-size is modeled directly."
+    },
+    "-ms-overflow-style": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "non-chromium-prefix",
+      "spec": "Legacy IE/Edge proprietary property (-ms-overflow-style): controls legacy scrollbar autohiding; ignored by Chromium and standard CSS layout."
+    }
+  }
+}
