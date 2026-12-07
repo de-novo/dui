@@ -2487,7 +2487,7 @@ fn text_align_match_parent_uses_a_centered_parent_computed_value() {
 }
 
 #[test]
-fn text_align_match_parent_inherits_start_in_ltr_context() {
+fn text_align_match_parent_maps_start_through_ltr_direction_to_left() {
     let child = text_align_match_parent_case(
         vec![text_align_rule("r1", "child", 1, "match-parent")],
         vec![
@@ -2504,13 +2504,13 @@ fn text_align_match_parent_inherits_start_in_ltr_context() {
         ],
     );
     assert!(
-        matches!(text_align_value(&child), Some(sm::StyleValue::Keyword { value }) if value == "start"),
+        matches!(text_align_value(&child), Some(sm::StyleValue::Keyword { value }) if value == "left"),
         "{child:#?}"
     );
 }
 
 #[test]
-fn text_align_match_parent_inherits_start_in_rtl_context() {
+fn text_align_match_parent_maps_start_through_rtl_direction_to_right() {
     let child = text_align_match_parent_case(
         vec![text_align_rule("r1", "child", 1, "match-parent")],
         vec![
@@ -2527,7 +2527,7 @@ fn text_align_match_parent_inherits_start_in_rtl_context() {
         ],
     );
     assert!(
-        matches!(text_align_value(&child), Some(sm::StyleValue::Keyword { value }) if value == "start"),
+        matches!(text_align_value(&child), Some(sm::StyleValue::Keyword { value }) if value == "right"),
         "{child:#?}"
     );
 }
@@ -2540,7 +2540,12 @@ fn text_align_match_parent_uses_static_document_initial_alignment() {
         json!({"kind":"fragment","id":"fragment@0","children":[section],"location":location()});
     let mut source = model(
         fragment,
-        vec![text_align_rule("r1", "child", 1, "match-parent")],
+        vec![width_rule(
+            "r1",
+            json!({"compounds":[class(&["unused"])]}),
+            1,
+            1.0,
+        )],
         vec![],
     );
     source.document_style = serde_json::from_value(json!({
@@ -2559,7 +2564,7 @@ fn text_align_match_parent_uses_static_document_initial_alignment() {
 }
 
 #[test]
-fn text_align_match_parent_inherits_start_when_the_parent_direction_is_unproven() {
+fn text_align_match_parent_is_unresolved_when_the_parent_direction_is_unproven() {
     let child = text_align_match_parent_case(
         vec![text_align_rule("r1", "child", 1, "match-parent")],
         vec![
@@ -2576,7 +2581,7 @@ fn text_align_match_parent_inherits_start_when_the_parent_direction_is_unproven(
         ],
     );
     assert!(
-        matches!(text_align_value(&child), Some(sm::StyleValue::Keyword { value }) if value == "start"),
+        matches!(text_align_value(&child), Some(sm::StyleValue::Unresolved { reason, .. }) if reason == "Cannot prove the parent computed value for text-align: match-parent"),
         "{child:#?}"
     );
 }

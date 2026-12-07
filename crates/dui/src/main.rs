@@ -9,6 +9,7 @@ mod browserless_execution;
 mod browserless_expand;
 mod chromium;
 mod coverage;
+mod declared_shell;
 mod design_audit;
 mod electron;
 mod executed_routes;

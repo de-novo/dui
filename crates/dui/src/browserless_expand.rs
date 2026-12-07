@@ -705,6 +705,113 @@ fn module_inside_artifact(artifact: &Path, module: &str) -> bool {
     path == artifact || path.starts_with(artifact)
 }
 
+fn normalize_route_path(raw: &str) -> String {
+    let trimmed = raw.trim().split(['?', '#']).next().unwrap_or(raw).trim();
+    let mut out = if trimmed.starts_with('/') {
+        trimmed.to_owned()
+    } else {
+        format!("/{trimmed}")
+    };
+    while out.contains("//") {
+        out = out.replace("//", "/");
+    }
+    while out.len() > 1 && out.ends_with('/') {
+        out.pop();
+    }
+    if out.is_empty() { "/".to_owned() } else { out }
+}
+
+fn route_from_url(url_text: &str) -> Option<String> {
+    let url = url::Url::parse(url_text).ok()?;
+    if let Some(fragment) = url.fragment()
+        && fragment.starts_with('/')
+    {
+        return Some(normalize_route_path(fragment));
+    }
+    Some(normalize_route_path(url.path()))
+}
+
+fn settled_route_from_execution(execution: &Value) -> Option<String> {
+    let location = execution.get("location")?.as_object()?;
+    if let Some(href) = location.get("href").and_then(Value::as_str)
+        && let Some(route) = route_from_url(href)
+    {
+        return Some(route);
+    }
+    if let Some(hash) = location.get("hash").and_then(Value::as_str)
+        && let Some(stripped) = hash.strip_prefix('#')
+        && stripped.starts_with('/')
+    {
+        return Some(normalize_route_path(stripped));
+    }
+    location
+        .get("pathname")
+        .and_then(Value::as_str)
+        .map(normalize_route_path)
+}
+
+fn route_matches_template(route: &str, template: &str) -> bool {
+    let actual: Vec<&str> = route.split('/').filter(|part| !part.is_empty()).collect();
+    let expected: Vec<&str> = template
+        .split('/')
+        .filter(|part| !part.is_empty())
+        .collect();
+    if actual.len() != expected.len() {
+        return false;
+    }
+    actual.iter().zip(expected.iter()).all(|(seg, pat)| {
+        let is_param = pat.starts_with(':')
+            || (pat.starts_with('[') && pat.ends_with(']') && pat.len() > 2)
+            || pat.starts_with('$');
+        if is_param {
+            !seg.is_empty()
+                && !seg.starts_with(':')
+                && !(seg.starts_with('[') && seg.ends_with(']'))
+        } else {
+            seg == pat
+        }
+    })
+}
+
+fn screen_matches_route(screen: &sm::Screen, route: &str) -> bool {
+    if let Some(exact) = screen.route.as_deref()
+        && normalize_route_path(exact) == route
+    {
+        return true;
+    }
+    if let Some(template) = screen.route_template.as_deref()
+        && route_matches_template(route, template)
+    {
+        return true;
+    }
+    false
+}
+
+fn inspect_router_outlets(node: &Value, total: &mut usize, empty: &mut usize) {
+    if node.get("kind").and_then(Value::as_str) != Some("element") {
+        return;
+    }
+    let Some(children) = node.get("children").and_then(Value::as_array) else {
+        return;
+    };
+    let elements: Vec<&Value> = children
+        .iter()
+        .filter(|child| child.get("kind").and_then(Value::as_str) == Some("element"))
+        .collect();
+    for (index, child) in elements.iter().enumerate() {
+        if child.get("tag").and_then(Value::as_str) == Some("router-outlet") {
+            *total += 1;
+            let has_activated_sibling = elements[index + 1..]
+                .iter()
+                .any(|sibling| sibling.get("tag").and_then(Value::as_str) != Some("router-outlet"));
+            if !has_activated_sibling {
+                *empty += 1;
+            }
+        }
+        inspect_router_outlets(child, total, empty);
+    }
+}
+
 fn route_for_component(model: &SourceModel, component: &str) -> Option<String> {
     model
         .screens
@@ -713,13 +820,46 @@ fn route_for_component(model: &SourceModel, component: &str) -> Option<String> {
         .and_then(|screen| screen.route.clone().or(screen.route_template.clone()))
 }
 
+fn concrete_route_for_component(model: &SourceModel, component: &str) -> Option<String> {
+    model
+        .screens
+        .iter()
+        .find(|screen| screen.component == component && screen.route.is_some())
+        .and_then(|screen| screen.route.clone())
+}
+
+fn route_template_for_component(model: &SourceModel, component: &str) -> Option<String> {
+    model
+        .screens
+        .iter()
+        .find(|screen| {
+            screen.component == component
+                && screen.route.is_none()
+                && screen.route_template.is_some()
+        })
+        .and_then(|screen| screen.route_template.clone())
+}
+
 fn absolute_base_url(url: &str) -> String {
     if url.starts_with("http://") || url.starts_with("https://") {
         url.to_owned()
+    } else if url.starts_with("/#") {
+        format!("https://dui.local{url}")
+    } else if url.starts_with('#') {
+        format!("https://dui.local/{url}")
     } else if url.starts_with('/') {
         format!("https://dui.local{url}")
     } else {
         format!("https://dui.local/{url}")
+    }
+}
+
+fn absolute_route_url(route: &str, hash_routing: bool) -> String {
+    let normalized = normalize_route_path(route);
+    if hash_routing {
+        format!("https://dui.local/#{normalized}")
+    } else {
+        format!("https://dui.local{normalized}")
     }
 }
 
@@ -1304,6 +1444,24 @@ fn component_root_tag<'a>(model: &'a SourceModel, component_id: &str) -> Option<
     })
 }
 
+fn bound_screens_for_url<'a>(
+    model: &'a SourceModel,
+    component_id: &str,
+    base_url: &str,
+) -> (Option<String>, Vec<&'a dui_core::source_model::Screen>) {
+    let Some(requested) = route_from_url(base_url) else {
+        return (None, Vec::new());
+    };
+    let screens = model
+        .screens
+        .iter()
+        .filter(|screen| {
+            screen.component == component_id && screen_matches_route(screen, &requested)
+        })
+        .collect();
+    (Some(requested), screens)
+}
+
 fn entry_mount_proof(
     execution: &Value,
     tree: &Value,
@@ -1315,36 +1473,28 @@ fn entry_mount_proof(
     project: Option<&Path>,
     base_url: &str,
 ) -> bool {
-    let bound_screens: Vec<&dui_core::source_model::Screen> = url::Url::parse(base_url)
-        .map(|url| {
-            let path = url.path().trim_end_matches('/');
-            let path = if path.is_empty() { "/" } else { path };
-            model
-                .screens
-                .iter()
-                .filter(|screen| {
-                    screen.component == component_id
-                        && screen.route.as_deref().is_some_and(|route| {
-                            route.trim_end_matches('/') == path || route == path
-                        })
-                })
-                .collect()
-        })
-        .unwrap_or_default();
+    let (_requested, bound_screens) = bound_screens_for_url(model, component_id, base_url);
     let screen_bound = !bound_screens.is_empty();
     let leaf_tag_present = tag.is_none_or(|expected| tree_contains_element_tag(tree, expected));
+    let initial_markup_replaced = execution
+        .get("mount")
+        .and_then(|mount| mount.get("initialShellMarkupReplaced"))
+        .and_then(Value::as_bool)
+        == Some(true);
     execution
         .get("mount")
         .and_then(|mount| mount.get("addedElements"))
         .and_then(Value::as_array)
         .is_some_and(|elements| {
             elements.iter().any(|element| {
-                let mounted_into_empty_shell =
-                    element.get("parentWasShell").and_then(Value::as_bool) == Some(true)
-                        && element.get("parentInitiallyEmpty").and_then(Value::as_bool)
-                            == Some(true)
-                        && element.get("presentAtSettle").and_then(Value::as_bool) == Some(true);
-                if !mounted_into_empty_shell {
+                let parent_ready = element.get("parentInitiallyEmpty").and_then(Value::as_bool)
+                    == Some(true)
+                    || initial_markup_replaced;
+                let mounted_into_shell = element.get("parentWasShell").and_then(Value::as_bool)
+                    == Some(true)
+                    && parent_ready
+                    && element.get("presentAtSettle").and_then(Value::as_bool) == Some(true);
+                if !mounted_into_shell {
                     return false;
                 }
                 let mounted_tag = element.get("tag").and_then(Value::as_str);
@@ -1457,10 +1607,17 @@ fn validate_executed_tree(
     static_document: bool,
     allow_static_module_scripts: bool,
     route_shell: bool,
-) -> Result<(), String> {
+) -> Result<Option<Value>, String> {
     if static_document {
         validate_static_document_execution(execution, allow_static_module_scripts)?;
     } else {
+        if execution.get("settled").and_then(Value::as_bool) == Some(false) {
+            let reason = execution
+                .pointer("/moduleError/message")
+                .and_then(Value::as_str)
+                .unwrap_or("client module evaluation failed");
+            return Err(format!("execution-failed: {reason}"));
+        }
         let mount = execution
             .get("mount")
             .and_then(Value::as_object)
@@ -1490,6 +1647,7 @@ fn validate_executed_tree(
             "component {component} does not exist in the source model"
         ));
     };
+    let is_placeholder_component = matches!(&component_model.root, Node::Placeholder(_));
     let (root_tag, proof_location) = match &component_model.root {
         Node::Element(root) => (Some(root.tag.as_str()), &root.location),
         _ => (None, &component_model.location),
@@ -1498,6 +1656,7 @@ fn validate_executed_tree(
     let tree = execution
         .get("tree")
         .ok_or_else(|| "execution output has no settled DOM tree".to_owned())?;
+    let (requested_route, bound_screens) = bound_screens_for_url(model, component, base_url);
     let route_shell_proven = route_shell
         && execution.get("mount").is_some_and(|mount| {
             mount.get("shellHasServerMarkup").and_then(Value::as_bool) == Some(true)
@@ -1506,49 +1665,117 @@ fn validate_executed_tree(
                     .and_then(Value::as_bool)
                     != Some(true)
         })
-        && url::Url::parse(base_url).is_ok_and(|url| {
-            let path = url.path().trim_end_matches('/');
-            let path = if path.is_empty() { "/" } else { path };
-            model.screens.iter().any(|screen| {
-                screen.component == component
-                    && screen
-                        .route
-                        .as_deref()
-                        .is_some_and(|route| route.trim_end_matches('/') == path || route == path)
-            })
-        });
-    let root_proven = if static_document {
-        static_document_root_proof(tree, root_tag)
-    } else {
-        route_shell_proven
-            || execution_tree_has_root_proof(
-                tree,
-                model,
-                component,
-                root_tag,
-                proof_location,
-                end_line,
-                project,
-            )
-            || entry_mount_proof(
-                execution,
-                tree,
-                model,
-                component,
-                root_tag,
-                proof_location,
-                end_line,
-                project,
-                base_url,
-            )
-    };
-    if root_proven {
-        return Ok(());
+        && !bound_screens.is_empty();
+    if static_document {
+        if static_document_root_proof(tree, root_tag) {
+            return Ok(None);
+        }
+        return Err(
+            "execution-proof-missing: the executed tree does not contain the requested component root with source-map, component-marker, or entry-mount provenance"
+                .to_owned(),
+        );
     }
-    Err(
-        "execution-proof-missing: the executed tree does not contain the requested component root with source-map, component-marker, or entry-mount provenance"
-            .to_owned(),
-    )
+    if route_shell_proven
+        || execution_tree_has_root_proof(
+            tree,
+            model,
+            component,
+            root_tag,
+            proof_location,
+            end_line,
+            project,
+        )
+    {
+        return Ok(None);
+    }
+    let mounted = entry_mount_proof(
+        execution,
+        tree,
+        model,
+        component,
+        root_tag,
+        proof_location,
+        end_line,
+        project,
+        base_url,
+    );
+    if !mounted {
+        return Err(
+            "execution-proof-missing: the executed tree does not contain the requested component root with source-map, component-marker, or entry-mount provenance"
+                .to_owned(),
+        );
+    }
+    if is_placeholder_component {
+        let Some(expected_route) = requested_route else {
+            return Err(
+                "execution-route-mismatch: requested URL does not identify a valid route"
+                    .to_owned(),
+            );
+        };
+        if bound_screens.is_empty() {
+            return Err(format!(
+                "execution-route-mismatch: route {expected_route} is not bound to component {component}"
+            ));
+        }
+        let settled_route = settled_route_from_execution(execution);
+        if let Some(actual_route) = settled_route.as_deref()
+            && actual_route != expected_route
+        {
+            return Err(format!(
+                "execution-route-mismatch: requested route {expected_route} settled at {actual_route}"
+            ));
+        }
+        let mut total_outlets = 0usize;
+        let mut empty_outlets = 0usize;
+        inspect_router_outlets(tree, &mut total_outlets, &mut empty_outlets);
+        if empty_outlets > 0 {
+            return Err(format!(
+                "execution-route-mismatch: route {expected_route} left {empty_outlets} router outlet(s) without an activated component"
+            ));
+        }
+        let declared_selector = crate::declared_shell::component_declared_tag_selector(
+            project,
+            &component_model.location.file,
+        );
+        if let Some(selector) = declared_selector.as_deref()
+            && !tree_contains_element_tag(tree, selector)
+        {
+            return Err(format!(
+                "execution-route-mismatch: route {expected_route} did not render declared component selector <{selector}>"
+            ));
+        }
+        let settled_url = execution
+            .pointer("/location/href")
+            .and_then(Value::as_str)
+            .unwrap_or(base_url);
+        let routing_mode = if url::Url::parse(settled_url)
+            .ok()
+            .and_then(|url| url.fragment().map(|frag| frag.starts_with('/')))
+            .unwrap_or(false)
+        {
+            "hash"
+        } else {
+            "path"
+        };
+        let pending_requests = execution
+            .pointer("/network/pending")
+            .and_then(Value::as_array)
+            .map(Vec::len)
+            .unwrap_or_default();
+        return Ok(Some(json!({
+            "kind": "executed-route",
+            "component": component,
+            "expectedRoute": expected_route,
+            "requestedUrl": base_url,
+            "settledRoute": settled_route.unwrap_or(expected_route),
+            "settledUrl": settled_url,
+            "routingMode": routing_mode,
+            "componentSelector": declared_selector,
+            "outletDepth": total_outlets,
+            "pendingRequests": pending_requests,
+        })));
+    }
+    Ok(None)
 }
 
 fn json_literal_value(expression: &Value) -> Option<&Value> {
@@ -1822,17 +2049,32 @@ fn execution_base_url(
     execution: &Map<String, Value>,
     model: &SourceModel,
     component: &str,
-) -> String {
+    project: &Path,
+) -> Result<String, String> {
     if let Some(url) = &options.base_url {
-        return absolute_base_url(url);
+        return Ok(absolute_base_url(url));
     }
+    let hash_routing = execution.get("routingMode").and_then(Value::as_str) == Some("hash")
+        || crate::declared_shell::declared_hash_routing(project);
     if let Some(url) = execution.get("url").and_then(Value::as_str) {
-        return absolute_base_url(url);
+        if hash_routing
+            && !url.contains('#')
+            && !url.starts_with("http://")
+            && !url.starts_with("https://")
+        {
+            return Ok(absolute_route_url(url, true));
+        }
+        return Ok(absolute_base_url(url));
     }
-    if let Some(route) = route_for_component(model, component) {
-        return absolute_base_url(&route);
+    if let Some(route) = concrete_route_for_component(model, component) {
+        return Ok(absolute_route_url(&route, hash_routing));
     }
-    "https://dui.local/".to_owned()
+    if let Some(template) = route_template_for_component(model, component) {
+        return Err(format!(
+            "execution-input-missing: route template {template} requires concrete route inputs in the selected state"
+        ));
+    }
+    Ok("https://dui.local/".to_owned())
 }
 
 const LAYOUT_BRIDGE_MAX_ROUNDS: u32 = 4;
@@ -1870,13 +2112,14 @@ fn runtime_sheet_css(css: &str, media: &str) -> String {
 fn runtime_stylesheet_cascade(
     execution: &Value,
     include_initial_sheets: bool,
+    allow_initial_only: bool,
 ) -> Option<sm::BuiltCssCascade> {
     let sheets = execution.get("stylesheets")?.as_array()?;
     let runtime_sheet = |sheet: &Value| {
         sheet.get("initial").and_then(Value::as_bool) != Some(true)
             || sheet.get("runtimeModified").and_then(Value::as_bool) == Some(true)
     };
-    if !sheets.iter().any(runtime_sheet) {
+    if !sheets.iter().any(runtime_sheet) && !(allow_initial_only && !sheets.is_empty()) {
         return None;
     }
     let mut owned = Vec::<(String, String)>::new();
@@ -2133,9 +2376,12 @@ fn apply_runtime_stylesheet_cascade(
     execution: &Value,
     project_root: &Path,
     html: &Path,
+    include_initial_for_route: bool,
 ) {
     record_initial_stylesheet_evidence(model, execution, project_root, html);
-    let Some(table) = runtime_stylesheet_cascade(execution, model.built_css_cascade.is_some())
+    let include_initial = model.built_css_cascade.is_some() || include_initial_for_route;
+    let allow_initial_only = model.built_css_cascade.is_none() && include_initial_for_route;
+    let Some(table) = runtime_stylesheet_cascade(execution, include_initial, allow_initial_only)
     else {
         return;
     };
@@ -2175,11 +2421,55 @@ struct ProbeContext {
     cancellation: Option<Arc<AtomicBool>>,
 }
 
+fn state_input_provenance(
+    inputs: Option<&Value>,
+    explicit_state: Option<&str>,
+    execution_overlay: &Map<String, Value>,
+    worker_state: &Value,
+) -> &'static str {
+    let has_mock_resources = worker_state
+        .pointer("/environment/resources")
+        .and_then(Value::as_object)
+        .is_some_and(|resources| !resources.is_empty());
+    let has_mock_storage = worker_state
+        .pointer("/environment/storage")
+        .and_then(Value::as_object)
+        .is_some_and(|storage| !storage.is_empty());
+    let has_slots = worker_state
+        .get("slots")
+        .and_then(Value::as_object)
+        .is_some_and(|slots| !slots.is_empty());
+    let has_boot_data = execution_overlay
+        .get("bootData")
+        .and_then(Value::as_object)
+        .is_some_and(|boot| !boot.is_empty());
+    let has_state_mock_provenance = layered_state(inputs, explicit_state)
+        .and_then(|(_, state)| state.get("provenance").cloned())
+        .and_then(|prov| prov.as_object().cloned())
+        .is_some_and(|prov| {
+            prov.values()
+                .any(|entry| entry.as_str().is_some_and(|text| text.contains("mock")))
+        });
+    if has_mock_resources
+        || has_mock_storage
+        || has_slots
+        || has_boot_data
+        || has_state_mock_provenance
+    {
+        "mock"
+    } else if inputs.is_some() {
+        "state"
+    } else {
+        "default"
+    }
+}
+
 fn execute_probe(
     context: &ProbeContext,
     model: &SourceModel,
     component: &str,
     measurement_feedback: Option<PathBuf>,
+    input_provenance: &str,
 ) -> Result<(Value, SourceModel), String> {
     let job = BrowserlessExecutionJob {
         artifact_root: context.artifact_root.clone(),
@@ -2201,9 +2491,9 @@ fn execute_probe(
         cancellation: context.cancellation.clone(),
     };
     let mut renderer = dui_render_browserless::BrowserlessRenderer::new();
-    let execution = dui_ports::Renderer::execute_browserless(&mut renderer, &job)
+    let mut execution = dui_ports::Renderer::execute_browserless(&mut renderer, &job)
         .map_err(|error| error.to_string())?;
-    validate_executed_tree(
+    let route_provenance = validate_executed_tree(
         model,
         component,
         &execution.output,
@@ -2213,6 +2503,20 @@ fn execute_probe(
         context.static_document_module_scripts,
         context.route_shell,
     )?;
+    let include_initial_for_route = route_provenance.is_some();
+    if let Some(mut provenance) = route_provenance {
+        if let Some(obj) = provenance.as_object_mut() {
+            obj.insert("inputProvenance".into(), json!(input_provenance));
+        }
+        execution.output["routeProvenance"] = provenance.clone();
+        if let Some(metrics) = execution
+            .output
+            .get_mut("metrics")
+            .and_then(Value::as_object_mut)
+        {
+            metrics.insert("routeProvenance".into(), provenance);
+        }
+    }
     let mut converted = model_with_executed_root(
         model,
         component,
@@ -2227,6 +2531,7 @@ fn execute_probe(
         &execution.output,
         &context.project_root,
         &context.html,
+        include_initial_for_route,
     );
     Ok((execution.output, converted))
 }
@@ -3309,28 +3614,72 @@ pub fn prepare_model(
             execution.insert("artifactRoot".into(), json!(root));
         }
     }
-    let Some(artifact) = discover_artifact_root(
-        &project,
-        archive,
-        &execution,
-        options.artifact_root.as_deref(),
-    ) else {
-        return Ok(fallback(
-            "execution-input-missing: no built client artifact root was found".into(),
-        ));
+    let base_url = match execution_base_url(options, &execution, model, component, &project) {
+        Ok(url) => url,
+        Err(reason) => return Ok(fallback(reason)),
     };
-    let base_url = execution_base_url(options, &execution, model, component);
-    let Some(html) = discover_html(
-        &project,
-        archive,
-        &artifact,
-        &execution,
-        options.html.as_deref(),
-        &base_url,
-    ) else {
-        return Ok(fallback(
-            "execution-input-missing: no HTML shell was found in the client build output; server build output was not inspected because execution is client-only".into(),
-        ));
+    let mut shell_discovery: Option<crate::declared_shell::ResolvedDeclaredShell> = None;
+    let (artifact, html) = if options.html.is_none() && execution.get("html").is_none() {
+        match crate::declared_shell::discover_declared_shell(
+            &project,
+            options.artifact_root.as_deref(),
+        ) {
+            Ok(Some(resolved)) => {
+                let pair = (resolved.artifact_root.clone(), resolved.html.clone());
+                shell_discovery = Some(resolved);
+                pair
+            }
+            Err(reason) => return Ok(fallback(reason)),
+            Ok(None) => {
+                let Some(artifact) = discover_artifact_root(
+                    &project,
+                    archive,
+                    &execution,
+                    options.artifact_root.as_deref(),
+                ) else {
+                    return Ok(fallback(
+                        "execution-input-missing: no built client artifact root was found".into(),
+                    ));
+                };
+                let Some(html) = discover_html(
+                    &project,
+                    archive,
+                    &artifact,
+                    &execution,
+                    options.html.as_deref(),
+                    &base_url,
+                ) else {
+                    return Ok(fallback(
+                        "execution-input-missing: no HTML shell was found in the client build output; server build output was not inspected because execution is client-only".into(),
+                    ));
+                };
+                (artifact, html)
+            }
+        }
+    } else {
+        let Some(artifact) = discover_artifact_root(
+            &project,
+            archive,
+            &execution,
+            options.artifact_root.as_deref(),
+        ) else {
+            return Ok(fallback(
+                "execution-input-missing: no built client artifact root was found".into(),
+            ));
+        };
+        let Some(html) = discover_html(
+            &project,
+            archive,
+            &artifact,
+            &execution,
+            options.html.as_deref(),
+            &base_url,
+        ) else {
+            return Ok(fallback(
+                "execution-input-missing: no HTML shell was found in the client build output; server build output was not inspected because execution is client-only".into(),
+            ));
+        };
+        (artifact, html)
     };
     let shell_classic_scripts =
         execution.get("classicScripts").and_then(Value::as_str) == Some("document-order");
@@ -3398,6 +3747,7 @@ pub fn prepare_model(
         }
     };
     let (_state_name, mut worker_state) = worker_state(inputs, state);
+    let input_provenance = state_input_provenance(inputs, state, &execution, &worker_state);
     if let Some(language) = options.language.as_deref()
         && let Some(environment) = worker_state
             .get_mut("environment")
@@ -3466,7 +3816,7 @@ pub fn prepare_model(
         execution_dependencies.insert(bootstrap.to_string_lossy().into_owned());
     }
     let (mut execution_output, mut executed_model) =
-        match execute_probe(&context, model, component, None) {
+        match execute_probe(&context, model, component, None, input_provenance) {
             Ok(success) => success,
             Err(error) => {
                 return Ok(fallback(error));
@@ -3562,7 +3912,13 @@ pub fn prepare_model(
             fs::write(&feedback_path, bytes).map_err(|error| failure(3, &error.to_string()))?;
             input_boxes = Some(boxes);
             input_round = round;
-            match execute_probe(&context, model, component, Some(feedback_path.clone())) {
+            match execute_probe(
+                &context,
+                model,
+                component,
+                Some(feedback_path.clone()),
+                input_provenance,
+            ) {
                 Ok((next_output, next_model)) => {
                     collect_execution_dependency_files(&next_output, &mut execution_dependencies);
                     execution_output = next_output;
@@ -3586,6 +3942,15 @@ pub fn prepare_model(
             .and_then(Value::as_object_mut)
         {
             metrics.insert("layoutBridge".into(), bridge);
+        }
+    }
+    if let Some(shell) = shell_discovery.as_ref() {
+        execution_output["shellDiscovery"] = shell.report.clone();
+        if let Some(metrics) = execution_output
+            .get_mut("metrics")
+            .and_then(Value::as_object_mut)
+        {
+            metrics.insert("shellDiscovery".into(), shell.report.clone());
         }
     }
 
@@ -3629,7 +3994,6 @@ pub fn label_success(expanded_model: &mut Value, evidence: Option<&Value>) {
     {
         expanded_model["diagnostics"] = json!([]);
     }
-    let _ = evidence;
     let detail = "execution completed with deterministic runtime inputs";
     if let Some(diagnostics) = expanded_model
         .get_mut("diagnostics")
@@ -3639,6 +4003,45 @@ pub fn label_success(expanded_model: &mut Value, evidence: Option<&Value>) {
             "code":"browserless-execution-evidence",
             "message":detail,
         }));
+        if let Some(route) = evidence.and_then(|value| value.get("routeProvenance"))
+            && let Some(expected) = route.get("expectedRoute").and_then(Value::as_str)
+            && let Some(settled) = route.get("settledRoute").and_then(Value::as_str)
+        {
+            let mode = route
+                .get("routingMode")
+                .and_then(Value::as_str)
+                .unwrap_or("path");
+            let input_prov = route
+                .get("inputProvenance")
+                .and_then(Value::as_str)
+                .unwrap_or("default");
+            diagnostics.push(json!({
+                "code":"browserless-route-provenance",
+                "message":format!(
+                    "executed route {expected} settled at {settled} ({mode} routing, input provenance: {input_prov})"
+                ),
+            }));
+        }
+        if let Some(shell) = evidence.and_then(|value| value.get("shellDiscovery"))
+            && shell
+                .get("declaredCount")
+                .and_then(Value::as_u64)
+                .unwrap_or(0)
+                > 1
+            && let Some(selected_html) = shell.pointer("/selected/html").and_then(Value::as_str)
+            && let Some(reason) = shell.get("reason").and_then(Value::as_str)
+        {
+            let count = shell
+                .get("declaredCount")
+                .and_then(Value::as_u64)
+                .unwrap_or(0);
+            diagnostics.push(json!({
+                "code":"browserless-shell-selection",
+                "message":format!(
+                    "selected declared client HTML shell {selected_html} from {count} declared shells ({reason})"
+                ),
+            }));
+        }
     }
 }
 

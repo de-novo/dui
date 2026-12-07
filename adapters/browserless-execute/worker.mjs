@@ -82,6 +82,7 @@ const initialStylesheetOwners = new WeakSet(
 
 function stylesheetOwner(node) {
   if (!node || node.nodeType !== 1) return false;
+  if (node.closest?.('noscript')) return false;
   if (node.localName === 'style') return true;
   if (node.localName !== 'link') return false;
   return (node.getAttribute('rel') ?? '').split(/\s+/).some((part) => part.toLowerCase() === 'stylesheet');
@@ -1474,7 +1475,8 @@ function contentType(file) {
 }
 function resolveLocal(urlText) {
   let url;
-  try { url = new URL(urlText, baseUrl); } catch { return null; }
+  const documentBase = typeof window !== 'undefined' && window.document?.baseURI ? window.document.baseURI : baseUrl;
+  try { url = new URL(urlText, documentBase); } catch { return null; }
   if (url.protocol === "file:") {
     try {
       const direct = fileURLToPath(url);
@@ -1557,7 +1559,7 @@ async function controlledFetch(input, init = {}) {
   const declared = answerDeclaredResource(new URL(urlText, baseUrl).href) ;
   const local = resolveLocal(urlText);
   if (declared.response) {
-    network.answered.push({ url: urlText, source: 'declared' });
+    network.answered.push({ url: urlText, source: 'declared', provenance: 'mock' });
     return declared.response;
   }
   if (local) {
@@ -1618,7 +1620,7 @@ if (typeof window.EventTarget !== 'undefined') {
       const declared = answerDeclaredResource(absolute);
       const local = resolveLocal(urlText);
       if (declared.response) {
-        network.answered.push({ url: urlText, type: 'XMLHttpRequest', source: 'declared' });
+        network.answered.push({ url: urlText, type: 'XMLHttpRequest', source: 'declared', provenance: 'mock' });
         queueMicrotask(async () => this.__complete(200, await declared.response.text(), declared.response.headers.get('content-type')));
         return;
       }
@@ -1879,6 +1881,10 @@ function serializeNode(node) {
   if (node.nodeType !== 1) return null;
   const attrs = {};
   for (const attr of node.attributes) attrs[attr.name] = attr.value;
+  if (node.localName === 'input' && (node.type === 'checkbox' || node.type === 'radio')) {
+    if (node.checked) attrs.checked = '';
+    else delete attrs.checked;
+  }
   const measurementReadsForNode = unresolvedMeasurementElements.get(node);
   return {
     kind: 'element',
@@ -2396,8 +2402,9 @@ try {
   } else {
     const scripts = [...window.document.querySelectorAll('script[type="module"]')];
     if (!scripts.length && !documentScriptsMode && !(shellClassicScriptsMode && documentScriptCounts.external > 0)) throw new Error('no module script entry in HTML');
+    const scriptBase = window.document.baseURI || baseUrl;
     entries = scripts.map((script, index) => ({
-      src: script.hasAttribute('src') ? new URL(script.getAttribute('src'), baseUrl).pathname : null,
+      src: script.hasAttribute('src') ? new URL(script.getAttribute('src'), scriptBase).pathname : null,
       inline: script.hasAttribute('src') ? null : (script.textContent ?? ''),
       index,
     }));
@@ -2603,6 +2610,12 @@ const images = elements
   .map((element) => ({ xpath: element.xpath, ...element.image }));
 const result = {
   input: { html: path.resolve(htmlPath), root, projectRoot, baseUrl, isSecureContext: secureContext, width, height, fixedNow, seed, measurementRound: layoutMeasurements.round },
+  location: {
+    href: window.location.href,
+    pathname: window.location.pathname,
+    search: window.location.search,
+    hash: window.location.hash,
+  },
   settled: moduleError === null,
   moduleError,
   errors,

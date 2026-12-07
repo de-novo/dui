@@ -9125,6 +9125,84 @@ fn compute_border_widths_node(
     }
 }
 
+fn inherited_direction_value(
+    table: &sm::BuiltCssCascade,
+    direction_rule_ids: BTreeSet<String>,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> Option<String> {
+    match inherited_keyword(
+        table,
+        direction_rule_ids,
+        tree,
+        element,
+        "direction",
+        viewport,
+        color_scheme,
+        0,
+    ) {
+        InheritedKeyword::Value(value) if value == "ltr" || value == "rtl" => Some(value),
+        InheritedKeyword::Unknown => None,
+        InheritedKeyword::Initial | InheritedKeyword::Value(_) => {
+            match selector_directionality(tree, element) {
+                SelectorDirectionality::Ltr => Some("ltr".to_owned()),
+                SelectorDirectionality::Rtl => Some("rtl".to_owned()),
+                SelectorDirectionality::Unknown => None,
+            }
+        }
+    }
+}
+
+fn direction_contexts(
+    table: &sm::BuiltCssCascade,
+    direction_rule_ids: BTreeSet<String>,
+    tree: &ElementTree,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> (BTreeMap<String, Option<String>>, Option<String>) {
+    let mut contexts = BTreeMap::new();
+    for (id, element) in &tree.by_id {
+        let value = inherited_direction_value(
+            table,
+            direction_rule_ids.clone(),
+            tree,
+            *element,
+            viewport,
+            color_scheme,
+        );
+        contexts.insert(id.clone(), value);
+    }
+    let body = tree
+        .elements
+        .iter()
+        .position(|element| element.tag == "body")
+        .unwrap_or(0);
+    let initial = inherited_direction_value(
+        table,
+        direction_rule_ids,
+        tree,
+        body,
+        viewport,
+        color_scheme,
+    );
+    (contexts, initial)
+}
+
+fn match_parent_mapped_alignment(value: &str, direction: Option<&str>) -> Option<sm::StyleValue> {
+    let mapped = match (value, direction?) {
+        ("start", "ltr") => "left",
+        ("start", "rtl") => "right",
+        ("end", "ltr") => "right",
+        ("end", "rtl") => "left",
+        _ => return None,
+    };
+    Some(sm::StyleValue::Keyword {
+        value: mapped.into(),
+    })
+}
+
 fn text_align_start() -> sm::StyleValue {
     sm::StyleValue::Keyword {
         value: "start".into(),
@@ -9142,12 +9220,38 @@ fn unresolved_match_parent() -> sm::StyleValue {
 fn resolve_text_align_match_parent_node(
     node: &mut sm::Node,
     parent_text_align: Option<sm::StyleValue>,
+    parent_direction: Option<&str>,
+    directions: &BTreeMap<String, Option<String>>,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
 ) {
     match node {
         sm::Node::Element(element) => {
             let mut text_align = parent_text_align.clone();
+            let mut direction = directions
+                .get(&element.id)
+                .cloned()
+                .unwrap_or_else(|| parent_direction.map(str::to_owned));
+            match inherited_specified_value(
+                element,
+                sm::StyleProperty::WritingDirection,
+                viewport,
+                color_scheme,
+            ) {
+                InheritedSpecified::Absent => {}
+                InheritedSpecified::Value(sm::StyleValue::Keyword { value }) => {
+                    direction = Some(value);
+                }
+                InheritedSpecified::InheritParent(_) => {
+                    direction = parent_direction.map(str::to_owned);
+                }
+                InheritedSpecified::Initial(_) => {
+                    direction = Some("ltr".to_owned());
+                }
+                InheritedSpecified::Unknown
+                | InheritedSpecified::MatchParent(_)
+                | InheritedSpecified::Value(_) => direction = None,
+            }
             match inherited_specified_value(
                 element,
                 sm::StyleProperty::TextAlign,
@@ -9219,7 +9323,16 @@ fn resolve_text_align_match_parent_node(
                     text_align = Some(text_align_start());
                 }
                 InheritedSpecified::MatchParent(index) => {
+                    let from_user_agent = element
+                        .style
+                        .get(index)
+                        .is_some_and(|decl| decl.from.syntax == sm::StyleSyntax::UserAgent);
                     let resolved = match parent_text_align.as_ref() {
+                        Some(sm::StyleValue::Keyword { value })
+                            if !from_user_agent && (value == "start" || value == "end") =>
+                        {
+                            match_parent_mapped_alignment(value, parent_direction)
+                        }
                         Some(value) => Some(value.clone()),
                         None => None,
                     };
@@ -9241,6 +9354,8 @@ fn resolve_text_align_match_parent_node(
                 resolve_text_align_match_parent_node(
                     child,
                     text_align.clone(),
+                    direction.as_deref(),
+                    directions,
                     viewport,
                     color_scheme,
                 );
@@ -9251,6 +9366,8 @@ fn resolve_text_align_match_parent_node(
                 resolve_text_align_match_parent_node(
                     child,
                     parent_text_align.clone(),
+                    parent_direction,
+                    directions,
                     viewport,
                     color_scheme,
                 );
@@ -9261,6 +9378,8 @@ fn resolve_text_align_match_parent_node(
                 resolve_text_align_match_parent_node(
                     child,
                     parent_text_align.clone(),
+                    parent_direction,
+                    directions,
                     viewport,
                     color_scheme,
                 );
@@ -9271,6 +9390,8 @@ fn resolve_text_align_match_parent_node(
                 resolve_text_align_match_parent_node(
                     child,
                     parent_text_align.clone(),
+                    parent_direction,
+                    directions,
                     viewport,
                     color_scheme,
                 );
@@ -9282,6 +9403,8 @@ fn resolve_text_align_match_parent_node(
                     resolve_text_align_match_parent_node(
                         child,
                         parent_text_align.clone(),
+                        parent_direction,
+                        directions,
                         viewport,
                         color_scheme,
                     );
@@ -9293,6 +9416,8 @@ fn resolve_text_align_match_parent_node(
                 resolve_text_align_match_parent_node(
                     child,
                     parent_text_align.clone(),
+                    parent_direction,
+                    directions,
                     viewport,
                     color_scheme,
                 );
@@ -9303,6 +9428,8 @@ fn resolve_text_align_match_parent_node(
                 resolve_text_align_match_parent_node(
                     child,
                     parent_text_align.clone(),
+                    parent_direction,
+                    directions,
                     viewport,
                     color_scheme,
                 );
@@ -9313,6 +9440,8 @@ fn resolve_text_align_match_parent_node(
                 resolve_text_align_match_parent_node(
                     child,
                     parent_text_align.clone(),
+                    parent_direction,
+                    directions,
                     viewport,
                     color_scheme,
                 );
@@ -9656,7 +9785,7 @@ fn decide_with_merged_table(
     collect_user_agent_decisions(
         root,
         table,
-        direction_rule_ids,
+        direction_rule_ids.clone(),
         writing_mode_rule_ids,
         &tree,
         viewport,
@@ -9667,11 +9796,25 @@ fn decide_with_merged_table(
         settled_execution,
     );
     apply_decisions(root, &decisions);
+    let (direction_contexts, initial_direction) = direction_contexts(
+        table,
+        direction_rule_ids.clone(),
+        &tree,
+        viewport,
+        color_scheme,
+    );
     let inherited = inherited_context(table, &tree, viewport, color_scheme);
     let initial_text_align = inherited
         .get(&sm::StyleProperty::TextAlign)
         .map(|(value, _)| value.clone());
-    resolve_text_align_match_parent_node(root, initial_text_align, viewport, color_scheme);
+    resolve_text_align_match_parent_node(
+        root,
+        initial_text_align,
+        initial_direction.as_deref(),
+        &direction_contexts,
+        viewport,
+        color_scheme,
+    );
     resolve_inherited_keywords_node(root, &inherited, viewport, color_scheme);
     resolve_explicit_inherit_node(root, None, viewport, color_scheme);
     compute_border_widths_node(root, viewport, color_scheme);

@@ -369,6 +369,187 @@ function outputEntryPoint(value: Any) {
   return file;
 }
 
+function isObject(value: unknown): value is Record<string, Any> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function mergeBuildOptions(base: Record<string, Any>, overlay: Record<string, Any>) {
+  const merged: Record<string, Any> = { ...base };
+  for (const [key, value] of Object.entries(overlay)) {
+    if (isObject(merged[key]) && isObject(value)) {
+      merged[key] = mergeBuildOptions(merged[key], value);
+    } else {
+      merged[key] = value;
+    }
+  }
+  return merged;
+}
+
+function normalizePolyfills(raw: unknown): string[] {
+  if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    return trimmed ? [trimmed] : [];
+  }
+  if (!Array.isArray(raw)) return [];
+  const out: string[] = [];
+  for (const entry of raw) {
+    if (typeof entry !== "string") continue;
+    const trimmed = entry.trim();
+    if (trimmed && !out.includes(trimmed)) out.push(trimmed);
+  }
+  return out;
+}
+
+function effectiveBuildOptions(buildTarget: Record<string, Any>): Record<string, Any> {
+  let options: Record<string, Any> = isObject(buildTarget.options)
+    ? { ...buildTarget.options }
+    : {};
+  const defaultConfig =
+    typeof buildTarget.defaultConfiguration === "string" ? buildTarget.defaultConfiguration : "";
+  const configurations = isObject(buildTarget.configurations) ? buildTarget.configurations : {};
+  for (const name of defaultConfig
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean)) {
+    const overlay = configurations[name];
+    if (isObject(overlay)) options = mergeBuildOptions(options, overlay);
+  }
+  return options;
+}
+
+function readDeclaredSetupModules(): {
+  configFile?: string;
+  projectName?: string;
+  specifiers: string[];
+} {
+  for (const configFile of ["angular.json", "workspace.json", "project.json"]) {
+    const full = join(app, configFile);
+    if (!existsSync(full)) continue;
+    let parsed: Any;
+    try {
+      parsed = JSON.parse(readFileSync(full, "utf8"));
+    } catch {
+      continue;
+    }
+    if (!isObject(parsed)) continue;
+    if (configFile === "project.json") {
+      const targets = isObject(parsed.targets)
+        ? parsed.targets
+        : isObject(parsed.architect)
+          ? parsed.architect
+          : undefined;
+      const buildTarget = targets && isObject(targets.build) ? targets.build : undefined;
+      if (!buildTarget) continue;
+      const options = effectiveBuildOptions(buildTarget);
+      return {
+        configFile,
+        projectName: typeof parsed.name === "string" ? parsed.name : undefined,
+        specifiers: normalizePolyfills(options.polyfills),
+      };
+    }
+    if (!isObject(parsed.projects)) continue;
+    const defaultProject =
+      typeof parsed.defaultProject === "string" ? parsed.defaultProject : undefined;
+    const candidates: Array<{
+      name: string;
+      isDefault: boolean;
+      isRoot: boolean;
+      specifiers: string[];
+    }> = [];
+    for (const name of Object.keys(parsed.projects).sort()) {
+      const entry = parsed.projects[name];
+      if (!isObject(entry) || entry.projectType === "library") continue;
+      const targets = isObject(entry.architect)
+        ? entry.architect
+        : isObject(entry.targets)
+          ? entry.targets
+          : undefined;
+      const buildTarget = targets && isObject(targets.build) ? targets.build : undefined;
+      if (!buildTarget) continue;
+      const options = effectiveBuildOptions(buildTarget);
+      const rootValue = typeof entry.root === "string" ? entry.root.trim() : "";
+      candidates.push({
+        name,
+        isDefault: defaultProject === name,
+        isRoot: rootValue === "" || rootValue === ".",
+        specifiers: normalizePolyfills(options.polyfills),
+      });
+    }
+    if (!candidates.length) continue;
+    candidates.sort((a, b) => {
+      if (a.isDefault !== b.isDefault) return a.isDefault ? -1 : 1;
+      if (a.isRoot !== b.isRoot) return a.isRoot ? -1 : 1;
+      return a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
+    });
+    const chosen = candidates[0]!;
+    return { configFile, projectName: chosen.name, specifiers: chosen.specifiers };
+  }
+  return { specifiers: [] };
+}
+
+function resolveLocalSetupFile(specifier: string): string | undefined {
+  const base = resolve(app, specifier);
+  const insideApp = (candidate: string) =>
+    (candidate === app || candidate.startsWith(`${app}/`) || candidate.startsWith(`${app}\\`)) &&
+    existsSync(candidate) &&
+    statSync(candidate).isFile();
+  for (const candidate of [
+    base,
+    `${base}.ts`,
+    `${base}.tsx`,
+    `${base}.js`,
+    `${base}.mjs`,
+    `${base}.cjs`,
+  ]) {
+    if (insideApp(candidate)) return candidate;
+  }
+  return undefined;
+}
+
+async function bundleDeclaredSetupModules(
+  esbuild: Any,
+  artifactRoot: string,
+  specifiers: string[],
+) {
+  const setupModules: Array<{ specifier: string; module: string }> = [];
+  const setupDiagnostics: Array<{ specifier: string; message: string }> = [];
+  for (let i = 0; i < specifiers.length; i += 1) {
+    const specifier = specifiers[i]!;
+    const moduleName = `setup-${i}.js`;
+    const outfile = join(artifactRoot, moduleName);
+    const localFile = resolveLocalSetupFile(specifier);
+    try {
+      await esbuild.build({
+        ...(localFile
+          ? { entryPoints: [localFile] }
+          : {
+              stdin: {
+                contents: `import ${JSON.stringify(specifier)};\n`,
+                resolveDir: app,
+                loader: "ts",
+              },
+            }),
+        absWorkingDir: app,
+        bundle: true,
+        format: "esm",
+        platform: "browser",
+        target: "es2022",
+        outfile,
+        write: true,
+        sourcemap: false,
+        minify: false,
+        treeShaking: false,
+        logLevel: "silent",
+      });
+      setupModules.push({ specifier, module: `./${moduleName}` });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      setupDiagnostics.push({ specifier, message });
+    }
+  }
+  return { setupModules, setupDiagnostics };
+}
+
 async function prepareAngular() {
   const pkgPath = join(app, "package.json");
   if (!existsSync(pkgPath)) return undefined;
@@ -388,6 +569,12 @@ async function prepareAngular() {
   }
   const artifactRoot = join(work, "artifact");
   mkdirSync(artifactRoot, { recursive: true });
+  const declaredSetup = readDeclaredSetupModules();
+  const { setupModules, setupDiagnostics } = await bundleDeclaredSetupModules(
+    esbuild,
+    artifactRoot,
+    declaredSetup.specifiers,
+  );
   const plugin = {
     name: "dui-route-inventory-dynamic-imports",
     setup(build: Any) {
@@ -444,6 +631,9 @@ async function prepareAngular() {
     entryModule,
     outputs,
     sourceFiles: angularSourceFiles(),
+    setupConfigFile: declaredSetup.configFile,
+    setupModules,
+    setupDiagnostics,
   };
   return finishPrepare("angular", artifactRoot, entry, config);
 }
@@ -556,6 +746,22 @@ function finalizeAngular(preparation: Any, probe: Any): Extraction {
     writer.file(moduleFile, "typescript");
     return writer.baseLocation(moduleFile);
   };
+  for (const diagnostic of Array.isArray(preparation.config?.setupDiagnostics)
+    ? preparation.config.setupDiagnostics
+    : []) {
+    writer.diagnostics.push({
+      code: "setup-module-unavailable",
+      message: `${String(diagnostic.specifier ?? "setup")}: declared global setup module could not be bundled: ${String(diagnostic.message ?? "unknown error")}`,
+      location: null,
+    });
+  }
+  for (const diagnostic of Array.isArray(probe.setupErrors) ? probe.setupErrors : []) {
+    writer.diagnostics.push({
+      code: "setup-module-unavailable",
+      message: `${String(diagnostic.specifier ?? "setup")}: declared global setup module failed during evaluation: ${String(diagnostic.error ?? "unknown error")}`,
+      location: null,
+    });
+  }
   for (const diagnostic of Array.isArray(result.diagnostics) ? result.diagnostics : []) {
     writer.diagnostics.push({
       code: String(diagnostic.code ?? "unresolved-route"),
@@ -871,9 +1077,19 @@ function walkSvelteKit(namespace) {
   if (!rows.length) throw new Error('framework-generated route table in the copied evidence has no pages');
   return { rows };
 }
-const probe = { status: 'running' };
+const probe = { status: 'running', setupErrors: [] };
 globalThis.__duiFrameworkRouteProbe = probe;
 try {
+  for (const setup of Array.isArray(config.setupModules) ? config.setupModules : []) {
+    try {
+      await import(setup.module);
+    } catch (error) {
+      probe.setupErrors.push({
+        specifier: setup.specifier,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
   const namespace = await import(config.targetModule);
   probe.result = config.framework === 'angular' ? await walkAngular(namespace) : walkSvelteKit(namespace);
   probe.status = 'ok';
