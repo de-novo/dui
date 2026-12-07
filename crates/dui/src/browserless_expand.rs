@@ -2051,13 +2051,24 @@ fn runtime_stylesheet_cascade(execution: &Value) -> Option<sm::BuiltCssCascade> 
             continue;
         }
         let failed = sheet.get("status").and_then(Value::as_str) == Some("failed");
-        let css = sheet.get("cssText").and_then(Value::as_str);
         let supported = sheet.get("status").and_then(Value::as_str) == Some("readable")
             && sheet.get("unsupportedReason").is_none_or(Value::is_null);
         let kind = sheet
             .get("kind")
             .and_then(Value::as_str)
             .unwrap_or("stylesheet");
+        let serialized_css = sheet.get("cssText").and_then(Value::as_str);
+        let css = if kind == "style"
+            && sheet.get("initial").and_then(Value::as_bool) == Some(true)
+            && sheet.get("runtimeModified").and_then(Value::as_bool) != Some(true)
+        {
+            sheet
+                .get("initialText")
+                .and_then(Value::as_str)
+                .or(serialized_css)
+        } else {
+            serialized_css
+        };
         let path = format!("browserless-runtime-stylesheet/{position:04}-{kind}.css");
         let css_has_import = css.is_some_and(|css| runtime_sheet_has_import(&path, css));
         if failed || !supported || css_has_import {
@@ -3803,6 +3814,28 @@ pub fn label_success(expanded_model: &mut Value, evidence: Option<&Value>) {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn unmodified_initial_style_uses_exact_document_text() {
+        let execution = json!({
+            "stylesheets":[{
+                "kind":"style",
+                "status":"readable",
+                "initial":true,
+                "runtimeModified":false,
+                "cssText":".x { font-size: 12px; }",
+                "initialText":".x { font-size:   12px; }"
+            }]
+        });
+        let Some(table) = runtime_stylesheet_cascade(&execution) else {
+            panic!("initial sheet creates the execution cascade")
+        };
+        assert_eq!(table.rules.len(), 1);
+        assert_eq!(
+            table.rules[0].declarations[0].from.text,
+            "font-size:   12px;"
+        );
+    }
 
     #[test]
     fn inline_style_uses_css_declarations_without_reinterpreting_units() {
