@@ -5298,21 +5298,24 @@ impl Context<'_> {
             children: vec![],
             location: location.clone(),
         };
-        let package_callee =
-            if name.starts_with(char::is_uppercase) && component.is_none() && !name.contains('.') {
-                field(open, "name")
-                    .filter(|name_node| name_node.kind() == "identifier")
-                    .and_then(|name_node| {
-                        symbol(self.files, self.file, name).and_then(|(target, _)| {
-                            (target.path.contains("node_modules/")
-                                && matches!(target.path.rsplit('.').next(), Some("mjs" | "js")))
-                            .then(|| self.pure_expression_lazy(name_node))
-                            .flatten()
-                        })
+        let package_callee = if name.starts_with(char::is_uppercase)
+            && component.is_none()
+            && !name.contains('.')
+            && !router_outlet
+        {
+            field(open, "name")
+                .filter(|name_node| name_node.kind() == "identifier")
+                .and_then(|name_node| {
+                    symbol(self.files, self.file, name).and_then(|(target, _)| {
+                        (target.path.contains("node_modules/")
+                            && matches!(target.path.rsplit('.').next(), Some("mjs" | "js")))
+                        .then(|| self.pure_expression_lazy(name_node))
+                        .flatten()
                     })
-            } else {
-                None
-            };
+                })
+        } else {
+            None
+        };
         if name.starts_with(char::is_uppercase)
             && component.is_none()
             && el.module.is_none()
