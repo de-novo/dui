@@ -680,25 +680,47 @@ impl<'a> RouteScan<'a> {
         self.components.contains(&id).then_some(id)
     }
 
-    fn lazy_component(&self, file: &'a File, lazy: Ast<'a>) -> Option<String> {
-        descendants(lazy).into_iter().find_map(|node| {
+    fn lazy_component(
+        &self,
+        file: &'a File,
+        lazy: Ast<'a>,
+    ) -> Result<Option<String>, m::Diagnostic> {
+        for node in descendants(lazy) {
             if node.kind() != "call_expression"
                 || field(node, "function").is_none_or(|f| f.kind() != "import")
             {
-                return None;
+                continue;
             }
-            let request = field(node, "arguments")
+            let Some(request) = field(node, "arguments")
                 .and_then(first)
-                .and_then(|argument| string_literal(file, argument))?;
-            let module = file.dynamic_imports.get(&request)?;
-            let target = self.files.get(module)?;
-            let exported = target.exported("default")?;
-            self.component_id(target, exported)
-        })
+                .and_then(|argument| string_literal(file, argument))
+            else {
+                continue;
+            };
+            let Some(module) = file.dynamic_imports.get(&request) else {
+                continue;
+            };
+            let Some(target) = self.files.get(module) else {
+                continue;
+            };
+            let resolved = crate::module_exports::resolve_default_export(self.files, target)
+                .map_err(|error| m::Diagnostic {
+                    code: "unresolved-default-export".into(),
+                    message: format!("{}: {}", target.path, error.reason),
+                    location: error.location,
+                })?;
+            let (target, exported) = resolved;
+            if target.renderable_component_declaration(exported).is_none() {
+                return Ok(None);
+            }
+            let id = format!("{}#{exported}", target.path);
+            return Ok(self.components.contains(&id).then_some(id));
+        }
+        Ok(None)
     }
 
     fn expression_component(
-        &self,
+        &mut self,
         file: &'a File,
         expression: Ast<'a>,
         depth: usize,
@@ -717,9 +739,10 @@ impl<'a> RouteScan<'a> {
             if owner.path == file.path && resolved.id() == expression.id() {
                 return None;
             }
-            return self
-                .expression_component(owner, resolved, depth + 1)
-                .or_else(|| self.lazy_component(owner, resolved));
+            if let Some(component) = self.expression_component(owner, resolved, depth + 1) {
+                return Some(component);
+            }
+            return self.lazy_component_checked(owner, resolved);
         }
         if matches!(
             expression.kind(),
@@ -727,7 +750,17 @@ impl<'a> RouteScan<'a> {
         ) {
             return self.jsx_component(file, expression);
         }
-        self.lazy_component(file, expression)
+        self.lazy_component_checked(file, expression)
+    }
+
+    fn lazy_component_checked(&mut self, file: &'a File, lazy: Ast<'a>) -> Option<String> {
+        match self.lazy_component(file, lazy) {
+            Ok(component) => component,
+            Err(diagnostic) => {
+                self.diagnostics.push(diagnostic);
+                None
+            }
+        }
     }
 
     fn jsx_component(&self, file: &'a File, jsx: Ast<'a>) -> Option<String> {
@@ -745,9 +778,9 @@ impl<'a> RouteScan<'a> {
         })
     }
 
-    fn object_component(&self, file: &'a File, object: Ast<'a>) -> Option<String> {
+    fn object_component(&mut self, file: &'a File, object: Ast<'a>) -> Option<String> {
         if let Some(lazy) = pair_value(file, object, "lazy")
-            && let Some(component) = self.lazy_component(file, lazy)
+            && let Some(component) = self.lazy_component_checked(file, lazy)
         {
             return Some(component);
         }

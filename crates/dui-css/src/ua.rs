@@ -30,6 +30,7 @@ fn empty_table(limit: &str) -> CascadeTable {
             keyframes: Vec::new(),
             candidate_sets: Vec::new(),
             match_limits: vec![limit.into()],
+            unknown_sheets: Vec::new(),
         },
         ids: Default::default(),
     }
