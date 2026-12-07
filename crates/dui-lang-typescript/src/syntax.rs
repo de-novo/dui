@@ -102,31 +102,22 @@ impl dui_css::Stylesheet for File {
     }
 }
 
-fn jsx_output_expression(node: Ast<'_>) -> bool {
-    let node = unwrap_expr(node);
-    if matches!(
-        node.kind(),
-        "jsx_element" | "jsx_self_closing_element" | "jsx_fragment"
-    ) {
-        return true;
-    }
-    if matches!(
-        node.kind(),
+fn expression_proven_nonrenderable(node: Ast<'_>) -> bool {
+    matches!(
+        unwrap_expr(node).kind(),
         "object"
             | "arrow_function"
             | "function_expression"
             | "function_declaration"
             | "class_declaration"
-            | "call_expression"
             | "new_expression"
-    ) {
-        return false;
-    }
-    children(node).into_iter().any(jsx_output_expression)
+    )
 }
 
-fn return_statements_have_jsx(body: Ast<'_>) -> bool {
+fn returns_prove_nonrenderable(body: Ast<'_>) -> bool {
     let mut pending = children(body);
+    let mut saw_nonrenderable = false;
+    let mut all_returns_nonrenderable = true;
     while let Some(node) = pending.pop() {
         if matches!(
             node.kind(),
@@ -134,22 +125,30 @@ fn return_statements_have_jsx(body: Ast<'_>) -> bool {
         ) {
             continue;
         }
-        if node.kind() == "return_statement" && first(node).is_some_and(jsx_output_expression) {
-            return true;
+        if node.kind() == "return_statement" {
+            if let Some(expression) = first(node) {
+                if expression_proven_nonrenderable(expression) {
+                    saw_nonrenderable = true;
+                } else {
+                    all_returns_nonrenderable = false;
+                }
+            } else {
+                all_returns_nonrenderable = false;
+            }
         }
         pending.extend(children(node));
     }
-    false
+    saw_nonrenderable && all_returns_nonrenderable
 }
 
-fn function_returns_jsx(function: Ast<'_>) -> bool {
+fn function_is_renderable(function: Ast<'_>) -> bool {
     let Some(body) = field(function, "body") else {
-        return false;
+        return true;
     };
     if body.kind() == "statement_block" {
-        return_statements_have_jsx(body)
+        !returns_prove_nonrenderable(body)
     } else {
-        jsx_output_expression(body)
+        !expression_proven_nonrenderable(body)
     }
 }
 
@@ -298,7 +297,7 @@ impl File {
 
     pub(crate) fn renderable_component_declaration<'a>(&'a self, name: &str) -> Option<Ast<'a>> {
         self.component_declaration(name)
-            .filter(|function| function_returns_jsx(*function))
+            .filter(|function| function_is_renderable(*function))
     }
 
     pub fn functions(&self) -> Vec<(&str, Ast<'_>)> {
@@ -314,7 +313,7 @@ impl File {
                     return None;
                 }
                 let f = self.declaration_component(n)?;
-                if lowercase_default && !function_returns_jsx(f) {
+                if lowercase_default && !function_is_renderable(f) {
                     return None;
                 }
                 Some((name, f))
@@ -338,7 +337,7 @@ impl File {
                 continue;
             }
             if let Some(function) = self.component_function(value, 0)
-                && function_returns_jsx(function)
+                && function_is_renderable(function)
                 && !out
                     .iter()
                     .any(|(name, _)| *name == crate::module_exports::DEFAULT_COMPONENT_NAME)

@@ -276,3 +276,30 @@ createBrowserRouter([
         model.screens
     );
 }
+
+#[test]
+fn lowercase_default_returning_an_object_expression_is_not_a_component() {
+    let root = tempfile::tempdir().expect("tempdir");
+    write(
+        root.path(),
+        "entry.tsx",
+        "const helper = () => ({ color: 'red' }); export default helper;",
+    );
+    let model = model(root.path(), "entry.tsx");
+    assert!(model.components.is_empty(), "{:?}", ids(&model));
+    assert!(model.screens.is_empty());
+}
+
+#[test]
+fn redirect_only_lowercase_default_remains_a_route_component() {
+    let root = tempfile::tempdir().expect("tempdir");
+    write(
+        root.path(),
+        "entry.tsx",
+        r#"declare function permanentRedirect(path: string): never;
+export default function page() { permanentRedirect("/orders"); }"#,
+    );
+    let model = model(root.path(), "entry.tsx");
+    assert!(ids(&model).contains(&"entry.tsx#page"), "{:?}", ids(&model));
+    assert_eq!(model.screens.len(), 1);
+}
