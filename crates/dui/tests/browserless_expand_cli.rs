@@ -3589,7 +3589,7 @@ root.appendChild(login);
     assert!(
         response["execution"]["reason"]
             .as_str()
-            .is_some_and(|r| r.contains("execution-route-mismatch") && r.contains("/login")),
+            .is_some_and(|r| r.contains("execution-proof-missing")),
         "unexpected reason: {}",
         response["execution"]["reason"]
     );
@@ -3692,7 +3692,7 @@ root.appendChild(view);
     assert!(
         path_res["execution"]["reason"]
             .as_str()
-            .is_some_and(|r| r.contains("execution-route-mismatch")),
+            .is_some_and(|r| r.contains("execution-proof-missing")),
         "unexpected reason: {}",
         path_res["execution"]["reason"]
     );

@@ -1923,7 +1923,10 @@ fn validate_executed_tree(
     {
         return Ok(None);
     }
-    if !bound_screens.is_empty() && !settled_url_matches_route(execution, base_url) {
+    if is_placeholder_component
+        && !bound_screens.is_empty()
+        && !settled_url_matches_route(execution, base_url)
+    {
         let expected = requested_route.as_deref().unwrap_or(base_url);
         let actual =
             settled_route_from_execution(execution).unwrap_or_else(|| "unknown".to_owned());
@@ -3020,7 +3023,14 @@ fn execute_probe_detailed(
     let module_error = execution
         .output
         .get("moduleError")
-        .is_some_and(|value| !value.is_null());
+        .and_then(|value| value.get("message"))
+        .and_then(Value::as_str)
+        .is_some_and(|message| {
+            message.contains("ENOENT")
+                || message.contains("ERR_MODULE_NOT_FOUND")
+                || message.contains("Cannot find module")
+                || message.contains("escapes the artifact root")
+        });
     if let Some((reason, evidence)) = structured_runtime_failure(&execution.output) {
         return Err(ProbeFailure {
             reason,
