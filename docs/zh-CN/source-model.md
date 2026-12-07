@@ -1,7 +1,7 @@
 # dui 源码模型
 
 > ⚠️ 本译文可能已过时，请以[英文原文](../en/source-model.md)为准。
-> 也未同步 `builtCssCascade.keyframes`、关键帧 `propertiesUnknown` 以及媒体查询布尔形式 `booleanFeatures` 的 additive schema 规则。
+> 也未同步 `builtCssCascade.keyframes`、关键帧 `propertiesUnknown` 、媒体查询布尔形式 `booleanFeatures` 以及 `builtCssCascade.unknownSheets` 的 additive schema 规则。
 
 > 也未同步屏幕级 `documentStyle.styleEvidence`、缺失样式证据的 userAgent unresolved 降级，以及初始不可读样式表的 incomplete 标记规则。
 > 也未同步按样式表逐个判断的 readableStylesheets/cascadeFile 精确匹配，以及缺失已读样式表时 author winner、继承值和 user-agent 值一起降为 `style evidence missing` 的规则。

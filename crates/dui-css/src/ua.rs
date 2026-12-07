@@ -30,6 +30,7 @@ fn build() -> CascadeTable {
                 keyframes: Vec::new(),
                 candidate_sets: Vec::new(),
                 match_limits: vec!["embedded HTML user-agent stylesheet parse failure".into()],
+                unknown_sheets: Vec::new(),
             },
             ids: Default::default(),
         };

@@ -1110,6 +1110,19 @@ impl<'a> Check<'a> {
                 }
             }
         }
+        for (index, sheet) in cascade.unknown_sheets.iter().enumerate() {
+            let pointer = format!("/builtCssCascade/unknownSheets/{index}");
+            self.non_empty(format!("{pointer}/reason"), &sheet.reason);
+            if let Some(href) = &sheet.href {
+                self.non_empty(format!("{pointer}/href"), href);
+            }
+            if index > 0 && cascade.unknown_sheets[index - 1].position >= sheet.position {
+                self.error(
+                    format!("{pointer}/position"),
+                    "unknown sheets must be in strictly increasing document order",
+                );
+            }
+        }
         let listed: BTreeSet<_> = cascade
             .match_limits
             .iter()

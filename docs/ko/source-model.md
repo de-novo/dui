@@ -1,7 +1,7 @@
 # dui 소스 모델
 
 > ⚠️ 이 번역은 최신이 아닐 수 있다. [영어 원문](../en/source-model.md)을 기준으로 본다.
-> 또한 `builtCssCascade.keyframes`, 키프레임 `propertiesUnknown`, 미디어 쿼리 boolean 형식 `booleanFeatures`의 additive schema 규칙은 아직 동기화되지 않았습니다.
+> 또한 `builtCssCascade.keyframes`, 키프레임 `propertiesUnknown`, 미디어 쿼리 boolean 형식 `booleanFeatures`, `builtCssCascade.unknownSheets`의 additive schema 규칙은 아직 동기화되지 않았습니다.
 
 > 또한 화면 범위 `documentStyle.styleEvidence`, 누락된 스타일 증거의 userAgent unresolved 강등, 초기 읽을 수 없는 스타일시트의 incomplete 표시 규칙은 아직 동기화되지 않았습니다.
 > 또한 스타일시트별 readableStylesheets/cascadeFile 정확 일치 규칙과, 읽은 스타일시트가 누락될 때 author winner·상속 값·user-agent 값을 모두 `style evidence missing`으로 강등하는 규칙은 아직 동기화되지 않았습니다.

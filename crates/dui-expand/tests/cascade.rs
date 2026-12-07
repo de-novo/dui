@@ -6121,3 +6121,225 @@ fn winning_reverse_flex_directions_from_built_css_are_represented() {
         })
     );
 }
+
+const UNREADABLE_STYLESHEET: &str = "unreadable stylesheet: an author stylesheet whose rules could not be read may override this value";
+
+fn with_unknown_sheets(mut source: sm::SourceModel, sheets: Value) -> sm::SourceModel {
+    source
+        .built_css_cascade
+        .as_mut()
+        .expect("cascade table")
+        .unknown_sheets = serde_json::from_value(sheets).expect("unknown sheets");
+    source
+}
+
+fn unbounded_unknown_sheet() -> Value {
+    json!([{"position":0,"href":"https://styles.example.invalid/remote.css",
+        "reason":"stylesheet link does not resolve to a readable local artifact"}])
+}
+
+fn narrow_media_unknown_sheet() -> Value {
+    json!([{"position":0,"reason":"no CSSOM sheet",
+        "when":[{"query":"(max-width: 600px)","maxWidth":{"value":600,"unit":"px"}}]}])
+}
+
+fn unreadable_reason(value: Option<&sm::StyleValue>) -> Option<&str> {
+    match value {
+        Some(sm::StyleValue::Unresolved { reason, .. }) => Some(reason.as_str()),
+        _ => None,
+    }
+}
+
+fn card_width_case(
+    rules: Vec<Value>,
+    layers: Vec<Value>,
+    sheets: Value,
+    width_px: f64,
+) -> (dui_expand::ExpandedModel, sm::Element) {
+    let target_node = element(
+        "target@0",
+        "div",
+        "card",
+        vec![],
+        vec![declaration("width", "width")],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = with_unknown_sheets(model(root, rules, layers), sheets);
+    let expanded = expand(&source, Some(width_px));
+    let target = target(&expanded.model);
+    (expanded, target)
+}
+
+#[test]
+fn unreadable_sheet_keeps_an_overridable_winner_unresolved_with_its_reason() {
+    let readable = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
+    let (expanded, target) =
+        card_width_case(vec![readable], vec![], unbounded_unknown_sheet(), 800.0);
+    assert_eq!(
+        unreadable_reason(width(&target)),
+        Some(UNREADABLE_STYLESHEET)
+    );
+    let report = &expanded.report.built_css_cascade;
+    assert_eq!(
+        report.still_unresolved_by_reason.get(UNREADABLE_STYLESHEET),
+        Some(&1)
+    );
+    let row = report
+        .rows
+        .iter()
+        .find(|row| row.property == sm::StyleProperty::Width && row.outcome == "unresolved")
+        .expect("width row");
+    assert!(
+        row.reasons
+            .iter()
+            .any(|reason| reason.contains("document position 0") && reason.contains("remote.css")),
+        "the row names the unread sheet: {:?}",
+        row.reasons
+    );
+}
+
+#[test]
+fn readable_winner_resolves_where_the_unreadable_sheet_media_is_proven_false() {
+    let readable = || width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
+    let (_, wide) = card_width_case(
+        vec![readable()],
+        vec![],
+        narrow_media_unknown_sheet(),
+        800.0,
+    );
+    assert!(
+        matches!(width(&wide), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+        "the unread sheet cannot apply at 800px: {:?}",
+        width(&wide)
+    );
+    let (_, narrow) = card_width_case(
+        vec![readable()],
+        vec![],
+        narrow_media_unknown_sheet(),
+        390.0,
+    );
+    assert_eq!(
+        unreadable_reason(width(&narrow)),
+        Some(UNREADABLE_STYLESHEET)
+    );
+}
+
+#[test]
+fn unknown_media_does_not_bound_an_unreadable_sheet() {
+    let readable = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
+    let sheets = json!([{"position":0,"reason":"no CSSOM sheet",
+        "when":[{"query":"print","unsupported":["media-feature:print"]}]}]);
+    let (_, target) = card_width_case(vec![readable], vec![], sheets, 800.0);
+    assert_eq!(
+        unreadable_reason(width(&target)),
+        Some(UNREADABLE_STYLESHEET)
+    );
+}
+
+#[test]
+fn author_important_and_earliest_layer_winners_stay_unresolved_beside_an_unreadable_sheet() {
+    // The unread sheet precedes the readable rule in document order. Position does not
+    // bound it: its rules may be more specific, important, or in an earlier layer.
+    let mut layered_important = rule(
+        "r1",
+        ".card",
+        json!({"compounds":[class(&["card"])]}),
+        [1, 0, 0],
+        Some("base"),
+        9,
+        true,
+        "width",
+        vec![json!({"cssProperty":"width","value":{"kind":"length","value":42,"unit":"px"}})],
+        json!(null),
+    );
+    layered_important["declarations"][0]["important"] = json!(true);
+    let unlayered_important = rule(
+        "r2",
+        ".card",
+        json!({"compounds":[class(&["card"])]}),
+        [1, 0, 0],
+        None,
+        10,
+        true,
+        "width",
+        vec![json!({"cssProperty":"width","value":{"kind":"length","value":7,"unit":"px"}})],
+        json!(null),
+    );
+    let layers = vec![json!({"name":"base","order":0})];
+    let (_, without_unknown) = card_width_case(
+        vec![layered_important.clone(), unlayered_important.clone()],
+        layers.clone(),
+        json!([]),
+        800.0,
+    );
+    assert!(
+        matches!(width(&without_unknown), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+        "readable-only cascade proves the earliest important layer: {:?}",
+        width(&without_unknown)
+    );
+    let (_, target) = card_width_case(
+        vec![layered_important, unlayered_important],
+        layers,
+        unbounded_unknown_sheet(),
+        800.0,
+    );
+    assert_eq!(
+        unreadable_reason(width(&target)),
+        Some(UNREADABLE_STYLESHEET)
+    );
+}
+
+#[test]
+fn user_agent_important_winner_is_proven_beside_an_unreadable_sheet() {
+    let mut ua_important = rule(
+        "ua-r1",
+        "div",
+        json!({"compounds":[{"tag":"div"}]}),
+        [0, 0, 1],
+        None,
+        1,
+        true,
+        "width",
+        vec![json!({"cssProperty":"width","value":{"kind":"length","value":42,"unit":"px"}})],
+        json!(null),
+    );
+    ua_important["declarations"][0]["from"]["syntax"] = json!("userAgent");
+    let author = width_rule("r2", json!({"compounds":[class(&["card"])]}), 2, 7.0);
+    let (_, target) = card_width_case(
+        vec![author, ua_important],
+        vec![],
+        unbounded_unknown_sheet(),
+        800.0,
+    );
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+        "no author rule outranks user-agent !important: {:?}",
+        width(&target)
+    );
+}
+
+#[test]
+fn element_attached_declarations_follow_the_unreadable_sheet_bound() {
+    let inline = json!({
+        "property":"opacity","value":{"kind":"number","value":0.5},
+        "from":{"syntax":"inline","text":"opacity: 0.5","location":location()},
+    });
+    let readable = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
+    let case_at = |sheets: Value, width_px: f64| {
+        let target_node = element("target@0", "div", "card", vec![], vec![inline.clone()]);
+        let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+        let source = with_unknown_sheets(model(root, vec![readable.clone()], vec![]), sheets);
+        target(&expand(&source, Some(width_px)).model)
+    };
+    let bounded_out = case_at(narrow_media_unknown_sheet(), 800.0);
+    assert!(
+        matches!(opacity(&bounded_out), Some(sm::StyleValue::Number { value }) if *value == 0.5),
+        "{:?}",
+        opacity(&bounded_out)
+    );
+    let applies = case_at(narrow_media_unknown_sheet(), 390.0);
+    assert_eq!(
+        unreadable_reason(opacity(&applies)),
+        Some(UNREADABLE_STYLESHEET)
+    );
+}
