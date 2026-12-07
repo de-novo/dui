@@ -20,7 +20,7 @@ fn main() {
         "Install the project's browserless runtime dependencies with npm ci"
     );
     let bundled = out_dir.join("browserless-worker.js");
-    let status = Command::new(esbuild)
+    let status = Command::new(&esbuild)
         .arg(&worker)
         .args([
             "--bundle",
@@ -41,4 +41,21 @@ fn main() {
     source.push_str(&license);
     source.push_str("\n*/\n");
     fs::write(&bundled, source).expect("write licensed browserless worker");
+
+    let server_worker = root.join("adapters/browserless-execute/server-worker.mjs");
+    println!("cargo:rerun-if-changed={}", server_worker.display());
+    let server_bundled = out_dir.join("browserless-server-worker.js");
+    let status = Command::new(&esbuild)
+        .arg(&server_worker)
+        .args([
+            "--bundle",
+            "--platform=node",
+            "--format=esm",
+            "--minify",
+            "--banner:js=import { createRequire } from \"node:module\"; const require = createRequire(import.meta.url);",
+        ])
+        .arg(format!("--outfile={}", server_bundled.display()))
+        .status()
+        .expect("could not run esbuild for the browserless server worker");
+    assert!(status.success(), "browserless server worker bundle failed");
 }
