@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { Readable, Writable } from 'node:stream';
-import { createRequire } from 'node:module';
+import { createRequire, register as registerModuleHooks } from 'node:module';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import Module from 'node:module';
@@ -126,7 +126,26 @@ if (fs.promises) {
   }
 }
 const originalLoad = Module._load;
-const blockedModules = new Set(['net', 'node:net', 'tls', 'node:tls', 'http', 'node:http', 'https', 'node:https', 'http2', 'node:http2', 'dns', 'node:dns', 'dns/promises', 'node:dns/promises', 'child_process', 'node:child_process', 'worker_threads', 'node:worker_threads', 'dgram', 'node:dgram']);
+const blockedModules = new Set(['net', 'node:net', 'tls', 'node:tls', 'http', 'node:http', 'https', 'node:https', 'http2', 'node:http2', 'dns', 'node:dns', 'dns/promises', 'node:dns/promises', 'child_process', 'node:child_process', 'worker_threads', 'node:worker_threads', 'dgram', 'node:dgram', 'cluster', 'node:cluster']);
+const moduleHookSource = `const blocked = new Set(${JSON.stringify([...blockedModules])});
+export async function resolve(specifier, context, nextResolve) {
+  if (blocked.has(specifier)) throw new Error('server-render builtin is unavailable in the confined worker: ' + specifier);
+  return nextResolve(specifier, context);
+}
+`;
+registerModuleHooks(`data:text/javascript,${encodeURIComponent(moduleHookSource)}`, import.meta.url);
+if (typeof process.getBuiltinModule === 'function') {
+  const originalGetBuiltinModule = process.getBuiltinModule.bind(process);
+  process.getBuiltinModule = function confinedGetBuiltinModule(name) {
+    if (blockedModules.has(String(name))) {
+      if (diagnostics.blocked.length < 64) diagnostics.blocked.push({ type: 'builtin', name: String(name) });
+      const error = new Error(`server-render builtin is unavailable in the confined worker: ${name}`);
+      error.code = 'ERR_DUI_BLOCKED_BUILTIN';
+      throw error;
+    }
+    return originalGetBuiltinModule(name);
+  };
+}
 Module._load = function confinedModuleLoad(request, parent, isMain) {
   if (blockedModules.has(request)) {
     if (diagnostics.blocked.length < 64) diagnostics.blocked.push({ type: 'builtin', name: request });
