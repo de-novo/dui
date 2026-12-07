@@ -2124,6 +2124,58 @@ fn animation_name_longhand_is_animation_evidence() {
 }
 
 #[test]
+fn proven_animation_name_custom_property_is_substituted_before_scoping() {
+    let width_rule = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
+    let custom_rule = rule(
+        "r2",
+        "test",
+        json!({"compounds":[class(&["shell"])]}),
+        [0, 1, 0],
+        None,
+        2,
+        false,
+        "--animate-fade",
+        vec![
+            json!({"cssProperty":"--animate-fade","value":{"kind":"unresolved","text":"fade 500ms both","reason":"custom property token stream"}}),
+        ],
+        json!(null),
+    );
+    let animation_rule = rule(
+        "r3",
+        "test",
+        json!({"compounds":[class(&["animated"])]}),
+        [0, 1, 0],
+        None,
+        3,
+        false,
+        "animation",
+        vec![
+            json!({"cssProperty":"animation","value":{"kind":"unresolved","text":"var(--animate-fade)","reason":"Cannot determine style value locally from built CSS"}}),
+        ],
+        json!(null),
+    );
+    let target_node = element(
+        "target@0",
+        "div",
+        "card animated",
+        vec![],
+        vec![declaration("width", "width")],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model_with_keyframes(
+        root,
+        vec![width_rule, custom_rule, animation_rule],
+        vec![],
+        vec![keyframes("fade", &["opacity"])],
+    );
+    let target = target(&expand(&source, Some(800.0)).model);
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+        "a proven var() animation name is scoped like a literal name: {target:#?}"
+    );
+}
+
+#[test]
 fn boolean_reduced_motion_media_and_animation_none_do_not_invalidate_width() {
     let boolean_media = json!([{
         "query":"(prefers-reduced-motion)",

@@ -7257,7 +7257,26 @@ fn animation_override_evidence_uncached(
         }
         for (property, raw) in values {
             let parsed = raw.map_or(dui_css::animation::AnimationNames::Unknown, |raw| {
-                dui_css::animation::animation_names(&property, &raw)
+                let substituted = if raw.to_ascii_lowercase().contains("var(") {
+                    match substitute_vars(
+                        &raw,
+                        evaluation_table,
+                        evaluation_tree,
+                        element,
+                        viewport,
+                        color_scheme,
+                        &mut BTreeSet::new(),
+                        0,
+                    ) {
+                        Substitution::Value { text, .. } => text,
+                        Substitution::Invalid | Substitution::Unknown => {
+                            return dui_css::animation::AnimationNames::Unknown;
+                        }
+                    }
+                } else {
+                    raw
+                };
+                dui_css::animation::animation_names(&property, &substituted)
             });
             merged = merge_animation_names(merged, parsed);
             if merged == dui_css::animation::AnimationNames::Unknown {
