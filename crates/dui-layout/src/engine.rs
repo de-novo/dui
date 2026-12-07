@@ -6134,8 +6134,8 @@ mod tests {
     fn grid_span_two_places_wide_and_narrow_items_in_three_tracks() {
         let mut wide = element("wide", "div", Vec::new());
         wide.style.extend([
-            declaration(sm::StyleProperty::GridColumnStart, keyword("auto")),
-            declaration(sm::StyleProperty::GridColumnEnd, keyword("auto")),
+            declaration(sm::StyleProperty::GridColumnStart, keyword("span 2")),
+            declaration(sm::StyleProperty::GridColumnEnd, keyword("span 2")),
             declaration(
                 sm::StyleProperty::GridColumnSpan,
                 sm::StyleValue::Number { value: 2.0 },
