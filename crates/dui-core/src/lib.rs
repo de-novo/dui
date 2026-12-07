@@ -100,6 +100,7 @@ pub mod compiler_oracle;
 pub mod diff;
 pub mod edit;
 pub mod html_links;
+pub mod html_parser;
 pub mod inspect;
 pub mod ios;
 pub mod locale;

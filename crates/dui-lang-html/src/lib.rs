@@ -4,7 +4,7 @@
 //! executing scripts, starting a server, or opening a browser. Framework integrations should call
 //! this crate instead of duplicating HTML parsing in Next/Vue/Astro adapters.
 
-use dui_core::source_model as m;
+use dui_core::{html_parser, source_model as m};
 use dui_css::properties::DIRECT;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -13,7 +13,7 @@ use std::{
     fs,
     path::{Path, PathBuf},
 };
-use tree_sitter::{Node as Ast, Parser};
+use tree_sitter::Parser;
 
 mod fonts;
 mod scripts;
@@ -64,193 +64,36 @@ fn decode_entities(raw: &str) -> String {
     html_escape::decode_html_entities(raw).into_owned()
 }
 
-// Tree-sitter omits whitespace between inline nodes. Read character data
-// directly from each gap between markup children, retaining its source span.
-fn add_character_data(dom: &mut Dom, parent: usize, start: usize, end: usize) {
-    if start >= end {
-        return;
-    }
-    let text = decode_entities(&dom.src[start..end]);
-    let before = &dom.src[..start];
-    let location = m::Location {
-        file: dom.path.clone(),
-        line: before.bytes().filter(|byte| *byte == b'\n').count() as u32 + 1,
-        column: before
-            .rsplit('\n')
-            .next()
-            .unwrap_or_default()
-            .chars()
-            .count() as u32
-            + 1,
-        start: start as u32,
-        end: end as u32,
-    };
-    add_node(
-        dom,
-        Some(parent),
-        DomNode {
-            children: vec![],
-            tag: None,
-            attrs: BTreeMap::new(),
-            text: Some(text),
-            raw_text_range: None,
-            location,
-        },
-    );
+struct LineIndex {
+    starts: Vec<usize>,
 }
 
-fn parse_tag(tag: &str) -> (String, BTreeMap<String, Value>) {
-    let inner = tag
-        .trim()
-        .trim_start_matches('<')
-        .trim_end_matches('>')
-        .trim_end_matches('/')
-        .trim();
-    let mut chars = inner.char_indices().peekable();
-    let mut name = String::new();
-    while let Some((_, c)) = chars.peek().copied() {
-        if c.is_whitespace() {
-            break;
-        }
-        name.push(c);
-        chars.next();
-    }
-    let mut attrs = BTreeMap::new();
-    let rest = &inner[name.len()..];
-    let bytes = rest.as_bytes();
-    let mut at = 0usize;
-    while at < bytes.len() {
-        while at < bytes.len() && (bytes[at] as char).is_whitespace() {
-            at += 1;
-        }
-        if at >= bytes.len() {
-            break;
-        }
-        let start = at;
-        while at < bytes.len() && !matches!(bytes[at], b'=' | b' ' | b'\t' | b'\n' | b'\r' | b'/') {
-            at += 1;
-        }
-        let key = &rest[start..at];
-        if key.is_empty() {
-            at += 1;
-            continue;
-        }
-        while at < bytes.len() && (bytes[at] as char).is_whitespace() {
-            at += 1;
-        }
-        let mut value = Value::Bool(true);
-        if at < bytes.len() && bytes[at] == b'=' {
-            at += 1;
-            while at < bytes.len() && (bytes[at] as char).is_whitespace() {
-                at += 1;
-            }
-            if at < bytes.len() && matches!(bytes[at], b'"' | b'\'') {
-                let quote = bytes[at];
-                at += 1;
-                let start = at;
-                while at < bytes.len() && bytes[at] != quote {
-                    at += 1;
-                }
-                value = Value::String(decode_entities(&rest[start..at]));
-                at = (at + 1).min(bytes.len());
-            } else {
-                let start = at;
-                while at < bytes.len() && !(bytes[at] as char).is_whitespace() && bytes[at] != b'/'
-                {
-                    at += 1;
-                }
-                value = Value::String(decode_entities(&rest[start..at]));
+impl LineIndex {
+    fn new(src: &str) -> Self {
+        let mut starts = vec![0];
+        for (index, byte) in src.bytes().enumerate() {
+            if byte == b'\n' {
+                starts.push(index + 1);
             }
         }
-        attrs.insert(key.to_ascii_lowercase(), value);
+        Self { starts }
     }
-    (name.to_ascii_lowercase(), attrs)
-}
 
-fn location(path: &str, src: &str, node: Ast<'_>) -> m::Location {
-    let point = node.start_position();
-    let before = &src[..node.start_byte().min(src.len())];
-    let column = before
-        .rsplit('\n')
-        .next()
-        .unwrap_or_default()
-        .chars()
-        .count() as u32
-        + 1;
-    m::Location {
-        file: path.into(),
-        line: point.row as u32 + 1,
-        column,
-        start: node.start_byte() as u32,
-        end: node.end_byte() as u32,
-    }
-}
-
-fn add_node(dom: &mut Dom, parent: Option<usize>, node: DomNode) -> usize {
-    let index = dom.nodes.len();
-    dom.nodes.push(node);
-    if let Some(parent) = parent {
-        dom.nodes[parent].children.push(index);
-    }
-    index
-}
-
-fn import_cst(dom: &mut Dom, node: Ast<'_>, parent: Option<usize>) {
-    match node.kind() {
-        "element" | "script_element" | "style_element" => {
-            let mut cursor = node.walk();
-            let children: Vec<_> = node.children(&mut cursor).collect();
-            let start = children
-                .iter()
-                .copied()
-                .find(|child| matches!(child.kind(), "start_tag" | "self_closing_tag"));
-            let Some(start) = start else {
-                return;
-            };
-            let raw = &dom.src[start.byte_range()];
-            let (tag, attrs) = parse_tag(raw);
-            let index = add_node(
-                dom,
-                parent,
-                DomNode {
-                    children: vec![],
-                    tag: Some(tag),
-                    attrs,
-                    text: None,
-                    raw_text_range: children
-                        .iter()
-                        .filter(|child| child.kind() == "raw_text")
-                        .fold(None, |range: Option<(usize, usize)>, child| {
-                            Some(match range {
-                                Some((start, end)) => {
-                                    (start.min(child.start_byte()), end.max(child.end_byte()))
-                                }
-                                None => (child.start_byte(), child.end_byte()),
-                            })
-                        }),
-                    location: location(&dom.path, &dom.src, node),
-                },
-            );
-            let mut offset = start.end_byte();
-            for child in children {
-                if child.start_byte() < offset
-                    || matches!(child.kind(), "text" | "entity" | "raw_text")
-                {
-                    continue;
-                }
-                add_character_data(dom, index, offset, child.start_byte());
-                offset = child.end_byte();
-                if child.kind() != "end_tag" {
-                    import_cst(dom, child, Some(index));
-                }
-            }
-            add_character_data(dom, index, offset, node.end_byte());
-        }
-        _ => {
-            let mut cursor = node.walk();
-            for child in node.children(&mut cursor) {
-                import_cst(dom, child, parent);
-            }
+    fn location(&self, path: &str, src: &str, start: usize, end: usize) -> m::Location {
+        let start = start.min(src.len());
+        let end = end.min(src.len());
+        let line_idx = self
+            .starts
+            .partition_point(|&offset| offset <= start)
+            .saturating_sub(1);
+        let line_start = self.starts[line_idx];
+        let column = src[line_start..start].chars().count() as u32 + 1;
+        m::Location {
+            file: path.into(),
+            line: line_idx as u32 + 1,
+            column,
+            start: start as u32,
+            end: end as u32,
         }
     }
 }
@@ -261,36 +104,70 @@ fn parse_html(path: &str, src: String) -> Result<Dom, String> {
 }
 
 fn parse_html_in_site(path: &str, site_path: &str, src: String) -> Result<Dom, String> {
-    let mut parser = Parser::new();
-    parser
-        .set_language(&tree_sitter_html::LANGUAGE.into())
-        .map_err(|e| e.to_string())?;
-    let tree = parser
-        .parse(&src, None)
-        .ok_or_else(|| format!("Cannot parse HTML: {path}"))?;
-    let recovered_errors = tree.root_node().has_error();
-    let mut dom = Dom {
-        recovered_errors,
+    let parsed = html_parser::parse(&src);
+    let lines = LineIndex::new(&src);
+    let mut nodes = Vec::with_capacity(parsed.nodes.len());
+    for node in parsed.nodes {
+        match node.kind {
+            html_parser::HtmlNodeKind::Document => {
+                nodes.push(DomNode {
+                    children: node.children,
+                    tag: Some("#document".into()),
+                    attrs: BTreeMap::new(),
+                    text: None,
+                    raw_text_range: None,
+                    location: m::Location {
+                        file: path.into(),
+                        line: 1,
+                        column: 1,
+                        start: 0,
+                        end: 1,
+                    },
+                });
+            }
+            html_parser::HtmlNodeKind::Element {
+                tag,
+                attrs,
+                raw_text_range,
+                ..
+            } => {
+                let mut attr_map = BTreeMap::new();
+                for attr in attrs {
+                    let value = match attr.value {
+                        Some(raw) => Value::String(decode_entities(&raw)),
+                        None => Value::Bool(true),
+                    };
+                    attr_map.insert(attr.name, value);
+                }
+                nodes.push(DomNode {
+                    children: node.children,
+                    tag: Some(tag),
+                    attrs: attr_map,
+                    text: None,
+                    raw_text_range,
+                    location: lines.location(path, &src, node.start, node.end),
+                });
+            }
+            html_parser::HtmlNodeKind::Text => {
+                let text = decode_entities(&src[node.start..node.end]);
+                nodes.push(DomNode {
+                    children: Vec::new(),
+                    tag: None,
+                    attrs: BTreeMap::new(),
+                    text: Some(text),
+                    raw_text_range: None,
+                    location: lines.location(path, &src, node.start, node.end),
+                });
+            }
+        }
+    }
+    Ok(Dom {
+        recovered_errors: parsed.parse_errors,
         path: path.into(),
         site_path: site_path.into(),
         src,
-        nodes: vec![DomNode {
-            children: vec![],
-            tag: Some("#document".into()),
-            attrs: BTreeMap::new(),
-            text: None,
-            raw_text_range: None,
-            location: m::Location {
-                file: path.into(),
-                line: 1,
-                column: 1,
-                start: 0,
-                end: 1,
-            },
-        }],
-    };
-    import_cst(&mut dom, tree.root_node(), Some(0));
-    Ok(dom)
+        nodes,
+    })
 }
 
 fn sha256(bytes: &[u8]) -> String {
@@ -1032,12 +909,19 @@ fn document_style_evidence(
     site_root: &Path,
     site_prefix: &str,
     dom: &Dom,
+    script_has_unproven_effects: bool,
     screen_ids: &[String],
 ) -> Vec<m::ScreenStyleEvidence> {
     let mut observed = BTreeSet::new();
     let mut unreadable = Vec::new();
     let mut readable = Vec::new();
     let mut seen_imports = BTreeSet::new();
+    if dom.recovered_errors {
+        observed.insert(m::StyleEvidenceKind::IncompleteDocument);
+    }
+    if script_has_unproven_effects {
+        observed.insert(m::StyleEvidenceKind::UnprovenScript);
+    }
     for node in &dom.nodes {
         if node.attrs.contains_key("class") {
             observed.insert(m::StyleEvidenceKind::ClassAttribute);
@@ -1423,6 +1307,7 @@ fn extract_document(
     Vec<m::Component>,
     Vec<m::Edge>,
     Option<m::DocumentStyle>,
+    bool,
 ) {
     let body = find_first(dom, "body");
     let html = find_first(dom, "html");
@@ -1440,6 +1325,7 @@ fn extract_document(
         .collect();
     let script_facts =
         scripts::analyze_first_visit_scripts(site_root, site_prefix, dom, diagnostics);
+    let script_has_unproven_effects = script_facts.has_unproven_effects;
     let mut build = Build {
         site_root,
         site_prefix,
@@ -1523,7 +1409,13 @@ fn extract_document(
     }
     let mut edges = build.edges;
     edges.extend(dialog_trigger_edges(dom, &dialog_meta, &route));
-    (screens, components, edges, document)
+    (
+        screens,
+        components,
+        edges,
+        document,
+        script_has_unproven_effects,
+    )
 }
 
 fn entry_site_relative(
@@ -1656,7 +1548,7 @@ pub fn extract_with_assets_in_root_entries<P: AsRef<Path>>(
     let mut document_style = None;
     for site_path in &html_paths {
         let dom = &doms[site_path];
-        let (s, c, e, document) = extract_document(
+        let (s, c, e, document, script_has_unproven_effects) = extract_document(
             &site_root,
             &site_prefix,
             dom,
@@ -1671,6 +1563,7 @@ pub fn extract_with_assets_in_root_entries<P: AsRef<Path>>(
             &site_root,
             &site_prefix,
             dom,
+            script_has_unproven_effects,
             &s.iter().map(|screen| screen.id.clone()).collect::<Vec<_>>(),
         );
         screens.extend(s);
@@ -2829,6 +2722,132 @@ if ({"##,
             Some(&literal(&Value::String("false".into())))
         );
         assert_eq!(element_text(&element), "Original");
+    }
+
+    #[test]
+    fn parses_bare_gt_ampersand_and_inline_svg_sprites_completely() {
+        let dir = tempfile::tempdir().expect("temp");
+        fs::write(dir.path().join("style.css"), "body { line-height: 24px; }").expect("css");
+        fs::write(
+            dir.path().join("index.html"),
+            concat!(
+                "<!doctype html><html lang=\"en\"><head>",
+                "<meta charset=\"UTF-8\" />",
+                "<title>Docs & Reference</title>",
+                "<link rel=\"preload\" href=\"/data.json\" as=\"fetch\" crossorigin=\"\">",
+                "<link rel=\"stylesheet\" crossorigin href=\"./style.css\">",
+                "</head><body class=\"shell\">",
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" style=\"display: none;\">",
+                "<defs><symbol id=\"glyph\" viewBox=\"0 0 24 24\"><path d=\"M0 0\" fill=\"#fff\"/></symbol></defs>",
+                "</svg>",
+                "<pre><code><span>&lt;div</span><span>></span><span>/></span></code></pre>",
+                "<p>Free & open source</p>",
+                "<template><div class=\"inert\">template</div></template>",
+                "</body></html>"
+            ),
+        )
+        .expect("html");
+        let extraction = extract_with_assets(dir.path(), Path::new("index.html")).expect("extract");
+        assert!(
+            !extraction
+                .model
+                .diagnostics
+                .iter()
+                .any(|d| d.code == "html-parse-recovered"),
+            "valid HTML constructs must parse cleanly: {:#?}",
+            extraction.model.diagnostics
+        );
+        assert_eq!(extraction.model.screens[0].name, "Docs & Reference");
+        assert!(
+            extraction
+                .model
+                .built_css_cascade
+                .as_ref()
+                .is_some_and(|c| !c.rules.is_empty()),
+            "stylesheet link must be extracted into the shared cascade"
+        );
+        let evidence = &extraction
+            .model
+            .document_style
+            .as_ref()
+            .expect("document style")
+            .style_evidence;
+        assert!(
+            evidence.iter().all(|entry| !entry
+                .observed
+                .contains(&m::StyleEvidenceKind::IncompleteDocument)),
+            "clean parse must not mark document incomplete: {evidence:#?}"
+        );
+    }
+
+    #[test]
+    fn incomplete_html_tail_marks_style_evidence_incomplete_document() {
+        let dir = tempfile::tempdir().expect("temp");
+        fs::write(dir.path().join("style.css"), "body { line-height: 24px; }").expect("css");
+        fs::write(
+            dir.path().join("index.html"),
+            concat!(
+                "<!doctype html><html><head><link rel=\"stylesheet\" href=\"./style.css\"></head>",
+                "<body><div id=\"app\">ok</div><section class=\"truncated"
+            ),
+        )
+        .expect("html");
+        let model = extract(dir.path(), Path::new("index.html")).expect("extract");
+        assert!(
+            model
+                .diagnostics
+                .iter()
+                .any(|d| d.code == "html-parse-recovered"),
+            "truncated tail must emit html-parse-recovered diagnostic: {:#?}",
+            model.diagnostics
+        );
+        let evidence = &model
+            .document_style
+            .as_ref()
+            .expect("document style")
+            .style_evidence;
+        assert!(
+            evidence.iter().any(|entry| entry.screen == "route:/"
+                && entry
+                    .observed
+                    .contains(&m::StyleEvidenceKind::IncompleteDocument)),
+            "unparseable tail must mark document style evidence incomplete: {evidence:#?}"
+        );
+    }
+
+    #[test]
+    fn unproven_module_script_without_stylesheet_records_unproven_script_evidence() {
+        let dir = tempfile::tempdir().expect("temp");
+        fs::write(dir.path().join("entry.js"), "import './app.css';").expect("js");
+        fs::write(
+            dir.path().join("index.html"),
+            concat!(
+                "<!doctype html><html lang=\"en\"><head><title>App & UI</title></head>",
+                "<body><div id=\"app\"></div><script type=\"module\" src=\"./entry.js\"></script></body></html>"
+            ),
+        )
+        .expect("html");
+        let model = extract(dir.path(), Path::new("index.html")).expect("extract");
+        assert!(
+            !model
+                .diagnostics
+                .iter()
+                .any(|d| d.code == "html-parse-recovered"),
+            "{:#?}",
+            model.diagnostics
+        );
+        let evidence = &model
+            .document_style
+            .as_ref()
+            .expect("document style")
+            .style_evidence;
+        assert!(
+            evidence.iter().any(|entry| entry.screen == "route:/"
+                && entry
+                    .observed
+                    .contains(&m::StyleEvidenceKind::UnprovenScript)),
+            "unproven module script must be recorded in styleEvidence: {evidence:#?}"
+        );
     }
 
     fn find_class<'a>(node: &'a m::Node, class_name: &str) -> Option<&'a m::Element> {

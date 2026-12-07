@@ -386,36 +386,40 @@ enum DocumentClassification {
     UnsupportedStaticDocument(String),
 }
 
-fn collect_script_start_tags(node: tree_sitter::Node<'_>, source: &str, tags: &mut Vec<String>) {
-    if node.kind() == "script_element" {
-        let mut cursor = node.walk();
-        if let Some(start) = node
-            .children(&mut cursor)
-            .find(|child| matches!(child.kind(), "start_tag" | "self_closing_tag"))
-        {
-            tags.push(source[start.byte_range()].to_owned());
+fn collect_script_start_tags(
+    doc: &dui_core::html_parser::HtmlDocument,
+    index: usize,
+    source: &str,
+    tags: &mut Vec<String>,
+) {
+    let node = &doc.nodes[index];
+    if let dui_core::html_parser::HtmlNodeKind::Element {
+        tag,
+        start_tag_start,
+        start_tag_end,
+        ..
+    } = &node.kind
+    {
+        if tag == "template" {
+            return;
         }
-        return;
+        if tag == "script" {
+            tags.push(source[*start_tag_start..*start_tag_end].to_owned());
+            return;
+        }
     }
-    let mut cursor = node.walk();
-    for child in node.children(&mut cursor) {
-        collect_script_start_tags(child, source, tags);
+    for &child in &node.children {
+        collect_script_start_tags(doc, child, source, tags);
     }
 }
 
 fn html_script_start_tags(source: &str) -> Result<Vec<String>, String> {
-    let mut parser = tree_sitter::Parser::new();
-    parser
-        .set_language(&tree_sitter_html::LANGUAGE.into())
-        .map_err(|error| error.to_string())?;
-    let tree = parser
-        .parse(source, None)
-        .ok_or_else(|| "cannot parse HTML document".to_owned())?;
-    if tree.root_node().has_error() {
+    let doc = dui_core::html_parser::parse(source);
+    if doc.parse_errors {
         return Err("cannot parse HTML document completely".to_owned());
     }
     let mut tags = Vec::new();
-    collect_script_start_tags(tree.root_node(), source, &mut tags);
+    collect_script_start_tags(&doc, 0, source, &mut tags);
     Ok(tags)
 }
 
@@ -3735,5 +3739,33 @@ mod tests {
         assert_eq!(state["environment"]["storage"]["theme"], json!("dark"));
         assert_eq!(state["environment"]["storage"]["lang"], json!("ko"));
         assert_eq!(state["hydration"], json!({"x":1}));
+    }
+
+    #[test]
+    fn html_script_start_tags_parses_bare_gt_ampersand_and_svg_sprites() {
+        let html = concat!(
+            "<!doctype html><html lang=\"en\"><head>",
+            "<title>App & Docs</title>",
+            "<script type=\"module\" crossorigin src=\"/assets/index.js\"></script>",
+            "<link rel=\"stylesheet\" crossorigin href=\"/assets/index.css\">",
+            "</head><body>",
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" style=\"display: none;\">",
+            "<defs><symbol id=\"a\"><path d=\"M0 0\" fill=\"#fff\"/></symbol></defs></svg>",
+            "<pre><code><span>&lt;div</span><span>></span><span>/></span></code></pre>",
+            "<template><script src=\"/inert.js\"></script></template>",
+            "</body></html>"
+        );
+        let tags = html_script_start_tags(html).expect("valid HTML must parse completely");
+        assert_eq!(
+            tags,
+            vec!["<script type=\"module\" crossorigin src=\"/assets/index.js\">"]
+        );
+    }
+
+    #[test]
+    fn html_script_start_tags_rejects_unparseable_tail() {
+        let html = "<!doctype html><html><head><script type=\"module\" src=\"/a.js\"></script></head><body><div class=\"unclosed";
+        let err = html_script_start_tags(html).expect_err("truncated HTML must fail");
+        assert_eq!(err, "cannot parse HTML document completely");
     }
 }
