@@ -4929,6 +4929,7 @@ mod tests {
             mock_values: Vec::new(),
             viewport_values: Vec::new(),
             environment: None,
+            executed_document: None,
         }
     }
 

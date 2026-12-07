@@ -1937,6 +1937,69 @@ function installDocumentFontFaces(model: Json, input: Required<RenderInput>): Pr
   return Promise.all(loads).then(() => undefined);
 }
 
+type ExecutedResourceRoot =
+  | { documentUrl: URL; servedRoot: URL; problem?: undefined }
+  | { problem: string };
+
+type ExecutedResource =
+  | { kind: "mapped"; url: string }
+  | { kind: "external" }
+  | { kind: "unresolved"; reason: string };
+
+// An executed model records the document the executor ran and the build output it served
+// at that document origin's root path. Same-origin resource URLs map through exactly that
+// pair; anything the pair cannot place stays unresolved instead of being guessed.
+function executedResourceRoot(model: Json): ExecutedResourceRoot | undefined {
+  const record = model.executedDocument;
+  if (record === undefined || record === null) return undefined;
+  if (!isObject(record)) return { problem: "executed document record is malformed" };
+  let documentUrl: URL;
+  let servedRoot: URL;
+  try {
+    documentUrl = new URL(String(record.url));
+    servedRoot = new URL(String(record.servedRoot));
+  } catch {
+    return { problem: "executed document URL or served root is not a valid URL" };
+  }
+  if (servedRoot.protocol !== "file:" || !servedRoot.pathname.endsWith("/"))
+    return { problem: "executed served root is not a file directory URL" };
+  return { documentUrl, servedRoot };
+}
+
+function mapExecutedResource(href: string, root: ExecutedResourceRoot): ExecutedResource {
+  if (root.problem !== undefined) return { kind: "unresolved", reason: root.problem };
+  let resolved: URL;
+  try {
+    resolved = new URL(href, root.documentUrl);
+  } catch {
+    return { kind: "unresolved", reason: "href is not a valid URL" };
+  }
+  if (resolved.origin !== root.documentUrl.origin) return { kind: "external" };
+  let mapped: URL;
+  try {
+    mapped = new URL(`.${resolved.pathname}`, root.servedRoot);
+  } catch {
+    return {
+      kind: "unresolved",
+      reason: "same-origin path cannot be placed under the served root",
+    };
+  }
+  if (!mapped.href.startsWith(root.servedRoot.href))
+    return { kind: "unresolved", reason: "same-origin path leaves the served root" };
+  return { kind: "mapped", url: mapped.href };
+}
+
+function markResourceUnresolved(
+  element: HTMLElement,
+  href: string,
+  reason: string,
+  showMarker: boolean,
+): void {
+  element.dataset.duiResource = "unresolved";
+  element.dataset.duiResourceReason = `${href}: ${reason}`;
+  setDocumentFallbackMarker(`resource ${href}`, `resource ${href}: ${reason}`, true, showMarker);
+}
+
 function expandedColorScheme(model: Json): "light" | "dark" | undefined {
   const scheme = model.documentStyle?.colorScheme;
   return scheme === "light" || scheme === "dark" ? scheme : undefined;
@@ -2037,6 +2100,8 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     pendingImageLoads -= 1;
     if (pendingImageLoads === 0) resolveImagesSettled();
   };
+  const executedRoot = executedResourceRoot(model);
+  const resourceLoads: Promise<void>[] = [];
   const labelLayer = document.createElement("div");
   labelLayer.className = "dui-unresolved-layer";
   let rootElement: Element | null = null;
@@ -2131,6 +2196,43 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     });
   };
 
+  // Executed `<link>` hrefs are the document's own URLs, as in a browser. They load from the
+  // served build output through the recorded document pair; a URL the pair cannot place,
+  // or a mapped file that fails to load, is marked unresolved on the element and document.
+  const watchExecutedResource = (link: HTMLLinkElement): void => {
+    if (!executedRoot) return;
+    const href = link.getAttribute("href");
+    if (!href) return;
+    const resource = mapExecutedResource(href, executedRoot);
+    if (resource.kind === "external") return;
+    link.dataset.duiExecutedHref = href;
+    if (resource.kind === "unresolved") {
+      link.removeAttribute("href");
+      markResourceUnresolved(link, href, resource.reason, input.unresolvedLabels);
+      return;
+    }
+    if (link.relList.contains("stylesheet")) {
+      resourceLoads.push(
+        new Promise<void>((resolve) => {
+          link.addEventListener("load", () => resolve(), { once: true });
+          link.addEventListener("error", () => resolve(), { once: true });
+        }),
+      );
+    }
+    link.addEventListener(
+      "error",
+      () =>
+        markResourceUnresolved(
+          link,
+          href,
+          "the served file could not be loaded",
+          input.unresolvedLabels,
+        ),
+      { once: true },
+    );
+    link.href = resource.url;
+  };
+
   const renderNode = (
     node: Json,
     parentValues: StyleValues,
@@ -2199,6 +2301,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     applyProps(element, node, scope);
     if (missingImageBytes) element.classList.add("dui-placeholder");
     if (!missingImageBytes && element instanceof HTMLImageElement) watchImageAsset(element, node);
+    if (element instanceof HTMLLinkElement) watchExecutedResource(element);
     applyUnresolvedPropDiagnostics(element, node);
     applyUnresolvedSelectValue(element, node);
 
@@ -2290,9 +2393,11 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     },
   };
   if (pendingImageLoads === 0) resolveImagesSettled();
-  (window as any).__duiRenderSettled = Promise.all([imagesSettled, fontsSettled]).then(
-    () => undefined,
-  );
+  (window as any).__duiRenderSettled = Promise.all([
+    imagesSettled,
+    fontsSettled,
+    ...resourceLoads,
+  ]).then(() => undefined);
   (window as any).__duiRenderReady = true;
 }
 

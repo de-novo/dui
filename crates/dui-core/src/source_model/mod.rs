@@ -72,6 +72,23 @@ pub struct SourceModel {
     /// Source extraction leaves this absent; expansion writes it even when the language is unknown.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub environment: Option<ExpansionEnvironment>,
+    /// The document the browserless executor ran for an executed expansion. Source
+    /// extraction never writes this field; renderers use it to load the executed tree's
+    /// same-origin resources from the build output the executor served.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub executed_document: Option<ExecutedDocument>,
+}
+
+/// Where an executed document's same-origin resources live. `url` is the settled URL of
+/// the executed document. `servedRoot` is the `file:` URL of the client build output that
+/// the executor served at the root path (`/`) of `url`'s origin. A same-origin resource URL
+/// maps to `servedRoot` joined with its path; every other URL stays as written, and a
+/// mapped resource that cannot be read stays visibly unresolved in the renderer.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ExecutedDocument {
+    pub url: String,
+    pub served_root: String,
 }
 
 /// One JSON input value whose provenance is a type-derived mock.
