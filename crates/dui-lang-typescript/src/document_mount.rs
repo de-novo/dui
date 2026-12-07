@@ -5,9 +5,8 @@
 //! static attributes parsed from the entry HTML. Anything more dynamic simply has no chain.
 
 use crate::{fonts, syntax::File};
-use dui_core::source_model as m;
+use dui_core::{html_parser, source_model as m};
 use std::collections::{BTreeMap, BTreeSet};
-use tree_sitter::Node as Ast;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 enum MountTarget {
@@ -128,120 +127,64 @@ fn mount_target(src: &str) -> Option<MountTarget> {
     None
 }
 
-fn html_attributes(tag: Ast<'_>, src: &str) -> BTreeMap<String, String> {
-    let mut out = BTreeMap::new();
-    let mut cursor = tag.walk();
-    for attribute in tag
-        .children(&mut cursor)
-        .filter(|child| child.kind() == "attribute")
-    {
-        let mut attribute_cursor = attribute.walk();
-        let children: Vec<_> = attribute.children(&mut attribute_cursor).collect();
-        let Some(name_node) = children.first() else {
-            continue;
-        };
-        let name = src[name_node.byte_range()].to_ascii_lowercase();
-        let mut value = String::new();
-        for child in children.iter().skip(1) {
-            match child.kind() {
-                "attribute_value" => {
-                    value = src[child.byte_range()].to_owned();
-                    break;
-                }
-                "quoted_attribute_value" => {
-                    let mut value_cursor = child.walk();
-                    value = child
-                        .children(&mut value_cursor)
-                        .find(|part| part.kind() == "attribute_value")
-                        .map(|part| src[part.byte_range()].to_owned())
-                        .unwrap_or_default();
-                    break;
-                }
-                _ => {}
-            }
-        }
-        out.insert(name, value);
-    }
-    out
-}
-
 struct ParsedElement {
     fact: m::DocumentElementFacts,
     parent: Option<usize>,
 }
 
 fn parse_html_elements(path: &str, src: &str) -> Vec<ParsedElement> {
-    let mut parser = tree_sitter::Parser::new();
-    if parser
-        .set_language(&tree_sitter_html::LANGUAGE.into())
-        .is_err()
-    {
-        return Vec::new();
-    }
-    let Some(tree) = parser.parse(src, None) else {
-        return Vec::new();
-    };
-    if tree.root_node().has_error() {
+    let doc = html_parser::parse(src);
+    if doc.parse_errors {
         return Vec::new();
     }
     let mut out = Vec::new();
     fn visit(
-        node: Ast<'_>,
+        doc: &html_parser::HtmlDocument,
+        node_idx: usize,
         parent: Option<usize>,
         path: &str,
         src: &str,
         out: &mut Vec<ParsedElement>,
     ) {
+        let node = &doc.nodes[node_idx];
         let mut current_parent = parent;
-        if node.kind() == "element" {
-            let mut cursor = node.walk();
-            if let Some(tag) = node
-                .children(&mut cursor)
-                .find(|child| matches!(child.kind(), "start_tag" | "self_closing_tag"))
-            {
-                let mut tag_cursor = tag.walk();
-                if let Some(name_node) = tag
-                    .children(&mut tag_cursor)
-                    .find(|child| child.kind() == "tag_name")
-                {
-                    let attributes = html_attributes(tag, src);
-                    let classes = attributes
-                        .get("class")
-                        .map(|value| {
-                            value
-                                .split_ascii_whitespace()
-                                .map(str::to_owned)
-                                .collect::<BTreeSet<_>>()
-                                .into_iter()
-                                .collect::<Vec<_>>()
-                        })
-                        .unwrap_or_default();
-                    let index = out.len();
-                    out.push(ParsedElement {
-                        fact: m::DocumentElementFacts {
-                            tag: src[name_node.byte_range()].to_ascii_lowercase(),
-                            closed: true,
-                            classes,
-                            attributes,
-                            location: fonts::html_location(
-                                path,
-                                src,
-                                node.start_byte(),
-                                node.end_byte(),
-                            ),
-                        },
-                        parent,
-                    });
-                    current_parent = Some(index);
-                }
+        if let html_parser::HtmlNodeKind::Element { tag, attrs, .. } = &node.kind {
+            if tag == "template" {
+                return;
             }
+            let attributes: BTreeMap<String, String> = attrs
+                .iter()
+                .map(|attr| (attr.name.clone(), attr.value.clone().unwrap_or_default()))
+                .collect();
+            let classes = attributes
+                .get("class")
+                .map(|value| {
+                    value
+                        .split_ascii_whitespace()
+                        .map(str::to_owned)
+                        .collect::<BTreeSet<_>>()
+                        .into_iter()
+                        .collect::<Vec<_>>()
+                })
+                .unwrap_or_default();
+            let index = out.len();
+            out.push(ParsedElement {
+                fact: m::DocumentElementFacts {
+                    tag: tag.clone(),
+                    closed: true,
+                    classes,
+                    attributes,
+                    location: fonts::html_location(path, src, node.start, node.end),
+                },
+                parent,
+            });
+            current_parent = Some(index);
         }
-        let mut cursor = node.walk();
-        for child in node.children(&mut cursor) {
-            visit(child, current_parent, path, src, out);
+        for &child in &node.children {
+            visit(doc, child, current_parent, path, src, out);
         }
     }
-    visit(tree.root_node(), None, path, src, &mut out);
+    visit(&doc, 0, None, path, src, &mut out);
     out
 }
 

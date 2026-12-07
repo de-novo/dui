@@ -9287,6 +9287,28 @@ fn node_has_modeled_style_values(node: &sm::Node) -> bool {
         || !element.unresolved_style.is_empty()
 }
 
+fn node_has_non_inline_style_values(node: &sm::Node) -> bool {
+    if node
+        .children()
+        .iter()
+        .any(|child| node_has_non_inline_style_values(child))
+    {
+        return true;
+    }
+    let sm::Node::Element(element) = node else {
+        return false;
+    };
+    element.style.iter().any(|declaration| {
+        !matches!(
+            declaration.from.syntax,
+            sm::StyleSyntax::UserAgent | sm::StyleSyntax::Inline
+        )
+    }) || element
+        .unresolved_style
+        .iter()
+        .any(|unresolved| unresolved.syntax != sm::StyleSyntax::Inline)
+}
+
 fn screen_style_evidence_missing(
     root: &sm::Node,
     source_model: &sm::SourceModel,
@@ -9302,7 +9324,10 @@ fn screen_style_evidence_missing(
         .map(|screen| screen.id.as_str())
         .collect();
     let mut observed_any = false;
+    let mut observed_incomplete_document = false;
     let mut observed_stylesheet = false;
+    let mut observed_unproven_script = false;
+    let mut observed_class = false;
     let mut has_unreadable_sheet = false;
     for evidence in &document.style_evidence {
         if !target_screens.contains(evidence.screen.as_str()) {
@@ -9310,14 +9335,20 @@ fn screen_style_evidence_missing(
         }
         has_unreadable_sheet |= !evidence.unreadable_stylesheets.is_empty();
         observed_any |= !evidence.observed.is_empty();
-        observed_stylesheet |= evidence.observed.iter().any(|kind| {
-            matches!(
-                kind,
+        for kind in &evidence.observed {
+            match kind {
+                sm::StyleEvidenceKind::IncompleteDocument => observed_incomplete_document = true,
                 sm::StyleEvidenceKind::StylesheetLink
-                    | sm::StyleEvidenceKind::StyleElement
-                    | sm::StyleEvidenceKind::StylesheetImport
-            )
-        });
+                | sm::StyleEvidenceKind::StyleElement
+                | sm::StyleEvidenceKind::StylesheetImport => observed_stylesheet = true,
+                sm::StyleEvidenceKind::UnprovenScript => observed_unproven_script = true,
+                sm::StyleEvidenceKind::ClassAttribute => observed_class = true,
+                sm::StyleEvidenceKind::StyleAttribute => {}
+            }
+        }
+    }
+    if observed_incomplete_document {
+        return true;
     }
     if !observed_any || has_unreadable_sheet {
         return false;
@@ -9335,8 +9366,11 @@ fn screen_style_evidence_missing(
             .body
             .as_ref()
             .is_some_and(|part| !part.style.is_empty());
-    if observed_stylesheet {
+    if observed_stylesheet || observed_unproven_script {
         return !(cascade_rules || document_rules);
+    }
+    if observed_class {
+        return !(cascade_rules || document_rules || node_has_non_inline_style_values(root));
     }
     !(cascade_rules || document_rules || node_has_modeled_style_values(root))
 }

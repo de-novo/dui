@@ -33,6 +33,7 @@ pub(crate) enum TextFact {
 pub(crate) struct ScriptFacts {
     pub(crate) attrs: BTreeMap<usize, BTreeMap<String, AttrFact>>,
     pub(crate) text: BTreeMap<usize, TextFact>,
+    pub(crate) has_unproven_effects: bool,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -2381,7 +2382,11 @@ impl<'a> Interpreter<'a> {
         // or insertion from that fact alone; recognized `textContent` writes remain the only text
         // replacements recorded here.
         let text = self.state.text;
-        ScriptFacts { attrs, text }
+        ScriptFacts {
+            attrs,
+            text,
+            has_unproven_effects: unknown_all,
+        }
     }
 }
 

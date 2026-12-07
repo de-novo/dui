@@ -78,7 +78,7 @@ pub fn theme(f: &File) -> Vec<m::Token> {
     resolve_aliases(&mut tokens);
     tokens.into_values().collect()
 }
-// Resolve only single-argument var() references inside one parsed @theme stylesheet.
+// Resolve only single-argument var() references inside one parsed custom-property stylesheet.
 // Cache the terminal value, but keep the immediate target ID for consumers editing tokens.
 fn resolve_aliases(tokens: &mut BTreeMap<String, m::Token>) {
     let mut links = BTreeMap::new();

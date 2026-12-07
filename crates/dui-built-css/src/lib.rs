@@ -103,96 +103,44 @@ fn local_asset_candidates(
     out
 }
 
-fn html_attr<'a>(tag: tree_sitter::Node<'a>, src: &'a str, name: &str) -> Option<String> {
-    let mut cursor = tag.walk();
-    for attribute in tag
-        .children(&mut cursor)
-        .filter(|child| child.kind() == "attribute")
-    {
-        let mut attribute_cursor = attribute.walk();
-        let children: Vec<_> = attribute.children(&mut attribute_cursor).collect();
-        let Some(attribute_name) = children.first() else {
-            continue;
-        };
-        if !src[attribute_name.byte_range()].eq_ignore_ascii_case(name) {
-            continue;
-        }
-        for child in children.iter().skip(1) {
-            match child.kind() {
-                "attribute_value" => return Some(src[child.byte_range()].to_owned()),
-                "quoted_attribute_value" => {
-                    let mut value_cursor = child.walk();
-                    for value in child.children(&mut value_cursor) {
-                        if value.kind() == "attribute_value" {
-                            return Some(src[value.byte_range()].to_owned());
-                        }
-                    }
-                    return Some(String::new());
-                }
-                _ => {}
-            }
-        }
-        return Some(String::new());
-    }
-    None
-}
-
 fn scan_html(src: &str) -> (Vec<String>, Vec<String>) {
-    let mut parser = tree_sitter::Parser::new();
-    let Ok(()) = parser.set_language(&tree_sitter_html::LANGUAGE.into()) else {
-        return (vec![], vec![]);
-    };
-    let Some(tree) = parser.parse(src, None) else {
-        return (vec![], vec![]);
-    };
-    if tree.root_node().has_error() {
+    let doc = dui_core::html_parser::parse(src);
+    if doc.parse_errors {
         return (vec![], vec![]);
     }
     let mut stylesheets = Vec::new();
     let mut scripts = Vec::new();
-    fn visit<'a>(
-        node: tree_sitter::Node<'a>,
-        src: &'a str,
+    fn visit(
+        doc: &dui_core::html_parser::HtmlDocument,
+        index: usize,
         stylesheets: &mut Vec<String>,
         scripts: &mut Vec<String>,
     ) {
-        if matches!(node.kind(), "element" | "script_element") {
-            let mut cursor = node.walk();
-            if let Some(tag) = node
-                .children(&mut cursor)
-                .find(|child| matches!(child.kind(), "start_tag" | "self_closing_tag"))
-            {
-                let mut tag_cursor = tag.walk();
-                let name = tag
-                    .children(&mut tag_cursor)
-                    .find(|child| child.kind() == "tag_name")
-                    .map(|child| src[child.byte_range()].to_ascii_lowercase());
-                match name.as_deref() {
-                    Some("link") => {
-                        let rel = html_attr(tag, src, "rel").unwrap_or_default();
-                        if rel
-                            .split_ascii_whitespace()
-                            .any(|part| part.eq_ignore_ascii_case("stylesheet"))
-                            && let Some(href) = html_attr(tag, src, "href")
-                        {
-                            stylesheets.push(href);
-                        }
-                    }
-                    Some("script") => {
-                        if let Some(script_src) = html_attr(tag, src, "src") {
-                            scripts.push(script_src);
-                        }
-                    }
-                    _ => {}
+        let node = &doc.nodes[index];
+        match node.tag() {
+            Some("template") => return,
+            Some("link") => {
+                let rel = node.attr("rel").flatten().unwrap_or_default();
+                if rel
+                    .split_ascii_whitespace()
+                    .any(|part| part.eq_ignore_ascii_case("stylesheet"))
+                    && let Some(Some(href)) = node.attr("href")
+                {
+                    stylesheets.push(href.to_owned());
                 }
             }
+            Some("script") => {
+                if let Some(Some(script_src)) = node.attr("src") {
+                    scripts.push(script_src.to_owned());
+                }
+            }
+            _ => {}
         }
-        let mut cursor = node.walk();
-        for child in node.children(&mut cursor) {
-            visit(child, src, stylesheets, scripts);
+        for &child in &node.children {
+            visit(doc, child, stylesheets, scripts);
         }
     }
-    visit(tree.root_node(), src, &mut stylesheets, &mut scripts);
+    visit(&doc, 0, &mut stylesheets, &mut scripts);
     (stylesheets, scripts)
 }
 

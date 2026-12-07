@@ -1808,6 +1808,115 @@ fn unreadable_document_stylesheet_keeps_decided_values_and_screen_marker() {
 }
 
 #[test]
+fn incomplete_document_degrades_user_agent_and_author_values_even_with_cascade_rules() {
+    let target_decl = declaration("width", "width");
+    let target_node = element("target@0", "button", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let represented = stylesheet_rule_with_file("r1", 1, "dist/assets/app.css");
+    let mut source = style_evidence_model(
+        root,
+        vec![represented],
+        json!({"href":"/assets/app.css","file":"dist/assets/app.css"}),
+    );
+    source
+        .document_style
+        .as_mut()
+        .expect("document")
+        .style_evidence[0]
+        .observed
+        .push(sm::StyleEvidenceKind::IncompleteDocument);
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    assert!(
+        target.style.iter().all(|declaration| {
+            declaration.when.is_some()
+                || matches!(&declaration.value, sm::StyleValue::Unresolved { reason, .. } if reason == "style evidence missing")
+        }),
+        "an incompletely parsed HTML document must not leave UA defaults or pre-failure author values decided: {target:#?}"
+    );
+    assert!(expanded.report.built_css_cascade.style_evidence_missing > 0);
+}
+
+#[test]
+fn class_attribute_with_only_inline_style_and_no_cascade_marks_style_evidence_missing() {
+    let inline_decl = json!({
+        "property": "display",
+        "value": {"kind": "keyword", "value": "none"},
+        "from": {"syntax": "inline", "text": "display: none;", "location": location()}
+    });
+    let target_node = element("target@0", "button", "card", vec![], vec![inline_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let mut source = model(root, vec![], vec![]);
+    source.built_css_cascade = None;
+    source.screens = serde_json::from_value(json!([{
+        "id":"route:/","name":"home","route":"/","component":"root","origin":"syntax","location":location()
+    }]))
+    .expect("screens");
+    source.document_style = serde_json::from_value(json!({
+        "styleEvidence":[{
+            "screen":"route:/",
+            "observed":["class-attribute","style-attribute"]
+        }]
+    }))
+    .expect("document style");
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    let text_align = target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::TextAlign)
+        .map(|declaration| &declaration.value);
+    assert!(
+        matches!(text_align, Some(sm::StyleValue::Unresolved { reason, .. }) if reason == "style evidence missing"),
+        "inline style on one element must not hide missing cascade evidence for class attributes: {target:#?}"
+    );
+    assert!(expanded.report.built_css_cascade.style_evidence_missing > 0);
+}
+
+#[test]
+fn unproven_script_without_cascade_degrades_user_agent_values_but_keeps_cascade_when_present() {
+    let target_node = element("target@0", "button", "", vec![], vec![]);
+    let root = element("root@0", "section", "", vec![target_node], vec![]);
+    let mut without_cascade = model(root.clone(), vec![], vec![]);
+    without_cascade.built_css_cascade = None;
+    without_cascade.screens = serde_json::from_value(json!([{
+        "id":"route:/","name":"home","route":"/","component":"root","origin":"syntax","location":location()
+    }]))
+    .expect("screens");
+    without_cascade.document_style = serde_json::from_value(json!({
+        "styleEvidence":[{
+            "screen":"route:/",
+            "observed":["unproven-script"]
+        }]
+    }))
+    .expect("document style");
+    let expanded = expand(&without_cascade, Some(800.0));
+    assert!(expanded.report.built_css_cascade.style_evidence_missing > 0);
+
+    let represented = stylesheet_rule_with_file("r1", 1, "dist/assets/app.css");
+    let mut with_cascade = style_evidence_model(
+        root,
+        vec![represented],
+        json!({"href":"/assets/app.css","file":"dist/assets/app.css"}),
+    );
+    with_cascade
+        .document_style
+        .as_mut()
+        .expect("document")
+        .style_evidence[0]
+        .observed
+        .push(sm::StyleEvidenceKind::UnprovenScript);
+    let expanded_with = expand(&with_cascade, Some(800.0));
+    assert_eq!(
+        expanded_with
+            .report
+            .built_css_cascade
+            .style_evidence_missing,
+        0
+    );
+}
+
+#[test]
 fn possible_css_animation_keyframes_degrade_static_and_executed_values() {
     let width_rule = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
     let animation_rule = rule(

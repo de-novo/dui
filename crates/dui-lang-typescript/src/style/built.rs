@@ -1648,7 +1648,7 @@ impl<'a> Sheet<'a> {
                 continue;
             }
             // At the document root there is no inherited custom-property value. An
-            // uncertain reset to `initial` (the common Tailwind `@supports` guard)
+            // uncertain reset to `initial` (for example a `@supports` fallback guard)
             // is therefore indistinguishable from the rule not matching at all and
             // cannot disqualify a var() fallback.
             if rule.uncertain
