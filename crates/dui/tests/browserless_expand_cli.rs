@@ -1759,3 +1759,202 @@ mount.append(shell);
     assert!(find_element_by_tag(&root, "section").is_some());
     assert!(expanded_text(&root).contains("Workspace Body"));
 }
+
+#[test]
+fn fetch_api_classes_and_controlled_fetch_return_standard_instances() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const madeHeaders = new Headers({ 'x-check': 'ok' });
+const madeResponse = new Response('created', { status: 201, headers: madeHeaders });
+const controller = new AbortController();
+const madeRequest = new Request('/api/declared', {
+  method: 'GET',
+  headers: madeHeaders,
+  signal: controller.signal,
+});
+const clonedRequest = madeRequest.clone();
+const main = document.createElement('main');
+main.id = 'executed-card';
+main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const summary = document.createElement('p');
+summary.id = 'fetch-summary';
+main.appendChild(summary);
+document.body.appendChild(main);
+
+Promise.all([fetch(madeRequest), fetch('/local-data.json')]).then(async ([declaredRes, localRes]) => {
+  const declaredClone = declaredRes.clone();
+  const localClone = localRes.clone();
+  const declaredJson = await declaredRes.json();
+  const localJson = await localRes.json();
+  const checks = [
+    madeResponse instanceof Response,
+    madeResponse.headers instanceof Headers,
+    madeResponse.headers.get('x-check') === 'ok',
+    madeRequest instanceof Request,
+    madeRequest.headers instanceof Headers,
+    clonedRequest instanceof Request,
+    declaredRes instanceof Response,
+    declaredRes.headers instanceof Headers,
+    declaredClone instanceof Response,
+    declaredClone.url === declaredRes.url,
+    declaredRes.url.endsWith('/api/declared'),
+    localRes instanceof Response,
+    localRes.headers instanceof Headers,
+    localClone instanceof Response,
+    localClone.url === localRes.url,
+  ];
+  summary.textContent = `all=${checks.every(Boolean)} declared=${declaredJson.source} local=${localJson.source}`;
+});
+"#,
+    );
+    fs::write(
+        directory.path().join("project/dist/local-data.json"),
+        r#"{"source":"local-file"}"#,
+    )
+    .expect("local json");
+    fs::write(
+        directory.path().join("inputs.json"),
+        serde_json::to_vec(&serde_json::json!({
+            "version": 1,
+            "defaultState": "default",
+            "states": {"default": {
+                "slots": {},
+                "expressions": {},
+                "environment": {
+                    "language": "en-US",
+                    "resources": {}
+                },
+                "execution": {
+                    "url": "/demo",
+                    "resources": {
+                        "/api/declared": {
+                            "contentType": "application/json",
+                            "body": {"source": "declared-resource"}
+                        }
+                    }
+                }
+            }}
+        }))
+        .expect("inputs json"),
+    )
+    .expect("inputs");
+
+    let out = directory.path().join("fetch-classes.json");
+    let report_path = directory.path().join("fetch-classes-report.json");
+    let (response, stderr) = run_expand(
+        directory.path(),
+        &out,
+        &[
+            "--execute",
+            "--execution-report",
+            report_path.to_str().expect("report path"),
+        ],
+    );
+    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["execution"]["status"], "executed", "{response}");
+    let expanded = fs::read_to_string(&out).expect("expanded json");
+    let summary = expanded_text_by_id(&expanded, "src/routes/login.tsx#LoginCard", "fetch-summary")
+        .expect("fetch summary element");
+    assert_eq!(
+        summary, "all=true declared=declared-resource local=local-file",
+        "unexpected fetch API check summary: {summary}"
+    );
+    let report: Value =
+        serde_json::from_slice(&fs::read(&report_path).expect("report")).expect("report json");
+    assert_eq!(report["settled"], true);
+    assert_eq!(
+        report["network"]["answered"].as_array().map(Vec::len),
+        Some(2),
+        "{report}"
+    );
+    assert_eq!(
+        report["network"]["pending"].as_array().map(Vec::len),
+        Some(0),
+        "{report}"
+    );
+}
+
+#[test]
+fn fetch_api_construction_performs_no_network_access_and_undeclared_fetch_stays_pending() {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind loopback listener");
+    listener
+        .set_nonblocking(true)
+        .expect("nonblocking loopback listener");
+    let addr = listener.local_addr().expect("listener address");
+    let constructed_url = format!("http://{addr}/constructed-only");
+    let undeclared_url = format!("http://{addr}/undeclared");
+
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        &format!(
+            r#"
+const headers = new Headers({{ 'x-probe': '1' }});
+const constructedResponse = new Response('offline', {{ status: 200, headers }});
+const constructedRequest = new Request('{constructed_url}', {{ method: 'POST', headers }});
+const pendingRequest = new Request('{undeclared_url}', {{ method: 'POST', headers }});
+const main = document.createElement('main');
+main.id = 'executed-card';
+main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const status = document.createElement('p');
+status.id = 'pending-status';
+status.textContent = `constructed=${{constructedResponse instanceof Response && constructedRequest instanceof Request}} state=pending`;
+main.appendChild(status);
+document.body.appendChild(main);
+fetch(pendingRequest).then(
+  () => {{ status.textContent = 'state=resolved'; }},
+  () => {{ status.textContent = 'state=rejected'; }},
+);
+"#
+        ),
+    );
+
+    let out = directory.path().join("fetch-pending.json");
+    let report_path = directory.path().join("fetch-pending-report.json");
+    let (response, stderr) = run_expand(
+        directory.path(),
+        &out,
+        &[
+            "--execute",
+            "--execution-report",
+            report_path.to_str().expect("report path"),
+        ],
+    );
+    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["execution"]["status"], "executed", "{response}");
+    let expanded = fs::read_to_string(&out).expect("expanded json");
+    let status = expanded_text_by_id(
+        &expanded,
+        "src/routes/login.tsx#LoginCard",
+        "pending-status",
+    )
+    .expect("pending status element");
+    assert_eq!(status, "constructed=true state=pending");
+
+    let report: Value =
+        serde_json::from_slice(&fs::read(&report_path).expect("report")).expect("report json");
+    assert_eq!(report["settled"], true);
+    assert_eq!(
+        report["network"]["answered"].as_array().map(Vec::len),
+        Some(0),
+        "{report}"
+    );
+    assert_eq!(
+        report["network"]["failed"].as_array().map(Vec::len),
+        Some(0),
+        "{report}"
+    );
+    let pending = report["network"]["pending"]
+        .as_array()
+        .expect("pending array");
+    assert_eq!(pending.len(), 1, "{report}");
+    assert_eq!(pending[0]["url"], undeclared_url);
+    assert_eq!(pending[0]["init"]["method"], "POST");
+    match listener.accept() {
+        Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {}
+        Ok((_, peer)) => panic!("sandbox performed unexpected network connection from {peer}"),
+        Err(error) => panic!("unexpected listener error: {error}"),
+    }
+}

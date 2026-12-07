@@ -239,6 +239,50 @@ for (const name of [
 ]) {
   if (typeof window[name] === "undefined" && typeof globalThis[name] !== "undefined") define(name, globalThis[name]);
 }
+function bridgeAbortSignal(signal) {
+  const controller = new globalThis.AbortController();
+  if (signal.aborted) {
+    controller.abort(signal.reason);
+  } else {
+    signal.addEventListener('abort', () => controller.abort(signal.reason), { once: true });
+  }
+  return controller.signal;
+}
+function sandboxRequestConstructor() {
+  const NativeRequest = globalThis.Request;
+  const SandboxRequest = new Proxy(NativeRequest, {
+    construct(target, args, newTarget) {
+      if (args.length === 0) {
+        return Reflect.construct(target, args, newTarget === SandboxRequest ? target : newTarget);
+      }
+      const [input, init] = args;
+      let resolvedInput = input;
+      if (typeof input === 'string' || (window.URL && input instanceof window.URL) || input instanceof URL) {
+        try {
+          resolvedInput = new URL(String(input), window.location.href).href;
+        } catch {
+          resolvedInput = input;
+        }
+      }
+      let resolvedInit = init;
+      if (
+        init
+        && typeof init === 'object'
+        && window.AbortSignal
+        && init.signal instanceof window.AbortSignal
+        && !(init.signal instanceof globalThis.AbortSignal)
+      ) {
+        resolvedInit = { ...init, signal: bridgeAbortSignal(init.signal) };
+      }
+      const nextArgs = args.length >= 2 ? [resolvedInput, resolvedInit] : [resolvedInput];
+      return Reflect.construct(target, nextArgs, newTarget === SandboxRequest ? target : newTarget);
+    },
+  });
+  return SandboxRequest;
+}
+if (typeof globalThis.Headers !== "undefined") define("Headers", globalThis.Headers);
+if (typeof globalThis.Response !== "undefined") define("Response", globalThis.Response);
+if (typeof globalThis.Request !== "undefined") define("Request", sandboxRequestConstructor());
 
 // Browser APIs jsdom deliberately does not implement. These are stubs, not answers:
 // observers never fire unless application code explicitly invokes its own callback.
@@ -1453,18 +1497,25 @@ function resolveLocal(urlText) {
   }
   return null;
 }
+function withResponseUrl(response, url) {
+  Object.defineProperty(response, 'url', { value: url, configurable: true, enumerable: true });
+  const originalClone = response.clone.bind(response);
+  Object.defineProperty(response, 'clone', {
+    value: () => withResponseUrl(originalClone(), url),
+    configurable: true,
+    writable: true,
+  });
+  return response;
+}
 function responseFor(file) {
   const bytes = readFileSync(file);
-  return {
-    ok: true,
-    status: 200,
-    headers: new window.Headers({ 'content-type': contentType(file) }),
-    url: pathToFileURL(file).href,
-    arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
-    text: async () => bytes.toString('utf8'),
-    json: async () => JSON.parse(bytes.toString('utf8')),
-    clone() { return responseFor(file); },
-  };
+  return withResponseUrl(
+    new globalThis.Response(bytes, {
+      status: 200,
+      headers: { 'content-type': contentType(file) },
+    }),
+    pathToFileURL(file).href,
+  );
 }
 function resourceEntry(urlText) {
   const resources = state.environment?.resources ?? state.resources ?? {};
@@ -1482,16 +1533,14 @@ function resourceEntry(urlText) {
   return undefined;
 }
 function declaredResponse(exact, urlText) {
-  return {
-    ok: true,
-    status: 200,
-    headers: new window.Headers({ 'content-type': exact.contentType ?? 'application/json' }),
-    url: urlText,
-    text: async () => typeof exact.body === 'string' ? exact.body : JSON.stringify(exact.body),
-    json: async () => typeof exact.body === 'string' ? JSON.parse(exact.body) : exact.body,
-    arrayBuffer: async () => new TextEncoder().encode(typeof exact.body === 'string' ? exact.body : JSON.stringify(exact.body)).buffer,
-    clone() { return declaredResponse(exact, urlText); },
-  };
+  const body = typeof exact.body === 'string' ? exact.body : JSON.stringify(exact.body);
+  return withResponseUrl(
+    new globalThis.Response(body, {
+      status: 200,
+      headers: { 'content-type': exact.contentType ?? 'application/json' },
+    }),
+    urlText,
+  );
 }
 function answerDeclaredResource(urlText) {
   const exact = resourceEntry(urlText);
@@ -1518,11 +1567,10 @@ async function controlledFetch(input, init = {}) {
     network.failed.push({ url: urlText, source: 'declared' });
     throw new TypeError('fetch failed (declared resource failure)');
   }
-  network.pending.push({ url: urlText, init: { method: init.method ?? 'GET' } });
+  network.pending.push({ url: urlText, init: { method: init?.method ?? input?.method ?? 'GET' } });
   return new Promise(() => {});
 }
 define('fetch', controlledFetch);
-if (typeof window.Request === 'undefined') define('Request', class Request { constructor(url, init = {}) { this.url = String(url); Object.assign(this, init); } });
 if (typeof window.EventTarget !== 'undefined') {
   class ControlledXHR extends window.EventTarget {
     constructor() {
