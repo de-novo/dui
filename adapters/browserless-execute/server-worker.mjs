@@ -43,7 +43,7 @@ const originalFs = {
   writeFileSync: fs.writeFileSync,
   mkdirSync: fs.mkdirSync,
 };
-const readRoots = [root, ...(Array.isArray(state.serverReadRoots) ? state.serverReadRoots : [])]
+const readRoots = (Array.isArray(state.serverReadRoots) ? state.serverReadRoots : [root])
   .map((value) => path.resolve(String(value)))
   .map((value) => {
     try { return originalFs.realpathSync(value); } catch { return value; }

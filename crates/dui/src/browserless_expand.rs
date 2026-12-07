@@ -2306,7 +2306,7 @@ struct ProbeContext {
     timeout: Duration,
     memory_cap_bytes: u64,
     cancellation: Option<Arc<AtomicBool>>,
-    server_html_tempdir: Option<tempfile::TempDir>,
+    _server_html_tempdir: Option<tempfile::TempDir>,
 }
 
 fn execute_probe(
@@ -3597,7 +3597,7 @@ pub fn prepare_model(
         timeout,
         memory_cap_bytes: memory,
         cancellation: options.cancellation.clone(),
-        server_html_tempdir,
+        _server_html_tempdir: server_html_tempdir,
     };
     let executed_cache = expand_options
         .and_then(|expand_options| {

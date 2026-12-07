@@ -1607,6 +1607,16 @@ requestAnimationFrame(frame);
 fn write_next_shell_fixture(root: &Path) {
     let project = root.join("next-project");
     fs::create_dir_all(&project).expect("next project");
+    fs::write(
+        project.join("server-entry.cjs"),
+        r#"exports.handler = (req, res) => {
+  res.statusCode = 200;
+  res.setHeader('content-type', 'text/html; charset=utf-8');
+  res.end('<!doctype html><html lang="en"><head><title>Next fixture</title></head><body><main><h1>Server rendered dynamic</h1></main><script src="/_next/static/chunks/app.js" async=""></script><script>self.__next_f=self.__next_f||[];self.__next_f.push([1,"boot"])</script></body></html>');
+};
+"#,
+    )
+    .expect("server entry");
     let model_dir = root.join("next-model");
     let view = model_dir.join("browserless-next");
     fs::create_dir_all(view.join("_next/static/chunks")).expect("next chunks");
@@ -1674,7 +1684,15 @@ main.appendChild(span);
                     "classicScripts": "document-order",
                     "routeShells": {
                         "/": {"html":"browserless-next/shells/index.html","routeShell":true},
-                        "/users/[id]": {"reason":"route /users/[id]: no prerendered HTML document was emitted at .next/server/app/users/[id].html"}
+                        "/users/[id]": {
+                            "reason":"route /users/[id]: no prerendered HTML document was emitted at .next/server/app/users/[id].html",
+                            "server": {
+                                "buildOutput": ".",
+                                "entry": "server-entry.cjs",
+                                "dependencyRoots": [],
+                                "route": "/users/[id]"
+                            }
+                        }
                     }
                 }
             }}
@@ -1710,7 +1728,7 @@ fn run_next_expand(root: &Path, component: &str, out: &Path) -> Value {
 }
 
 #[test]
-fn next_prerendered_shell_executes_and_dynamic_route_falls_back_with_reason() {
+fn next_prerendered_shell_executes_and_dynamic_route_server_renders() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_next_shell_fixture(directory.path());
     let prerendered = directory.path().join("next-executed.json");
@@ -1727,11 +1745,45 @@ fn next_prerendered_shell_executes_and_dynamic_route_falls_back_with_reason() {
 
     let dynamic = directory.path().join("next-dynamic.json");
     let response = run_next_expand(directory.path(), "src/routes/login.tsx#LoginPage", &dynamic);
+    assert_eq!(response["status"], "ok", "{response}");
+    assert_eq!(response["execution"]["status"], "executed", "{response}");
+    let expanded = fs::read_to_string(&dynamic).expect("expanded output");
+    assert!(expanded.contains("Server rendered dynamic"), "{expanded}");
+    assert!(expanded.contains("Hydrated shell"), "{expanded}");
+}
+
+#[test]
+fn dynamic_server_render_rejects_wrong_route_and_reports_missing_entry() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_next_shell_fixture(directory.path());
+    let inputs_path = directory.path().join("next-inputs.json");
+    let mut inputs: Value =
+        serde_json::from_slice(&fs::read(&inputs_path).expect("inputs")).expect("inputs json");
+    inputs["states"]["default"]["execution"]["routeShells"]["/users/[id]"]["server"]["route"] =
+        serde_json::json!("/users/[id]/different");
+    fs::write(
+        &inputs_path,
+        serde_json::to_vec(&inputs).expect("inputs json"),
+    )
+    .expect("inputs");
+    let wrong = directory.path().join("next-wrong-route.json");
+    let response = run_next_expand(directory.path(), "src/routes/login.tsx#LoginPage", &wrong);
     assert_eq!(response["status"], "ok");
     assert_eq!(response["execution"]["status"], "execution-failed");
     let reason = response["execution"]["reason"].as_str().unwrap_or_default();
-    assert!(reason.contains("route /users/[id]"), "{reason}");
-    assert!(reason.contains("no prerendered HTML document"), "{reason}");
+    assert!(reason.contains("execution-input-missing"), "{reason}");
+    assert!(reason.contains("does not match"), "{reason}");
+
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_next_shell_fixture(directory.path());
+    fs::remove_file(directory.path().join("next-project/server-entry.cjs")).expect("remove entry");
+    let missing = directory.path().join("next-missing-entry.json");
+    let response = run_next_expand(directory.path(), "src/routes/login.tsx#LoginPage", &missing);
+    assert_eq!(response["status"], "ok");
+    assert_eq!(response["execution"]["status"], "execution-failed");
+    let reason = response["execution"]["reason"].as_str().unwrap_or_default();
+    assert!(reason.contains("execution-input-missing"), "{reason}");
+    assert!(reason.contains("built server entry is missing"), "{reason}");
 }
 
 fn write_layout_chain_fixture(root: &Path, script: &str) {
