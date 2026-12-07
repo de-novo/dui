@@ -1339,6 +1339,9 @@ fn entry_mount_proof(
     project: Option<&Path>,
     base_url: &str,
 ) -> bool {
+    if !settled_url_matches_route(execution, base_url) {
+        return false;
+    }
     let bound_screens: Vec<&dui_core::source_model::Screen> = url::Url::parse(base_url)
         .map(|url| {
             let path = url.path().trim_end_matches('/');
@@ -1357,11 +1360,6 @@ fn entry_mount_proof(
         .unwrap_or_default();
     let screen_bound = !bound_screens.is_empty();
     let leaf_tag_present = tag.is_none_or(|expected| tree_contains_element_tag(tree, expected));
-    let initial_shell_markup_replaced = execution
-        .get("mount")
-        .and_then(|mount| mount.get("initialShellMarkupReplaced"))
-        .and_then(Value::as_bool)
-        == Some(true);
     execution
         .get("mount")
         .and_then(|mount| mount.get("addedElements"))
@@ -1371,7 +1369,10 @@ fn entry_mount_proof(
                 let mounted_into_shell = element.get("parentWasShell").and_then(Value::as_bool)
                     == Some(true)
                     && (element.get("parentInitiallyEmpty").and_then(Value::as_bool) == Some(true)
-                        || initial_shell_markup_replaced)
+                        || element
+                            .get("parentInitialMarkupReplaced")
+                            .and_then(Value::as_bool)
+                            == Some(true))
                     && element.get("presentAtSettle").and_then(Value::as_bool) == Some(true);
                 if !mounted_into_shell {
                     return false;
