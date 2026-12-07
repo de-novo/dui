@@ -185,7 +185,12 @@ const INHERITED_PROPERTIES = new Set([
   "writingDirection",
 ]);
 
-const FONT_RELATIVE_INHERITED_PROPERTIES = new Set(["fontSize", "lineHeight", "letterSpacing"]);
+const FONT_RELATIVE_INHERITED_PROPERTIES = new Set([
+  "fontSize",
+  "lineHeight",
+  "letterSpacing",
+  "tabSize",
+]);
 
 const FONT_RELATIVE_UNITS = new Set(["em", "percent", "ch", "ex", "cap", "ic", "lh", "rlh"]);
 

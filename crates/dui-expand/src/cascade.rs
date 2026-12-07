@@ -9036,6 +9036,19 @@ fn resolve_inherited_length_px(
     }
 }
 
+/// Inherited properties whose computed value is an absolute length even when declared in
+/// font-relative units (CSS Fonts 4, CSS Inline 3 `line-height`, CSS Text 3 `letter-spacing`
+/// and `tab-size`).
+fn inherits_font_relative_length(property: sm::StyleProperty) -> bool {
+    matches!(
+        property,
+        sm::StyleProperty::FontSize
+            | sm::StyleProperty::LineHeight
+            | sm::StyleProperty::LetterSpacing
+            | sm::StyleProperty::TabSize
+    )
+}
+
 fn compute_inherited_value(
     property: sm::StyleProperty,
     value: &sm::StyleValue,
@@ -9045,12 +9058,7 @@ fn compute_inherited_value(
     viewport: Option<Viewport>,
     depth: usize,
 ) -> (sm::StyleValue, Option<f64>) {
-    if !matches!(
-        property,
-        sm::StyleProperty::FontSize
-            | sm::StyleProperty::LineHeight
-            | sm::StyleProperty::LetterSpacing
-    ) {
+    if !inherits_font_relative_length(property) {
         return (value.clone(), None);
     }
     if depth > 8 {
@@ -9206,12 +9214,7 @@ fn value_compounds_on_inheritance(
         // An unbounded token chain proves nothing about its unit.
         return true;
     }
-    if !matches!(
-        property,
-        sm::StyleProperty::FontSize
-            | sm::StyleProperty::LineHeight
-            | sm::StyleProperty::LetterSpacing
-    ) {
+    if !inherits_font_relative_length(property) {
         return false;
     }
     match value {
@@ -11906,6 +11909,11 @@ mod inherited_font_relative_tests {
                     json!({"kind": "length", "value": 0.1, "unit": "em"}),
                     "letter-spacing: 0.1em;",
                 ),
+                style_decl(
+                    "tabSize",
+                    json!({"kind": "length", "value": 2, "unit": "em"}),
+                    "tab-size: 2em;",
+                ),
             ],
             vec![
                 elem(
@@ -11956,6 +11964,14 @@ mod inherited_font_relative_tests {
             ),
             "0.1em on 20px parent must inherit as 2px on 10px child: {:?}",
             effective_value(smaller, sm::StyleProperty::LetterSpacing)
+        );
+        assert!(
+            matches!(
+                effective_value(smaller, sm::StyleProperty::TabSize),
+                sm::StyleValue::Length { value, unit: sm::LengthUnit::Px } if (*value - 40.0).abs() < 1e-6
+            ),
+            "2em tab-size on 20px parent must inherit as 40px on 10px child: {:?}",
+            effective_value(smaller, sm::StyleProperty::TabSize)
         );
         let pct_child = find_by_id(&expanded, "pct-lh-child");
         assert!(
