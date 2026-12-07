@@ -774,40 +774,23 @@ fn literal(value: Value) -> Value {
     json!({"kind":"literal","value":value})
 }
 
-fn camel_case(name: &str) -> String {
-    if name.starts_with("--") {
-        return name.to_owned();
-    }
-    let mut out = String::new();
-    let mut upper = false;
-    for ch in name.chars() {
-        if ch == '-' {
-            upper = true;
-        } else if upper {
-            out.extend(ch.to_uppercase());
-            upper = false;
-        } else {
-            out.push(ch);
-        }
-    }
-    out
-}
-
 fn inline_style(style: &str) -> Option<Value> {
     let mut properties = Map::new();
-    for part in style.split(';') {
+    for part in dui_css::split_declarations(style) {
         let Some((key, value)) = part.split_once(':') else {
             continue;
         };
-        let key = camel_case(key.trim());
+        let key = key.trim();
+        let key = if key.starts_with("--") {
+            key.to_owned()
+        } else {
+            key.to_ascii_lowercase()
+        };
         let value = value.trim();
         if key.is_empty() || value.is_empty() {
             continue;
         }
-        let parsed = value
-            .parse::<f64>()
-            .map_or_else(|_| Value::String(value.to_owned()), |number| json!(number));
-        properties.insert(key, literal(parsed));
+        properties.insert(key, literal(Value::String(value.to_owned())));
     }
     (!properties.is_empty()).then(|| json!({"kind":"object","properties":properties}))
 }
@@ -2092,51 +2075,63 @@ fn runtime_sheet_css(css: &str, media: &str) -> String {
 /// Build the author cascade observed by the settled execution. The probe output is the
 /// ordering evidence: document owner nodes first, then adopted sheets. Every sheet is
 /// parsed through the same concatenated built-CSS path instead of being simulated.
-fn runtime_stylesheet_cascade(
-    execution: &Value,
-    include_initial_sheets: bool,
-) -> Option<sm::BuiltCssCascade> {
-    let sheets = execution.get("stylesheets")?.as_array()?;
-    let runtime_sheet = |sheet: &Value| {
-        sheet.get("initial").and_then(Value::as_bool) != Some(true)
-            || sheet.get("runtimeModified").and_then(Value::as_bool) == Some(true)
+fn runtime_stylesheet_remote_import(url: &str) -> bool {
+    url.get(..5)
+        .is_some_and(|scheme| scheme.eq_ignore_ascii_case("http:"))
+        || url
+            .get(..6)
+            .is_some_and(|scheme| scheme.eq_ignore_ascii_case("https:"))
+}
+
+fn runtime_sheet_has_unresolved_import(path: &str, css: &str) -> bool {
+    let Ok(file) = dui_css::StylesheetFile::parse(path, css.to_owned()) else {
+        return true;
     };
-    if !sheets.iter().any(runtime_sheet) {
-        return None;
-    }
+    dui_css::fonts::scan_fonts(&file)
+        .imports
+        .iter()
+        .any(|import| !runtime_stylesheet_remote_import(&import.url))
+}
+
+fn runtime_stylesheet_cascade(execution: &Value) -> Option<sm::BuiltCssCascade> {
+    let sheets = execution.get("stylesheets")?.as_array()?;
     let mut owned = Vec::<(String, String)>::new();
     let mut unreadable = false;
     for (position, sheet) in sheets.iter().enumerate() {
-        let is_runtime = runtime_sheet(sheet);
-        if sheet.get("disabled").and_then(Value::as_bool) == Some(true)
-            || sheet.get("status").and_then(Value::as_str) == Some("failed")
-        {
-            if is_runtime {
-                unreadable = true;
-            }
+        if sheet.get("disabled").and_then(Value::as_bool) == Some(true) {
             continue;
         }
-        let css = sheet.get("cssText").and_then(Value::as_str);
+        let failed = sheet.get("status").and_then(Value::as_str) == Some("failed");
         let supported = sheet.get("status").and_then(Value::as_str) == Some("readable")
             && sheet.get("unsupportedReason").is_none_or(Value::is_null);
-        let css_has_import = css.is_some_and(|css| css.to_ascii_lowercase().contains("@import"));
-        if (!supported || css_has_import) && is_runtime {
-            unreadable = true;
-        }
-        if !is_runtime && !include_initial_sheets {
-            continue;
-        }
-        let Some(css) = css else {
-            if is_runtime {
-                unreadable = true;
-            }
-            continue;
-        };
         let kind = sheet
             .get("kind")
             .and_then(Value::as_str)
             .unwrap_or("stylesheet");
+        let serialized_css = sheet.get("cssText").and_then(Value::as_str);
+        let css = if kind == "style"
+            && sheet.get("initial").and_then(Value::as_bool) == Some(true)
+            && sheet.get("runtimeModified").and_then(Value::as_bool) != Some(true)
+        {
+            sheet
+                .get("initialText")
+                .and_then(Value::as_str)
+                .or(serialized_css)
+        } else {
+            serialized_css
+        };
         let path = format!("browserless-runtime-stylesheet/{position:04}-{kind}.css");
+        let css_has_import = css.is_some_and(|css| runtime_sheet_has_unresolved_import(&path, css));
+        if failed || !supported || css_has_import {
+            unreadable = true;
+        }
+        if failed {
+            continue;
+        }
+        let Some(css) = css else {
+            unreadable = true;
+            continue;
+        };
         let media = sheet
             .get("media")
             .and_then(Value::as_str)
@@ -2360,8 +2355,7 @@ fn apply_runtime_stylesheet_cascade(
     html: &Path,
 ) {
     record_initial_stylesheet_evidence(model, execution, project_root, html);
-    let Some(table) = runtime_stylesheet_cascade(execution, model.built_css_cascade.is_some())
-    else {
+    let Some(table) = runtime_stylesheet_cascade(execution) else {
         return;
     };
     append_runtime_stylesheet_files(model, execution);
@@ -4156,6 +4150,60 @@ pub fn label_success(expanded_model: &mut Value, evidence: Option<&Value>) {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn unmodified_initial_style_uses_exact_document_text() {
+        let execution = json!({
+            "stylesheets":[{
+                "kind":"style",
+                "status":"readable",
+                "initial":true,
+                "runtimeModified":false,
+                "cssText":".x { font-size: 12px; }",
+                "initialText":".x { font-size:   12px; }"
+            }]
+        });
+        let Some(table) = runtime_stylesheet_cascade(&execution) else {
+            panic!("initial sheet creates the execution cascade")
+        };
+        assert_eq!(table.rules.len(), 1);
+        assert_eq!(
+            table.rules[0].declarations[0].from.text,
+            "font-size:   12px;"
+        );
+    }
+
+    #[test]
+    fn stylesheet_import_evidence_distinguishes_remote_and_unresolved_local_imports() {
+        assert!(!runtime_sheet_has_unresolved_import(
+            "sheet.css",
+            "@import \"https://fonts.example.invalid/fonts.css\";.x{color:red}"
+        ));
+        assert!(runtime_sheet_has_unresolved_import(
+            "sheet.css",
+            "@import \"./missing.css\";.x{color:red}"
+        ));
+        assert!(!runtime_sheet_has_unresolved_import(
+            "sheet.css",
+            "/* @import is not a statement here */.x{color:red}"
+        ));
+    }
+
+    #[test]
+    fn inline_style_uses_css_declarations_without_reinterpreting_units() {
+        let style = inline_style(
+            "margin-top: 12px; background-image: url('data:image/svg+xml;a;b'); opacity: 0.5; width: 12",
+        )
+        .expect("inline style object");
+        let properties = style["properties"].as_object().expect("properties");
+        assert_eq!(properties["margin-top"]["value"], json!("12px"));
+        assert_eq!(
+            properties["background-image"]["value"],
+            json!("url('data:image/svg+xml;a;b')")
+        );
+        assert_eq!(properties["opacity"]["value"], json!("0.5"));
+        assert_eq!(properties["width"]["value"], json!("12"));
+    }
 
     #[test]
     fn fallback_label_states_the_failure_and_static_provenance() {

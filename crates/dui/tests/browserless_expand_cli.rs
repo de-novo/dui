@@ -81,6 +81,116 @@ fn write_static_fixture(root: &Path, script: &str, script_tag: &str) {
     .expect("static inputs");
 }
 
+fn write_html_entry_execution_fixture(root: &Path, script: &str) {
+    let project = root.join("html-entry-project");
+    fs::create_dir_all(project.join("dist/assets")).expect("built assets");
+    fs::create_dir_all(project.join("src")).expect("source entry directory");
+    fs::write(project.join("src/main.js"), "// source entry\n").expect("source entry");
+    fs::write(
+        project.join("index.html"),
+        r#"<!doctype html><html lang="en"><head><title>Source document</title><script type="module" src="/src/main.js"></script></head><body><div id="root"></div></body></html>"#,
+    )
+    .expect("source document");
+    fs::write(
+        project.join("dist/index.html"),
+        r#"<!doctype html><html lang="en"><head><title>Built document</title><link rel="stylesheet" href="/assets/app.css"><script type="module" src="/assets/app.js"></script></head><body><div id="root"></div></body></html>"#,
+    )
+    .expect("built document");
+    fs::write(
+        project.join("dist/assets/app.css"),
+        ".cascade-target { margin-top: 12px; color: rgb(1, 2, 3); }",
+    )
+    .expect("referenced built stylesheet");
+    fs::write(
+        project.join("dist/assets/lazy.css"),
+        ".cascade-target { margin-top: 99px; color: rgb(9, 9, 9); }",
+    )
+    .expect("unreferenced lazy stylesheet");
+    fs::write(
+        project.join("dist/assets/runtime.css"),
+        ".cascade-target { margin-top: 18px; }",
+    )
+    .expect("runtime inserted stylesheet");
+    fs::write(project.join("dist/assets/app.js"), script).expect("client module");
+    let model = dui_lang_html::extract(&project, Path::new("index.html")).expect("html model");
+    let model_dir = root.join("html-entry-model");
+    fs::create_dir_all(&model_dir).expect("html entry model dir");
+    fs::write(
+        model_dir.join("source-model.json"),
+        serde_json::to_vec(&model).expect("model json"),
+    )
+    .expect("html entry source model");
+    fs::write(
+        model_dir.join("snapshot.json"),
+        serde_json::to_vec(&serde_json::json!({"projectRoot": project})).expect("snapshot json"),
+    )
+    .expect("html entry snapshot");
+    fs::write(
+        root.join("html-entry-inputs.json"),
+        serde_json::to_vec(&serde_json::json!({
+            "version": 1,
+            "defaultState": "default",
+            "states": {"default": {"slots": {}, "expressions": {}}}
+        }))
+        .expect("inputs json"),
+    )
+    .expect("html entry inputs");
+}
+
+fn run_html_entry_expand(root: &Path, out: &Path) -> (Value, String) {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_dui"));
+    command
+        .arg("expand")
+        .arg(root.join("html-entry-model/source-model.json"))
+        .arg("--component")
+        .arg("index.html#document")
+        .arg("--inputs")
+        .arg(root.join("html-entry-inputs.json"))
+        .arg("--width")
+        .arg("390")
+        .arg("--height")
+        .arg("844")
+        .arg("--out")
+        .arg(out)
+        .arg("--execute");
+    let output = command.output().expect("dui expand runs");
+    (
+        serde_json::from_slice(&output.stdout).unwrap_or_else(|_| {
+            serde_json::json!({
+                "status":"not-json",
+                "stderr":String::from_utf8_lossy(&output.stderr)
+            })
+        }),
+        String::from_utf8_lossy(&output.stderr).to_string(),
+    )
+}
+
+fn html_entry_target_script(extra: &str) -> String {
+    format!(
+        r#"
+const mount = document.getElementById('root');
+const target = document.createElement('main');
+target.id = 'cascade-target';
+target.className = 'cascade-target';
+target.textContent = 'Executed cascade target';
+target.style.paddingTop = '7px';
+mount.appendChild(target);
+const runtime = document.createElement('link');
+runtime.rel = 'stylesheet';
+runtime.href = '/assets/runtime.css';
+document.head.appendChild(runtime);
+{extra}
+"#
+    )
+}
+
+fn html_entry_target(out: &Path) -> Value {
+    let root = expanded_root(out, "index.html#document");
+    find_element_by_tag(&root, "main")
+        .expect("executed cascade target")
+        .clone()
+}
+
 fn run_static_expand_component(
     root: &Path,
     component: &str,
@@ -1453,7 +1563,7 @@ fn runtime_order_font_size(out: &Path) -> Option<f64> {
 }
 
 #[test]
-fn initial_only_stylesheets_do_not_replace_the_map_time_cascade() {
+fn initial_only_stylesheets_participate_in_the_execution_cascade() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_fixture(directory.path(), &runtime_target_script(""));
     insert_head_fixture_markup(
@@ -1463,11 +1573,7 @@ fn initial_only_stylesheets_do_not_replace_the_map_time_cascade() {
     let out = directory.path().join("initial-only.json");
     let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
     assert_eq!(response["status"], "ok", "{stderr} {response}");
-    assert_eq!(
-        runtime_order_font_size(&out),
-        None,
-        "an initial-only sheet must not create an executed replacement cascade"
-    );
+    assert_eq!(runtime_order_font_size(&out), Some(23.0));
 }
 
 #[test]
@@ -1552,7 +1658,7 @@ sheet.insertRule('.runtime-order-target { font-size: 17px; }', 0);
 }
 
 #[test]
-fn unreadable_initial_stylesheet_does_not_degrade_runtime_winners() {
+fn unreadable_initial_stylesheet_degrades_cascade_winners_to_unresolved() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_fixture(
         directory.path(),
@@ -1571,7 +1677,78 @@ document.head.appendChild(style);
     let out = directory.path().join("unreadable-initial.json");
     let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
     assert_eq!(response["status"], "ok", "{stderr} {response}");
-    assert_eq!(runtime_order_font_size(&out), Some(12.0));
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let target = find_element_by_tag(&root, "span").expect("executed span");
+    assert!(
+        style_entries(target, "fontSize")
+            .into_iter()
+            .all(|entry| entry["value"]["kind"] == "unresolved"),
+        "{}",
+        serde_json::to_string_pretty(target).unwrap_or_default()
+    );
+}
+
+#[test]
+fn html_entry_execution_uses_only_the_settled_documents_referenced_sheets() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_html_entry_execution_fixture(directory.path(), &html_entry_target_script(""));
+    let out = directory.path().join("html-entry-cascade.json");
+    let (response, stderr) = run_html_entry_expand(directory.path(), &out);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["execution"]["status"], "executed", "{response}");
+    let target = html_entry_target(&out);
+    let margin_top = style_entries(&target, "marginTop")
+        .into_iter()
+        .find_map(style_length_px);
+    assert_eq!(
+        margin_top,
+        Some(18.0),
+        "the built sheet supplies 12px, the runtime-inserted sheet overrides it with 18px, and the unreferenced lazy 99px sheet must not apply: {}",
+        serde_json::to_string_pretty(&target).unwrap_or_default()
+    );
+    let padding_top = style_entries(&target, "paddingTop")
+        .into_iter()
+        .find_map(style_length_px);
+    assert_eq!(
+        padding_top,
+        Some(7.0),
+        "executed inline style attributes must keep their CSS declarations: {}",
+        serde_json::to_string_pretty(&target).unwrap_or_default()
+    );
+}
+
+#[test]
+fn html_entry_execution_unreadable_sheet_keeps_cascade_values_unresolved() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_html_entry_execution_fixture(
+        directory.path(),
+        &html_entry_target_script(
+            r#"
+const missing = document.createElement('link');
+missing.rel = 'stylesheet';
+missing.href = '/assets/missing.css';
+document.head.appendChild(missing);
+"#,
+        ),
+    );
+    let out = directory.path().join("html-entry-unreadable-cascade.json");
+    let (response, stderr) = run_html_entry_expand(directory.path(), &out);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["execution"]["status"], "executed", "{response}");
+    let target = html_entry_target(&out);
+    let entries = style_entries(&target, "marginTop");
+    assert!(
+        !entries.is_empty(),
+        "the proven sheet still leaves cascade evidence: {}",
+        serde_json::to_string_pretty(&target).unwrap_or_default()
+    );
+    assert!(
+        entries
+            .into_iter()
+            .all(|entry| entry["value"]["kind"] == "unresolved"),
+        "an active unreadable sheet must not let a possibly overridden value become fact: {}",
+        serde_json::to_string_pretty(&target).unwrap_or_default()
+    );
 }
 
 #[test]
