@@ -2685,3 +2685,501 @@ root.replaceChildren(gate);
         "{response}"
     );
 }
+
+#[test]
+fn uncaught_render_errors_return_structured_failure_with_partial_dom_and_static_fallback() {
+    let cases = [
+        (
+            "async-render",
+            "execution-runtime-error",
+            r#"
+const root = document.getElementById('root');
+const main = document.createElement('main');
+main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const p = document.createElement('p');
+p.id = 'partial-heading';
+p.textContent = 'Partial before async failure';
+main.appendChild(p);
+root.appendChild(main);
+Promise.resolve().then(async () => {
+  const err = new TypeError('render state was undefined');
+  reportError(err);
+  throw err;
+});
+"#,
+            "render state was undefined",
+            "Partial before async failure",
+        ),
+        (
+            "sync-module",
+            "execution-module-error",
+            r#"
+const root = document.getElementById('root');
+const main = document.createElement('main');
+main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const p = document.createElement('p');
+p.id = 'partial-heading';
+p.textContent = 'Partial before sync failure';
+main.appendChild(p);
+root.appendChild(main);
+throw new TypeError('sync module render failure');
+"#,
+            "sync module render failure",
+            "Partial before sync failure",
+        ),
+    ];
+
+    for (label, expected_code, script, expected_message, expected_partial_text) in cases {
+        let directory = tempfile::tempdir().expect("tempdir");
+        write_fixture(directory.path(), script);
+        let out = directory.path().join(format!("{label}.json"));
+        let report_path = directory.path().join(format!("{label}-report.json"));
+        let (response, stderr) = run_expand(
+            directory.path(),
+            &out,
+            &[
+                "--execute",
+                "--execution-report",
+                report_path.to_str().expect("report path"),
+            ],
+        );
+        assert_eq!(response["status"], "ok", "{label}: {stderr} {response}");
+        assert_eq!(
+            response["execution"]["status"], "execution-failed",
+            "{label}: {response}"
+        );
+        assert_eq!(
+            response["execution"]["fallback"], "static-labelled",
+            "{label}: {response}"
+        );
+        let reason = response["execution"]["reason"]
+            .as_str()
+            .expect("failure reason");
+        assert!(
+            reason.starts_with(expected_code) && reason.contains(expected_message),
+            "{label}: unexpected reason: {reason}"
+        );
+        assert!(
+            !reason.contains("worker exited"),
+            "{label}: worker must not crash: {reason}"
+        );
+
+        let evidence = &response["execution"]["evidence"];
+        assert_eq!(evidence["code"], expected_code, "{label}: {evidence}");
+        assert_eq!(
+            evidence["error"]["name"], "TypeError",
+            "{label}: {evidence}"
+        );
+        assert_eq!(
+            evidence["error"]["message"], expected_message,
+            "{label}: {evidence}"
+        );
+        assert!(
+            evidence["error"]["stack"]
+                .as_str()
+                .is_some_and(|stack| stack.contains(expected_message)),
+            "{label}: missing stack in evidence: {evidence}"
+        );
+        assert!(
+            evidence["missingBrowserApis"].is_array(),
+            "{label}: missingBrowserApis must be an array: {evidence}"
+        );
+        assert!(
+            evidence["partialDom"]["elementCount"]
+                .as_u64()
+                .is_some_and(|count| count > 0),
+            "{label}: expected partial DOM elementCount > 0: {evidence}"
+        );
+        assert_eq!(
+            evidence["partialDom"]["clientMounted"], true,
+            "{label}: {evidence}"
+        );
+
+        let report: Value = serde_json::from_slice(
+            &fs::read(&report_path).expect("structured failure execution report"),
+        )
+        .expect("report json");
+        assert_eq!(report["settled"], false, "{label}: {report}");
+        assert_eq!(
+            report["failure"]["code"], expected_code,
+            "{label}: {report}"
+        );
+        assert_eq!(
+            report["failure"]["error"]["message"], expected_message,
+            "{label}: {report}"
+        );
+        assert!(
+            report["failure"]["error"]["stack"]
+                .as_str()
+                .is_some_and(|stack| stack.contains(expected_message)),
+            "{label}: missing stack in report: {report}"
+        );
+        assert!(report["missingBrowserApis"].is_array(), "{label}: {report}");
+        assert!(
+            report["html"]
+                .as_str()
+                .is_some_and(|html| html.contains(expected_partial_text)),
+            "{label}: report must carry partially settled DOM"
+        );
+
+        let expanded = fs::read_to_string(&out).expect("fallback expanded model");
+        assert!(
+            expanded.contains("static expansion used as the labelled fallback"),
+            "{label}: static fallback diagnostic missing"
+        );
+    }
+}
+
+#[test]
+fn standard_performance_indexeddb_fonts_and_concurrent_dynamic_imports_execute() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+(async () => {
+  const [nav] = performance.getEntriesByType?.('navigation');
+  performance.mark('boot-start');
+  performance.measure('boot-span', 'boot-start');
+  const markCount = performance.getEntriesByName('boot-start', 'mark').length;
+
+  let fontListenerOk = false;
+  const onDone = () => {};
+  document.fonts.addEventListener('loadingdone', onDone);
+  await document.fonts.ready;
+  document.fonts.removeEventListener('loadingdone', onDone);
+  const face = new FontFace('TestMono', 'url(/assets/test.woff2)');
+  await face.load();
+  fontListenerOk = document.fonts.status === 'loaded' && face.status === 'loaded';
+
+  const openDb = () => new Promise((resolve, reject) => {
+    const req = indexedDB.open('app-kv', 1);
+    req.onupgradeneeded = () => {
+      req.result.createObjectStore('kv');
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  const db = await openDb();
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction('kv', 'readwrite');
+    tx.objectStore('kv').put({ theme: 'dark' }, 'prefs');
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+  const stored = await new Promise((resolve, reject) => {
+    const tx = db.transaction('kv', 'readonly');
+    const req = tx.objectStore('kv').get('prefs');
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+
+  const [chunkA, chunkB] = await Promise.all([
+    import('./shared-chunk.js'),
+    import('./shared-chunk.js'),
+  ]);
+
+  const root = document.getElementById('root');
+  root.replaceChildren();
+  const wrapper = document.createElement('div');
+  const summary = document.createElement('p');
+  summary.id = 'runtime-summary';
+  summary.textContent = `nav=${nav?.type} marks=${markCount} fonts=${fontListenerOk} idb=${stored?.theme} chunk=${chunkA.value === chunkB.value ? chunkA.value : 'mismatch'}`;
+  wrapper.appendChild(summary);
+  root.appendChild(wrapper);
+})();
+"#,
+    );
+    fs::write(
+        directory.path().join("project/dist/assets/shared-chunk.js"),
+        "export const value = 'loaded-once';\n",
+    )
+    .expect("shared dynamic chunk");
+    fs::write(
+        directory.path().join("project/dist/index.html"),
+        r#"<!doctype html><html><head><title>fixture</title></head><body><div id="root"><div class="splash">Loading</div></div><script type="module" src="/assets/index.js"></script></body></html>"#,
+    )
+    .expect("shell with pre-mount placeholder");
+
+    let model_path = directory.path().join("model/source-model.json");
+    let mut model: Value =
+        serde_json::from_slice(&fs::read(&model_path).expect("model")).expect("model json");
+    let components = model["components"]
+        .as_array_mut()
+        .expect("components array");
+    let login = components
+        .iter_mut()
+        .find(|entry| entry["id"] == "src/routes/login.tsx#LoginCard")
+        .expect("login component");
+    login["root"]["tag"] = serde_json::json!("Switch");
+    login["root"]["module"] = serde_json::json!("ui-runtime");
+    model["screens"] = serde_json::json!([{
+        "id": "route:/demo",
+        "name": "Demo",
+        "route": "/demo",
+        "component": "src/routes/login.tsx#LoginCard",
+        "origin": "syntax",
+        "location": {"file": "src/routes/login.tsx", "line": 1, "column": 1, "start": 0, "end": 10}
+    }]);
+    fs::write(
+        &model_path,
+        serde_json::to_vec_pretty(&model).expect("updated model json"),
+    )
+    .expect("write updated model");
+
+    let out = directory.path().join("standard-apis.json");
+    let report_path = directory.path().join("standard-apis-report.json");
+    let (response, stderr) = run_expand(
+        directory.path(),
+        &out,
+        &[
+            "--execute",
+            "--execution-report",
+            report_path.to_str().expect("report path"),
+        ],
+    );
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["execution"]["status"], "executed", "{response}");
+
+    let expanded = fs::read_to_string(&out).expect("expanded output");
+    let summary = expanded_text_by_id(
+        &expanded,
+        "src/routes/login.tsx#LoginCard",
+        "runtime-summary",
+    )
+    .expect("runtime summary text");
+    assert_eq!(
+        summary, "nav=navigate marks=1 fonts=true idb=dark chunk=loaded-once",
+        "unexpected summary: {summary}"
+    );
+    let report: Value =
+        serde_json::from_slice(&fs::read(&report_path).expect("report")).expect("report json");
+    assert_eq!(report["settled"], true, "{report}");
+    assert_eq!(
+        report["mount"]["initialShellMarkupReplaced"], true,
+        "{report}"
+    );
+}
+
+fn configure_routed_non_intrinsic_screen(root: &Path) {
+    fs::write(
+        root.join("project/dist/index.html"),
+        r#"<!doctype html><html><head><title>fixture</title></head><body><div id="root"><div class="splash">Loading</div></div><script type="module" src="/assets/index.js"></script></body></html>"#,
+    )
+    .expect("shell with pre-mount placeholder");
+
+    let model_path = root.join("model/source-model.json");
+    let mut model: Value =
+        serde_json::from_slice(&fs::read(&model_path).expect("model")).expect("model json");
+    let components = model["components"]
+        .as_array_mut()
+        .expect("components array");
+    let target = components
+        .iter_mut()
+        .find(|entry| entry["id"] == "src/routes/login.tsx#LoginCard")
+        .expect("target component");
+    target["root"]["tag"] = serde_json::json!("Panel");
+    target["root"]["module"] = serde_json::json!("ui-runtime");
+    model["screens"] = serde_json::json!([{
+        "id": "route:/demo",
+        "name": "Demo",
+        "route": "/demo",
+        "component": "src/routes/login.tsx#LoginCard",
+        "origin": "syntax",
+        "location": {"file": "src/routes/login.tsx", "line": 1, "column": 1, "start": 0, "end": 10}
+    }]);
+    fs::write(
+        &model_path,
+        serde_json::to_vec_pretty(&model).expect("updated model json"),
+    )
+    .expect("write updated model");
+}
+
+#[test]
+fn entry_mount_proof_accepts_replaced_placeholder_and_rejects_redirect_or_unreplaced_placeholder() {
+    // 1. Placeholder replaced at the requested URL -> accepted.
+    {
+        let directory = tempfile::tempdir().expect("tempdir");
+        write_fixture(
+            directory.path(),
+            r#"
+const root = document.getElementById('root');
+root.replaceChildren();
+const view = document.createElement('section');
+view.id = 'mounted-screen';
+view.textContent = 'Requested route screen';
+root.appendChild(view);
+"#,
+        );
+        configure_routed_non_intrinsic_screen(directory.path());
+        let out = directory.path().join("replaced-ok.json");
+        let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
+        assert_eq!(response["status"], "ok", "{stderr} {response}");
+        assert_eq!(response["execution"]["status"], "executed", "{response}");
+        let expanded = fs::read_to_string(&out).expect("expanded output");
+        assert_eq!(
+            expanded_text_by_id(
+                &expanded,
+                "src/routes/login.tsx#LoginCard",
+                "mounted-screen"
+            )
+            .as_deref(),
+            Some("Requested route screen")
+        );
+    }
+
+    // 2. Redirect to another route (path redirect or hash redirect) -> rejected.
+    let redirect_cases = [
+        (
+            "path-redirect",
+            r#"
+window.history.replaceState({}, '', '/signin');
+const root = document.getElementById('root');
+root.replaceChildren();
+const view = document.createElement('section');
+view.textContent = 'Redirected screen';
+root.appendChild(view);
+"#,
+        ),
+        (
+            "hash-redirect",
+            r#"
+window.location.hash = '#/signin';
+const root = document.getElementById('root');
+root.replaceChildren();
+const view = document.createElement('section');
+view.textContent = 'Hash redirected screen';
+root.appendChild(view);
+"#,
+        ),
+    ];
+    for (label, script) in redirect_cases {
+        let directory = tempfile::tempdir().expect("tempdir");
+        write_fixture(directory.path(), script);
+        configure_routed_non_intrinsic_screen(directory.path());
+        let out = directory.path().join(format!("{label}.json"));
+        let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
+        assert_eq!(response["status"], "ok", "{label}: {stderr} {response}");
+        assert_eq!(
+            response["execution"]["status"], "execution-failed",
+            "{label}: {response}"
+        );
+        assert!(
+            response["execution"]["reason"]
+                .as_str()
+                .is_some_and(|reason| reason.contains("execution-proof-missing")),
+            "{label}: unexpected reason: {response}"
+        );
+    }
+
+    // 3. Placeholder left in place (no replacement) -> rejected.
+    {
+        let directory = tempfile::tempdir().expect("tempdir");
+        write_fixture(
+            directory.path(),
+            r#"
+const root = document.getElementById('root');
+const sibling = document.createElement('section');
+sibling.textContent = 'Appended beside unreplaced placeholder';
+root.appendChild(sibling);
+"#,
+        );
+        configure_routed_non_intrinsic_screen(directory.path());
+        let out = directory.path().join("unreplaced.json");
+        let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
+        assert_eq!(response["status"], "ok", "{stderr} {response}");
+        assert_eq!(
+            response["execution"]["status"], "execution-failed",
+            "{response}"
+        );
+    }
+}
+
+#[test]
+fn crypto_random_values_and_random_uuid_are_seeded_and_deterministic() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const main = document.createElement('main');
+main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const p = document.createElement('p');
+p.id = 'crypto-summary';
+const u1 = crypto.randomUUID();
+const u2 = crypto.randomUUID();
+const bytes = crypto.getRandomValues(new Uint8Array(8));
+const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+let floatErr = 'none';
+try {
+  crypto.getRandomValues(new Float32Array(2));
+} catch (error) {
+  floatErr = error?.name ?? 'unknown';
+}
+let quotaErr = 'none';
+try {
+  crypto.getRandomValues(new Uint8Array(65537));
+} catch (error) {
+  quotaErr = error?.name ?? 'unknown';
+}
+p.textContent = `u1=${u1} u2=${u2} hex=${hex} float=${floatErr} quota=${quotaErr}`;
+main.appendChild(p);
+document.getElementById('root').appendChild(main);
+"#,
+    );
+
+    let mut summaries = Vec::new();
+    for run in 0..2 {
+        let out = directory.path().join(format!("crypto-{run}.json"));
+        let home = directory.path().join(format!("home-{run}"));
+        fs::create_dir_all(&home).expect("isolated home");
+        let output = Command::new(env!("CARGO_BIN_EXE_dui"))
+            .env("HOME", &home)
+            .arg("expand")
+            .arg(directory.path().join("model/source-model.json"))
+            .arg("--component")
+            .arg("src/routes/login.tsx#LoginCard")
+            .arg("--inputs")
+            .arg(directory.path().join("inputs.json"))
+            .arg("--width")
+            .arg("390")
+            .arg("--height")
+            .arg("844")
+            .arg("--out")
+            .arg(&out)
+            .arg("--execute")
+            .output()
+            .expect("dui expand runs");
+        let response: Value =
+            serde_json::from_slice(&output.stdout).expect("json response from dui expand");
+        assert_eq!(response["status"], "ok", "{response}");
+        assert_eq!(response["execution"]["status"], "executed", "{response}");
+        let expanded = fs::read_to_string(&out).expect("expanded output");
+        let summary = expanded_text_by_id(
+            &expanded,
+            "src/routes/login.tsx#LoginCard",
+            "crypto-summary",
+        )
+        .expect("crypto summary");
+        summaries.push(summary);
+    }
+
+    assert_eq!(
+        summaries[0], summaries[1],
+        "seeded crypto must be deterministic across uncached runs"
+    );
+    assert!(
+        summaries[0].contains("float=TypeMismatchError")
+            && summaries[0].contains("quota=QuotaExceededError"),
+        "unexpected error validation: {}",
+        summaries[0]
+    );
+    let parts: Vec<&str> = summaries[0].split(' ').collect();
+    let u1 = parts[0].strip_prefix("u1=").expect("u1");
+    let u2 = parts[1].strip_prefix("u2=").expect("u2");
+    assert_eq!(u1.len(), 36, "{u1}");
+    assert_eq!(u1.as_bytes()[14], b'4', "UUID v4 version nibble: {u1}");
+    assert!(
+        matches!(u1.as_bytes()[19], b'8' | b'9' | b'a' | b'b'),
+        "UUID v4 variant nibble: {u1}"
+    );
+    assert_ne!(u1, u2, "sequential randomUUID calls must advance the PRNG");
+}
