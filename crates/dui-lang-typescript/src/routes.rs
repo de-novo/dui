@@ -1777,13 +1777,6 @@ export default HomeRoute;
                 .iter()
                 .any(|diagnostic| diagnostic.code == "unsupported-route")
         );
-        assert!(
-            model
-                .diagnostics
-                .iter()
-                .any(|diagnostic| diagnostic.code == "unresolved-route"
-                    && diagnostic.message.contains("/null-redirect"))
-        );
 
         let navigate: Vec<_> = model
             .edges
@@ -2182,6 +2175,14 @@ export function boot() {
                 (Some("/settings/general"), None),
             ]
         );
+        assert!(
+            model
+                .diagnostics
+                .iter()
+                .any(|diagnostic| diagnostic.code == "unresolved-route"
+                    && diagnostic.message.contains("/null-redirect"))
+        );
+
         let details = model
             .screens
             .iter()
