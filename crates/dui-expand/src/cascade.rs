@@ -8719,18 +8719,21 @@ const INHERITED_PROPERTIES: [sm::StyleProperty; 10] = [
     sm::StyleProperty::WhiteSpace,
 ];
 
-fn length_unit_is_font_relative(unit: sm::LengthUnit) -> bool {
+/// Units whose computed value depends on the element's own font metrics. A declared value in
+/// one of these units must be computed to an absolute length before it is inherited, or each
+/// descendant would apply the factor again (CSS Cascade 5 §7.2: inheritance passes the
+/// computed value). `rem` and `rlh` refer to the root and resolve identically on every
+/// element, so inheriting them as declared does not compound.
+fn length_unit_compounds_on_inheritance(unit: sm::LengthUnit) -> bool {
     matches!(
         unit,
         sm::LengthUnit::Em
-            | sm::LengthUnit::Rem
             | sm::LengthUnit::Percent
             | sm::LengthUnit::Ch
             | sm::LengthUnit::Ex
             | sm::LengthUnit::Cap
             | sm::LengthUnit::Ic
             | sm::LengthUnit::Lh
-            | sm::LengthUnit::Rlh
     )
 }
 
@@ -8754,38 +8757,34 @@ fn resolve_inherited_length_px(
         sm::LengthUnit::Em => reference_font_size
             .map(|font| Some(normalize(length.value * font)))
             .ok_or_else(|| {
-                format!("Cannot resolve inherited {css_name} because the {font_subject} is unresolved")
+                format!(
+                    "Cannot resolve inherited {css_name} because the {font_subject} is unresolved"
+                )
             }),
         sm::LengthUnit::Percent => reference_font_size
             .map(|font| Some(normalize(length.value * font / 100.0)))
             .ok_or_else(|| {
-                format!("Cannot resolve inherited {css_name} because the {font_subject} is unresolved")
+                format!(
+                    "Cannot resolve inherited {css_name} because the {font_subject} is unresolved"
+                )
             }),
-        sm::LengthUnit::Rem => root_font_size
-            .map(|root| Some(normalize(length.value * root)))
-            .ok_or_else(|| {
-                format!("Cannot resolve inherited {css_name} because the root font size is unresolved")
-            }),
+        sm::LengthUnit::Rem => Ok(root_font_size.map(|root| normalize(length.value * root))),
+        sm::LengthUnit::Rlh => Ok(None),
         sm::LengthUnit::Ch
         | sm::LengthUnit::Ex
         | sm::LengthUnit::Cap
         | sm::LengthUnit::Ic
-        | sm::LengthUnit::Lh
-        | sm::LengthUnit::Rlh => Err(format!(
+        | sm::LengthUnit::Lh => Err(format!(
             "Cannot resolve inherited {css_name} because the font-relative unit requires layout font metrics"
         )),
-        sm::LengthUnit::Vw
-        | sm::LengthUnit::Svw
-        | sm::LengthUnit::Lvw
-        | sm::LengthUnit::Dvw => {
+        sm::LengthUnit::Vw | sm::LengthUnit::Svw | sm::LengthUnit::Lvw | sm::LengthUnit::Dvw => {
             Ok(viewport.map(|vp| normalize(length.value * vp.width / 100.0)))
         }
-        sm::LengthUnit::Vh
-        | sm::LengthUnit::Svh
-        | sm::LengthUnit::Lvh
-        | sm::LengthUnit::Dvh => Ok(viewport
-            .and_then(|vp| vp.height)
-            .map(|height| normalize(length.value * height / 100.0))),
+        sm::LengthUnit::Vh | sm::LengthUnit::Svh | sm::LengthUnit::Lvh | sm::LengthUnit::Dvh => {
+            Ok(viewport
+                .and_then(|vp| vp.height)
+                .map(|height| normalize(length.value * height / 100.0)))
+        }
         sm::LengthUnit::Vmin => Ok(viewport
             .and_then(|vp| vp.height.map(|height| vp.width.min(height)))
             .map(|edge| normalize(length.value * edge / 100.0))),
@@ -8836,7 +8835,10 @@ fn compute_inherited_value(
             ),
             None => (value.clone(), None),
         },
-        sm::StyleValue::Length { value: amount, unit } => {
+        sm::StyleValue::Length {
+            value: amount,
+            unit,
+        } => {
             let length = sm::Length {
                 value: *amount,
                 unit: *unit,
@@ -8849,7 +8851,7 @@ fn compute_inherited_value(
                 viewport,
             ) {
                 Ok(Some(px)) if px.is_finite() => {
-                    if length_unit_is_font_relative(*unit) {
+                    if length_unit_compounds_on_inheritance(*unit) {
                         (
                             sm::StyleValue::Length {
                                 value: px,
@@ -8877,9 +8879,9 @@ fn compute_inherited_value(
             preferred,
             max,
         } => {
-            let has_font_relative = length_unit_is_font_relative(min.unit)
-                || length_unit_is_font_relative(preferred.unit)
-                || length_unit_is_font_relative(max.unit);
+            let has_font_relative = length_unit_compounds_on_inheritance(min.unit)
+                || length_unit_compounds_on_inheritance(preferred.unit)
+                || length_unit_compounds_on_inheritance(max.unit);
             let resolved_min = resolve_inherited_length_px(
                 min,
                 property,
@@ -8949,6 +8951,47 @@ fn compute_inherited_value(
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Unresolved { .. } => (value.clone(), None),
+    }
+}
+
+/// Whether passing `value` on as declared would make a descendant resolve it against its own
+/// font metrics instead of the declaring element's.
+fn value_compounds_on_inheritance(
+    property: sm::StyleProperty,
+    value: &sm::StyleValue,
+    depth: usize,
+) -> bool {
+    if depth > 8 {
+        // An unbounded token chain proves nothing about its unit.
+        return true;
+    }
+    if !matches!(
+        property,
+        sm::StyleProperty::FontSize
+            | sm::StyleProperty::LineHeight
+            | sm::StyleProperty::LetterSpacing
+    ) {
+        return false;
+    }
+    match value {
+        sm::StyleValue::Token { resolved, .. } => resolved
+            .as_deref()
+            .is_some_and(|inner| value_compounds_on_inheritance(property, inner, depth + 1)),
+        sm::StyleValue::Length { unit, .. } => length_unit_compounds_on_inheritance(*unit),
+        sm::StyleValue::Clamp {
+            min,
+            preferred,
+            max,
+        } => [min.unit, preferred.unit, max.unit]
+            .into_iter()
+            .any(length_unit_compounds_on_inheritance),
+        sm::StyleValue::Number { .. }
+        | sm::StyleValue::Keyword { .. }
+        | sm::StyleValue::Color { .. }
+        | sm::StyleValue::Tracks { .. }
+        | sm::StyleValue::Transforms { .. }
+        | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Unresolved { .. } => false,
     }
 }
 
@@ -9066,7 +9109,10 @@ fn inherited_context(
         if let Some(css_property) = inherited_property_css(property)
             && let Some(value) = initial_inherited_value(css_property)
         {
-            context.insert(property, (value, inherited_initial_source(css_property, tree)));
+            context.insert(
+                property,
+                (value, inherited_initial_source(css_property, tree)),
+            );
         }
     }
     let root_default_font_size =
@@ -9076,12 +9122,18 @@ fn inherited_context(
         root_font_size: Some(root_default_font_size),
         parent_font_size: Some(root_default_font_size),
     };
+    let document_body = tree
+        .elements
+        .iter()
+        .position(|element| element.tag == "body")
+        .or_else(|| (!tree.elements.is_empty()).then_some(0));
+    // Walk the real ancestor chain of the component root (document shell and mount
+    // ancestors), so the seed carries computed values exactly as the root's parent has them.
     let seed_parent = match root {
-        sm::Node::Element(element) => tree
-            .by_id
-            .get(&element.id)
-            .copied()
-            .and_then(|index| tree.element(index).parent),
+        sm::Node::Element(element) => match tree.by_id.get(&element.id).copied() {
+            Some(index) => tree.element(index).parent,
+            None => document_body,
+        },
         sm::Node::Layer(_)
         | sm::Node::Fragment(_)
         | sm::Node::Instance(_)
@@ -9092,11 +9144,7 @@ fn inherited_context(
         | sm::Node::Text(_)
         | sm::Node::Outlet(_)
         | sm::Node::Invoke(_)
-        | sm::Node::Placeholder(_) => tree
-            .elements
-            .iter()
-            .position(|element| element.tag == "body")
-            .or_else(|| (!tree.elements.is_empty()).then_some(0)),
+        | sm::Node::Placeholder(_) => document_body,
     };
     let mut ancestors = Vec::new();
     let mut cursor = seed_parent;
@@ -9109,7 +9157,8 @@ fn inherited_context(
     }
     ancestors.reverse();
     for ancestor in ancestors {
-        let is_html = tree.element(ancestor).parent.is_none() && tree.element(ancestor).tag == "html";
+        let is_html =
+            tree.element(ancestor).parent.is_none() && tree.element(ancestor).tag == "html";
         let parent_font_size = if is_html {
             Some(font_context.base_initial_font_size)
         } else {
@@ -9117,6 +9166,11 @@ fn inherited_context(
         };
         let mut own_font_size = if is_html {
             font_context.root_font_size
+        } else if user_agent_inherited_uncertainty(
+            &tree.element(ancestor).tag.to_ascii_lowercase(),
+            sm::StyleProperty::FontSize,
+        ) {
+            None
         } else {
             font_context.parent_font_size
         };
@@ -9825,12 +9879,12 @@ fn resolve_inherited_keywords_node(
                     InheritedSpecified::InheritParent(index) => {
                         if let Some((value, from)) = parent_context.get(&property).cloned() {
                             if property == sm::StyleProperty::FontSize {
-                                own_font_size = if matches!(value, sm::StyleValue::Unresolved { .. })
-                                {
-                                    None
-                                } else {
-                                    parent_font_size
-                                };
+                                own_font_size =
+                                    if matches!(value, sm::StyleValue::Unresolved { .. }) {
+                                        None
+                                    } else {
+                                        parent_font_size
+                                    };
                             }
                             if let Some(declaration) = element.style.get_mut(index) {
                                 declaration.value = value.clone();
@@ -9839,7 +9893,7 @@ fn resolve_inherited_keywords_node(
                         } else {
                             context.remove(&property);
                             if property == sm::StyleProperty::FontSize {
-                                own_font_size = parent_font_size;
+                                own_font_size = None;
                             }
                         }
                     }
@@ -10010,16 +10064,16 @@ fn resolve_explicit_inherit_node(
                     if !is_explicit_inherit {
                         continue;
                     }
-                    declaration.value = if inherited_property_css(declaration.property).is_some() {
-                        None
-                    } else {
-                        proven_parent_style_value(
-                            parent_style,
-                            declaration.property,
-                            viewport,
-                            color_scheme,
-                        )
-                    }
+                    // The parent's declared value is its computed value only when it does
+                    // not depend on the parent's own font metrics; a declared `2em` would
+                    // scale again on this element.
+                    declaration.value = proven_parent_style_value(
+                        parent_style,
+                        declaration.property,
+                        viewport,
+                        color_scheme,
+                    )
+                    .filter(|value| !value_compounds_on_inheritance(declaration.property, value, 0))
                     .unwrap_or_else(|| sm::StyleValue::Unresolved {
                         text: "inherit".into(),
                         reason: "Cannot prove the parent computed value for explicit inherit"
@@ -11176,6 +11230,7 @@ mod inherited_font_relative_tests {
             "kind": "element",
             "id": id,
             "tag": tag,
+            "props": {"id": {"kind": "literal", "value": id}},
             "style": style,
             "children": children,
             "location": test_location()
@@ -11212,6 +11267,7 @@ mod inherited_font_relative_tests {
                     height: Some(900.0),
                     initial_font_size: 16.0,
                     color_scheme: None,
+                    media: crate::MediaEnvironment::default(),
                 }),
                 root_font_size: None,
                 settled_execution: false,
@@ -11227,9 +11283,18 @@ mod inherited_font_relative_tests {
             .root
     }
 
+    /// Expansion renumbers node ids, so fixtures carry their name in a literal `id` prop.
+    fn has_fixture_id(element: &sm::Element, name: &str) -> bool {
+        element
+            .props
+            .get("id")
+            .and_then(literal)
+            .is_some_and(|value| value.as_str() == Some(name))
+    }
+
     fn find_by_id<'a>(node: &'a sm::Node, suffix: &str) -> &'a sm::Element {
         if let sm::Node::Element(element) = node
-            && element.id.ends_with(suffix)
+            && has_fixture_id(element, suffix)
         {
             return element;
         }
@@ -11238,12 +11303,12 @@ mod inherited_font_relative_tests {
                 return found;
             }
         }
-        panic!("missing element ending with {suffix}");
+        panic!("missing element {suffix}");
     }
 
     fn try_find_by_id<'a>(node: &'a sm::Node, suffix: &str) -> Option<&'a sm::Element> {
         if let sm::Node::Element(element) = node
-            && element.id.ends_with(suffix)
+            && has_fixture_id(element, suffix)
         {
             return Some(element);
         }
@@ -11288,7 +11353,11 @@ mod inherited_font_relative_tests {
                             json!({"kind": "length", "value": 2, "unit": "em"}),
                             "font-size: 2em;",
                         ),
-                        style_decl("lineHeight", json!({"kind": "number", "value": 1.2}), "line-height: 1.2;"),
+                        style_decl(
+                            "lineHeight",
+                            json!({"kind": "number", "value": 1.2}),
+                            "line-height: 1.2;",
+                        ),
                     ],
                     vec![elem(
                         "icon-node",
@@ -11418,7 +11487,16 @@ mod inherited_font_relative_tests {
                             json!({"kind": "length", "value": 1.5, "unit": "rem"}),
                             "font-size: 1.5rem;",
                         )],
-                        vec![elem("rem-child", "span", vec![], vec![])],
+                        vec![elem(
+                            "rem-child",
+                            "span",
+                            vec![style_decl(
+                                "lineHeight",
+                                json!({"kind": "length", "value": 2, "unit": "em"}),
+                                "line-height: 2em;",
+                            )],
+                            vec![elem("rem-grandchild", "b", vec![], vec![])],
+                        )],
                     ),
                 ],
             )],
@@ -11438,14 +11516,25 @@ mod inherited_font_relative_tests {
             "220% of 10px must inherit as 22px: {:?}",
             effective_value(pct_child, sm::StyleProperty::FontSize)
         );
+        // `rem` resolves against the root on every element, so it inherits unchanged.
         let rem_child = find_by_id(&expanded, "rem-child");
         assert!(
             matches!(
                 effective_value(rem_child, sm::StyleProperty::FontSize),
-                sm::StyleValue::Length { value, unit: sm::LengthUnit::Px } if (*value - 15.0).abs() < 1e-6
+                sm::StyleValue::Length { value, unit: sm::LengthUnit::Rem } if (*value - 1.5).abs() < 1e-6
             ),
-            "1.5rem of 10px root must inherit as 15px: {:?}",
+            "1.5rem must inherit as declared: {:?}",
             effective_value(rem_child, sm::StyleProperty::FontSize)
+        );
+        // The rem font size (15px against the 10px root) still anchors em values below it.
+        let rem_grandchild = find_by_id(&expanded, "rem-grandchild");
+        assert!(
+            matches!(
+                effective_value(rem_grandchild, sm::StyleProperty::LineHeight),
+                sm::StyleValue::Length { value, unit: sm::LengthUnit::Px } if (*value - 30.0).abs() < 1e-6
+            ),
+            "2em line-height on a 15px element must inherit as 30px: {:?}",
+            effective_value(rem_grandchild, sm::StyleProperty::LineHeight)
         );
     }
 
@@ -11591,6 +11680,78 @@ mod inherited_font_relative_tests {
             ),
             "inherited font-size: 2em with unresolved parent font-size must be unresolved: {:?}",
             effective_value(leaf, sm::StyleProperty::FontSize)
+        );
+    }
+
+    #[test]
+    fn unitless_line_height_inherits_as_number_and_explicit_inherit_takes_computed_px() {
+        let root = elem(
+            "outer",
+            "div",
+            vec![style_decl(
+                "fontSize",
+                json!({"kind": "length", "value": 20, "unit": "px"}),
+                "font-size: 20px;",
+            )],
+            vec![
+                elem(
+                    "unitless-parent",
+                    "div",
+                    vec![style_decl(
+                        "lineHeight",
+                        json!({"kind": "number", "value": 1.5}),
+                        "line-height: 1.5;",
+                    )],
+                    vec![elem(
+                        "unitless-child",
+                        "span",
+                        vec![style_decl(
+                            "fontSize",
+                            json!({"kind": "length", "value": 10, "unit": "px"}),
+                            "font-size: 10px;",
+                        )],
+                        vec![],
+                    )],
+                ),
+                elem(
+                    "em-parent",
+                    "div",
+                    vec![style_decl(
+                        "fontSize",
+                        json!({"kind": "length", "value": 2, "unit": "em"}),
+                        "font-size: 2em;",
+                    )],
+                    vec![elem(
+                        "explicit-inherit-child",
+                        "span",
+                        vec![style_decl(
+                            "fontSize",
+                            json!({"kind": "keyword", "value": "inherit"}),
+                            "font-size: inherit;",
+                        )],
+                        vec![],
+                    )],
+                ),
+            ],
+        );
+        let expanded = expand_tree(root);
+        let unitless = find_by_id(&expanded, "unitless-child");
+        assert!(
+            matches!(
+                effective_value(unitless, sm::StyleProperty::LineHeight),
+                sm::StyleValue::Number { value } if (*value - 1.5).abs() < 1e-6
+            ),
+            "a unitless line-height inherits as the number: {:?}",
+            effective_value(unitless, sm::StyleProperty::LineHeight)
+        );
+        let explicit = find_by_id(&expanded, "explicit-inherit-child");
+        assert!(
+            matches!(
+                effective_value(explicit, sm::StyleProperty::FontSize),
+                sm::StyleValue::Length { value, unit: sm::LengthUnit::Px } if (*value - 40.0).abs() < 1e-6
+            ),
+            "explicit inherit takes the parent's computed 40px, not 2em: {:?}",
+            effective_value(explicit, sm::StyleProperty::FontSize)
         );
     }
 }

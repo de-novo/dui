@@ -307,6 +307,31 @@ function effectiveStyles(
 
 const fontRelativePercentProperties = new Set(["fontSize", "lineHeight", "letterSpacing"]);
 
+// HTML user-agent stylesheet rules that set font-size (directly, or through the generic
+// monospace family's smaller default size). The model leaves these to the browser, so an
+// element with no font-size declaration of its own has a font size the audit cannot derive.
+const userAgentFontSizeTags = new Set([
+  "big",
+  "button",
+  "code",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+  "input",
+  "kbd",
+  "pre",
+  "samp",
+  "select",
+  "small",
+  "sub",
+  "sup",
+  "textarea",
+  "tt",
+]);
+
 function computedFontSizePx(
   element: Json | undefined | null,
   scheme: string | undefined,
@@ -317,12 +342,16 @@ function computedFontSizePx(
   if (!element) return rootFontSize;
   const cached = cache.get(element);
   if (cached !== undefined) return cached;
-  const parentPx = computedFontSizePx(element.__parent, scheme, width, rootFontSize, cache);
+  // The root element's relative font size resolves against the initial `medium` size.
+  const isDocumentRoot = !element.__parent && String(element.tag ?? "").toLowerCase() === "html";
+  const parentPx = isDocumentRoot
+    ? 16
+    : computedFontSizePx(element.__parent, scheme, width, rootFontSize, cache);
   const styles = effectiveStyles(element, scheme, width, rootFontSize);
   const declaration = styles.get("fontSize");
   let result: number | null;
   if (!declaration) {
-    result = parentPx;
+    result = userAgentFontSizeTags.has(String(element.tag ?? "").toLowerCase()) ? null : parentPx;
   } else {
     const value = declaration.value;
     if (value.kind === "unresolved") {
@@ -333,7 +362,7 @@ function computedFontSizePx(
     ) {
       result = parentPx;
     } else if (value.kind === "keyword" && value.value === "initial") {
-      result = rootFontSize;
+      result = 16;
     } else {
       result = pxLength(value, rootFontSize, parentPx, true);
     }
