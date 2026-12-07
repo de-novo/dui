@@ -214,13 +214,15 @@ TypeScript 适配器可以用确定性的示例数据初始化查询槽位。它
 
 | 节点 `kind` | 字段 | 含义 |
 | --- | --- | --- |
-| `element` | `tag`、`module`、`props`、`style`、`unresolvedStyle`、`children` | 平台元素，或模型未描述的某个包（`module`）中的组件。已变成样式的属性不再重复写入 `props` |
+| `element` | `tag`、`module`、可选 `role`、可选 `roleProvenance`、`props`、`style`、`unresolvedStyle`、`children` | 平台元素，或模型未描述的某个包（`module`）中的组件。已变成样式的属性不再重复写入 `props` |
 | `instance` | `component`、`props`、`children` | 对模型中组件的使用。prop 名称与目标的 `prop` 槽位一致 |
 | `text` | `parts` | 由字面量片段和绑定片段组成的文本 |
 | `branch` | `on`、`arms` | 依赖某个值的 UI：`if`、`&&`、三元表达式和 `switch`。每个 arm 有 `when` 和 `children` |
 | `list` | `source`、`item`、`itemType`、`key`、`children` | 为每一项重复的 UI。`children` 是单项模板 |
 | `outlet` | `slot` | 绘制 `node` 槽位所持有的 UI 内容 |
 | `placeholder` | `reason` | 适配器无法映射的源码 |
+
+元素 `role` 是独立于 `tag` 源码拼写的平台中立类型：`container`、`text`、`image`、`button`、`textField`、`list`、`listItem`、`scroll`、`link` 或 `routeOutlet`。该字段可选；缺失表示未声明角色。可选的 `roleProvenance` 记录适配器如何证明该角色（`origin` 以及可选的 `rule`、`module`、`symbol` 标识），仅在存在 `role` 时有效。`routeOutlet` 元素标记外层布局在 `layoutChain` 组合中渲染子路由的位置，使展开引擎不依赖任何路由包或组件名称。
 
 每个节点都有 `id` 和 `location`。分支 arm 的 `when` 是 `{"equals": <value>}`、`{"truthy": true|false}` 或 `"otherwise"`。`otherwise` 放在最后。审阅者可以直接选择 `on` 的值或某个 arm，因此切换 `isOpen` 或列表数量会改变画面，而无需运行代码。
 

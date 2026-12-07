@@ -830,3 +830,50 @@ fn direction_accepts_reversed_flex_keywords() {
         }
     ));
 }
+
+#[test]
+fn route_outlet_role_and_provenance_validate_and_require_role() {
+    let mut doc = reference();
+    let outlet_loc = doc["components"][0]["root"]["location"].clone();
+    let children = doc["components"][0]["root"]["children"]
+        .as_array_mut()
+        .expect("children array");
+    let outlet_index = children.len();
+    children.push(json!({
+        "kind": "element",
+        "id": "src/App.tsx#App@outlet",
+        "tag": "RouteSlot",
+        "role": "routeOutlet",
+        "roleProvenance": {
+            "origin": "compiler",
+            "rule": "neutral-router-outlet",
+            "module": "neutral-router",
+            "symbol": "RouteSlot"
+        },
+        "module": "neutral-router",
+        "location": outlet_loc,
+    }));
+    let parsed = SourceModel::from_json(&doc.to_string()).expect("valid routeOutlet element");
+    let required = parsed.required_features();
+    assert!(required.contains(&ReaderFeature::ElementRole));
+    assert!(
+        SourceModel::from_json_with_capabilities(&doc.to_string(), &ReaderCapabilities::base())
+            .is_err(),
+        "base reader must reject additive element role"
+    );
+    let roundtrip = SourceModel::from_json(&parsed.to_json().expect("serialize")).expect("parse");
+    assert_eq!(roundtrip, parsed);
+
+    let mut missing_role = doc.clone();
+    missing_role["components"][0]["root"]["children"][outlet_index]
+        .as_object_mut()
+        .expect("element object")
+        .remove("role");
+    let errors = rust_errors(&missing_role);
+    assert!(
+        errors
+            .iter()
+            .any(|error| error.contains("roleProvenance requires role")),
+        "expected roleProvenance error, got {errors:?}"
+    );
+}

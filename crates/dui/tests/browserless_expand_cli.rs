@@ -1847,8 +1847,15 @@ fn write_layout_chain_fixture(root: &Path, script: &str) {
                         {
                             "kind": "element",
                             "id": "src/app.tsx#RootLayout@0.1",
-                            "tag": "Outlet",
-                            "module": "react-router",
+                            "tag": "RouteSlot",
+                            "role": "routeOutlet",
+                            "roleProvenance": {
+                                "origin": "syntax",
+                                "rule": "neutral-router-outlet",
+                                "module": "neutral-router",
+                                "symbol": "RouteSlot"
+                            },
+                            "module": "neutral-router",
                             "location": loc,
                         }
                     ],
