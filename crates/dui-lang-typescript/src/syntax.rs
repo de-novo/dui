@@ -102,19 +102,44 @@ impl dui_css::Stylesheet for File {
     }
 }
 
-fn expression_proven_nonrenderable(node: Ast<'_>) -> bool {
-    matches!(
-        unwrap_expr(node).kind(),
+fn expression_proven_nonrenderable(file: &File, node: Ast<'_>, depth: usize) -> bool {
+    if depth > 8 {
+        return false;
+    }
+    let node = unwrap_expr(node);
+    if matches!(
+        node.kind(),
         "object"
             | "arrow_function"
             | "function_expression"
             | "function_declaration"
             | "class_declaration"
             | "new_expression"
-    )
+    ) {
+        return true;
+    }
+    match node.kind() {
+        "identifier" => crate::jsx_locals::visible_const(file, node, file.text(node))
+            .and_then(|declarator| field(declarator, "value"))
+            .is_some_and(|value| expression_proven_nonrenderable(file, value, depth + 1)),
+        "array" | "spread_element" => children(node)
+            .into_iter()
+            .any(|child| expression_proven_nonrenderable(file, child, depth + 1)),
+        "ternary_expression" => {
+            field(node, "consequence").is_some_and(|consequence| {
+                expression_proven_nonrenderable(file, consequence, depth + 1)
+            }) && field(node, "alternative").is_some_and(|alternative| {
+                expression_proven_nonrenderable(file, alternative, depth + 1)
+            })
+        }
+        "sequence_expression" => children(node)
+            .last()
+            .is_some_and(|last| expression_proven_nonrenderable(file, *last, depth + 1)),
+        _ => false,
+    }
 }
 
-fn returns_prove_nonrenderable(body: Ast<'_>) -> bool {
+fn returns_prove_nonrenderable(file: &File, body: Ast<'_>) -> bool {
     let mut pending = children(body);
     let mut saw_nonrenderable = false;
     let mut all_returns_nonrenderable = true;
@@ -127,7 +152,7 @@ fn returns_prove_nonrenderable(body: Ast<'_>) -> bool {
         }
         if node.kind() == "return_statement" {
             if let Some(expression) = first(node) {
-                if expression_proven_nonrenderable(expression) {
+                if expression_proven_nonrenderable(file, expression, 0) {
                     saw_nonrenderable = true;
                 } else {
                     all_returns_nonrenderable = false;
@@ -141,14 +166,14 @@ fn returns_prove_nonrenderable(body: Ast<'_>) -> bool {
     saw_nonrenderable && all_returns_nonrenderable
 }
 
-fn function_is_renderable(function: Ast<'_>) -> bool {
+fn function_is_renderable(file: &File, function: Ast<'_>) -> bool {
     let Some(body) = field(function, "body") else {
         return true;
     };
     if body.kind() == "statement_block" {
-        !returns_prove_nonrenderable(body)
+        !returns_prove_nonrenderable(file, body)
     } else {
-        !expression_proven_nonrenderable(body)
+        !expression_proven_nonrenderable(file, body, 0)
     }
 }
 
@@ -297,7 +322,7 @@ impl File {
 
     pub(crate) fn renderable_component_declaration<'a>(&'a self, name: &str) -> Option<Ast<'a>> {
         self.component_declaration(name)
-            .filter(|function| function_is_renderable(*function))
+            .filter(|function| function_is_renderable(self, *function))
     }
 
     pub fn functions(&self) -> Vec<(&str, Ast<'_>)> {
@@ -313,7 +338,7 @@ impl File {
                     return None;
                 }
                 let f = self.declaration_component(n)?;
-                if lowercase_default && !function_is_renderable(f) {
+                if lowercase_default && !function_is_renderable(self, f) {
                     return None;
                 }
                 Some((name, f))
@@ -337,7 +362,7 @@ impl File {
                 continue;
             }
             if let Some(function) = self.component_function(value, 0)
-                && function_is_renderable(function)
+                && function_is_renderable(self, function)
                 && !out
                     .iter()
                     .any(|(name, _)| *name == crate::module_exports::DEFAULT_COMPONENT_NAME)

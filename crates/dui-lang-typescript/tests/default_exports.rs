@@ -176,6 +176,32 @@ fn lowercase_higher_order_helper_default_is_not_a_component() {
 }
 
 #[test]
+fn hook_tuple_default_with_a_function_element_is_not_a_component() {
+    let root = tempfile::tempdir().expect("tempdir");
+    write(
+        root.path(),
+        "entry.tsx",
+        "export default function useDialogState() { const setOpen = () => {}; return [null, setOpen] as const; }",
+    );
+    let model = model(root.path(), "entry.tsx");
+    assert!(model.components.is_empty(), "{:?}", ids(&model));
+    assert!(model.screens.is_empty());
+}
+
+#[test]
+fn lowercase_default_returning_a_jsx_array_is_still_a_component() {
+    let root = tempfile::tempdir().expect("tempdir");
+    write(
+        root.path(),
+        "entry.tsx",
+        "export default function page() { return [<main key=\"home\">Home</main>]; }",
+    );
+    let model = model(root.path(), "entry.tsx");
+    assert!(ids(&model).contains(&"entry.tsx#page"), "{:?}", ids(&model));
+    assert_eq!(model.screens.len(), 1);
+}
+
+#[test]
 fn anonymous_default_returning_a_function_is_not_a_component() {
     let root = tempfile::tempdir().expect("tempdir");
     write(
