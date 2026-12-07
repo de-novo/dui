@@ -249,6 +249,8 @@ function representativeValue(property: string): Json {
     aspectRatio: number(1.5),
     appearance: keyword("none"),
     colorScheme: keyword("dark"),
+    visibility: keyword("hidden"),
+    tabSize: number(4),
     fillLayers: {
       kind: "fillLayers",
       layers: [{ paint: { kind: "solid", color: "#3366cc" } }],
@@ -378,6 +380,10 @@ function sceneFor(property: string): SceneNode {
   if (property === "display") return boxScene({ child: true });
   if (property.startsWith("margin")) {
     return boxScene({ parentStyle: [decl("overflowY", keyword("hidden"))], child: true });
+  }
+  if (property === "tabSize") {
+    // Tab characters only move under preserved whitespace, so the scene needs both.
+    return textScene([decl("whiteSpace", keyword("pre"))], "A\tB\nCC\tD");
   }
   if (property === "writingDirection") {
     return textScene([decl("paddingStart", length(12)), decl("textAlign", keyword("start"))]);

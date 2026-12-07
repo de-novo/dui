@@ -1246,6 +1246,12 @@ impl<'a> Check<'a> {
                     self.non_empty(format!("{style_pointer}/reason"), &style.reason);
                     self.location(&format!("{style_pointer}/location"), &style.location);
                 }
+                for (index, style) in element.unmodeled_style.iter().enumerate() {
+                    let style_pointer = format!("{pointer}/unmodeledStyle/{index}");
+                    self.non_empty(format!("{style_pointer}/cssProperty"), &style.css_property);
+                    self.non_empty(format!("{style_pointer}/text"), &style.text);
+                    self.location(&format!("{style_pointer}/location"), &style.location);
+                }
                 self.children(&format!("{pointer}/children"), &element.children, scope);
             }
             Node::Layer(layer) => {
@@ -3030,6 +3036,13 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
             false,
             Some(&["none", "auto", "textfield", "menulist", "button"]),
         ),
+        P::Visibility => (
+            false,
+            false,
+            false,
+            Some(&["visible", "hidden", "collapse"]),
+        ),
+        P::TabSize => (true, true, false, Some(&[])),
         P::GridColumnMinimum => (true, false, false, Some(&["single"])),
         P::Position => (
             false,
@@ -3235,11 +3248,30 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         }
     };
     match value {
-        StyleValue::Length { .. } | StyleValue::Clamp { .. } => length,
+        StyleValue::Length { value, unit } => {
+            length
+                && (!matches!(property, P::TabSize)
+                    || (value.is_finite() && *value >= 0.0 && *unit != super::LengthUnit::Percent))
+        }
+        StyleValue::Clamp {
+            min,
+            preferred,
+            max,
+        } => {
+            length
+                && (!matches!(property, P::TabSize)
+                    || (min.value >= 0.0
+                        && preferred.value >= 0.0
+                        && max.value >= 0.0
+                        && min.unit != super::LengthUnit::Percent
+                        && preferred.unit != super::LengthUnit::Percent
+                        && max.unit != super::LengthUnit::Percent))
+        }
         StyleValue::Number { value } => {
             number
                 && (!matches!(property, P::Order | P::ZIndex) || value.fract() == 0.0)
                 && (!matches!(property, P::AspectRatio) || (value.is_finite() && *value > 0.0))
+                && (!matches!(property, P::TabSize) || (value.is_finite() && *value >= 0.0))
         }
         StyleValue::Color { .. } => color,
         StyleValue::Keyword { value } => {

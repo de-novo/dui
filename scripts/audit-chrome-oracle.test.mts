@@ -488,3 +488,597 @@ test("font-family comparison normalizes Chromium aliases and serialization", () 
     rmSync(stage, { recursive: true, force: true });
   }
 });
+
+test("audit counts Chrome-hidden element painted visible by dui as wrong", () => {
+  const stage = mkdtempSync(join(tmpdir(), "dui-audit-visibility-wrong-"));
+  try {
+    const modelPath = join(stage, "model.json");
+    const chromePath = join(stage, "chrome.json");
+    const outPath = join(stage, "audit.json");
+    writeFileSync(
+      modelPath,
+      JSON.stringify({
+        documentStyle: { rootFontSize: { unit: "px", value: 16 } },
+        components: [
+          {
+            id: "test#Root",
+            root: {
+              kind: "element",
+              id: "body",
+              tag: "body",
+              style: [],
+              props: {},
+              children: [
+                {
+                  kind: "element",
+                  id: "link",
+                  tag: "a",
+                  style: [{ property: "display", value: { kind: "keyword", value: "block" } }],
+                  props: { class: { kind: "literal", value: "nav-link active" } },
+                  children: [{ kind: "text", parts: [{ kind: "literal", value: "Home" }] }],
+                },
+              ],
+            },
+          },
+        ],
+      }),
+    );
+    writeFileSync(
+      chromePath,
+      JSON.stringify({
+        viewport: { width: 1440, height: 900 },
+        elements: [
+          { index: 0, tag: "html", xpath: "/html[1]", rendered: true, text: {} },
+          {
+            index: 1,
+            tag: "body",
+            xpath: "/html[1]/body[1]",
+            rendered: true,
+            text: {},
+            computed: {},
+          },
+          {
+            index: 2,
+            tag: "a",
+            xpath: "/html[1]/body[1]/a[1]",
+            classes: ["nav-link", "active"],
+            rendered: false,
+            text: { own: "Home", inner: "Home" },
+            computed: { display: "block", visibility: "hidden" },
+          },
+        ],
+      }),
+    );
+    const script = resolve(import.meta.dirname, "audit-chrome-oracle.mts");
+    const result = spawnSync(
+      process.execPath,
+      [
+        script,
+        "--model",
+        modelPath,
+        "--component",
+        "test#Root",
+        "--chrome",
+        chromePath,
+        "--out",
+        outPath,
+      ],
+      { encoding: "utf8" },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    const report = JSON.parse(readFileSync(outPath, "utf8"));
+    assert.equal(report.counts.wrong, 1);
+    const row = report.wrong[0];
+    assert.equal(row.property, "visibility");
+    assert.equal(row.tag, "a");
+    assert.equal(row.chrome, "visibility: hidden");
+  } finally {
+    rmSync(stage, { recursive: true, force: true });
+  }
+});
+
+test("audit matches Chrome-hidden element when dui resolves visibility hidden or ancestor display none", () => {
+  const stage = mkdtempSync(join(tmpdir(), "dui-audit-visibility-match-"));
+  try {
+    const modelPath = join(stage, "model.json");
+    const chromePath = join(stage, "chrome.json");
+    const outPath = join(stage, "audit.json");
+    writeFileSync(
+      modelPath,
+      JSON.stringify({
+        documentStyle: { rootFontSize: { unit: "px", value: 16 } },
+        components: [
+          {
+            id: "test#Root",
+            root: {
+              kind: "element",
+              id: "body",
+              tag: "body",
+              style: [],
+              props: {},
+              children: [
+                {
+                  kind: "element",
+                  id: "hidden-link",
+                  tag: "a",
+                  style: [
+                    { property: "display", value: { kind: "keyword", value: "block" } },
+                    { property: "visibility", value: { kind: "keyword", value: "hidden" } },
+                  ],
+                  props: { class: { kind: "literal", value: "nav-link" } },
+                  children: [{ kind: "text", parts: [{ kind: "literal", value: "Hidden" }] }],
+                },
+                {
+                  kind: "element",
+                  id: "hidden-box",
+                  tag: "div",
+                  style: [{ property: "display", value: { kind: "keyword", value: "none" } }],
+                  props: { class: { kind: "literal", value: "menu" } },
+                  children: [
+                    {
+                      kind: "element",
+                      id: "hidden-child",
+                      tag: "span",
+                      style: [],
+                      props: {},
+                      children: [{ kind: "text", parts: [{ kind: "literal", value: "Item" }] }],
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        ],
+      }),
+    );
+    writeFileSync(
+      chromePath,
+      JSON.stringify({
+        viewport: { width: 1440, height: 900 },
+        elements: [
+          { index: 0, tag: "html", xpath: "/html[1]", rendered: true, text: {} },
+          {
+            index: 1,
+            tag: "body",
+            xpath: "/html[1]/body[1]",
+            rendered: true,
+            text: {},
+            computed: {},
+          },
+          {
+            index: 2,
+            tag: "a",
+            xpath: "/html[1]/body[1]/a[1]",
+            classes: ["nav-link"],
+            rendered: false,
+            text: { own: "Hidden", inner: "Hidden" },
+            computed: { display: "block", visibility: "hidden" },
+          },
+          {
+            index: 3,
+            tag: "div",
+            xpath: "/html[1]/body[1]/div[1]",
+            classes: ["menu"],
+            rendered: false,
+            text: { own: "", inner: "Item" },
+            computed: { display: "none", visibility: "visible" },
+          },
+          {
+            index: 4,
+            tag: "span",
+            xpath: "/html[1]/body[1]/div[1]/span[1]",
+            rendered: false,
+            text: { own: "Item", inner: "Item" },
+            computed: { display: "inline", visibility: "visible" },
+          },
+        ],
+      }),
+    );
+    const script = resolve(import.meta.dirname, "audit-chrome-oracle.mts");
+    const result = spawnSync(
+      process.execPath,
+      [
+        script,
+        "--model",
+        modelPath,
+        "--component",
+        "test#Root",
+        "--chrome",
+        chromePath,
+        "--out",
+        outPath,
+      ],
+      { encoding: "utf8" },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    const report = JSON.parse(readFileSync(outPath, "utf8"));
+    assert.equal(report.counts.wrong, 0);
+    assert.equal(report.counts.match, 3);
+  } finally {
+    rmSync(stage, { recursive: true, force: true });
+  }
+});
+
+test("audit counts Chrome-hidden element with unresolved dui visibility as unresolved, not wrong", () => {
+  const stage = mkdtempSync(join(tmpdir(), "dui-audit-visibility-unresolved-"));
+  try {
+    const modelPath = join(stage, "model.json");
+    const chromePath = join(stage, "chrome.json");
+    const outPath = join(stage, "audit.json");
+    writeFileSync(
+      modelPath,
+      JSON.stringify({
+        documentStyle: { rootFontSize: { unit: "px", value: 16 } },
+        components: [
+          {
+            id: "test#Root",
+            root: {
+              kind: "element",
+              id: "body",
+              tag: "body",
+              style: [],
+              props: {},
+              children: [
+                {
+                  kind: "element",
+                  id: "link",
+                  tag: "a",
+                  style: [
+                    {
+                      property: "visibility",
+                      value: {
+                        kind: "unresolved",
+                        text: "var(--vis)",
+                        reason: "Cannot prove visibility",
+                      },
+                    },
+                  ],
+                  props: { class: { kind: "literal", value: "nav-link" } },
+                  children: [{ kind: "text", parts: [{ kind: "literal", value: "Home" }] }],
+                },
+              ],
+            },
+          },
+        ],
+      }),
+    );
+    writeFileSync(
+      chromePath,
+      JSON.stringify({
+        viewport: { width: 1440, height: 900 },
+        elements: [
+          { index: 0, tag: "html", xpath: "/html[1]", rendered: true, text: {} },
+          {
+            index: 1,
+            tag: "body",
+            xpath: "/html[1]/body[1]",
+            rendered: true,
+            text: {},
+            computed: {},
+          },
+          {
+            index: 2,
+            tag: "a",
+            xpath: "/html[1]/body[1]/a[1]",
+            classes: ["nav-link"],
+            rendered: false,
+            text: { own: "Home", inner: "Home" },
+            computed: { display: "block", visibility: "hidden" },
+          },
+        ],
+      }),
+    );
+    const script = resolve(import.meta.dirname, "audit-chrome-oracle.mts");
+    const result = spawnSync(
+      process.execPath,
+      [
+        script,
+        "--model",
+        modelPath,
+        "--component",
+        "test#Root",
+        "--chrome",
+        chromePath,
+        "--out",
+        outPath,
+      ],
+      { encoding: "utf8" },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    const report = JSON.parse(readFileSync(outPath, "utf8"));
+    assert.equal(report.counts.wrong, 0);
+    assert.equal(report.counts.unresolved, 1);
+    const row = report.rows.find(
+      (entry: Record<string, unknown>) => entry.tag === "a" && entry.property === "visibility",
+    );
+    assert.equal(row.outcome, "unresolved");
+  } finally {
+    rmSync(stage, { recursive: true, force: true });
+  }
+});
+
+test("audit requires a Chrome box before calling a dui display-none element wrong", () => {
+  const stage = mkdtempSync(join(tmpdir(), "dui-audit-display-box-"));
+  try {
+    const modelPath = join(stage, "model.json");
+    const chromePath = join(stage, "chrome.json");
+    const outPath = join(stage, "audit.json");
+    const hidden = (id: string) => ({
+      kind: "element",
+      id,
+      tag: "span",
+      style: [{ property: "display", value: { kind: "keyword", value: "none" } }],
+      props: { class: { kind: "literal", value: id } },
+      children: [{ kind: "text", parts: [{ kind: "literal", value: "Label" }] }],
+    });
+    writeFileSync(
+      modelPath,
+      JSON.stringify({
+        documentStyle: { rootFontSize: { unit: "px", value: 16 } },
+        components: [
+          {
+            id: "test#Root",
+            root: {
+              kind: "element",
+              id: "body",
+              tag: "body",
+              style: [],
+              props: {},
+              children: [hidden("boxless"), hidden("boxed")],
+            },
+          },
+        ],
+      }),
+    );
+    const span = (index: number, name: string, width: number, height: number) => ({
+      index,
+      tag: "span",
+      xpath: `/html[1]/body[1]/span[${index - 1}]`,
+      classes: [name],
+      rendered: true,
+      text: { own: "Label", inner: "Label" },
+      rect: { x: 0, y: 0, width, height },
+      computed: { display: "inline", visibility: "visible" },
+    });
+    writeFileSync(
+      chromePath,
+      JSON.stringify({
+        viewport: { width: 1440, height: 900 },
+        elements: [
+          { index: 0, tag: "html", xpath: "/html[1]", rendered: true, text: {} },
+          {
+            index: 1,
+            tag: "body",
+            xpath: "/html[1]/body[1]",
+            rendered: true,
+            text: {},
+            computed: {},
+          },
+          span(2, "boxless", 0, 0),
+          span(3, "boxed", 40, 18),
+        ],
+      }),
+    );
+    const script = resolve(import.meta.dirname, "audit-chrome-oracle.mts");
+    const result = spawnSync(
+      process.execPath,
+      [
+        script,
+        "--model",
+        modelPath,
+        "--component",
+        "test#Root",
+        "--chrome",
+        chromePath,
+        "--out",
+        outPath,
+      ],
+      { encoding: "utf8" },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    const report = JSON.parse(readFileSync(outPath, "utf8"));
+    const rowFor = (id: string) =>
+      report.rows.find(
+        (entry: Record<string, unknown>) => entry.nodeId === id && entry.property === "visibility",
+      );
+    assert.equal(rowFor("boxless").outcome, "not-comparable");
+    assert.equal(rowFor("boxed").outcome, "wrong");
+    assert.equal(report.counts.wrong, 1);
+  } finally {
+    rmSync(stage, { recursive: true, force: true });
+  }
+});
+
+test("audit keeps visibility unresolved for an unexecuted document with unproven scripts", () => {
+  const stage = mkdtempSync(join(tmpdir(), "dui-audit-pre-script-"));
+  try {
+    const chromePath = join(stage, "chrome.json");
+    writeFileSync(
+      chromePath,
+      JSON.stringify({
+        viewport: { width: 1440, height: 900 },
+        elements: [
+          { index: 0, tag: "html", xpath: "/html[1]", rendered: true, text: {} },
+          {
+            index: 1,
+            tag: "body",
+            xpath: "/html[1]/body[1]",
+            rendered: true,
+            text: {},
+            computed: {},
+          },
+          {
+            index: 2,
+            tag: "a",
+            xpath: "/html[1]/body[1]/a[1]",
+            classes: ["nav-link"],
+            rendered: false,
+            text: { own: "Home", inner: "Home" },
+            computed: { display: "block", visibility: "hidden" },
+          },
+        ],
+      }),
+    );
+    const run = (executed: boolean) => {
+      const modelPath = join(stage, `model-${executed}.json`);
+      const outPath = join(stage, `audit-${executed}.json`);
+      writeFileSync(
+        modelPath,
+        JSON.stringify({
+          documentStyle: {
+            rootFontSize: { unit: "px", value: 16 },
+            styleEvidence: [{ screen: "route:/", observed: ["unproven-script"] }],
+          },
+          diagnostics: executed ? [{ code: "browserless-execution", message: "executed" }] : [],
+          screens: [{ id: "route:/", component: "test#Root" }],
+          components: [
+            {
+              id: "test#Root",
+              root: {
+                kind: "element",
+                id: "body",
+                tag: "body",
+                style: [],
+                props: {},
+                children: [
+                  {
+                    kind: "element",
+                    id: "link",
+                    tag: "a",
+                    style: [{ property: "display", value: { kind: "keyword", value: "block" } }],
+                    props: { class: { kind: "literal", value: "nav-link" } },
+                    children: [{ kind: "text", parts: [{ kind: "literal", value: "Home" }] }],
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+      );
+      const script = resolve(import.meta.dirname, "audit-chrome-oracle.mts");
+      const result = spawnSync(
+        process.execPath,
+        [
+          script,
+          "--model",
+          modelPath,
+          "--component",
+          "test#Root",
+          "--chrome",
+          chromePath,
+          "--out",
+          outPath,
+        ],
+        { encoding: "utf8" },
+      );
+      assert.equal(result.status, 0, result.stderr);
+      return JSON.parse(readFileSync(outPath, "utf8"));
+    };
+    const unexecuted = run(false);
+    assert.equal(unexecuted.counts.wrong, 0);
+    assert.equal(
+      unexecuted.rows.find((row: Record<string, unknown>) => row.property === "visibility").reason,
+      "pre-script document: unexecuted script effects are unproven",
+    );
+    // Executed models describe the settled DOM, so the same disagreement stays wrong.
+    assert.equal(run(true).counts.wrong, 1);
+  } finally {
+    rmSync(stage, { recursive: true, force: true });
+  }
+});
+
+test("audit pairs leftover hidden elements only under an already paired parent", () => {
+  const stage = mkdtempSync(join(tmpdir(), "dui-audit-hidden-anchor-"));
+  try {
+    const run = (anchored: boolean) => {
+      const modelPath = join(stage, `model-${anchored}.json`);
+      const chromePath = join(stage, `chrome-${anchored}.json`);
+      const outPath = join(stage, `audit-${anchored}.json`);
+      const panel = {
+        kind: "element",
+        id: "panel",
+        tag: "div",
+        style: [{ property: "display", value: { kind: "keyword", value: "block" } }],
+        props: { class: { kind: "literal", value: "panel" } },
+        children: [{ kind: "text", parts: [{ kind: "literal", value: "Panel" }] }],
+      };
+      writeFileSync(
+        modelPath,
+        JSON.stringify({
+          documentStyle: { rootFontSize: { unit: "px", value: 16 } },
+          components: [
+            {
+              id: "test#Root",
+              root: anchored
+                ? {
+                    kind: "element",
+                    id: "body",
+                    tag: "body",
+                    style: [],
+                    props: {},
+                    children: [panel],
+                  }
+                : panel,
+            },
+          ],
+        }),
+      );
+      writeFileSync(
+        chromePath,
+        JSON.stringify({
+          viewport: { width: 1440, height: 900 },
+          elements: [
+            { index: 0, tag: "html", xpath: "/html[1]", rendered: true, text: {} },
+            {
+              index: 1,
+              tag: "body",
+              xpath: "/html[1]/body[1]",
+              rendered: true,
+              text: {},
+              computed: {},
+            },
+            {
+              index: 2,
+              tag: "div",
+              xpath: "/html[1]/body[1]/div[1]",
+              classes: ["panel"],
+              rendered: false,
+              text: { own: "Panel", inner: "Panel" },
+              computed: { display: "none", visibility: "visible" },
+            },
+          ],
+        }),
+      );
+      const script = resolve(import.meta.dirname, "audit-chrome-oracle.mts");
+      const result = spawnSync(
+        process.execPath,
+        [
+          script,
+          "--model",
+          modelPath,
+          "--component",
+          "test#Root",
+          "--chrome",
+          chromePath,
+          "--out",
+          outPath,
+        ],
+        { encoding: "utf8" },
+      );
+      assert.equal(result.status, 0, result.stderr);
+      return JSON.parse(readFileSync(outPath, "utf8"));
+    };
+    // The hidden div sits under a paired body: the disagreement is evidence.
+    assert.equal(run(true).counts.wrong, 1);
+    // A lone model root has no paired parent to anchor it, so no visibility row is emitted.
+    const unanchored = run(false);
+    assert.equal(unanchored.counts.wrong, 0);
+    assert.equal(
+      unanchored.rows.filter((row: Record<string, unknown>) => row.property === "visibility")
+        .length,
+      0,
+    );
+  } finally {
+    rmSync(stage, { recursive: true, force: true });
+  }
+});
