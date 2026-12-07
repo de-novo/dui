@@ -2288,8 +2288,27 @@ fn load_inner<'a>(
                         compiler_facts[idx] = Some(facts);
                     }
                 }
-                Ok(_) => {}
-                Err(_) => {
+                Ok(facts_list) => {
+                    diagnostics.push(Diagnostic {
+                        code: "compiler-oracle-unavailable".into(),
+                        message: format!(
+                            "compiler inspectFiles returned {} entries for {} requested files",
+                            facts_list.len(),
+                            inspect_indices.len()
+                        ),
+                        location: None,
+                    });
+                }
+                Err(reason) => {
+                    diagnostics.push(Diagnostic {
+                        code: "compiler-oracle-unavailable".into(),
+                        message: if reason.trim().is_empty() {
+                            "compiler file inspection failed".into()
+                        } else {
+                            reason
+                        },
+                        location: None,
+                    });
                     oracle = None;
                 }
             }

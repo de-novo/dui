@@ -742,8 +742,9 @@ function inspectFiles(request) {
       continue;
     }
 
-    const bytesAt = conversionForText(sf.text);
     const rawSyntax = fileProject.program.getSyntacticDiagnostics?.(item.absFile) ?? [];
+    const needPositions = rawSyntax.length > 0 || item.errorRanges.length > 0;
+    const bytesAt = needPositions ? conversionForText(sf.text) : null;
     const syntaxErrors = rawSyntax.map((diag) => {
       const pos = clampPosition(diag.pos, sf.text.length);
       const end = clampPosition(diag.end, sf.text.length);
