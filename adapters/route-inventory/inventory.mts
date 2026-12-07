@@ -400,13 +400,28 @@ function normalizePolyfills(raw: unknown): string[] {
   return out;
 }
 
-function effectiveBuildOptions(buildTarget: Record<string, Any>): Record<string, Any> {
-  let options: Record<string, Any> = isObject(buildTarget.options)
-    ? { ...buildTarget.options }
-    : {};
-  const defaultConfig =
-    typeof buildTarget.defaultConfiguration === "string" ? buildTarget.defaultConfiguration : "";
-  const configurations = isObject(buildTarget.configurations) ? buildTarget.configurations : {};
+function readJsonPath(rootObj: Record<string, Any>, dotPath: string): unknown {
+  let current: unknown = rootObj;
+  for (const segment of dotPath.split(".").filter(Boolean)) {
+    if (!isObject(current)) return undefined;
+    current = current[segment];
+  }
+  return current;
+}
+
+function effectiveBuildOptions(
+  buildTarget: Record<string, Any>,
+  spec: Record<string, Any>,
+): Record<string, Any> {
+  const optionsKey = String(spec.options_path ?? "options");
+  const defaultConfigKey = String(spec.default_configuration_path ?? "defaultConfiguration");
+  const configurationsKey = String(spec.configurations_path ?? "configurations");
+  const rawOptions = readJsonPath(buildTarget, optionsKey);
+  let options: Record<string, Any> = isObject(rawOptions) ? { ...rawOptions } : {};
+  const rawDefault = readJsonPath(buildTarget, defaultConfigKey);
+  const defaultConfig = typeof rawDefault === "string" ? rawDefault : "";
+  const rawConfigs = readJsonPath(buildTarget, configurationsKey);
+  const configurations = isObject(rawConfigs) ? rawConfigs : {};
   for (const name of defaultConfig
     .split(",")
     .map((part) => part.trim())
@@ -417,72 +432,105 @@ function effectiveBuildOptions(buildTarget: Record<string, Any>): Record<string,
   return options;
 }
 
+function loadStackBuildConfigSpecs(): Array<Record<string, Any>> {
+  const path = join(work, "build-configs.json");
+  if (!existsSync(path)) return [];
+  try {
+    const parsed = JSON.parse(readFileSync(path, "utf8"));
+    return Array.isArray(parsed) ? parsed.filter(isObject) : [];
+  } catch {
+    return [];
+  }
+}
+
+function findBuildTarget(
+  entry: Record<string, Any>,
+  targetPaths: string[],
+): Record<string, Any> | undefined {
+  for (const dotPath of targetPaths) {
+    const candidate = readJsonPath(entry, dotPath);
+    if (isObject(candidate)) return candidate;
+  }
+  return undefined;
+}
+
 function readDeclaredSetupModules(): {
   configFile?: string;
   projectName?: string;
   specifiers: string[];
 } {
-  for (const configFile of ["angular.json", "workspace.json", "project.json"]) {
-    const full = join(app, configFile);
-    if (!existsSync(full)) continue;
-    let parsed: Any;
-    try {
-      parsed = JSON.parse(readFileSync(full, "utf8"));
-    } catch {
-      continue;
-    }
-    if (!isObject(parsed)) continue;
-    if (configFile === "project.json") {
-      const targets = isObject(parsed.targets)
-        ? parsed.targets
-        : isObject(parsed.architect)
-          ? parsed.architect
+  for (const spec of loadStackBuildConfigSpecs()) {
+    const files = Array.isArray(spec.files)
+      ? spec.files.filter((item): item is string => typeof item === "string" && item.length > 0)
+      : [];
+    const targetPaths = Array.isArray(spec.build_target_paths)
+      ? spec.build_target_paths.filter((item): item is string => typeof item === "string")
+      : [];
+    const setupPath = String(spec.setup_modules_path ?? "");
+    if (!files.length || !targetPaths.length || !setupPath) continue;
+    const projectsPath = String(spec.projects_path ?? "");
+    const defaultProjectPath = String(spec.default_project_path ?? "");
+    const projectTypePath = String(spec.project_type_path ?? "");
+    const projectRootPath = String(spec.project_root_path ?? "");
+
+    for (const configFile of files) {
+      const full = join(app, configFile);
+      if (!existsSync(full)) continue;
+      let parsed: Any;
+      try {
+        parsed = JSON.parse(readFileSync(full, "utf8"));
+      } catch {
+        continue;
+      }
+      if (!isObject(parsed)) continue;
+      const projectsValue = projectsPath ? readJsonPath(parsed, projectsPath) : undefined;
+      if (isObject(projectsValue)) {
+        const rawDefaultProject = defaultProjectPath
+          ? readJsonPath(parsed, defaultProjectPath)
           : undefined;
-      const buildTarget = targets && isObject(targets.build) ? targets.build : undefined;
-      if (!buildTarget) continue;
-      const options = effectiveBuildOptions(buildTarget);
-      return {
-        configFile,
-        projectName: typeof parsed.name === "string" ? parsed.name : undefined,
-        specifiers: normalizePolyfills(options.polyfills),
-      };
+        const defaultProject =
+          typeof rawDefaultProject === "string" ? rawDefaultProject : undefined;
+        const candidates: Array<{
+          name: string;
+          isDefault: boolean;
+          isRoot: boolean;
+          specifiers: string[];
+        }> = [];
+        for (const name of Object.keys(projectsValue).sort()) {
+          const entry = projectsValue[name];
+          if (!isObject(entry)) continue;
+          if (projectTypePath && readJsonPath(entry, projectTypePath) === "library") continue;
+          const buildTarget = findBuildTarget(entry, targetPaths);
+          if (!buildTarget) continue;
+          const options = effectiveBuildOptions(buildTarget, spec);
+          const rawRoot = projectRootPath ? readJsonPath(entry, projectRootPath) : "";
+          const rootValue = typeof rawRoot === "string" ? rawRoot.trim() : "";
+          candidates.push({
+            name,
+            isDefault: defaultProject === name,
+            isRoot: rootValue === "" || rootValue === ".",
+            specifiers: normalizePolyfills(readJsonPath(options, setupPath)),
+          });
+        }
+        if (!candidates.length) continue;
+        candidates.sort((a, b) => {
+          if (a.isDefault !== b.isDefault) return a.isDefault ? -1 : 1;
+          if (a.isRoot !== b.isRoot) return a.isRoot ? -1 : 1;
+          return a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
+        });
+        const chosen = candidates[0]!;
+        return { configFile, projectName: chosen.name, specifiers: chosen.specifiers };
+      }
+      const singleTarget = findBuildTarget(parsed, targetPaths);
+      if (singleTarget) {
+        const options = effectiveBuildOptions(singleTarget, spec);
+        return {
+          configFile,
+          projectName: typeof parsed.name === "string" ? parsed.name : undefined,
+          specifiers: normalizePolyfills(readJsonPath(options, setupPath)),
+        };
+      }
     }
-    if (!isObject(parsed.projects)) continue;
-    const defaultProject =
-      typeof parsed.defaultProject === "string" ? parsed.defaultProject : undefined;
-    const candidates: Array<{
-      name: string;
-      isDefault: boolean;
-      isRoot: boolean;
-      specifiers: string[];
-    }> = [];
-    for (const name of Object.keys(parsed.projects).sort()) {
-      const entry = parsed.projects[name];
-      if (!isObject(entry) || entry.projectType === "library") continue;
-      const targets = isObject(entry.architect)
-        ? entry.architect
-        : isObject(entry.targets)
-          ? entry.targets
-          : undefined;
-      const buildTarget = targets && isObject(targets.build) ? targets.build : undefined;
-      if (!buildTarget) continue;
-      const options = effectiveBuildOptions(buildTarget);
-      const rootValue = typeof entry.root === "string" ? entry.root.trim() : "";
-      candidates.push({
-        name,
-        isDefault: defaultProject === name,
-        isRoot: rootValue === "" || rootValue === ".",
-        specifiers: normalizePolyfills(options.polyfills),
-      });
-    }
-    if (!candidates.length) continue;
-    candidates.sort((a, b) => {
-      if (a.isDefault !== b.isDefault) return a.isDefault ? -1 : 1;
-      if (a.isRoot !== b.isRoot) return a.isRoot ? -1 : 1;
-      return a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
-    });
-    const chosen = candidates[0]!;
-    return { configFile, projectName: chosen.name, specifiers: chosen.specifiers };
   }
   return { specifiers: [] };
 }

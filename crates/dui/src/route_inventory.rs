@@ -96,6 +96,11 @@ fn extract(project: &Path) -> Result<Option<(SourceModel, Value)>, (u8, Value)> 
         include_str!(concat!(env!("OUT_DIR"), "/route-inventory/inventory.mjs")),
     )
     .map_err(io)?;
+    fs::write(
+        work.path().join("build-configs.json"),
+        include_str!(concat!(env!("OUT_DIR"), "/stacks-build-configs.json")),
+    )
+    .map_err(io)?;
 
     let prepared = run_inventory_step(&script, project, work.path(), "prepare")?;
     if prepared["status"] == "unsupported" {

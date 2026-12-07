@@ -1598,6 +1598,52 @@ fn static_document_root_proof(node: &Value, tag: Option<&str>) -> bool {
             })
 }
 
+fn conflicting_component_marker(
+    node: &Value,
+    model: &SourceModel,
+    component_id: &str,
+) -> Option<String> {
+    fn collect_markers(node: &Value, out: &mut Vec<String>) {
+        if node.get("kind").and_then(Value::as_str) != Some("element") {
+            return;
+        }
+        if let Some(attrs) = node.get("attributes").and_then(Value::as_object) {
+            for key in ["data-dui-component", "data-component"] {
+                if let Some(value) = attrs.get(key).and_then(Value::as_str)
+                    && !value.is_empty()
+                {
+                    out.push(value.to_owned());
+                }
+            }
+        }
+        if let Some(children) = node.get("children").and_then(Value::as_array) {
+            for child in children {
+                collect_markers(child, out);
+            }
+        }
+    }
+    let mut markers = Vec::new();
+    collect_markers(node, &mut markers);
+    if markers.is_empty() {
+        return None;
+    }
+    let component = model
+        .components
+        .iter()
+        .find(|entry| entry.id == component_id)?;
+    let unique_name = component_name_is_unique(model, component_id);
+    let matches_requested = markers.iter().any(|value| {
+        value == &component.id
+            || value == &format!("{}#{}", component.location.file, component.name)
+            || (unique_name && value == &component.name)
+    });
+    if matches_requested {
+        None
+    } else {
+        markers.into_iter().next()
+    }
+}
+
 fn validate_executed_tree(
     model: &SourceModel,
     component: &str,
@@ -1733,29 +1779,23 @@ fn validate_executed_tree(
                 "execution-route-mismatch: route {expected_route} left {empty_outlets} router outlet(s) without an activated component"
             ));
         }
-        let declared_selector = crate::declared_shell::component_declared_tag_selector(
-            project,
-            &component_model.location.file,
-        );
-        if let Some(selector) = declared_selector.as_deref()
-            && !tree_contains_element_tag(tree, selector)
-        {
+        if let Some(wrong_marker) = conflicting_component_marker(tree, model, component) {
             return Err(format!(
-                "execution-route-mismatch: route {expected_route} did not render declared component selector <{selector}>"
+                "execution-route-mismatch: route {expected_route} rendered component marker {wrong_marker} instead of {component}"
             ));
         }
         let settled_url = execution
             .pointer("/location/href")
             .and_then(Value::as_str)
             .unwrap_or(base_url);
-        let routing_mode = if url::Url::parse(settled_url)
-            .ok()
-            .and_then(|url| url.fragment().map(|frag| frag.starts_with('/')))
-            .unwrap_or(false)
-        {
-            "hash"
+        let observed_mode = execution
+            .pointer("/routing/observedMode")
+            .and_then(Value::as_str)
+            .unwrap_or("unresolved");
+        let routing_mode = if observed_mode == "hash" || observed_mode == "path" {
+            observed_mode
         } else {
-            "path"
+            "unresolved"
         };
         let pending_requests = execution
             .pointer("/network/pending")
@@ -1770,7 +1810,7 @@ fn validate_executed_tree(
             "settledRoute": settled_route.unwrap_or(expected_route),
             "settledUrl": settled_url,
             "routingMode": routing_mode,
-            "componentSelector": declared_selector,
+            "routingEvidence": execution.get("routing").cloned().unwrap_or(Value::Null),
             "outletDepth": total_outlets,
             "pendingRequests": pending_requests,
         })));
@@ -2049,15 +2089,13 @@ fn execution_base_url(
     execution: &Map<String, Value>,
     model: &SourceModel,
     component: &str,
-    project: &Path,
 ) -> Result<String, String> {
     if let Some(url) = &options.base_url {
         return Ok(absolute_base_url(url));
     }
-    let hash_routing = execution.get("routingMode").and_then(Value::as_str) == Some("hash")
-        || crate::declared_shell::declared_hash_routing(project);
+    let explicit_hash = execution.get("routingMode").and_then(Value::as_str) == Some("hash");
     if let Some(url) = execution.get("url").and_then(Value::as_str) {
-        if hash_routing
+        if explicit_hash
             && !url.contains('#')
             && !url.starts_with("http://")
             && !url.starts_with("https://")
@@ -2067,7 +2105,7 @@ fn execution_base_url(
         return Ok(absolute_base_url(url));
     }
     if let Some(route) = concrete_route_for_component(model, component) {
-        return Ok(absolute_route_url(&route, hash_routing));
+        return Ok(absolute_route_url(&route, explicit_hash));
     }
     if let Some(template) = route_template_for_component(model, component) {
         return Err(format!(
@@ -2464,13 +2502,75 @@ fn state_input_provenance(
     }
 }
 
-fn execute_probe(
+fn observed_routing_mode_from_output(output: &Value) -> Option<&str> {
+    output
+        .pointer("/routing/observedMode")
+        .and_then(Value::as_str)
+}
+
+fn observe_boot_routing_mode(context: &ProbeContext) -> Option<String> {
+    static CACHE: std::sync::OnceLock<
+        std::sync::Mutex<std::collections::BTreeMap<(PathBuf, String), String>>,
+    > = std::sync::OnceLock::new();
+    let cache = CACHE.get_or_init(|| std::sync::Mutex::new(std::collections::BTreeMap::new()));
+    let key = context
+        .artifact_root
+        .canonicalize()
+        .ok()
+        .zip(file_sha256(&context.html));
+    if let Some(key) = key.as_ref()
+        && let Ok(guard) = cache.lock()
+        && let Some(mode) = guard.get(key)
+    {
+        return Some(mode.clone());
+    }
+    let job = BrowserlessExecutionJob {
+        artifact_root: context.artifact_root.clone(),
+        html: context.html.clone(),
+        module: context.module.clone(),
+        project_root: Some(context.project_root.clone()),
+        base_url: "https://dui.local/".to_owned(),
+        width: context.width,
+        height: context.height,
+        state: context.state.clone(),
+        bootstrap_js: context.bootstrap_js.clone(),
+        measurement_feedback: None,
+        probe_global: None,
+        document_scripts: context.static_document,
+        shell_classic_scripts: context.shell_classic_scripts,
+        timeout: context.timeout,
+        memory_cap_bytes: context.memory_cap_bytes,
+        output_size_cap_bytes: 64 * 1024 * 1024,
+        cancellation: context.cancellation.clone(),
+    };
+    let mut renderer = dui_render_browserless::BrowserlessRenderer::new();
+    let execution = dui_ports::Renderer::execute_browserless(&mut renderer, &job).ok()?;
+    let mode = observed_routing_mode_from_output(&execution.output)
+        .unwrap_or("unresolved")
+        .to_owned();
+    if let Some(key) = key
+        && let Ok(mut guard) = cache.lock()
+    {
+        guard.insert(key, mode.clone());
+    }
+    Some(mode)
+}
+
+enum ProbeError {
+    Failed {
+        reason: String,
+        observed_routing_mode: Option<String>,
+        module_error: bool,
+    },
+}
+
+fn execute_probe_detailed(
     context: &ProbeContext,
     model: &SourceModel,
     component: &str,
     measurement_feedback: Option<PathBuf>,
     input_provenance: &str,
-) -> Result<(Value, SourceModel), String> {
+) -> Result<(Value, SourceModel), ProbeError> {
     let job = BrowserlessExecutionJob {
         artifact_root: context.artifact_root.clone(),
         html: context.html.clone(),
@@ -2491,8 +2591,18 @@ fn execute_probe(
         cancellation: context.cancellation.clone(),
     };
     let mut renderer = dui_render_browserless::BrowserlessRenderer::new();
-    let mut execution = dui_ports::Renderer::execute_browserless(&mut renderer, &job)
-        .map_err(|error| error.to_string())?;
+    let mut execution =
+        dui_ports::Renderer::execute_browserless(&mut renderer, &job).map_err(|error| {
+            let reason = error.to_string();
+            let module_error = reason.starts_with("execution-crashed:");
+            ProbeError::Failed {
+                reason,
+                observed_routing_mode: None,
+                module_error,
+            }
+        })?;
+    let observed_mode = observed_routing_mode_from_output(&execution.output).map(str::to_owned);
+    let module_error = execution.output.get("settled").and_then(Value::as_bool) == Some(false);
     let route_provenance = validate_executed_tree(
         model,
         component,
@@ -2502,7 +2612,12 @@ fn execute_probe(
         context.static_document,
         context.static_document_module_scripts,
         context.route_shell,
-    )?;
+    )
+    .map_err(|reason| ProbeError::Failed {
+        reason,
+        observed_routing_mode: observed_mode.clone(),
+        module_error,
+    })?;
     let include_initial_for_route = route_provenance.is_some();
     if let Some(mut provenance) = route_provenance {
         if let Some(obj) = provenance.as_object_mut() {
@@ -2525,7 +2640,11 @@ fn execute_probe(
         &context.base_url,
         context.static_document,
     )
-    .map_err(|error| format!("execution-output-invalid: {error}"))?;
+    .map_err(|error| ProbeError::Failed {
+        reason: format!("execution-output-invalid: {error}"),
+        observed_routing_mode: observed_mode,
+        module_error,
+    })?;
     apply_runtime_stylesheet_cascade(
         &mut converted,
         &execution.output,
@@ -2534,6 +2653,23 @@ fn execute_probe(
         include_initial_for_route,
     );
     Ok((execution.output, converted))
+}
+
+fn execute_probe(
+    context: &ProbeContext,
+    model: &SourceModel,
+    component: &str,
+    measurement_feedback: Option<PathBuf>,
+    input_provenance: &str,
+) -> Result<(Value, SourceModel), String> {
+    execute_probe_detailed(
+        context,
+        model,
+        component,
+        measurement_feedback,
+        input_provenance,
+    )
+    .map_err(|ProbeError::Failed { reason, .. }| reason)
 }
 
 fn literal_string(expr: &sm::Expr) -> Option<&str> {
@@ -3614,7 +3750,7 @@ pub fn prepare_model(
             execution.insert("artifactRoot".into(), json!(root));
         }
     }
-    let base_url = match execution_base_url(options, &execution, model, component, &project) {
+    let base_url = match execution_base_url(options, &execution, model, component) {
         Ok(url) => url,
         Err(reason) => return Ok(fallback(reason)),
     };
@@ -3761,7 +3897,7 @@ pub fn prepare_model(
         .unwrap_or(512)
         .clamp(64, 512)
         .saturating_mul(1024 * 1024);
-    let context = ProbeContext {
+    let mut context = ProbeContext {
         artifact_root: artifact,
         html,
         module,
@@ -3785,7 +3921,7 @@ pub fn prepare_model(
         memory_cap_bytes: memory,
         cancellation: options.cancellation.clone(),
     };
-    let executed_cache = expand_options
+    let mut executed_cache = expand_options
         .and_then(|expand_options| {
             execution_cache_key(&context, model_sha256, inputs, state, expand_options)
         })
@@ -3815,13 +3951,113 @@ pub fn prepare_model(
     if let Some(bootstrap) = context.bootstrap_js.as_ref() {
         execution_dependencies.insert(bootstrap.to_string_lossy().into_owned());
     }
-    let (mut execution_output, mut executed_model) =
-        match execute_probe(&context, model, component, None, input_provenance) {
-            Ok(success) => success,
-            Err(error) => {
-                return Ok(fallback(error));
+    let can_detect_hash_routing = !context.static_document
+        && options.base_url.is_none()
+        && execution.get("routingMode").is_none()
+        && !context.base_url.contains("#/");
+    let (mut execution_output, mut executed_model) = match execute_probe_detailed(
+        &context,
+        model,
+        component,
+        None,
+        input_provenance,
+    ) {
+        Ok((output, converted)) => {
+            let needs_hash_retry = can_detect_hash_routing
+                && observed_routing_mode_from_output(&output) == Some("hash")
+                && !output
+                    .pointer("/location/hash")
+                    .and_then(Value::as_str)
+                    .is_some_and(|hash| hash.starts_with("#/"));
+            if needs_hash_retry && let Some(route) = route_from_url(&context.base_url) {
+                context.base_url = absolute_route_url(&route, true);
+                executed_cache = expand_options
+                    .and_then(|expand_options| {
+                        execution_cache_key(&context, model_sha256, inputs, state, expand_options)
+                    })
+                    .and_then(|(key, key_hash)| {
+                        executed_cache_path(&key_hash).map(|path| (key, path))
+                    });
+                if let Some((key, path)) = executed_cache.as_ref()
+                    && let Some(entry) = read_executed_cache(path, key)
+                {
+                    write_execution_report(
+                        options.report_path.as_deref(),
+                        &entry.execution_output,
+                    )?;
+                    return Ok(ExecutionPreparation {
+                        model: model.clone(),
+                        evidence: entry.execution_output.get("metrics").cloned(),
+                        failure: None,
+                        expanded: Some(PreparedExpansion::Cached {
+                            model: entry.expanded_model,
+                            report: entry.expand_report,
+                        }),
+                    });
+                }
+                match execute_probe(&context, model, component, None, input_provenance) {
+                    Ok(success) => success,
+                    Err(retry_error) => return Ok(fallback(retry_error)),
+                }
+            } else {
+                (output, converted)
             }
-        };
+        }
+        Err(ProbeError::Failed {
+            reason,
+            observed_routing_mode,
+            module_error,
+        }) => {
+            let detected_mode = if !can_detect_hash_routing {
+                None
+            } else if observed_routing_mode.as_deref() == Some("hash") {
+                Some("hash".to_owned())
+            } else if module_error {
+                observe_boot_routing_mode(&context)
+            } else {
+                None
+            };
+            if detected_mode.as_deref() == Some("hash")
+                && let Some(route) = route_from_url(&context.base_url)
+            {
+                context.base_url = absolute_route_url(&route, true);
+                executed_cache = expand_options
+                    .and_then(|expand_options| {
+                        execution_cache_key(&context, model_sha256, inputs, state, expand_options)
+                    })
+                    .and_then(|(key, key_hash)| {
+                        executed_cache_path(&key_hash).map(|path| (key, path))
+                    });
+                if let Some((key, path)) = executed_cache.as_ref()
+                    && let Some(entry) = read_executed_cache(path, key)
+                {
+                    write_execution_report(
+                        options.report_path.as_deref(),
+                        &entry.execution_output,
+                    )?;
+                    return Ok(ExecutionPreparation {
+                        model: model.clone(),
+                        evidence: entry.execution_output.get("metrics").cloned(),
+                        failure: None,
+                        expanded: Some(PreparedExpansion::Cached {
+                            model: entry.expanded_model,
+                            report: entry.expand_report,
+                        }),
+                    });
+                }
+                match execute_probe(&context, model, component, None, input_provenance) {
+                    Ok(success) => success,
+                    Err(retry_error) => return Ok(fallback(retry_error)),
+                }
+            } else if detected_mode.as_deref() == Some("unresolved") {
+                return Ok(fallback(format!(
+                    "execution-routing-unresolved: routing mode could not be proven from observed DOM behavior (no hashchange or popstate navigation observed); {reason}"
+                )));
+            } else {
+                return Ok(fallback(reason));
+            }
+        }
+    };
     collect_execution_dependency_files(&execution_output, &mut execution_dependencies);
 
     let mut final_expanded = None;

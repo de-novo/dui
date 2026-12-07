@@ -76,6 +76,48 @@ const context = dom.getInternalVMContext();
 const missingBrowserApis = [];
 const network = { answered: [], pending: [], failed: [] };
 const clipboard = { writes: [], reads: [] };
+const routingEvidence = {
+  hashchangeListeners: 0,
+  popstateListeners: 0,
+  hashHistoryCalls: 0,
+  pathHistoryCalls: 0,
+  initialHash: window.location?.hash ?? '',
+  initialPathname: window.location?.pathname ?? '/',
+};
+if (window.EventTarget?.prototype?.addEventListener) {
+  const originalAddEventListener = window.EventTarget.prototype.addEventListener;
+  window.EventTarget.prototype.addEventListener = function addEventListener(type, listener, options) {
+    if (this === window && listener != null) {
+      const kind = String(type).toLowerCase();
+      if (kind === 'hashchange') routingEvidence.hashchangeListeners += 1;
+      else if (kind === 'popstate') routingEvidence.popstateListeners += 1;
+    }
+    return originalAddEventListener.call(this, type, listener, options);
+  };
+}
+if (window.History?.prototype) {
+  for (const method of ['pushState', 'replaceState']) {
+    const original = window.History.prototype[method];
+    if (typeof original !== 'function') continue;
+    window.History.prototype[method] = function wrappedHistoryState(stateObj, title, url) {
+      if (url !== undefined && url !== null && String(url) !== '') {
+        const raw = String(url);
+        let isHashRoute = raw.startsWith('#/');
+        if (!isHashRoute) {
+          try {
+            const parsed = new URL(raw, window.location.href);
+            isHashRoute = parsed.hash.startsWith('#/');
+          } catch {
+            // Invalid URLs are left to the underlying history call.
+          }
+        }
+        if (isHashRoute) routingEvidence.hashHistoryCalls += 1;
+        else routingEvidence.pathHistoryCalls += 1;
+      }
+      return original.apply(this, arguments);
+    };
+  }
+}
 const initialStylesheetOwners = new WeakSet(
   [...window.document.querySelectorAll('style, link')].filter((node) => stylesheetOwner(node)),
 );
@@ -2608,13 +2650,35 @@ const stylesheets = collectStylesheets();
 const images = elements
   .filter((element) => element.tag === 'img' && element.image)
   .map((element) => ({ xpath: element.xpath, ...element.image }));
+const settledHash = window.location?.hash ?? '';
+const hashRouteChanged = settledHash.startsWith('#/') && settledHash !== routingEvidence.initialHash;
+const onhashchangeAssigned = typeof window.onhashchange === 'function';
+const onpopstateAssigned = typeof window.onpopstate === 'function';
+const hashEvidenceCount =
+  routingEvidence.hashchangeListeners
+  + (onhashchangeAssigned ? 1 : 0)
+  + routingEvidence.hashHistoryCalls
+  + (hashRouteChanged ? 1 : 0);
+const pathEvidenceCount =
+  routingEvidence.popstateListeners
+  + (onpopstateAssigned ? 1 : 0)
+  + routingEvidence.pathHistoryCalls;
+const observedRoutingMode = hashEvidenceCount > 0 ? 'hash' : (pathEvidenceCount > 0 ? 'path' : 'unresolved');
 const result = {
   input: { html: path.resolve(htmlPath), root, projectRoot, baseUrl, isSecureContext: secureContext, width, height, fixedNow, seed, measurementRound: layoutMeasurements.round },
   location: {
     href: window.location.href,
     pathname: window.location.pathname,
     search: window.location.search,
-    hash: window.location.hash,
+    hash: settledHash,
+  },
+  routing: {
+    observedMode: observedRoutingMode,
+    hashchangeListeners: routingEvidence.hashchangeListeners + (onhashchangeAssigned ? 1 : 0),
+    popstateListeners: routingEvidence.popstateListeners + (onpopstateAssigned ? 1 : 0),
+    hashHistoryCalls: routingEvidence.hashHistoryCalls,
+    pathHistoryCalls: routingEvidence.pathHistoryCalls,
+    hashRouteChanged,
   },
   settled: moduleError === null,
   moduleError,

@@ -287,6 +287,8 @@ dui/
 
 새 스택도 같은 모양을 따른다: 새 언어는 `crates/adapters/dui-lang-<x>`, 새 dev 서버는 `dui-host-<x>`, 새 렌더러는 `dui-render-<x>`를 추가한다. 프레임워크·라이브러리 대부분은 `rules/packs/<x>.json` + 픽스처 하나 + `stacks.toml` 항목 하나만 추가한다.
 
+`stacks.toml`의 `[[stack]]` 항목에는 선택적 `[stack.build_config]` 테이블을 선언해 빌드 설정 파일 이름(`files`)과 선언된 프로젝트, 기본 프로젝트, 빌드 타깃, 옵션/구성, 빌더 스키마, 클라이언트 출력 경로(`output_path`, `output_base_path`, `client_output_keys`), HTML 셸(`index_path`, `index_input_path`, `index_output_path`), 전역 설정 모듈(`setup_modules_path`), 로케일 설정(`i18n_path`, `source_locale_path`, `locales_path`, `localize_path`)을 읽는 JSON 경로를 지정할 수 있다. CLI와 라우트 인벤토리 어댑터는 프레임워크 설정 파일 이름이나 JSON 구조를 하드코딩하지 않고 이 데이터 테이블을 일반화된 방식으로 읽는다.
+
 ## 6. 의존 방향과 강제
 
 ### 6.1 방향

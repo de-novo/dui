@@ -286,6 +286,8 @@ dui/
 
 New stacks follow the same shape: a new language adds `crates/adapters/dui-lang-<x>`; a new dev server adds `dui-host-<x>`; a new renderer adds `dui-render-<x>`; most frameworks and libraries add only `rules/packs/<x>.json` + a fixture + a `stacks.toml` entry.
 
+A `[[stack]]` entry in `stacks.toml` may also declare an optional `[stack.build_config]` table naming its build configuration files (`files`) and the JSON paths used to read declared projects, default project, build targets, options/configurations, builder schemas, client output path (`output_path`, `output_base_path`, `client_output_keys`), HTML shell (`index_path`, `index_input_path`, `index_output_path`), global setup modules (`setup_modules_path`), and locale settings (`i18n_path`, `source_locale_path`, `locales_path`, `localize_path`). The CLI and route-inventory adapter consume this data table generically rather than hard-coding framework config names or JSON layouts.
+
 ## 6. Dependency direction and enforcement
 
 ### 6.1 Direction

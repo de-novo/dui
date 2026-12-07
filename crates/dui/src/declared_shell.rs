@@ -1,11 +1,14 @@
-//! Declared client HTML shell and routing-mode discovery from project build configuration
-//! or build-tool output manifests. Never walks output trees to guess a shell.
+//! Declared client HTML shell discovery from stack build configurations (`stacks.toml`)
+//! or build-tool output manifests. Never walks output trees to guess a shell and never
+//! matches library API names in source text.
 
+use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use std::{
-    collections::{BTreeSet, VecDeque},
+    collections::BTreeSet,
     fs,
     path::{Component, Path, PathBuf},
+    sync::OnceLock,
 };
 
 #[derive(Clone, Debug)]
@@ -15,9 +18,56 @@ pub(crate) struct ResolvedDeclaredShell {
     pub(crate) report: Value,
 }
 
+#[derive(Clone, Debug, Deserialize)]
+pub(crate) struct BuildConfigSpec {
+    #[serde(default)]
+    pub(crate) stack_id: String,
+    #[serde(default)]
+    pub(crate) files: Vec<String>,
+    #[serde(default)]
+    pub(crate) projects_path: String,
+    #[serde(default)]
+    pub(crate) default_project_path: String,
+    #[serde(default)]
+    pub(crate) project_type_path: String,
+    #[serde(default)]
+    pub(crate) project_root_path: String,
+    #[serde(default)]
+    pub(crate) build_target_paths: Vec<String>,
+    #[serde(default)]
+    pub(crate) options_path: String,
+    #[serde(default)]
+    pub(crate) configurations_path: String,
+    #[serde(default)]
+    pub(crate) default_configuration_path: String,
+    #[serde(default)]
+    pub(crate) builder_paths: Vec<String>,
+    #[serde(default)]
+    pub(crate) output_path: String,
+    #[serde(default)]
+    pub(crate) output_base_path: String,
+    #[serde(default)]
+    pub(crate) client_output_keys: Vec<String>,
+    #[serde(default)]
+    pub(crate) index_path: String,
+    #[serde(default)]
+    pub(crate) index_input_path: String,
+    #[serde(default)]
+    pub(crate) index_output_path: String,
+    #[serde(default)]
+    pub(crate) i18n_path: String,
+    #[serde(default)]
+    pub(crate) source_locale_path: String,
+    #[serde(default)]
+    pub(crate) locales_path: String,
+    #[serde(default)]
+    pub(crate) localize_path: String,
+}
+
 #[derive(Clone, Debug)]
 struct DeclaredCandidate {
     source: String,
+    stack_id: String,
     project_name: String,
     locale: Option<String>,
     artifact_root: PathBuf,
@@ -25,6 +75,19 @@ struct DeclaredCandidate {
     is_default_project: bool,
     is_root_project: bool,
     is_default_locale: bool,
+}
+
+fn stack_build_configs() -> &'static [BuildConfigSpec] {
+    static SPECS: OnceLock<Vec<BuildConfigSpec>> = OnceLock::new();
+    SPECS
+        .get_or_init(|| {
+            serde_json::from_str(include_str!(concat!(
+                env!("OUT_DIR"),
+                "/stacks-build-configs.json"
+            )))
+            .unwrap_or_default()
+        })
+        .as_slice()
 }
 
 fn normalize_lexical(path: &Path) -> PathBuf {
@@ -85,6 +148,19 @@ fn relative_display(path: &Path, project: &Path) -> String {
         .replace('\\', "/")
 }
 
+fn json_at_path<'a>(root: &'a Map<String, Value>, dot_path: &str) -> Option<&'a Value> {
+    if dot_path.is_empty() {
+        return None;
+    }
+    let mut segments = dot_path.split('.').filter(|segment| !segment.is_empty());
+    let first = segments.next()?;
+    let mut current = root.get(first)?;
+    for segment in segments {
+        current = current.as_object()?.get(segment)?;
+    }
+    Some(current)
+}
+
 fn merge_json_objects(base: &mut Map<String, Value>, overlay: &Map<String, Value>) {
     for (key, value) in overlay {
         match (
@@ -99,17 +175,18 @@ fn merge_json_objects(base: &mut Map<String, Value>, overlay: &Map<String, Value
     }
 }
 
-fn effective_build_options(build: &Map<String, Value>) -> Map<String, Value> {
-    let mut options = build
-        .get("options")
+fn effective_build_options(
+    build: &Map<String, Value>,
+    spec: &BuildConfigSpec,
+) -> Map<String, Value> {
+    let mut options = json_at_path(build, &spec.options_path)
         .and_then(Value::as_object)
         .cloned()
         .unwrap_or_default();
-    let default_config = build
-        .get("defaultConfiguration")
+    let default_config = json_at_path(build, &spec.default_configuration_path)
         .and_then(Value::as_str)
         .unwrap_or_default();
-    let configurations = build.get("configurations").and_then(Value::as_object);
+    let configurations = json_at_path(build, &spec.configurations_path).and_then(Value::as_object);
     if let Some(configurations) = configurations {
         for name in default_config
             .split(',')
@@ -161,10 +238,10 @@ fn read_builder_schema(project: &Path, builder_spec: &str) -> Option<Value> {
     serde_json::from_slice(&fs::read(schema_path).ok()?).ok()
 }
 
-fn schema_client_output_subdir(schema: &Value) -> Option<String> {
-    let output_path = schema.get("properties")?.get("outputPath")?;
+fn schema_client_output_subdir(schema: &Value, spec: &BuildConfigSpec) -> Option<String> {
+    let output_path = schema.get("properties")?.get(&spec.output_path)?;
     let extract = |properties: &Map<String, Value>| -> Option<String> {
-        for key in ["browser", "client"] {
+        for key in &spec.client_output_keys {
             if let Some(default) = properties
                 .get(key)
                 .and_then(|prop| prop.get("default"))
@@ -195,11 +272,11 @@ fn schema_client_output_subdir(schema: &Value) -> Option<String> {
     None
 }
 
-fn schema_index_output_default(schema: &Value) -> Option<String> {
-    let index = schema.get("properties")?.get("index")?;
+fn schema_index_output_default(schema: &Value, spec: &BuildConfigSpec) -> Option<String> {
+    let index = schema.get("properties")?.get(&spec.index_path)?;
     let extract = |properties: &Map<String, Value>| -> Option<String> {
         properties
-            .get("output")
+            .get(&spec.index_output_path)
             .and_then(|prop| prop.get("default"))
             .and_then(Value::as_str)
             .filter(|value| !value.is_empty())
@@ -232,8 +309,9 @@ enum IndexDeclaration {
 fn resolve_index_declaration(
     options: &Map<String, Value>,
     schema: Option<&Value>,
+    spec: &BuildConfigSpec,
 ) -> IndexDeclaration {
-    match options.get("index") {
+    match json_at_path(options, &spec.index_path) {
         Some(Value::Bool(false)) => IndexDeclaration::Disabled,
         Some(Value::String(input)) => {
             let filename = Path::new(input)
@@ -244,14 +322,13 @@ fn resolve_index_declaration(
             IndexDeclaration::OutputFile(filename.to_owned())
         }
         Some(Value::Object(obj)) => {
-            if let Some(output) = obj
-                .get("output")
+            if let Some(output) = json_at_path(obj, &spec.index_output_path)
                 .and_then(Value::as_str)
                 .filter(|value| !value.is_empty())
             {
                 return IndexDeclaration::OutputFile(output.to_owned());
             }
-            if let Some(input) = obj.get("input").and_then(Value::as_str)
+            if let Some(input) = json_at_path(obj, &spec.index_input_path).and_then(Value::as_str)
                 && let Some(filename) = Path::new(input)
                     .file_name()
                     .and_then(|name| name.to_str())
@@ -260,13 +337,13 @@ fn resolve_index_declaration(
                 return IndexDeclaration::OutputFile(filename.to_owned());
             }
             let fallback = schema
-                .and_then(schema_index_output_default)
+                .and_then(|schema| schema_index_output_default(schema, spec))
                 .unwrap_or_else(|| "index.html".to_owned());
             IndexDeclaration::OutputFile(fallback)
         }
         None | Some(Value::Null | Value::Bool(true) | Value::Number(_) | Value::Array(_)) => {
             let fallback = schema
-                .and_then(schema_index_output_default)
+                .and_then(|schema| schema_index_output_default(schema, spec))
                 .unwrap_or_else(|| "index.html".to_owned());
             IndexDeclaration::OutputFile(fallback)
         }
@@ -277,29 +354,34 @@ fn resolve_client_output_dir(
     project: &Path,
     options: &Map<String, Value>,
     schema: Option<&Value>,
+    spec: &BuildConfigSpec,
 ) -> Option<PathBuf> {
-    let raw = options.get("outputPath")?;
+    let raw = json_at_path(options, &spec.output_path)?;
     match raw {
         Value::String(base) => {
             let base_dir = safe_relative_join(project, base)?;
-            if let Some(subdir) = schema.and_then(schema_client_output_subdir) {
+            if let Some(subdir) =
+                schema.and_then(|schema| schema_client_output_subdir(schema, spec))
+            {
                 safe_relative_join(&base_dir, &subdir)
             } else {
                 Some(base_dir)
             }
         }
         Value::Object(obj) => {
-            let base = obj.get("base").and_then(Value::as_str)?;
+            let base = json_at_path(obj, &spec.output_base_path).and_then(Value::as_str)?;
             let base_dir = safe_relative_join(project, base)?;
-            let explicit_subdir = obj
-                .get("browser")
-                .or_else(|| obj.get("client"))
-                .and_then(Value::as_str);
+            let explicit_subdir = spec
+                .client_output_keys
+                .iter()
+                .find_map(|key| obj.get(key).and_then(Value::as_str));
             match explicit_subdir {
                 Some("") => Some(base_dir),
                 Some(subdir) => safe_relative_join(&base_dir, subdir),
                 None => {
-                    if let Some(subdir) = schema.and_then(schema_client_output_subdir) {
+                    if let Some(subdir) =
+                        schema.and_then(|schema| schema_client_output_subdir(schema, spec))
+                    {
                         safe_relative_join(&base_dir, &subdir)
                     } else {
                         Some(base_dir)
@@ -314,9 +396,10 @@ fn resolve_client_output_dir(
 fn declared_locales(
     project_entry: &Map<String, Value>,
     options: &Map<String, Value>,
+    spec: &BuildConfigSpec,
 ) -> (Option<String>, Vec<String>) {
-    let i18n = project_entry.get("i18n").and_then(Value::as_object);
-    let source_locale = i18n.and_then(|i18n| match i18n.get("sourceLocale") {
+    let i18n = json_at_path(project_entry, &spec.i18n_path).and_then(Value::as_object);
+    let source_locale = i18n.and_then(|i18n| match json_at_path(i18n, &spec.source_locale_path) {
         Some(Value::String(code)) if !code.trim().is_empty() => Some(code.trim().to_owned()),
         Some(Value::Object(obj)) => obj
             .get("code")
@@ -328,7 +411,7 @@ fn declared_locales(
             Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) | Value::Array(_),
         ) => None,
     });
-    let locales = match options.get("localize") {
+    let locales = match json_at_path(options, &spec.localize_path) {
         Some(Value::Array(entries)) => entries
             .iter()
             .filter_map(Value::as_str)
@@ -342,7 +425,7 @@ fn declared_locales(
                 set.insert(source.clone());
             }
             if let Some(map) = i18n
-                .and_then(|i18n| i18n.get("locales"))
+                .and_then(|i18n| json_at_path(i18n, &spec.locales_path))
                 .and_then(Value::as_object)
             {
                 for code in map.keys() {
@@ -365,8 +448,10 @@ fn declared_locales(
     (source_locale, locales)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn collect_build_target_candidates(
     project: &Path,
+    spec: &BuildConfigSpec,
     config_file: &str,
     project_name: &str,
     project_entry: &Map<String, Value>,
@@ -375,33 +460,31 @@ fn collect_build_target_candidates(
     out: &mut Vec<DeclaredCandidate>,
     disabled_targets: &mut Vec<String>,
 ) {
-    let targets = project_entry
-        .get("architect")
-        .or_else(|| project_entry.get("targets"))
-        .and_then(Value::as_object);
-    let Some(build) = targets
-        .and_then(|targets| targets.get("build"))
-        .and_then(Value::as_object)
+    let Some(build) = spec
+        .build_target_paths
+        .iter()
+        .find_map(|path| json_at_path(project_entry, path).and_then(Value::as_object))
     else {
         return;
     };
-    let options = effective_build_options(build);
-    let builder_spec = build
-        .get("builder")
-        .or_else(|| build.get("executor"))
-        .and_then(Value::as_str);
-    let schema = builder_spec.and_then(|spec| read_builder_schema(project, spec));
-    let Some(client_dir) = resolve_client_output_dir(project, &options, schema.as_ref()) else {
+    let options = effective_build_options(build, spec);
+    let builder_spec = spec
+        .builder_paths
+        .iter()
+        .find_map(|path| json_at_path(build, path).and_then(Value::as_str));
+    let schema = builder_spec.and_then(|builder| read_builder_schema(project, builder));
+    let Some(client_dir) = resolve_client_output_dir(project, &options, schema.as_ref(), spec)
+    else {
         return;
     };
-    let index_output = match resolve_index_declaration(&options, schema.as_ref()) {
+    let index_output = match resolve_index_declaration(&options, schema.as_ref(), spec) {
         IndexDeclaration::Disabled => {
             disabled_targets.push(project_name.to_owned());
             return;
         }
         IndexDeclaration::OutputFile(file) => file,
     };
-    let (source_locale, locales) = declared_locales(project_entry, &options);
+    let (source_locale, locales) = declared_locales(project_entry, &options, spec);
     if !locales.is_empty() {
         for locale in locales {
             let Some(locale_dir) = safe_relative_join(&client_dir, &locale) else {
@@ -412,6 +495,7 @@ fn collect_build_target_candidates(
             };
             out.push(DeclaredCandidate {
                 source: config_file.to_owned(),
+                stack_id: spec.stack_id.clone(),
                 project_name: project_name.to_owned(),
                 is_default_locale: source_locale.as_deref() == Some(locale.as_str()),
                 locale: Some(locale),
@@ -424,6 +508,7 @@ fn collect_build_target_candidates(
     } else if let Some(html) = safe_relative_join(&client_dir, &index_output) {
         out.push(DeclaredCandidate {
             source: config_file.to_owned(),
+            stack_id: spec.stack_id.clone(),
             project_name: project_name.to_owned(),
             locale: None,
             artifact_root: client_dir,
@@ -435,72 +520,77 @@ fn collect_build_target_candidates(
     }
 }
 
-fn workspace_config_candidates(project: &Path) -> (Vec<DeclaredCandidate>, Vec<String>) {
+fn stack_config_candidates(
+    project: &Path,
+    specs: &[BuildConfigSpec],
+) -> (Vec<DeclaredCandidate>, Vec<String>) {
     let mut candidates = Vec::new();
     let mut disabled = Vec::new();
-    for config_file in ["angular.json", "workspace.json", "project.json"] {
-        let path = project.join(config_file);
-        let Ok(bytes) = fs::read(&path) else {
-            continue;
-        };
-        let Ok(parsed) = serde_json::from_slice::<Value>(&bytes) else {
-            continue;
-        };
-        let Some(root_obj) = parsed.as_object() else {
-            continue;
-        };
-        if config_file == "project.json" {
-            let name = root_obj
-                .get("name")
-                .and_then(Value::as_str)
-                .unwrap_or("default");
-            collect_build_target_candidates(
-                project,
-                config_file,
-                name,
-                root_obj,
-                true,
-                true,
-                &mut candidates,
-                &mut disabled,
-            );
+    for spec in specs {
+        for config_file in &spec.files {
+            let path = project.join(config_file);
+            let Ok(bytes) = fs::read(&path) else {
+                continue;
+            };
+            let Ok(parsed) = serde_json::from_slice::<Value>(&bytes) else {
+                continue;
+            };
+            let Some(root_obj) = parsed.as_object() else {
+                continue;
+            };
+            if let Some(projects) =
+                json_at_path(root_obj, &spec.projects_path).and_then(Value::as_object)
+            {
+                let default_project =
+                    json_at_path(root_obj, &spec.default_project_path).and_then(Value::as_str);
+                let mut names: Vec<&String> = projects.keys().collect();
+                names.sort();
+                for name in names {
+                    let Some(entry) = projects.get(name).and_then(Value::as_object) else {
+                        continue;
+                    };
+                    if json_at_path(entry, &spec.project_type_path).and_then(Value::as_str)
+                        == Some("library")
+                    {
+                        continue;
+                    }
+                    let root_value = json_at_path(entry, &spec.project_root_path)
+                        .and_then(Value::as_str)
+                        .map(str::trim)
+                        .unwrap_or_default();
+                    let is_root = root_value.is_empty() || root_value == ".";
+                    collect_build_target_candidates(
+                        project,
+                        spec,
+                        config_file,
+                        name,
+                        entry,
+                        default_project == Some(name.as_str()),
+                        is_root,
+                        &mut candidates,
+                        &mut disabled,
+                    );
+                }
+            } else {
+                let name = root_obj
+                    .get("name")
+                    .and_then(Value::as_str)
+                    .unwrap_or("default");
+                collect_build_target_candidates(
+                    project,
+                    spec,
+                    config_file,
+                    name,
+                    root_obj,
+                    true,
+                    true,
+                    &mut candidates,
+                    &mut disabled,
+                );
+            }
             if !candidates.is_empty() || !disabled.is_empty() {
                 return (candidates, disabled);
             }
-            continue;
-        }
-        let Some(projects) = root_obj.get("projects").and_then(Value::as_object) else {
-            continue;
-        };
-        let default_project = root_obj.get("defaultProject").and_then(Value::as_str);
-        let mut names: Vec<&String> = projects.keys().collect();
-        names.sort();
-        for name in names {
-            let Some(entry) = projects.get(name).and_then(Value::as_object) else {
-                continue;
-            };
-            if entry.get("projectType").and_then(Value::as_str) == Some("library") {
-                continue;
-            }
-            let root_value = entry
-                .get("root")
-                .and_then(Value::as_str)
-                .map(str::trim)
-                .unwrap_or_default();
-            let is_root = root_value.is_empty() || root_value == ".";
-            collect_build_target_candidates(
-                project,
-                config_file,
-                name,
-                entry,
-                default_project == Some(name.as_str()),
-                is_root,
-                &mut candidates,
-                &mut disabled,
-            );
-        }
-        if !candidates.is_empty() || !disabled.is_empty() {
-            return (candidates, disabled);
         }
     }
     (candidates, disabled)
@@ -541,6 +631,7 @@ fn output_manifest_candidates(root: &Path) -> Vec<DeclaredCandidate> {
                 .unwrap_or_else(|| root.to_path_buf());
             candidates.push(DeclaredCandidate {
                 source: relative.to_owned(),
+                stack_id: "output-manifest".to_owned(),
                 project_name: label,
                 locale: None,
                 artifact_root,
@@ -680,6 +771,7 @@ fn select_declared_candidate(
         .map(|candidate| {
             json!({
                 "source": candidate.source,
+                "stack": candidate.stack_id,
                 "project": candidate.project_name,
                 "locale": candidate.locale,
                 "artifactRoot": relative_display(&candidate.artifact_root, project),
@@ -690,6 +782,7 @@ fn select_declared_candidate(
         .collect();
     let report = json!({
         "source": chosen.source,
+        "stack": chosen.stack_id,
         "selected": {
             "project": chosen.project_name,
             "locale": chosen.locale,
@@ -707,17 +800,12 @@ fn select_declared_candidate(
     })
 }
 
-/// Discover a client HTML shell declared by the project's build configuration or output manifest.
-/// Returns:
-/// - `Ok(Some(shell))` when a build configuration or manifest declares a client shell and it exists.
-/// - `Ok(None)` when no build configuration or output manifest declares a client HTML shell.
-/// - `Err(reason)` when a build configuration or manifest declares a shell (or explicitly disables
-///   it), and the declared shell is missing or outside `explicit_root`.
-pub(crate) fn discover_declared_shell(
+pub(crate) fn discover_declared_shell_with_specs(
     project: &Path,
     explicit_root: Option<&Path>,
+    specs: &[BuildConfigSpec],
 ) -> Result<Option<ResolvedDeclaredShell>, String> {
-    let (workspace_candidates, disabled_targets) = workspace_config_candidates(project);
+    let (workspace_candidates, disabled_targets) = stack_config_candidates(project, specs);
     if !workspace_candidates.is_empty() {
         return select_declared_candidate(project, workspace_candidates, explicit_root).map(Some);
     }
@@ -751,208 +839,92 @@ pub(crate) fn discover_declared_shell(
     Ok(None)
 }
 
-fn declared_client_entry(project: &Path) -> Option<PathBuf> {
-    for config_file in ["angular.json", "workspace.json", "project.json"] {
-        let path = project.join(config_file);
-        let Ok(bytes) = fs::read(&path) else {
-            continue;
-        };
-        let Ok(parsed) = serde_json::from_slice::<Value>(&bytes) else {
-            continue;
-        };
-        let Some(root_obj) = parsed.as_object() else {
-            continue;
-        };
-        let entry_from_target = |target: &Map<String, Value>| -> Option<PathBuf> {
-            let options = effective_build_options(target);
-            let rel = options
-                .get("browser")
-                .or_else(|| options.get("main"))
-                .and_then(Value::as_str)?;
-            safe_relative_join(project, rel).filter(|file| file.is_file())
-        };
-        if config_file == "project.json" {
-            let target = root_obj
-                .get("targets")
-                .or_else(|| root_obj.get("architect"))
-                .and_then(|targets| targets.get("build"))
-                .and_then(Value::as_object);
-            if let Some(found) = target.and_then(entry_from_target) {
-                return Some(found);
-            }
-            continue;
-        }
-        let Some(projects) = root_obj.get("projects").and_then(Value::as_object) else {
-            continue;
-        };
-        let default_project = root_obj.get("defaultProject").and_then(Value::as_str);
-        let mut names: Vec<&String> = projects.keys().collect();
-        names.sort();
-        names.sort_by_key(|name| default_project != Some(name.as_str()));
-        for name in names {
-            let Some(entry) = projects.get(name).and_then(Value::as_object) else {
-                continue;
-            };
-            if entry.get("projectType").and_then(Value::as_str) == Some("library") {
-                continue;
-            }
-            let target = entry
-                .get("architect")
-                .or_else(|| entry.get("targets"))
-                .and_then(|targets| targets.get("build"))
-                .and_then(Value::as_object);
-            if let Some(found) = target.and_then(entry_from_target) {
-                return Some(found);
-            }
-        }
-    }
-    None
-}
-
-fn local_import_specifiers(source: &str) -> Vec<String> {
-    let mut specs = Vec::new();
-    for line in source.lines() {
-        let trimmed = line.trim();
-        if !trimmed.starts_with("import") && !trimmed.starts_with("export") {
-            continue;
-        }
-        for quote in ['\'', '"'] {
-            let marker = format!("from {quote}");
-            if let Some(idx) = trimmed.find(&marker) {
-                let rest = &trimmed[idx + marker.len()..];
-                if let Some(end) = rest.find(quote) {
-                    let spec = &rest[..end];
-                    if spec.starts_with('.') {
-                        specs.push(spec.to_owned());
-                    }
-                }
-            }
-        }
-    }
-    specs
-}
-
-fn resolve_local_ts_js(base_dir: &Path, project: &Path, spec: &str) -> Option<PathBuf> {
-    let raw = normalize_lexical(&base_dir.join(spec));
-    let candidates = [
-        raw.clone(),
-        PathBuf::from(format!("{}.ts", raw.display())),
-        PathBuf::from(format!("{}.tsx", raw.display())),
-        PathBuf::from(format!("{}.js", raw.display())),
-        PathBuf::from(format!("{}.mjs", raw.display())),
-        raw.join("index.ts"),
-        raw.join("index.tsx"),
-        raw.join("index.js"),
-    ];
-    candidates
-        .into_iter()
-        .find(|candidate| candidate.is_file() && path_inside(candidate, project))
-}
-
-fn source_configures_hash_routing(source: &str) -> bool {
-    source.contains("withHashLocation(")
-        || source.contains("HashLocationStrategy")
-        || source.contains("createHashRouter(")
-        || source.contains("createWebHashHistory(")
-        || (source.contains("useHash")
-            && source.split("useHash").skip(1).any(|rest| {
-                rest.trim_start().starts_with(':')
-                    && rest.trim_start()[1..].trim_start().starts_with("true")
-            }))
-}
-
-/// Detect whether the project's declared client application entry configures hash-based routing.
-pub(crate) fn declared_hash_routing(project: &Path) -> bool {
-    let mut queue = VecDeque::new();
-    let mut visited = BTreeSet::new();
-    if let Some(entry) = declared_client_entry(project) {
-        queue.push_back((entry, 0usize));
-    } else {
-        for fallback in ["src/main.ts", "src/app/app.config.ts"] {
-            let candidate = project.join(fallback);
-            if candidate.is_file() {
-                queue.push_back((candidate, 0usize));
-            }
-        }
-    }
-    while let Some((file, depth)) = queue.pop_front() {
-        if visited.len() >= 16 || !visited.insert(file.clone()) {
-            continue;
-        }
-        let Ok(metadata) = fs::metadata(&file) else {
-            continue;
-        };
-        if metadata.len() > 256 * 1024 {
-            continue;
-        }
-        let Ok(source) = fs::read_to_string(&file) else {
-            continue;
-        };
-        if source_configures_hash_routing(&source) {
-            return true;
-        }
-        if depth >= 3 {
-            continue;
-        }
-        let Some(parent) = file.parent() else {
-            continue;
-        };
-        for spec in local_import_specifiers(&source) {
-            if let Some(next) = resolve_local_ts_js(parent, project, &spec) {
-                queue.push_back((next, depth + 1));
-            }
-        }
-    }
-    false
-}
-
-/// Read an explicit simple custom-element tag selector declared in a component's source file
-/// (for example `@Component({ selector: 'app-tables' })`), if unambiguous.
-pub(crate) fn component_declared_tag_selector(
-    project: Option<&Path>,
-    relative_file: &str,
-) -> Option<String> {
-    let project = project?;
-    let path = safe_relative_join(project, relative_file)?;
-    let source = fs::read_to_string(path).ok()?;
-    let decorator_start = source.find("@Component")?;
-    let rest = &source[decorator_start..];
-    let open = rest.find('{')?;
-    let body = &rest[open + 1..];
-    let close = body.find('}')?;
-    let block = &body[..close];
-    for line in block.lines() {
-        let trimmed = line.trim();
-        let Some(after) = trimmed.strip_prefix("selector") else {
-            continue;
-        };
-        let after = after.trim_start();
-        let Some(after) = after.strip_prefix(':') else {
-            continue;
-        };
-        let after = after.trim_start();
-        let quote = after.chars().next()?;
-        if quote != '\'' && quote != '"' {
-            continue;
-        }
-        let value = &after[1..];
-        let end = value.find(quote)?;
-        let selector = value[..end].trim();
-        let is_simple_tag = !selector.is_empty()
-            && selector
-                .bytes()
-                .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
-            && selector.as_bytes()[0].is_ascii_lowercase();
-        if is_simple_tag {
-            return Some(selector.to_owned());
-        }
-    }
-    None
+/// Discover a client HTML shell declared by the stack's build configuration (`stacks.toml`)
+/// or an output manifest.
+pub(crate) fn discover_declared_shell(
+    project: &Path,
+    explicit_root: Option<&Path>,
+) -> Result<Option<ResolvedDeclaredShell>, String> {
+    discover_declared_shell_with_specs(project, explicit_root, stack_build_configs())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn stacks_toml_data_entry_drives_declared_shell_discovery() {
+        let specs = stack_build_configs();
+        assert!(
+            !specs.is_empty(),
+            "stacks.toml must supply at least one build_config data entry"
+        );
+        let dir = tempfile::tempdir().expect("tempdir");
+        let project = dir.path();
+        fs::create_dir_all(project.join("dist/custom-app/web")).expect("web dir");
+        fs::write(
+            project.join("dist/custom-app/web/shell.html"),
+            "<!doctype html><html><body>custom</body></html>",
+        )
+        .expect("shell html");
+        fs::write(
+            project.join("custom-build.json"),
+            r#"{
+  "primaryApp": "web-client",
+  "apps": {
+    "web-client": {
+      "kind": "application",
+      "dir": "",
+      "tasks": {
+        "compile": {
+          "settings": {
+            "outDir": { "root": "dist/custom-app", "webTarget": "web" },
+            "entryHtml": { "src": "src/shell.html", "out": "shell.html" }
+          }
+        }
+      }
+    }
+  }
+}"#,
+        )
+        .expect("custom-build.json");
+        let custom_spec = BuildConfigSpec {
+            stack_id: "neutral-custom-stack".into(),
+            files: vec!["custom-build.json".into()],
+            projects_path: "apps".into(),
+            default_project_path: "primaryApp".into(),
+            project_type_path: "kind".into(),
+            project_root_path: "dir".into(),
+            build_target_paths: vec!["tasks.compile".into()],
+            options_path: "settings".into(),
+            configurations_path: "profiles".into(),
+            default_configuration_path: "defaultProfile".into(),
+            builder_paths: vec!["tool".into()],
+            output_path: "outDir".into(),
+            output_base_path: "root".into(),
+            client_output_keys: vec!["webTarget".into()],
+            index_path: "entryHtml".into(),
+            index_input_path: "src".into(),
+            index_output_path: "out".into(),
+            i18n_path: "l10n".into(),
+            source_locale_path: "defaultLocale".into(),
+            locales_path: "locales".into(),
+            localize_path: "localize".into(),
+        };
+        let resolved = discover_declared_shell_with_specs(
+            project,
+            Some(&project.join("dist")),
+            &[custom_spec],
+        )
+        .expect("should resolve")
+        .expect("should find declared shell");
+        assert_eq!(resolved.report["stack"], "neutral-custom-stack");
+        assert_eq!(resolved.report["source"], "custom-build.json");
+        assert_eq!(
+            resolved.report["selected"]["html"],
+            "dist/custom-app/web/shell.html"
+        );
+    }
 
     #[test]
     fn localized_shells_select_declared_source_locale_and_report_all_candidates() {

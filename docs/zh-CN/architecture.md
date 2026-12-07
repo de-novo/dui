@@ -287,6 +287,8 @@ dui/
 
 新技术栈遵循同样的形态：新语言增加 `crates/adapters/dui-lang-<x>`；新开发服务器增加 `dui-host-<x>`；新渲染器增加 `dui-render-<x>`；大多数框架和库只增加 `rules/packs/<x>.json` + 一个 fixture + 一个 `stacks.toml` 条目。
 
+`stacks.toml` 中的 `[[stack]]` 条目还可以声明可选的 `[stack.build_config]` 表，列出构建配置文件名（`files`）以及用于读取声明项目、默认项目、构建目标、选项/配置、构建器 schema、客户端输出路径（`output_path`、`output_base_path`、`client_output_keys`）、HTML 壳（`index_path`、`index_input_path`、`index_output_path`）、全局初始化模块（`setup_modules_path`）和区域设置（`i18n_path`、`source_locale_path`、`locales_path`、`localize_path`）的 JSON 路径。CLI 和路由清单适配器通用地读取这份数据表，而不在代码中硬编码框架配置文件名或 JSON 结构。
+
 ## 6. 依赖方向与强制检查
 
 ### 6.1 方向
