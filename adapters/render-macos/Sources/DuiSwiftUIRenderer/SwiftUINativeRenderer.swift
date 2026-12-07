@@ -460,7 +460,14 @@ public struct SwiftUINativeModelView: View {
     private func horizontalLayout(_ direction: String) -> Bool { direction == "row" }
 
     private func layoutDirection(_ style: SwiftUIResolvedStyle) -> String {
-        if let direction = style.optionalKeyword("direction"), ["row", "column", "overlay"].contains(direction) { return direction }
+        if let direction = style.optionalKeyword("direction") {
+            switch direction {
+            case "row", "column", "overlay": return direction
+            case "row-reverse": return "row"
+            case "column-reverse": return "column"
+            default: break
+            }
+        }
         let display = style.keyword("display", default: "block")
         if display == "flex" || display == "inline-flex" { return "row" }
         if display == "grid" || display == "inline-grid" { return "grid" }
@@ -798,6 +805,9 @@ public struct SwiftUINativeModelView: View {
         let display = style.keyword("display", default: "block")
         if ["inline", "inline-block", "contents", "table", "table-cell", "table-row", "list-item", "inline-grid"].contains(display) {
             add("display", display, "SwiftUI has no exact CSS \(display) layout; drawn with the nearest stack")
+        }
+        if let direction = style.optionalKeyword("direction"), ["row-reverse", "column-reverse"].contains(direction) {
+            add("direction", direction, "SwiftUI native stack has no reversed flex axis; use shared layout for exact order")
         }
         if style.has("gridColumnStart") || style.has("gridColumnSpan") || style.has("gridRowStart") || style.has("gridRowSpan") || style.has("gridColumnMinimum") || (style.has("gridTemplateColumns") && fixedGridTracks(style) == nil) || style.has("gridTemplateRows") {
             add("grid", "grid placement", "SwiftUI supports only fixed pixel column tracks in the native grid path")

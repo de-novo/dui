@@ -991,8 +991,48 @@ pub fn gap_shorthand(name: &str, raw: &str) -> Option<Vec<(P, V)>> {
     }
 }
 
+const FLEX_FLOW_PROPERTY: &str = "flex-flow";
+
 // Physical left/right only have a direction-independent logical mapping when equal.
 pub fn shorthand(name: &str, raw: &str) -> Option<Vec<(P, V)>> {
+    if name == FLEX_FLOW_PROPERTY {
+        let mut direction: Option<String> = None;
+        let mut wrap: Option<String> = None;
+        let mut saw_word = false;
+        for word in raw.split_ascii_whitespace() {
+            saw_word = true;
+            let lower = word.to_ascii_lowercase();
+            match lower.as_str() {
+                "row" | "column" | "row-reverse" | "column-reverse" => {
+                    if direction.replace(lower).is_some() {
+                        return None;
+                    }
+                }
+                "wrap" | "nowrap" | "wrap-reverse" => {
+                    if wrap.replace(lower).is_some() {
+                        return None;
+                    }
+                }
+                _ => return None,
+            }
+        }
+        if !saw_word {
+            return None;
+        }
+        let dir_value = flex_keyword(
+            "flex-direction",
+            Some(direction.as_deref().unwrap_or("row")),
+            direction.as_deref().unwrap_or("row"),
+        )?
+        .1;
+        let wrap_value = flex_keyword(
+            "flex-wrap",
+            Some(wrap.as_deref().unwrap_or("nowrap")),
+            wrap.as_deref().unwrap_or("nowrap"),
+        )?
+        .1;
+        return Some(vec![(P::Direction, dir_value), (P::Wrap, wrap_value)]);
+    }
     if name == "transform-origin" {
         let (x, y) = transform_origin(raw)?;
         return Some(vec![(P::TransformOriginX, x), (P::TransformOriginY, y)]);
@@ -1095,7 +1135,7 @@ pub fn flex_keyword(name: &str, literal: Option<&str>, source: &str) -> Option<(
     let value = literal.map(str::trim).map(str::to_ascii_lowercase);
     let keyword = match name {
         "flex-direction" => match value.as_deref() {
-            Some(v @ ("row" | "column")) => Some(v),
+            Some(v @ ("row" | "column" | "row-reverse" | "column-reverse")) => Some(v),
             _ => None,
         },
         "flex-wrap" => match value.as_deref() {

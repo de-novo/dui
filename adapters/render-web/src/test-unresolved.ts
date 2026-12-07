@@ -305,6 +305,69 @@ function fixtureModel(rootBackground: Json[]): Json {
             },
             {
               kind: "element",
+              id: "svg-namespace-probe",
+              tag: "svg",
+              props: {
+                viewBox: { kind: "literal", value: "0 0 24 24" },
+                width: { kind: "literal", value: 24 },
+                height: { kind: "literal", value: 24 },
+              },
+              children: [
+                {
+                  kind: "element",
+                  id: "svg-symbol-probe",
+                  tag: "symbol",
+                  props: {
+                    id: { kind: "literal", value: "render-web-symbol" },
+                  },
+                  children: [
+                    {
+                      kind: "element",
+                      id: "svg-symbol-path-probe",
+                      tag: "path",
+                      props: {
+                        d: { kind: "literal", value: "M6 9l6 6 6-6" },
+                      },
+                      children: [],
+                      location,
+                    },
+                  ],
+                  location,
+                },
+                {
+                  kind: "element",
+                  id: "svg-use-probe",
+                  tag: "use",
+                  props: {
+                    href: { kind: "literal", value: "#render-web-symbol" },
+                  },
+                  children: [],
+                  location,
+                },
+                {
+                  kind: "element",
+                  id: "svg-foreign-object-probe",
+                  tag: "foreignObject",
+                  props: {
+                    width: { kind: "literal", value: 24 },
+                    height: { kind: "literal", value: 24 },
+                  },
+                  children: [
+                    {
+                      kind: "element",
+                      id: "svg-foreign-html-probe",
+                      tag: "div",
+                      children: [],
+                      location,
+                    },
+                  ],
+                  location,
+                },
+              ],
+              location,
+            },
+            {
+              kind: "element",
               id: "grid-alignment",
               tag: "div",
               style: [
@@ -365,6 +428,72 @@ function fixtureModel(rootBackground: Json[]): Json {
                 children: [],
                 location,
               })),
+              location,
+            },
+            {
+              kind: "element",
+              id: "flex-column-reverse",
+              tag: "div",
+              style: [
+                declaration("display", { kind: "keyword", value: "flex" }),
+                declaration("direction", { kind: "keyword", value: "column-reverse" }),
+                declaration("gap", { kind: "length", value: 8, unit: "px" }),
+                declaration("width", { kind: "length", value: 200, unit: "px" }),
+              ],
+              children: [
+                {
+                  kind: "element",
+                  id: "flex-col-rev-a",
+                  tag: "div",
+                  style: [declaration("height", { kind: "length", value: 32, unit: "px" })],
+                  children: [],
+                  location,
+                },
+                {
+                  kind: "element",
+                  id: "flex-col-rev-b",
+                  tag: "div",
+                  style: [declaration("height", { kind: "length", value: 32, unit: "px" })],
+                  children: [],
+                  location,
+                },
+              ],
+              location,
+            },
+            {
+              kind: "element",
+              id: "flex-row-reverse",
+              tag: "div",
+              style: [
+                declaration("display", { kind: "keyword", value: "flex" }),
+                declaration("direction", { kind: "keyword", value: "row-reverse" }),
+                declaration("justifyContent", { kind: "keyword", value: "spaceBetween" }),
+                declaration("width", { kind: "length", value: 200, unit: "px" }),
+              ],
+              children: [
+                {
+                  kind: "element",
+                  id: "flex-row-rev-first",
+                  tag: "div",
+                  style: [
+                    declaration("width", { kind: "length", value: 40, unit: "px" }),
+                    declaration("height", { kind: "length", value: 20, unit: "px" }),
+                  ],
+                  children: [],
+                  location,
+                },
+                {
+                  kind: "element",
+                  id: "flex-row-rev-second",
+                  tag: "div",
+                  style: [
+                    declaration("width", { kind: "length", value: 50, unit: "px" }),
+                    declaration("height", { kind: "length", value: 20, unit: "px" }),
+                  ],
+                  children: [],
+                  location,
+                },
+              ],
               location,
             },
           ],
@@ -1195,6 +1324,37 @@ async function main(): Promise<void> {
     assert.equal(svgAttributes.inlineStrokeDasharray, "5px, 4px");
     assert.equal(svgAttributes.inlineOpacity, "0.72");
 
+    const svgNamespaces = (await cdp.evaluate(
+      on.page,
+      `(() => {
+        const node = (id) => document.querySelector('[data-dui-node="' + id + '"]');
+        const use = node('svg-use-probe');
+        const useBox = use?.getBoundingClientRect();
+        return {
+          svg: node('svg-namespace-probe')?.namespaceURI,
+          symbol: node('svg-symbol-probe')?.namespaceURI,
+          path: node('svg-symbol-path-probe')?.namespaceURI,
+          use: use?.namespaceURI,
+          foreignObject: node('svg-foreign-object-probe')?.namespaceURI,
+          foreignHtml: node('svg-foreign-html-probe')?.namespaceURI,
+          useWidth: useBox?.width ?? 0,
+          useHeight: useBox?.height ?? 0,
+        };
+      })()`,
+    )) as Json;
+    assert.equal(svgNamespaces.svg, "http://www.w3.org/2000/svg");
+    assert.equal(svgNamespaces.symbol, "http://www.w3.org/2000/svg");
+    assert.equal(svgNamespaces.path, "http://www.w3.org/2000/svg");
+    assert.equal(svgNamespaces.use, "http://www.w3.org/2000/svg");
+    assert.equal(svgNamespaces.foreignObject, "http://www.w3.org/2000/svg");
+    assert.equal(
+      svgNamespaces.foreignHtml,
+      "http://www.w3.org/1999/xhtml",
+      "foreignObject children are HTML integration content",
+    );
+    assert.ok(svgNamespaces.useWidth > 0, "use of an SVG symbol has a nonzero width");
+    assert.ok(svgNamespaces.useHeight > 0, "use of an SVG symbol has a nonzero height");
+
     const alignment = (await cdp.evaluate(
       on.page,
       `(() => {
@@ -1221,6 +1381,35 @@ async function main(): Promise<void> {
     assert.equal(alignment.selfY, 20, "alignSelf overrides the container placement");
     assert.equal(alignment.firstY, 0);
     assert.equal(alignment.secondY, 50, "alignContent distributes wrapped flex lines");
+
+    const reversedFlex = (await cdp.evaluate(
+      on.page,
+      `(() => {
+        const box = (id) => document.querySelector('[data-dui-node="' + id + '"]').getBoundingClientRect();
+        const col = box('flex-column-reverse');
+        const colA = box('flex-col-rev-a');
+        const colB = box('flex-col-rev-b');
+        const row = box('flex-row-reverse');
+        const rowFirst = box('flex-row-rev-first');
+        const rowSecond = box('flex-row-rev-second');
+        return {
+          colHeight: col.height,
+          colAY: colA.y - col.y,
+          colBY: colB.y - col.y,
+          rowFirstX: rowFirst.x - row.x,
+          rowSecondX: rowSecond.x - row.x,
+        };
+      })()`,
+    )) as Json;
+    assert.equal(
+      reversedFlex.colHeight,
+      72,
+      "column-reverse container wraps both 32px rows + 8px gap",
+    );
+    assert.equal(reversedFlex.colBY, 0, "column-reverse places B above A");
+    assert.equal(reversedFlex.colAY, 40, "column-reverse places A below B");
+    assert.equal(reversedFlex.rowFirstX, 160, "row-reverse places first at the right edge");
+    assert.equal(reversedFlex.rowSecondX, 0, "row-reverse places second at the left edge");
 
     const geometryOn = (await cdp.evaluate(on.page, geometryScript())) as Json;
     await cdp.closePage(on.page);
