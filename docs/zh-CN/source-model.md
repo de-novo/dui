@@ -8,6 +8,7 @@
 > 也未同步 SvelteKit 生成路由清单与 Angular 可执行路由配置的框架路由清单提取、`svelte` 文件语言值，以及这些组件暂时保持占位符的说明。
 > 也未同步不完整 HTML 文档（`incomplete-document`）、未证明首访脚本（`unproven-script`）以及类属性缺失非内联样式规则时降为 `style evidence missing` 的规则。
 > 也未同步文档级屏幕（`<page>.html#document`）的文档根执行证明与 `settledUrl` 路由/哈希重定向守卫规则。
+> 也未同步基于 `--seed` 确定性 PRNG 的 `crypto.getRandomValues()`/`crypto.randomUUID()`，以及入口挂载证明对 `settledUrl` 匹配和逐元素 `parentInitialMarkupReplaced` 的要求。
 [English](../en/source-model.md) | 简体中文 | [한국어](../ko/source-model.md)
 
 > 本文是[英文原文](../en/source-model.md)的简体中文翻译；也未同步分层背景填充 `fillLayers` 和有界纯表达式 `function`/`call`/`builtin`，以及静态资源 `staticAsset`、文件后盾状态和渲染作用域对象字面量。如有出入，以英文为准，以及 `@de-novo/canvas` 2D 相机适配规则；也未同步一次性静态 JSON 读取的 settled firstVisit 数据、静态 meta 证据、`number.toFixed` 与纯函数标量 invoke 结果；也未同步资源元素 load/error Promise 链经回调 prop/ref 触发父级 setState 的受控 settled firstVisit 证明。 也未同步已安装包 JavaScript 模块解析、选择性再导出跟随、通用 createElement/jsx 元素构造与包组件有界展开。也未同步静态 HTML 文档脚本执行与免 boot-data 分类。

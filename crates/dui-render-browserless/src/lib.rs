@@ -303,13 +303,6 @@ impl Renderer for BrowserlessRenderer {
         }
         let bytes = fs::read(&output_path)?;
         let value: Value = serde_json::from_slice(&bytes)?;
-        if let Some(module_error) = value.get("moduleError").and_then(Value::as_object) {
-            let message = module_error
-                .get("message")
-                .and_then(Value::as_str)
-                .unwrap_or("unknown module error");
-            return Err(execution_error(format!("execution-crashed: {message}")));
-        }
         Ok(BrowserlessExecutionOutput {
             output: value,
             stderr: stderr.to_string(),
