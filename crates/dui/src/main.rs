@@ -33,6 +33,7 @@ mod retry;
 mod route_inventory;
 mod screen_map;
 mod server_contracts;
+mod session_state;
 mod snapshot_assets;
 mod source_assertions;
 mod source_inputs;

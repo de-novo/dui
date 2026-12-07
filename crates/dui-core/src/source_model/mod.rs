@@ -54,6 +54,14 @@ pub struct SourceModel {
     pub motion: Vec<Motion>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub item_schemas: Vec<ItemSchema>,
+    /// Standard storage/cookie reads proven by syntax or the official compiler.
+    /// A missing key means the key is dynamic or otherwise unresolved.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub session_reads: Vec<SessionRead>,
+    /// Standard `fetch` request sites whose response type is proven by the official compiler.
+    /// A missing URL means the request target is dynamic or otherwise unresolved.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub fetch_reads: Vec<FetchRead>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tokens: Vec<Token>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -213,6 +221,56 @@ pub struct Measurement {
     pub depends_on: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub first_render: Option<Expr>,
+}
+
+/// Browser storage area or cookie read mechanism proven at a call/property site.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum SessionReadMechanism {
+    LocalStorage,
+    SessionStorage,
+    CookieStore,
+    DocumentCookie,
+}
+
+/// One standard storage or cookie read. The key is present only when syntax or the official
+/// checker proves a string literal; dynamic reads stay explicit instead of being guessed.
+/// `consumer_type` is the checked type into which the read value is consumed when known.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SessionRead {
+    pub id: String,
+    pub mechanism: SessionReadMechanism,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub key: Option<String>,
+    #[serde(rename = "consumerType")]
+    pub consumer_type: TypeRef,
+    /// Official-checker structural shape of the consumed value, before translation into item schemas.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub consumer_shape: Option<Value>,
+    pub origin: Origin,
+    pub location: Location,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unresolved: Option<String>,
+}
+
+/// One standard `fetch` call proven at source. `response_shape` is the official-checker
+/// structural type of the JSON body only when the consuming expression gives that type
+/// directly; otherwise the read stays unresolved and execution must not invent a response.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FetchRead {
+    pub id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub method: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub response_shape: Option<Value>,
+    pub origin: Origin,
+    pub location: Location,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unresolved: Option<String>,
 }
 
 /// A value the component reads that a reviewer may set: a prop, declared local state,
