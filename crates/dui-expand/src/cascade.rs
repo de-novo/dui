@@ -6007,9 +6007,9 @@ fn style_css_property(property: sm::StyleProperty) -> Option<&'static str> {
         P::GridColumnMinimum | P::GridTemplateColumns => "grid-template-columns",
         P::GridTemplateRows => "grid-template-rows",
         P::GridColumnStart => "grid-column-start",
-        P::GridColumnEnd => "grid-column-end",
+        P::GridColumnEnd | P::GridColumnSpan => "grid-column-end",
         P::GridRowStart => "grid-row-start",
-        P::GridRowEnd => "grid-row-end",
+        P::GridRowEnd | P::GridRowSpan => "grid-row-end",
         P::BoxShadow
         | P::ShadowX
         | P::ShadowY
@@ -6170,6 +6170,15 @@ fn cascade_model_properties(table: &sm::BuiltCssCascade) -> BTreeSet<sm::StylePr
                 .chain(declaration.omitted_longhand_resets.iter())
             {
                 out.extend(model_properties_for_css_property(&longhand.css_property));
+                match longhand.css_property.as_str() {
+                    "grid-column-end" => {
+                        out.insert(sm::StyleProperty::GridColumnSpan);
+                    }
+                    "grid-row-end" => {
+                        out.insert(sm::StyleProperty::GridRowSpan);
+                    }
+                    _ => {}
+                }
             }
         }
     }
@@ -6311,6 +6320,58 @@ fn current_color_value(
     Some(sm::StyleValue::Color {
         value: "#000000".into(),
     })
+}
+
+fn derive_grid_span_decision(decision: Decision, property: sm::StyleProperty) -> Decision {
+    if !matches!(
+        property,
+        sm::StyleProperty::GridColumnSpan | sm::StyleProperty::GridRowSpan
+    ) {
+        return decision;
+    }
+    match decision {
+        Decision::Winner {
+            value,
+            from,
+            rule_id,
+            declaration_css_property,
+        } => {
+            if let Some(span) = dui_css::value::numeric_grid_span(&value) {
+                return Decision::Winner {
+                    value: sm::StyleValue::Number { value: span },
+                    from,
+                    rule_id,
+                    declaration_css_property,
+                };
+            }
+            let inherit = matches!(
+                &value,
+                sm::StyleValue::Keyword { value } if value == "inherit"
+            );
+            let possibly_span = match &value {
+                sm::StyleValue::Unresolved { text, reason, .. } => {
+                    let text = text.to_ascii_lowercase();
+                    let reason = reason.to_ascii_lowercase();
+                    text.contains("span")
+                        || text.contains("var(")
+                        || reason.contains("span")
+                        || reason.contains("custom property")
+                }
+                _ => false,
+            };
+            if inherit || possibly_span {
+                Decision::Winner {
+                    value,
+                    from,
+                    rule_id,
+                    declaration_css_property,
+                }
+            } else {
+                Decision::Absent
+            }
+        }
+        decision => decision,
+    }
 }
 
 fn resolve_current_color(
@@ -7863,6 +7924,7 @@ fn decide_declaration_uncached(
         color_scheme,
     );
     let decision = project_shared_css_declaration(decision, property, viewport);
+    let decision = derive_grid_span_decision(decision, property);
     let decision = resolve_current_color(
         decision,
         property,
@@ -9591,6 +9653,87 @@ fn resolve_explicit_inherit_node(
     }
 }
 
+fn grid_style_index(element: &sm::Element, property: sm::StyleProperty) -> Option<usize> {
+    element
+        .style
+        .iter()
+        .position(|declaration| declaration.property == property)
+}
+
+fn upsert_grid_span(
+    element: &mut sm::Element,
+    property: sm::StyleProperty,
+    span: f64,
+    from: sm::StyleSource,
+) {
+    if let Some(index) = grid_style_index(element, property) {
+        let declaration = &mut element.style[index];
+        declaration.value = sm::StyleValue::Number { value: span };
+        declaration.when = None;
+        declaration.cascade = None;
+        declaration.from = from;
+        return;
+    }
+    element.style.push(sm::StyleDeclaration {
+        property,
+        value: sm::StyleValue::Number { value: span },
+        when: None,
+        provenance: None,
+        cascade: None,
+        from,
+    });
+}
+
+fn compose_grid_axis(
+    element: &mut sm::Element,
+    start_property: sm::StyleProperty,
+    end_property: sm::StyleProperty,
+    span_property: sm::StyleProperty,
+) {
+    let start_index = grid_style_index(element, start_property);
+    let end_index = grid_style_index(element, end_property);
+    let start_span = start_index
+        .and_then(|index| dui_css::value::numeric_grid_span(&element.style[index].value));
+    let end_span =
+        end_index.and_then(|index| dui_css::value::numeric_grid_span(&element.style[index].value));
+    let Some(span) = start_span.or(end_span) else {
+        return;
+    };
+    let span_source = if start_span.is_some() {
+        start_index
+    } else {
+        end_index
+    };
+    let from = span_source
+        .map(|index| element.style[index].from.clone())
+        .unwrap_or_else(|| sm::StyleSource {
+            syntax: sm::StyleSyntax::Stylesheet,
+            text: "grid span".into(),
+            location: element.location.clone(),
+        });
+    upsert_grid_span(element, span_property, span, from);
+}
+
+fn compose_grid_placement_node(node: &mut sm::Node) {
+    if let sm::Node::Element(element) = node {
+        compose_grid_axis(
+            element,
+            sm::StyleProperty::GridColumnStart,
+            sm::StyleProperty::GridColumnEnd,
+            sm::StyleProperty::GridColumnSpan,
+        );
+        compose_grid_axis(
+            element,
+            sm::StyleProperty::GridRowStart,
+            sm::StyleProperty::GridRowEnd,
+            sm::StyleProperty::GridRowSpan,
+        );
+    }
+    for child in node.children_mut() {
+        compose_grid_placement_node(child);
+    }
+}
+
 fn decide_with_merged_table(
     root: &mut sm::Node,
     source_model: &sm::SourceModel,
@@ -9687,6 +9830,7 @@ fn decide_with_merged_table(
     resolve_text_align_match_parent_node(root, initial_text_align, viewport, color_scheme);
     resolve_inherited_keywords_node(root, &inherited, viewport, color_scheme);
     resolve_explicit_inherit_node(root, None, viewport, color_scheme);
+    compose_grid_placement_node(root);
     compute_border_widths_node(root, viewport, color_scheme);
     report.decided_winner = counts.0;
     report.decided_absent = counts.1;
