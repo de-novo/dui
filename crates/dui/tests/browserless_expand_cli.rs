@@ -504,6 +504,182 @@ fn server_rendered_shell_without_boot_data_fails_closed() {
 }
 
 #[test]
+fn premount_placeholder_replaced_on_mount_executes_without_boot_data() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const root = document.getElementById('root');
+root.replaceChildren();
+const main = document.createElement('main');
+main.id = 'mounted-card';
+main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const strong = document.createElement('strong');
+strong.textContent = 'Mounted after placeholder';
+main.appendChild(strong);
+root.appendChild(main);
+"#,
+    );
+    fs::write(
+        directory.path().join("project/dist/index.html"),
+        r#"<!doctype html><html><head><title>fixture</title></head><body><noscript>Enable JavaScript</noscript><div id="root"><div class="placeholder-wrap"><div class="placeholder-inner">Initial placeholder</div></div></div><script type="module" src="/assets/index.js"></script></body></html>"#,
+    )
+    .expect("shell with pre-mount placeholder");
+    let out = directory.path().join("placeholder-replaced.json");
+    let report_path = directory.path().join("placeholder-replaced-report.json");
+    let (response, stderr) = run_expand(
+        directory.path(),
+        &out,
+        &[
+            "--execute",
+            "--execution-report",
+            report_path.to_str().expect("report path"),
+        ],
+    );
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["execution"]["status"], "executed", "{response}");
+    let expanded = fs::read_to_string(&out).expect("expanded output");
+    assert_eq!(
+        expanded_text_by_id(&expanded, "src/routes/login.tsx#LoginCard", "mounted-card").as_deref(),
+        Some("Mounted after placeholder"),
+        "{expanded}"
+    );
+    assert!(!expanded.contains("Initial placeholder"), "{expanded}");
+    let report: Value =
+        serde_json::from_slice(&fs::read(&report_path).expect("report")).expect("report json");
+    assert_eq!(report["mount"]["shellHasInitialMarkup"], true, "{report}");
+    assert_eq!(
+        report["mount"]["initialShellMarkupNodeCount"], 1,
+        "{report}"
+    );
+    assert_eq!(
+        report["mount"]["removedShellMarkupNodeCount"], 1,
+        "{report}"
+    );
+    assert_eq!(
+        report["mount"]["survivingShellMarkupNodeCount"], 0,
+        "{report}"
+    );
+    assert_eq!(
+        report["mount"]["initialShellMarkupReplaced"], true,
+        "{report}"
+    );
+    assert_eq!(report["mount"]["shellHasServerMarkup"], false, "{report}");
+    assert_eq!(report["mount"]["clientMounted"], true, "{report}");
+
+    let text_directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        text_directory.path(),
+        r#"
+const root = document.getElementById('root');
+const main = document.createElement('main');
+main.id = 'mounted-text-card';
+main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+main.textContent = 'Replaced text placeholder';
+root.replaceChildren(main);
+"#,
+    );
+    fs::write(
+        text_directory.path().join("project/dist/index.html"),
+        r#"<!doctype html><html><head><title>fixture</title></head><body><div id="root">Initial text</div><script type="module" src="/assets/index.js"></script></body></html>"#,
+    )
+    .expect("shell with text pre-mount placeholder");
+    let text_out = text_directory.path().join("text-placeholder-replaced.json");
+    let (text_response, text_stderr) = run_expand(text_directory.path(), &text_out, &["--execute"]);
+    assert_eq!(
+        text_response["status"], "ok",
+        "{text_stderr} {text_response}"
+    );
+    assert_eq!(
+        text_response["execution"]["status"], "executed",
+        "{text_response}"
+    );
+    let text_expanded = fs::read_to_string(&text_out).expect("expanded output");
+    assert_eq!(
+        expanded_text_by_id(
+            &text_expanded,
+            "src/routes/login.tsx#LoginCard",
+            "mounted-text-card"
+        )
+        .as_deref(),
+        Some("Replaced text placeholder"),
+        "{text_expanded}"
+    );
+}
+
+#[test]
+fn shell_with_adopted_or_untouched_markup_still_requires_boot_data() {
+    let adopted_dir = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        adopted_dir.path(),
+        r#"
+const main = document.querySelector('main');
+main.setAttribute('data-hydrated', 'true');
+const badge = document.createElement('span');
+badge.textContent = 'adopted child';
+main.appendChild(badge);
+"#,
+    );
+    fs::write(
+        adopted_dir.path().join("project/dist/index.html"),
+        r#"<!doctype html><html><head><title>fixture</title></head><body><div id="root"><main data-dui-component="src/routes/login.tsx#LoginCard">server markup</main></div><script type="module" src="/assets/index.js"></script></body></html>"#,
+    )
+    .expect("adopted server-rendered shell");
+    let adopted_out = adopted_dir.path().join("adopted-no-boot.json");
+    let (adopted_response, adopted_stderr) =
+        run_expand(adopted_dir.path(), &adopted_out, &["--execute"]);
+    assert_eq!(
+        adopted_response["status"], "ok",
+        "{adopted_stderr} {adopted_response}"
+    );
+    assert_eq!(
+        adopted_response["execution"]["status"], "execution-failed",
+        "{adopted_response}"
+    );
+    assert!(
+        adopted_response["execution"]["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("serialized boot-data contract")),
+        "{}",
+        adopted_response["execution"]["reason"]
+    );
+
+    let untouched_dir = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        untouched_dir.path(),
+        r#"
+const main = document.createElement('main');
+main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+main.textContent = 'Appended elsewhere';
+document.body.appendChild(main);
+"#,
+    );
+    fs::write(
+        untouched_dir.path().join("project/dist/index.html"),
+        r#"<!doctype html><html><head><title>fixture</title></head><body><div id="root"><div class="existing">Untouched shell markup</div></div><script type="module" src="/assets/index.js"></script></body></html>"#,
+    )
+    .expect("untouched shell markup");
+    let untouched_out = untouched_dir.path().join("untouched-no-boot.json");
+    let (untouched_response, untouched_stderr) =
+        run_expand(untouched_dir.path(), &untouched_out, &["--execute"]);
+    assert_eq!(
+        untouched_response["status"], "ok",
+        "{untouched_stderr} {untouched_response}"
+    );
+    assert_eq!(
+        untouched_response["execution"]["status"], "execution-failed",
+        "{untouched_response}"
+    );
+    assert!(
+        untouched_response["execution"]["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("serialized boot-data contract")),
+        "{}",
+        untouched_response["execution"]["reason"]
+    );
+}
+
+#[test]
 fn static_document_executes_same_origin_classic_scripts_without_boot_data() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_static_fixture(

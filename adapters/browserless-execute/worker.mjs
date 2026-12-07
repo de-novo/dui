@@ -2069,22 +2069,34 @@ const initialContentEmpty = new WeakMap();
 for (const element of window.document.querySelectorAll('*')) {
   initialContentEmpty.set(element, element.children.length === 0 && (element.textContent ?? '').trim() === '');
 }
+const NON_MARKUP_BODY_TAGS = new Set(['script', 'style', 'template', 'link', 'meta', 'noscript']);
 function bodyElementCount() {
   return window.document.body?.querySelectorAll('*').length ?? 0;
 }
 function meaningfulBodyElementCount() {
   if (!window.document.body) return 0;
   return [...window.document.body.querySelectorAll('*')].filter(
-    (element) => !['script', 'style', 'template', 'link', 'meta'].includes(element.localName),
+    (element) => !NON_MARKUP_BODY_TAGS.has(element.localName),
   ).length;
 }
-function shellHasServerMarkup() {
-  if (!window.document.body) return false;
-  for (const element of window.document.body.children) {
-    if (['script', 'style', 'template', 'link', 'meta'].includes(element.localName)) continue;
-    if (element.children.length > 0 || (element.textContent ?? '').trim() !== '') return true;
+function collectInitialShellMarkupNodes() {
+  if (!window.document.body) return [];
+  const nodes = [];
+  for (const child of window.document.body.childNodes) {
+    if (child.nodeType === 3) {
+      if ((child.textContent ?? '').trim() !== '') nodes.push(child);
+      continue;
+    }
+    if (child.nodeType !== 1 || NON_MARKUP_BODY_TAGS.has(child.localName)) continue;
+    for (const contentNode of child.childNodes) {
+      if (contentNode.nodeType === 1 && !NON_MARKUP_BODY_TAGS.has(contentNode.localName)) {
+        nodes.push(contentNode);
+      } else if (contentNode.nodeType === 3 && (contentNode.textContent ?? '').trim() !== '') {
+        nodes.push(contentNode);
+      }
+    }
   }
-  return false;
+  return nodes;
 }
 function executableDataScript(script) {
   return !script.src && executableClassicScript(script);
@@ -2094,7 +2106,10 @@ function inlineScriptData(script) {
 }
 const initialBodyElements = bodyElementCount();
 const initialMeaningfulBodyElements = meaningfulBodyElementCount();
-const shellServerMarkup = shellHasServerMarkup();
+const initialShellMarkupNodes = collectInitialShellMarkupNodes();
+const initialShellMarkupNodeSet = new Set(initialShellMarkupNodes);
+const removedInitialShellMarkupNodes = new Set();
+const shellHasInitialMarkup = initialShellMarkupNodes.length > 0;
 const shellExecutableInlineScripts = [...window.document.querySelectorAll('script')].filter(executableDataScript).length;
 const shellInlineScriptData = [...window.document.querySelectorAll('script')].filter(inlineScriptData).length;
 const shellModuleScripts = window.document.querySelectorAll('script[type="module"][src]').length;
@@ -2139,13 +2154,23 @@ if (documentScriptObserver) {
     attributes: true,
   });
 }
-const mountObserver = new window.MutationObserver((records) => {
+function recordMountMutations(records) {
   for (const record of records) {
     if (record.type === 'characterData') {
       if (window.document.body?.contains(record.target)) bodyCharacterDataMutations += 1;
       continue;
     }
     if (record.type !== 'childList') continue;
+    for (const node of record.removedNodes) {
+      if (!node || !initialShellMarkupNodes.length) continue;
+      if (initialShellMarkupNodeSet.has(node)) {
+        removedInitialShellMarkupNodes.add(node);
+      } else if (node.nodeType === 1 && shellElements.has(node)) {
+        for (const initialNode of initialShellMarkupNodes) {
+          if (node.contains(initialNode)) removedInitialShellMarkupNodes.add(initialNode);
+        }
+      }
+    }
     for (const node of record.addedNodes) {
       if (node?.nodeType !== 1 || !window.document.body?.contains(node)) continue;
       addedBodyElementCount += 1;
@@ -2163,19 +2188,36 @@ const mountObserver = new window.MutationObserver((records) => {
       }
     }
   }
-});
+}
+const mountObserver = new window.MutationObserver(recordMountMutations);
 function mountEvidence() {
+  recordMountMutations(mountObserver.takeRecords());
+  const survivingShellMarkupNodeCount = initialShellMarkupNodes.filter(
+    (node) => window.document.body?.contains(node),
+  ).length;
+  const removedShellMarkupNodeCount = removedInitialShellMarkupNodes.size;
+  const clientMounted = addedBodyElementCount > 0 || bodyCharacterDataMutations > 0;
+  const initialShellMarkupReplaced =
+    shellHasInitialMarkup
+    && survivingShellMarkupNodeCount === 0
+    && removedShellMarkupNodeCount > 0
+    && addedBodyElementCount > 0;
   return {
     initialBodyElementCount: initialBodyElements,
     initialMeaningfulBodyElementCount: initialMeaningfulBodyElements,
     finalBodyElementCount: bodyElementCount(),
-    shellHasServerMarkup: shellServerMarkup,
+    shellHasInitialMarkup,
+    initialShellMarkupNodeCount: initialShellMarkupNodes.length,
+    removedShellMarkupNodeCount,
+    survivingShellMarkupNodeCount,
+    initialShellMarkupReplaced,
+    shellHasServerMarkup: shellHasInitialMarkup && !initialShellMarkupReplaced,
     executableInlineScriptCount: shellExecutableInlineScripts,
     inlineScriptDataCount: shellInlineScriptData,
     moduleScriptCount: shellModuleScripts,
     addedBodyElementCount,
     bodyCharacterDataMutations,
-    clientMounted: addedBodyElementCount > 0 || bodyCharacterDataMutations > 0,
+    clientMounted,
     addedElements: addedBodyElements.map((entry) => {
       const { node, ...publicEntry } = entry;
       return { ...publicEntry, presentAtSettle: window.document.documentElement.contains(node) };
