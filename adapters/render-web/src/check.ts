@@ -19,6 +19,7 @@ import {
   decodePng,
   equalRegions,
   hexColor,
+  nearestColor,
   sample,
   type PngImage,
   type Rect,
@@ -161,7 +162,13 @@ function assertPixels(image: PngImage, assertion: Assertion, errors: string[]): 
   } else if (assertion.type === "rectColor") {
     const bounds = colorBounds(image, hexColor(assertion.color), assertion.colorTolerance ?? 0);
     if (!bounds) {
-      errors.push(`rectColor: color ${assertion.color} not found`);
+      const nearest = nearestColor(image, hexColor(assertion.color));
+      errors.push(
+        `rectColor: color ${assertion.color} not found` +
+          (nearest
+            ? `; nearest ${nearest.color.join(",")} at ${nearest.x},${nearest.y}, distance ${nearest.distance}`
+            : ""),
+      );
     } else {
       for (const key of ["x", "y", "width", "height"] as const) {
         if (assertion[key] !== undefined && bounds[key] !== assertion[key]) {
@@ -214,8 +221,10 @@ async function checkCell(
           `capture size ${image.width}x${image.height}, expected ${view.width}x${view.height}`,
         );
       }
+      const viewErrors: string[] = [];
       for (const assertion of (view.assertions ?? []) as Assertion[])
-        assertPixels(image, assertion, errors);
+        assertPixels(image, assertion, viewErrors);
+      for (const error of viewErrors) errors.push(`${view.width}x${view.height} ${error}`);
     } catch (error) {
       errors.push(error instanceof Error ? error.message : String(error));
     } finally {
