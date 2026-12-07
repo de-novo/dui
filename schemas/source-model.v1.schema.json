@@ -2311,7 +2311,9 @@
         "style-attribute",
         "stylesheet-link",
         "style-element",
-        "stylesheet-import"
+        "stylesheet-import",
+        "incomplete-document",
+        "unproven-script"
       ]
     },
     "readableStylesheet": {

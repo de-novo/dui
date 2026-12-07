@@ -953,6 +953,8 @@ pub enum StyleEvidenceKind {
     StylesheetLink,
     StyleElement,
     StylesheetImport,
+    IncompleteDocument,
+    UnprovenScript,
 }
 
 /// A stylesheet in the served document whose rules extraction could not read.
