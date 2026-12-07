@@ -5,7 +5,7 @@ import { Readable, Writable } from 'node:stream';
 import { createRequire } from 'node:module';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { fileURLToPath } from 'node:url';
-import Module from 'node:module';
+import Module, { registerHooks } from 'node:module';
 
 function opt(name) {
   const i = process.argv.indexOf(name);
@@ -136,6 +136,27 @@ Module._load = function confinedModuleLoad(request, parent, isMain) {
   }
   return originalLoad.call(this, request, parent, isMain);
 };
+function blockedBuiltinError(request) {
+  if (diagnostics.blocked.length < 64) diagnostics.blocked.push({ type: 'builtin', name: request });
+  const error = new Error(`server-render builtin is unavailable in the confined worker: ${request}`);
+  error.code = 'ERR_DUI_BLOCKED_BUILTIN';
+  return error;
+}
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    const name = specifier.startsWith('node:') ? specifier : `node:${specifier}`;
+    if (blockedModules.has(specifier) || blockedModules.has(name)) throw blockedBuiltinError(specifier);
+    return nextResolve(specifier, context);
+  },
+});
+const originalGetBuiltinModule = process.getBuiltinModule?.bind(process);
+if (originalGetBuiltinModule) {
+  process.getBuiltinModule = function confinedGetBuiltinModule(request) {
+    const name = String(request).startsWith('node:') ? String(request) : `node:${request}`;
+    if (blockedModules.has(String(request)) || blockedModules.has(name)) throw blockedBuiltinError(String(request));
+    return originalGetBuiltinModule(request);
+  };
+}
 function resourceEntry(urlText, base) {
   const resources = state.environment?.resources ?? state.resources ?? {};
   let absolute;

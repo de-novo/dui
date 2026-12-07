@@ -510,7 +510,21 @@ try {
 } catch (error) {
   results.outsideWrite = `${error.code || 'ERROR'}:${error.message}`;
 }
-exports.handler = (req, res) => {
+exports.handler = async (req, res) => {
+  for (const name of ['net', 'http', 'child_process', 'worker_threads']) {
+    try {
+      await import('node:' + name);
+      results['import:' + name] = 'unexpected-ok';
+    } catch (error) {
+      results['import:' + name] = `${error.code || 'ERROR'}:${error.message}`;
+    }
+    try {
+      process.getBuiltinModule('node:' + name);
+      results['builtin:' + name] = 'unexpected-ok';
+    } catch (error) {
+      results['builtin:' + name] = `${error.code || 'ERROR'}:${error.message}`;
+    }
+  }
   res.statusCode = 200;
   res.end('<!doctype html><html><body><script type="application/json" id="result">' + JSON.stringify(results).replaceAll('<', '\u003c') + '</script></body></html>');
 };
@@ -540,11 +554,14 @@ exports.handler = (req, res) => {
             .expect("server render");
         let html = output.output["html"].as_str().expect("html").to_owned();
         for name in ["net", "http", "child_process", "worker_threads"] {
-            assert!(
-                html.contains(&format!("&quot;{name}&quot;:&quot;ERR_DUI_BLOCKED_BUILTIN"))
-                    || html.contains(&format!("\"{name}\":\"ERR_DUI_BLOCKED_BUILTIN")),
-                "{name} was not blocked: {html}"
-            );
+            for prefix in ["", "import:", "builtin:"] {
+                let key = format!("{prefix}{name}");
+                assert!(
+                    html.contains(&format!("&quot;{key}&quot;:&quot;ERR_DUI_BLOCKED_BUILTIN"))
+                        || html.contains(&format!("\"{key}\":\"ERR_DUI_BLOCKED_BUILTIN")),
+                    "{key} was not blocked: {html}"
+                );
+            }
         }
         assert!(
             html.contains("outsideModule")
