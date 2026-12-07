@@ -552,6 +552,15 @@ fn normalize_route(path: &str) -> String {
     normalized
 }
 
+fn wildcard_route(path: &str) -> bool {
+    path.split('/').any(|part| part.starts_with('*'))
+}
+
+fn parameterized_route(path: &str) -> bool {
+    path.split('/')
+        .any(|part| part.len() > 1 && (part.starts_with(':') || part.starts_with('$')))
+}
+
 fn resolve_redirect_target(base: &str, target: &str) -> String {
     if target.is_empty() || target.chars().any(|ch| matches!(ch, '{' | '}' | '*')) {
         return String::new();
@@ -577,6 +586,7 @@ fn resolve_redirect_target(base: &str, target: &str) -> String {
 #[derive(Clone, Debug)]
 struct FlatScreen {
     route: String,
+    template: bool,
     component: Option<String>,
     chain: Vec<String>,
     reason: Option<String>,
@@ -660,10 +670,7 @@ fn visit_route(
     } else {
         parent.to_owned()
     };
-    if path
-        .as_deref()
-        .is_some_and(|path| path == "*" || path.ends_with("/*"))
-    {
+    if path.as_deref().is_some_and(wildcard_route) {
         return VisitResult {
             screens: Vec::new(),
             redirects: Vec::new(),
@@ -764,6 +771,7 @@ fn visit_route(
             .and_then(|component| component_location(model, component).cloned())
             .unwrap_or_else(|| location.clone());
         result.screens.push(FlatScreen {
+            template: parameterized_route(&base),
             route: base.clone(),
             component,
             chain,
@@ -834,6 +842,10 @@ fn merge_executed_routes(
             .route
             .as_ref()
             .is_none_or(|route| !executed_paths.contains(route))
+            && screen
+                .route_template
+                .as_ref()
+                .is_none_or(|route| !executed_paths.contains(route))
     });
     // These three diagnostic kinds are emitted only by object-route scanning. Once execution
     // succeeds, the executed table is the evidence for those object routes.
@@ -869,10 +881,14 @@ fn merge_executed_routes(
             (component, name)
         };
         model.screens.push(sm::Screen {
-            route_template: None,
-            id: format!("route:{}", screen.route),
+            route_template: screen.template.then(|| screen.route.clone()),
+            id: if screen.template {
+                format!("route-template:{}", screen.route)
+            } else {
+                format!("route:{}", screen.route)
+            },
             name,
-            route: Some(screen.route.clone()),
+            route: (!screen.template).then(|| screen.route.clone()),
             component,
             layout_chain: screen.chain.clone(),
             origin: sm::Origin::Syntax,
