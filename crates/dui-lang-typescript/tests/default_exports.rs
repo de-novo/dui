@@ -217,3 +217,62 @@ fn uppercase_nonrenderable_default_does_not_become_the_root_screen() {
     );
     assert!(model.screens.is_empty(), "{:?}", model.screens);
 }
+
+#[test]
+fn lazy_route_follows_a_renderable_default_reexport() {
+    let root = tempfile::tempdir().expect("tempdir");
+    write(
+        root.path(),
+        "entry.tsx",
+        r#"import { createBrowserRouter } from "react-router";
+createBrowserRouter([
+  { path: "/orders", lazy: () => import("./routes/orders").then((m) => m) },
+]);
+"#,
+    );
+    write(
+        root.path(),
+        "routes/orders.tsx",
+        "export { default } from './impl';",
+    );
+    write(
+        root.path(),
+        "routes/impl.tsx",
+        "const orders = () => { return <main>Orders</main>; }; export default orders;",
+    );
+    let model = model(root.path(), "entry.tsx");
+    let screen = model
+        .screens
+        .iter()
+        .find(|screen| screen.route.as_deref() == Some("/orders"))
+        .expect("orders screen");
+    assert_eq!(screen.component, "routes/impl.tsx#orders");
+}
+
+#[test]
+fn lazy_route_rejects_a_nonrenderable_default_function_result() {
+    let root = tempfile::tempdir().expect("tempdir");
+    write(
+        root.path(),
+        "entry.tsx",
+        r#"import { createBrowserRouter } from "react-router";
+createBrowserRouter([
+  { path: "/style", lazy: () => import("./routes/style").then((m) => m) },
+]);
+"#,
+    );
+    write(
+        root.path(),
+        "routes/style.tsx",
+        "const rowStyle = () => () => ({ color: 'red' }); export default rowStyle;",
+    );
+    let model = model(root.path(), "entry.tsx");
+    assert!(
+        !model
+            .screens
+            .iter()
+            .any(|screen| screen.route.as_deref() == Some("/style")),
+        "{:?}",
+        model.screens
+    );
+}
