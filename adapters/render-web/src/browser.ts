@@ -1360,10 +1360,24 @@ function applyResolvedStyle(
     if (value?.kind === "number") style.setProperty(cssProperty, String(value.value));
     else setKeyword(cssProperty, property);
   }
-  if (!values.gridColumnEnd && values.gridColumnSpan?.kind === "number")
-    style.gridColumnEnd = `span ${values.gridColumnSpan.value}`;
-  if (!values.gridRowEnd && values.gridRowSpan?.kind === "number")
-    style.gridRowEnd = `span ${values.gridRowSpan.value}`;
+  for (const axis of [
+    { start: "gridColumnStart", end: "gridColumnEnd", span: "gridColumnSpan" },
+    { start: "gridRowStart", end: "gridRowEnd", span: "gridRowSpan" },
+  ]) {
+    const span = values[axis.span];
+    if (span?.kind !== "number") continue;
+    const startLine = values[axis.start]?.kind === "number";
+    const endLine = values[axis.end]?.kind === "number";
+    const startPresent = values[axis.start] !== undefined;
+    const endPresent = values[axis.end] !== undefined;
+    if (axis.span === "gridColumnSpan") {
+      if (endLine && !startLine && !startPresent) style.gridColumnStart = `span ${span.value}`;
+      else if (!endLine && !endPresent) style.gridColumnEnd = `span ${span.value}`;
+    } else {
+      if (endLine && !startLine && !startPresent) style.gridRowStart = `span ${span.value}`;
+      else if (!endLine && !endPresent) style.gridRowEnd = `span ${span.value}`;
+    }
+  }
 
   const transform = transformCss(values.transform, input);
   const unknownOrigin = unresolved.some(
