@@ -533,7 +533,10 @@ test("audit flags compounded inherited em font-size as wrong and matches resolve
         },
       ],
     };
-    const runAudit = (childFontSize: Record<string, unknown>, childLineHeight: Record<string, unknown>) => {
+    const runAudit = (
+      childFontSize: Record<string, unknown>,
+      childLineHeight: Record<string, unknown>,
+    ) => {
       const model = {
         documentStyle: { rootFontSize: { unit: "px", value: 16 } },
         components: [
@@ -570,7 +573,10 @@ test("audit flags compounded inherited em font-size as wrong and matches resolve
                   kind: "element",
                   tag: "p",
                   style: [
-                    { property: "fontSize", value: { kind: "length", value: 220, unit: "percent" } },
+                    {
+                      property: "fontSize",
+                      value: { kind: "length", value: 220, unit: "percent" },
+                    },
                   ],
                   props: {},
                   children: [{ kind: "text", parts: [{ kind: "literal", value: "pct" }] }],

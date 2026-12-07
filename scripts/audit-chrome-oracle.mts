@@ -356,10 +356,7 @@ function computedFontSizePx(
     const value = declaration.value;
     if (value.kind === "unresolved") {
       result = null;
-    } else if (
-      value.kind === "keyword" &&
-      (value.value === "inherit" || value.value === "unset")
-    ) {
+    } else if (value.kind === "keyword" && (value.value === "inherit" || value.value === "unset")) {
       result = parentPx;
     } else if (value.kind === "keyword" && value.value === "initial") {
       result = 16;
@@ -1117,12 +1114,9 @@ function main(): void {
       return model.documentStyle.rootFontSize.value;
     }
     if (String(component.root?.tag ?? "").toLowerCase() === "html") {
-      const rootFont = effectiveStyles(
-        component.root,
-        scheme,
-        chrome.viewport?.width,
-        16,
-      ).get("fontSize")?.value;
+      const rootFont = effectiveStyles(component.root, scheme, chrome.viewport?.width, 16).get(
+        "fontSize",
+      )?.value;
       const resolved = rootFont ? pxLength(rootFont, 16, 16, true) : null;
       if (resolved !== null) return resolved;
     }
