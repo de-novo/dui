@@ -59,7 +59,7 @@ export default function App() { return <main><Search aria-hidden size={32} color
 }
 
 #[test]
-fn xyflow_components_are_explicit_runtime_layout_placeholders() {
+fn installed_package_components_without_special_cases_stay_external_elements() {
     let dir = tempfile::tempdir().expect("temporary fixture");
     let package = dir.path().join("node_modules/@xyflow/react");
     fs::create_dir_all(&package).expect("package directory");
@@ -85,21 +85,16 @@ export default function App() { return <main><ReactFlow><Background /></ReactFlo
     let Node::Element(main) = &app.root else {
         panic!("main")
     };
-    let Node::Fragment(fragment) = &main.children[0] else {
-        panic!("fragment: {:?}", main.children)
+    let Node::Element(flow) = &main.children[0] else {
+        panic!("external element: {:?}", main.children)
     };
-    let Node::Placeholder(placeholder) = &fragment.children[0] else {
-        panic!("placeholder: {:?}", fragment.children)
+    assert_eq!(flow.tag, "ReactFlow");
+    assert_eq!(flow.module.as_deref(), Some("@xyflow/react"));
+    let Node::Element(bg) = &flow.children[0] else {
+        panic!("child element: {:?}", flow.children)
     };
-    assert!(placeholder.reason.contains("@xyflow/react"));
-    assert!(placeholder.reason.contains("runtime"));
-    assert!(
-        fragment
-            .children
-            .iter()
-            .skip(1)
-            .any(|node| matches!(node, Node::Placeholder(_)))
-    );
+    assert_eq!(bg.tag, "Background");
+    assert_eq!(bg.module.as_deref(), Some("@xyflow/react"));
 }
 
 #[test]

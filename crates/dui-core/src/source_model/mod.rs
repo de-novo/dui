@@ -1519,7 +1519,7 @@ pub struct StyleSource {
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum StyleSyntax {
-    /// Utility classes such as Tailwind.
+    /// Stylesheet classes applied to an element.
     Class,
     /// Inline style objects or attributes.
     Inline,

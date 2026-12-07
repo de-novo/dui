@@ -9,7 +9,6 @@ use std::sync::Arc;
 
 const RENDER_DELEGATION_PACK: &str = include_str!("../../../rules/render-delegation.json");
 const COMPONENT_STATE_PACK: &str = include_str!("../../../rules/component-state.json");
-const STORE_PACK: &str = include_str!("../../../rules/store-zustand.json");
 const CLASS_HELPER_PACK: &str = include_str!("../../../rules/class-helpers.json");
 
 #[derive(Clone, Debug)]
@@ -90,50 +89,6 @@ pub(crate) fn render_delegation_rules() -> Vec<RenderDelegationRule> {
         .collect()
 }
 
-#[derive(Clone, Debug)]
-pub(crate) struct StoreRule {
-    pub(crate) id: String,
-    pub(crate) package: String,
-    pub(crate) module: String,
-    pub(crate) symbol: String,
-    pub(crate) minimum: [u64; 3],
-    pub(crate) maximum_major: u64,
-}
-
-fn store_rules() -> Vec<StoreRule> {
-    let Ok(pack) = serde_json::from_str::<Value>(STORE_PACK) else {
-        return Vec::new();
-    };
-    pack.get("storeRules")
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-        .filter_map(|rule| {
-            let version = |index: usize| {
-                rule.get("versions")?
-                    .get("minimum")?
-                    .as_str()?
-                    .split('.')
-                    .nth(index)?
-                    .parse::<u64>()
-                    .ok()
-            };
-            Some(StoreRule {
-                id: rule.get("id")?.as_str()?.to_owned(),
-                package: rule.get("package")?.as_str()?.to_owned(),
-                module: rule.get("module")?.as_str()?.to_owned(),
-                symbol: rule.get("symbol")?.as_str()?.to_owned(),
-                minimum: [version(0)?, version(1)?, version(2)?],
-                maximum_major: rule.get("versions")?.get("maximumMajor")?.as_u64()?,
-            })
-        })
-        .collect()
-}
-
-fn in_store_range(version: [u64; 3], rule: &StoreRule) -> bool {
-    version >= rule.minimum && version[0] < rule.maximum_major
-}
-
 fn semver(version: &str) -> Option<[u64; 3]> {
     let mut parts = version.split('.');
     Some([
@@ -205,7 +160,6 @@ fn class_version_in_range(version: [u64; 3], rule: &ClassHelperRule) -> bool {
 pub(crate) struct RegistryPackages {
     installed: BTreeMap<String, BTreeMap<String, String>>,
     render_rules: BTreeMap<String, String>,
-    zustand_create_rules: BTreeMap<String, String>,
     class_rules: Vec<ClassHelperRule>,
 }
 
@@ -276,10 +230,8 @@ fn text<'a>(src: &'a str, node: tree_sitter::Node<'_>) -> &'a str {
 impl RegistryPackages {
     pub(crate) fn load(root: &Path, files: &BTreeMap<String, Arc<File>>) -> Self {
         let rules = render_delegation_rules();
-        let store_rules = store_rules();
         let mut installed = BTreeMap::new();
         let mut render_rules = BTreeMap::new();
-        let mut zustand_create_rules = BTreeMap::new();
         for file in files.values() {
             let mut packages = BTreeMap::new();
             let mut modules: Vec<&str> = file
@@ -324,31 +276,13 @@ impl RegistryPackages {
                         render_rules.insert(file.path.clone(), rule.id.clone());
                     }
                 }
-                for rule in &store_rules {
-                    if module == &rule.module
-                        && symbol == &rule.symbol
-                        && let Some(version) = installed
-                            .get(&file.path)
-                            .and_then(|packages| packages.get(rule.package.as_str()))
-                        && semver(version).is_some_and(|version| in_store_range(version, rule))
-                    {
-                        zustand_create_rules.insert(file.path.clone(), rule.id.clone());
-                    }
-                }
             }
         }
         Self {
             installed,
             render_rules,
-            zustand_create_rules,
             class_rules: class_helper_rules(),
         }
-    }
-
-    pub(crate) fn installed(&self, path: &str, package: &str) -> bool {
-        self.installed
-            .get(path)
-            .is_some_and(|packages| packages.contains_key(package))
     }
 
     pub(crate) fn render_rule(&self, path: &str) -> Option<(&str, String)> {
@@ -379,10 +313,6 @@ impl RegistryPackages {
         self.consistent_installed_version(path, &rule.package)
             .and_then(semver)
             .is_some_and(|version| in_component_state_range(version, rule))
-    }
-
-    pub(crate) fn zustand_create_rule(&self, path: &str) -> bool {
-        self.zustand_create_rules.contains_key(path)
     }
 
     pub(crate) fn installed_version(&self, path: &str, package: &str) -> Option<&str> {
@@ -426,16 +356,6 @@ impl RegistryPackages {
             {
                 out.push_str(&format!("component-state:{}:{};", rule.id, version));
             }
-        }
-        if let Some(rule) = self.zustand_create_rules.get(path) {
-            out.push_str(&format!("store:{rule};"));
-        }
-        if let Some(version) = self
-            .installed
-            .get(path)
-            .and_then(|packages| packages.get("@xyflow/react"))
-        {
-            out.push_str(&format!("xyflow:{version};"));
         }
         if let Some(packages) = self.installed.get(path) {
             for package in ["clsx", "class-variance-authority", "tailwind-merge", "cn"] {
