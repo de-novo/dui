@@ -412,6 +412,20 @@ fn parse_compiler_file_facts(value: &Value) -> CompilerFileFacts {
             resolutions.insert(specifier.clone(), parsed);
         }
     }
+    let session_reads = value
+        .get("sessionReads")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|row| serde_json::from_value(row.clone()).ok())
+        .collect();
+    let fetch_reads = value
+        .get("fetchReads")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|row| serde_json::from_value(row.clone()).ok())
+        .collect();
     let mut jsx_symbols = BTreeMap::new();
     if let Some(entries) = value.get("jsxSymbols").and_then(Value::as_object) {
         for (offset, entry) in entries {
@@ -437,6 +451,8 @@ fn parse_compiler_file_facts(value: &Value) -> CompilerFileFacts {
         }
     }
     CompilerFileFacts {
+        session_reads,
+        fetch_reads,
         in_program,
         syntax_ok,
         syntax_errors,
