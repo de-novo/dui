@@ -954,6 +954,8 @@ pub enum StyleEvidenceKind {
     StylesheetLink,
     StyleElement,
     StylesheetImport,
+    IncompleteDocument,
+    UnprovenScript,
 }
 
 /// A stylesheet in the served document whose rules extraction could not read.
@@ -1518,7 +1520,7 @@ pub struct StyleSource {
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum StyleSyntax {
-    /// Utility classes such as Tailwind.
+    /// Stylesheet classes applied to an element.
     Class,
     /// Inline style objects or attributes.
     Inline,

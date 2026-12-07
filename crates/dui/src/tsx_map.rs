@@ -400,19 +400,6 @@ fn resolve_specifier_to_tsx(
     }
 }
 
-fn unquote_html_attr(raw: &str) -> &str {
-    let trimmed = raw.trim();
-    trimmed
-        .strip_prefix('"')
-        .and_then(|s| s.strip_suffix('"'))
-        .or_else(|| {
-            trimmed
-                .strip_prefix('\'')
-                .and_then(|s| s.strip_suffix('\''))
-        })
-        .unwrap_or(trimmed)
-}
-
 fn html_script_tsx_entries(root: &Path, html_path: &Path, out: &mut BTreeMap<String, PathBuf>) {
     let Ok(canonical) = html_path.canonicalize() else {
         return;
@@ -429,69 +416,35 @@ fn html_script_tsx_entries(root: &Path, html_path: &Path, out: &mut BTreeMap<Str
     let Ok(src) = fs::read_to_string(&canonical) else {
         return;
     };
-    let mut parser = Parser::new();
-    if parser
-        .set_language(&tree_sitter_html::LANGUAGE.into())
-        .is_err()
-    {
-        return;
-    }
-    let Some(tree) = parser.parse(src.as_bytes(), None) else {
-        return;
-    };
     let Some(html_dir) = canonical.parent() else {
         return;
     };
-    let mut pending = vec![tree.root_node()];
-    while let Some(node) = pending.pop() {
-        if node.kind() == "script_element" {
-            let mut cursor = node.walk();
-            let start = node
-                .children(&mut cursor)
-                .find(|child| matches!(child.kind(), "start_tag" | "self_closing_tag"));
-            if let Some(start) = start {
-                let mut attr_cursor = start.walk();
-                for attr in start
-                    .children(&mut attr_cursor)
-                    .filter(|child| child.kind() == "attribute")
-                {
-                    let mut inner_cursor = attr.walk();
-                    let mut name: Option<&str> = None;
-                    let mut value: Option<&str> = None;
-                    for part in attr.children(&mut inner_cursor) {
-                        match part.kind() {
-                            "attribute_name" => name = Some(&src[part.byte_range()]),
-                            "quoted_attribute_value" | "attribute_value" => {
-                                value = Some(unquote_html_attr(&src[part.byte_range()]));
-                            }
-                            _ => {}
-                        }
-                    }
-                    if name.is_some_and(|n| n.eq_ignore_ascii_case("src"))
-                        && let Some(raw_src) = value
-                    {
-                        let stripped = raw_src.trim().split(['?', '#']).next().unwrap_or_default();
-                        if is_dynamic_or_remote_spec(stripped) {
-                            continue;
-                        }
-                        let resolved = if let Some(from_root) = stripped.strip_prefix('/') {
-                            root.join(from_root)
-                        } else {
-                            html_dir.join(stripped)
-                        };
-                        if let Some((rel, full)) = canonical_tsx_in_project(root, &resolved, false)
-                        {
-                            out.insert(rel, full);
-                        }
+    let doc = dui_core::html_parser::parse(&src);
+    let mut pending = vec![0usize];
+    while let Some(idx) = pending.pop() {
+        let node = &doc.nodes[idx];
+        if node.tag() == Some("template") {
+            continue;
+        }
+        if node.tag() == Some("script") {
+            if let Some(Some(raw_src)) = node.attr("src") {
+                let stripped = raw_src.trim().split(['?', '#']).next().unwrap_or_default();
+                if !is_dynamic_or_remote_spec(stripped) {
+                    let resolved = if let Some(from_root) = stripped.strip_prefix('/') {
+                        root.join(from_root)
+                    } else {
+                        html_dir.join(stripped)
+                    };
+                    if let Some((rel, full)) = canonical_tsx_in_project(root, &resolved, false) {
+                        out.insert(rel, full);
                     }
                 }
             }
             continue;
         }
-        let mut cursor = node.walk();
-        let mut children: Vec<_> = node.children(&mut cursor).collect();
-        children.reverse();
-        pending.extend(children);
+        for &child in node.children.iter().rev() {
+            pending.push(child);
+        }
     }
 }
 
