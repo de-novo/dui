@@ -254,6 +254,8 @@ pub fn affected(name: &str) -> Vec<P> {
         _ => {}
     }
     match name {
+        "grid-column" => return vec![P::GridColumnStart, P::GridColumnEnd],
+        "grid-row" => return vec![P::GridRowStart, P::GridRowEnd],
         "grid-area" => {
             return vec![
                 P::GridRowStart,

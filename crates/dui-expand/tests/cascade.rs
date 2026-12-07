@@ -229,6 +229,172 @@ fn keyframes(name: &str, properties: &[&str]) -> Value {
     })
 }
 
+fn grid_rule(id: &str, order: u32, css_property: &str, raw: &str) -> Value {
+    let source = sm::StyleSource {
+        syntax: sm::StyleSyntax::Stylesheet,
+        text: format!("{css_property}: {raw};"),
+        location: serde_json::from_value(location()).expect("location"),
+    };
+    let declaration = dui_css::expand_declaration(css_property, raw, false, source);
+    let longhands = declaration
+        .longhands
+        .iter()
+        .map(serde_json::to_value)
+        .collect::<Result<Vec<_>, _>>()
+        .expect("longhands");
+    rule(
+        id,
+        ".card",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        order,
+        false,
+        css_property,
+        longhands,
+        json!(null),
+    )
+}
+
+fn grid_target(css_property: &str, raw: &str) -> sm::Element {
+    let target_node = element("target@0", "div", "card", vec![], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(root, vec![grid_rule("r1", 1, css_property, raw)], vec![]);
+    let expanded = expand(&source, Some(800.0));
+    target(&expanded.model)
+}
+
+fn grid_style_value(target: &sm::Element, property: sm::StyleProperty) -> Option<&sm::StyleValue> {
+    target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == property)
+        .map(|declaration| &declaration.value)
+}
+
+fn number(value: Option<&sm::StyleValue>) -> Option<f64> {
+    match value {
+        Some(sm::StyleValue::Number { value }) => Some(*value),
+        _ => None,
+    }
+}
+
+fn keyword_auto(value: Option<&sm::StyleValue>) -> bool {
+    matches!(
+        value,
+        Some(sm::StyleValue::Keyword { value }) if value == "auto"
+    )
+}
+
+#[test]
+fn grid_column_and_row_shorthand_spans_reach_the_expanded_model() {
+    let both = grid_target("grid-column", "span 2 / span 2");
+    assert_eq!(
+        number(grid_style_value(&both, sm::StyleProperty::GridColumnSpan)),
+        Some(2.0)
+    );
+    assert!(keyword_auto(style_value(
+        &both,
+        sm::StyleProperty::GridColumnStart
+    )));
+    assert!(keyword_auto(style_value(
+        &both,
+        sm::StyleProperty::GridColumnEnd
+    )));
+
+    let row = grid_target("grid-row", "span 3");
+    assert_eq!(
+        number(grid_style_value(&row, sm::StyleProperty::GridRowSpan)),
+        Some(3.0)
+    );
+    assert!(keyword_auto(grid_style_value(
+        &row,
+        sm::StyleProperty::GridRowStart
+    )));
+    assert!(keyword_auto(grid_style_value(
+        &row,
+        sm::StyleProperty::GridRowEnd
+    )));
+
+    let lines = grid_target("grid-column", "1 / -1");
+    assert_eq!(
+        number(grid_style_value(&lines, sm::StyleProperty::GridColumnStart)),
+        Some(1.0)
+    );
+    assert_eq!(
+        number(grid_style_value(&lines, sm::StyleProperty::GridColumnEnd)),
+        Some(-1.0)
+    );
+    assert!(grid_style_value(&lines, sm::StyleProperty::GridColumnSpan).is_none());
+
+    let end_span = grid_target("grid-column", "2 / span 3");
+    assert_eq!(
+        number(grid_style_value(
+            &end_span,
+            sm::StyleProperty::GridColumnStart
+        )),
+        Some(2.0)
+    );
+    assert!(keyword_auto(style_value(
+        &end_span,
+        sm::StyleProperty::GridColumnEnd
+    )));
+    assert_eq!(
+        number(grid_style_value(
+            &end_span,
+            sm::StyleProperty::GridColumnSpan
+        )),
+        Some(3.0)
+    );
+
+    let start_span = grid_target("grid-column", "span 2 / 4");
+    assert!(keyword_auto(style_value(
+        &start_span,
+        sm::StyleProperty::GridColumnStart
+    )));
+    assert_eq!(
+        number(grid_style_value(
+            &start_span,
+            sm::StyleProperty::GridColumnEnd
+        )),
+        Some(4.0)
+    );
+    assert_eq!(
+        number(grid_style_value(
+            &start_span,
+            sm::StyleProperty::GridColumnSpan
+        )),
+        Some(2.0)
+    );
+}
+
+#[test]
+fn grid_area_spans_reach_row_and_column_model_properties() {
+    let target = grid_target("grid-area", "span 2 / 1 / 2 / span 3");
+    assert_eq!(
+        number(grid_style_value(&target, sm::StyleProperty::GridRowSpan)),
+        Some(2.0)
+    );
+    assert_eq!(
+        number(grid_style_value(&target, sm::StyleProperty::GridColumnSpan)),
+        Some(3.0)
+    );
+}
+
+#[test]
+fn named_grid_lines_stay_unresolved_after_shorthand_expansion() {
+    let target = grid_target("grid-column", "main / span 2");
+    assert!(matches!(
+        grid_style_value(&target, sm::StyleProperty::GridColumnStart),
+        Some(sm::StyleValue::Unresolved { reason, .. })
+            if reason == "Named grid lines are not representable in the model"
+    ));
+    assert_eq!(
+        number(grid_style_value(&target, sm::StyleProperty::GridColumnSpan)),
+        Some(2.0)
+    );
+}
+
 #[test]
 fn descendant_child_attribute_escaped_and_logical_selectors_match() {
     for ast in [

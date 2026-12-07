@@ -488,13 +488,15 @@ export function referenceCssFor(
     }
     case "gridColumnSpan":
     case "gridRowSpan": {
-      const end = property === "gridColumnSpan" ? allValues.gridColumnEnd : allValues.gridRowEnd;
-      if (!end && value.kind === "number") {
-        push(
-          css,
-          property === "gridColumnSpan" ? "grid-column-end" : "grid-row-end",
-          `span ${value.value}`,
-        );
+      const column = property === "gridColumnSpan";
+      const start = column ? allValues.gridColumnStart : allValues.gridRowStart;
+      const end = column ? allValues.gridColumnEnd : allValues.gridRowEnd;
+      if (value.kind === "number") {
+        if (end?.kind === "number" && start?.kind !== "number") {
+          push(css, column ? "grid-column-start" : "grid-row-start", `span ${value.value}`);
+        } else if (end?.kind !== "number") {
+          push(css, column ? "grid-column-end" : "grid-row-end", `span ${value.value}`);
+        }
       }
       break;
     }

@@ -1436,8 +1436,12 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
             "CSS custom property depends on the element cascade environment",
         );
     }
+    let grid_line_property = matches!(
+        css_property,
+        "grid-column-start" | "grid-column-end" | "grid-row-start" | "grid-row-end"
+    );
     if let Some((_, value)) = declaration(css_property, raw)
-        && !matches!(value, m::StyleValue::Unresolved { .. })
+        && (!matches!(value, m::StyleValue::Unresolved { .. }) || grid_line_property)
     {
         return value;
     }
@@ -2331,6 +2335,22 @@ pub fn expand_declaration(
                 longhands.push(longhand(&property, token));
             }
         }
+        "grid-column" | "grid-row" => {
+            let (start_property, end_property) = if name == "grid-column" {
+                ("grid-column-start", "grid-column-end")
+            } else {
+                ("grid-row-start", "grid-row-end")
+            };
+            if let Some([start, end]) = crate::value::grid_line_pair(value) {
+                longhands.push(longhand(start_property, start));
+                longhands.push(longhand(end_property, end));
+            } else {
+                push_shorthand_failure(
+                    &mut longhands,
+                    &[start_property.into(), end_property.into()],
+                );
+            }
+        }
         "grid-area" => {
             if let Some(lines) = crate::value::grid_area_lines(value) {
                 for (property, token) in [
@@ -2912,6 +2932,146 @@ mod tests {
                 value: "auto".into()
             }
         );
+    }
+
+    #[test]
+    fn grid_column_and_row_shorthands_expand_numeric_spans_and_lines() {
+        fn value<'a>(declaration: &'a m::BuiltCssDeclaration, property: &str) -> &'a m::StyleValue {
+            &declaration
+                .longhands
+                .iter()
+                .find(|longhand| longhand.css_property == property)
+                .expect(property)
+                .value
+        }
+        let both = expand_declaration(
+            "grid-column",
+            "span 2 / span 2",
+            false,
+            source("grid-column: span 2 / span 2;"),
+        );
+        assert_eq!(
+            crate::value::numeric_grid_span(value(&both, "grid-column-start")),
+            Some(2.0)
+        );
+        assert_eq!(
+            crate::value::numeric_grid_span(value(&both, "grid-column-end")),
+            Some(2.0)
+        );
+
+        let single = expand_declaration("grid-row", "span 3", false, source("grid-row: span 3;"));
+        assert_eq!(
+            crate::value::numeric_grid_span(value(&single, "grid-row-start")),
+            Some(3.0)
+        );
+        assert_eq!(
+            value(&single, "grid-row-end"),
+            &m::StyleValue::Keyword {
+                value: "auto".into()
+            }
+        );
+
+        let lines = expand_declaration(
+            "grid-column",
+            "1 / -1",
+            false,
+            source("grid-column: 1 / -1;"),
+        );
+        assert_eq!(
+            value(&lines, "grid-column-start"),
+            &m::StyleValue::Number { value: 1.0 }
+        );
+        assert_eq!(
+            value(&lines, "grid-column-end"),
+            &m::StyleValue::Number { value: -1.0 }
+        );
+
+        let end_span = expand_declaration(
+            "grid-column",
+            "2 / span 3",
+            false,
+            source("grid-column: 2 / span 3;"),
+        );
+        assert_eq!(
+            value(&end_span, "grid-column-start"),
+            &m::StyleValue::Number { value: 2.0 }
+        );
+        assert_eq!(
+            crate::value::numeric_grid_span(value(&end_span, "grid-column-end")),
+            Some(3.0)
+        );
+
+        let start_span = expand_declaration(
+            "grid-column",
+            "span 2 / 4",
+            false,
+            source("grid-column: span 2 / 4;"),
+        );
+        assert_eq!(
+            crate::value::numeric_grid_span(value(&start_span, "grid-column-start")),
+            Some(2.0)
+        );
+        assert_eq!(
+            value(&start_span, "grid-column-end"),
+            &m::StyleValue::Number { value: 4.0 }
+        );
+    }
+
+    #[test]
+    fn grid_area_expands_spans_and_keeps_named_lines_unresolved() {
+        let declaration = expand_declaration(
+            "grid-area",
+            "span 2 / 1 / 2 / span 3",
+            false,
+            source("grid-area: span 2 / 1 / 2 / span 3;"),
+        );
+        fn value<'a>(declaration: &'a m::BuiltCssDeclaration, property: &str) -> &'a m::StyleValue {
+            &declaration
+                .longhands
+                .iter()
+                .find(|longhand| longhand.css_property == property)
+                .expect(property)
+                .value
+        }
+        assert_eq!(
+            crate::value::numeric_grid_span(value(&declaration, "grid-row-start")),
+            Some(2.0)
+        );
+        assert_eq!(
+            crate::value::numeric_grid_span(value(&declaration, "grid-column-end")),
+            Some(3.0)
+        );
+
+        let area_name = expand_declaration("grid-area", "main", false, source("grid-area: main;"));
+        for property in [
+            "grid-row-start",
+            "grid-column-start",
+            "grid-row-end",
+            "grid-column-end",
+        ] {
+            assert!(matches!(
+                value(&area_name, property),
+                m::StyleValue::Unresolved { text, .. } if text == "main"
+            ));
+        }
+
+        let named = expand_declaration(
+            "grid-column",
+            "main / span 2",
+            false,
+            source("grid-column: main / span 2;"),
+        );
+        let start = &named
+            .longhands
+            .iter()
+            .find(|longhand| longhand.css_property == "grid-column-start")
+            .expect("grid-column-start")
+            .value;
+        assert!(matches!(
+            start,
+            m::StyleValue::Unresolved { reason, .. }
+                if reason == "Named grid lines are not representable in the model"
+        ));
     }
 
     #[test]

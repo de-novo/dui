@@ -1512,12 +1512,23 @@ fn grid_item_placement(
     let span_value = number(values, span_property)
         .filter(|span| *span > 0.0 && span.is_finite())
         .map(|span| span.round().clamp(1.0, u16::MAX as f64) as u16);
+    let start_line = number(values, start);
+    let end_line = number(values, end);
+    let start_side_span = span_value.is_some() && end_line.is_some() && start_line.is_none();
+    let end_side_span =
+        span_value.is_some() && !start_side_span && !(start_line.is_some() && end_line.is_some());
     Line {
-        start: grid_placement_value(number(values, start)),
-        end: if let Some(span_count) = span_value {
-            span(span_count)
+        start: if start_side_span {
+            span(span_value.unwrap_or(1))
         } else {
-            grid_placement_value(number(values, end))
+            grid_placement_value(start_line)
+        },
+        end: if start_side_span {
+            grid_placement_value(end_line)
+        } else if end_side_span {
+            span(span_value.unwrap_or(1))
+        } else {
+            grid_placement_value(end_line)
         },
     }
 }
@@ -6119,6 +6130,51 @@ mod tests {
             )
         );
     }
+    #[test]
+    fn grid_span_two_places_wide_and_narrow_items_in_three_tracks() {
+        let mut wide = element("wide", "div", Vec::new());
+        wide.style.extend([
+            declaration(sm::StyleProperty::GridColumnStart, keyword("auto")),
+            declaration(sm::StyleProperty::GridColumnEnd, keyword("auto")),
+            declaration(
+                sm::StyleProperty::GridColumnSpan,
+                sm::StyleValue::Number { value: 2.0 },
+            ),
+        ]);
+        let narrow = element("narrow", "div", Vec::new());
+        let track = || {
+            sm::GridTrack::MinMax(sm::MinMaxTrack {
+                min: Box::new(sm::GridTrack::Length(sm::Length {
+                    value: 0.0,
+                    unit: sm::LengthUnit::Px,
+                })),
+                max: Box::new(sm::GridTrack::Fraction(sm::FractionTrack { fr: 1.0 })),
+            })
+        };
+        let mut grid = element(
+            "grid",
+            "div",
+            vec![sm::Node::Element(wide), sm::Node::Element(narrow)],
+        );
+        grid.style.extend([
+            declaration(sm::StyleProperty::Display, keyword("grid")),
+            declaration(sm::StyleProperty::Width, px(632.0)),
+            declaration(
+                sm::StyleProperty::GridTemplateColumns,
+                sm::StyleValue::Tracks {
+                    tracks: vec![track(), track(), track()],
+                },
+            ),
+            declaration(sm::StyleProperty::Gap, px(16.0)),
+        ]);
+        let tree = layout_test_tree(grid);
+        let wide_box = box_by_id(&tree, "wide");
+        let narrow_box = box_by_id(&tree, "narrow");
+        assert!((wide_box.width - 416.0).abs() < 0.01, "{wide_box:?}");
+        assert!((narrow_box.width - 200.0).abs() < 0.01, "{narrow_box:?}");
+        assert!((narrow_box.x - 432.0).abs() < 0.01, "{narrow_box:?}");
+    }
+
     #[test]
     fn svg_child_boxes_use_view_box_scaled_shape_geometry() {
         fn literal(value: &str) -> sm::Expr {
