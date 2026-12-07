@@ -236,6 +236,7 @@ const LENGTH_PROPERTIES = new Set([
   "backdropBlur",
   "lineHeight",
   "fontOpticalSize",
+  "tabSize",
 ]);
 
 function normalizeInput(input: RenderInput | undefined): Required<RenderInput> {
