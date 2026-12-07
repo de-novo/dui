@@ -2786,6 +2786,25 @@ function resolveSpecifier(specifier, referrerFile) {
   const base = referrerFile ? path.dirname(referrerFile) : root;
   return path.resolve(base, specifier);
 }
+function resolveHtmlModuleSpecifier(specifier, htmlFile) {
+  const direct = resolveSpecifier(specifier, htmlFile);
+  if (!/^(node:|https?:|data:|blob:)/.test(direct)) {
+    const file = path.normalize(direct);
+    if (insideRoot(file) && existsSync(file)) return direct;
+  }
+  try {
+    const url = new URL(specifier, baseUrl);
+    if (url.origin === new URL(baseUrl).origin) return path.join(root, decodeURIComponent(url.pathname));
+  } catch { /* fall through to the direct resolution error */ }
+  return direct;
+}
+function instantiateResolvedModule(resolved) {
+  const file = path.normalize(resolved);
+  if (!/^(node:|https?:|data:|blob:)/.test(resolved) && insideRoot(file)) {
+    return instantiateModule(`/${path.relative(root, file).split(path.sep).join('/')}`);
+  }
+  return instantiateModule(resolved);
+}
 function moduleRequestSpecifier(request) {
   return typeof request === 'string' ? request : request.specifier;
 }
@@ -2858,8 +2877,7 @@ function evaluateRegisteredModule(record) {
 function evaluateModule(mod) {
   return evaluateRegisteredModule(moduleRecords.get(mod));
 }
-async function loadDynamicModule(spec, referrerFile) {
-  const dynamic = instantiateModule(spec, referrerFile);
+async function finishDynamicModule(dynamic) {
   // Node's vm implementation exposes instantiated-but-not-yet-evaluated hoisted
   // exports if the callback only links the module, and throws ERR_VM_MODULE_STATUS
   // if a concurrent dynamic import returns a module that is still linking.
@@ -2867,6 +2885,12 @@ async function loadDynamicModule(spec, referrerFile) {
   if (dynamic.status === 'unlinked' || dynamic.status === 'linking') await linkModule(dynamic);
   if (dynamic.status === 'linked' || dynamic.status === 'evaluating') await evaluateModule(dynamic);
   return dynamic;
+}
+async function loadDynamicModule(spec, referrerFile) {
+  return finishDynamicModule(instantiateModule(spec, referrerFile));
+}
+async function loadDynamicHtmlModule(spec, htmlFile) {
+  return finishDynamicModule(instantiateResolvedModule(resolveHtmlModuleSpecifier(spec, htmlFile)));
 }
 async function linkInlineModule(mod, referrerFile) {
   const dependencies = new Map();
@@ -2889,7 +2913,10 @@ function runWithCurrentScript(script, source, filename) {
     get: () => script,
   });
   try {
-    return vm.runInContext(source, context, { filename });
+    return vm.runInContext(source, context, {
+      filename,
+      importModuleDynamically: async (spec) => loadDynamicHtmlModule(spec, filename),
+    });
   } finally {
     if (ownCurrentScript) Object.defineProperty(window.document, 'currentScript', ownCurrentScript);
     else delete window.document.currentScript;
@@ -3237,7 +3264,7 @@ try {
             return /^[a-z]+:/.test(resolved) ? resolved : asFileUrl(resolved);
           };
         },
-        importModuleDynamically: async (spec) => loadDynamicModule(spec, path.resolve(htmlPath)),
+        importModuleDynamically: async (spec) => loadDynamicHtmlModule(spec, path.resolve(htmlPath)),
       });
       await linkInlineModule(mod, path.resolve(htmlPath));
     }
