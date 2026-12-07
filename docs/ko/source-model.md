@@ -4,7 +4,7 @@
 > 또한 runtime storage/cookie read 관찰값 시딩, 3라운드 제한, 해시 라우팅 행동 증거와 `execution-routing-unresolved` 규칙은 아직 동기화되지 않았습니다.
 > 또한 최상위 `fetchReads` 컴파일러 사실, 실행 요청을 먼저 관찰한 뒤 타입화된 응답을 만드는 규칙, 타입이 없는 요청을 pending/unresolved로 유지하는 규칙은 아직 동기화되지 않았습니다.
 > 또한 최상위 `sessionReads` 컴파일러/구문 사실, 타입화된 세션 mock 출처, 행동 기반 인증 세션 재시도 규칙은 아직 동기화되지 않았습니다.
-> 또한 `builtCssCascade.keyframes`, 키프레임 `propertiesUnknown`, 미디어 쿼리 boolean 형식 `booleanFeatures`의 additive schema 규칙은 아직 동기화되지 않았습니다.
+> 또한 `builtCssCascade.keyframes`, 키프레임 `propertiesUnknown`, 미디어 쿼리 boolean 형식 `booleanFeatures`, `builtCssCascade.unknownSheets`의 additive schema 규칙은 아직 동기화되지 않았습니다.
 
 > 또한 화면 범위 `documentStyle.styleEvidence`, 누락된 스타일 증거의 userAgent unresolved 강등, 초기 읽을 수 없는 스타일시트의 incomplete 표시 규칙은 아직 동기화되지 않았습니다.
 > 또한 스타일시트별 readableStylesheets/cascadeFile 정확 일치 규칙과, 읽은 스타일시트가 누락될 때 author winner·상속 값·user-agent 값을 모두 `style evidence missing`으로 강등하는 규칙은 아직 동기화되지 않았습니다.
@@ -12,6 +12,9 @@
 > 또한 불완전 HTML 문서(`incomplete-document`), 미증명 첫 방문 스크립트(`unproven-script`), 비인라인 규칙 없는 클래스 속성을 `style evidence missing`으로 강등하는 규칙은 아직 동기화되지 않았습니다.
 > 또한 문서 수준 화면(`<page>.html#document`)의 문서 루트 실행 증명과 `settledUrl` 경로/해시 리다이렉트 가드 규칙은 아직 동기화되지 않았습니다.
 > 또한 `--seed` 결정적 PRNG 기반 `crypto.getRandomValues()`/`crypto.randomUUID()`와 진입 마운트 증명의 `settledUrl` 일치 및 요소별 `parentInitialMarkupReplaced` 조건은 아직 동기화되지 않았습니다.
+> 또한 브라우저리스 실행 환경의 기록 전용 `CanvasRenderingContext2D`/`OffscreenCanvas` 2D 컨텍스트, 미지원 컨텍스트(`webgl` 등)의 `null` 반환 및 기록, 결정적/미해결 `measureText`, 투명 `getImageData`와 결정적 빈 `toDataURL`/`toBlob`, 그리고 각 `<canvas>`의 `unrenderable (canvas drawing not rasterized)` 및 배치 크기 보고 규칙은 아직 동기화되지 않았습니다.
+> 또한 레이아웃 브리지가 측정 읽기를 읽기 시점 xpath가 아닌 노드 동일성(`measurementReads.lookups`의 읽기 시점/정착 xpath)으로 응답하는 규칙과 그 고정점 조건은 아직 동기화되지 않았습니다.
+> 또한 근사 렌더러가 `unrenderable` 캔버스를 자체 박스 크기의 레이블 플레이스홀더로 그리는 규칙은 아직 동기화되지 않았습니다.
 [English](../en/source-model.md) | [简体中文](../zh-CN/source-model.md) | 한국어
 
 > 이 문서는 [영어 원문](../en/source-model.md)의 한국어 번역이 및 계층 배경 채움 `fillLayers`와 유계 순수 식 `function`/`call`/`builtin`과 정적 리소스 `staticAsset`, 파일 지원 상태, 렌더 범위 객체 리터럴이다. 내용이 다르면 영어가 기준이다. 또한 정적 HTML 문서 스크립트 실행과 boot-data 면제 분류는 동기화되지 않았다.

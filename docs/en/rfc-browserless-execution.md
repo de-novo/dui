@@ -143,7 +143,7 @@ A client-only synthetic shell is not always the real first document. Obora requi
 
 ### Browser capabilities
 
-jsdom intentionally does not provide raster canvas, layout, real intersection/resize behavior, or complete platform behavior. Inert observers are honest only when the resulting tree is labelled as not interaction/settlement complete. A stub that returns measurements would violate “unknown stays unknown”.
+jsdom intentionally does not provide raster canvas, layout, real intersection/resize behavior, or complete platform behavior. For 2D canvas, the worker provides standards-shaped `CanvasRenderingContext2D` and `OffscreenCanvas` 2D recording contexts that maintain state/transforms, use deterministic text metrics (or mark unprovable fonts unresolved), return deterministic empty buffers/images for pixel exports, return `null` for unsupported context types (`webgl`, etc.), and rasterize nothing so surrounding DOM subtrees settle without crashing while every canvas is reported as `unrenderable (canvas drawing not rasterized)` with its laid-out size and recorded call summary. Inert observers are honest only when the resulting tree is labelled as not interaction/settlement complete. A stub that returns measurements would violate “unknown stays unknown”.
 
 ### Provenance
 

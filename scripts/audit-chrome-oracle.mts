@@ -55,10 +55,19 @@ function readJson(path: string): Json {
   return JSON.parse(readFileSync(path, "utf8"));
 }
 
-function pxLength(value: Json, rootFontSize: number): number | null {
+function pxLength(
+  value: Json,
+  rootFontSize: number,
+  fontSize: number | null = null,
+  percentUsesFontSize = false,
+): number | null {
   if (value.kind !== "length") return null;
   if (value.unit === "px" || value.unit === "pt" || value.unit === "dp") return value.value;
   if (value.unit === "rem") return value.value * rootFontSize;
+  if (value.unit === "em") return fontSize === null ? null : value.value * fontSize;
+  if (value.unit === "percent" && percentUsesFontSize) {
+    return fontSize === null ? null : (value.value * fontSize) / 100;
+  }
   return null;
 }
 
@@ -192,12 +201,17 @@ function colorChannels(text: string): number[] | null {
   );
 }
 
-function valueText(value: Json, rootFontSize: number): string | null {
+function valueText(
+  value: Json,
+  rootFontSize: number,
+  fontSize: number | null = null,
+  percentUsesFontSize = false,
+): string | null {
   if (value.kind === "keyword") return value.value;
   if (value.kind === "color") return value.value;
   if (value.kind === "number") return String(value.value);
   if (value.kind === "length") {
-    const px = pxLength(value, rootFontSize);
+    const px = pxLength(value, rootFontSize, fontSize, percentUsesFontSize);
     return px === null ? null : `${px}px`;
   }
   return null;
@@ -291,11 +305,77 @@ function effectiveStyles(
   return out;
 }
 
+const fontRelativePercentProperties = new Set(["fontSize", "lineHeight", "letterSpacing"]);
+
+// HTML user-agent stylesheet rules that set font-size (directly, or through the generic
+// monospace family's smaller default size). The model leaves these to the browser, so an
+// element with no font-size declaration of its own has a font size the audit cannot derive.
+const userAgentFontSizeTags = new Set([
+  "big",
+  "button",
+  "code",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+  "input",
+  "kbd",
+  "pre",
+  "samp",
+  "select",
+  "small",
+  "sub",
+  "sup",
+  "textarea",
+  "tt",
+]);
+
+function computedFontSizePx(
+  element: Json | undefined | null,
+  scheme: string | undefined,
+  width: number | undefined,
+  rootFontSize: number,
+  cache: WeakMap<Json, number | null>,
+): number | null {
+  if (!element) return rootFontSize;
+  const cached = cache.get(element);
+  if (cached !== undefined) return cached;
+  // The root element's relative font size resolves against the initial `medium` size.
+  const isDocumentRoot = !element.__parent && String(element.tag ?? "").toLowerCase() === "html";
+  const parentPx = isDocumentRoot
+    ? 16
+    : computedFontSizePx(element.__parent, scheme, width, rootFontSize, cache);
+  const styles = effectiveStyles(element, scheme, width, rootFontSize);
+  const declaration = styles.get("fontSize");
+  let result: number | null;
+  if (!declaration) {
+    result = userAgentFontSizeTags.has(String(element.tag ?? "").toLowerCase()) ? null : parentPx;
+  } else {
+    const value = declaration.value;
+    if (value.kind === "unresolved") {
+      result = null;
+    } else if (value.kind === "keyword" && (value.value === "inherit" || value.value === "unset")) {
+      result = parentPx;
+    } else if (value.kind === "keyword" && value.value === "initial") {
+      result = 16;
+    } else {
+      result = pxLength(value, rootFontSize, parentPx, true);
+    }
+  }
+  cache.set(element, result);
+  return result;
+}
+
 function comparableValue(
   declaration: Json,
   element: Json,
   styles: Map<string, Json>,
   rootFontSize: number,
+  scheme: string | undefined,
+  width: number | undefined,
+  fontSizeCache: WeakMap<Json, number | null>,
 ): { value: string | null; unresolved: boolean; comparable: boolean; note?: string } {
   const value = declaration.value;
   if (value.kind === "unresolved") return { value: null, unresolved: true, comparable: false };
@@ -307,8 +387,13 @@ function comparableValue(
   }
   if (usedValueOnly.has(declaration.property))
     return { value: null, unresolved: false, comparable: false, note: "used value" };
-  if (value.kind === "length" && value.unit === "percent")
+  const percentUsesFontSize = fontRelativePercentProperties.has(declaration.property);
+  if (value.kind === "length" && value.unit === "percent" && !percentUsesFontSize)
     return { value: null, unresolved: false, comparable: false, note: "percent" };
+  const referenceFontSize =
+    declaration.property === "fontSize"
+      ? computedFontSizePx(element.__parent, scheme, width, rootFontSize, fontSizeCache)
+      : computedFontSizePx(element, scheme, width, rootFontSize, fontSizeCache);
   if (value.kind === "keyword" && value.value === "inherit") {
     let parent = element.__parent;
     while (parent) {
@@ -323,8 +408,17 @@ function comparableValue(
           inheritedDeclaration.value.value === "inherit"
         )
       ) {
+        const inheritedFontSize =
+          declaration.property === "fontSize"
+            ? computedFontSizePx(parent.__parent, scheme, width, rootFontSize, fontSizeCache)
+            : computedFontSizePx(parent, scheme, width, rootFontSize, fontSizeCache);
         return {
-          value: valueText(inheritedDeclaration.value, rootFontSize),
+          value: valueText(
+            inheritedDeclaration.value,
+            rootFontSize,
+            inheritedFontSize,
+            percentUsesFontSize,
+          ),
           unresolved: false,
           comparable: true,
           note: "inherit through parent",
@@ -341,7 +435,9 @@ function comparableValue(
   }
   if (declaration.property === "lineHeight" && value.kind === "number") {
     const font = styles.get("fontSize")?.value;
-    const fontPx = font ? pxLength(font, rootFontSize) : null;
+    const fontPx = font
+      ? computedFontSizePx(element, scheme, width, rootFontSize, fontSizeCache)
+      : null;
     if (fontPx !== null) {
       return { value: `${value.value * fontPx}px`, unresolved: false, comparable: true };
     }
@@ -356,8 +452,8 @@ function comparableValue(
     declaration.property.startsWith("border") &&
     declaration.property.endsWith("Radius") &&
     value.kind === "length" &&
-    pxLength(value, rootFontSize) !== null &&
-    (pxLength(value, rootFontSize) ?? 0) > 1000000
+    pxLength(value, rootFontSize, referenceFontSize, false) !== null &&
+    (pxLength(value, rootFontSize, referenceFontSize, false) ?? 0) > 1000000
   ) {
     return {
       value: null,
@@ -366,7 +462,11 @@ function comparableValue(
       note: "browser-clamped circular radius",
     };
   }
-  return { value: valueText(value, rootFontSize), unresolved: false, comparable: true };
+  return {
+    value: valueText(value, rootFontSize, referenceFontSize, percentUsesFontSize),
+    unresolved: false,
+    comparable: true,
+  };
 }
 
 function splitTopLevel(text: string, separator: string): string[] {
@@ -1137,9 +1237,21 @@ function main(): void {
   const chrome = readJson(options.chrome);
   const component = (model.components ?? []).find((item: Json) => item.id === options.component);
   if (!component) throw new Error(`component not found: ${options.component}`);
-  const rootFontSize =
-    model.documentStyle?.rootFontSize?.unit === "px" ? model.documentStyle.rootFontSize.value : 16;
   const scheme = model.documentStyle?.colorScheme;
+  const rootFontSize = (() => {
+    if (model.documentStyle?.rootFontSize?.unit === "px") {
+      return model.documentStyle.rootFontSize.value;
+    }
+    if (String(component.root?.tag ?? "").toLowerCase() === "html") {
+      const rootFont = effectiveStyles(component.root, scheme, chrome.viewport?.width, 16).get(
+        "fontSize",
+      )?.value;
+      const resolved = rootFont ? pxLength(rootFont, 16, 16, true) : null;
+      if (resolved !== null) return resolved;
+    }
+    return 16;
+  })();
+  const fontSizeCache = new WeakMap<Json, number | null>();
   const modelWithParents: Json[] = [];
   const insideOpaquePackageBoundary = (element: Json) => {
     for (let parent = element.__parent; parent; parent = parent.__parent) {
@@ -1390,7 +1502,15 @@ ${chromeBackgroundSize ?? "auto"}`,
     for (const declaration of element.style ?? []) {
       if (styles.get(declaration.property) !== declaration) continue;
       if (redundantUnresolvedShorthand(declaration, activeProperties)) continue;
-      const audited = comparableValue(declaration, element, styles, rootFontSize);
+      const audited = comparableValue(
+        declaration,
+        element,
+        styles,
+        rootFontSize,
+        scheme,
+        chrome.viewport?.width,
+        fontSizeCache,
+      );
       const fillPattern = declaration.property === "fillLayers";
       const cssProperty = fillPattern
         ? "backgroundImage+backgroundSize"

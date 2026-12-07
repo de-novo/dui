@@ -8177,6 +8177,7 @@ pub fn expand_model(
         model,
         &options.component,
         options.viewport,
+        base_initial_font_size,
         proven_color_scheme,
         &dom_attrs_closed,
         options.settled_execution,
@@ -10709,6 +10710,7 @@ mod tests {
             keyframes: Vec::new(),
             candidate_sets: Vec::new(),
             match_limits: Vec::new(),
+            unknown_sheets: Vec::new(),
         }
     }
 
@@ -10839,6 +10841,7 @@ mod tests {
             keyframes: Vec::new(),
             rules,
             match_limits: Vec::new(),
+            unknown_sheets: Vec::new(),
         });
         expand(&source, BTreeMap::new()).expect("expansion")
     }

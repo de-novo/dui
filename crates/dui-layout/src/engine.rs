@@ -1337,7 +1337,16 @@ fn number_prop(element: &sm::Element, name: &str) -> Option<f64> {
 fn replaced_intrinsic(element: &sm::Element) -> Option<(f64, f64)> {
     match element.tag.as_str() {
         "input" | "select" | "textarea" => Some((0.0, 0.0)),
-        "video" | "canvas" => Some((0.0, 0.0)),
+        "video" => Some((0.0, 0.0)),
+        "canvas" => {
+            let width = number_prop(element, "width")
+                .filter(|value| value.is_finite() && *value >= 0.0)
+                .unwrap_or(300.0);
+            let height = number_prop(element, "height")
+                .filter(|value| value.is_finite() && *value >= 0.0)
+                .unwrap_or(150.0);
+            Some((width, height))
+        }
         "img" => {
             let width =
                 number_prop(element, "width").or_else(|| number_prop(element, "intrinsicWidth"));
@@ -2794,6 +2803,7 @@ impl<'a> Builder<'a> {
         if display == "block"
             && !self.child_item_context.last().copied().unwrap_or(false)
             && !style.values.contains_key(&sm::StyleProperty::Width)
+            && !matches!(tag.as_deref(), Some("canvas"))
         {
             taffy_style.size.width = Dimension::percent(1.0);
         }
@@ -6568,5 +6578,56 @@ mod tests {
             (b_box.y - column_box.y - 28.0).abs() < 0.01,
             "the next item continues toward the top main-end: {b_box:?}"
         );
+    }
+
+    #[test]
+    fn canvas_uses_html_intrinsic_dimensions_and_respects_explicit_css_size() {
+        fn literal(value: &str) -> sm::Expr {
+            sm::Expr::Literal {
+                value: serde_json::Value::String(value.to_owned()),
+            }
+        }
+        let default_canvas = element("default-canvas", "canvas", Vec::new());
+
+        let mut attr_canvas = element("attr-canvas", "canvas", Vec::new());
+        attr_canvas.props.insert("width".to_owned(), literal("420"));
+        attr_canvas
+            .props
+            .insert("height".to_owned(), literal("180"));
+
+        let mut styled_canvas = element("styled-canvas", "canvas", Vec::new());
+        styled_canvas
+            .props
+            .insert("width".to_owned(), literal("840"));
+        styled_canvas
+            .props
+            .insert("height".to_owned(), literal("360"));
+        styled_canvas.style.extend([
+            declaration(sm::StyleProperty::Width, px(420.0)),
+            declaration(sm::StyleProperty::Height, px(180.0)),
+        ]);
+
+        let root = element(
+            "root",
+            "div",
+            vec![
+                sm::Node::Element(default_canvas),
+                sm::Node::Element(attr_canvas),
+                sm::Node::Element(styled_canvas),
+            ],
+        );
+        let tree = layout_test_tree(root);
+
+        let default_box = box_by_id(&tree, "default-canvas");
+        assert!((default_box.width - 300.0).abs() < 0.01, "{default_box:?}");
+        assert!((default_box.height - 150.0).abs() < 0.01, "{default_box:?}");
+
+        let attr_box = box_by_id(&tree, "attr-canvas");
+        assert!((attr_box.width - 420.0).abs() < 0.01, "{attr_box:?}");
+        assert!((attr_box.height - 180.0).abs() < 0.01, "{attr_box:?}");
+
+        let styled_box = box_by_id(&tree, "styled-canvas");
+        assert!((styled_box.width - 420.0).abs() < 0.01, "{styled_box:?}");
+        assert!((styled_box.height - 180.0).abs() < 0.01, "{styled_box:?}");
     }
 }
