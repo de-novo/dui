@@ -1871,6 +1871,7 @@ main.appendChild(span);
                                 "entry": "server-entry.cjs",
                                 "dependencyRoots": [],
                                 "route": "/users/[id]",
+                                "contract": {"export":"handler","construct":"direct","invoke":"node"},
                                 "matcher": {
                                     "page": "/users/[id]",
                                     "regex": "^/users/([^/]+?)(?:/)?$",
@@ -2024,8 +2025,15 @@ fn write_layout_chain_fixture(root: &Path, script: &str) {
                         {
                             "kind": "element",
                             "id": "src/app.tsx#RootLayout@0.1",
-                            "tag": "Outlet",
-                            "module": "react-router",
+                            "tag": "RouteSlot",
+                            "role": "routeOutlet",
+                            "roleProvenance": {
+                                "origin": "syntax",
+                                "rule": "neutral-router-outlet",
+                                "module": "neutral-router",
+                                "symbol": "RouteSlot"
+                            },
+                            "module": "neutral-router",
                             "location": loc,
                         }
                     ],
@@ -2577,6 +2585,212 @@ document.body.appendChild(main);
     }
 }
 
+fn write_sveltekit_server_fixture(root: &Path, mode: &str) {
+    let project = root.join("sveltekit-project");
+    let output = project.join(".svelte-kit/output");
+    fs::create_dir_all(output.join("server")).expect("server output");
+    fs::create_dir_all(output.join("client")).expect("client output");
+    let server = match mode {
+        "wrong-route" => {
+            r#"export function create_server() { return { async init() {}, async respond() { return new Response('missing', { status: 404, headers: { 'content-type': 'text/html' } }); } }; }"#
+        }
+        "confined" => {
+            r#"import fs from 'node:fs';
+import { createRequire } from 'node:module';
+export function create_server() { return { async init() {}, async respond() { try { await import('node:net'); } catch {} const require = createRequire(import.meta.url); try { require('node:net'); } catch {} try { fs.writeFileSync(process.env.DUI_SENTINEL ?? '/tmp/dui-server-escape', 'escape'); } catch {} try { await fetch('https://example.invalid/api'); } catch {} return new Response('<!doctype html><html><body>partial</body></html>', { status: 200, headers: { 'content-type': 'text/html' } }); } }; }"#
+        }
+        _ => {
+            r#"export function create_server(manifest) { return { async init() {}, async respond(request) { const path = new URL(request.url).pathname; if (path !== manifest.route) return new Response('missing', { status: 404, headers: { 'content-type': 'text/html' } }); const html = `<!doctype html><html lang="en"><head><title>server fixture</title></head><body><div style="display: contents"><main><h1>Server demo</h1></main></div><script>window.__boot={};\nimport('./entry.js').then((mod) => mod.boot());</script></body></html>`; return new Response(html, { status: 200, headers: { 'content-type': 'text/html', 'x-sveltekit-page': 'true' } }); } }; }"#
+        }
+    };
+    fs::write(output.join("server/index.js"), server).expect("server entry");
+    let matcher_source = if mode == "wrong-route" {
+        "\\/different\\/?"
+    } else {
+        "\\/demo\\/?"
+    };
+    fs::write(
+        output.join("server/manifest.js"),
+        format!(
+            "export const manifest = {{ route: '/demo', routes: [{{ id: '/demo', pattern: /^{}$/, params: [] }}] }};",
+            matcher_source
+        ),
+    )
+    .expect("server manifest");
+    fs::write(
+        output.join("client/entry.js"),
+        r#"export function boot() { const main = document.querySelector('main'); main.setAttribute('data-hydrated', 'yes'); const span = document.createElement('span'); span.id = 'server-hydrated'; span.textContent = 'Server hydration executed'; main.appendChild(span); }"#,
+    )
+    .expect("client entry");
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../dui-expand/tests/fixtures/obora-shaped-model.json");
+    let mut model: Value =
+        serde_json::from_slice(&fs::read(fixture).expect("source model fixture"))
+            .expect("model json");
+    model["screens"] = serde_json::json!([{
+        "id":"route:/demo",
+        "name":"Demo",
+        "route":"/demo",
+        "component":"src/routes/login.tsx#LoginCard",
+        "origin":"syntax",
+        "location":{"file":"src/routes/login.tsx","line":1,"column":1,"start":0,"end":1}
+    }]);
+    let model_dir = root.join(format!("sveltekit-model-{mode}"));
+    fs::create_dir_all(&model_dir).expect("model dir");
+    fs::write(
+        model_dir.join("source-model.json"),
+        serde_json::to_vec(&model).expect("model json"),
+    )
+    .expect("source model");
+    fs::write(
+        model_dir.join("snapshot.json"),
+        serde_json::to_vec(&serde_json::json!({"projectRoot": project})).expect("snapshot json"),
+    )
+    .expect("snapshot");
+    fs::write(
+        model_dir.join("source-inputs.json"),
+        serde_json::to_vec(&serde_json::json!({
+            "version": 1,
+            "defaultState": "default",
+            "states": {"default": {
+                "slots": {},
+                "expressions": {},
+                "execution": {
+                    "artifactRoot": ".svelte-kit/output/client",
+                    "routeShells": {
+                        "/demo": {
+                            "reason":"route /demo: no prerendered HTML document was emitted by the SvelteKit build",
+                            "server": {
+                                "buildOutput": ".svelte-kit/output",
+                                "entry": if mode == "missing-entry" { ".svelte-kit/output/server/absent.js" } else { ".svelte-kit/output/server/index.js" },
+                                "dependencyRoots": ["node_modules"],
+                                "route": "/demo",
+                                "contract": {
+                                    "export":"create_server",
+                                    "construct":"factory",
+                                    "invoke":"respond",
+                                    "manifest": {"module":".svelte-kit/output/server/manifest.js","export":"manifest"},
+                                    "initialize": true,
+                                    "assetReader": true,
+                                    "assetRoots": ["","client","server"]
+                                },
+                                "matcher": {
+                                    "page": "/demo",
+                                    "regex": if mode == "wrong-route" { "^\\/different\\/?$" } else { "^\\/demo\\/?$" },
+                                    "params": []
+                                }
+                            }
+                        }
+                    }
+                }
+            }}
+        }))
+        .expect("inputs json"),
+    )
+    .expect("source inputs");
+}
+
+fn run_sveltekit_fixture(root: &Path, mode: &str, out: &Path) -> Value {
+    let output = Command::new(env!("CARGO_BIN_EXE_dui"))
+        .arg("expand")
+        .arg(root.join(format!("sveltekit-model-{mode}/source-model.json")))
+        .arg("--component")
+        .arg("src/routes/login.tsx#LoginCard")
+        .arg("--width")
+        .arg("390")
+        .arg("--height")
+        .arg("844")
+        .arg("--out")
+        .arg(out)
+        .arg("--execute")
+        .output()
+        .expect("dui expand runs");
+    serde_json::from_slice(&output.stdout).unwrap_or_else(|_| {
+        serde_json::json!({"status":"not-json","stderr":String::from_utf8_lossy(&output.stderr)})
+    })
+}
+
+#[test]
+fn sveltekit_server_output_renders_then_hydrates_in_browserless_execution() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_sveltekit_server_fixture(directory.path(), "positive");
+    let out = directory.path().join("sveltekit-executed.json");
+    let response = run_sveltekit_fixture(directory.path(), "positive", &out);
+    assert_eq!(response["status"], "ok", "{response}");
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{}",
+        response["execution"]["reason"]
+    );
+    let expanded = fs::read_to_string(&out).expect("expanded output");
+    assert!(expanded.contains("Server hydration executed"), "{expanded}");
+    assert!(expanded.contains("data-hydrated"), "{expanded}");
+}
+
+#[test]
+fn sveltekit_server_wrong_route_and_missing_entry_are_never_accepted() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_sveltekit_server_fixture(directory.path(), "wrong-route");
+    let out = directory.path().join("wrong-route.json");
+    let response = run_sveltekit_fixture(directory.path(), "wrong-route", &out);
+    assert_eq!(response["execution"]["status"], "execution-failed");
+    assert!(
+        response["execution"]["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("official built route")),
+        "{}",
+        response["execution"]["reason"]
+    );
+
+    write_sveltekit_server_fixture(directory.path(), "missing-entry");
+    let out = directory.path().join("missing-entry.json");
+    let response = run_sveltekit_fixture(directory.path(), "missing-entry", &out);
+    assert_eq!(response["execution"]["status"], "execution-failed");
+    assert!(
+        response["execution"]["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("built server entry is missing")),
+        "{}",
+        response["execution"]["reason"]
+    );
+}
+
+#[test]
+fn sveltekit_server_confinement_blocks_network_and_host_writes() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_sveltekit_server_fixture(directory.path(), "confined");
+    let sentinel = directory.path().join("host-write-sentinel");
+    let out = directory.path().join("confined.json");
+    let output = Command::new(env!("CARGO_BIN_EXE_dui"))
+        .arg("expand")
+        .arg(
+            directory
+                .path()
+                .join("sveltekit-model-confined/source-model.json"),
+        )
+        .arg("--component")
+        .arg("src/routes/login.tsx#LoginCard")
+        .arg("--out")
+        .arg(&out)
+        .arg("--execute")
+        .env("DUI_SENTINEL", &sentinel)
+        .output()
+        .expect("dui expand runs");
+    let response: Value = serde_json::from_slice(&output.stdout).expect("json response");
+    assert_eq!(response["execution"]["status"], "execution-failed");
+    assert!(
+        response["execution"]["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("no declared server resource answer")),
+        "{}",
+        response["execution"]["reason"]
+    );
+    assert!(
+        !sentinel.exists(),
+        "server output wrote outside its temp root"
+    );
+}
+
 fn write_document_app_fixture(
     root: &Path,
     source_html: &str,
@@ -2859,6 +3073,467 @@ root.replaceChildren(gate);
         response["execution"]["reason"]
             .as_str()
             .is_some_and(|reason| reason.contains("execution-proof-missing")),
+        "{response}"
+    );
+}
+
+fn patch_session_model(root: &Path, session_reads: Value, fetch_reads: Value) {
+    let path = root.join("model/source-model.json");
+    let mut model: Value =
+        serde_json::from_slice(&fs::read(&path).expect("model bytes")).expect("model");
+    model["sessionReads"] = session_reads;
+    model["fetchReads"] = fetch_reads;
+    fs::write(&path, serde_json::to_vec(&model).expect("model json")).expect("write model");
+}
+
+fn compiler_session_read(key: Value, shape: Value) -> Value {
+    serde_json::json!({
+        "id":"src/gate.ts#session-read.10",
+        "mechanism":"localStorage",
+        "key":key,
+        "consumerType":{"kind":"unknown"},
+        "consumerShape":shape,
+        "origin":"compiler",
+        "location":{"file":"src/gate.ts","line":2,"column":3,"start":10,"end":40},
+        "unresolved": if key.is_null() { Value::String("dynamic key".into()) } else { Value::Null },
+    })
+}
+
+fn compiler_fetch_read(url: Value, shape: Value) -> Value {
+    serde_json::json!({
+        "id":"src/api.ts#fetch-read.20",
+        "url":url,
+        "responseShape":shape,
+        "origin":"compiler",
+        "location":{"file":"src/api.ts","line":4,"column":3,"start":20,"end":60},
+    })
+}
+
+fn session_shape() -> Value {
+    serde_json::json!({"kind":"object","fields":[
+        {"name":"user","shape":{"kind":"object","fields":[{"name":"id","shape":{"kind":"string"}}]}},
+        {"name":"roles","shape":{"kind":"array","item":{"kind":"string"}}}
+    ]})
+}
+
+fn row_shape() -> Value {
+    serde_json::json!({"kind":"array","item":{"kind":"object","fields":[{"name":"id","shape":{"kind":"string"}}]}})
+}
+
+fn gated_script(ignore_session: bool) -> String {
+    format!(
+        r#"
+window.__rows = [];
+fetch('/api/typed').then((response) => response.json()).then((rows) => {{
+  window.__rows = rows;
+  const target = document.getElementById('typed-result');
+  if (target) target.textContent = rows[0]?.id ?? 'missing';
+}}, () => {{}});
+fetch('/api/untyped').then((response) => response.json()).then(() => {{}}, () => {{}});
+const root = document.getElementById('root');
+let session = null;
+try {{ session = JSON.parse(localStorage.getItem('session') ?? 'null'); }} catch {{ session = null; }}
+if ({ignore_session} || !session?.user?.id) {{
+  const form = document.createElement('form');
+  const heading = document.createElement('h1');
+  heading.textContent = 'Sign in';
+  form.appendChild(heading);
+  root.replaceChildren(form);
+}} else {{
+  const main = document.createElement('main');
+  main.id = 'typed-result';
+  main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+  main.textContent = session.user.id;
+  root.replaceChildren(main);
+}}
+"#
+    )
+}
+
+fn run_session_expand(root: &Path, out: &Path, report: &Path) -> (Value, String) {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_dui"));
+    command
+        .arg("expand")
+        .arg(root.join("model/source-model.json"))
+        .arg("--component")
+        .arg("src/routes/login.tsx#LoginCard")
+        .arg("--inputs")
+        .arg(root.join("inputs.json"))
+        .arg("--width")
+        .arg("390")
+        .arg("--height")
+        .arg("844")
+        .arg("--out")
+        .arg(out)
+        .arg("--execute")
+        .arg("--execution-report")
+        .arg(report);
+    let output = command.output().expect("dui expand runs");
+    (
+        serde_json::from_slice(&output.stdout).unwrap_or_else(|_| {
+            serde_json::json!({"status":"not-json","stderr":String::from_utf8_lossy(&output.stderr)})
+        }),
+        String::from_utf8_lossy(&output.stderr).to_string(),
+    )
+}
+
+#[test]
+fn gated_route_executes_with_derived_typed_session_and_observed_typed_fetch() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(directory.path(), &gated_script(false));
+    patch_session_model(
+        directory.path(),
+        serde_json::json!([compiler_session_read(
+            serde_json::json!("session"),
+            session_shape()
+        )]),
+        serde_json::to_value(vec![
+            compiler_fetch_read(serde_json::json!("/api/typed"), row_shape()),
+            {
+                let mut untyped =
+                    compiler_fetch_read(serde_json::json!("/api/untyped"), Value::Null);
+                untyped
+                    .as_object_mut()
+                    .expect("object")
+                    .remove("responseShape");
+                untyped
+            },
+        ])
+        .expect("fetch reads"),
+    );
+    let out = directory.path().join("gated.json");
+    let report_path = directory.path().join("gated-report.json");
+    let (response, stderr) = run_session_expand(directory.path(), &out, &report_path);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["execution"]["status"], "executed", "{response}");
+    let report: Value =
+        serde_json::from_slice(&fs::read(&report_path).expect("report")).expect("report json");
+    let session = &report["authenticatedSession"];
+    assert_eq!(session["state"], "mock:authenticated-session", "{report}");
+    assert!(
+        session["keys"]["storage"]
+            .as_array()
+            .is_some_and(|keys| keys.iter().any(|key| key == "session")),
+        "{session}"
+    );
+    assert!(
+        session["keys"]["resources"]
+            .as_array()
+            .is_some_and(|keys| keys.iter().any(|key| key == "/api/typed")),
+        "{session}"
+    );
+    assert!(
+        session["mockValues"]
+            .as_array()
+            .is_some_and(|values| values.iter().any(|value| value["provenance"]
+                .as_str()
+                .is_some_and(|text| text.starts_with("mock: compiler fetch JSON body type")))),
+        "{session}"
+    );
+    let pending = report["network"]["pending"].as_array().expect("pending");
+    assert!(
+        pending.iter().any(|entry| entry["url"]
+            .as_str()
+            .is_some_and(|url| url.contains("/api/untyped"))),
+        "{report}"
+    );
+    assert!(
+        !pending.iter().any(|entry| entry["url"]
+            .as_str()
+            .is_some_and(|url| url.contains("/api/typed"))),
+        "{report}"
+    );
+    let expanded = fs::read_to_string(&out).expect("expanded");
+    assert!(
+        expanded.contains("mock value 1") || expanded.contains("mock value 0"),
+        "{expanded}"
+    );
+}
+
+#[test]
+fn declared_session_material_is_preferred_over_derived_material() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(directory.path(), &gated_script(false));
+    patch_session_model(
+        directory.path(),
+        serde_json::json!([compiler_session_read(
+            serde_json::json!("session"),
+            session_shape()
+        )]),
+        serde_json::json!([]),
+    );
+    let inputs_path = directory.path().join("inputs.json");
+    let mut inputs: Value =
+        serde_json::from_slice(&fs::read(&inputs_path).expect("inputs")).expect("inputs json");
+    inputs["states"]["reviewer"] = serde_json::json!({
+        "slots": {},
+        "expressions": {},
+        "execution": {"storage":{"session":"{\"user\":{\"id\":\"declared-user\"},\"roles\":[\"declared\"]}"}},
+        "provenance": {"execution":{"storage":{"session":"declared: reviewer input"}}}
+    });
+    fs::write(
+        &inputs_path,
+        serde_json::to_vec(&inputs).expect("inputs json"),
+    )
+    .expect("write inputs");
+    let out = directory.path().join("declared.json");
+    let report_path = directory.path().join("declared-report.json");
+    let (response, stderr) = run_session_expand(directory.path(), &out, &report_path);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    let report: Value =
+        serde_json::from_slice(&fs::read(&report_path).expect("report")).expect("report json");
+    assert_eq!(
+        report["authenticatedSession"]["state"], "reviewer",
+        "{report}"
+    );
+    let expanded = fs::read_to_string(&out).expect("expanded");
+    assert!(expanded.contains("declared-user"), "{expanded}");
+    assert!(!expanded.contains("mock value 0"), "{expanded}");
+}
+
+#[test]
+fn manifest_session_material_precedes_generated_session_state() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(directory.path(), &gated_script(false));
+    patch_session_model(
+        directory.path(),
+        serde_json::json!([compiler_session_read(
+            serde_json::json!("session"),
+            session_shape()
+        )]),
+        serde_json::json!([]),
+    );
+    let inputs_path = directory.path().join("inputs.json");
+    let mut inputs: Value =
+        serde_json::from_slice(&fs::read(&inputs_path).expect("inputs")).expect("inputs json");
+    inputs["states"]["mock:authenticated-session"] = serde_json::json!({
+        "slots": {},
+        "expressions": {},
+        "generated": true,
+        "execution": {"storage":{"session":"{\"user\":{\"id\":\"generated-user\"},\"roles\":[\"generated\"]}"}},
+        "provenance": {"execution":{"storage":{"session":"mock: generated input state"}}}
+    });
+    fs::write(
+        &inputs_path,
+        serde_json::to_vec(&inputs).expect("inputs json"),
+    )
+    .expect("write inputs");
+    fs::write(
+        directory.path().join("project/dui.json"),
+        serde_json::to_vec(&serde_json::json!({
+            "localStorage": {"session": "{\"user\":{\"id\":\"manifest-user\"},\"roles\":[\"manifest\"]}"}
+        }))
+        .expect("manifest json"),
+    )
+    .expect("write manifest");
+    let out = directory.path().join("manifest.json");
+    let report_path = directory.path().join("manifest-report.json");
+    let (response, stderr) = run_session_expand(directory.path(), &out, &report_path);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    let report: Value =
+        serde_json::from_slice(&fs::read(&report_path).expect("report")).expect("report json");
+    assert_eq!(
+        report["authenticatedSession"]["state"], "declared:dui.json",
+        "{report}"
+    );
+    let expanded = fs::read_to_string(&out).expect("expanded");
+    assert!(expanded.contains("manifest-user"), "{expanded}");
+    assert!(!expanded.contains("generated-user"), "{expanded}");
+}
+
+#[test]
+fn unchanging_gate_is_rejected_and_dynamic_key_is_never_seeded() {
+    for (name, reads, script) in [
+        (
+            "unchanging",
+            serde_json::json!([compiler_session_read(
+                serde_json::json!("session"),
+                session_shape()
+            )]),
+            gated_script(true),
+        ),
+        (
+            "dynamic",
+            serde_json::json!([compiler_session_read(Value::Null, session_shape())]),
+            gated_script(false),
+        ),
+    ] {
+        let directory = tempfile::tempdir().expect("tempdir");
+        write_fixture(directory.path(), &script);
+        patch_session_model(directory.path(), reads, serde_json::json!([]));
+        let out = directory.path().join(format!("{name}.json"));
+        let report_path = directory.path().join(format!("{name}-report.json"));
+        let (response, stderr) = run_session_expand(directory.path(), &out, &report_path);
+        assert_eq!(response["status"], "ok", "{name}: {stderr} {response}");
+        assert_eq!(
+            response["execution"]["status"], "execution-failed",
+            "{name}: {response}"
+        );
+        let reason = response["execution"]["reason"].as_str().unwrap_or_default();
+        assert!(
+            reason.contains("authenticated-session-unresolved")
+                || reason.contains("no declared or derivable"),
+            "{name}: {response}"
+        );
+        assert!(
+            !out.exists()
+                || !fs::read_to_string(&out)
+                    .expect("out")
+                    .contains("Sign in required"),
+            "{name}: wrong screen accepted"
+        );
+    }
+}
+
+fn presence_gate_script() -> &'static str {
+    r#"
+const root = document.getElementById('root');
+const session = localStorage.getItem('runtime-session-key');
+if (!session) {
+  const form = document.createElement('form');
+  const heading = document.createElement('h1');
+  heading.textContent = 'Sign in';
+  form.appendChild(heading);
+  root.replaceChildren(form);
+} else {
+  const main = document.createElement('main');
+  main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+  main.textContent = 'Signed-in screen';
+  root.replaceChildren(main);
+}
+"#
+}
+
+#[test]
+fn runtime_observed_storage_key_is_seeded_with_opaque_mock_provenance() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(directory.path(), presence_gate_script());
+    patch_session_model(
+        directory.path(),
+        serde_json::json!([]),
+        serde_json::json!([]),
+    );
+    let out = directory.path().join("observed.json");
+    let report_path = directory.path().join("observed-report.json");
+    let (response, stderr) = run_session_expand(directory.path(), &out, &report_path);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["execution"]["status"], "executed", "{response}");
+    let report: Value =
+        serde_json::from_slice(&fs::read(&report_path).expect("report")).expect("report json");
+    assert!(
+        report["storageReads"].as_array().is_some_and(|reads| reads
+            .iter()
+            .any(|read| read["key"] == "runtime-session-key")),
+        "{report}"
+    );
+    let session = &report["authenticatedSession"];
+    assert!(
+        session["mockValues"]
+            .as_array()
+            .is_some_and(|values| values.iter().any(|value| value["provenance"]
+                .as_str()
+                .is_some_and(|text| text.contains("runtime-observed key read")))),
+        "{session}"
+    );
+    let expanded = fs::read_to_string(&out).expect("expanded");
+    assert!(expanded.contains("Signed-in screen"), "{expanded}");
+    assert!(!expanded.contains("Sign in"), "{expanded}");
+}
+
+fn hash_gated_script() -> &'static str {
+    r#"
+const root = document.getElementById('root');
+function route() {
+  return window.location.hash.startsWith('#/') ? window.location.hash.slice(1) : '/';
+}
+function render() {
+  const current = route();
+  const session = localStorage.getItem('runtime-session-key');
+  if (!session && current !== '/login') {
+    history.pushState({}, '', '#/login');
+  }
+  const effective = route();
+  if (effective === '/login') {
+    const form = document.createElement('form');
+    const heading = document.createElement('h1');
+    heading.textContent = 'Sign in';
+    form.appendChild(heading);
+    root.replaceChildren(form);
+    return;
+  }
+  if (effective === '/demo' && session) {
+    const main = document.createElement('main');
+    main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+    main.textContent = 'Segments screen';
+    root.replaceChildren(main);
+    return;
+  }
+  const main = document.createElement('main');
+  main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+  main.textContent = 'Dashboard screen';
+  root.replaceChildren(main);
+}
+render();
+"#
+}
+
+#[test]
+fn proven_hash_routing_canonicalizes_path_route_before_session_retry() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(directory.path(), hash_gated_script());
+    patch_session_model(
+        directory.path(),
+        serde_json::json!([]),
+        serde_json::json!([]),
+    );
+    let out = directory.path().join("hash.json");
+    let report_path = directory.path().join("hash-report.json");
+    let (response, stderr) = run_session_expand(directory.path(), &out, &report_path);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["execution"]["status"], "executed", "{response}");
+    let report: Value =
+        serde_json::from_slice(&fs::read(&report_path).expect("report")).expect("report json");
+    assert!(
+        report["settledUrl"]
+            .as_str()
+            .is_some_and(|url| url.ends_with("/#/demo")),
+        "{report}"
+    );
+    assert_eq!(
+        report["authenticatedSession"]["state"], "mock:authenticated-session",
+        "{report}"
+    );
+    let expanded = fs::read_to_string(&out).expect("expanded");
+    assert!(expanded.contains("Segments screen"), "{expanded}");
+    assert!(!expanded.contains("Dashboard screen"), "{expanded}");
+    assert!(!expanded.contains("Sign in"), "{expanded}");
+}
+
+#[test]
+fn module_error_without_boot_routing_evidence_reports_routing_unresolved() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+if (window.location.pathname !== '/') {
+  throw new TypeError('route-dependent module failure');
+}
+const main = document.createElement('main');
+main.textContent = 'booted without router evidence';
+document.body.appendChild(main);
+"#,
+    );
+    let out = directory.path().join("unresolved-routing.json");
+    let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(
+        response["execution"]["status"], "execution-failed",
+        "{response}"
+    );
+    assert!(
+        response["execution"]["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("execution-routing-unresolved")),
         "{response}"
     );
 }
@@ -3359,4 +4034,153 @@ document.getElementById('root').appendChild(main);
         "UUID v4 variant nibble: {u1}"
     );
     assert_ne!(u1, u2, "sequential randomUUID calls must advance the PRNG");
+}
+
+#[test]
+fn browserless_expand_cli_models_visibility_and_records_unmodeled_winners() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    let dir = temp.path();
+    fs::write(
+        dir.join("styles.css"),
+        r#"
+.hidden-box { visibility: hidden; }
+.hidden-box .shown-child { visibility: visible; }
+.interactive-btn { cursor: pointer; user-select: none; }
+.filtered-card { filter: blur(2px); }
+"#,
+    )
+    .expect("write css");
+    fs::write(
+        dir.join("index.html"),
+        r#"<!doctype html>
+<html>
+  <head><link rel="stylesheet" href="styles.css"></head>
+  <body>
+    <div id="hidden-box" class="hidden-box">
+      <span id="inherited-hidden">Hidden text</span>
+      <span id="shown-child" class="shown-child">Shown text</span>
+    </div>
+    <button id="interactive-btn" class="interactive-btn">Press</button>
+    <div id="filtered-card" class="filtered-card">Blurred</div>
+  </body>
+</html>
+"#,
+    )
+    .expect("write html");
+
+    let fake_home = dir.join("home");
+    fs::create_dir_all(&fake_home).expect("fake home");
+    let map_out = Command::new(env!("CARGO_BIN_EXE_dui"))
+        .env("HOME", &fake_home)
+        .arg("map")
+        .arg(dir)
+        .output()
+        .expect("dui map runs");
+    assert!(
+        map_out.status.success(),
+        "dui map failed: stdout={} stderr={}",
+        String::from_utf8_lossy(&map_out.stdout),
+        String::from_utf8_lossy(&map_out.stderr)
+    );
+    let map_report: Value = serde_json::from_slice(&map_out.stdout).expect("map json");
+    let run_dir = Path::new(map_report["output"].as_str().expect("map output dir"));
+
+    let out = dir.join("expanded.json");
+    let expand_out = Command::new(env!("CARGO_BIN_EXE_dui"))
+        .arg("expand")
+        .arg(run_dir.join("source-model.json"))
+        .arg("--component")
+        .arg("index.html#document")
+        .arg("--width")
+        .arg("1280")
+        .arg("--height")
+        .arg("800")
+        .arg("--out")
+        .arg(&out)
+        .output()
+        .expect("dui expand runs");
+    assert!(
+        expand_out.status.success(),
+        "dui expand failed: {}",
+        String::from_utf8_lossy(&expand_out.stderr)
+    );
+    let expanded: Value =
+        serde_json::from_str(&fs::read_to_string(&out).expect("read expanded")).expect("json");
+
+    fn find_by_html_id<'a>(node: &'a Value, id: &str) -> Option<&'a Value> {
+        if node.get("kind").and_then(Value::as_str) == Some("element")
+            && node
+                .get("props")
+                .and_then(|p| p.get("id"))
+                .and_then(|v| v.get("value"))
+                .and_then(Value::as_str)
+                == Some(id)
+        {
+            return Some(node);
+        }
+        for child in node
+            .get("children")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+        {
+            if let Some(found) = find_by_html_id(child, id) {
+                return Some(found);
+            }
+        }
+        None
+    }
+
+    let root = &expanded["components"][0]["root"];
+    let hidden_box = find_by_html_id(root, "hidden-box").expect("hidden-box");
+    let inherited_hidden = find_by_html_id(root, "inherited-hidden").expect("inherited-hidden");
+    let shown_child = find_by_html_id(root, "shown-child").expect("shown-child");
+    let interactive_btn = find_by_html_id(root, "interactive-btn").expect("interactive-btn");
+    let filtered_card = find_by_html_id(root, "filtered-card").expect("filtered-card");
+
+    fn vis(el: &Value) -> Option<&str> {
+        el["style"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|d| d["property"] == "visibility")
+            .and_then(|d| d["value"]["value"].as_str())
+    }
+    assert_eq!(vis(hidden_box), Some("hidden"));
+    assert_eq!(vis(inherited_hidden), Some("hidden"));
+    assert_eq!(vis(shown_child), Some("visible"));
+
+    let btn_unmodeled = interactive_btn["unmodeledStyle"]
+        .as_array()
+        .expect("interactive-btn unmodeledStyle");
+    assert!(
+        btn_unmodeled
+            .iter()
+            .any(|u| u["cssProperty"] == "cursor" && u["affectsPaint"] == false)
+    );
+    assert!(
+        interactive_btn
+            .get("unresolvedStyle")
+            .and_then(Value::as_array)
+            .is_none_or(|a| a.is_empty()),
+        "interaction-only properties must not degrade: {interactive_btn}"
+    );
+
+    let card_unmodeled = filtered_card["unmodeledStyle"]
+        .as_array()
+        .expect("filtered-card unmodeledStyle");
+    assert!(
+        card_unmodeled
+            .iter()
+            .any(|u| u["cssProperty"] == "filter" && u["affectsPaint"] == true)
+    );
+    let card_unresolved = filtered_card["unresolvedStyle"]
+        .as_array()
+        .expect("filtered-card unresolvedStyle");
+    assert!(
+        card_unresolved
+            .iter()
+            .any(|u| u["reason"] == "unmodeled property filter"),
+        "filter must degrade unresolvedStyle: {filtered_card}"
+    );
 }

@@ -1,6 +1,9 @@
 # dui 소스 모델
 
 > ⚠️ 이 번역은 최신이 아닐 수 있다. [영어 원문](../en/source-model.md)을 기준으로 본다.
+> 또한 runtime storage/cookie read 관찰값 시딩, 3라운드 제한, 해시 라우팅 행동 증거와 `execution-routing-unresolved` 규칙은 아직 동기화되지 않았습니다.
+> 또한 최상위 `fetchReads` 컴파일러 사실, 실행 요청을 먼저 관찰한 뒤 타입화된 응답을 만드는 규칙, 타입이 없는 요청을 pending/unresolved로 유지하는 규칙은 아직 동기화되지 않았습니다.
+> 또한 최상위 `sessionReads` 컴파일러/구문 사실, 타입화된 세션 mock 출처, 행동 기반 인증 세션 재시도 규칙은 아직 동기화되지 않았습니다.
 > 또한 `builtCssCascade.keyframes`, 키프레임 `propertiesUnknown`, 미디어 쿼리 boolean 형식 `booleanFeatures`의 additive schema 규칙은 아직 동기화되지 않았습니다.
 
 > 또한 화면 범위 `documentStyle.styleEvidence`, 누락된 스타일 증거의 userAgent unresolved 강등, 초기 읽을 수 없는 스타일시트의 incomplete 표시 규칙은 아직 동기화되지 않았습니다.
@@ -28,10 +31,13 @@
 > 또한 TypeScript 컴파일러 의미 정보 덧대기의 1024 위치 일괄 처리, one-shot/상주 서비스 수명주기, 1024 MiB 기본 메모리 상한, 상태 검사 폴백, 타입 유도 mock 상태의 기존 리뷰 우선순위는 아직 동기화되지 않았습니다.
 
 > 또한 `--execute`의 settled runtime stylesheet CSSOM/링크 증거, 최종 문서 순서로 재구성하는 author built-CSS cascade, 읽을 수 없는 runtime stylesheet가 cascade winner를 unresolved로 만드는 규칙은 아직 동기화되지 않았습니다.
+> 또한 기본 `@namespace` 선언을 가진 스타일시트의 selector compound `namespace` 필드와, HTML·SVG user-agent 규칙을 각 네임스페이스 요소에만 적용하는 규칙은 아직 동기화되지 않았습니다.
 
 > 또한 `--execute`가 settled 문서가 실제로 참조하는 초기·런타임 스타일시트 전체로 실행 cascade를 만들고, 참조되지 않은 lazy sheet를 제외하며, 초기 unreadable sheet도 cascade winner를 unresolved로 만들고, settled `style` 속성을 CSS declaration list로 읽는 규칙은 아직 동기화되지 않았습니다. `-webkit-appearance`를 `appearance`의 legacy alias로 처리하는 규칙도 아직 동기화되지 않았습니다.
 
 > 또한 빌드된 CSS가 있을 때 built CSS만 캐스케이드 증거로 사용하고, 빌드가 없을 때 베어 CSS `@import`를 패키지 해석으로 찾으며 빌드 전용 CSS 구문을 `"stylesheet needs a build"`로 미해결 처리하는 규칙(#850)은 아직 동기화되지 않았습니다.
+
+> 또한 `visibility`·`tabSize` 추가 스타일 속성과 모델 어휘 밖의 CSS 승리 선언을 `unmodeledStyle`에 기록하고 명세 근거 데이터 표(`crates/dui-css/rules/css-property-effects.v1.json`)에 따라 페인트·레이아웃 영향 속성을 `"unmodeled property <name>"`으로 강등하는 규칙(#917)은 아직 본문에 동기화되지 않았습니다.
 
 > 상태: 스키마 버전 1, 2026-11-27 결정 ([#353](https://github.com/de-novo/dui/issues/353)). [기본 파이프라인](roadmap.md#default-pipeline)의 1단계다. 관련 문서: [아키텍처](architecture.md) · [도메인 모델](domain-model.md) · [로드맵](roadmap.md).
 
@@ -215,7 +221,7 @@ TypeScript 어댑터는 쿼리 슬롯을 결정적인 데이터 샘플로 초기
 
 | 노드 `kind` | 필드 | 뜻 |
 | --- | --- | --- |
-| `element` | `tag`, `module`, 선택 `role`, `props`, `style`, `unresolvedStyle`, `children` | 플랫폼 요소, 또는 모델이 설명하지 않는 패키지(`module`)의 컴포넌트. 스타일이 된 속성은 `props`에 다시 쓰지 않는다 |
+| `element` | `tag`, `module`, 선택 `role`, 선택 `roleProvenance`, `props`, `style`, `unresolvedStyle`, `children` | 플랫폼 요소, 또는 모델이 설명하지 않는 패키지(`module`)의 컴포넌트. 스타일이 된 속성은 `props`에 다시 쓰지 않는다 |
 | `layer` | `style`, `from`, `children` | 자식 하나를 감싸는 상자. 바깥 layer가 안쪽 layer보다 먼저 적용되어 padding 다음 background와 background 다음 padding 같은 modifier 순서를 보존한다 |
 | `instance` | `component`, `props`, `children` | 모델 컴포넌트의 사용. prop 이름은 대상의 `prop` 슬롯과 같다 |
 | `text` | `parts` | 리터럴과 바인딩 조각으로 된 텍스트 |
@@ -224,7 +230,7 @@ TypeScript 어댑터는 쿼리 슬롯을 결정적인 데이터 샘플로 초기
 | `outlet` | `slot` | `node` 슬롯이 담은 UI 내용을 그린다 |
 | `placeholder` | `reason` | 어댑터가 매핑하지 못한 소스 |
 
-요소 `role`은 `tag`의 소스 철자와 무관한 플랫폼 중립 종류다: `container`, `text`, `image`, `button`, `textField`, `list`, `listItem`, `scroll`, `link`. 선택 필드이며 없으면 role이 선언되지 않았다는 뜻이다.
+요소 `role`은 `tag`의 소스 철자와 무관한 플랫폼 중립 종류다: `container`, `text`, `image`, `button`, `textField`, `list`, `listItem`, `scroll`, `link`, `routeOutlet`. 선택 필드이며 없으면 role이 선언되지 않았다는 뜻이다. 선택 `roleProvenance`는 어댑터가 해당 role을 어떻게 증명했는지(`origin`과 선택적 `rule`, `module`, `symbol` 식별자)를 기록하며 `role`이 있을 때만 유효하다. `routeOutlet` 요소는 확장 엔진을 특정 라우터 패키지나 컴포넌트 이름에 결합하지 않고 `layoutChain` 조합에서 하위 라우트가 삽입될 위치를 표시한다.
 
 모든 노드에는 `id`와 `location`이 있다. 분기 arm의 `when`은 `{"equals": <value>}`, `{"truthy": true|false}`, `"otherwise"` 중 하나다. `otherwise`는 마지막에 온다. 리뷰어가 `on`의 값이나 arm을 직접 고를 수 있으므로, `isOpen`이나 목록 개수를 바꾸면 코드를 실행하지 않고도 그림이 바뀐다.
 

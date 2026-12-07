@@ -4,9 +4,9 @@
 //! produced by the target project's installed `typescript` 7.x package through
 //! `typescript/unstable/*`; unsupported or failing installations produce no evidence.
 use dui_ports::{
-    CompilerDefaultExport, CompilerDiagnostic, CompilerFileFacts, CompilerFileRequest,
-    CompilerModuleResolution, CompilerTextRange, Reply, TypeOracle, TypeOracleHealth,
-    TypeOracleSession, failure,
+    CompilerDefaultExport, CompilerDiagnostic, CompilerExternalSymbol, CompilerFileFacts,
+    CompilerFileRequest, CompilerModuleResolution, CompilerTextRange, Reply, TypeOracle,
+    TypeOracleHealth, TypeOracleSession, failure,
 };
 use serde_json::{Value, json};
 use std::{
@@ -434,13 +434,54 @@ fn parse_compiler_file_facts(value: &Value) -> CompilerFileFacts {
             _ => None,
         }
     });
+    let session_reads = value
+        .get("sessionReads")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|row| serde_json::from_value(row.clone()).ok())
+        .collect();
+    let fetch_reads = value
+        .get("fetchReads")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|row| serde_json::from_value(row.clone()).ok())
+        .collect();
+    let mut jsx_symbols = BTreeMap::new();
+    if let Some(entries) = value.get("jsxSymbols").and_then(Value::as_object) {
+        for (offset, entry) in entries {
+            let Ok(start) = offset.parse::<u32>() else {
+                continue;
+            };
+            let Some(module) = entry.get("module").and_then(Value::as_str) else {
+                continue;
+            };
+            let Some(symbol) = entry.get("symbol").and_then(Value::as_str) else {
+                continue;
+            };
+            if module.is_empty() || symbol.is_empty() {
+                continue;
+            }
+            jsx_symbols.insert(
+                start,
+                CompilerExternalSymbol {
+                    module: module.to_owned(),
+                    symbol: symbol.to_owned(),
+                },
+            );
+        }
+    }
     CompilerFileFacts {
+        session_reads,
+        fetch_reads,
         in_program,
         syntax_ok,
         syntax_errors,
         type_only_regions,
         resolutions,
         default_export,
+        jsx_symbols,
     }
 }
 

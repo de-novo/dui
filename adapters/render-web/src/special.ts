@@ -41,6 +41,7 @@ function standardViews(
   assertions: (active: boolean) => Json[],
   actions: Json[] = [],
   activeForView: (view: { width: number; height: number }) => boolean = () => true,
+  input: Json = { fontScale: 1.5 },
 ): Json[] {
   return VIEWS.map((view) => {
     const active = activeForView(view);
@@ -50,7 +51,7 @@ function standardViews(
       targetStage: TARGET_STAGE,
       referenceStage: REFERENCE_STAGE,
       baselineStage: BASELINE_STAGE,
-      input: { fontScale: 1.5 },
+      input,
       referenceHtml: referenceHtml(view),
       baselineHtml,
       actions,
@@ -110,7 +111,12 @@ function whenCell(cell: Cell): { model: Json; spec: Json } {
     targetTag,
     targetStyle: [decl("background", color(RED))],
   });
-  const prepared = prepareScene(base, decl("background", color(BLUE), condition));
+  const prepared = prepareScene(
+    base,
+    decl("background", color(BLUE), condition),
+    [],
+    kind === "colorScheme" ? { colorScheme: "dark" } : {},
+  );
   const artifacts = sceneArtifacts(prepared, VIEWS[0]);
   const model = artifacts.model;
   if (kind === "expr") {
@@ -158,6 +164,7 @@ function whenCell(cell: Cell): { model: Json; spec: Json } {
         (active) => equalAndPixel(active ? BLUE : RED),
         actions,
         activeForView,
+        prepared.input,
       ),
     },
   };
@@ -170,8 +177,11 @@ function roleScene(role: string): SceneNode {
     const scene = boxScene({ targetRole: role, targetTag: "div", targetText: undefined });
     const target = findTarget(scene);
     if (target) {
+      const svg =
+        "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='50'%3E%3Crect width='80' height='50' fill='%230000ff'/%3E%3C/svg%3E";
       target.props = {
-        src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='50'%3E%3Crect width='80' height='50' fill='%230000ff'/%3E%3C/svg%3E",
+        src: svg,
+        assetSrc: svg,
         alt: "",
       };
       target.children = [];
@@ -241,7 +251,11 @@ function roleScene(role: string): SceneNode {
 function roleCell(cell: Cell): { model: Json; spec: Json } {
   const role = cell.id.slice("role.".length);
   const scene = roleScene(role);
-  const prepared = { scene, tokens: [], input: { fontScale: 1.5 } };
+  const input: Json =
+    role === "image"
+      ? { fontScale: 1.5, assetBaseUrl: "https://fixture.invalid/" }
+      : { fontScale: 1.5 };
+  const prepared = { scene, tokens: [], input };
   const model = baseModel(scene);
   const baselineScene = clone(scene);
   const target = findTarget(baselineScene);
@@ -259,6 +273,9 @@ function roleCell(cell: Cell): { model: Json; spec: Json } {
         () => [
           { type: "regionEqual", target: TARGET_STAGE, reference: REFERENCE_STAGE, tolerance: 2 },
         ],
+        [],
+        () => true,
+        prepared.input,
       ),
     },
   };

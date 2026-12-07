@@ -15,21 +15,21 @@
       },
       "referenceStage": {
         "x": 0,
-        "y": 130,
+        "y": 128,
         "width": 180,
         "height": 120
       },
       "baselineStage": {
         "x": 0,
-        "y": 260,
+        "y": 256,
         "width": 180,
         "height": 120
       },
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; box-sizing: border-box\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; padding-inline-start: 10px; border-width: 5px; box-sizing: content-box; box-sizing: border-box; color: #111111; font-size: 20px\">Ag\nMoon</div></div>",
-      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; box-sizing: border-box\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; padding-inline-start: 10px; border-width: 5px; box-sizing: content-box; color: #111111; font-size: 20px\">Ag\nMoon</div></div>",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; box-sizing: border-box\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; padding-inline-start: 10px; border-width: 5px; box-sizing: border-box; box-sizing: border-box; color: #111111; font-size: 20px\">Ag\nMoon</div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; box-sizing: border-box\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; padding-inline-start: 10px; border-width: 5px; box-sizing: border-box; color: #111111; font-size: 20px\">Ag\nMoon</div></div>",
       "actions": [],
       "assertions": [
         {
@@ -42,7 +42,7 @@
           },
           "reference": {
             "x": 0,
-            "y": 130,
+            "y": 128,
             "width": 180,
             "height": 120
           },
@@ -61,21 +61,21 @@
       },
       "referenceStage": {
         "x": 0,
-        "y": 130,
+        "y": 128,
         "width": 180,
         "height": 120
       },
       "baselineStage": {
         "x": 0,
-        "y": 260,
+        "y": 256,
         "width": 180,
         "height": 120
       },
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; box-sizing: border-box\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; padding-inline-start: 10px; border-width: 5px; box-sizing: content-box; box-sizing: border-box; color: #111111; font-size: 20px\">Ag\nMoon</div></div>",
-      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; box-sizing: border-box\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; padding-inline-start: 10px; border-width: 5px; box-sizing: content-box; color: #111111; font-size: 20px\">Ag\nMoon</div></div>",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; box-sizing: border-box\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; padding-inline-start: 10px; border-width: 5px; box-sizing: border-box; box-sizing: border-box; color: #111111; font-size: 20px\">Ag\nMoon</div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; box-sizing: border-box\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; padding-inline-start: 10px; border-width: 5px; box-sizing: border-box; color: #111111; font-size: 20px\">Ag\nMoon</div></div>",
       "actions": [],
       "assertions": [
         {
@@ -88,7 +88,7 @@
           },
           "reference": {
             "x": 0,
-            "y": 130,
+            "y": 128,
             "width": 180,
             "height": 120
           },

@@ -374,9 +374,14 @@ fn slug(raw: &str) -> String {
 fn inline_style_declarations(
     inline: &str,
     location: &m::Location,
-) -> (Vec<m::StyleDeclaration>, Vec<m::UnresolvedStyle>) {
+) -> (
+    Vec<m::StyleDeclaration>,
+    Vec<m::UnresolvedStyle>,
+    Vec<m::UnmodeledStyle>,
+) {
     let mut style = Vec::new();
     let mut unsupported = Vec::new();
+    let mut unmodeled = Vec::new();
     for piece in dui_css::split_declarations(inline) {
         let piece = piece.trim();
         if piece.is_empty() {
@@ -434,16 +439,28 @@ fn inline_style_declarations(
                 });
             }
         }
-        if !emitted {
-            unsupported.push(m::UnresolvedStyle {
+        if !emitted && !name.starts_with("--") {
+            let effect = dui_css::property_effects::classify(&name);
+            let text = format!("{name}: {value};");
+            unmodeled.push(m::UnmodeledStyle {
+                css_property: name.clone(),
                 syntax: m::StyleSyntax::Inline,
-                text: format!("{name}: {value};"),
-                reason: "Unsupported static inline CSS property or value".into(),
+                text: text.clone(),
+                affects_paint: effect.affects_paint,
+                affects_layout: effect.affects_layout,
                 location: location.clone(),
             });
+            if effect.degrades() {
+                unsupported.push(m::UnresolvedStyle {
+                    syntax: m::StyleSyntax::Inline,
+                    text,
+                    reason: format!("unmodeled property {name}"),
+                    location: location.clone(),
+                });
+            }
         }
     }
-    (style, unsupported)
+    (style, unsupported, unmodeled)
 }
 
 const CASCADE_REASON: &str = "Cannot prove the winning built CSS cascade";
@@ -703,12 +720,14 @@ impl Build<'_> {
             let slugged = slug(&id);
             self.overlay_screens.push((index, id, slugged));
         }
-        let (mut style, mut unresolved_style) = (Vec::new(), Vec::new());
+        let (mut style, mut unresolved_style, mut unmodeled_style) =
+            (Vec::new(), Vec::new(), Vec::new());
         if let Some(inline) = node.attrs.get("style").and_then(Value::as_str) {
-            let (inline_style, inline_unresolved) =
+            let (inline_style, inline_unresolved, inline_unmodeled) =
                 inline_style_declarations(inline, &node.location);
             style.extend(inline_style);
             unresolved_style.extend(inline_unresolved);
+            unmodeled_style.extend(inline_unmodeled);
         }
         let children = if let Some(fact) = self.script_facts.text.get(&index) {
             let part = match fact {
@@ -736,12 +755,14 @@ impl Build<'_> {
             id: format!("{}#e{}", self.dom.path, node.location.start),
             tag,
             role: None,
+            role_provenance: None,
             module: None,
             package: None,
             props,
             class_evidence,
             style,
             unresolved_style,
+            unmodeled_style,
             children,
             location: node.location.clone(),
         }))
@@ -1663,6 +1684,8 @@ pub fn extract_with_assets_in_root_entries<P: AsRef<Path>>(
         document_style,
         motion: vec![],
         item_schemas: vec![],
+        session_reads: vec![],
+        fetch_reads: vec![],
         tokens: vec![],
         edges,
         diagnostics,

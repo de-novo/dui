@@ -47,8 +47,82 @@ pub struct Context<'a> {
     pub registry: Option<&'a RegistryPackages>,
     pub use_render_rule: Option<String>,
 }
-/// Follow module-scope constants only. A module element records the external boundary
-/// and authored children without attributing React context semantics to an opaque export.
+fn external_export_text(text: &str) -> &str {
+    text.strip_prefix('"')
+        .and_then(|s| s.strip_suffix('"'))
+        .or_else(|| text.strip_prefix('\'').and_then(|s| s.strip_suffix('\'')))
+        .unwrap_or(text)
+}
+
+fn external_barrel_export(
+    files: &Files,
+    file: &File,
+    export_name: &str,
+    depth: usize,
+) -> Option<(String, String)> {
+    if depth >= 12 {
+        return None;
+    }
+    if let Some(local) = file.exported(export_name) {
+        return external_wrapper(files, file, local, depth + 1);
+    }
+    for statement in children(file.tree.root_node())
+        .into_iter()
+        .filter(|node| node.kind() == "export_statement")
+    {
+        let Some(source) = field(statement, "source") else {
+            continue;
+        };
+        let request = external_export_text(file.text(source));
+        let local_target = file
+            .reexports
+            .get(request)
+            .filter(|module| !module.contains("node_modules/"))
+            .and_then(|module| files.get(module));
+        let clause = children(statement)
+            .into_iter()
+            .find(|node| node.kind() == "export_clause");
+        if let Some(clause) = clause {
+            for specifier in children(clause) {
+                if specifier.kind() != "export_specifier" {
+                    continue;
+                }
+                let Some(local) = field(specifier, "name") else {
+                    continue;
+                };
+                let exported = field(specifier, "alias")
+                    .map(|alias| external_export_text(file.text(alias)))
+                    .unwrap_or_else(|| external_export_text(file.text(local)));
+                if exported == export_name {
+                    let original = external_export_text(file.text(local));
+                    if let Some(target) = local_target {
+                        return external_barrel_export(files, target, original, depth + 1);
+                    }
+                    if !request.starts_with('.')
+                        && !request.starts_with('/')
+                        && !request.starts_with("@/")
+                    {
+                        return Some((request.to_owned(), original.to_owned()));
+                    }
+                    return None;
+                }
+            }
+        } else if export_name != "default"
+            && statement
+                .children(&mut statement.walk())
+                .any(|node| node.kind() == "*")
+            && let Some(target) = local_target
+            && let Some(found) = external_barrel_export(files, target, export_name, depth + 1)
+        {
+            return Some(found);
+        }
+    }
+    None
+}
+
+/// Follow module-scope constants and local barrel re-exports only. A module element records the
+/// external boundary and authored children without attributing React context semantics to an opaque
+/// export.
 fn external_wrapper(
     files: &Files,
     file: &File,
@@ -75,6 +149,12 @@ fn external_wrapper(
                 return None;
             }
             return Some((module.clone(), export.clone()));
+        }
+        if let Some(target) = files.get(module)
+            && !module.contains("node_modules/")
+            && let Some(resolved) = external_barrel_export(files, target, export, depth + 1)
+        {
+            return Some(resolved);
         }
         let (target, local) = symbol(files, file, name)?;
         return external_wrapper(files, target, local, depth + 1);
@@ -3737,12 +3817,14 @@ impl Context<'_> {
             id,
             tag,
             role: None,
+            role_provenance: None,
             module: None,
             package: None,
             class_evidence: None,
             props: values,
             style: vec![],
             unresolved_style: vec![],
+            unmodeled_style: vec![],
             children: vec![],
             location: location.clone(),
         };
@@ -5257,51 +5339,94 @@ impl Context<'_> {
                 location,
             });
         }
+        let shadowed = self.named_read(name).is_some();
+        let compiler_external = if component.is_none() && !shadowed {
+            field(open, "name")
+                .map(|node| node.start_byte() as u32)
+                .and_then(|start| self.file.compiler_jsx_symbols.get(&start))
+                .map(|resolved| (resolved.module.clone(), resolved.symbol.clone()))
+        } else {
+            None
+        };
         let alias = if component.is_none()
             && name.starts_with(char::is_uppercase)
-            && self.named_read(name).is_none()
+            && !shadowed
             && binding.is_none_or(|(module, _)| self.files.contains_key(module))
         {
             external_wrapper(self.files, self.file, name, 0).filter(|(_, export)| export != "*")
         } else {
             None
         };
-        let router_outlet = binding.is_some_and(|(module, export)| {
-            matches!(
-                module.as_str(),
-                "react-router" | "react-router-dom" | "react-router/dom" | "@tanstack/react-router"
-            ) && export == "Outlet"
-        });
+        let resolved_external = if component.is_some() || shadowed {
+            None
+        } else if let Some((module, symbol)) = compiler_external {
+            Some((module, symbol, m::Origin::Compiler))
+        } else {
+            binding
+                .filter(|(module, _)| {
+                    !module.starts_with('.')
+                        && !module.starts_with('/')
+                        && !module.starts_with("@/")
+                        && !self.files.contains_key(module)
+                })
+                .map(|(module, export)| (module.clone(), export.clone(), m::Origin::Syntax))
+                .or_else(|| {
+                    alias
+                        .as_ref()
+                        .map(|(module, export)| (module.clone(), export.clone(), m::Origin::Syntax))
+                })
+        };
+        let route_outlet_match = resolved_external
+            .as_ref()
+            .and_then(|(module, symbol, origin)| {
+                crate::route_outlets::match_default(module, symbol)
+                    .map(|rule| (rule, module.clone(), symbol.clone(), *origin))
+            });
         let mut el = m::Element {
             prop_sources: vec![],
             id: id.clone(),
-            tag: if router_outlet {
-                "Outlet".into()
+            tag: if route_outlet_match.is_some() {
+                name.into()
             } else {
                 alias
                     .as_ref()
                     .map_or_else(|| name.into(), |(_, export)| export.clone())
             },
-            role: None,
-            module: alias.map(|(module, _)| module).or_else(|| {
-                binding
-                    .filter(|(module, _)| {
-                        !module.starts_with('.') && !self.files.contains_key(module)
-                    })
-                    .map(|(module, _)| module.clone())
-            }),
+            role: route_outlet_match
+                .as_ref()
+                .map(|_| m::ElementRole::RouteOutlet),
+            role_provenance: route_outlet_match
+                .as_ref()
+                .map(|(rule, module, symbol, origin)| m::ElementRoleProvenance {
+                    origin: *origin,
+                    rule: Some(rule.id.clone()),
+                    module: Some(module.clone()),
+                    symbol: Some(symbol.clone()),
+                }),
+            module: route_outlet_match
+                .as_ref()
+                .map(|(_, module, _, _)| module.clone())
+                .or_else(|| alias.map(|(module, _)| module))
+                .or_else(|| {
+                    binding
+                        .filter(|(module, _)| {
+                            !module.starts_with('.') && !self.files.contains_key(module)
+                        })
+                        .map(|(module, _)| module.clone())
+                }),
             package: None,
             props: BTreeMap::new(),
             class_evidence: None,
             style: vec![],
             unresolved_style: vec![],
+            unmodeled_style: vec![],
             children: vec![],
             location: location.clone(),
         };
-        let package_callee = if name.starts_with(char::is_uppercase)
+        let package_callee = if el.role != Some(m::ElementRole::RouteOutlet)
+            && name.starts_with(char::is_uppercase)
             && component.is_none()
             && !name.contains('.')
-            && !router_outlet
         {
             field(open, "name")
                 .filter(|name_node| name_node.kind() == "identifier")

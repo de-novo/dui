@@ -1,11 +1,11 @@
 //! Source ranges, declarations and local module imports. No project code is executed.
 use dui_core::source_model::{
-    BuiltCssCandidateSet, Component, Diagnostic, DocumentStyle, Edge, ItemSchema, Location, Slot,
-    Token,
+    BuiltCssCandidateSet, Component, Diagnostic, DocumentStyle, Edge, FetchRead, ItemSchema,
+    Location, SessionRead, Slot, Token,
 };
 use dui_ports::{
-    CompilerDefaultExport, CompilerFileFacts, CompilerFileRequest, CompilerModuleResolution,
-    CompilerTextRange, TypeOracleSession,
+    CompilerDefaultExport, CompilerExternalSymbol, CompilerFileFacts, CompilerFileRequest,
+    CompilerModuleResolution, CompilerTextRange, TypeOracleSession,
 };
 use sha2::{Digest, Sha256};
 use std::{
@@ -32,6 +32,8 @@ pub struct File {
     /// Local alias -> resolved installed-package module and export for entries whose semantic
     /// binding remains the package specifier. This is static module-resolution data only.
     pub binding_resolutions: BTreeMap<String, (String, String)>,
+    /// Official compiler resolution of non-intrinsic JSX tag names (UTF-8 start byte -> export).
+    pub compiler_jsx_symbols: BTreeMap<u32, CompilerExternalSymbol>,
     /// Source spelling to the canonical target chosen while scanning re-exports.
     pub reexports: BTreeMap<String, String>,
     pub dynamic_imports: BTreeMap<String, String>,
@@ -46,6 +48,10 @@ pub struct File {
     pub(crate) build_time_imports: Vec<crate::css_source::BuildTimeFinding>,
     pub(crate) assignment_cache: RefCell<BTreeMap<String, bool>>,
     pub sha256: String,
+    /// Storage reads the compiler checked for this file; `None` when the compiler did not
+    /// inspect it, so the syntax fallback applies. An empty list is an authoritative answer.
+    pub compiler_session_reads: Option<Vec<SessionRead>>,
+    pub compiler_fetch_reads: Vec<FetchRead>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -2015,6 +2021,7 @@ pub(crate) fn parse_file(path: &str, src: String, parser: &mut Parser) -> Result
         ordered_imports: Vec::new(),
         bindings: BTreeMap::new(),
         binding_resolutions: BTreeMap::new(),
+        compiler_jsx_symbols: BTreeMap::new(),
         reexports: BTreeMap::new(),
         dynamic_imports: BTreeMap::new(),
         json_modules: BTreeMap::new(),
@@ -2026,6 +2033,8 @@ pub(crate) fn parse_file(path: &str, src: String, parser: &mut Parser) -> Result
         build_time_imports: Vec::new(),
         assignment_cache: RefCell::new(BTreeMap::new()),
         sha256: String::new(),
+        compiler_session_reads: None,
+        compiler_fetch_reads: Vec::new(),
     })
 }
 
@@ -2120,6 +2129,29 @@ fn apply_syntax_facts(
     parser: &mut Parser,
 ) -> Result<(), String> {
     file.parse_diagnostics.clear();
+    // The compiler service sees absolute paths; model facts are project-relative like every
+    // other location, so the file's own path replaces the service's spelling.
+    file.compiler_session_reads = compiler_facts
+        .filter(|facts| facts.in_program)
+        .map(|facts| {
+            let mut reads = facts.session_reads.clone();
+            for read in &mut reads {
+                read.location.file = file.path.clone();
+                read.id = format!("{}#session-read.{}", file.path, read.location.start);
+            }
+            reads
+        });
+    file.compiler_fetch_reads = compiler_facts
+        .map(|facts| facts.fetch_reads.clone())
+        .unwrap_or_default();
+    for read in &mut file.compiler_fetch_reads {
+        read.location.file = file.path.clone();
+        read.id = format!("{}#fetch-read.{}", file.path, read.location.start);
+    }
+    file.compiler_jsx_symbols = compiler_facts
+        .filter(|facts| facts.in_program)
+        .map(|facts| facts.jsx_symbols.clone())
+        .unwrap_or_default();
     if file.path.ends_with(".css") {
         return Ok(());
     }
@@ -2263,6 +2295,8 @@ pub(crate) struct FileFacts {
     pub tokens: Vec<Token>,
     pub item_schemas: Vec<ItemSchema>,
     pub signatures: Vec<ComponentSignature>,
+    pub session_reads: Vec<SessionRead>,
+    pub fetch_reads: Vec<FetchRead>,
 }
 
 #[derive(Default)]
@@ -2592,10 +2626,16 @@ fn load_inner<'a>(
                     is_built,
                     &built_css,
                 );
+                let next_jsx_symbols = facts
+                    .filter(|facts| facts.in_program)
+                    .map(|facts| &facts.jsx_symbols);
+                let jsx_symbols_changed =
+                    next_jsx_symbols.is_some_and(|symbols| &file.compiler_jsx_symbols != symbols);
                 if file.imports != scan.imports
                     || file.ordered_imports != scan.ordered_imports
                     || file.bindings != scan.bindings
                     || file.binding_resolutions != scan.binding_resolutions
+                    || jsx_symbols_changed
                     || file.reexports != scan.reexports
                     || file.dynamic_imports != scan.dynamic_imports
                     || file.unresolved_json != scan.unresolved_json
@@ -2613,6 +2653,9 @@ fn load_inner<'a>(
                     updated.ordered_imports = scan.ordered_imports;
                     updated.bindings = scan.bindings;
                     updated.binding_resolutions = scan.binding_resolutions;
+                    if let Some(symbols) = next_jsx_symbols {
+                        updated.compiler_jsx_symbols = symbols.clone();
+                    }
                     updated.reexports = scan.reexports;
                     updated.dynamic_imports = scan.dynamic_imports;
                     updated.unresolved_json = scan.unresolved_json;

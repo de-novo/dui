@@ -2182,6 +2182,7 @@ struct ElementInput<'a> {
     id: &'a str,
     tag: &'a str,
     role: Option<sm::ElementRole>,
+    role_provenance: Option<&'a sm::ElementRoleProvenance>,
     module: Option<String>,
     package: Option<String>,
     prop_sources: &'a [sm::Expr],
@@ -2189,6 +2190,7 @@ struct ElementInput<'a> {
     class_evidence: Option<&'a sm::ElementClassEvidence>,
     style: &'a [sm::StyleDeclaration],
     unresolved_style: &'a [sm::UnresolvedStyle],
+    unmodeled_style: &'a [sm::UnmodeledStyle],
     children: &'a [sm::Node],
     location: &'a sm::Location,
 }
@@ -5370,6 +5372,7 @@ impl<'a> Expander<'a> {
     fn apply_runtime_style_object(
         style: &mut Vec<sm::StyleDeclaration>,
         unresolved: &mut Vec<sm::UnresolvedStyle>,
+        unmodeled: &mut Vec<sm::UnmodeledStyle>,
         object: &RuntimeObject,
         location: &sm::Location,
     ) {
@@ -5442,6 +5445,12 @@ impl<'a> Expander<'a> {
                     sm::StyleProperty::Opacity,
                     sm::StyleValue::Number { value: *value },
                 )),
+                ("tabSize", RuntimeValue::Number(value)) if value.is_finite() && *value >= 0.0 => {
+                    parsed.push((
+                        sm::StyleProperty::TabSize,
+                        sm::StyleValue::Number { value: *value },
+                    ));
+                }
                 ("transform", RuntimeValue::String(raw)) => {
                     if let Some(value) = Self::dynamic_transform(raw) {
                         parsed.push((sm::StyleProperty::Transform, value));
@@ -5460,7 +5469,7 @@ impl<'a> Expander<'a> {
                         text: text.clone(),
                         location: location.clone(),
                     };
-                    parsed_text = Some(text);
+                    parsed_text = Some(text.clone());
                     let declaration = dui_css::expand_declaration(&css_key, &raw, important, from);
                     for longhand in declaration
                         .longhands
@@ -5478,6 +5487,27 @@ impl<'a> Expander<'a> {
                                 }
                             };
                             parsed.push((property, value));
+                        }
+                    }
+                    if parsed.is_empty() && !css_key.is_empty() {
+                        let effect = dui_css::property_effects::classify(&css_key);
+                        if !unmodeled.iter().any(|entry| entry.css_property == css_key) {
+                            unmodeled.push(sm::UnmodeledStyle {
+                                css_property: css_key.clone(),
+                                syntax: sm::StyleSyntax::Inline,
+                                text: text.clone(),
+                                affects_paint: effect.affects_paint,
+                                affects_layout: effect.affects_layout,
+                                location: location.clone(),
+                            });
+                        }
+                        if effect.degrades() {
+                            unresolved.push(sm::UnresolvedStyle {
+                                syntax: sm::StyleSyntax::Inline,
+                                text,
+                                reason: format!("unmodeled property {css_key}"),
+                                location: location.clone(),
+                            });
                         }
                     }
                 }
@@ -5970,6 +6000,7 @@ impl<'a> Expander<'a> {
                 id: &id,
                 tag: &tag,
                 role: None,
+                role_provenance: None,
                 module: None,
                 package: None,
                 prop_sources: &[],
@@ -5977,6 +6008,7 @@ impl<'a> Expander<'a> {
                 class_evidence: None,
                 style: &[],
                 unresolved_style: &[],
+                unmodeled_style: &[],
                 children: &children,
                 location: &runtime_location(scope),
             },
@@ -5985,8 +6017,8 @@ impl<'a> Expander<'a> {
         )
     }
 
-    fn is_router_outlet_element(tag: &str, module: Option<&str>, children: &[sm::Node]) -> bool {
-        tag == "Outlet" && module.is_some() && children.is_empty()
+    fn is_route_outlet_element(role: Option<sm::ElementRole>, children: &[sm::Node]) -> bool {
+        role == Some(sm::ElementRole::RouteOutlet) && children.is_empty()
     }
 
     fn nodes_contain_placeholder(nodes: &[sm::Node]) -> bool {
@@ -6037,11 +6069,8 @@ impl<'a> Expander<'a> {
                     if Self::content_carries_route_outlet(content, target, depth)
             ),
             sm::Node::Element(element) => {
-                Self::is_router_outlet_element(
-                    &element.tag,
-                    element.module.as_deref(),
-                    &element.children,
-                ) || Self::nodes_reference_route_outlet(&element.children, scope, target, depth)
+                Self::is_route_outlet_element(element.role, &element.children)
+                    || Self::nodes_reference_route_outlet(&element.children, scope, target, depth)
             }
             sm::Node::Fragment(fragment) => {
                 Self::nodes_reference_route_outlet(&fragment.children, scope, target, depth)
@@ -6076,11 +6105,8 @@ impl<'a> Expander<'a> {
     ) -> bool {
         nodes.iter().any(|node| match node {
             sm::Node::Element(element) => {
-                Self::is_router_outlet_element(
-                    &element.tag,
-                    element.module.as_deref(),
-                    &element.children,
-                ) || self.nodes_contain_router_outlet(&element.children, visited)
+                Self::is_route_outlet_element(element.role, &element.children)
+                    || self.nodes_contain_router_outlet(&element.children, visited)
             }
             sm::Node::Fragment(fragment) => {
                 self.nodes_contain_router_outlet(&fragment.children, visited)
@@ -6239,12 +6265,14 @@ impl<'a> Expander<'a> {
             id: "dui-expand-group".to_owned(),
             tag: "div".to_owned(),
             role: Some(sm::ElementRole::Container),
+            role_provenance: None,
             module: None,
             package: None,
             props: BTreeMap::new(),
             class_evidence: None,
             style: Vec::new(),
             unresolved_style: Vec::new(),
+            unmodeled_style: Vec::new(),
             children,
             location: location.clone(),
         })
@@ -6836,6 +6864,7 @@ impl<'a> Expander<'a> {
             id,
             tag,
             role,
+            role_provenance,
             module,
             package,
             prop_sources,
@@ -6843,10 +6872,11 @@ impl<'a> Expander<'a> {
             class_evidence: input_class_evidence,
             style,
             unresolved_style,
+            unmodeled_style,
             children,
             location,
         } = input;
-        if Self::is_router_outlet_element(tag, module.as_deref(), children)
+        if Self::is_route_outlet_element(role, children)
             && let Some(route_outlet) = &scope.route_outlet
         {
             self.report.expanded_outlets += 1;
@@ -6908,6 +6938,7 @@ impl<'a> Expander<'a> {
         });
         let mut resolved_style = self.rewrite_declarations(style, scope);
         let mut unresolved_style = unresolved_style.to_vec();
+        let mut unmodeled_style = unmodeled_style.to_vec();
         if class_text.as_ref().and_then(|text| text.exact()).is_some() {
             unresolved_style.retain(|item| item.syntax != sm::StyleSyntax::Class);
         }
@@ -6915,6 +6946,7 @@ impl<'a> Expander<'a> {
             Self::apply_runtime_style_object(
                 &mut resolved_style,
                 &mut unresolved_style,
+                &mut unmodeled_style,
                 object,
                 location,
             );
@@ -6924,12 +6956,14 @@ impl<'a> Expander<'a> {
             id: instance_id,
             tag: tag.to_owned(),
             role,
+            role_provenance: role_provenance.cloned(),
             module,
             package,
             props: Self::props_model(resolved),
             class_evidence,
             style: resolved_style,
             unresolved_style,
+            unmodeled_style,
             children: expanded_children,
             location: location.clone(),
         })]
@@ -6980,6 +7014,7 @@ impl<'a> Expander<'a> {
                     id: &element.id,
                     tag: &element.tag,
                     role: element.role,
+                    role_provenance: element.role_provenance.as_ref(),
                     module: element.module.clone(),
                     package: element.package.clone(),
                     prop_sources: &element.prop_sources,
@@ -6987,6 +7022,7 @@ impl<'a> Expander<'a> {
                     class_evidence: element.class_evidence.as_ref(),
                     style: &element.style,
                     unresolved_style: &element.unresolved_style,
+                    unmodeled_style: &element.unmodeled_style,
                     children: &element.children,
                     location: &element.location,
                 },
@@ -7293,6 +7329,7 @@ impl<'a> Expander<'a> {
                         id: &create.id,
                         tag: &tag,
                         role: None,
+                        role_provenance: None,
                         module: None,
                         package: None,
                         prop_sources: &[],
@@ -7300,6 +7337,7 @@ impl<'a> Expander<'a> {
                         class_evidence: None,
                         style: &[],
                         unresolved_style: &[],
+                        unmodeled_style: &[],
                         children: &create.children,
                         location: &create.location,
                     },
@@ -8087,12 +8125,14 @@ pub fn expand_model(
             id: "dui-expand-root".to_owned(),
             tag: "div".to_owned(),
             role: Some(sm::ElementRole::Container),
+            role_provenance: None,
             module: None,
             package: None,
             props: BTreeMap::new(),
             class_evidence: None,
             style: Vec::new(),
             unresolved_style: Vec::new(),
+            unmodeled_style: Vec::new(),
             children: expanded,
             location: target_location,
         })
@@ -8263,14 +8303,13 @@ pub fn expand_model(
         output
             .files
             .push(dui_css::ua::html_user_agent_source_file());
-        if !output
-            .files
-            .iter()
-            .any(|file| file.path == dui_css::ua::chromium_ua_baseline_source_file().path)
-        {
-            output
-                .files
-                .push(dui_css::ua::chromium_ua_baseline_source_file());
+        for file in [
+            dui_css::ua::svg_user_agent_source_file(),
+            dui_css::ua::chromium_ua_baseline_source_file(),
+        ] {
+            if !output.files.iter().any(|known| known.path == file.path) {
+                output.files.push(file);
+            }
         }
         output
             .files
@@ -11291,8 +11330,15 @@ mod tests {
         let outlet_el = json!({
             "kind": "element",
             "id": "root-layout@outlet",
-            "tag": "Outlet",
-            "module": "react-router",
+            "tag": "RouteSlot",
+            "role": "routeOutlet",
+            "roleProvenance": {
+                "origin": "syntax",
+                "rule": "neutral-router-outlet",
+                "module": "neutral-router",
+                "symbol": "RouteSlot"
+            },
+            "module": "neutral-router",
             "location": location(),
         });
         let root_layout = component(
@@ -11378,8 +11424,15 @@ mod tests {
                     json!({
                         "kind": "element",
                         "id": "nested@outlet",
-                        "tag": "Outlet",
-                        "module": "react-router",
+                        "tag": "ChildView",
+                        "role": "routeOutlet",
+                        "roleProvenance": {
+                            "origin": "compiler",
+                            "rule": "neutral-router-outlet",
+                            "module": "neutral-router",
+                            "symbol": "ChildView"
+                        },
+                        "module": "neutral-router",
                         "location": location(),
                     }),
                 ],
@@ -11456,8 +11509,8 @@ mod tests {
         );
         assert!(find_element(root, "h1").is_some(), "Leaf heading missing");
         assert!(
-            find_element(root, "Outlet").is_none(),
-            "router Outlet elements must be replaced during composition"
+            find_element(root, "RouteSlot").is_none() && find_element(root, "ChildView").is_none(),
+            "marked routeOutlet elements must be replaced during composition"
         );
     }
 
@@ -11659,5 +11712,76 @@ mod tests {
         let root = &expanded.model.components[0].root;
         assert!(find_element(root, "aside").is_some());
         assert!(find_element(root, "section").is_none());
+    }
+
+    #[test]
+    fn screen_layout_chain_unmarked_outlet_name_is_not_composed() {
+        let layout = component(
+            "src/layouts/UnmarkedLayout.tsx#UnmarkedLayout",
+            element(
+                "unmarked@0",
+                "div",
+                vec![
+                    element("unmarked@header", "header", vec![]),
+                    json!({
+                        "kind": "element",
+                        "id": "unmarked@outlet",
+                        "tag": "Outlet",
+                        "module": "react-router",
+                        "location": location(),
+                    }),
+                ],
+            ),
+            vec![],
+        );
+        let leaf = component(
+            "src/pages/LeafPage.tsx#LeafPage",
+            element("leaf@0", "section", vec![]),
+            vec![],
+        );
+        let mut source = model(vec![layout, leaf]);
+        source.screens = serde_json::from_value(json!([{
+            "id": "route:/unmarked",
+            "name": "LeafPage",
+            "route": "/unmarked",
+            "component": "src/pages/LeafPage.tsx#LeafPage",
+            "layoutChain": ["src/layouts/UnmarkedLayout.tsx#UnmarkedLayout"],
+            "origin": "syntax",
+            "location": location(),
+        }]))
+        .expect("screen");
+
+        let expanded = expand_model(
+            &source,
+            &ExpandOptions {
+                component: "src/pages/LeafPage.tsx#LeafPage".into(),
+                values: InputValues::default(),
+                viewport: None,
+                root_font_size: None,
+                settled_execution: false,
+            },
+        )
+        .expect("unmarked layout must degrade cleanly and validate");
+
+        assert!(dui_core::source_model::validate(&expanded.model).is_ok());
+        assert_eq!(expanded.report.placeholders, 1);
+        assert!(
+            expanded
+                .report
+                .placeholders_by_reason
+                .keys()
+                .any(|reason| reason.contains("missing route outlet")),
+            "expected missing route outlet placeholder, got {:?}",
+            expanded.report.placeholders_by_reason
+        );
+        let root = &expanded.model.components[0].root;
+        assert!(
+            find_element(root, "Outlet").is_some(),
+            "unmarked element named Outlet must stay a normal element"
+        );
+        assert!(
+            find_element(root, "section").is_none(),
+            "leaf must not be composed into an unmarked element"
+        );
     }
 }

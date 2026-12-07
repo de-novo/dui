@@ -1214,6 +1214,23 @@ impl<'a> Check<'a> {
         match node {
             Node::Element(element) => {
                 self.non_empty(format!("{pointer}/tag"), &element.tag);
+                if let Some(provenance) = &element.role_provenance {
+                    if element.role.is_none() {
+                        self.error(
+                            format!("{pointer}/roleProvenance"),
+                            "roleProvenance requires role",
+                        );
+                    }
+                    if let Some(rule) = &provenance.rule {
+                        self.non_empty(format!("{pointer}/roleProvenance/rule"), rule);
+                    }
+                    if let Some(module) = &provenance.module {
+                        self.non_empty(format!("{pointer}/roleProvenance/module"), module);
+                    }
+                    if let Some(symbol) = &provenance.symbol {
+                        self.non_empty(format!("{pointer}/roleProvenance/symbol"), symbol);
+                    }
+                }
                 for (index, source) in element.prop_sources.iter().enumerate() {
                     self.expr(&format!("{pointer}/propSources/{index}"), source, scope);
                 }
@@ -1227,6 +1244,12 @@ impl<'a> Check<'a> {
                     let style_pointer = format!("{pointer}/unresolvedStyle/{index}");
                     self.non_empty(format!("{style_pointer}/text"), &style.text);
                     self.non_empty(format!("{style_pointer}/reason"), &style.reason);
+                    self.location(&format!("{style_pointer}/location"), &style.location);
+                }
+                for (index, style) in element.unmodeled_style.iter().enumerate() {
+                    let style_pointer = format!("{pointer}/unmodeledStyle/{index}");
+                    self.non_empty(format!("{style_pointer}/cssProperty"), &style.css_property);
+                    self.non_empty(format!("{style_pointer}/text"), &style.text);
                     self.location(&format!("{style_pointer}/location"), &style.location);
                 }
                 self.children(&format!("{pointer}/children"), &element.children, scope);
@@ -2615,6 +2638,12 @@ impl FeatureScan {
                 if element.role.is_some() {
                     self.mark(ReaderFeature::ElementRole, &format!("{pointer}/role"));
                 }
+                if element.role_provenance.is_some() {
+                    self.mark(
+                        ReaderFeature::ElementRole,
+                        &format!("{pointer}/roleProvenance"),
+                    );
+                }
                 if !element.prop_sources.is_empty() {
                     self.mark(
                         ReaderFeature::ElementPropSources,
@@ -3007,6 +3036,13 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
             false,
             Some(&["none", "auto", "textfield", "menulist", "button"]),
         ),
+        P::Visibility => (
+            false,
+            false,
+            false,
+            Some(&["visible", "hidden", "collapse"]),
+        ),
+        P::TabSize => (true, true, false, Some(&[])),
         P::GridColumnMinimum => (true, false, false, Some(&["single"])),
         P::Position => (
             false,
@@ -3212,11 +3248,30 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         }
     };
     match value {
-        StyleValue::Length { .. } | StyleValue::Clamp { .. } => length,
+        StyleValue::Length { value, unit } => {
+            length
+                && (!matches!(property, P::TabSize)
+                    || (value.is_finite() && *value >= 0.0 && *unit != super::LengthUnit::Percent))
+        }
+        StyleValue::Clamp {
+            min,
+            preferred,
+            max,
+        } => {
+            length
+                && (!matches!(property, P::TabSize)
+                    || (min.value >= 0.0
+                        && preferred.value >= 0.0
+                        && max.value >= 0.0
+                        && min.unit != super::LengthUnit::Percent
+                        && preferred.unit != super::LengthUnit::Percent
+                        && max.unit != super::LengthUnit::Percent))
+        }
         StyleValue::Number { value } => {
             number
                 && (!matches!(property, P::Order | P::ZIndex) || value.fract() == 0.0)
                 && (!matches!(property, P::AspectRatio) || (value.is_finite() && *value > 0.0))
+                && (!matches!(property, P::TabSize) || (value.is_finite() && *value >= 0.0))
         }
         StyleValue::Color { .. } => color,
         StyleValue::Keyword { value } => {

@@ -54,6 +54,14 @@ pub struct SourceModel {
     pub motion: Vec<Motion>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub item_schemas: Vec<ItemSchema>,
+    /// Standard storage/cookie reads proven by syntax or the official compiler.
+    /// A missing key means the key is dynamic or otherwise unresolved.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub session_reads: Vec<SessionRead>,
+    /// Standard `fetch` request sites whose response type is proven by the official compiler.
+    /// A missing URL means the request target is dynamic or otherwise unresolved.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub fetch_reads: Vec<FetchRead>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tokens: Vec<Token>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -213,6 +221,56 @@ pub struct Measurement {
     pub depends_on: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub first_render: Option<Expr>,
+}
+
+/// Browser storage area or cookie read mechanism proven at a call/property site.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum SessionReadMechanism {
+    LocalStorage,
+    SessionStorage,
+    CookieStore,
+    DocumentCookie,
+}
+
+/// One standard storage or cookie read. The key is present only when syntax or the official
+/// checker proves a string literal; dynamic reads stay explicit instead of being guessed.
+/// `consumer_type` is the checked type into which the read value is consumed when known.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SessionRead {
+    pub id: String,
+    pub mechanism: SessionReadMechanism,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub key: Option<String>,
+    #[serde(rename = "consumerType")]
+    pub consumer_type: TypeRef,
+    /// Official-checker structural shape of the consumed value, before translation into item schemas.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub consumer_shape: Option<Value>,
+    pub origin: Origin,
+    pub location: Location,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unresolved: Option<String>,
+}
+
+/// One standard `fetch` call proven at source. `response_shape` is the official-checker
+/// structural type of the JSON body only when the consuming expression gives that type
+/// directly; otherwise the read stays unresolved and execution must not invent a response.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FetchRead {
+    pub id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub method: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub response_shape: Option<Value>,
+    pub origin: Origin,
+    pub location: Location,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unresolved: Option<String>,
 }
 
 /// A value the component reads that a reviewer may set: a prop, declared local state,
@@ -620,6 +678,9 @@ pub struct Element {
     /// Platform-neutral element kind. `tag` remains the source spelling.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub role: Option<ElementRole>,
+    /// Provenance for `role` when assigned from compiler or syntax import facts and a rule pack.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub role_provenance: Option<ElementRoleProvenance>,
     /// Package that exports the tag, for components from libraries.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub module: Option<String>,
@@ -637,6 +698,9 @@ pub struct Element {
     pub style: Vec<StyleDeclaration>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unresolved_style: Vec<UnresolvedStyle>,
+    /// Winning CSS declarations for properties outside the neutral StyleProperty vocabulary.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unmodeled_style: Vec<UnmodeledStyle>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<Node>,
     pub location: Location,
@@ -655,6 +719,20 @@ pub enum ElementRole {
     ListItem,
     Scroll,
     Link,
+    RouteOutlet,
+}
+
+/// Provenance for an adapter-assigned element `role`.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ElementRoleProvenance {
+    pub origin: Origin,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rule: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub module: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub symbol: Option<String>,
 }
 
 /// A box that wraps exactly one child. Outer layers apply before inner layers so
@@ -1406,6 +1484,11 @@ pub enum CssCombinator {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CssSelectorCompound {
+    /// Element namespace URI this compound requires. Set when the stylesheet declares a
+    /// default namespace (CSS Namespaces 3 §2): type selectors, universal selectors and
+    /// compounds without a type selector then match only elements in that namespace.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub namespace: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tag: Option<String>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -1569,6 +1652,18 @@ pub struct UnresolvedStyle {
     pub location: Location,
 }
 
+/// A winning declaration for a CSS property outside the neutral StyleProperty vocabulary.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct UnmodeledStyle {
+    pub css_property: String,
+    pub syntax: StyleSyntax,
+    pub text: String,
+    pub affects_paint: bool,
+    pub affects_layout: bool,
+    pub location: Location,
+}
+
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum StyleProperty {
@@ -1693,6 +1788,10 @@ pub enum StyleProperty {
     BackgroundClip,
     /// CSS appearance control for native form controls.
     Appearance,
+    /// CSS visibility controlling whether an element is painted while keeping its layout box.
+    Visibility,
+    /// CSS tab-size controlling the width of tab characters in preserved whitespace.
+    TabSize,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -2089,6 +2188,8 @@ impl ReaderCapabilities {
             ReaderFeature::StyleProperty(StyleProperty::AlignSelf),
             ReaderFeature::StyleProperty(StyleProperty::AlignContent),
             ReaderFeature::StyleProperty(StyleProperty::FillLayers),
+            ReaderFeature::StyleProperty(StyleProperty::Visibility),
+            ReaderFeature::StyleProperty(StyleProperty::TabSize),
             ReaderFeature::SpLength,
             ReaderFeature::FontRelativeLength,
             ReaderFeature::TracksValue,

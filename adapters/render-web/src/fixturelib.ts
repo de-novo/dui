@@ -27,8 +27,8 @@ export const FONT_SCALE = 1.5;
 export const STAGE_WIDTH = 180;
 export const STAGE_HEIGHT = 120;
 export const TARGET_STAGE = { x: 0, y: 0, width: STAGE_WIDTH, height: STAGE_HEIGHT };
-export const REFERENCE_STAGE = { x: 0, y: 130, width: STAGE_WIDTH, height: STAGE_HEIGHT };
-export const BASELINE_STAGE = { x: 0, y: 260, width: STAGE_WIDTH, height: STAGE_HEIGHT };
+export const REFERENCE_STAGE = { x: 0, y: 128, width: STAGE_WIDTH, height: STAGE_HEIGHT };
+export const BASELINE_STAGE = { x: 0, y: 256, width: STAGE_WIDTH, height: STAGE_HEIGHT };
 
 export const length = (value: number, unit = "px"): Json => ({ kind: "length", value, unit });
 export const number = (value: number): Json => ({ kind: "number", value });
@@ -44,6 +44,12 @@ export const LENGTH_EXAMPLES: Record<string, number> = {
   px: 24,
   rem: 1.5,
   em: 1.2,
+  ch: 2,
+  ex: 2,
+  cap: 2,
+  ic: 2,
+  lh: 1.5,
+  rlh: 1.5,
   percent: 30,
   pt: 18,
   dp: 24,
@@ -132,6 +138,112 @@ function transformCss(value: Json | undefined, view: View): string | undefined {
     })
     .filter(Boolean)
     .join(" ");
+}
+
+function fillAxisCss(axis: Json | undefined, view: View): string {
+  const alignment = Number(axis?.alignment ?? 0) * 100;
+  const offset = axis?.offset ? lengthCss(axis.offset, view) : undefined;
+  if (!offset) return `${alignment}%`;
+  if (alignment === 0) return offset;
+  if (alignment === 100 && offset.startsWith("-")) return `calc(100% - ${offset.slice(1)})`;
+  return `calc(${alignment}% + ${offset})`;
+}
+
+function fillPositionCss(position: Json | undefined, view: View): string {
+  return `${fillAxisCss(position?.x, view)} ${fillAxisCss(position?.y, view)}`;
+}
+
+function fillStopCss(stop: Json, view: View): string {
+  const positions = [stop.start, stop.end]
+    .filter(Boolean)
+    .map((position) => lengthCss(position as Json, view));
+  return [String(stop.color), ...positions].join(" ");
+}
+
+function fillPaintCss(paint: Json, view: View): string | undefined {
+  const stops = (paint.stops ?? []).map((stop: Json) => fillStopCss(stop, view)).join(", ");
+  switch (paint.kind) {
+    case "solid":
+      return `linear-gradient(${paint.color}, ${paint.color})`;
+    case "linearGradient":
+      return `${paint.repeating ? "repeating-linear-gradient" : "linear-gradient"}(${paint.angle}deg, ${stops})`;
+    case "radialGradient": {
+      const center = fillPositionCss(paint.center, view);
+      const shape = String(paint.shape ?? "ellipse");
+      const extent = String(paint.extent ?? "farthestCorner").replace(
+        /[A-Z]/g,
+        (c) => `-${c.toLowerCase()}`,
+      );
+      return `${paint.repeating ? "repeating-radial-gradient" : "radial-gradient"}(${shape} ${extent} at ${center}, ${stops})`;
+    }
+    case "conicGradient": {
+      const center = fillPositionCss(paint.center, view);
+      return `${paint.repeating ? "repeating-conic-gradient" : "conic-gradient"}(from ${paint.fromAngle ?? 0}deg at ${center}, ${stops})`;
+    }
+    case "image": {
+      const reference = paint.reference;
+      if (reference?.kind === "external") return `url(${JSON.stringify(reference.url)})`;
+      return undefined;
+    }
+    default:
+      return undefined;
+  }
+}
+
+function fillRepeatCss(repeat: Json | undefined): string {
+  const mode = (value: string | undefined) =>
+    String(value ?? "repeat").replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+  if (!repeat) return "repeat";
+  return `${mode(repeat.x)} ${mode(repeat.y)}`;
+}
+
+function fillSizeCss(size: Json | undefined, view: View): string {
+  if (!size) return "auto";
+  switch (size.kind) {
+    case "cover":
+    case "contain":
+      return size.kind;
+    case "explicit": {
+      const width = size.width ? lengthCss(size.width, view) : "auto";
+      const height = size.height ? lengthCss(size.height, view) : "auto";
+      return `${width} ${height}`;
+    }
+    default:
+      return "auto";
+  }
+}
+
+function fillBoxCss(box: Json | string | undefined, fallback: string): string {
+  return String(box ?? fallback).replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+}
+
+function fillLayersCss(value: Json | undefined, view: View): string[] {
+  if (!value || value.kind !== "fillLayers") return [];
+  const layers = [...(value.layers ?? [])].reverse();
+  const images: string[] = [];
+  const sizes: string[] = [];
+  const positions: string[] = [];
+  const repeats: string[] = [];
+  const origins: string[] = [];
+  const clips: string[] = [];
+  for (const layer of layers) {
+    const image = fillPaintCss(layer.paint, view);
+    if (!image) continue;
+    images.push(image);
+    sizes.push(fillSizeCss(layer.size, view));
+    positions.push(fillPositionCss(layer.position, view));
+    repeats.push(fillRepeatCss(layer.repeat));
+    origins.push(fillBoxCss(layer.origin, "padding-box"));
+    clips.push(fillBoxCss(layer.clip, "border-box"));
+  }
+  return [
+    `background-image: ${images.length ? images.join(", ") : "none"}`,
+    `background-size: ${sizes.join(", ") || "auto"}`,
+    `background-position: ${positions.join(", ") || "0% 0%"}`,
+    `background-repeat: ${repeats.join(", ") || "repeat"}`,
+    `background-origin: ${origins.join(", ") || "padding-box"}`,
+    `background-clip: ${clips.join(", ") || "border-box"}`,
+  ];
 }
 
 function push(css: string[], property: string, value: string | undefined): void {
@@ -517,6 +629,22 @@ export function referenceCssFor(
     case "isolation":
       pushKeyword(css, "isolation", value);
       break;
+    case "appearance":
+      pushKeyword(css, "appearance", value);
+      break;
+    case "visibility":
+      pushKeyword(css, "visibility", value);
+      break;
+    case "tabSize":
+      push(css, "tab-size", scalar);
+      break;
+    case "aspectRatio":
+      if (value.kind === "number") push(css, "aspect-ratio", String(value.value));
+      else pushKeyword(css, "aspect-ratio", value);
+      break;
+    case "fillLayers":
+      css.push(...fillLayersCss(value, view));
+      break;
     default:
       break;
   }
@@ -534,6 +662,8 @@ const INHERITED_PROPERTIES = new Set([
   "lineHeight",
   "textAlign",
   "textTransform",
+  "tabSize",
+  "visibility",
   "whiteSpace",
   "writingDirection",
 ]);
@@ -684,7 +814,8 @@ function referenceTag(node: SceneNode): string {
 function referenceAttributes(node: SceneNode): string {
   const attributes: string[] = [];
   for (const [name, value] of Object.entries(node.props ?? {})) {
-    if (name.startsWith("on") || value === undefined || value === null) continue;
+    if (name.startsWith("on") || name === "assetSrc" || value === undefined || value === null)
+      continue;
     if (typeof value === "boolean") {
       if (value) attributes.push(name);
     } else {

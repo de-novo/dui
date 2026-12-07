@@ -95,9 +95,18 @@ pub enum CompilerDefaultExport {
     },
 }
 
+/// Official compiler resolution of a JSX tag's symbol to an external module export.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct CompilerExternalSymbol {
+    pub module: String,
+    pub symbol: String,
+}
+
 /// Compiler-verified syntax and module-resolution facts for one source file.
-#[derive(Clone, Debug, Default, Eq, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct CompilerFileFacts {
+    pub session_reads: Vec<dui_core::source_model::SessionRead>,
+    pub fetch_reads: Vec<dui_core::source_model::FetchRead>,
     pub in_program: bool,
     pub syntax_ok: bool,
     pub syntax_errors: Vec<CompilerDiagnostic>,
@@ -105,6 +114,8 @@ pub struct CompilerFileFacts {
     pub resolutions: BTreeMap<String, CompilerModuleResolution>,
     /// Present only when the installed compiler exposes export-alias inspection.
     pub default_export: Option<CompilerDefaultExport>,
+    /// UTF-8 start byte offset of a non-intrinsic JSX tag name mapped to its external export.
+    pub jsx_symbols: BTreeMap<u32, CompilerExternalSymbol>,
 }
 
 /// A batched compiler-type query session. Implementations live in concrete adapters;
