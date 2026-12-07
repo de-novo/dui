@@ -7,6 +7,8 @@ use std::collections::BTreeMap;
 // Each supported property uses the same value parser as a source stylesheet.
 pub const DIRECT: &[(&str, P)] = &[
     ("appearance", P::Appearance),
+    ("visibility", P::Visibility),
+    ("tab-size", P::TabSize),
     ("translate", P::Transform),
     ("transform", P::Transform),
     ("transform-origin", P::TransformOriginX),

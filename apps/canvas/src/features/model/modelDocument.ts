@@ -396,6 +396,8 @@ const directCss: Record<string, string> = {
   background: "background-color",
   borderColor: "border-color",
   opacity: "opacity",
+  visibility: "visibility",
+  tabSize: "tab-size",
   fontFamily: "font-family",
   fontSize: "font-size",
   fontWeight: "font-weight",

@@ -316,6 +316,15 @@ fn inline(f: &File, pair: Ast<'_>) -> Option<(Vec<P>, V)> {
                 },
             ));
         }
+        "visibility" => {
+            return dui_css::declaration("visibility", val.as_str()?);
+        }
+        "tabSize" => {
+            if let Some(n) = val.as_f64().filter(|n| n.is_finite() && *n >= 0.0) {
+                return Some((vec![P::TabSize], V::Number { value: n }));
+            }
+            return dui_css::declaration("tab-size", val.as_str()?);
+        }
         _ => return None,
     };
     let value = if let Some(n) = val.as_f64() {
