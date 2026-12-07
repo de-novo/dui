@@ -151,7 +151,6 @@ function resourceEntry(urlText, base) {
   }
   return undefined;
 }
-const originalFetch = globalThis.fetch;
 globalThis.fetch = async function confinedFetch(input, init = {}) {
   const urlText = typeof input === 'string' ? input : input?.url ?? String(input);
   const exact = resourceEntry(urlText, 'https://dui.local/');
@@ -303,7 +302,8 @@ async function renderWebStyle(handler, owner) {
 }
 let result;
 try {
-  process.chdir(root);
+  const requestedWorkingDirectory = path.resolve(String(state.serverWorkingDirectory || root));
+  process.cwd = () => requestedWorkingDirectory;
   const require = createRequire(entry);
   const mod = require(entry);
   if (typeof mod.handler === 'function') {
@@ -324,7 +324,13 @@ try {
     headers: {},
     html: '',
     diagnostics,
-    error: { message: error instanceof Error ? error.message : String(error), code: error?.code },
+    error: {
+      message: error instanceof Error ? error.message : String(error),
+      code: error?.code,
+      permission: error?.permission,
+      resource: error?.resource,
+      stack: error instanceof Error ? error.stack?.split('\n').slice(0, 8) : undefined,
+    },
     metrics: { wallMs: Math.round(performance.now() - started), rssBytes: process.memoryUsage().rss },
   };
 }
