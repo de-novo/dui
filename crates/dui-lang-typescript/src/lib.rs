@@ -4365,7 +4365,7 @@ pub fn extract_entries_watched_with_oracle_and_defaults<'a>(
     let mut synced = false;
     for entry in entries {
         use std::collections::btree_map::Entry;
-        let mut entry_defaults = None;
+        let entry_defaults;
         let model = match previous.models.entry(entry.clone()) {
             Entry::Occupied(slot) => {
                 stats
@@ -4411,6 +4411,7 @@ pub fn extract_entries_watched_with_oracle_and_defaults<'a>(
         }
         if previous.discard_after_merge {
             previous.models.remove(entry);
+            previous.default_exports.remove(entry);
         }
     }
     let mut merged = merged.ok_or("expected at least one TSX entry")?;

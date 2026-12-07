@@ -339,20 +339,6 @@ pub(crate) fn resolve_all_defaults(files: &Files) -> ModuleDefaultExports {
         .collect()
 }
 
-pub(crate) fn unresolved_diagnostic(
-    path: &str,
-    resolution: &ModuleDefaultExport,
-) -> Option<dui_core::source_model::Diagnostic> {
-    let ModuleDefaultExport::Unresolved { reason, location } = resolution else {
-        return None;
-    };
-    Some(dui_core::source_model::Diagnostic {
-        code: "unresolved-default-export".into(),
-        message: format!("{path}: {reason}"),
-        location: location.clone(),
-    })
-}
-
 /// Extra declarations made component-eligible because a reachable module exposes them as
 /// its default export through an alias or re-export. Uppercase and locally default-exported
 /// functions are already returned by `File::functions`; this map covers only the cross-file case.
