@@ -1183,11 +1183,17 @@ async function scrollViewportThrough() {
 }
 if (!window.getComputedStyle) missingBrowserApis.push('getComputedStyle');
 
-function storageValues() {
-  return state.environment?.storage ?? state.storage ?? {};
+function storageValues(area) {
+  return state.environment?.[area] ?? state[area] ?? (area === 'storage' ? state.environment?.storage ?? {} : {});
 }
-for (const [key, value] of Object.entries(storageValues())) {
+for (const [key, value] of Object.entries(storageValues('storage'))) {
   window.localStorage.setItem(key, String(value));
+}
+for (const [key, value] of Object.entries(storageValues('sessionStorage'))) {
+  window.sessionStorage.setItem(key, String(value));
+}
+for (const [name, value] of Object.entries(state.environment?.cookies ?? state.cookies ?? {})) {
+  window.document.cookie = `${name}=${String(value)}; path=/`;
 }
 if (typeof state.environment?.navigatorOnLine === "boolean") {
   Object.defineProperty(window.navigator, "onLine", { value: state.environment.navigatorOnLine, configurable: true });
@@ -2613,6 +2619,11 @@ const result = {
   modules: [...moduleCache.keys()],
   probe: probeOutput(),
   mount: mountEvidence(),
+  location: {
+    href: window.location.href,
+    pathname: window.location.pathname,
+    search: window.location.search,
+  },
   html: window.document.documentElement.outerHTML,
   elements,
   images,

@@ -4,7 +4,7 @@
 //! renderer-port probe, and converts the untrusted settled DOM into schema-v1 data for the
 //! unchanged pure expander. Static expansion remains the labelled fallback on every failure.
 
-use crate::failure;
+use crate::{failure, session_state};
 use dui_core::source_model::{self as sm, Node, SourceModel};
 use dui_layout::{BoxNode, DeterministicTextMeasurer, LayoutInput, layout_model};
 use dui_ports::BrowserlessExecutionJob;
@@ -746,6 +746,16 @@ fn worker_state(inputs: Option<&Value>, explicit_state: Option<&str>) -> (Option
         merge_objects(&mut storage, values);
     }
     env.insert("storage".into(), Value::Object(storage));
+    for field in ["sessionStorage", "cookies"] {
+        let mut merged = Map::new();
+        if let Some(values) = environment.get(field).and_then(Value::as_object) {
+            merge_objects(&mut merged, values);
+        }
+        if let Some(values) = execution.get(field).and_then(Value::as_object) {
+            merge_objects(&mut merged, values);
+        }
+        env.insert(field.into(), Value::Object(merged));
+    }
     let mut resources = Map::new();
     if let Some(values) = environment.get("resources").and_then(Value::as_object) {
         merge_objects(&mut resources, values);
@@ -2156,6 +2166,7 @@ fn apply_runtime_stylesheet_cascade(
     }
 }
 
+#[derive(Clone)]
 struct ProbeContext {
     artifact_root: PathBuf,
     html: PathBuf,
@@ -2175,12 +2186,17 @@ struct ProbeContext {
     cancellation: Option<Arc<AtomicBool>>,
 }
 
-fn execute_probe(
+enum ProbeAssessment {
+    Accepted(Value, SourceModel),
+    Rejected { output: Value, reason: String },
+}
+
+fn execute_probe_assess(
     context: &ProbeContext,
     model: &SourceModel,
     component: &str,
     measurement_feedback: Option<PathBuf>,
-) -> Result<(Value, SourceModel), String> {
+) -> Result<ProbeAssessment, String> {
     let job = BrowserlessExecutionJob {
         artifact_root: context.artifact_root.clone(),
         html: context.html.clone(),
@@ -2203,7 +2219,7 @@ fn execute_probe(
     let mut renderer = dui_render_browserless::BrowserlessRenderer::new();
     let execution = dui_ports::Renderer::execute_browserless(&mut renderer, &job)
         .map_err(|error| error.to_string())?;
-    validate_executed_tree(
+    if let Err(reason) = validate_executed_tree(
         model,
         component,
         &execution.output,
@@ -2212,23 +2228,271 @@ fn execute_probe(
         context.static_document,
         context.static_document_module_scripts,
         context.route_shell,
-    )?;
-    let mut converted = model_with_executed_root(
+    ) {
+        return Ok(ProbeAssessment::Rejected {
+            output: execution.output,
+            reason,
+        });
+    }
+    let mut converted = match model_with_executed_root(
         model,
         component,
         &execution.output,
         Some(&context.project_root),
         &context.base_url,
         context.static_document,
-    )
-    .map_err(|error| format!("execution-output-invalid: {error}"))?;
+    ) {
+        Ok(converted) => converted,
+        Err(error) => {
+            return Ok(ProbeAssessment::Rejected {
+                output: execution.output,
+                reason: format!("execution-output-invalid: {error}"),
+            });
+        }
+    };
     apply_runtime_stylesheet_cascade(
         &mut converted,
         &execution.output,
         &context.project_root,
         &context.html,
     );
-    Ok((execution.output, converted))
+    Ok(ProbeAssessment::Accepted(execution.output, converted))
+}
+
+fn execute_probe(
+    context: &ProbeContext,
+    model: &SourceModel,
+    component: &str,
+    measurement_feedback: Option<PathBuf>,
+) -> Result<(Value, SourceModel), String> {
+    match execute_probe_assess(context, model, component, measurement_feedback)? {
+        ProbeAssessment::Accepted(output, converted) => Ok((output, converted)),
+        ProbeAssessment::Rejected { reason, .. } => Err(reason),
+    }
+}
+
+fn executed_tree_has_content(output: &Value) -> bool {
+    fn count(node: &Value, depth: usize) -> usize {
+        if depth > 80 {
+            return 0;
+        }
+        let own = match node.get("kind").and_then(Value::as_str) {
+            Some("element") => 1,
+            Some("text")
+                if node
+                    .get("text")
+                    .and_then(Value::as_str)
+                    .is_some_and(|text| !text.trim().is_empty()) =>
+            {
+                1
+            }
+            _ => 0,
+        };
+        own + node
+            .get("children")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .map(|child| count(child, depth + 1))
+            .sum::<usize>()
+    }
+    output
+        .get("tree")
+        .map(|tree| count(tree, 0) > 2)
+        .unwrap_or(false)
+        && output.get("mount").is_some_and(|mount| {
+            mount.get("clientMounted").and_then(Value::as_bool) == Some(true)
+                || mount.get("shellHasServerMarkup").and_then(Value::as_bool) == Some(true)
+        })
+}
+
+fn session_execution_materials_for(
+    inputs: Option<&Value>,
+    model: &SourceModel,
+    context: &ProbeContext,
+) -> Vec<(String, Map<String, Value>, Value)> {
+    let mut out = Vec::new();
+    if let Some(states) = inputs
+        .and_then(|inputs| inputs.get("states"))
+        .and_then(Value::as_object)
+    {
+        let mut names = states.keys().cloned().collect::<Vec<_>>();
+        names.sort_by_key(|name| (name.starts_with("mock:"), name.clone()));
+        for name in names {
+            let Some(execution) = states
+                .get(&name)
+                .and_then(|state| state.get("execution"))
+                .and_then(Value::as_object)
+            else {
+                continue;
+            };
+            if ["storage", "sessionStorage", "cookies"]
+                .iter()
+                .any(|field| {
+                    execution
+                        .get(*field)
+                        .and_then(Value::as_object)
+                        .is_some_and(|v| !v.is_empty())
+                })
+            {
+                let provenance = states
+                    .get(&name)
+                    .and_then(|state| state.get("provenance"))
+                    .and_then(|value| value.get("execution"))
+                    .cloned()
+                    .unwrap_or_else(|| json!({}));
+                out.push((name, execution.clone(), provenance));
+            }
+        }
+    }
+    if out.is_empty()
+        && let Some(derived) = session_state::derive_storage_session(&context.project_root, model)
+    {
+        let mut execution = Map::new();
+        execution.insert(
+            "storage".into(),
+            Value::Object(
+                derived
+                    .storage
+                    .into_iter()
+                    .map(|(k, v)| (k, json!(v)))
+                    .collect(),
+            ),
+        );
+        execution.insert(
+            "sessionStorage".into(),
+            Value::Object(
+                derived
+                    .session_storage
+                    .into_iter()
+                    .map(|(k, v)| (k, json!(v)))
+                    .collect(),
+            ),
+        );
+        let (resources, resource_provenance, _) = session_state::derive_response_mocks(model);
+        if !resources.is_empty() {
+            execution.insert(
+                "resources".into(),
+                Value::Object(resources.into_iter().collect()),
+            );
+        }
+        out.push((
+            "mock:authenticated-session".into(),
+            execution,
+            json!({"derivedStorage":derived.provenance,"resources":resource_provenance}),
+        ));
+    }
+    out
+}
+
+fn context_with_execution(context: &ProbeContext, material: &Map<String, Value>) -> ProbeContext {
+    let mut next = context.clone();
+    let environment = next.state["environment"]
+        .as_object_mut()
+        .expect("worker environment");
+    for field in ["storage", "sessionStorage", "cookies", "resources"] {
+        if let Some(values) = material.get(field).and_then(Value::as_object) {
+            let target = environment
+                .entry(field)
+                .or_insert_with(|| json!({}))
+                .as_object_mut()
+                .expect("worker environment object");
+            merge_objects(target, values);
+        }
+    }
+    next
+}
+
+fn requested_path(base_url: &str) -> Option<String> {
+    let url = url::Url::parse(base_url).ok()?;
+    let path = url.path().trim_end_matches('/');
+    Some(if path.is_empty() {
+        "/".to_owned()
+    } else {
+        path.into()
+    })
+}
+
+fn session_retry(
+    context: &ProbeContext,
+    model: &SourceModel,
+    component: &str,
+    inputs: Option<&Value>,
+    output: &Value,
+    reason: &str,
+) -> Result<(ProbeContext, Value, SourceModel), String> {
+    if !reason.starts_with("execution-proof-missing") || !executed_tree_has_content(output) {
+        return Err(reason.to_owned());
+    }
+    let Some(gate) = session_state::screen_gate_evidence(model, component) else {
+        return Err(format!(
+            "{reason}; authenticated-session-unresolved: source model shows no session gate evidence"
+        ));
+    };
+    let candidates = session_execution_materials_for(inputs, model, context);
+    if candidates.is_empty() {
+        return Err(format!(
+            "{reason}; authenticated-session-unresolved: no declared or derivable session material for {gate}"
+        ));
+    }
+    let mut unresolved = Vec::new();
+    for (name, material, provenance) in candidates.into_iter().take(4) {
+        let candidate_context = context_with_execution(context, &material);
+        match execute_probe_assess(&candidate_context, model, component, None) {
+            Ok(ProbeAssessment::Accepted(mut accepted, converted)) => {
+                let requested = requested_path(&context.base_url);
+                let observed: Option<String> = accepted
+                    .get("location")
+                    .and_then(|value| value.get("pathname"))
+                    .and_then(Value::as_str)
+                    .map(|path| {
+                        let path = path.trim_end_matches('/');
+                        if path.is_empty() {
+                            "/".into()
+                        } else {
+                            path.to_owned()
+                        }
+                    });
+                if let (Some(requested), Some(observed)) = (requested, observed)
+                    && requested != observed
+                {
+                    unresolved.push(format!(
+                        "{name}: execution navigated from {requested} to {observed}"
+                    ));
+                    continue;
+                }
+                let mut key_names = Map::new();
+                for field in ["storage", "sessionStorage", "cookies", "resources"] {
+                    let keys = material
+                        .get(field)
+                        .and_then(Value::as_object)
+                        .map(|values| values.keys().cloned().collect::<Vec<_>>())
+                        .unwrap_or_default();
+                    key_names.insert(field.into(), json!(keys));
+                }
+                let evidence = json!({
+                    "state": name,
+                    "source": if name.starts_with("mock:") { "derived" } else { "declared" },
+                    "gate": gate,
+                    "keys": key_names,
+                    "provenance": provenance,
+                });
+                accepted["authenticatedSession"] = evidence.clone();
+                if let Some(metrics) = accepted.get_mut("metrics").and_then(Value::as_object_mut) {
+                    metrics.insert("authenticatedSession".into(), evidence);
+                }
+                return Ok((candidate_context, accepted, converted));
+            }
+            Ok(ProbeAssessment::Rejected { reason, .. }) => {
+                unresolved.push(format!("{name}: {reason}"))
+            }
+            Err(error) => unresolved.push(format!("{name}: {error}")),
+        }
+    }
+    Err(format!(
+        "{reason}; authenticated-session-unresolved: {}",
+        unresolved.join(" | ")
+    ))
 }
 
 fn literal_string(expr: &sm::Expr) -> Option<&str> {
@@ -3273,9 +3537,27 @@ pub fn prepare_model(
         None => "default".to_owned(),
     };
     if selected.starts_with("mock:") {
-        return Ok(fallback(
-            "execution-unavailable: synthetic internal-state mocks use the labelled static fallback".into(),
-        ));
+        let executable = inputs
+            .and_then(|inputs| inputs.get("states"))
+            .and_then(Value::as_object)
+            .and_then(|states| states.get(&selected))
+            .and_then(|state| state.get("execution"))
+            .and_then(Value::as_object)
+            .is_some_and(|execution| {
+                ["storage", "sessionStorage", "cookies"]
+                    .iter()
+                    .any(|field| {
+                        execution
+                            .get(*field)
+                            .and_then(Value::as_object)
+                            .is_some_and(|values| !values.is_empty())
+                    })
+            });
+        if !executable {
+            return Ok(fallback(
+                "execution-unavailable: synthetic internal-state mocks use the labelled static fallback".into(),
+            ));
+        }
     }
     let Some(project) = project_root_near_model(model_path) else {
         return Ok(fallback(
@@ -3465,9 +3747,17 @@ pub fn prepare_model(
     if let Some(bootstrap) = context.bootstrap_js.as_ref() {
         execution_dependencies.insert(bootstrap.to_string_lossy().into_owned());
     }
-    let (mut execution_output, mut executed_model) =
-        match execute_probe(&context, model, component, None) {
-            Ok(success) => success,
+    let (active_context, mut execution_output, mut executed_model) =
+        match execute_probe_assess(&context, model, component, None) {
+            Ok(ProbeAssessment::Accepted(output, converted)) => {
+                (context.clone(), output, converted)
+            }
+            Ok(ProbeAssessment::Rejected { output, reason }) => {
+                match session_retry(&context, model, component, inputs, &output, &reason) {
+                    Ok(success) => success,
+                    Err(error) => return Ok(fallback(error)),
+                }
+            }
             Err(error) => {
                 return Ok(fallback(error));
             }
@@ -3562,7 +3852,12 @@ pub fn prepare_model(
             fs::write(&feedback_path, bytes).map_err(|error| failure(3, &error.to_string()))?;
             input_boxes = Some(boxes);
             input_round = round;
-            match execute_probe(&context, model, component, Some(feedback_path.clone())) {
+            match execute_probe(
+                &active_context,
+                model,
+                component,
+                Some(feedback_path.clone()),
+            ) {
                 Ok((next_output, next_model)) => {
                     collect_execution_dependency_files(&next_output, &mut execution_dependencies);
                     execution_output = next_output;
@@ -3591,7 +3886,7 @@ pub fn prepare_model(
 
     if let (Some((key, path)), Some(expanded)) = (executed_cache.as_ref(), final_expanded.as_ref())
         && let Some(dependencies) =
-            hash_execution_dependencies(&context.artifact_root, &execution_dependencies)
+            hash_execution_dependencies(&active_context.artifact_root, &execution_dependencies)
     {
         write_executed_cache(path, key, expanded, &execution_output, &dependencies);
     }
