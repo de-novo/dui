@@ -505,17 +505,17 @@ fn unresolved_grid_line(raw: &str, reason: &str) -> V {
     }
 }
 
-fn numeric_grid_span_value(raw: &str, span: i32) -> V {
-    V::Unresolved {
-        text: raw.into(),
-        reason: NUMERIC_GRID_SPAN_REASON.into(),
-        refinement: Some(Box::new(V::Number {
-            value: f64::from(span),
-        })),
+fn numeric_grid_span_value(_raw: &str, span: i32) -> V {
+    V::Keyword {
+        value: format!("span {span}"),
     }
 }
 
 pub fn numeric_grid_span(value: &V) -> Option<f64> {
+    if let V::Keyword { value } = value {
+        let span = value.strip_prefix("span ")?.parse::<f64>().ok()?;
+        return (span.is_finite() && span.fract() == 0.0 && span >= 1.0).then_some(span);
+    }
     let V::Unresolved {
         reason,
         refinement: Some(refinement),

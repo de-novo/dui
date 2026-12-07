@@ -492,9 +492,9 @@ export function referenceCssFor(
       const start = column ? allValues.gridColumnStart : allValues.gridRowStart;
       const end = column ? allValues.gridColumnEnd : allValues.gridRowEnd;
       if (value.kind === "number") {
-        if (end?.kind === "number" && start?.kind !== "number") {
+        if (end?.kind === "number" && start?.kind !== "number" && start === undefined) {
           push(css, column ? "grid-column-start" : "grid-row-start", `span ${value.value}`);
-        } else if (end?.kind !== "number") {
+        } else if (end?.kind !== "number" && end === undefined) {
           push(css, column ? "grid-column-end" : "grid-row-end", `span ${value.value}`);
         }
       }

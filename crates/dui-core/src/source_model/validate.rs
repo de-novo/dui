@@ -2921,7 +2921,9 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 StyleValue::Number { value } => {
                     value.is_finite() && value.fract() == 0.0 && *value >= 1.0
                 }
-                StyleValue::Keyword { value } => value == "auto" || value == "inherit",
+                StyleValue::Keyword { value } => {
+                    value == "auto" || value == "inherit" || grid_span_keyword(value)
+                }
                 StyleValue::Unresolved { .. } => true,
                 StyleValue::Length { .. }
                 | StyleValue::Clamp { .. }
@@ -2937,7 +2939,9 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 StyleValue::Number { value } => {
                     value.is_finite() && value.fract() == 0.0 && *value != 0.0
                 }
-                StyleValue::Keyword { value } => value == "auto" || value == "inherit",
+                StyleValue::Keyword { value } => {
+                    value == "auto" || value == "inherit" || grid_span_keyword(value)
+                }
                 StyleValue::Unresolved { .. } => true,
                 StyleValue::Length { .. }
                 | StyleValue::Clamp { .. }
@@ -3224,6 +3228,13 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | StyleValue::FillLayers { .. }
         | StyleValue::Token { .. } => false,
     }
+}
+
+fn grid_span_keyword(value: &str) -> bool {
+    value
+        .strip_prefix("span ")
+        .and_then(|span| span.parse::<i32>().ok())
+        .is_some_and(|span| span >= 1)
 }
 
 fn is_relative_path(path: &str) -> bool {

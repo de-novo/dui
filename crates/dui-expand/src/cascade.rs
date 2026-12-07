@@ -9450,13 +9450,6 @@ fn compose_grid_axis(
     } else {
         end_index
     };
-    for index in [start_index, end_index].into_iter().flatten() {
-        if dui_css::value::numeric_grid_span(&element.style[index].value).is_some() {
-            element.style[index].value = sm::StyleValue::Keyword {
-                value: "auto".into(),
-            };
-        }
-    }
     let from = span_source
         .map(|index| element.style[index].from.clone())
         .unwrap_or_else(|| sm::StyleSource {

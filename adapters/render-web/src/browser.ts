@@ -1368,12 +1368,14 @@ function applyResolvedStyle(
     if (span?.kind !== "number") continue;
     const startLine = values[axis.start]?.kind === "number";
     const endLine = values[axis.end]?.kind === "number";
+    const startPresent = values[axis.start] !== undefined;
+    const endPresent = values[axis.end] !== undefined;
     if (axis.span === "gridColumnSpan") {
-      if (endLine && !startLine) style.gridColumnStart = `span ${span.value}`;
-      else if (!endLine) style.gridColumnEnd = `span ${span.value}`;
+      if (endLine && !startLine && !startPresent) style.gridColumnStart = `span ${span.value}`;
+      else if (!endLine && !endPresent) style.gridColumnEnd = `span ${span.value}`;
     } else {
-      if (endLine && !startLine) style.gridRowStart = `span ${span.value}`;
-      else if (!endLine) style.gridRowEnd = `span ${span.value}`;
+      if (endLine && !startLine && !startPresent) style.gridRowStart = `span ${span.value}`;
+      else if (!endLine && !endPresent) style.gridRowEnd = `span ${span.value}`;
     }
   }
 

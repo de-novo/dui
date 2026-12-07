@@ -279,6 +279,10 @@ fn number(value: Option<&sm::StyleValue>) -> Option<f64> {
     }
 }
 
+fn grid_span(value: Option<&sm::StyleValue>) -> Option<f64> {
+    value.and_then(dui_css::value::numeric_grid_span)
+}
+
 fn keyword_auto(value: Option<&sm::StyleValue>) -> bool {
     matches!(
         value,
@@ -293,24 +297,24 @@ fn grid_column_and_row_shorthand_spans_reach_the_expanded_model() {
         number(grid_style_value(&both, sm::StyleProperty::GridColumnSpan)),
         Some(2.0)
     );
-    assert!(keyword_auto(style_value(
-        &both,
-        sm::StyleProperty::GridColumnStart
-    )));
-    assert!(keyword_auto(style_value(
-        &both,
-        sm::StyleProperty::GridColumnEnd
-    )));
+    assert_eq!(
+        grid_span(grid_style_value(&both, sm::StyleProperty::GridColumnStart)),
+        Some(2.0)
+    );
+    assert_eq!(
+        grid_span(grid_style_value(&both, sm::StyleProperty::GridColumnEnd)),
+        Some(2.0)
+    );
 
     let row = grid_target("grid-row", "span 3");
     assert_eq!(
         number(grid_style_value(&row, sm::StyleProperty::GridRowSpan)),
         Some(3.0)
     );
-    assert!(keyword_auto(grid_style_value(
-        &row,
-        sm::StyleProperty::GridRowStart
-    )));
+    assert_eq!(
+        grid_span(grid_style_value(&row, sm::StyleProperty::GridRowStart)),
+        Some(3.0)
+    );
     assert!(keyword_auto(grid_style_value(
         &row,
         sm::StyleProperty::GridRowEnd
@@ -335,10 +339,13 @@ fn grid_column_and_row_shorthand_spans_reach_the_expanded_model() {
         )),
         Some(2.0)
     );
-    assert!(keyword_auto(style_value(
-        &end_span,
-        sm::StyleProperty::GridColumnEnd
-    )));
+    assert_eq!(
+        grid_span(grid_style_value(
+            &end_span,
+            sm::StyleProperty::GridColumnEnd
+        )),
+        Some(3.0)
+    );
     assert_eq!(
         number(grid_style_value(
             &end_span,
@@ -348,10 +355,13 @@ fn grid_column_and_row_shorthand_spans_reach_the_expanded_model() {
     );
 
     let start_span = grid_target("grid-column", "span 2 / 4");
-    assert!(keyword_auto(style_value(
-        &start_span,
-        sm::StyleProperty::GridColumnStart
-    )));
+    assert_eq!(
+        grid_span(grid_style_value(
+            &start_span,
+            sm::StyleProperty::GridColumnStart
+        )),
+        Some(2.0)
+    );
     assert_eq!(
         number(grid_style_value(
             &start_span,
