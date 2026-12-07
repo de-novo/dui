@@ -164,6 +164,10 @@
                 "kind": "literal",
                 "value": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='50'%3E%3Crect width='80' height='50' fill='%230000ff'/%3E%3C/svg%3E"
               },
+              "assetSrc": {
+                "kind": "literal",
+                "value": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='50'%3E%3Crect width='80' height='50' fill='%230000ff'/%3E%3C/svg%3E"
+              },
               "alt": {
                 "kind": "literal",
                 "value": ""

@@ -205,14 +205,15 @@ globalThis.fetch = async function confinedFetch(input, init = {}) {
   throw new TypeError('server-render fetch input is undeclared');
 };
 if (typeof globalThis.AsyncLocalStorage !== 'function') globalThis.AsyncLocalStorage = AsyncLocalStorage;
+let runtimeRouteMatcher;
 function officialRouteMatch(pathname) {
-  const matcher = state.serverRouteMatcher ?? state.server?.routeMatcher;
+  const matcher = runtimeRouteMatcher ?? state.serverRouteMatcher ?? state.server?.routeMatcher;
   if (!matcher || typeof matcher.regex !== 'string') {
     return { missing: true, reason: 'no official built route matcher was recorded for the emitted server entry' };
   }
   let regex;
   try {
-    regex = new RegExp(matcher.namedRegex ?? matcher.regex);
+    regex = new RegExp(matcher.namedRegex ?? matcher.regex, matcher.flags ?? '');
   } catch (error) {
     return { missing: true, reason: `official built route matcher could not be applied: ${error instanceof Error ? error.message : String(error)}` };
   }
@@ -333,6 +334,77 @@ async function renderNodeStyle(handler) {
   const html = Buffer.concat(res.buffers).toString('utf8');
   return { status: res.statusCode ?? 0, headers: res.getHeaders(), html, diagnostics, metrics: { wallMs: Math.round(performance.now() - started), rssBytes: process.memoryUsage().rss } };
 }
+function serverAsset(file) {
+  const clean = String(file ?? '').replace(/^\/+/, '');
+  if (!clean || clean.includes('\0') || clean.split('/').includes('..')) return null;
+  const entryDir = path.dirname(entry);
+  const declaredRoots = Array.isArray(state.serverContract?.assetRoots) ? state.serverContract.assetRoots : [''];
+  const candidates = [];
+  for (const base of declaredRoots) {
+    const cleanBase = String(base ?? '').replace(/^\/+|\/+$/g, '');
+    candidates.push(path.join(root, cleanBase, clean));
+  }
+  candidates.push(path.join(entryDir, clean));
+  for (const candidate of candidates) {
+    if (readAllowed(candidate) && originalFs.existsSync(candidate)) return originalFs.createReadStream(candidate);
+  }
+  return null;
+}
+function contractPath(file) {
+  const base = path.resolve(String(state.serverWorkingDirectory || root));
+  return path.resolve(base, String(file ?? ''));
+}
+async function importContractModule(file) {
+  const resolved = contractPath(file);
+  if (!resolved || !originalFs.existsSync(resolved) || !readAllowed(resolved)) {
+    throw new Error(`declared server module is unavailable inside the confined read roots: ${file}`);
+  }
+  return import(pathToFileURL(resolved).href);
+}
+function exportedValue(module, name) {
+  if (!name || name === 'default') return module?.default ?? module;
+  let value = module;
+  for (const part of String(name).split('.')) value = value?.[part];
+  return value;
+}
+function matcherJson(value, depth = 0) {
+  if (value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') return value;
+  if (!value || typeof value !== 'object' || depth > 16) return undefined;
+  if (Array.isArray(value)) return value.map((item) => matcherJson(item, depth + 1)).filter((item) => item !== undefined);
+  const out = {};
+  for (const [key, item] of Object.entries(value)) {
+    const converted = matcherJson(item, depth + 1);
+    if (converted !== undefined) out[key] = converted;
+  }
+  return out;
+}
+function matchersFromOfficialRoutes(manifest) {
+  const routes = manifest?.routes;
+  if (!Array.isArray(routes)) return [];
+  return routes.filter((route) => route?.pattern instanceof RegExp).map((route) => ({
+    page: String(route.id ?? ''),
+    regex: route.pattern.source,
+    flags: route.pattern.flags,
+    params: matcherJson(route.params ?? null) ?? null,
+  }));
+}
+function selectOfficialMatcher(matchers, pathname) {
+  for (const matcher of matchers) {
+    try {
+      if (new RegExp(matcher.regex, matcher.flags ?? '').test(pathname)) return matcher;
+    } catch { /* an inapplicable official matcher is simply not selected */ }
+  }
+  return null;
+}
+async function loadServerEntryModule(file) {
+  const require = createRequire(file);
+  try {
+    return require(file);
+  } catch (error) {
+    if (!['ERR_REQUIRE_ESM', 'ERR_REQUIRE_ASYNC_MODULE'].includes(error?.code)) throw error;
+    return import(pathToFileURL(file).href);
+  }
+}
 async function renderWebStyle(handler, owner) {
   const prepared = preparedRequest();
   if (prepared.mismatch) return prepared.result;
@@ -341,7 +413,7 @@ async function renderWebStyle(handler, owner) {
   const response = await handler.call(owner, new Request(url, {
     method: String(request.method ?? 'GET').toUpperCase(),
     headers,
-  }), { waitUntil(promise) { pending.push(Promise.resolve(promise)); } });
+  }), { waitUntil(promise) { pending.push(Promise.resolve(promise)); }, read: serverAsset });
   if (!(response instanceof Response)) throw new Error('built server handler did not return a Response');
   await Promise.allSettled(pending);
   return { status: response.status, headers: Object.fromEntries(response.headers), html: await response.text(), diagnostics, metrics: { wallMs: Math.round(performance.now() - started), rssBytes: process.memoryUsage().rss } };
@@ -350,25 +422,54 @@ let result;
 try {
   const requestedWorkingDirectory = path.resolve(String(state.serverWorkingDirectory || root));
   process.cwd = () => requestedWorkingDirectory;
-  const require = createRequire(entry);
-  let mod;
-  try {
-    mod = require(entry);
-  } catch (error) {
-    if (!['ERR_REQUIRE_ESM', 'ERR_REQUIRE_ASYNC_MODULE'].includes(error?.code)) throw error;
-    mod = await import(pathToFileURL(entry).href);
+  const contract = state.serverContract;
+  if (!contract || typeof contract !== 'object' || typeof contract.export !== 'string') {
+    throw new Error('built server entry has no declared construction contract');
   }
-  if (typeof mod.handler === 'function') {
-    result = await renderNodeStyle(mod.handler);
-  } else if (typeof mod.respond === 'function') {
-    result = await renderWebStyle(mod.respond, mod);
-  } else if (typeof mod.default?.respond === 'function') {
-    result = await renderWebStyle(mod.default.respond, mod.default);
-  } else if (typeof mod.Server === 'function' && typeof new mod.Server().respond === 'function') {
-    const server = new mod.Server();
-    result = await renderWebStyle(server.respond, server);
-  } else {
-    throw new Error('built server entry exports no recognized request handler');
+  const mod = await loadServerEntryModule(entry);
+  let manifest;
+  if (contract.manifest && typeof contract.manifest === 'object') {
+    try {
+      const manifestModule = await importContractModule(contract.manifest.module);
+      manifest = exportedValue(manifestModule, contract.manifest.export ?? 'default');
+      const matchers = matchersFromOfficialRoutes(manifest);
+      const pathname = new URL(requestUrlText, 'https://dui.local').pathname;
+      runtimeRouteMatcher = selectOfficialMatcher(matchers, pathname);
+      if (!runtimeRouteMatcher) {
+        diagnostics.unresolvedInputs.push({ type: 'route-matcher-missing', pathname, reason: 'the official built route table has no matcher for the request URL' });
+        result = { status: 0, headers: {}, html: '', diagnostics, metrics: { wallMs: Math.round(performance.now() - started) } };
+      }
+    } catch (error) {
+      diagnostics.unresolvedInputs.push({ type: 'route-matcher-missing', reason: `official built route matcher module could not be executed: ${error instanceof Error ? error.message : String(error)}` });
+      result = { status: 0, headers: {}, html: '', diagnostics, metrics: { wallMs: Math.round(performance.now() - started) } };
+    }
+  }
+  if (!result) {
+    const exported = exportedValue(mod, contract.export);
+    if (typeof exported !== 'function') throw new Error('declared built server export is not constructable');
+    const args = manifest === undefined ? [] : [manifest];
+    let server;
+    if (contract.construct === 'direct') server = exported;
+    else if (contract.construct === 'factory') server = exported(...args);
+    else if (contract.construct === 'class') server = new exported(...args);
+    else throw new Error('declared built server construction kind is unsupported');
+    if (contract.initialize && typeof server?.init === 'function') {
+      await server.init({
+        env: state.serverEnv ?? {},
+        read: contract.assetReader ? serverAsset : undefined,
+      });
+    }
+    if (contract.invoke === 'node') {
+      const handler = typeof server === 'function' ? server : server?.handler;
+      if (typeof handler !== 'function') throw new Error('declared built server object has no node request handler');
+      result = await renderNodeStyle(handler);
+    } else {
+      const invoke = String(contract.invoke ?? 'respond');
+      const owner = server && typeof server === 'object' ? server : mod;
+      const handler = typeof server === 'function' && invoke === 'respond' ? server : owner?.[invoke];
+      if (typeof handler !== 'function') throw new Error('declared built server object has no web request handler');
+      result = await renderWebStyle(handler, owner);
+    }
   }
 } catch (error) {
   result = {
