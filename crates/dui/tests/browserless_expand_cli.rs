@@ -226,7 +226,6 @@ fn execute_is_explicit_deterministic_materializes_images_and_leaves_unknown_pend
     assert!(!String::from_utf8_lossy(&static_bytes).contains("data-dui-provenance"));
 
     let first = directory.path().join("executed-1.json");
-    let second = directory.path().join("executed-2.json");
     let report = directory.path().join("execution-report.json");
     let report_arg = format!("--execution-report={}", report.display());
     // This CLI uses separated flag values, not `--flag=value` forms.
@@ -243,13 +242,17 @@ fn execute_is_explicit_deterministic_materializes_images_and_leaves_unknown_pend
     );
     assert_eq!(first_response["status"], "ok", "{first_stderr}");
     assert_eq!(first_response["execution"]["status"], "executed");
-    let (second_response, second_stderr) = run_expand(directory.path(), &second, &["--execute"]);
-    assert_eq!(second_response["status"], "ok", "{second_stderr}");
-    assert_eq!(
-        fs::read(&first).expect("first output"),
-        fs::read(&second).expect("second output"),
-        "the same explicit execution input must produce byte-identical expanded output"
-    );
+    let first_bytes = fs::read(&first).expect("first output");
+    for index in 2..=4 {
+        let repeated = directory.path().join(format!("executed-{index}.json"));
+        let (response, stderr) = run_expand(directory.path(), &repeated, &["--execute"]);
+        assert_eq!(response["status"], "ok", "{stderr}");
+        assert_eq!(
+            first_bytes,
+            fs::read(&repeated).expect("repeated output"),
+            "the same explicit execution input must produce byte-identical expanded output"
+        );
+    }
     let bytes = fs::read(&first).expect("executed output");
     let text = String::from_utf8_lossy(&bytes);
     assert!(
