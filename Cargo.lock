@@ -231,7 +231,6 @@ dependencies = [
  "dui-render-browserless",
  "dui-storage",
  "png",
- "regex",
  "serde",
  "serde_json",
  "sha2",

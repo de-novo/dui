@@ -434,6 +434,7 @@ mod tests {
         let state = serde_json::json!({
             "serverReadRoots": [build.canonicalize().expect("canonical build")],
             "serverRoute": "/users/[id]",
+            "serverContract": {"export":"handler","construct":"direct","invoke":"node"},
             "serverRouteMatcher": {
                 "page": "/users/[id]",
                 "regex": "^/users/([^/]+?)(?:/)?$",
@@ -500,6 +501,8 @@ mod tests {
 "#,
         );
         job.request_url = "/users/42".into();
+        job.state["serverContract"] =
+            serde_json::json!({"export":"respond","construct":"direct","invoke":"respond"});
         job.state["request"] = serde_json::json!({
             "method": "POST",
             "cookies": {"session":"mock-session"},
@@ -543,6 +546,8 @@ export async function respond(request) {
             .join("server-entry.mjs");
         fs::rename(&job.server_entry, &esm_entry).expect("rename esm entry");
         job.server_entry = esm_entry;
+        job.state["serverContract"] =
+            serde_json::json!({"export":"respond","construct":"direct","invoke":"respond"});
         let mut renderer = BrowserlessRenderer::new();
         let output = renderer
             .render_browserless_server(&job)
