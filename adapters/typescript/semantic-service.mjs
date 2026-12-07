@@ -132,6 +132,9 @@ for (const [name, present] of [
   ["Program.getSourceFileNames", typeof programPrototype?.getSourceFileNames === "function"],
   ["Program.getSyntacticDiagnostics", typeof programPrototype?.getSyntacticDiagnostics === "function"],
   ["Checker.getSymbolAtLocation", typeof checkerPrototype?.getSymbolAtLocation === "function"],
+  ["Checker.getAliasedSymbol", typeof checkerPrototype?.getAliasedSymbol === "function"],
+  ["Checker.isUnknownSymbol", typeof checkerPrototype?.isUnknownSymbol === "function"],
+  ["Checker.getExportsOfModule", typeof checkerPrototype?.getExportsOfModule === "function"],
   [
     "Checker.getImmediateAliasedSymbol",
     typeof checkerPrototype?.getImmediateAliasedSymbol === "function",
@@ -677,6 +680,58 @@ function resolutionPriority(status) {
   if (status === "file") return 3;
   if (status === "ambient") return 2;
   return 1;
+}
+
+function defaultExportResolution(fileProject, sf) {
+  const checker = fileProject?.checker;
+  if (
+    !checker ||
+    typeof checker.getSymbolAtLocation !== "function" ||
+    typeof checker.getExportsOfModule !== "function" ||
+    typeof checker.getAliasedSymbol !== "function" ||
+    typeof checker.isUnknownSymbol !== "function"
+  ) {
+    return undefined;
+  }
+  try {
+    const moduleSymbol = checker.getSymbolAtLocation(sf);
+    if (!moduleSymbol) return undefined;
+    const exported = checker
+      .getExportsOfModule(moduleSymbol)
+      .find((symbol) => symbol.name === "default");
+    if (!exported) return { status: "missing" };
+    let target = exported;
+    if (SymbolFlags && exported.flags & SymbolFlags.Alias) {
+      target = checker.getAliasedSymbol(exported);
+    }
+    if (checker.isUnknownSymbol(target)) {
+      return {
+        status: "unresolved",
+        reason: "the default export alias could not be resolved by the compiler",
+      };
+    }
+    const handle = target.valueDeclaration ?? target.declarations?.[0];
+    if (!handle || typeof handle.path !== "string") {
+      return { status: "unresolved", reason: "the default export has no value declaration" };
+    }
+    const node = typeof handle.resolve === "function" ? handle.resolve(fileProject) : undefined;
+    const declaredName = typeof node?.name?.text === "string" ? node.name.text : undefined;
+    const name = target.name === "default" ? (declaredName ?? "default") : target.name;
+    const resolvedSf = fileProject.program.getSourceFile(handle.path);
+    const path =
+      resolvedSf?.fileName ?? lookupProgramFileName(fileProject.program, handle.path) ?? handle.path;
+    return {
+      status: "resolved",
+      path,
+      name,
+      kind: ast?.SyntaxKind?.[handle.kind] ?? String(handle.kind),
+    };
+  } catch (error) {
+    return {
+      status: "unresolved",
+      reason: `compiler default-export resolution failed: ${String(error)}`,
+    };
+  }
 }
 
 
@@ -1527,6 +1582,7 @@ function inspectFiles(request) {
       }
     }
 
+    const defaultExport = defaultExportResolution(fileProject, sf);
     const browserFacts = browserFactsForFile(sf, item.rawFile, fileProject.program, fileProject.checker);
     const jsxSymbols =
       isJsxFile && bytesAt
@@ -1539,6 +1595,7 @@ function inspectFiles(request) {
       syntaxErrors,
       typeOnlyRegions,
       resolutions,
+      defaultExport,
       sessionReads: browserFacts.sessionReads,
       fetchReads: browserFacts.fetchReads,
       jsxSymbols,
