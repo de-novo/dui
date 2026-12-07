@@ -331,6 +331,62 @@ const NEXT_EXECUTION_VIEW: &str = "browserless-next";
 const NEXT_EXECUTION_MAX_FILE_BYTES: u64 = 64 * 1024 * 1024;
 const NEXT_EXECUTION_MAX_TOTAL_BYTES: u64 = 256 * 1024 * 1024;
 
+fn project_relative_path(project: &Path, path: &Path) -> Option<String> {
+    let project = project.canonicalize().ok()?;
+    let path = path.canonicalize().ok()?;
+    path.strip_prefix(project)
+        .ok()
+        .map(|path| path.to_string_lossy().replace('\\', "/"))
+}
+
+fn read_json_object(path: &Path) -> Option<serde_json::Map<String, Value>> {
+    serde_json::from_slice::<Value>(&fs::read(path).ok()?)
+        .ok()?
+        .as_object()
+        .cloned()
+}
+
+fn server_route_entries(app: &Path) -> BTreeMap<String, String> {
+    let Some(routes) = read_json_object(&app.join(".next/app-path-routes-manifest.json")) else {
+        return BTreeMap::new();
+    };
+    let Some(entries) = read_json_object(&app.join(".next/server/app-paths-manifest.json")) else {
+        return BTreeMap::new();
+    };
+    let mut out = BTreeMap::new();
+    for (internal, route) in routes {
+        let Some(route) = route.as_str() else {
+            continue;
+        };
+        let Some(entry) = entries.get(&internal).and_then(Value::as_str) else {
+            continue;
+        };
+        out.insert(route.to_owned(), format!(".next/server/{entry}"));
+    }
+    out
+}
+
+fn official_route_matchers(app: &Path) -> BTreeMap<String, Value> {
+    let Some(manifest) = read_json_object(&app.join(".next/routes-manifest.json")) else {
+        return BTreeMap::new();
+    };
+    let mut out = BTreeMap::new();
+    for key in ["staticRoutes", "dynamicRoutes"] {
+        let Some(routes) = manifest.get(key).and_then(Value::as_array) else {
+            continue;
+        };
+        for route in routes {
+            let Some(page) = route.get("page").and_then(Value::as_str) else {
+                continue;
+            };
+            if route.get("regex").and_then(Value::as_str).is_some() {
+                out.insert(page.to_owned(), route.clone());
+            }
+        }
+    }
+    out
+}
+
 fn route_shell_name(route: &str) -> String {
     let trimmed = route.trim_matches('/');
     if trimmed.is_empty() {
@@ -426,6 +482,8 @@ fn attach_execution_inputs(
     let view = out.join(NEXT_EXECUTION_VIEW);
     let mut route_shells = serde_json::Map::new();
     let build_missing = !server_app.is_dir();
+    let server_entries = server_route_entries(&app);
+    let route_matchers = official_route_matchers(&app);
     let mut staged_routes = 0usize;
     let mut total = 0u64;
     for screen in &model.screens {
@@ -458,6 +516,24 @@ fn attach_execution_inputs(
             );
             entry.insert("routeShell".into(), json!(true));
             staged_routes += 1;
+        }
+        if !entry.contains_key("html")
+            && let Some(server_entry) = server_entries.get(route)
+        {
+            let build_output = project_relative_path(project, &app.join(".next"));
+            let dependency_root = project_relative_path(project, &app.join("node_modules"));
+            if let Some(build_output) = build_output {
+                entry.insert(
+                    "server".into(),
+                    json!({
+                        "buildOutput": build_output,
+                        "entry": server_entry,
+                        "dependencyRoots": dependency_root.into_iter().collect::<Vec<_>>(),
+                        "route": route,
+                        "matcher": route_matchers.get(route).cloned().unwrap_or(Value::Null),
+                    }),
+                );
+            }
         }
         route_shells.insert(route.to_owned(), Value::Object(entry));
     }
