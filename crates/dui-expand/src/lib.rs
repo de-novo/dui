@@ -2190,6 +2190,7 @@ struct ElementInput<'a> {
     class_evidence: Option<&'a sm::ElementClassEvidence>,
     style: &'a [sm::StyleDeclaration],
     unresolved_style: &'a [sm::UnresolvedStyle],
+    unmodeled_style: &'a [sm::UnmodeledStyle],
     children: &'a [sm::Node],
     location: &'a sm::Location,
 }
@@ -5371,6 +5372,7 @@ impl<'a> Expander<'a> {
     fn apply_runtime_style_object(
         style: &mut Vec<sm::StyleDeclaration>,
         unresolved: &mut Vec<sm::UnresolvedStyle>,
+        unmodeled: &mut Vec<sm::UnmodeledStyle>,
         object: &RuntimeObject,
         location: &sm::Location,
     ) {
@@ -5443,6 +5445,12 @@ impl<'a> Expander<'a> {
                     sm::StyleProperty::Opacity,
                     sm::StyleValue::Number { value: *value },
                 )),
+                ("tabSize", RuntimeValue::Number(value)) if value.is_finite() && *value >= 0.0 => {
+                    parsed.push((
+                        sm::StyleProperty::TabSize,
+                        sm::StyleValue::Number { value: *value },
+                    ));
+                }
                 ("transform", RuntimeValue::String(raw)) => {
                     if let Some(value) = Self::dynamic_transform(raw) {
                         parsed.push((sm::StyleProperty::Transform, value));
@@ -5461,7 +5469,7 @@ impl<'a> Expander<'a> {
                         text: text.clone(),
                         location: location.clone(),
                     };
-                    parsed_text = Some(text);
+                    parsed_text = Some(text.clone());
                     let declaration = dui_css::expand_declaration(&css_key, &raw, important, from);
                     for longhand in declaration
                         .longhands
@@ -5479,6 +5487,27 @@ impl<'a> Expander<'a> {
                                 }
                             };
                             parsed.push((property, value));
+                        }
+                    }
+                    if parsed.is_empty() && !css_key.is_empty() {
+                        let effect = dui_css::property_effects::classify(&css_key);
+                        if !unmodeled.iter().any(|entry| entry.css_property == css_key) {
+                            unmodeled.push(sm::UnmodeledStyle {
+                                css_property: css_key.clone(),
+                                syntax: sm::StyleSyntax::Inline,
+                                text: text.clone(),
+                                affects_paint: effect.affects_paint,
+                                affects_layout: effect.affects_layout,
+                                location: location.clone(),
+                            });
+                        }
+                        if effect.degrades() {
+                            unresolved.push(sm::UnresolvedStyle {
+                                syntax: sm::StyleSyntax::Inline,
+                                text,
+                                reason: format!("unmodeled property {css_key}"),
+                                location: location.clone(),
+                            });
                         }
                     }
                 }
@@ -5979,6 +6008,7 @@ impl<'a> Expander<'a> {
                 class_evidence: None,
                 style: &[],
                 unresolved_style: &[],
+                unmodeled_style: &[],
                 children: &children,
                 location: &runtime_location(scope),
             },
@@ -6242,6 +6272,7 @@ impl<'a> Expander<'a> {
             class_evidence: None,
             style: Vec::new(),
             unresolved_style: Vec::new(),
+            unmodeled_style: Vec::new(),
             children,
             location: location.clone(),
         })
@@ -6841,6 +6872,7 @@ impl<'a> Expander<'a> {
             class_evidence: input_class_evidence,
             style,
             unresolved_style,
+            unmodeled_style,
             children,
             location,
         } = input;
@@ -6906,6 +6938,7 @@ impl<'a> Expander<'a> {
         });
         let mut resolved_style = self.rewrite_declarations(style, scope);
         let mut unresolved_style = unresolved_style.to_vec();
+        let mut unmodeled_style = unmodeled_style.to_vec();
         if class_text.as_ref().and_then(|text| text.exact()).is_some() {
             unresolved_style.retain(|item| item.syntax != sm::StyleSyntax::Class);
         }
@@ -6913,6 +6946,7 @@ impl<'a> Expander<'a> {
             Self::apply_runtime_style_object(
                 &mut resolved_style,
                 &mut unresolved_style,
+                &mut unmodeled_style,
                 object,
                 location,
             );
@@ -6929,6 +6963,7 @@ impl<'a> Expander<'a> {
             class_evidence,
             style: resolved_style,
             unresolved_style,
+            unmodeled_style,
             children: expanded_children,
             location: location.clone(),
         })]
@@ -6987,6 +7022,7 @@ impl<'a> Expander<'a> {
                     class_evidence: element.class_evidence.as_ref(),
                     style: &element.style,
                     unresolved_style: &element.unresolved_style,
+                    unmodeled_style: &element.unmodeled_style,
                     children: &element.children,
                     location: &element.location,
                 },
@@ -7301,6 +7337,7 @@ impl<'a> Expander<'a> {
                         class_evidence: None,
                         style: &[],
                         unresolved_style: &[],
+                        unmodeled_style: &[],
                         children: &create.children,
                         location: &create.location,
                     },
@@ -8095,6 +8132,7 @@ pub fn expand_model(
             class_evidence: None,
             style: Vec::new(),
             unresolved_style: Vec::new(),
+            unmodeled_style: Vec::new(),
             children: expanded,
             location: target_location,
         })
@@ -8266,14 +8304,13 @@ pub fn expand_model(
         output
             .files
             .push(dui_css::ua::html_user_agent_source_file());
-        if !output
-            .files
-            .iter()
-            .any(|file| file.path == dui_css::ua::chromium_ua_baseline_source_file().path)
-        {
-            output
-                .files
-                .push(dui_css::ua::chromium_ua_baseline_source_file());
+        for file in [
+            dui_css::ua::svg_user_agent_source_file(),
+            dui_css::ua::chromium_ua_baseline_source_file(),
+        ] {
+            if !output.files.iter().any(|known| known.path == file.path) {
+                output.files.push(file);
+            }
         }
         output
             .files

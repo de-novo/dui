@@ -27,6 +27,10 @@ pub struct BuiltCssCascadeReport {
     pub style_evidence_missing: u64,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub still_unresolved_by_reason: BTreeMap<String, u64>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub unmodeled_winners_by_property: BTreeMap<String, u64>,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub elements_degraded_by_unmodeled: u64,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub rows: Vec<BuiltCssCascadeRowReport>,
 }
@@ -2259,6 +2263,9 @@ fn match_compound_uncached(
     }
     let element = tree.element(index);
     let mut result = Tri::Yes;
+    if let Some(namespace) = &compound.namespace {
+        result = result.and(element_namespace_state(tree, index, namespace));
+    }
     if let Some(tag) = &compound.tag {
         result = result.and(if &element.tag == tag {
             Tri::Yes
@@ -2298,6 +2305,42 @@ fn match_compound_uncached(
         ));
     }
     result
+}
+
+pub(crate) const HTML_NAMESPACE: &str = "http://www.w3.org/1999/xhtml";
+pub(crate) const SVG_NAMESPACE: &str = "http://www.w3.org/2000/svg";
+
+/// Namespace test for a compound qualified by a default `@namespace`. The element's
+/// namespace follows HTML tree construction (`mark_svg_namespace`): `svg` opens the SVG
+/// namespace and `foreignObject` returns to HTML. dui does not model MathML tree
+/// construction, so an element inside `math` cannot be proven to be in the HTML namespace.
+/// An undescribed component may render any element, so its namespace stays open.
+fn element_namespace_state(tree: &ElementTree, index: usize, namespace: &str) -> Tri {
+    let element = tree.element(index);
+    if element.opaque_component {
+        return Tri::Maybe;
+    }
+    if element.svg_namespace {
+        return if namespace == SVG_NAMESPACE {
+            Tri::Yes
+        } else {
+            Tri::No
+        };
+    }
+    if namespace == SVG_NAMESPACE {
+        return Tri::No;
+    }
+    let inside_math = std::iter::once(index)
+        .chain(tree.ancestors(index))
+        .take_while(|ancestor| tree.element(*ancestor).tag != "foreignobject")
+        .any(|ancestor| tree.element(ancestor).tag == "math");
+    if inside_math {
+        Tri::Maybe
+    } else if namespace == HTML_NAMESPACE {
+        Tri::Yes
+    } else {
+        Tri::No
+    }
 }
 
 fn match_compound(
@@ -6020,6 +6063,8 @@ fn style_css_property(property: sm::StyleProperty) -> Option<&'static str> {
         P::TileWidth | P::TileHeight => "background-size",
         P::BoxSizing => "box-sizing",
         P::Appearance => "appearance",
+        P::Visibility => "visibility",
+        P::TabSize => "tab-size",
         P::WritingDirection => "direction",
         P::Isolation => "isolation",
         P::Transform => "transform",
@@ -6115,6 +6160,8 @@ fn model_property_for_css_property(css_property: &str) -> Option<sm::StyleProper
         "box-shadow" => P::BoxShadow,
         "box-sizing" => P::BoxSizing,
         "appearance" => P::Appearance,
+        "visibility" => P::Visibility,
+        "tab-size" => P::TabSize,
         "direction" => P::WritingDirection,
         "isolation" => P::Isolation,
         "transform" | "translate" => P::Transform,
@@ -8411,6 +8458,198 @@ fn collect_user_agent_decisions(
     }
 }
 
+fn is_handled_css_property(css_property: &str) -> bool {
+    !model_properties_for_css_property(css_property).is_empty()
+        || logical_competitors(css_property).is_some()
+        || uniform_shorthand_parts(css_property).is_some()
+        || matches!(
+            css_property,
+            "background-position"
+                | "background-repeat"
+                | "background-origin"
+                | "background-size"
+                | "background-clip"
+                | "writing-mode"
+                | "animation"
+                | "animation-name"
+                | "-webkit-animation"
+                | "-webkit-animation-name"
+                | "grid-gap"
+                | "grid-row-gap"
+                | "grid-column-gap"
+        )
+}
+
+fn unmodeled_css_properties(table: &sm::BuiltCssCascade) -> Vec<String> {
+    let mut out = BTreeSet::new();
+    for rule in &table.rules {
+        if dui_css::rule_targets_pseudo_element(rule) {
+            continue;
+        }
+        for declaration in &rule.declarations {
+            if declaration.from.syntax == sm::StyleSyntax::UserAgent {
+                continue;
+            }
+            for longhand in &declaration.longhands {
+                let prop = longhand.css_property.as_str();
+                if prop.is_empty() || prop.starts_with("--") || is_handled_css_property(prop) {
+                    continue;
+                }
+                out.insert(prop.to_owned());
+            }
+        }
+    }
+    out.into_iter().collect()
+}
+
+fn unmodeled_candidate_rule_ids(
+    table: &sm::BuiltCssCascade,
+    table_id: usize,
+    css_property: &str,
+) -> Rc<CandidateRuleIds> {
+    let key = (table_id, format!("unmodeled:{css_property}"));
+    if let Some(cached) = INFERRED_RULE_IDS_CACHE.with(|cache| cache.borrow().get(&key).cloned()) {
+        return cached;
+    }
+    let ids: Vec<String> = table
+        .rules
+        .iter()
+        .filter(|rule| !dui_css::rule_targets_pseudo_element(rule))
+        .filter(|rule| {
+            rule.declarations.iter().any(|declaration| {
+                declaration.from.syntax != sm::StyleSyntax::UserAgent
+                    && declaration
+                        .longhands
+                        .iter()
+                        .any(|longhand| longhand.css_property == css_property)
+            })
+        })
+        .map(|rule| rule.id.clone())
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect();
+    let ids = intern_candidate_rule_ids(table_id, ids);
+    INFERRED_RULE_IDS_CACHE.with(|cache| {
+        cache.borrow_mut().insert(key, ids.clone());
+    });
+    ids
+}
+
+#[allow(clippy::too_many_arguments)]
+fn collect_unmodeled_decisions(
+    node: &sm::Node,
+    table: &sm::BuiltCssCascade,
+    unmodeled_properties: &[(String, Rc<CandidateRuleIds>, Rc<BTreeSet<String>>)],
+    tree: &ElementTree,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+    unmodeled_decisions: &mut BTreeMap<String, Vec<sm::UnmodeledStyle>>,
+) {
+    if let sm::Node::Element(element) = node
+        && let Some(element_index) = tree.by_id.get(&element.id).copied()
+    {
+        let mut winners = Vec::new();
+        for (css_property, rule_ids, properties) in unmodeled_properties {
+            let decision = decide_simple(
+                table,
+                rule_ids,
+                properties,
+                None,
+                None,
+                Some(rule_ids.identity),
+                tree,
+                element_index,
+                viewport,
+                color_scheme,
+            );
+            if let Decision::Winner { from, .. } = decision
+                && from.syntax != sm::StyleSyntax::UserAgent
+            {
+                let effect = dui_css::property_effects::classify(css_property);
+                winners.push(sm::UnmodeledStyle {
+                    css_property: css_property.clone(),
+                    syntax: from.syntax,
+                    text: from.text,
+                    affects_paint: effect.affects_paint,
+                    affects_layout: effect.affects_layout,
+                    location: from.location,
+                });
+            }
+        }
+        if !winners.is_empty() {
+            unmodeled_decisions.insert(element.id.clone(), winners);
+        }
+    }
+    for child in node.children() {
+        collect_unmodeled_decisions(
+            child,
+            table,
+            unmodeled_properties,
+            tree,
+            viewport,
+            color_scheme,
+            unmodeled_decisions,
+        );
+    }
+}
+
+fn apply_unmodeled_decisions(
+    node: &mut sm::Node,
+    unmodeled_decisions: &BTreeMap<String, Vec<sm::UnmodeledStyle>>,
+    counts_by_property: &mut BTreeMap<String, u64>,
+    degraded_elements: &mut u64,
+) {
+    if let sm::Node::Element(element) = node {
+        let mut element_degraded = element
+            .unmodeled_style
+            .iter()
+            .any(|entry| entry.affects_paint || entry.affects_layout);
+        for existing in &element.unmodeled_style {
+            *counts_by_property
+                .entry(existing.css_property.clone())
+                .or_insert(0) += 1;
+        }
+        if let Some(entries) = unmodeled_decisions.get(&element.id) {
+            for entry in entries {
+                if element
+                    .unmodeled_style
+                    .iter()
+                    .any(|existing| existing.css_property == entry.css_property)
+                {
+                    continue;
+                }
+                *counts_by_property
+                    .entry(entry.css_property.clone())
+                    .or_insert(0) += 1;
+                element.unmodeled_style.push(entry.clone());
+                if entry.affects_paint || entry.affects_layout {
+                    element_degraded = true;
+                    element.unresolved_style.push(sm::UnresolvedStyle {
+                        syntax: entry.syntax,
+                        text: entry.text.clone(),
+                        reason: format!("unmodeled property {}", entry.css_property),
+                        location: entry.location.clone(),
+                    });
+                }
+            }
+        }
+        element
+            .unmodeled_style
+            .sort_by(|left, right| left.css_property.cmp(&right.css_property));
+        if element_degraded {
+            *degraded_elements += 1;
+        }
+    }
+    for child in node.children_mut() {
+        apply_unmodeled_decisions(
+            child,
+            unmodeled_decisions,
+            counts_by_property,
+            degraded_elements,
+        );
+    }
+}
+
 fn apply_decisions(node: &mut sm::Node, decisions: &BTreeMap<String, Vec<CascadeDecisionItem>>) {
     match node {
         sm::Node::Element(element) => {
@@ -8706,7 +8945,7 @@ struct InheritedFontContext {
     parent_font_size: Option<f64>,
 }
 
-const INHERITED_PROPERTIES: [sm::StyleProperty; 10] = [
+const INHERITED_PROPERTIES: [sm::StyleProperty; 12] = [
     sm::StyleProperty::FontSize,
     sm::StyleProperty::Color,
     sm::StyleProperty::FontFamily,
@@ -8717,6 +8956,8 @@ const INHERITED_PROPERTIES: [sm::StyleProperty; 10] = [
     sm::StyleProperty::TextAlign,
     sm::StyleProperty::TextTransform,
     sm::StyleProperty::WhiteSpace,
+    sm::StyleProperty::Visibility,
+    sm::StyleProperty::TabSize,
 ];
 
 /// Units whose computed value depends on the element's own font metrics. A declared value in
@@ -9049,6 +9290,8 @@ fn inherited_property_css(property: sm::StyleProperty) -> Option<&'static str> {
         P::TextAlign => "text-align",
         P::TextTransform => "text-transform",
         P::WhiteSpace => "white-space",
+        P::Visibility => "visibility",
+        P::TabSize => "tab-size",
         _ => return None,
     })
 }
@@ -9072,6 +9315,10 @@ fn initial_inherited_value(css_property: &str) -> Option<sm::StyleValue> {
         "text-align" => Some(sm::StyleValue::Keyword {
             value: "start".into(),
         }),
+        "visibility" => Some(sm::StyleValue::Keyword {
+            value: "visible".into(),
+        }),
+        "tab-size" => Some(sm::StyleValue::Number { value: 8.0 }),
         _ => None,
     }
 }
@@ -9106,7 +9353,10 @@ fn inherited_context(
 ) -> (InheritedContext, InheritedFontContext) {
     let mut context = BTreeMap::new();
     for property in INHERITED_PROPERTIES {
+        // Visibility and tab-size are never seeded from their initial values: only a proven
+        // ancestor declaration may supply them, so an unproven chain stays absent.
         if let Some(css_property) = inherited_property_css(property)
+            && !matches!(css_property, "visibility" | "tab-size")
             && let Some(value) = initial_inherited_value(css_property)
         {
             context.insert(
@@ -9791,6 +10041,7 @@ fn resolve_text_align_match_parent_node(
 fn resolve_inherited_keywords_node(
     node: &mut sm::Node,
     parent_context: &InheritedContext,
+    parent_unresolved_visibility: Option<&(String, sm::StyleSource)>,
     font_context: InheritedFontContext,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
@@ -9798,6 +10049,7 @@ fn resolve_inherited_keywords_node(
     match node {
         sm::Node::Element(element) => {
             let mut context = parent_context.clone();
+            let mut child_unresolved_visibility = parent_unresolved_visibility.cloned();
             let tag_lower = element.tag.to_ascii_lowercase();
             let is_html = tag_lower == "html";
             for property in INHERITED_PROPERTIES {
@@ -9841,12 +10093,48 @@ fn resolve_inherited_keywords_node(
                                 from: from.clone(),
                             });
                             context.insert(property, (value, from));
+                        } else if property == sm::StyleProperty::Visibility
+                            && let Some((reason, from)) = parent_unresolved_visibility
+                        {
+                            element.style.push(sm::StyleDeclaration {
+                                property,
+                                value: sm::StyleValue::Unresolved {
+                                    text: "inherit".into(),
+                                    reason: reason.clone(),
+                                    refinement: None,
+                                },
+                                when: None,
+                                provenance: None,
+                                cascade: None,
+                                from: from.clone(),
+                            });
                         }
                     }
                     InheritedSpecified::Unknown => {
                         context.remove(&property);
                         if property == sm::StyleProperty::FontSize {
                             own_font_size = None;
+                        }
+                        if property == sm::StyleProperty::Visibility {
+                            child_unresolved_visibility = element
+                                .style
+                                .iter()
+                                .rev()
+                                .find(|declaration| {
+                                    declaration.property == sm::StyleProperty::Visibility
+                                        && style_condition_state(
+                                            declaration.when.as_ref(),
+                                            viewport,
+                                            color_scheme,
+                                        ) != Tri::No
+                                })
+                                .map(|declaration| {
+                                    let reason = match &declaration.value {
+                                        sm::StyleValue::Unresolved { reason, .. } => reason.clone(),
+                                        _ => "Inherited visibility is unresolved".into(),
+                                    };
+                                    (reason, declaration.from.clone())
+                                });
                         }
                     }
                     InheritedSpecified::MatchParent(index) => {
@@ -9875,6 +10163,9 @@ fn resolve_inherited_keywords_node(
                             own_font_size = resolved_px;
                         }
                         context.insert(property, (computed, from));
+                        if property == sm::StyleProperty::Visibility {
+                            child_unresolved_visibility = None;
+                        }
                     }
                     InheritedSpecified::InheritParent(index) => {
                         if let Some((value, from)) = parent_context.get(&property).cloned() {
@@ -9890,6 +10181,20 @@ fn resolve_inherited_keywords_node(
                                 declaration.value = value.clone();
                             }
                             context.insert(property, (value, from));
+                            if property == sm::StyleProperty::Visibility {
+                                child_unresolved_visibility = None;
+                            }
+                        } else if property == sm::StyleProperty::Visibility
+                            && let Some((reason, _)) = parent_unresolved_visibility
+                        {
+                            if let Some(declaration) = element.style.get_mut(index) {
+                                declaration.value = sm::StyleValue::Unresolved {
+                                    text: "inherit".into(),
+                                    reason: reason.clone(),
+                                    refinement: None,
+                                };
+                            }
+                            context.remove(&property);
                         } else {
                             context.remove(&property);
                             if property == sm::StyleProperty::FontSize {
@@ -9904,6 +10209,9 @@ fn resolve_inherited_keywords_node(
                             if let Some(declaration) = element.style.get_mut(index) {
                                 declaration.value = value.clone();
                                 context.insert(property, (value, declaration.from.clone()));
+                            }
+                            if property == sm::StyleProperty::Visibility {
+                                child_unresolved_visibility = None;
                             }
                         } else {
                             context.remove(&property);
@@ -9926,6 +10234,7 @@ fn resolve_inherited_keywords_node(
                 resolve_inherited_keywords_node(
                     child,
                     &context,
+                    child_unresolved_visibility.as_ref(),
                     child_font_context,
                     viewport,
                     color_scheme,
@@ -9937,6 +10246,7 @@ fn resolve_inherited_keywords_node(
                 resolve_inherited_keywords_node(
                     child,
                     parent_context,
+                    parent_unresolved_visibility,
                     font_context,
                     viewport,
                     color_scheme,
@@ -9948,6 +10258,7 @@ fn resolve_inherited_keywords_node(
                 resolve_inherited_keywords_node(
                     child,
                     parent_context,
+                    parent_unresolved_visibility,
                     font_context,
                     viewport,
                     color_scheme,
@@ -9959,6 +10270,7 @@ fn resolve_inherited_keywords_node(
                 resolve_inherited_keywords_node(
                     child,
                     parent_context,
+                    parent_unresolved_visibility,
                     font_context,
                     viewport,
                     color_scheme,
@@ -9971,6 +10283,7 @@ fn resolve_inherited_keywords_node(
                     resolve_inherited_keywords_node(
                         child,
                         parent_context,
+                        parent_unresolved_visibility,
                         font_context,
                         viewport,
                         color_scheme,
@@ -9983,6 +10296,7 @@ fn resolve_inherited_keywords_node(
                 resolve_inherited_keywords_node(
                     child,
                     parent_context,
+                    parent_unresolved_visibility,
                     font_context,
                     viewport,
                     color_scheme,
@@ -9994,6 +10308,7 @@ fn resolve_inherited_keywords_node(
                 resolve_inherited_keywords_node(
                     child,
                     parent_context,
+                    parent_unresolved_visibility,
                     font_context,
                     viewport,
                     color_scheme,
@@ -10005,6 +10320,7 @@ fn resolve_inherited_keywords_node(
                 resolve_inherited_keywords_node(
                     child,
                     parent_context,
+                    parent_unresolved_visibility,
                     font_context,
                     viewport,
                     color_scheme,
@@ -10302,6 +10618,37 @@ fn decide_with_merged_table(
         settled_execution,
     );
     apply_decisions(root, &decisions);
+    let unmodeled_props: Vec<(String, Rc<CandidateRuleIds>, Rc<BTreeSet<String>>)> =
+        unmodeled_css_properties(table)
+            .into_iter()
+            .filter_map(|css_property| {
+                let rule_ids =
+                    unmodeled_candidate_rule_ids(table, tree.table_identity, &css_property);
+                if rule_ids.is_empty() {
+                    return None;
+                }
+                let props = singleton_cached(&css_property);
+                Some((css_property, rule_ids, props))
+            })
+            .collect();
+    let mut unmodeled_decisions = BTreeMap::new();
+    if !unmodeled_props.is_empty() {
+        collect_unmodeled_decisions(
+            root,
+            table,
+            &unmodeled_props,
+            &tree,
+            viewport,
+            color_scheme,
+            &mut unmodeled_decisions,
+        );
+    }
+    apply_unmodeled_decisions(
+        root,
+        &unmodeled_decisions,
+        &mut report.unmodeled_winners_by_property,
+        &mut report.elements_degraded_by_unmodeled,
+    );
     let (inherited, font_context) = inherited_context(
         root,
         table,
@@ -10315,7 +10662,7 @@ fn decide_with_merged_table(
         .get(&sm::StyleProperty::TextAlign)
         .map(|(value, _)| value.clone());
     resolve_text_align_match_parent_node(root, initial_text_align, viewport, color_scheme);
-    resolve_inherited_keywords_node(root, &inherited, font_context, viewport, color_scheme);
+    resolve_inherited_keywords_node(root, &inherited, None, font_context, viewport, color_scheme);
     resolve_explicit_inherit_node(root, None, viewport, color_scheme);
     compose_grid_placement_node(root);
     compute_border_widths_node(root, viewport, color_scheme);

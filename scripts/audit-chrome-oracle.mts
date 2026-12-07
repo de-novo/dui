@@ -854,8 +854,28 @@ function matchAttributeSelector(selector: Json, element: Json): boolean {
   }
 }
 
+const HTML_NAMESPACE = "http://www.w3.org/1999/xhtml";
+const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
+
+// HTML tree construction: `svg` opens the SVG namespace and `foreignObject` returns to HTML.
+// dui does not model MathML, so an element inside `math` is never proven HTML.
+function modelElementNamespace(element: Json): string | null {
+  for (let cur: Json | null | undefined = element; cur; cur = cur.__parent) {
+    const tag = String(cur.tag ?? "").toLowerCase();
+    if (cur !== element && tag === "foreignobject") return HTML_NAMESPACE;
+    if (tag === "svg") return SVG_NAMESPACE;
+    if (tag === "math") return null;
+  }
+  return HTML_NAMESPACE;
+}
+
 function matchCompoundSelector(compound: Json, element: Json): boolean {
   if ((compound.pseudoClasses ?? []).some((pseudo: Json) => pseudo.element === true)) return false;
+  if (
+    typeof compound.namespace === "string" &&
+    modelElementNamespace(element) !== compound.namespace
+  )
+    return false;
   if (
     compound.tag &&
     String(element.tag ?? "").toLowerCase() !== String(compound.tag).toLowerCase()
@@ -1096,6 +1116,105 @@ function droppedRulesFor(
   );
 }
 
+type ModelVisibility =
+  | { state: "hidden"; reason: string }
+  | { state: "visible" }
+  | { state: "unresolved"; reason: string };
+
+function chromeBoxArea(dom: Json): number {
+  const width = Number(dom.rect?.width ?? 0);
+  const height = Number(dom.rect?.height ?? 0);
+  return Number.isFinite(width) && Number.isFinite(height)
+    ? Math.max(0, width) * Math.max(0, height)
+    : 0;
+}
+
+function chromeHiddenReason(dom: Json, chromeParents: Map<number, Json>): string | null {
+  const visibility =
+    typeof dom.computed?.visibility === "string"
+      ? dom.computed.visibility.trim().toLowerCase()
+      : "";
+  if (visibility === "hidden" || visibility === "collapse") {
+    return `visibility: ${visibility}`;
+  }
+  const ownDisplay =
+    typeof dom.computed?.display === "string" ? dom.computed.display.trim().toLowerCase() : "";
+  if (ownDisplay === "none") return "display: none";
+  let parent = chromeParents.get(Number(dom.index));
+  while (parent) {
+    const parentDisplay =
+      typeof parent.computed?.display === "string"
+        ? parent.computed.display.trim().toLowerCase()
+        : "";
+    if (parentDisplay === "none") return "ancestor display: none";
+    parent = chromeParents.get(Number(parent.index));
+  }
+  return null;
+}
+
+function modelVisibilityState(
+  element: Json,
+  scheme: string | undefined,
+  width: number | undefined,
+  rootFontSize: number,
+): ModelVisibility {
+  let unresolvedDisplay: string | null = null;
+  for (let cur: Json | null | undefined = element; cur; cur = cur.__parent) {
+    const styles = effectiveStyles(cur, scheme, width, rootFontSize);
+    const displayDecl = styles.get("display");
+    if (!displayDecl) continue;
+    const val = displayDecl.value;
+    if (val?.kind === "keyword" && val.value === "none") {
+      return {
+        state: "hidden",
+        reason: cur === element ? "display: none" : "ancestor display: none",
+      };
+    }
+    if (val?.kind === "unresolved" && unresolvedDisplay === null) {
+      unresolvedDisplay = String(val.reason ?? "unresolved display");
+    }
+  }
+  let unresolvedVisibility: string | null = null;
+  for (let cur: Json | null | undefined = element; cur; cur = cur.__parent) {
+    const styles = effectiveStyles(cur, scheme, width, rootFontSize);
+    const visDecl = styles.get("visibility");
+    if (!visDecl) continue;
+    const val = visDecl.value;
+    if (val?.kind === "keyword") {
+      if (val.value === "hidden" || val.value === "collapse") {
+        return {
+          state: "hidden",
+          reason:
+            cur === element ? `visibility: ${val.value}` : `inherited visibility: ${val.value}`,
+        };
+      }
+      if (val.value === "visible") {
+        if (unresolvedDisplay !== null) {
+          return { state: "unresolved", reason: unresolvedDisplay };
+        }
+        return { state: "visible" };
+      }
+      if (val.value === "inherit") continue;
+    }
+    if (val?.kind === "unresolved") {
+      unresolvedVisibility = String(val.reason ?? "unresolved visibility");
+      break;
+    }
+  }
+  if (unresolvedDisplay !== null) return { state: "unresolved", reason: unresolvedDisplay };
+  if (unresolvedVisibility !== null) return { state: "unresolved", reason: unresolvedVisibility };
+  const unmodeledVisibility = (element.unresolvedStyle ?? []).find(
+    (entry: Json) =>
+      typeof entry.reason === "string" &&
+      (entry.reason === "unmodeled property visibility" ||
+        entry.reason === "style evidence missing"),
+  );
+  if (unmodeledVisibility) {
+    return { state: "unresolved", reason: String(unmodeledVisibility.reason) };
+  }
+  return { state: "visible" };
+}
+
 function main(): void {
   const options = args(process.argv.slice(2));
   if (!options.model || !options.component || !options.chrome) {
@@ -1143,9 +1262,8 @@ function main(): void {
   const alignmentMode = options.alignment ?? "identity";
   // The compatibility mode intentionally reproduces the historical audit input:
   // body itself was excluded and pairing started at its first rendered descendant.
-  const chromeElements = bodySubtreeElements(chrome, alignmentMode === "identity").filter(
-    (element: Json) => element.rendered === true,
-  );
+  const allChromeBodyElements = bodySubtreeElements(chrome, alignmentMode === "identity");
+  const chromeElements = allChromeBodyElements.filter((element: Json) => element.rendered === true);
   const modelAlignment = modelAlignmentElements(modelWithParents);
   const chromeAlignment = chromeAlignmentElements(chromeElements);
   const alignment = alignElements(modelAlignment, chromeAlignment, alignmentMode);
@@ -1180,6 +1298,29 @@ ${sheet.reason}`);
   }
   counts.styleEvidenceIncomplete = incompleteScreens.size;
   counts.styleEvidenceIncompleteSheets = incompleteSheets.size;
+  // A model without browserless execution whose target screen records `unproven-script`
+  // describes the document before its scripts ran, while the Chrome reference is captured after
+  // them. Visibility there can be changed by those scripts (for example a removed `hidden`
+  // attribute), so a disagreement is unresolved rather than a proven wrong value.
+  const executed = (model.diagnostics ?? []).some(
+    (diagnostic: Json) => diagnostic.code === "browserless-execution",
+  );
+  const preScriptDocument =
+    !executed &&
+    (model.documentStyle?.styleEvidence ?? []).some(
+      (evidence: Json) =>
+        targetScreens.has(evidence.screen) && (evidence.observed ?? []).includes("unproven-script"),
+    );
+  const PRE_SCRIPT_REASON = "pre-script document: unexecuted script effects are unproven";
+  const modelToChrome = new Map<Json, number>();
+  for (const pair of alignment.pairs) {
+    if (pair.tagMatch) {
+      modelToChrome.set(
+        modelWithParents[pair.modelIndex],
+        Number(chromeElements[pair.chromeIndex].index),
+      );
+    }
+  }
   for (const pair of alignment.pairs) {
     const index = pair.modelIndex;
     const element = modelWithParents[pair.modelIndex];
@@ -1187,6 +1328,83 @@ ${sheet.reason}`);
     if (!pair.tagMatch) continue;
     const styles = effectiveStyles(element, scheme, chrome.viewport?.width, rootFontSize);
     const activeProperties = new Set<string>(styles.keys());
+    const chromeHidden = chromeHiddenReason(dom, chromeParents);
+    const modelVis = modelVisibilityState(element, scheme, chrome.viewport?.width, rootFontSize);
+    if (chromeHidden !== null) {
+      const baseRow: Json = {
+        elementIndex: index,
+        nodeId: element.id,
+        tag: element.tag,
+        property: "visibility",
+        cssProperty: "visibility",
+        chrome: chromeHidden,
+        alignmentConfidence: pair.confidence,
+      };
+      if (modelVis.state === "hidden") {
+        counts.match += 1;
+        rows.push({
+          ...baseRow,
+          dui: modelVis.reason,
+          comparedValue: modelVis.reason,
+          outcome: "match",
+        });
+      } else if (modelVis.state === "unresolved") {
+        counts.unresolved += 1;
+        if (modelVis.reason === "style evidence missing") counts.styleEvidenceMissing += 1;
+        rows.push({
+          ...baseRow,
+          dui: "unresolved",
+          outcome: "unresolved",
+          reason: modelVis.reason,
+        });
+      } else if (preScriptDocument) {
+        counts.unresolved += 1;
+        rows.push({ ...baseRow, dui: "visible", outcome: "unresolved", reason: PRE_SCRIPT_REASON });
+      } else {
+        counts.wrong += 1;
+        rows.push({
+          ...baseRow,
+          dui: "visible",
+          comparedValue: "visible",
+          outcome: "wrong",
+          reason: "visibility mismatch: Chrome hides element while dui paints it visible",
+        });
+      }
+    } else if (modelVis.state === "hidden" && modelVis.reason.includes("display: none")) {
+      const row: Json = {
+        elementIndex: index,
+        nodeId: element.id,
+        tag: element.tag,
+        property: "visibility",
+        cssProperty: "display",
+        dui: modelVis.reason,
+        chrome: dom.computed?.display ?? "rendered",
+        alignmentConfidence: pair.confidence,
+      };
+      // A computed display other than none does not prove a box: a never-rendered element
+      // (for example SVG descriptive content) keeps `display: inline` without a layout box.
+      // Only a non-empty border box from getBoundingClientRect proves Chrome paints it.
+      if (chromeBoxArea(dom) > 0 && preScriptDocument) {
+        counts.unresolved += 1;
+        rows.push({ ...row, outcome: "unresolved", reason: PRE_SCRIPT_REASON });
+      } else if (chromeBoxArea(dom) > 0) {
+        counts.wrong += 1;
+        rows.push({
+          ...row,
+          comparedValue: modelVis.reason,
+          outcome: "wrong",
+          reason:
+            "visibility mismatch: dui hides element with display: none while Chrome renders it",
+        });
+      } else {
+        counts.notComparable += 1;
+        rows.push({
+          ...row,
+          outcome: "not-comparable",
+          reason: "Chrome element has no box; rendering is not proven",
+        });
+      }
+    }
     const chromeBackgroundImage = dom.computed?.backgroundImage;
     const chromeBackgroundSize = dom.computed?.backgroundSize;
     if (
@@ -1327,6 +1545,86 @@ ${dom.computed.backgroundSize}`
           counts.notComparable += 1;
           rows.push({ ...row, outcome: "not-comparable", reason: "unsupported comparison" });
         }
+      }
+    }
+  }
+  const pairedModelIndices = new Set(
+    alignment.pairs.filter((pair) => pair.tagMatch).map((pair) => pair.modelIndex),
+  );
+  const unpairedModelElements = modelWithParents.filter((_, idx) => !pairedModelIndices.has(idx));
+  const hiddenChromeElements = allChromeBodyElements.filter(
+    (element: Json) =>
+      element.rendered === false && chromeHiddenReason(element, chromeParents) !== null,
+  );
+  if (unpairedModelElements.length > 0 && hiddenChromeElements.length > 0) {
+    const hiddenAlignment = alignElements(
+      modelAlignmentElements(unpairedModelElements),
+      chromeAlignmentElements(hiddenChromeElements),
+      alignmentMode,
+    );
+    // Leftover elements pair only under a parent that is already paired with this Chrome
+    // element's parent. Without that structural anchor the pair is an unrelated leftover
+    // (for example a reference that settled on another screen), not evidence.
+    const hiddenPairs = hiddenAlignment.pairs
+      .filter((pair) => pair.tagMatch)
+      .sort(
+        (left, right) =>
+          unpairedModelElements[left.modelIndex].__modelIndex -
+          unpairedModelElements[right.modelIndex].__modelIndex,
+      );
+    for (const pair of hiddenPairs) {
+      const element = unpairedModelElements[pair.modelIndex];
+      const dom = hiddenChromeElements[pair.chromeIndex];
+      const chromeParent = chromeParents.get(Number(dom.index));
+      if (
+        !element.__parent ||
+        !chromeParent ||
+        modelToChrome.get(element.__parent) !== Number(chromeParent.index)
+      ) {
+        continue;
+      }
+      modelToChrome.set(element, Number(dom.index));
+      const hiddenReason = chromeHiddenReason(dom, chromeParents);
+      if (!hiddenReason) continue;
+      const modelVis = modelVisibilityState(element, scheme, chrome.viewport?.width, rootFontSize);
+      const baseRow: Json = {
+        elementIndex: element.__modelIndex,
+        nodeId: element.id,
+        tag: element.tag,
+        property: "visibility",
+        cssProperty: "visibility",
+        chrome: hiddenReason,
+        alignmentConfidence: pair.confidence,
+      };
+      if (modelVis.state === "hidden") {
+        counts.match += 1;
+        rows.push({
+          ...baseRow,
+          dui: modelVis.reason,
+          comparedValue: modelVis.reason,
+          outcome: "match",
+        });
+      } else if (modelVis.state === "unresolved") {
+        counts.unresolved += 1;
+        if (modelVis.reason === "style evidence missing") counts.styleEvidenceMissing += 1;
+        rows.push({
+          ...baseRow,
+          dui: "unresolved",
+          outcome: "unresolved",
+          reason: modelVis.reason,
+        });
+      } else if (preScriptDocument) {
+        counts.unresolved += 1;
+        rows.push({ ...baseRow, dui: "visible", outcome: "unresolved", reason: PRE_SCRIPT_REASON });
+      } else {
+        counts.wrong += 1;
+        rows.push({
+          ...baseRow,
+          dui: "visible",
+          comparedValue: "visible",
+          outcome: "wrong",
+          reason: "visibility mismatch: Chrome hides element while dui paints it visible",
+        });
       }
     }
   }
