@@ -4921,6 +4921,8 @@ mod tests {
             built_css_cascade: None,
             motion: Vec::new(),
             item_schemas: Vec::new(),
+            session_reads: vec![],
+            fetch_reads: vec![],
             tokens: Vec::new(),
             edges: Vec::new(),
             diagnostics: Vec::new(),
