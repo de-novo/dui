@@ -2129,7 +2129,7 @@ async function linkInlineModule(mod, referrerFile) {
   const dependencies = new Map();
   for (const request of mod.moduleRequests) {
     const childSpecifier = moduleRequestSpecifier(request);
-    dependencies.set(childSpecifier, instantiateModule(childSpecifier, referrerFile));
+    dependencies.set(childSpecifier, instantiateResolvedModule(resolveHtmlModuleSpecifier(childSpecifier, referrerFile ?? path.resolve(htmlPath))));
   }
   const inlineRecord = { file: referrerFile, mod, dependencies, linkPromise: null };
   moduleRecords.set(mod, inlineRecord);
@@ -2473,7 +2473,7 @@ try {
           return dynamic;
         },
       });
-      await linkInlineModule(mod, null);
+      await linkInlineModule(mod, path.resolve(htmlPath));
     }
     await mod.evaluate();
   }
