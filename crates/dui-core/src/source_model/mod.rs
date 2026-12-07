@@ -1229,6 +1229,10 @@ pub struct BuiltCssCascade {
     /// properties do not have a platform style type of their own.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub registered_properties: Vec<BuiltCssRegisteredProperty>,
+    /// `@keyframes` blocks and the enumerable CSS properties they animate. Consumers
+    /// treat duplicate names and unknown property sets conservatively.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub keyframes: Vec<BuiltCssKeyframes>,
     /// Interned ordered candidate-rule sets referenced by declaration cascade evidence.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub candidate_sets: Vec<BuiltCssCandidateSet>,
@@ -1264,6 +1268,22 @@ pub struct BuiltCssRegisteredProperty {
     pub inherits: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub initial_value: Option<String>,
+    pub location: Location,
+}
+
+/// One `@keyframes` block. `properties` is the sorted set of enumerable longhand CSS
+/// properties declared by the block after shorthand expansion. `propertiesUnknown`
+/// means the block can affect properties outside that enumerable set (for example through
+/// custom properties or `var()`), so consumers must retain a conservative unknown scope.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BuiltCssKeyframes {
+    pub name: String,
+    pub source_order: u32,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub properties: Vec<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub properties_unknown: bool,
     pub location: Location,
 }
 
@@ -1352,6 +1372,11 @@ pub struct BuiltCssMediaCondition {
     pub pointer: Option<MediaPointer>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prefers_reduced_motion: Option<MediaReducedMotion>,
+    /// Feature names written in Media Queries boolean form, such as
+    /// `(prefers-reduced-motion)`. Consumers evaluate them with the same environment
+    /// state as the corresponding `name: value` form; unrecognized entries stay unknown.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub boolean_features: Vec<String>,
     /// Media logic/features that were recognized but are not compile-time proof input.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unsupported: Vec<String>,

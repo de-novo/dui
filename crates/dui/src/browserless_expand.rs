@@ -1849,6 +1849,7 @@ fn empty_runtime_cascade() -> sm::BuiltCssCascade {
         layers: Vec::new(),
         rules: Vec::new(),
         registered_properties: Vec::new(),
+        keyframes: Vec::new(),
         candidate_sets: Vec::new(),
         match_limits: Vec::new(),
     }

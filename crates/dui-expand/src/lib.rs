@@ -10667,6 +10667,7 @@ mod tests {
             layers: Vec::new(),
             rules: Vec::new(),
             registered_properties: Vec::new(),
+            keyframes: Vec::new(),
             candidate_sets: Vec::new(),
             match_limits: Vec::new(),
         }
@@ -10796,6 +10797,7 @@ mod tests {
                 rule_ids: rules.iter().map(|rule| rule.id.clone()).collect(),
             }],
             registered_properties: Vec::new(),
+            keyframes: Vec::new(),
             rules,
             match_limits: Vec::new(),
         });
