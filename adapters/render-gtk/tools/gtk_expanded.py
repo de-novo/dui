@@ -796,6 +796,9 @@ class ExpandedBuilder:
                 out.append(issue(prop, prop, "unrenderable: GTK baseline alignment is only vertical and container-dependent", True))
         if kw(computed.values,"alignContent") and kw(computed.values,"wrap")!="wrap" and kw(computed.values,"display")=="grid":
             out.append(issue("alignContent", "alignContent", "unrenderable: GTK grid rows do not expose CSS line distribution", True))
+        if not self.shared_layout and kw(computed.values,"direction") in ("row-reverse","column-reverse"):
+            direction = kw(computed.values,"direction")
+            out.append(issue("direction", direction, "unrenderable: GTK native boxes do not reverse flex axis order without shared layout", True))
         return out
     def visual_css(self, values, clsname, issues, include_box_insets=True):
         rules=[]; fs=font_size(values,self.env)
@@ -866,8 +869,8 @@ class ExpandedBuilder:
         boxtype=role_widget_type(Gtk.Box,accessible_role)
         if direction == "overlay": return role_widget_type(Gtk.Overlay,accessible_role)(), "overlay", display
         if display == "grid": return role_widget_type(Gtk.Grid,accessible_role)(), "grid", display
-        if display in ("flex","inline-flex") or direction in ("row","column"):
-            horizontal = direction != "column"
+        if display in ("flex","inline-flex") or direction in ("row","column","row-reverse","column-reverse"):
+            horizontal = direction not in ("column","column-reverse")
             if horizontal and kw(values,"wrap")=="wrap":
                 return boxtype(orientation=Gtk.Orientation.VERTICAL), "wrapped-flex", display
             return boxtype(orientation=Gtk.Orientation.HORIZONTAL if horizontal else Gtk.Orientation.VERTICAL), "flex", display
@@ -959,6 +962,8 @@ class ExpandedBuilder:
             return raw,index
         children.sort(key=order)
         if kw(values,"writingDirection")=="rtl" and (kw(values,"direction") or "row")=="row" and (kw(values,"display") in ("flex","inline-flex")):
+            children.reverse()
+        if kw(values,"direction") in ("row-reverse","column-reverse"):
             children.reverse()
         return [ch for _i,ch in children]
     def alignment_enum(self,value):
@@ -1100,6 +1105,9 @@ class ExpandedBuilder:
             return
         visual=list(children)
         justify=kw(values,"justifyContent","start")
+        if kw(values,"direction") in ("row-reverse","column-reverse"):
+            if justify=="start": justify="end"
+            elif justify=="end": justify="start"
         horizontal=parent_row
         if isinstance(widget,Gtk.Box): visual=self.justified_sequence(visual,horizontal,justify)
         for ch in visual:

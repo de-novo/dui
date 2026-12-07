@@ -809,3 +809,24 @@ fn whole_numbers_serialize_without_a_fraction() {
         r#"{"kind":"number","value":1.5}"#
     );
 }
+
+#[test]
+fn direction_accepts_reversed_flex_keywords() {
+    for keyword in ["row", "column", "row-reverse", "column-reverse", "overlay"] {
+        assert!(
+            accepts_style_value(
+                StyleProperty::Direction,
+                &StyleValue::Keyword {
+                    value: keyword.into()
+                }
+            ),
+            "expected direction to accept {keyword}"
+        );
+    }
+    assert!(!accepts_style_value(
+        StyleProperty::Direction,
+        &StyleValue::Keyword {
+            value: "diagonal".into()
+        }
+    ));
+}

@@ -762,7 +762,8 @@ public final class ModelSceneBuilder {
             return maxHeight
         }
 
-        let horizontal = direction != "column"
+        let horizontal = direction != "column" && direction != "column-reverse"
+        let reversed = direction == "row-reverse" || direction == "column-reverse"
         let fontSize = fontSize(for: box.style, parent: parentStyle, containerWidth: width, containerHeight: height)
         let mainGap = horizontal
             ? (resolveStyleLength(box.style.values["columnGap"], property: "columnGap", axis: .width, fontSize: fontSize, containerWidth: width, containerHeight: height)
@@ -782,6 +783,9 @@ public final class ModelSceneBuilder {
         items.sort { lhs, rhs in
             if lhs.order == rhs.order { return lhs.index < rhs.index }
             return lhs.order < rhs.order
+        }
+        if reversed {
+            items.reverse()
         }
         let containerMain = horizontal ? width : height
         let marginsMain: (LayoutBox) -> Double = { horizontal ? $0.margin.horizontal : $0.margin.vertical }
@@ -810,9 +814,19 @@ public final class ModelSceneBuilder {
         free = containerMain - usedMain
 
         let justify = keyword(box.style, "justifyContent", default: "start")
+        let physicalJustify: String
+        if reversed {
+            switch justify {
+            case "start": physicalJustify = "end"
+            case "end": physicalJustify = "start"
+            default: physicalJustify = justify
+            }
+        } else {
+            physicalJustify = justify
+        }
         var mainCursor = 0.0
         var gap = mainGap
-        switch justify {
+        switch physicalJustify {
         case "center": mainCursor = free / 2
         case "end": mainCursor = free
         case "spaceBetween": gap += items.count > 1 ? free / Double(items.count - 1) : 0
@@ -1070,7 +1084,7 @@ public final class ModelSceneBuilder {
             maximum = max(maximum, width)
             horizontalSum += width
         }
-        if display == "flex" || display == "inline-flex" || direction == "row" || display == "inline" || display == "inline-block" {
+        if display == "flex" || display == "inline-flex" || direction == "row" || direction == "row-reverse" || display == "inline" || display == "inline-block" {
             return horizontalSum
         }
         return maximum
@@ -1086,7 +1100,7 @@ public final class ModelSceneBuilder {
             maximum = max(maximum, height)
             verticalSum += height
         }
-        if display == "flex" || direction == "row" || display == "inline" || display == "inline-block" {
+        if display == "flex" || direction == "row" || direction == "row-reverse" || display == "inline" || display == "inline-block" {
             return maximum
         }
         return verticalSum
