@@ -139,10 +139,18 @@ pub(crate) struct ThemeClasses {
     pub light: bool,
 }
 
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) struct UnparseableStylesheet {
+    pub path: String,
+    pub reason: String,
+    pub location: m::Location,
+}
+
 pub(crate) struct Sheet<'a> {
     cascade: super::cascade::CascadeTable,
     complete_bundle: bool,
     diagnostics: Vec<m::Diagnostic>,
+    unparseable_stylesheets: Vec<UnparseableStylesheet>,
     display_classes: Vec<m::ClassDisplay>,
     evaluate_width: bool,
     viewport_width: Option<u32>,
@@ -459,391 +467,7 @@ fn ident(s: &str) -> bool {
 }
 
 pub(crate) fn has_structural_error(f: &File) -> bool {
-    structural_error(f, f.tree.root_node()).is_some()
-}
-
-// The CSS grammar may mark a media range, container query or an empty var() fallback as an
-// error. These remain inside an intact rule; conditions stay unknown and values are parsed
-// from source. A genuinely broken rule or declaration still rejects the sheet.
-fn structural_error<'a>(f: &File, root: Ast<'a>) -> Option<Ast<'a>> {
-    fn is_css_ident_start(c: char) -> bool {
-        c.is_ascii_alphabetic()
-            || c == '_'
-            || (!c.is_ascii() && !c.is_whitespace() && !c.is_control())
-    }
-    fn is_css_ident_char(c: char) -> bool {
-        c.is_ascii_alphanumeric()
-            || matches!(c, '-' | '_')
-            || (!c.is_ascii() && !c.is_whitespace() && !c.is_control())
-    }
-    fn is_css_ident(s: &str) -> bool {
-        let rest = if let Some(rest) = s.strip_prefix("--") {
-            return !rest.is_empty() && rest.chars().all(is_css_ident_char);
-        } else if let Some(rest) = s.strip_prefix('-') {
-            rest
-        } else {
-            s
-        };
-        let mut chars = rest.chars();
-        chars.next().is_some_and(is_css_ident_start) && chars.all(is_css_ident_char)
-    }
-    fn is_container_name(s: &str) -> bool {
-        is_css_ident(s)
-            && !s.eq_ignore_ascii_case("none")
-            && !s.eq_ignore_ascii_case("and")
-            && !s.eq_ignore_ascii_case("or")
-            && !s.eq_ignore_ascii_case("not")
-    }
-    fn parse_format_after(src: &str, mut pos: usize) -> Option<(usize, usize)> {
-        let bytes = src.as_bytes();
-        while pos < bytes.len() && bytes[pos].is_ascii_whitespace() {
-            pos += 1;
-        }
-        if !src.get(pos..pos + 7)?.eq_ignore_ascii_case("format(") {
-            return None;
-        }
-        let fmt_open = pos + 6;
-        pos += 7;
-        while pos < bytes.len() && bytes[pos].is_ascii_whitespace() {
-            pos += 1;
-        }
-        let quote = *bytes.get(pos)?;
-        if !matches!(quote, b'"' | b'\'') {
-            return None;
-        }
-        pos += 1;
-        let content_start = pos;
-        let mut escaped = false;
-        while pos < bytes.len() {
-            let b = bytes[pos];
-            if escaped {
-                escaped = false;
-            } else if b == b'\\' {
-                escaped = true;
-            } else if b == quote {
-                break;
-            } else if matches!(b, b'\n' | b'\r') {
-                return None;
-            }
-            pos += 1;
-        }
-        if pos >= bytes.len() || bytes[pos] != quote || pos == content_start {
-            return None;
-        }
-        pos += 1;
-        while pos < bytes.len() && bytes[pos].is_ascii_whitespace() {
-            pos += 1;
-        }
-        if bytes.get(pos) != Some(&b')') {
-            return None;
-        }
-        Some((fmt_open, pos))
-    }
-    fn unquoted_url_error(f: &File, n: Ast<'_>, parent: Ast<'_>) -> bool {
-        let (decl, full_end, in_block) = match parent.kind() {
-            "declaration" => {
-                let mut end = parent.end_byte();
-                if let Some(next) = parent.next_sibling()
-                    && next.is_error()
-                    && f.text(next) == ")"
-                    && f.src[parent.end_byte()..next.start_byte()]
-                        .bytes()
-                        .all(|b| b.is_ascii_whitespace())
-                {
-                    end = next.end_byte();
-                }
-                (parent, end, false)
-            }
-            "binary_expression" => {
-                let Some(gp) = parent.parent().filter(|p| p.kind() == "declaration") else {
-                    return false;
-                };
-                let mut end = gp.end_byte();
-                if let Some(next) = gp.next_sibling()
-                    && next.is_error()
-                    && f.text(next) == ")"
-                    && f.src[gp.end_byte()..next.start_byte()]
-                        .bytes()
-                        .all(|b| b.is_ascii_whitespace())
-                {
-                    end = next.end_byte();
-                }
-                (gp, end, false)
-            }
-            "block" if f.text(n) == ")" => {
-                let Some(prev) = n.prev_sibling() else {
-                    return false;
-                };
-                if prev.kind() != "declaration"
-                    || !f.src[prev.end_byte()..n.start_byte()]
-                        .bytes()
-                        .all(|b| b.is_ascii_whitespace())
-                {
-                    return false;
-                }
-                (prev, n.end_byte(), true)
-            }
-            _ => return false,
-        };
-        let Some(value_start) = decl
-            .children(&mut decl.walk())
-            .find(|c| c.kind() == ":")
-            .map(|c| c.end_byte())
-        else {
-            return false;
-        };
-        let slice = &f.src[..full_end];
-        let bytes = slice.as_bytes();
-        let mut pos = value_start;
-        while pos < full_end {
-            match bytes[pos] {
-                b'"' | b'\'' => {
-                    let quote = bytes[pos];
-                    pos += 1;
-                    let mut escaped = false;
-                    while pos < full_end {
-                        let b = bytes[pos];
-                        if escaped {
-                            escaped = false;
-                        } else if b == b'\\' {
-                            escaped = true;
-                        } else if b == quote {
-                            pos += 1;
-                            break;
-                        }
-                        pos += 1;
-                    }
-                    continue;
-                }
-                b'/' if bytes.get(pos + 1) == Some(&b'*') => {
-                    pos += 2;
-                    while pos + 1 < full_end && !(bytes[pos] == b'*' && bytes[pos + 1] == b'/') {
-                        pos += 1;
-                    }
-                    pos = (pos + 2).min(full_end);
-                    continue;
-                }
-                _ => {}
-            }
-            let boundary = pos == value_start
-                || !(bytes[pos - 1].is_ascii_alphanumeric()
-                    || matches!(bytes[pos - 1], b'-' | b'_')
-                    || !bytes[pos - 1].is_ascii());
-            if boundary
-                && slice
-                    .get(pos..pos + 4)
-                    .is_some_and(|head| head.eq_ignore_ascii_case("url("))
-            {
-                let url_open = pos + 3;
-                let mut cursor = pos + 4;
-                while cursor < full_end && bytes[cursor].is_ascii_whitespace() {
-                    cursor += 1;
-                }
-                if cursor < full_end && !matches!(bytes[cursor], b'"' | b'\'') {
-                    let body_start = cursor;
-                    while let Some(c) = slice[cursor..].chars().next() {
-                        if c.is_control()
-                            || c.is_whitespace()
-                            || matches!(c, '"' | '\'' | '(' | ')' | '\\' | '{' | '}' | ';')
-                        {
-                            break;
-                        }
-                        cursor += c.len_utf8();
-                    }
-                    let body_end = cursor;
-                    while cursor < full_end && bytes[cursor].is_ascii_whitespace() {
-                        cursor += 1;
-                    }
-                    if body_end > body_start && bytes.get(cursor) == Some(&b')') {
-                        let url_close = cursor;
-                        let fmt = parse_format_after(slice, url_close + 1);
-                        let start = n.start_byte();
-                        let end = n.end_byte();
-                        if in_block {
-                            let closing = fmt.map_or(url_close, |(_, fmt_close)| fmt_close);
-                            if start == closing && end == closing + 1 {
-                                return true;
-                            }
-                        } else if (start == url_open && end <= url_close)
-                            || (start == url_close && end == url_close + 1)
-                            || fmt.is_some_and(|(fmt_open, fmt_close)| {
-                                (start == url_close && end == fmt_open + 1)
-                                    || (start == fmt_close && end == fmt_close + 1)
-                            })
-                        {
-                            return true;
-                        }
-                        pos = fmt.map_or(url_close + 1, |(_, fmt_close)| fmt_close + 1);
-                        continue;
-                    }
-                }
-            }
-            pos += 1;
-        }
-        false
-    }
-    fn is_escaped_not_attr_open(text: &str) -> bool {
-        let Some((head, rest)) = text.split_at_checked(5) else {
-            return false;
-        };
-        if !head.eq_ignore_ascii_case("not([") {
-            return false;
-        }
-        ["*=", "^=", "$=", "~=", "|=", "="]
-            .into_iter()
-            .find_map(|op| rest.strip_suffix(op))
-            .is_some_and(is_css_ident)
-    }
-    fn is_escaped_not_attr_selector(f: &File, pseudo: Ast<'_>) -> bool {
-        if pseudo.kind() != "pseudo_class_selector" {
-            return false;
-        }
-        let count = pseudo.child_count();
-        if count < 3 {
-            return false;
-        }
-        let (Some(colon), Some(open), Some(val)) = (
-            pseudo.child(count - 3),
-            pseudo.child(count - 2),
-            pseudo.child(count - 1),
-        ) else {
-            return false;
-        };
-        if colon.kind() != ":" || !open.is_error() || val.is_error() || val.is_missing() {
-            return false;
-        }
-        if open.end_byte() != val.start_byte() {
-            return false;
-        }
-        let val_text = f.text(val);
-        is_escaped_not_attr_open(f.text(open))
-            && !val_text.is_empty()
-            && val_text.contains('\\')
-            && !val_text.contains(['{', '}', ';', '[', ']', '(', ')'])
-            && f.src[val.end_byte()..]
-                .trim_start_matches(|c: char| c.is_ascii_whitespace())
-                .starts_with("])")
-    }
-    fn balanced_parentheses(text: &str) -> bool {
-        let mut depth = 0usize;
-        for c in text.chars() {
-            match c {
-                '(' => depth += 1,
-                ')' => {
-                    let Some(next) = depth.checked_sub(1) else {
-                        return false;
-                    };
-                    depth = next;
-                }
-                _ => {}
-            }
-        }
-        depth == 0
-    }
-    fn recoverable(f: &File, n: Ast<'_>) -> bool {
-        if !n.is_error() {
-            return false;
-        }
-        let Some(parent) = n.parent() else {
-            return false;
-        };
-        let text = f.text(n);
-        match parent.kind() {
-            "parenthesized_query" => {
-                !text.contains(['{', '}', ';'])
-                    && (text.starts_with("<=")
-                        || text.starts_with(">=")
-                        || text.starts_with('<')
-                        || text.starts_with('>'))
-            }
-            "arguments" => text == ",",
-            "at_rule" => {
-                !text.contains(['{', '}', ';'])
-                    && (text.starts_with("content ")
-                        || parent.child(0).is_some_and(|kw| {
-                            kw.kind() == "at_keyword"
-                                && f.text(kw).eq_ignore_ascii_case("@container")
-                                && n.prev_sibling().is_some_and(|prev| prev.id() == kw.id())
-                        }) && (is_container_name(text)
-                            && f.src[n.end_byte()..]
-                                .starts_with(|c: char| c.is_ascii_whitespace())
-                            && n.next_sibling()
-                                .is_some_and(|next| next.kind().ends_with("_query"))
-                            || text.starts_with('(') && balanced_parentheses(text)
-                            || text
-                                .split_once(|c: char| c.is_ascii_whitespace())
-                                .is_some_and(|(name, query)| {
-                                    is_container_name(name)
-                                        && !query.trim().is_empty()
-                                        && balanced_parentheses(query)
-                                })))
-            }
-            "declaration" | "binary_expression" | "block" => unquoted_url_error(f, n, parent),
-            "attribute_selector" => {
-                matches!(text, "i" | "I" | "s" | "S")
-                    && n.next_sibling()
-                        .is_some_and(|next| next.kind() == "]" && !next.is_missing())
-                    && n.prev_sibling().is_some_and(|prev| {
-                        matches!(prev.kind(), "plain_value" | "string_value")
-                            && !prev.is_missing()
-                            && prev.prev_sibling().is_some_and(|op| {
-                                matches!(op.kind(), "=" | "~=" | "|=" | "^=" | "$=" | "*=")
-                            })
-                    })
-            }
-            "class_name" => {
-                !text.is_empty()
-                    && text.chars().all(is_css_ident_char)
-                    && text.chars().any(|c| !c.is_ascii())
-            }
-            "pseudo_class_selector" => {
-                let count = parent.child_count();
-                count >= 3
-                    && parent
-                        .child(count - 2)
-                        .is_some_and(|open| open.id() == n.id())
-                    && is_escaped_not_attr_selector(f, parent)
-            }
-            "rule_set"
-            | "selectors"
-            | "descendant_selector"
-            | "child_selector"
-            | "sibling_selector"
-            | "adjacent_sibling_selector"
-                if text == "])" =>
-            {
-                let Some(mut cur) = n.prev_sibling() else {
-                    return false;
-                };
-                while cur.kind() != "pseudo_class_selector" {
-                    let Some(last) = cur.child_count().checked_sub(1).and_then(|i| cur.child(i))
-                    else {
-                        return false;
-                    };
-                    cur = last;
-                }
-                f.src[cur.end_byte()..n.start_byte()]
-                    .bytes()
-                    .all(|b| b.is_ascii_whitespace())
-                    && is_escaped_not_attr_selector(f, cur)
-            }
-            _ => false,
-        }
-    }
-    let mut pending = vec![root];
-    while let Some(n) = pending.pop() {
-        if !n.has_error() {
-            continue;
-        }
-        if n.is_error() || n.is_missing() {
-            if recoverable(f, n) {
-                continue;
-            }
-            return Some(n);
-        }
-        pending.extend(n.children(&mut n.walk()));
-    }
-    None
+    dui_css::syntax::has_structural_error(&f.src, f.tree.root_node())
 }
 
 struct ScopedStyle<'a> {
@@ -974,13 +598,16 @@ impl<'a> Sheet<'a> {
         theme_classes: ThemeClasses,
     ) -> Result<Self, String> {
         let root = f.tree.root_node();
-        if structural_error(f, root).is_some() {
-            return Err(format!("Cannot parse built CSS: {}", f.path));
-        }
+        let unrecoverable = dui_css::syntax::unrecoverable_errors(&f.src, root);
+        let error_ranges: Vec<(usize, usize)> = unrecoverable
+            .iter()
+            .map(|node| (node.start_byte(), node.end_byte()))
+            .collect();
         let mut sheet = Self {
             cascade: super::cascade::parse_file(f),
             complete_bundle: require_bundle,
             diagnostics: vec![],
+            unparseable_stylesheets: vec![],
             display_classes: if require_bundle {
                 crate::compiled_display::class_rules(f)
             } else {
@@ -1015,75 +642,259 @@ impl<'a> Sheet<'a> {
             dark_document_vars: BTreeMap::new(),
             light_document_vars: BTreeMap::new(),
         };
+        for err_node in &unrecoverable {
+            let loc = f.loc(*err_node);
+            let reason = "built stylesheet contains syntax the parser could not read";
+            sheet.unparseable_stylesheets.push(UnparseableStylesheet {
+                path: loc.file.clone(),
+                reason: reason.into(),
+                location: loc.clone(),
+            });
+            sheet.diagnostics.push(m::Diagnostic {
+                code: "unparseable-built-css".into(),
+                message: format!("{reason}: {}", loc.file),
+                location: Some(loc),
+            });
+        }
         let mut variable_ranks = BTreeMap::new();
         let mut scoped_variables = std::collections::BTreeSet::new();
         let mut ambiguous_variables = std::collections::BTreeSet::new();
-        let mut layers = Vec::new();
-        let mut stack = vec![(root, "", usize::MAX, false, None)];
-        while let Some((node, selector, layer, uncertain, when)) = stack.pop() {
+        enum WorkItem<'tree, 'src> {
+            Node(
+                Ast<'tree>,
+                &'src str,
+                usize,
+                Option<String>,
+                bool,
+                Option<m::Condition>,
+            ),
+            RuleWithStart(
+                Ast<'tree>,
+                usize,
+                &'src str,
+                usize,
+                Option<String>,
+                bool,
+                Option<m::Condition>,
+            ),
+            RegisterLayers(Option<String>, Vec<String>),
+            EnterLayer(
+                Ast<'tree>,
+                &'src str,
+                Option<String>,
+                String,
+                bool,
+                Option<m::Condition>,
+            ),
+        }
+        let mut layer_tree = dui_css::syntax::LayerTree::default();
+        let mut stack: Vec<WorkItem<'_, 'a>> =
+            vec![WorkItem::Node(root, "", usize::MAX, None, false, None)];
+        let has_error_in = |start: usize, end: usize| -> bool {
+            error_ranges
+                .iter()
+                .any(|(err_start, err_end)| *err_start >= start && *err_end <= end)
+        };
+        while let Some(item) = stack.pop() {
+            let (node, selector_start_override, selector, layer, layer_name, uncertain, when) =
+                match item {
+                    WorkItem::RegisterLayers(parent_layer, names) => {
+                        for name in names {
+                            layer_tree.register(parent_layer.as_deref(), &name);
+                        }
+                        continue;
+                    }
+                    WorkItem::EnterLayer(block, selector, parent_layer, name, uncertain, when) => {
+                        let (id, full) = layer_tree.register(parent_layer.as_deref(), &name);
+                        (block, None, selector, id, Some(full), uncertain, when)
+                    }
+                    WorkItem::RuleWithStart(
+                        node,
+                        start,
+                        selector,
+                        layer,
+                        layer_name,
+                        uncertain,
+                        when,
+                    ) => (
+                        node,
+                        Some(start),
+                        selector,
+                        layer,
+                        layer_name,
+                        uncertain,
+                        when,
+                    ),
+                    WorkItem::Node(node, selector, layer, layer_name, uncertain, when) => {
+                        (node, None, selector, layer, layer_name, uncertain, when)
+                    }
+                };
             let parts = children(node);
             match node.kind() {
+                "stylesheet" | "block" => {
+                    let mut next_items = Vec::new();
+                    let mut i = 0usize;
+                    while i < parts.len() {
+                        if let Some(dotted) =
+                            dui_css::syntax::parse_dotted_layer_at(&f.src, &parts, i)
+                        {
+                            match dotted {
+                                dui_css::syntax::DottedLayer::Statement {
+                                    names,
+                                    next_index,
+                                    trailing_rule,
+                                    ..
+                                } => {
+                                    next_items
+                                        .push(WorkItem::RegisterLayers(layer_name.clone(), names));
+                                    if let Some((rule_node, sel_start)) = trailing_rule {
+                                        next_items.push(WorkItem::RuleWithStart(
+                                            rule_node,
+                                            sel_start,
+                                            selector,
+                                            layer,
+                                            layer_name.clone(),
+                                            uncertain,
+                                            when.clone(),
+                                        ));
+                                    }
+                                    i = next_index;
+                                }
+                                dui_css::syntax::DottedLayer::Block {
+                                    name,
+                                    block,
+                                    next_index,
+                                    ..
+                                } => {
+                                    next_items.push(WorkItem::EnterLayer(
+                                        block,
+                                        selector,
+                                        layer_name.clone(),
+                                        name,
+                                        uncertain,
+                                        when.clone(),
+                                    ));
+                                    i = next_index;
+                                }
+                            }
+                            continue;
+                        }
+                        next_items.push(WorkItem::Node(
+                            parts[i],
+                            selector,
+                            layer,
+                            layer_name.clone(),
+                            uncertain,
+                            when.clone(),
+                        ));
+                        i += 1;
+                    }
+                    stack.extend(next_items.into_iter().rev());
+                }
                 "import_statement" => {
                     if require_bundle {
-                        let Some((url, url_node)) = import_url(f, node) else {
-                            return Err("Built CSS must include its imports in one bundle".into());
-                        };
-                        if !remote_import(url) {
-                            return Err("Built CSS must include its imports in one bundle".into());
+                        match import_url(f, node) {
+                            Some((url, url_node)) if remote_import(url) => {
+                                sheet.diagnostics.push(m::Diagnostic {
+                                    code: "remote-stylesheet-import".into(),
+                                    message: url.into(),
+                                    location: Some(f.loc(url_node)),
+                                });
+                            }
+                            _ => {
+                                let loc = f.loc(node);
+                                let reason = "built stylesheet contains an unbundled local @import";
+                                sheet.unparseable_stylesheets.push(UnparseableStylesheet {
+                                    path: loc.file.clone(),
+                                    reason: reason.into(),
+                                    location: loc.clone(),
+                                });
+                                sheet.diagnostics.push(m::Diagnostic {
+                                    code: "unbundled-stylesheet-import".into(),
+                                    message: reason.into(),
+                                    location: Some(loc),
+                                });
+                            }
                         }
-                        sheet.diagnostics.push(m::Diagnostic {
-                            code: "remote-stylesheet-import".into(),
-                            message: url.into(),
-                            location: Some(f.loc(url_node)),
-                        });
                     }
                 }
                 "media_statement" => {
                     if let [query, body] = parts.as_slice() {
                         if let Some(condition) = color_scheme_condition(f.text(*query)) {
                             let condition = merge_width_condition(when.as_ref(), condition);
-                            stack.push((*body, selector, layer, uncertain, Some(condition)));
+                            stack.push(WorkItem::Node(
+                                *body,
+                                selector,
+                                layer,
+                                layer_name,
+                                uncertain,
+                                Some(condition),
+                            ));
                             continue;
                         }
                         let matches = width.and_then(|w| width_query(f.text(*query), w));
                         if width.is_some() {
                             if matches != Some(false) {
-                                stack.push((
+                                stack.push(WorkItem::Node(
                                     *body,
                                     selector,
                                     layer,
+                                    layer_name,
                                     uncertain || matches.is_none(),
                                     when.clone(),
                                 ));
                             }
                         } else if let Some(condition) = width_condition(f.text(*query)) {
                             let condition = merge_width_condition(when.as_ref(), condition);
-                            stack.push((*body, selector, layer, uncertain, Some(condition)));
+                            stack.push(WorkItem::Node(
+                                *body,
+                                selector,
+                                layer,
+                                layer_name,
+                                uncertain,
+                                Some(condition),
+                            ));
                         } else {
-                            stack.push((*body, selector, layer, true, when.clone()));
+                            stack.push(WorkItem::Node(
+                                *body,
+                                selector,
+                                layer,
+                                layer_name,
+                                true,
+                                when.clone(),
+                            ));
                         }
                     } else {
-                        stack.extend(
-                            parts
-                                .into_iter()
-                                .rev()
-                                .map(|p| (p, selector, layer, true, when.clone())),
-                        );
+                        stack.extend(parts.into_iter().rev().map(|p| {
+                            WorkItem::Node(
+                                p,
+                                selector,
+                                layer,
+                                layer_name.clone(),
+                                true,
+                                when.clone(),
+                            )
+                        }));
                     }
                 }
                 "declaration" => {
-                    let Some(prop) = parts.first().map(|p| f.text(*p)) else {
+                    let Some((prop_raw, raw)) = f.text(node).split_once(':') else {
                         continue;
                     };
-                    let Some((_, raw)) = f.text(node).split_once(':') else {
+                    let prop = prop_raw.trim();
+                    if prop.is_empty() {
                         continue;
-                    };
+                    }
+                    let decl_uncertain =
+                        uncertain || has_error_in(node.start_byte(), node.end_byte());
                     let important = parts.iter().any(|p| p.kind() == "important");
                     let value = raw.trim_end_matches(';').trim();
                     let value = value
                         .strip_suffix("!important")
                         .map(str::trim_end)
                         .unwrap_or(value);
+                    let decl_uncertain =
+                        decl_uncertain || (!prop.starts_with("--") && value.is_empty());
                     if matches!(prop, "writing-mode" | "-webkit-writing-mode" | "all") {
                         sheet.horizontal_block = false;
                     }
@@ -1091,7 +902,7 @@ impl<'a> Sheet<'a> {
                         sheet.custom_rules.entry(prop).or_default().push(Rule {
                             selectors: selector,
                             layer,
-                            uncertain,
+                            uncertain: decl_uncertain,
                             when: when.clone(),
                             important,
                             name: prop,
@@ -1142,7 +953,7 @@ impl<'a> Sheet<'a> {
                         if root_attribute.is_some()
                             && (root || root_value == Some(true))
                             && !important
-                            && !uncertain
+                            && !decl_uncertain
                         {
                             let rank = (layer, root_value == Some(true));
                             if variable_ranks
@@ -1154,7 +965,7 @@ impl<'a> Sheet<'a> {
                             }
                         } else if root_attribute.is_some() {
                             ambiguous_variables.insert(prop);
-                        } else if root && !uncertain && !important {
+                        } else if root && !decl_uncertain && !important {
                             sheet.vars.insert(prop, Some(value));
                         } else if selector
                             .split(',')
@@ -1170,7 +981,7 @@ impl<'a> Sheet<'a> {
                             sheet.rules.entry(property).or_default().push(Rule {
                                 selectors: selector,
                                 layer,
-                                uncertain,
+                                uncertain: decl_uncertain,
                                 important,
                                 when: when.clone(),
                                 name: prop,
@@ -1252,63 +1063,171 @@ impl<'a> Sheet<'a> {
                     }
                 }
                 "rule_set" => {
-                    if let [selectors, body] = parts.as_slice() {
-                        sheet
-                            .selectors
-                            .entry(f.text(*selectors))
-                            .or_insert_with(|| {
-                                children(*selectors)
-                                    .into_iter()
-                                    .map(|node| Selector {
-                                        text: f.text(node),
-                                        subject: subject(f, node),
-                                    })
-                                    .collect()
-                            });
-                        stack.push((*body, f.text(*selectors), layer, uncertain, when.clone()));
+                    let Some(body) = parts.iter().copied().find(|p| p.kind() == "block") else {
+                        continue;
+                    };
+                    let sel_start = selector_start_override.unwrap_or_else(|| node.start_byte());
+                    if body.start_byte() <= sel_start {
+                        continue;
+                    }
+                    let nested = !selector.is_empty();
+                    let header_error = has_error_in(sel_start, body.start_byte());
+                    let direct_block_error = {
+                        let mut cursor = body.walk();
+                        body.children(&mut cursor).any(|raw_child| {
+                            (raw_child.is_error() || raw_child.is_missing())
+                                && has_error_in(raw_child.start_byte(), raw_child.end_byte())
+                        })
+                    };
+                    let rule_uncertain = uncertain || nested || header_error || direct_block_error;
+                    if selector_start_override.is_none()
+                        && let [selectors, _] = parts.as_slice()
+                        && selectors.kind() == "selectors"
+                        && !selectors.has_error()
+                        && !nested
+                    {
+                        let sel_text = f.text(*selectors);
+                        sheet.selectors.entry(sel_text).or_insert_with(|| {
+                            children(*selectors)
+                                .into_iter()
+                                .map(|node| Selector {
+                                    text: f.text(node),
+                                    subject: subject(f, node),
+                                })
+                                .collect()
+                        });
+                        stack.push(WorkItem::Node(
+                            body,
+                            sel_text,
+                            layer,
+                            layer_name,
+                            rule_uncertain,
+                            when.clone(),
+                        ));
+                    } else {
+                        let sel_text = f.src[sel_start..body.start_byte()].trim();
+                        if sel_text.is_empty() {
+                            continue;
+                        }
+                        sheet.selectors.entry(sel_text).or_insert_with(|| {
+                            dui_css::split_selector_list(sel_text)
+                                .into_iter()
+                                .map(|part| {
+                                    let (ast, _, _) = dui_css::parse_selector(part);
+                                    let subj = if !nested
+                                        && !header_error
+                                        && !ast.parse_error
+                                        && dui_css::selector_subject_is_pseudo_element(&ast)
+                                    {
+                                        Subject::PseudoElement
+                                    } else {
+                                        Subject::Unknown
+                                    };
+                                    Selector {
+                                        text: part,
+                                        subject: subj,
+                                    }
+                                })
+                                .collect()
+                        });
+                        stack.push(WorkItem::Node(
+                            body,
+                            sel_text,
+                            layer,
+                            layer_name,
+                            rule_uncertain,
+                            when.clone(),
+                        ));
                     }
                 }
-                "at_rule" if parts.first().is_some_and(|p| f.text(*p) == "@layer") => {
-                    let body = parts.iter().find(|p| p.kind() == "block");
+                "at_rule"
+                    if parts
+                        .first()
+                        .is_some_and(|p| f.text(*p).eq_ignore_ascii_case("@layer")) =>
+                {
+                    let body = parts.iter().copied().find(|p| p.kind() == "block");
                     let end = body.map_or(node.end_byte(), |p| p.start_byte());
-                    let names = f.src[parts[0].end_byte()..end].trim_end_matches(';').trim();
-                    let mut rank = 0;
-                    for name in names.split(',').map(str::trim) {
-                        if !ident(name) || layer != usize::MAX {
-                            return Err(
-                                "Nested and anonymous cascade layers in built CSS are unsupported"
-                                    .into(),
-                            );
-                        }
-                        rank = layers
-                            .iter()
-                            .position(|entry| *entry == name)
-                            .unwrap_or(layers.len());
-                        if rank == layers.len() {
-                            layers.push(name);
-                        }
-                    }
+                    let stripped =
+                        dui_css::syntax::strip_css_comments(&f.src[parts[0].end_byte()..end]);
+                    let names = stripped.trim().trim_end_matches(';').trim();
                     if let Some(body) = body {
-                        stack.push((*body, selector, rank, uncertain, when.clone()));
+                        if names.is_empty() {
+                            let (id, full) = layer_tree.register_anonymous(layer_name.as_deref());
+                            stack.push(WorkItem::Node(
+                                body,
+                                selector,
+                                id,
+                                Some(full),
+                                uncertain,
+                                when.clone(),
+                            ));
+                        } else if dui_css::syntax::is_layer_name(names) {
+                            let (id, full) = layer_tree.register(layer_name.as_deref(), names);
+                            stack.push(WorkItem::Node(
+                                body,
+                                selector,
+                                id,
+                                Some(full),
+                                uncertain,
+                                when.clone(),
+                            ));
+                        } else {
+                            let loc = f.loc(node);
+                            let reason = "built stylesheet contains an unsupported @layer rule";
+                            sheet.unparseable_stylesheets.push(UnparseableStylesheet {
+                                path: loc.file.clone(),
+                                reason: reason.into(),
+                                location: loc.clone(),
+                            });
+                            sheet.diagnostics.push(m::Diagnostic {
+                                code: "unparseable-built-css".into(),
+                                message: format!("{reason}: {}", loc.file),
+                                location: Some(loc),
+                            });
+                            stack.push(WorkItem::Node(
+                                body,
+                                selector,
+                                layer,
+                                layer_name,
+                                true,
+                                when.clone(),
+                            ));
+                        }
+                    } else {
+                        for name in names.split(',').map(str::trim).filter(|n| !n.is_empty()) {
+                            if dui_css::syntax::is_layer_name(name) {
+                                layer_tree.register(layer_name.as_deref(), name);
+                            }
+                        }
                     }
                 }
                 _ => {
                     let unknown = uncertain || !matches!(node.kind(), "stylesheet" | "block");
-                    stack.extend(
-                        parts
-                            .into_iter()
-                            .rev()
-                            .map(|p| (p, selector, layer, unknown, when.clone())),
-                    );
+                    stack.extend(parts.into_iter().rev().map(|p| {
+                        WorkItem::Node(
+                            p,
+                            selector,
+                            layer,
+                            layer_name.clone(),
+                            unknown,
+                            when.clone(),
+                        )
+                    }));
                 }
             }
         }
+        let layer_ranks = layer_tree.post_order_ranks();
         for rules in sheet
             .rules
             .values_mut()
             .chain(sheet.custom_rules.values_mut())
         {
             for (index, rule) in rules.iter_mut().enumerate() {
+                if rule.layer != usize::MAX
+                    && let Some(&rank) = layer_ranks.get(rule.layer)
+                {
+                    rule.layer = rank;
+                }
                 rule.cascade_order = index;
             }
         }
@@ -2062,8 +1981,32 @@ impl<'a> Sheet<'a> {
         for diagnostic in &mut self.diagnostics {
             if let Some(location) = &mut diagnostic.location {
                 remap(location);
+                if diagnostic.code == "unparseable-built-css"
+                    && let Some((prefix, _)) = diagnostic.message.split_once(": ")
+                {
+                    diagnostic.message = format!("{prefix}: {}", location.file);
+                }
             }
         }
+        let mut seen_unparseable_diag = BTreeSet::new();
+        self.diagnostics.retain(|diagnostic| {
+            if diagnostic.code != "unparseable-built-css" {
+                return true;
+            }
+            let file = diagnostic
+                .location
+                .as_ref()
+                .map(|loc| loc.file.clone())
+                .unwrap_or_default();
+            seen_unparseable_diag.insert((file, diagnostic.message.clone()))
+        });
+        let mut seen_unparseable = BTreeSet::new();
+        for entry in &mut self.unparseable_stylesheets {
+            remap(&mut entry.location);
+            entry.path = entry.location.file.clone();
+        }
+        self.unparseable_stylesheets
+            .retain(|entry| seen_unparseable.insert((entry.path.clone(), entry.reason.clone())));
         for display in &mut self.display_classes {
             remap(&mut display.declaration.from.location);
         }
@@ -2073,6 +2016,10 @@ impl<'a> Sheet<'a> {
 
     pub(crate) fn diagnostics(&self) -> &[m::Diagnostic] {
         &self.diagnostics
+    }
+
+    pub(crate) fn unparseable_stylesheets(&self) -> &[UnparseableStylesheet] {
+        &self.unparseable_stylesheets
     }
 
     /// Effective typography on the document root and body, restricted to rules the
@@ -5041,25 +4988,44 @@ fn contextual_specificity(
 mod tests {
     use super::{Sheet, ThemeClasses};
 
-    fn parse_built(css: &str) -> Result<(), String> {
+    fn parse_built(
+        css: &str,
+    ) -> (
+        bool,
+        Vec<super::UnparseableStylesheet>,
+        Vec<super::m::Diagnostic>,
+    ) {
         let mut parser = tree_sitter::Parser::new();
         let file =
             crate::syntax::parse_file("bundle.css", css.to_owned(), &mut parser).expect("parse");
-        Sheet::new(&file, None, None, ThemeClasses::default()).map(|_| ())
+        let structural = super::has_structural_error(&file);
+        let sheet = Sheet::new(&file, None, None, ThemeClasses::default())
+            .expect("built CSS parsing must never abort");
+        (
+            structural,
+            sheet.unparseable_stylesheets().to_vec(),
+            sheet.diagnostics().to_vec(),
+        )
     }
 
     fn assert_recovers(cases: &[&str]) {
         for css in cases {
-            assert_eq!(parse_built(css), Ok(()), "expected recovery for: {css}");
+            let (structural, unreadable, _) = parse_built(css);
+            assert!(
+                !structural && unreadable.is_empty(),
+                "expected clean recovery for: {css} (structural={structural}, unreadable={unreadable:?})"
+            );
         }
     }
 
     fn assert_parse_error(cases: &[&str]) {
         for css in cases {
+            let (structural, unreadable, diags) = parse_built(css);
             assert!(
-                parse_built(css)
-                    .is_err_and(|error| error.starts_with("Cannot parse built CSS: bundle.css")),
-                "expected parse rejection for: {css}"
+                structural
+                    && !unreadable.is_empty()
+                    && diags.iter().any(|d| d.code == "unparseable-built-css"),
+                "expected non-fatal unparseable marker for: {css} (structural={structural}, unreadable={unreadable:?}, diags={diags:?})"
             );
         }
     }
@@ -6039,7 +6005,123 @@ mod tests {
     }
 
     #[test]
-    fn rejects_broken_rules_declarations_and_unbundled_imports() {
+    fn dotted_nested_and_anonymous_layers_rank_per_cascade_5() {
+        let sub_vs_parent = apply_built(
+            "@layer ui,ui.base;@layer ui.components{.x{color:#00ff00}}@layer ui{.x{color:#0000ff}}",
+            "export function A() { return <span className=\"x\" />; }",
+            "span",
+            Some("x"),
+        );
+        assert_eq!(
+            resolved_color(&sub_vs_parent),
+            Some(dui_core::source_model::StyleValue::Color {
+                value: "#0000ff".into()
+            })
+        );
+
+        let nested = apply_built(
+            "@layer a{@layer b{.x{color:#ff0000}}.x{color:#00aa55}}",
+            "export function A() { return <span className=\"x\" />; }",
+            "span",
+            Some("x"),
+        );
+        assert_eq!(
+            resolved_color(&nested),
+            Some(dui_core::source_model::StyleValue::Color {
+                value: "#00aa55".into()
+            })
+        );
+
+        let anonymous = apply_built(
+            "@layer base{.x{color:#ff0000}}@layer{.x{color:#336699}}",
+            "export function A() { return <span className=\"x\" />; }",
+            "span",
+            Some("x"),
+        );
+        assert_eq!(
+            resolved_color(&anonymous),
+            Some(dui_core::source_model::StyleValue::Color {
+                value: "#336699".into()
+            })
+        );
+    }
+
+    #[test]
+    fn escaped_custom_property_name_resolves_var() {
+        let el = apply_built(
+            ":root{--width-1\\/2__tok:50%}.x{width:var(--width-1\\/2__tok)}",
+            "export function A() { return <div className=\"x\" />; }",
+            "div",
+            Some("x"),
+        );
+        assert_eq!(
+            length_declaration(&el, dui_core::source_model::StyleProperty::Width),
+            Some(dui_core::source_model::StyleValue::Length {
+                value: 50.0,
+                unit: dui_core::source_model::LengthUnit::Percent,
+            })
+        );
+    }
+
+    #[test]
+    fn recovers_escaped_attribute_in_functional_pseudo_classes() {
+        assert_recovers(&[
+            ":where([class^=ui-],[class*=\\ ui-]),:where([class^=ui-],[class*=\\ ui-]):before,:where([class^=ui-],[class*=\\ ui-]):after{box-sizing:border-box}",
+            ":is([class^=ui-],[class*=\\ ui-]){color:#123456}",
+            ":has([class*=\\ ui-]){color:#123456}",
+        ]);
+    }
+
+    #[test]
+    fn recovers_grid_named_line_lists_and_bracketed_declaration_values() {
+        assert_recovers(&[
+            ".grid{grid-template-columns:[main-start sidebar-end] 1fr [main-end]}",
+            ".track::-webkit-slider-runnable-track{border:1px solid [object Object];cursor:pointer}",
+        ]);
+        let el = apply_built(
+            ".x{border:1px solid [object Object];color:#123456}",
+            "export function A() { return <div className=\"x\" />; }",
+            "div",
+            Some("x"),
+        );
+        assert_eq!(
+            resolved_color(&el),
+            Some(dui_core::source_model::StyleValue::Color {
+                value: "#123456".into()
+            })
+        );
+    }
+
+    #[test]
+    fn css_nesting_does_not_leak_nested_selector_as_top_level() {
+        let el = apply_built(
+            ".parent{.child{color:#ff0000}}",
+            "export function A() { return <span className=\"child\" />; }",
+            "span",
+            Some("child"),
+        );
+        assert!(
+            !matches!(
+                resolved_color(&el),
+                Some(dui_core::source_model::StyleValue::Color { .. })
+            ),
+            "nested rule must not resolve as a top-level .child match: {:?}",
+            el.style
+        );
+    }
+
+    #[test]
+    fn scope_starting_style_and_modern_color_functions_never_abort() {
+        assert_recovers(&[
+            "@scope(:root:not([data-theme=light])) to ([data-theme=light]){.x{color:#112233}}",
+            "@starting-style{.x{opacity:0}}",
+            "@supports (color:oklch(from red l c h)){.x{color:oklch(from red l c h)}}",
+            ".x{color:color-mix(in oklch,#fff 50%,#000);background:light-dark(#fff,#000)}",
+        ]);
+    }
+
+    #[test]
+    fn records_broken_rules_declarations_and_unbundled_imports_without_aborting() {
         assert_parse_error(&[
             ".card{color:#123456",
             ".card{color:}",
@@ -6050,9 +6132,13 @@ mod tests {
             "@import \"./missing.css\";@container status (width>=88px){.note{display:block}}",
             "@import url('../missing.css');.card{color:#123456}",
         ] {
-            assert_eq!(
-                parse_built(css),
-                Err("Built CSS must include its imports in one bundle".into())
+            let (_, unreadable, diags) = parse_built(css);
+            assert!(
+                !unreadable.is_empty()
+                    && diags
+                        .iter()
+                        .any(|d| d.code == "unbundled-stylesheet-import"),
+                "expected non-fatal unbundled import marker for: {css}"
             );
         }
     }

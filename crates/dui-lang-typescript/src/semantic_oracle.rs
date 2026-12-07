@@ -58,7 +58,16 @@ struct TypeScriptSemanticSession {
     timeout: Duration,
     memory_cap_bytes: u64,
     failed: bool,
+    last_error: Option<String>,
     _temp: tempfile::TempDir,
+}
+
+fn compiler_go_memory_limit(memory_cap_bytes: u64) -> Option<String> {
+    if std::env::var_os("GOMEMLIMIT").is_some() || memory_cap_bytes >= (u64::MAX / 2) {
+        return None;
+    }
+    let target_mib = (memory_cap_bytes.saturating_mul(5) / 8) / (1024 * 1024);
+    Some(format!("{}MiB", target_mib.max(64)))
 }
 
 impl TypeScriptSemanticSession {
@@ -83,15 +92,18 @@ impl TypeScriptSemanticSession {
         let temp = tempfile::tempdir().map_err(|error| error.to_string())?;
         let script = temp.path().join("semantic-service.mjs");
         std::fs::write(&script, source).map_err(|error| error.to_string())?;
-        let mut child = match Command::new("node")
+        let mut command = Command::new("node");
+        command
             .arg(script)
             .arg(project)
             .arg(tsconfig)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
-            .stderr(Stdio::null())
-            .spawn()
-        {
+            .stderr(Stdio::null());
+        if let Some(limit) = compiler_go_memory_limit(memory_cap_bytes) {
+            command.env("GOMEMLIMIT", limit);
+        }
+        let mut child = match command.spawn() {
             Ok(child) => child,
             Err(_) => return Ok(None),
         };
@@ -122,6 +134,7 @@ impl TypeScriptSemanticSession {
             timeout,
             memory_cap_bytes,
             failed: false,
+            last_error: None,
             _temp: temp,
         };
         match service.receive_startup() {
@@ -172,22 +185,27 @@ impl TypeScriptSemanticSession {
         let _ = self.child.wait();
     }
 
+    fn fail(&mut self, reason: String) -> String {
+        if self.last_error.is_none() {
+            self.last_error = Some(reason.clone());
+        }
+        self.stop();
+        reason
+    }
+
     fn receive_response(&mut self, id: u64) -> Result<Value, String> {
         let deadline = Instant::now() + self.timeout;
         loop {
             let Some(remaining) = deadline.checked_duration_since(Instant::now()) else {
-                self.stop();
-                return Err("compiler service query timed out".into());
+                return Err(self.fail("compiler service query timed out".into()));
             };
             let line = match self.responses.recv_timeout(remaining) {
                 Ok(Ok(line)) => line,
                 Ok(Err(error)) => {
-                    self.stop();
-                    return Err(error.to_string());
+                    return Err(self.fail(error.to_string()));
                 }
                 Err(_) => {
-                    self.stop();
-                    return Err("compiler service query timed out".into());
+                    return Err(self.fail("compiler service query timed out".into()));
                 }
             };
             let value: Value = match serde_json::from_str(&line) {
@@ -202,7 +220,10 @@ impl TypeScriptSemanticSession {
 
     fn write_request(&mut self, mut request: Value) -> Result<u64, String> {
         if self.failed {
-            return Err("compiler service is unavailable".into());
+            return Err(self
+                .last_error
+                .clone()
+                .unwrap_or_else(|| "compiler service is unavailable".into()));
         }
         self.next_id += 1;
         let id = self.next_id;
@@ -215,8 +236,7 @@ impl TypeScriptSemanticSession {
             .and_then(|()| self.stdin.flush())
             .is_err()
         {
-            self.stop();
-            return Err("compiler service is not writable".into());
+            return Err(self.fail("compiler service is not writable".into()));
         }
         Ok(id)
     }
@@ -246,11 +266,10 @@ impl TypeScriptSemanticSession {
             })
             .unwrap_or(0);
         if memory > self.memory_cap_bytes {
-            self.stop();
-            return Err(format!(
+            return Err(self.fail(format!(
                 "compiler service memory cap exceeded: {memory} > {}",
                 self.memory_cap_bytes
-            ));
+            )));
         }
         Ok(())
     }
@@ -883,6 +902,35 @@ export const store = new Store();
                 .expect_err("memory cap must fail the service")
                 .contains("memory cap")
         );
+        assert!(
+            service
+                .health()
+                .expect_err("subsequent calls must retain the original memory cap error")
+                .contains("memory cap")
+        );
+    }
+
+    #[test]
+    fn go_memory_limit_scales_with_cap_and_skips_unbounded() {
+        let previous = std::env::var_os("GOMEMLIMIT");
+        unsafe {
+            std::env::remove_var("GOMEMLIMIT");
+        }
+        assert_eq!(
+            compiler_go_memory_limit(1024 * 1024 * 1024).as_deref(),
+            Some("640MiB")
+        );
+        assert_eq!(
+            compiler_go_memory_limit(768 * 1024 * 1024).as_deref(),
+            Some("480MiB")
+        );
+        assert_eq!(compiler_go_memory_limit(1024).as_deref(), Some("64MiB"));
+        assert_eq!(compiler_go_memory_limit(u64::MAX), None);
+        if let Some(previous) = previous {
+            unsafe {
+                std::env::set_var("GOMEMLIMIT", previous);
+            }
+        }
     }
 
     #[test]

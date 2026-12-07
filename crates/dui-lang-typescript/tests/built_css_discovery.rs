@@ -536,3 +536,54 @@ fn without_a_build_bare_workspace_import_resolves_and_build_time_css_stays_unres
         root.style
     );
 }
+
+#[test]
+fn one_unparseable_built_stylesheet_marks_only_that_sheet_incomplete_and_keeps_others() {
+    let dir = tempfile::tempdir().expect("temp");
+    write(
+        dir.path(),
+        "dist/index.html",
+        "<!doctype html><html><head>\
+         <link rel=\"stylesheet\" href=\"/assets/base.css\">\
+         <link rel=\"stylesheet\" href=\"/assets/broken.css\">\
+         </head><body><div id=\"root\"></div></body></html>",
+    );
+    write(dir.path(), "dist/assets/base.css", ".card{color:#00aa55}");
+    write(
+        dir.path(),
+        "dist/assets/broken.css",
+        ".other{padding:8px}.bad{color:}",
+    );
+    write(
+        dir.path(),
+        "src/App.tsx",
+        "export default function App() { return <main className=\"card\">Card</main>; }\n",
+    );
+
+    let model = extract(dir.path(), Path::new("src/App.tsx"))
+        .expect("one broken built stylesheet must not abort the map");
+    assert_eq!(
+        color(&model).value,
+        V::Color {
+            value: "#00aa55".into()
+        }
+    );
+    let evidence = &model
+        .document_style
+        .as_ref()
+        .expect("document_style")
+        .style_evidence;
+    assert!(
+        evidence.iter().any(|entry| {
+            entry
+                .unreadable_stylesheets
+                .iter()
+                .any(|s| s.href == "dist/assets/broken.css")
+                && !entry
+                    .unreadable_stylesheets
+                    .iter()
+                    .any(|s| s.href == "dist/assets/base.css")
+        }),
+        "only broken.css should be marked incomplete: {evidence:#?}"
+    );
+}

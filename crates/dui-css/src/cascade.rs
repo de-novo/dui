@@ -2,6 +2,10 @@
 //! decides the per-instance cascade.
 use crate::declaration::declaration;
 use crate::source::{Stylesheet, children};
+use crate::syntax::{
+    DottedLayer, LayerTree, is_css_ident_with_escapes, is_layer_name, parse_dotted_layer_at,
+    strip_css_comments, unrecoverable_errors,
+};
 use dui_core::source_model as m;
 use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Node as Ast;
@@ -15,8 +19,25 @@ pub struct CascadeTable {
 #[derive(Clone, Default)]
 struct Context {
     layer: Option<String>,
+    parent_selector: Option<String>,
     when: Vec<m::BuiltCssMediaCondition>,
     limits: BTreeSet<String>,
+}
+
+struct WalkState<'a> {
+    layers: LayerTree,
+    serial: usize,
+    order: u32,
+    error_ranges: Vec<(usize, usize)>,
+    out: &'a mut CascadeTable,
+}
+
+impl WalkState<'_> {
+    fn has_unrecoverable_error(&self, start: usize, end: usize) -> bool {
+        self.error_ranges
+            .iter()
+            .any(|(err_start, err_end)| *err_start >= start && *err_end <= end)
+    }
 }
 
 pub fn parse_file<S: Stylesheet + ?Sized>(file: &S) -> CascadeTable {
@@ -35,18 +56,20 @@ pub fn parse_file<S: Stylesheet + ?Sized>(file: &S) -> CascadeTable {
         },
         ids: BTreeMap::new(),
     };
-    let mut layer_names = Vec::<String>::new();
-    let mut serial = 0usize;
-    let mut order = 0u32;
-    walk(
-        file,
-        file.tree().root_node(),
-        &Context::default(),
-        &mut layer_names,
-        &mut serial,
-        &mut order,
-        &mut out,
-    );
+    let root = file.tree().root_node();
+    let error_ranges = unrecoverable_errors(file.src(), root)
+        .into_iter()
+        .map(|node| (node.start_byte(), node.end_byte()))
+        .collect();
+    let mut state = WalkState {
+        layers: LayerTree::default(),
+        serial: 0,
+        order: 0,
+        error_ranges,
+        out: &mut out,
+    };
+    walk(file, root, &Context::default(), &mut state);
+    let layer_names = state.layers.ordered_names();
     out.model.layers = layer_names
         .iter()
         .enumerate()
@@ -63,20 +86,70 @@ pub fn parse_file<S: Stylesheet + ?Sized>(file: &S) -> CascadeTable {
     out
 }
 
+fn walk_children<S: Stylesheet + ?Sized>(
+    file: &S,
+    kids: &[Ast<'_>],
+    context: &Context,
+    state: &mut WalkState<'_>,
+) {
+    let mut i = 0usize;
+    while i < kids.len() {
+        if let Some(dotted) = parse_dotted_layer_at(file.src(), kids, i) {
+            match dotted {
+                DottedLayer::Statement {
+                    names,
+                    next_index,
+                    trailing_rule,
+                    ..
+                } => {
+                    for name in names {
+                        state.layers.register(context.layer.as_deref(), &name);
+                    }
+                    if let Some((rule_node, selector_start)) = trailing_rule {
+                        rule_set_with_start(file, rule_node, selector_start, context, state);
+                    }
+                    i = next_index;
+                }
+                DottedLayer::Block {
+                    name,
+                    block,
+                    next_index,
+                    ..
+                } => {
+                    let (_, full) = state.layers.register(context.layer.as_deref(), &name);
+                    let mut nested = context.clone();
+                    nested.layer = Some(full);
+                    walk(file, block, &nested, state);
+                    i = next_index;
+                }
+            }
+            continue;
+        }
+        walk(file, kids[i], context, state);
+        i += 1;
+    }
+}
+
 fn walk<S: Stylesheet + ?Sized>(
     file: &S,
     node: Ast<'_>,
     context: &Context,
-    layers: &mut Vec<String>,
-    serial: &mut usize,
-    order: &mut u32,
-    out: &mut CascadeTable,
+    state: &mut WalkState<'_>,
 ) {
     match node.kind() {
         "stylesheet" | "block" => {
-            for child in children(node) {
-                walk(file, child, context, layers, serial, order, out);
+            let kids = children(node);
+            if let Some(parent_selector) = &context.parent_selector {
+                emit_block_declarations(
+                    file,
+                    parent_selector,
+                    node,
+                    node.start_byte(),
+                    context,
+                    state,
+                );
             }
+            walk_children(file, &kids, context, state);
         }
         "media_statement" => {
             let text = file.text(node);
@@ -93,28 +166,28 @@ fn walk<S: Stylesheet + ?Sized>(
                 .into_iter()
                 .find(|child| child.kind() == "block")
             {
-                walk(file, block, &nested, layers, serial, order, out);
+                walk(file, block, &nested, state);
             }
         }
         "supports_statement" => {
             let parts = children(node);
-            let state = parts
+            let state_fact = parts
                 .iter()
                 .find(|child| child.kind() != "block")
                 .map(|query| crate::supports::evaluate_supports(file.text(*query)))
                 .unwrap_or(crate::supports::SupportFact::Unknown);
             // A proven-false query contributes no rules. A proven-true query imposes no
             // extra uncertainty. Unknown support facts remain explicit blockers.
-            if state == crate::supports::SupportFact::No {
+            if state_fact == crate::supports::SupportFact::No {
                 return;
             }
             let mut nested = context.clone();
-            if state == crate::supports::SupportFact::Unknown {
+            if state_fact == crate::supports::SupportFact::Unknown {
                 nested.limits.insert("@supports".into());
             }
             for child in parts {
                 if child.kind() == "block" {
-                    walk(file, child, &nested, layers, serial, order, out);
+                    walk(file, child, &nested, state);
                 }
             }
         }
@@ -126,42 +199,55 @@ fn walk<S: Stylesheet + ?Sized>(
             };
             let mut nested = context.clone();
             nested.limits.insert(name.into());
-            for child in children(node) {
-                walk(file, child, &nested, layers, serial, order, out);
-            }
+            let kids = children(node);
+            walk_children(file, &kids, &nested, state);
         }
-        "rule_set" => rule_set(file, node, context, serial, order, out),
+        "rule_set" => rule_set(file, node, context, state),
         "at_rule" | "postcss_statement" => {
             let text = file.text(node);
             let keyword = text
                 .split(|c: char| c.is_ascii_whitespace() || c == '{' || c == ';')
                 .next()
                 .unwrap_or("");
-            if keyword == "@property" {
+            if keyword.eq_ignore_ascii_case("@property") {
                 if let Some(registration) = property_registration(file, node) {
-                    out.model.registered_properties.push(registration);
+                    state.out.model.registered_properties.push(registration);
                 }
-            } else if keyword == "@layer" {
-                let before_body = text.split('{').next().unwrap_or(text);
-                let names = before_body["@layer".len()..].trim().trim_end_matches(';');
-                let mut selected = None;
-                for name in names.split(',').map(str::trim).filter(|n| !n.is_empty()) {
-                    if !layers.iter().any(|old| old == name) {
-                        layers.push(name.into());
-                    }
-                    if selected.is_none() {
-                        selected = Some(name.to_owned());
-                    }
-                }
+            } else if keyword.eq_ignore_ascii_case("@layer") {
+                let parts = children(node);
+                let block = parts.iter().copied().find(|child| child.kind() == "block");
+                let before_body = block
+                    .map(|b| &file.src()[node.start_byte()..b.start_byte()])
+                    .unwrap_or(text);
+                let stripped = strip_css_comments(before_body);
+                let header = stripped
+                    .trim_start()
+                    .get(keyword.len()..)
+                    .unwrap_or("")
+                    .trim()
+                    .trim_end_matches(';')
+                    .trim();
                 let mut nested = context.clone();
-                nested.layer = selected.or_else(|| context.layer.clone());
-                for child in children(node) {
-                    if child.kind() == "block" {
-                        walk(file, child, &nested, layers, serial, order, out);
+                if let Some(block) = block {
+                    if header.is_empty() {
+                        let (_, full) = state.layers.register_anonymous(context.layer.as_deref());
+                        nested.layer = Some(full);
+                    } else if is_layer_name(header) {
+                        let (_, full) = state.layers.register(context.layer.as_deref(), header);
+                        nested.layer = Some(full);
+                    } else {
+                        nested.limits.insert("@layer".into());
+                    }
+                    walk(file, block, &nested, state);
+                } else {
+                    for name in header.split(',').map(str::trim).filter(|n| !n.is_empty()) {
+                        if is_layer_name(name) {
+                            state.layers.register(context.layer.as_deref(), name);
+                        }
                     }
                 }
             } else if matches!(
-                keyword,
+                keyword.to_ascii_lowercase().as_str(),
                 "@font-face" | "@keyframes" | "@property" | "@charset" | "@import" | "@namespace"
             ) {
                 // Resource or registration blocks do not participate in element style rules.
@@ -170,9 +256,8 @@ fn walk<S: Stylesheet + ?Sized>(
                 if !keyword.is_empty() {
                     nested.limits.insert(keyword.into());
                 }
-                for child in children(node) {
-                    walk(file, child, &nested, layers, serial, order, out);
-                }
+                let kids = children(node);
+                walk_children(file, &kids, &nested, state);
             }
         }
         "import_statement"
@@ -184,35 +269,55 @@ fn walk<S: Stylesheet + ?Sized>(
         _ => {
             let mut nested = context.clone();
             nested.limits.insert(format!("css-syntax:{}", node.kind()));
-            for child in children(node) {
-                walk(file, child, &nested, layers, serial, order, out);
+            if node.is_error() {
+                let raw = file.text(node);
+                let selector_text = raw.split('{').next().unwrap_or(raw).trim();
+                let selector_text = if selector_text.is_empty() {
+                    raw.trim()
+                } else {
+                    selector_text
+                };
+                if !selector_text.is_empty() {
+                    emit_block_declarations(
+                        file,
+                        selector_text,
+                        node,
+                        node.start_byte(),
+                        &nested,
+                        state,
+                    );
+                }
             }
+            let kids = children(node);
+            walk_children(file, &kids, &nested, state);
         }
     }
 }
 
-fn rule_set<S: Stylesheet + ?Sized>(
+type CollectedDeclaration = ((u32, u32), m::BuiltCssDeclaration);
+
+fn collect_declarations<S: Stylesheet + ?Sized>(
     file: &S,
-    node: Ast<'_>,
-    context: &Context,
-    serial: &mut usize,
-    order: &mut u32,
-    out: &mut CascadeTable,
-) {
-    let kids = children(node);
-    let Some(selectors) = kids.iter().find(|child| child.kind() == "selectors") else {
-        return;
-    };
-    let Some(block) = kids.iter().find(|child| child.kind() == "block") else {
-        return;
-    };
-    *order += 1;
-    let source_order = *order;
-    let selector_group = file.text(*selectors);
+    block: Ast<'_>,
+    state: &WalkState<'_>,
+) -> (Vec<CollectedDeclaration>, bool) {
     let mut declarations = Vec::new();
-    for child in children(*block) {
+    let mut had_parse_error = false;
+    let mut cursor = block.walk();
+    for raw_child in block.children(&mut cursor) {
+        if (raw_child.is_error() || raw_child.is_missing())
+            && state.has_unrecoverable_error(raw_child.start_byte(), raw_child.end_byte())
+        {
+            had_parse_error = true;
+        }
+    }
+    for child in children(block) {
         if child.kind() != "declaration" {
             continue;
+        }
+        let decl_error = state.has_unrecoverable_error(child.start_byte(), child.end_byte());
+        if decl_error {
+            had_parse_error = true;
         }
         let text = file.text(child);
         let Some((name, raw)) = text.split_once(':') else {
@@ -241,21 +346,58 @@ fn rule_set<S: Stylesheet + ?Sized>(
             text: text.into(),
             location: file.loc(child),
         };
-        let value = if name.starts_with("--") && value.is_empty() {
-            "/**/"
+        let expanded = if decl_error || (!name.starts_with("--") && value.is_empty()) {
+            let fallback_text = if value.is_empty() { text } else { value };
+            let targets: Vec<String> = shorthand_targets(&name)
+                .map(|props| props.iter().map(|p| (*p).to_owned()).collect())
+                .unwrap_or_else(|| vec![name.clone()]);
+            m::BuiltCssDeclaration {
+                css_property: name,
+                important,
+                longhands: targets
+                    .into_iter()
+                    .map(|css_property| m::BuiltCssLonghand {
+                        css_property,
+                        value: raw_unresolved(fallback_text, "Unparseable CSS declaration"),
+                    })
+                    .collect(),
+                omitted_longhand_resets: Vec::new(),
+                from: from.clone(),
+            }
         } else {
-            value
+            let value = if name.starts_with("--") && value.is_empty() {
+                "/**/"
+            } else {
+                value
+            };
+            expand_declaration(&name, value, important, from.clone())
         };
-        declarations.push((
-            (from.location.start, from.location.end),
-            expand_declaration(&name, value, important, from),
-        ));
+        declarations.push(((from.location.start, from.location.end), expanded));
     }
+    (declarations, had_parse_error)
+}
+
+fn emit_block_declarations<S: Stylesheet + ?Sized>(
+    file: &S,
+    selector_group: &str,
+    block: Ast<'_>,
+    header_start: usize,
+    context: &Context,
+    state: &mut WalkState<'_>,
+) {
+    let (declarations, block_error) = collect_declarations(file, block, state);
     if declarations.is_empty() {
         return;
     }
+    state.order += 1;
+    let source_order = state.order;
+    let header_error = block.start_byte() > header_start
+        && state.has_unrecoverable_error(header_start, block.start_byte());
     for selector_text in split_selector_list(selector_group) {
-        let (ast, specificity, mut selector_limits) = parse_selector(selector_text);
+        let (mut ast, specificity, selector_limits) = parse_selector(selector_text);
+        if header_error {
+            ast.parse_error = true;
+        }
         for important in [false, true] {
             let selected: Vec<_> = declarations
                 .iter()
@@ -264,16 +406,21 @@ fn rule_set<S: Stylesheet + ?Sized>(
             if selected.is_empty() {
                 continue;
             }
-            *serial += 1;
-            let id = format!("r{serial:06}");
+            state.serial += 1;
+            let id = format!("r{:06}", state.serial);
             for ((start, end), _) in &selected {
-                out.ids
+                state
+                    .out
+                    .ids
                     .entry((file.path().to_owned(), *start, *end))
                     .or_default()
                     .push(id.clone());
             }
             let mut limits = context.limits.clone();
-            limits.append(&mut selector_limits);
+            limits.extend(selector_limits.iter().cloned());
+            if header_error || block_error {
+                limits.insert("css-parse-error".into());
+            }
             if !ast.parse_error {
                 if ast.combinators.contains(&m::CssCombinator::AdjacentSibling) {
                     limits.insert("adjacent-sibling-combinator".into());
@@ -282,7 +429,7 @@ fn rule_set<S: Stylesheet + ?Sized>(
                     limits.insert("general-sibling-combinator".into());
                 }
             }
-            out.model.rules.push(m::BuiltCssRule {
+            state.out.model.rules.push(m::BuiltCssRule {
                 id,
                 selector: selector_text.into(),
                 selector_ast: ast.clone(),
@@ -299,14 +446,100 @@ fn rule_set<S: Stylesheet + ?Sized>(
             });
         }
     }
-    // Nested style rules are valid modern CSS but outside the v1 evaluator contract. Keep
-    // walking so their existence is represented with an explicit limit instead of absence.
-    for child in children(*block) {
-        if child.kind() == "rule_set" {
-            let mut nested = context.clone();
-            nested.limits.insert("css-nesting".into());
-            rule_set(file, child, &nested, serial, order, out);
+}
+
+fn rule_set<S: Stylesheet + ?Sized>(
+    file: &S,
+    node: Ast<'_>,
+    context: &Context,
+    state: &mut WalkState<'_>,
+) {
+    rule_set_with_start(file, node, node.start_byte(), context, state);
+}
+
+fn rule_set_with_start<S: Stylesheet + ?Sized>(
+    file: &S,
+    node: Ast<'_>,
+    selector_start: usize,
+    context: &Context,
+    state: &mut WalkState<'_>,
+) {
+    let kids = children(node);
+    let Some(block) = kids.iter().copied().find(|child| child.kind() == "block") else {
+        return;
+    };
+    if block.start_byte() <= selector_start {
+        return;
+    }
+    let header = strip_css_comments(&file.src()[selector_start..block.start_byte()]);
+    let selector_group = header.trim();
+    if selector_group.is_empty() {
+        return;
+    }
+    emit_block_declarations(file, selector_group, block, selector_start, context, state);
+    // Nested style rules and nested at-rules are valid modern CSS (CSS Nesting 1) but outside
+    // the v1 evaluator contract. Keep walking so their existence is represented with an explicit
+    // limit instead of absence.
+    let block_kids = children(block);
+    let mut nested_context = context.clone();
+    nested_context.limits.insert("css-nesting".into());
+    nested_context.parent_selector = Some(selector_group.to_owned());
+    let mut i = 0usize;
+    while i < block_kids.len() {
+        if let Some(dotted) = parse_dotted_layer_at(file.src(), &block_kids, i) {
+            match dotted {
+                DottedLayer::Statement {
+                    names,
+                    next_index,
+                    trailing_rule,
+                    ..
+                } => {
+                    for name in names {
+                        state
+                            .layers
+                            .register(nested_context.layer.as_deref(), &name);
+                    }
+                    if let Some((rule_node, trailing_start)) = trailing_rule {
+                        rule_set_with_start(
+                            file,
+                            rule_node,
+                            trailing_start,
+                            &nested_context,
+                            state,
+                        );
+                    }
+                    i = next_index;
+                }
+                DottedLayer::Block {
+                    name,
+                    block: inner_block,
+                    next_index,
+                    ..
+                } => {
+                    let (_, full) = state
+                        .layers
+                        .register(nested_context.layer.as_deref(), &name);
+                    let mut layer_nested = nested_context.clone();
+                    layer_nested.layer = Some(full);
+                    walk(file, inner_block, &layer_nested, state);
+                    i = next_index;
+                }
+            }
+            continue;
         }
+        let child = block_kids[i];
+        if matches!(
+            child.kind(),
+            "rule_set"
+                | "media_statement"
+                | "supports_statement"
+                | "scope_statement"
+                | "container_statement"
+                | "at_rule"
+        ) {
+            walk(file, child, &nested_context, state);
+        }
+        i += 1;
     }
 }
 
@@ -566,7 +799,7 @@ impl IntoLength for Option<m::StyleValue> {
     }
 }
 
-fn split_selector_list(text: &str) -> Vec<&str> {
+pub fn split_selector_list(text: &str) -> Vec<&str> {
     let mut out = Vec::new();
     let mut start = 0usize;
     let mut depth = 0usize;
@@ -633,15 +866,14 @@ fn css_unescape(raw: &str) -> String {
 
 fn ident(text: &str, pos: usize) -> (String, usize) {
     let mut end = pos;
-    let mut escaped = false;
     while end < text.len() {
         let c = text[end..].chars().next().unwrap_or('\0');
-        if escaped {
-            escaped = false;
-            end += c.len_utf8();
-        } else if c == '\\' {
-            escaped = true;
-            end += 1;
+        if c == '\\' {
+            if let Some(next) = crate::syntax::consume_css_escape(text, end) {
+                end = next;
+            } else {
+                break;
+            }
         } else if c.is_alphanumeric() || matches!(c, '-' | '_') || !c.is_ascii() {
             end += c.len_utf8();
         } else {
@@ -686,6 +918,7 @@ fn balanced(text: &str, pos: usize, open: char, close: char) -> Option<usize> {
 }
 
 fn parse_attribute(content: &str) -> (m::CssAttributeSelector, bool) {
+    let content = content.trim();
     let mut operator = None;
     let mut op_pos = None;
     for op in ["~=", "|=", "^=", "$=", "*=", "="] {
@@ -702,30 +935,73 @@ fn parse_attribute(content: &str) -> (m::CssAttributeSelector, bool) {
             break;
         }
     }
-    let (name, mut value) = if let Some((pos, len)) = op_pos {
+    let (name, rest) = if let Some((pos, len)) = op_pos {
         (content[..pos].trim(), Some(content[pos + len..].trim()))
     } else {
-        (content.trim(), None)
+        (content, None)
     };
+    let name_valid = !name.is_empty()
+        && name
+            .split('|')
+            .all(|part| part == "*" || part.is_empty() || is_css_ident_with_escapes(part))
+        && !name.ends_with('|');
     let mut insensitive = false;
-    if let Some(raw) = value
-        && let Some(flag) = raw.split_whitespace().last()
-        && matches!(flag, "i" | "I" | "s" | "S")
-        && raw.len() > flag.len()
-    {
-        insensitive = matches!(flag, "i" | "I");
-        value = Some(raw[..raw.len() - flag.len()].trim());
-    }
-    let value = value.map(|raw| {
-        let raw = raw.trim();
-        let unquoted =
-            if raw.len() >= 2 && raw.starts_with(['"', '\'']) && raw.ends_with(['"', '\'']) {
-                &raw[1..raw.len() - 1]
+    let mut valid = name_valid;
+    let value = if let Some(raw) = rest {
+        if raw.is_empty() {
+            valid = false;
+            None
+        } else if raw.starts_with(['"', '\'']) {
+            let quote = raw.as_bytes()[0];
+            let mut pos = 1usize;
+            let mut escaped = false;
+            let mut close = None;
+            while pos < raw.len() {
+                let b = raw.as_bytes()[pos];
+                if escaped {
+                    escaped = false;
+                } else if b == b'\\' {
+                    escaped = true;
+                } else if b == quote {
+                    close = Some(pos);
+                    break;
+                }
+                pos += 1;
+            }
+            if let Some(end) = close {
+                let tail = raw[end + 1..].trim();
+                if tail.is_empty() {
+                    // no modifier
+                } else if matches!(tail, "i" | "I" | "s" | "S") {
+                    insensitive = matches!(tail, "i" | "I");
+                } else {
+                    valid = false;
+                }
+                Some(css_unescape(&raw[1..end]))
             } else {
-                raw
-            };
-        css_unescape(unquoted)
-    });
+                valid = false;
+                None
+            }
+        } else {
+            let (raw_ident, end) = ident(raw, 0);
+            let tail = raw[end..].trim();
+            if raw_ident.is_empty() || !is_css_ident_with_escapes(&raw_ident) {
+                valid = false;
+            } else if tail.is_empty() {
+                // no modifier
+            } else if end < raw.len()
+                && raw[end..].starts_with(|c: char| c.is_ascii_whitespace())
+                && matches!(tail, "i" | "I" | "s" | "S")
+            {
+                insensitive = matches!(tail, "i" | "I");
+            } else {
+                valid = false;
+            }
+            Some(css_unescape(&raw_ident))
+        }
+    } else {
+        None
+    };
     (
         m::CssAttributeSelector {
             name: css_unescape(name),
@@ -733,7 +1009,7 @@ fn parse_attribute(content: &str) -> (m::CssAttributeSelector, bool) {
             value,
             case_insensitive: insensitive,
         },
-        !name.is_empty(),
+        valid,
     )
 }
 
@@ -2908,5 +3184,177 @@ mod tests {
         let text = serde_json::to_string(&table).expect("serialize");
         let decoded: m::BuiltCssCascade = serde_json::from_str(&text).expect("deserialize");
         assert_eq!(decoded, table);
+    }
+
+    #[test]
+    fn dotted_nested_and_anonymous_layers_follow_cascade_5_order() {
+        let css = "@layer reset, ui, ui.base;\
+            @layer ui.components{.a{color:#111111}}\
+            @layer ui{@layer extra{.a{color:#222222}}.a{color:#333333}}\
+            @layer{.a{color:#444444}}\
+            @layer ui.overrides;\n\
+            [data-theme=dark]{--fg:#ffffff}";
+        let file =
+            crate::parse_stylesheet("bundle.css", css.into(), &mut tree_sitter::Parser::new())
+                .expect("css parse");
+        assert!(!crate::syntax::has_structural_error(
+            &file.src,
+            file.tree.root_node()
+        ));
+        let table = parse_file(&file).model;
+        let names: Vec<&str> = table.layers.iter().map(|l| l.name.as_str()).collect();
+        assert_eq!(
+            names,
+            vec![
+                "reset",
+                "ui.base",
+                "ui.components",
+                "ui.extra",
+                "ui.overrides",
+                "ui",
+                "<anonymous#0>",
+            ]
+        );
+        assert!(
+            !table
+                .match_limits
+                .iter()
+                .any(|l| l == "css-parse-error" || l == "selector-parse-error"),
+            "unexpected parse limits: {:?}",
+            table.match_limits
+        );
+        assert!(
+            table
+                .rules
+                .iter()
+                .any(|rule| rule.selector == "[data-theme=dark]" && rule.layer.is_none()),
+            "rule following dotted @layer statement must be preserved intact: {:#?}",
+            table.rules
+        );
+    }
+
+    #[test]
+    fn escaped_custom_property_names_and_grid_line_lists_parse_cleanly() {
+        let css = ":root{--width-1\\/2__tok:50%}\
+            .box{width:var(--width-1\\/2__tok);grid-template-columns:[main-start sidebar-end] 1fr [main-end]}\
+            .track::-webkit-slider-runnable-track{border:1px solid [object Object];cursor:pointer}";
+        let file =
+            crate::parse_stylesheet("bundle.css", css.into(), &mut tree_sitter::Parser::new())
+                .expect("css parse");
+        assert!(!crate::syntax::has_structural_error(
+            &file.src,
+            file.tree.root_node()
+        ));
+        let table = parse_file(&file).model;
+        assert!(
+            !table
+                .match_limits
+                .iter()
+                .any(|l| l == "css-parse-error" || l == "selector-parse-error"),
+            "unexpected parse limits: {:?}",
+            table.match_limits
+        );
+        let root_rule = table
+            .rules
+            .iter()
+            .find(|r| r.selector == ":root")
+            .expect(":root rule");
+        assert_eq!(root_rule.declarations[0].css_property, "--width-1\\/2__tok");
+    }
+
+    #[test]
+    fn escaped_attribute_in_functional_pseudo_classes_preserves_full_selector() {
+        let css = "@layer ui.base{\
+            :where([class^=ui-],[class*=\\ ui-]),\
+            :where([class^=ui-],[class*=\\ ui-]):before,\
+            :where([class^=ui-],[class*=\\ ui-]):after{box-sizing:border-box}\
+        }";
+        let file =
+            crate::parse_stylesheet("bundle.css", css.into(), &mut tree_sitter::Parser::new())
+                .expect("css parse");
+        assert!(!crate::syntax::has_structural_error(
+            &file.src,
+            file.tree.root_node()
+        ));
+        let table = parse_file(&file).model;
+        assert_eq!(table.rules.len(), 3, "{:#?}", table.rules);
+        assert!(table.rules.iter().all(|r| !r.selector_ast.parse_error));
+        assert!(
+            table
+                .rules
+                .iter()
+                .all(|r| r.layer.as_deref() == Some("ui.base"))
+        );
+        assert!(!rule_targets_pseudo_element(&table.rules[0]));
+        assert!(rule_targets_pseudo_element(&table.rules[1]));
+        assert!(rule_targets_pseudo_element(&table.rules[2]));
+    }
+
+    #[test]
+    fn nesting_scope_starting_style_container_and_color_functions_preserve_limits() {
+        let css = ".parent{& .child{color:#112233}@media (min-width:768px){color:#223344}}\
+            @scope(:root:not([data-theme=light])) to ([data-theme=light]){.scoped{color:#334455}}\
+            @starting-style{.dialog{opacity:0}}\
+            @container card (width>=400px){.note{display:block}}\
+            @supports (color:oklch(from red l c h)){.modern{color:oklch(from red l c h)}}";
+        let file =
+            crate::parse_stylesheet("bundle.css", css.into(), &mut tree_sitter::Parser::new())
+                .expect("css parse");
+        assert!(!crate::syntax::has_structural_error(
+            &file.src,
+            file.tree.root_node()
+        ));
+        let table = parse_file(&file).model;
+        for expected in ["css-nesting", "@scope", "@starting-style", "@container"] {
+            assert!(
+                table.match_limits.iter().any(|l| l == expected),
+                "missing expected limit {expected:?} in {:?}",
+                table.match_limits
+            );
+        }
+        let modern = table
+            .rules
+            .iter()
+            .find(|r| r.selector == ".modern")
+            .expect(".modern rule");
+        assert!(matches!(
+            modern.declarations[0].longhands[0].value,
+            m::StyleValue::Unresolved { .. }
+        ));
+    }
+
+    #[test]
+    fn unparseable_rule_keeps_sibling_rules_and_marks_affected_rule_unknown() {
+        let css = ".good{color:#123456}.bad{color:}.also{padding:8px}";
+        let file =
+            crate::parse_stylesheet("bundle.css", css.into(), &mut tree_sitter::Parser::new())
+                .expect("css parse");
+        assert!(crate::syntax::has_structural_error(
+            &file.src,
+            file.tree.root_node()
+        ));
+        let table = parse_file(&file).model;
+        let good = table
+            .rules
+            .iter()
+            .find(|r| r.selector == ".good")
+            .expect(".good");
+        assert!(good.match_limits.is_empty());
+        let bad = table
+            .rules
+            .iter()
+            .find(|r| r.selector == ".bad")
+            .expect(".bad");
+        assert!(bad.match_limits.iter().any(|l| l == "css-parse-error"));
+        assert!(matches!(
+            bad.declarations[0].longhands[0].value,
+            m::StyleValue::Unresolved { .. }
+        ));
+        let also = table
+            .rules
+            .iter()
+            .find(|r| r.selector == ".also")
+            .expect(".also");
+        assert!(also.match_limits.is_empty());
     }
 }

@@ -849,21 +849,41 @@ fn apply_hot_semantic_overlay(
     };
     if !selected.is_empty() {
         let changed_paths = semantic_changed_paths(source_root, changed);
-        let oracle = service.as_mut().and_then(|service| {
-            tsx_map::query_semantic_service(service, &selected, &changed_paths, invalidate_all)
-        });
-        if let Some(oracle) = oracle {
-            if let Some(input_types) = oracle.get("inputTypes").and_then(Value::as_array) {
-                for row in input_types {
-                    if let Some(id) = row.get("id").and_then(Value::as_str) {
-                        rows.insert(id.to_owned(), row.clone());
+        let oracle = match service.as_mut() {
+            Some(service) => {
+                tsx_map::query_semantic_service(service, &selected, &changed_paths, invalidate_all)
+            }
+            None => Ok(None),
+        };
+        match oracle {
+            Ok(Some(oracle)) => {
+                if let Some(input_types) = oracle.get("inputTypes").and_then(Value::as_array) {
+                    for row in input_types {
+                        if let Some(id) = row.get("id").and_then(Value::as_str) {
+                            rows.insert(id.to_owned(), row.clone());
+                        }
                     }
                 }
             }
-        } else {
-            rows.clear();
-            let _ = service.take();
-            return model;
+            Ok(None) => {
+                rows.clear();
+                let _ = service.take();
+                return model;
+            }
+            Err(reason) => {
+                model.diagnostics.push(dui_core::source_model::Diagnostic {
+                    code: "compiler-overlay-unavailable".into(),
+                    message: if reason.trim().is_empty() {
+                        "compiler semantic overlay failed".into()
+                    } else {
+                        reason
+                    },
+                    location: None,
+                });
+                rows.clear();
+                let _ = service.take();
+                return model;
+            }
         }
     }
     let oracle = json!({
