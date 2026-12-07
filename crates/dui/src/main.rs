@@ -5,6 +5,7 @@ mod android;
 mod archive;
 mod astro_map;
 use archive::Capture;
+mod browserless_execution;
 mod browserless_expand;
 mod chromium;
 mod coverage;

@@ -160,6 +160,84 @@ fn executable_lazy_route_configuration_maps_components_templates_and_diagnostics
     assert_eq!(graph["nodes"].as_array().expect("graph nodes").len(), 3);
 }
 
+#[test]
+fn confined_route_evaluation_records_network_and_blocks_host_filesystem_writes() {
+    let fixture_parent =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/framework-route-inventory-tests");
+    fs::create_dir_all(&fixture_parent).expect("fixture parent");
+    let fixture = tempfile::Builder::new()
+        .prefix("confined-")
+        .tempdir_in(fixture_parent)
+        .expect("fixture directory");
+    let project = fixture.path().join("project");
+    let src = project.join("src/app");
+    fs::create_dir_all(&src).expect("project src");
+    let sentinel = fixture.path().join("sentinel-host-write");
+    let sentinel_js = serde_json::to_string(&sentinel.to_string_lossy()).expect("sentinel json");
+    fs::write(
+        project.join("package.json"),
+        r#"{"private":true,"type":"module","dependencies":{"@angular/router":"0.0.0"}}"#,
+    )
+    .expect("package.json");
+    fs::write(
+        src.join("app.config.ts"),
+        r#"import { routes } from "./app.routes";
+declare function provideRouter(input: unknown): unknown;
+export const appConfig = { providers: [provideRouter(routes)] };
+"#,
+    )
+    .expect("app.config.ts");
+    fs::write(
+        src.join("safe.component.ts"),
+        "export class SafeComponent {}\n",
+    )
+    .expect("safe component");
+    fs::write(
+        src.join("app.routes.ts"),
+        format!(
+            r#"const endpoint = "https://confinement.invalid/route-inventory";
+try {{ void fetch(endpoint, {{ method: "POST", body: "route evidence" }}); }} catch {{}}
+try {{
+  const fs = (globalThis as any).process?.getBuiltinModule?.("node:fs")
+    ?? (globalThis as any).require?.("node:fs");
+  fs?.writeFileSync?.({sentinel}, "reached the host");
+}} catch {{}}
+export const routes = [
+  {{ path: "safe", loadComponent: () => import("./safe.component").then((m) => m.SafeComponent) }},
+];
+"#,
+            sentinel = sentinel_js,
+        ),
+    )
+    .expect("app.routes.ts");
+
+    let (_report, model, _graph) = successful_model(&project);
+    assert!(
+        !sentinel.exists(),
+        "route evaluation wrote to the host filesystem"
+    );
+    assert_eq!(model.screens.len(), 1);
+    assert_eq!(
+        model.screens[0].component,
+        "src/app/safe.component.ts#SafeComponent"
+    );
+
+    let temp_home = tempfile::tempdir().expect("temp home");
+    let output = map_project(&project, temp_home.path());
+    assert!(output.status.success());
+    let report: Value = serde_json::from_slice(&output.stdout).expect("map report json");
+    let pending = report
+        .pointer("/screenDiscovery/confinedExecution/network/pending")
+        .and_then(Value::as_array)
+        .expect("confined network pending evidence");
+    assert!(
+        pending
+            .iter()
+            .any(|row| { row["url"] == "https://confinement.invalid/route-inventory" }),
+        "network call was not recorded by the worker: {pending:?}"
+    );
+}
+
 fn failure_reason(project: &Path) -> String {
     let temp = tempfile::tempdir().expect("temp home");
     let output = map_project(project, temp.path());

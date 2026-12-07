@@ -1,91 +1,36 @@
 //! Browserless framework route-inventory archives. Framework-specific extraction lives in
 //! the TypeScript adapter; this shell validates the neutral model and publishes it.
+use crate::browserless_execution::{execute_browserless_probe, node_program, run_bounded};
 use crate::{Reply, analysis, archive, failure, replay::io};
 use dui_core::source_model::SourceModel;
 use serde_json::{Value, json};
-use std::io::Read as _;
-use std::{
-    fs,
-    path::Path,
-    process::{Command, Stdio},
-    time::{Duration, Instant},
-};
+use std::{fs, path::Path, process::Command, time::Duration};
 
-fn node_program() -> String {
-    if let Some(paths) = std::env::var_os("PATH") {
-        for directory in std::env::split_paths(&paths) {
-            for name in ["node", "node.exe"] {
-                let candidate = directory.join(name);
-                if candidate.is_file() {
-                    return candidate.to_string_lossy().into_owned();
-                }
-            }
-        }
-    }
-    "node".into()
-}
+const PROBE_GLOBAL: &str = "__duiFrameworkRouteProbe";
 
-fn run_bounded(command: &mut Command, timeout: Duration) -> Result<std::process::Output, String> {
-    command
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
-    let mut child = command.spawn().map_err(|e| e.to_string())?;
-    let mut stdout_pipe = child.stdout.take();
-    let mut stderr_pipe = child.stderr.take();
-    let stdout_reader = std::thread::spawn(move || {
-        let mut out = Vec::new();
-        if let Some(pipe) = stdout_pipe.as_mut() {
-            let _ = pipe.read_to_end(&mut out);
-        }
-        out
-    });
-    let stderr_reader = std::thread::spawn(move || {
-        let mut out = Vec::new();
-        if let Some(pipe) = stderr_pipe.as_mut() {
-            let _ = pipe.read_to_end(&mut out);
-        }
-        out
-    });
-    let started = Instant::now();
-    let status = loop {
-        if let Some(status) = child.try_wait().map_err(|e| e.to_string())? {
-            break status;
-        }
-        if started.elapsed() > timeout {
-            let _ = child.kill();
-            let _ = child.wait();
-            return Err(format!(
-                "framework route inventory timed out after {} ms",
-                timeout.as_millis()
-            ));
-        }
-        std::thread::sleep(Duration::from_millis(5));
-    };
-    Ok(std::process::Output {
-        status,
-        stdout: stdout_reader.join().unwrap_or_default(),
-        stderr: stderr_reader.join().unwrap_or_default(),
-    })
-}
-
-fn extract(project: &Path) -> Result<Option<(SourceModel, Value)>, (u8, Value)> {
-    let work = tempfile::tempdir().map_err(io)?;
-    let script = work.path().join("inventory.mjs");
-    fs::write(
-        &script,
-        include_str!(concat!(env!("OUT_DIR"), "/route-inventory/inventory.mjs")),
-    )
-    .map_err(io)?;
+fn run_inventory_step(
+    script: &Path,
+    project: &Path,
+    work: &Path,
+    mode: &str,
+) -> Result<Value, (u8, Value)> {
     let mut command = Command::new(node_program());
     command
         .arg("--max-old-space-size=512")
         .arg(script)
+        .arg(mode)
         .arg(project)
+        .arg(work)
+        .current_dir(work)
         .env_clear()
         .env("PATH", std::env::var("PATH").unwrap_or_default())
-        .env("HOME", work.path());
-    let output = run_bounded(&mut command, Duration::from_secs(30)).map_err(|e| failure(3, &e))?;
+        .env("HOME", work);
+    let output = run_bounded(
+        &mut command,
+        Duration::from_secs(30),
+        "framework route inventory",
+    )
+    .map_err(|e| failure(3, &e))?;
     if !output.status.success() {
         return Err(failure(
             3,
@@ -95,11 +40,10 @@ fn extract(project: &Path) -> Result<Option<(SourceModel, Value)>, (u8, Value)> 
             ),
         ));
     }
-    let body: Value =
-        serde_json::from_slice(&output.stdout).map_err(|e| failure(3, &e.to_string()))?;
-    if body["status"] == "unsupported" {
-        return Ok(None);
-    }
+    serde_json::from_slice(&output.stdout).map_err(|e| failure(3, &e.to_string()))
+}
+
+fn checked_body(body: Value) -> Result<Value, (u8, Value)> {
     if body["status"] == "error" {
         let message = body["message"]
             .as_str()
@@ -115,6 +59,84 @@ fn extract(project: &Path) -> Result<Option<(SourceModel, Value)>, (u8, Value)> 
             "framework route inventory returned an unknown status",
         ));
     }
+    Ok(body)
+}
+
+fn write_json(path: &Path, value: &Value) -> Result<(), (u8, Value)> {
+    let bytes = serde_json::to_vec_pretty(value).map_err(|e| failure(3, &e.to_string()))?;
+    fs::write(path, bytes).map_err(io)
+}
+
+fn extract(project: &Path) -> Result<Option<(SourceModel, Value)>, (u8, Value)> {
+    let work = tempfile::tempdir().map_err(io)?;
+    let script = work.path().join("inventory.mjs");
+    fs::write(
+        &script,
+        include_str!(concat!(env!("OUT_DIR"), "/route-inventory/inventory.mjs")),
+    )
+    .map_err(io)?;
+
+    let prepared = run_inventory_step(&script, project, work.path(), "prepare")?;
+    if prepared["status"] == "unsupported" {
+        return Ok(None);
+    }
+    let prepared = checked_body(prepared)?;
+    let preparation = prepared.get("preparation").cloned().unwrap_or(Value::Null);
+    let artifact_root = preparation
+        .get("artifactRoot")
+        .and_then(Value::as_str)
+        .map(std::path::PathBuf::from)
+        .ok_or_else(|| {
+            failure(
+                3,
+                "framework route inventory did not prepare an artifact root",
+            )
+        })?;
+    let module = preparation
+        .get("module")
+        .and_then(Value::as_str)
+        .unwrap_or("/probe-entry.js")
+        .to_owned();
+    let html = work.path().join("index.html");
+    fs::write(&html, "<!doctype html><html><body></body></html>").map_err(io)?;
+
+    let execution = execute_browserless_probe(
+        artifact_root,
+        html,
+        Some(module),
+        Some(project.to_path_buf()),
+        Some(PROBE_GLOBAL.into()),
+        Duration::from_secs(10),
+    )
+    .map_err(|error| {
+        failure(
+            3,
+            &format!("framework route inventory execution failed: {error}"),
+        )
+    })?;
+    let probe = execution
+        .output
+        .get("probe")
+        .cloned()
+        .unwrap_or(Value::Null);
+    write_json(&work.path().join("probe.json"), &probe)?;
+    let execution_evidence = json!({
+        "errors": execution.output.get("errors").cloned().unwrap_or(Value::Null),
+        "moduleError": execution.output.get("moduleError").cloned().unwrap_or(Value::Null),
+        "modules": execution.output.get("modules").cloned().unwrap_or(Value::Null),
+        "network": execution.output.get("network").cloned().unwrap_or(Value::Null),
+    });
+    write_json(
+        &work.path().join("execution-evidence.json"),
+        &execution_evidence,
+    )?;
+
+    let body = checked_body(run_inventory_step(
+        &script,
+        project,
+        work.path(),
+        "finalize",
+    )?)?;
     let text = serde_json::to_string(&body["model"]).map_err(|e| failure(3, &e.to_string()))?;
     let model = SourceModel::from_json(&text).map_err(|errors| {
         failure(
