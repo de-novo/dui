@@ -4,6 +4,7 @@ use crate::Viewport;
 use dui_core::source_model::{self as sm, accepts_style_value};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use sha2::{Digest, Sha256};
 use std::borrow::Cow;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -3267,40 +3268,71 @@ fn intern_context(own_signature: usize, parent_context: usize) -> usize {
     id
 }
 
-fn cascade_table_id(table: &sm::BuiltCssCascade) -> usize {
-    let bytes = serde_json::to_vec(table).unwrap_or_default();
-    if let Some(existing) = TABLE_CONTENT_IDS.with(|cache| cache.borrow().get(&bytes).copied()) {
-        return existing;
-    }
-    let id = TABLE_NEXT_ID.with(|next| {
+fn next_table_identity() -> usize {
+    TABLE_NEXT_ID.with(|next| {
         let id = next.get();
         next.set(id + 1);
         id
-    });
+    })
+}
+
+fn cascade_table_identity(table: &sm::BuiltCssCascade) -> (usize, Option<[u8; 32]>) {
+    let Ok(bytes) = serde_json::to_vec(table) else {
+        return (next_table_identity(), None);
+    };
+    let digest = Sha256::digest(&bytes).into();
+    if let Some(existing) = TABLE_CONTENT_IDS.with(|cache| cache.borrow().get(&digest).copied()) {
+        return (existing, Some(digest));
+    }
+    let id = next_table_identity();
     TABLE_CONTENT_IDS.with(|cache| {
-        cache.borrow_mut().insert(bytes, id);
+        cache.borrow_mut().insert(digest, id);
     });
-    id
+    (id, Some(digest))
+}
+
+fn next_candidate_identity() -> usize {
+    CANDIDATE_NEXT_ID.with(|next| {
+        let id = next.get();
+        next.set(id + 1);
+        id
+    })
 }
 
 fn intern_candidate_rule_ids(table_id: usize, ids: Vec<String>) -> Rc<CandidateRuleIds> {
-    let bytes = serde_json::to_vec(&ids).unwrap_or_default();
-    let content_key = (table_id, bytes);
+    let Ok(bytes) = serde_json::to_vec(&ids) else {
+        return Rc::new(CandidateRuleIds {
+            identity: next_candidate_identity(),
+            ids,
+        });
+    };
+    let digest: [u8; 32] = Sha256::digest(&bytes).into();
+    let content_key = (table_id, digest);
     if let Some(existing) =
         CANDIDATE_CONTENT_IDS.with(|cache| cache.borrow().get(&content_key).cloned())
     {
         return existing;
     }
-    let identity = CANDIDATE_NEXT_ID.with(|next| {
-        let id = next.get();
-        next.set(id + 1);
-        id
+    let interned = Rc::new(CandidateRuleIds {
+        identity: next_candidate_identity(),
+        ids,
     });
-    let interned = Rc::new(CandidateRuleIds { identity, ids });
     CANDIDATE_CONTENT_IDS.with(|cache| {
         cache.borrow_mut().insert(content_key, interned.clone());
     });
     interned
+}
+
+fn reset_identity_interns(current_table: Option<([u8; 32], usize)>) {
+    TABLE_CONTENT_IDS.with(|cache| {
+        let mut cache = cache.borrow_mut();
+        cache.clear();
+        if let Some((digest, table_id)) = current_table {
+            cache.insert(digest, table_id);
+        }
+    });
+    CANDIDATE_CONTENT_IDS.with(|cache| cache.borrow_mut().clear());
+    SELECTOR_NODE_INTERNS.with(|cache| cache.borrow_mut().clear());
 }
 
 fn intern_selector_node(parent: usize, kind: usize, first: usize, second: usize) -> usize {
@@ -3543,11 +3575,11 @@ thread_local! {
     static CONTEXT_INTERNS: RefCell<BTreeMap<(usize, usize), usize>> =
         RefCell::new(BTreeMap::new());
     static CONTEXT_NEXT_ID: std::cell::Cell<usize> = std::cell::Cell::new(1);
-    static TABLE_CONTENT_IDS: RefCell<BTreeMap<Vec<u8>, usize>> = RefCell::new(BTreeMap::new());
+    static TABLE_CONTENT_IDS: RefCell<BTreeMap<[u8; 32], usize>> = RefCell::new(BTreeMap::new());
     static TABLE_NEXT_ID: std::cell::Cell<usize> = std::cell::Cell::new(1);
     static LAST_DECISION_ENVIRONMENT: RefCell<Option<(usize, String)>> = RefCell::new(None);
     static LAST_DECISION_TREE: RefCell<Option<(usize, String, Vec<u8>)>> = RefCell::new(None);
-    static CANDIDATE_CONTENT_IDS: RefCell<BTreeMap<(usize, Vec<u8>), Rc<CandidateRuleIds>>> =
+    static CANDIDATE_CONTENT_IDS: RefCell<BTreeMap<(usize, [u8; 32]), Rc<CandidateRuleIds>>> =
         RefCell::new(BTreeMap::new());
     static SELECTOR_NODE_INTERNS: RefCell<BTreeMap<(usize, usize, usize, usize), usize>> =
         RefCell::new(BTreeMap::new());
@@ -9558,7 +9590,7 @@ fn decide_with_merged_table(
     let mut report = BuiltCssCascadeReport::default();
     let table = &merged_table;
     let source_index = index_source_nodes(source_model);
-    let table_id = cascade_table_id(&merged_table);
+    let (table_id, table_digest) = cascade_table_identity(&merged_table);
     let environment_key = cascade_environment_key(viewport, color_scheme);
     let preserve_cross_round_decisions = LAST_DECISION_ENVIRONMENT.with(|environment| {
         environment.borrow().as_ref() == Some(&(table_id, environment_key.clone()))
@@ -9583,6 +9615,9 @@ fn decide_with_merged_table(
         cached.borrow().as_ref() == Some(&(table_id, environment_key.clone(), tree_key.clone()))
     });
     clear_custom_value_cache(preserve_cross_round_decisions, preserve_tree_caches);
+    if !preserve_cross_round_decisions {
+        reset_identity_interns(table_digest.map(|digest| (digest, table_id)));
+    }
     LAST_DECISION_ENVIRONMENT.with(|environment| {
         *environment.borrow_mut() = Some((table_id, environment_key.clone()));
     });
@@ -10254,7 +10289,7 @@ mod cascade_determinism_tests {
     use serde_json::json;
 
     fn location() -> serde_json::Value {
-        json!({"file":"test.css","line":1,"column":1,"start":0,"end":1})
+        json!({"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1})
     }
 
     fn animation_table() -> sm::BuiltCssCascade {
@@ -10329,7 +10364,7 @@ mod cascade_determinism_tests {
     #[test]
     fn attribute_open_animation_evidence_is_repeatable_across_allocations() {
         let table = animation_table();
-        let tree = measured_tree(cascade_table_id(&table));
+        let tree = measured_tree(cascade_table_identity(&table).0);
         let mut outcomes = Vec::new();
         for round in 0..32usize {
             let noise = (0..24usize)
@@ -10349,6 +10384,102 @@ mod cascade_determinism_tests {
             "the enumerable keyframes property must remain precise: {}",
             outcomes[0]
         );
+    }
+    fn expansion_model(round: usize) -> sm::SourceModel {
+        let rule_id = format!("rule-{round}");
+        serde_json::from_value(json!({
+            "schemaVersion":1,
+            "extractor":{"name":"test","version":"0"},
+            "files":[{"path":"src/test.tsx","language":"typescript","sha256":"0000000000000000000000000000000000000000000000000000000000000000"}],
+            "components":[{
+                "id":"root","name":"root","location":location(),
+                "root":{
+                    "kind":"element","id":"target@0","tag":"div",
+                    "props":{"className":{"kind":"literal","value":"card"}},
+                    "style":[{
+                        "property":"width",
+                        "value":{"kind":"unresolved","text":"width:test","reason":"Cannot prove the winning built CSS cascade"},
+                        "cascade":{"candidateSetId":"candidates","cssProperty":"width","proof":"definition-local-incomplete"},
+                        "from":{"syntax":"stylesheet","text":"width:test","location":location()}
+                    }],
+                    "children":[],
+                    "location":location()
+                }
+            }],
+            "builtCssCascade":{
+                "version":1,
+                "rules":[{
+                    "id":rule_id,
+                    "selector":".card",
+                    "selectorAst":{"compounds":[{"classes":["card"]}]},
+                    "specificity":[0,1,0],
+                    "sourceOrder":round + 1,
+                    "important":false,
+                    "declarations":[{
+                        "cssProperty":"width",
+                        "important":false,
+                        "longhands":[{"cssProperty":"width","value":{"kind":"length","value":round as u32 + 1,"unit":"px"}}],
+                        "from":{"syntax":"stylesheet","text":"width:x","location":location()}
+                    }]
+                }],
+                "keyframes":[],
+                "candidateSets":[{"id":"candidates","ruleIds":[format!("rule-{round}")]}],
+                "matchLimits":[]
+            }
+        }))
+        .expect("source model")
+    }
+
+    #[test]
+    fn identity_interns_reset_without_reusing_ids() {
+        let mut table_ids = BTreeSet::new();
+        let mut candidate_ids = BTreeSet::new();
+        let mut selector_ids = BTreeSet::new();
+        let mut expected_shape = None;
+        for round in 0..16 {
+            let model = expansion_model(round);
+            crate::expand_model(
+                &model,
+                &crate::ExpandOptions {
+                    component: "root".into(),
+                    values: crate::InputValues::default(),
+                    viewport: None,
+                    root_font_size: None,
+                    settled_execution: false,
+                },
+            )
+            .expect("expansion");
+            let shape = (
+                TABLE_CONTENT_IDS.with(|cache| cache.borrow().len()),
+                CANDIDATE_CONTENT_IDS.with(|cache| cache.borrow().len()),
+                SELECTOR_NODE_INTERNS.with(|cache| cache.borrow().len()),
+            );
+            assert_eq!(shape.0, 1, "only the current table may remain interned");
+            if let Some(expected) = expected_shape {
+                assert_eq!(shape, expected, "interner shape grows across expansions");
+            } else {
+                expected_shape = Some(shape);
+            }
+            TABLE_CONTENT_IDS.with(|cache| {
+                for id in cache.borrow().values() {
+                    assert!(table_ids.insert(*id), "table id {id} was reused");
+                }
+            });
+            CANDIDATE_CONTENT_IDS.with(|cache| {
+                for ids in cache.borrow().values() {
+                    assert!(
+                        candidate_ids.insert(ids.identity),
+                        "candidate id {} was reused",
+                        ids.identity
+                    );
+                }
+            });
+            SELECTOR_NODE_INTERNS.with(|cache| {
+                for id in cache.borrow().values() {
+                    assert!(selector_ids.insert(*id), "selector id {id} was reused");
+                }
+            });
+        }
     }
 }
 
