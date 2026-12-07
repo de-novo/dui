@@ -649,7 +649,7 @@ const unresolvedMeasurementElements = new WeakMap();
 // Chrome. The value can be stored and used later, by any code, on any node, and it can also
 // make the code *skip* a mutation, so no narrower observed scope (same task, later mutations,
 // inserted subtree) bounds what it influenced. Once such an answer was handed out before
-// settle, the whole settled document is therefore tainted. Reads that withhold an event
+// settle, the whole settled screen is therefore unverified (layout-read-unknown). Reads that withhold an event
 // instead of answering (an IntersectionObserver entry that is never delivered, an unloaded
 // lazy image) hand out no fabricated value; the settled tree is the state before that event
 // and keeps its existing handling.

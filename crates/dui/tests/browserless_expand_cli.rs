@@ -1317,7 +1317,7 @@ fn collect_elements<'a>(node: &'a Value, out: &mut Vec<&'a Value>) {
 }
 
 #[test]
-fn unknown_layout_read_taints_the_whole_settled_document() {
+fn unknown_layout_read_makes_the_settled_screen_unverified() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_fixture(
         directory.path(),
@@ -1356,6 +1356,14 @@ fn unknown_layout_read_taints_the_whole_settled_document() {
         "{}",
         model["diagnostics"]
     );
+    assert_eq!(
+        response["execution"]["verification"]["status"], "unverified",
+        "{response}"
+    );
+    assert_eq!(
+        response["execution"]["verification"]["reason"], "layout-read-unknown",
+        "{response}"
+    );
     let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
     let mut elements = Vec::new();
     collect_elements(&root, &mut elements);
@@ -1365,34 +1373,22 @@ fn unknown_layout_read_taints_the_whole_settled_document() {
             element["props"]["data-dui-layout-read"]["value"], "unknown",
             "every settled element is tainted: {element}"
         );
-        for declaration in element["style"].as_array().into_iter().flatten() {
-            assert_eq!(declaration["value"]["kind"], "unresolved", "{declaration}");
-            assert_eq!(
-                declaration["value"]["reason"], "layout read unknown",
-                "{declaration}"
-            );
-        }
     }
-    // The NaN branch kept the plain cell: its overflow and padding are not facts.
+    // The screen is unverified, not unresolved: the observed declarations stay as decided, so
+    // the executed screen is still drawn styled. The NaN branch kept the plain cell.
     let cell = find_element_by_class(&root, "cell").expect("NaN branch keeps the plain cell");
-    for property in ["paddingStart", "overflowX", "overflowY"] {
-        let entries = style_entries(cell, property);
-        assert!(!entries.is_empty(), "{property}: {cell}");
-        assert!(
-            entries
-                .iter()
-                .all(|entry| entry["value"]["reason"] == "layout read unknown"),
-            "{property}: {cell}"
-        );
-    }
-    // Absence: the status line was never touched after the read, yet the read decided it.
-    let status = find_element_by_class(&root, "status").expect("status line");
+    let padding = style_entries(cell, "paddingStart")
+        .into_iter()
+        .find_map(style_length_px);
+    assert_eq!(padding, Some(12.0), "{cell}");
     assert!(
-        style_entries(status, "marginTop")
-            .iter()
-            .all(|entry| entry["value"]["kind"] == "unresolved"),
-        "{status}"
+        !serde_json::to_string(&root)
+            .expect("root json")
+            .contains("layout read unknown"),
+        "no declaration is rewritten: {root}"
     );
+    let status = find_element_by_class(&root, "status").expect("status line");
+    assert!(!style_entries(status, "marginTop").is_empty(), "{status}");
 }
 
 #[test]
@@ -1417,6 +1413,10 @@ fn finite_layout_reads_leave_the_settled_document_untainted() {
     let expanded = fs::read_to_string(&out).expect("expanded output");
     assert!(!expanded.contains("data-dui-layout-read"), "{expanded}");
     assert!(!expanded.contains("layout-read-unknown"), "{expanded}");
+    assert!(
+        response["execution"]["verification"].is_null(),
+        "{response}"
+    );
     let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
     let cell = find_element_by_class(&root, "cell").expect("plain cell");
     let padding = style_entries(cell, "paddingStart")

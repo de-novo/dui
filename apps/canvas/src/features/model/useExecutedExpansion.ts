@@ -10,6 +10,8 @@ export const SourceModelRevisionContext = createContext(0);
 export type ExecutedExpansion = {
   status: "pending" | "executed" | "execution-failed" | "disabled" | "unavailable";
   reason?: string;
+  /** Screen verification of an executed result, e.g. `unverified (layout-read-unknown)`. */
+  verification?: { status: "unverified"; reason: string };
   language?: string;
   languageSource?: string;
   model?: Model;
@@ -116,6 +118,11 @@ export function useExecutedExpansion({
                   ? "disabled"
                   : "pending",
           reason: typeof execution.reason === "string" ? execution.reason : undefined,
+          verification:
+            execution.verification?.status === "unverified" &&
+            typeof execution.verification.reason === "string"
+              ? { status: "unverified", reason: execution.verification.reason }
+              : undefined,
           language: typeof execution.language === "string" ? execution.language : undefined,
           languageSource:
             typeof execution.languageSource === "string" ? execution.languageSource : undefined,

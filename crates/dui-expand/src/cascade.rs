@@ -11119,48 +11119,6 @@ fn mark_style_evidence_missing(node: &mut sm::Node) -> u64 {
     count
 }
 
-/// Marker the browserless execution shell stamps on every element of a settled document whose
-/// execution handed application code a non-finite layout answer (#922).
-const LAYOUT_READ_TAINT_ATTRIBUTE: &str = "data-dui-layout-read";
-pub(crate) const LAYOUT_READ_UNKNOWN_REASON: &str = "layout read unknown";
-
-fn layout_read_tainted(element: &sm::Element) -> bool {
-    matches!(
-        element.props.get(LAYOUT_READ_TAINT_ATTRIBUTE),
-        Some(sm::Expr::Literal { value: serde_json::Value::String(value) }) if value == "unknown"
-    )
-}
-
-/// Turns every declaration of a layout-read-tainted element into
-/// `unresolved (layout read unknown)`. The element exists, and has these classes and
-/// attributes, only because application code took a branch on a value Chrome never returns,
-/// so no value decided for it is a fact, including values that were already unresolved for
-/// another reason. Returns the number of tainted elements.
-pub(crate) fn mark_layout_read_unknown(node: &mut sm::Node) -> u64 {
-    let mut count = node
-        .children_mut()
-        .iter_mut()
-        .map(|child| mark_layout_read_unknown(child))
-        .sum();
-    if let sm::Node::Element(element) = node
-        && layout_read_tainted(element)
-    {
-        for declaration in &mut element.style {
-            let text = match &declaration.value {
-                sm::StyleValue::Unresolved { text, .. } => text.clone(),
-                _ => declaration.from.text.clone(),
-            };
-            declaration.value = sm::StyleValue::Unresolved {
-                text,
-                reason: LAYOUT_READ_UNKNOWN_REASON.into(),
-                refinement: None,
-            };
-        }
-        count += 1;
-    }
-    count
-}
-
 pub(crate) fn decide_built_css_cascade(
     root: &mut sm::Node,
     source_model: &sm::SourceModel,

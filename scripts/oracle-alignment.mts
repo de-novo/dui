@@ -55,15 +55,29 @@ export function literalValue(value: unknown): unknown {
   return undefined;
 }
 
-/** Reason for every value of an element whose settled document was decided after application
- * code received a non-finite layout answer (#922). */
+/** Diagnostic code, and `unverified` reason, of an executed screen whose application code
+ * received a non-finite layout answer before settle (#922). */
+export const LAYOUT_READ_UNKNOWN = "layout-read-unknown";
+/** Row reason for every oracle row of such a screen. */
 export const LAYOUT_READ_UNKNOWN_REASON = "layout read unknown";
 
-/** True when the browserless execution shell stamped this model element as layout-read
- * tainted. Its values, and its existence, came from a branch taken on a value Chrome never
- * returns, so oracle comparisons must count it as unresolved, never as compared. */
-export function layoutReadUnknown(element: Json): boolean {
-  return literalValue(element?.props?.["data-dui-layout-read"]) === "unknown";
+function stampedLayoutReadUnknown(node: Json): boolean {
+  if (!node || typeof node !== "object") return false;
+  if (node.kind === "element" && literalValue(node.props?.["data-dui-layout-read"]) === "unknown")
+    return true;
+  return (node.children ?? []).some((child: Json) => stampedLayoutReadUnknown(child));
+}
+
+/** True when the expanded model's screen is `unverified (layout-read-unknown)`: the browserless
+ * execution handed application code a non-finite layout answer, so any node of the settled
+ * document may be on a branch Chrome never takes. Oracle comparisons exclude every row of it:
+ * none is compared, within 4px, wrong or unresolved. */
+export function layoutReadUnknownScreen(model: Json, component?: Json): boolean {
+  if (
+    (model?.diagnostics ?? []).some((diagnostic: Json) => diagnostic?.code === LAYOUT_READ_UNKNOWN)
+  )
+    return true;
+  return stampedLayoutReadUnknown(component?.root);
 }
 
 function textPart(part: Json): string {

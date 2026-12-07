@@ -63,7 +63,38 @@ const RENDERER_CSS = `
 .dui-unresolved-layer{position:absolute;left:0;top:0;width:0;height:0;overflow:visible;pointer-events:none;z-index:2147483647}
 .dui-unresolved-label{position:absolute;display:block;box-sizing:border-box;min-width:12px;padding:0 2px;border:1px dashed #d97706;border-radius:2px;color:#9a3412;background:#fff7ed;font:9px/1.3 ui-monospace,monospace;text-align:center;white-space:nowrap;pointer-events:none}
 .dui-unresolved-label[hidden]{display:none}
+.dui-unverified-screen{position:fixed;inset:0;box-sizing:border-box;border:2px dashed #737373;pointer-events:none;z-index:2147483647}
+.dui-unverified-screen-label{position:absolute;left:0;top:0;max-width:calc(100% - 8px);box-sizing:border-box;padding:1px 6px;border:0 dashed #737373;border-width:0 1px 1px 0;color:#262626;background-color:#f5f5f5;background-image:repeating-linear-gradient(135deg,transparent 0,transparent 5px,rgba(0,0,0,.07) 5px,rgba(0,0,0,.07) 6px);font:11px/1.5 ui-monospace,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 `;
+
+/** Diagnostic code that makes an executed screen `unverified (layout-read-unknown)` (#922). */
+const LAYOUT_READ_UNKNOWN = "layout-read-unknown";
+
+/**
+ * One whole-screen marker for a screen the model labels unverified. The observed styles stay
+ * drawn; the frame and label state that the drawing is not a fact. The marker sits outside the
+ * rendered tree, takes no layout space and is never hidden with the unresolved labels.
+ */
+function unverifiedScreenMarker(model: Json): HTMLElement | undefined {
+  const diagnostic = (model.diagnostics ?? []).find(
+    (entry: Json) => entry?.code === LAYOUT_READ_UNKNOWN,
+  );
+  if (!diagnostic) return undefined;
+  const detail = typeof diagnostic.message === "string" ? diagnostic.message : "";
+  const frame = document.createElement("div");
+  frame.className = "dui-unverified-screen";
+  frame.dataset.duiVerification = "unverified";
+  frame.dataset.duiVerificationReason = LAYOUT_READ_UNKNOWN;
+  frame.setAttribute("role", "note");
+  frame.setAttribute("aria-label", `Unverified screen: ${LAYOUT_READ_UNKNOWN}`);
+  if (detail) frame.setAttribute("aria-description", detail);
+  const label = document.createElement("span");
+  label.className = "dui-unverified-screen-label";
+  label.textContent = `unverified (${LAYOUT_READ_UNKNOWN})`;
+  if (detail) label.title = detail;
+  frame.append(label);
+  return frame;
+}
 
 function validLayerName(name: unknown): name is string {
   return typeof name === "string" && /^[A-Za-z_][A-Za-z0-9_-]*$/.test(name);
@@ -2435,6 +2466,8 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
   const documentRootScope = renderedRoot instanceof Element ? renderedRoot : mount;
   documentRootScope.setAttribute(MODEL_ROOT_ATTRIBUTE, "");
   mount.append(renderedRoot, labelLayer);
+  const unverifiedMarker = unverifiedScreenMarker(model);
+  if (unverifiedMarker) mount.append(unverifiedMarker);
   rootElement = mount.firstElementChild;
   reapply();
   for (const motion of model.motion ?? []) {

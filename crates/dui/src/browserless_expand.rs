@@ -2317,10 +2317,12 @@ fn model_with_executed_root(
         .map_err(|error| format!("executed DOM does not form a valid schema-v1 model: {error}"))
 }
 
-/// Per-element marker for the layout-read taint (#922). `dui-expand` turns every declaration
-/// of a marked element into `unresolved (layout read unknown)`, and the oracle audit and the
-/// geometry comparison count marked elements as unresolved, never as compared.
+/// Per-element marker for the layout-read taint (#922). Declarations stay as observed, so the
+/// executed screen is still drawn styled; the screen-level `layout-read-unknown` diagnostic makes
+/// it `unverified`, and the oracle audit and geometry comparison exclude every row of it.
 const LAYOUT_READ_TAINT_ATTRIBUTE: &str = "data-dui-layout-read";
+/// Diagnostic code and `unverified` reason of a layout-read-tainted settled screen.
+const LAYOUT_READ_UNKNOWN: &str = "layout-read-unknown";
 
 /// Non-finite layout answers the settled execution handed to application code: how many,
 /// per API, and the first one. `None` when every answer was finite.
@@ -2397,9 +2399,9 @@ fn layout_read_taint_diagnostic(taint: &LayoutReadTaint) -> Value {
         _ => String::new(),
     };
     json!({
-        "code": "layout-read-unknown",
+        "code": LAYOUT_READ_UNKNOWN,
         "message": format!(
-            "Application code received {} non-finite layout answer(s) before settle ({apis}).{first} A branch taken on such an answer is not a fact, and it can change or leave unchanged any node, so every element of the settled document is unresolved (layout read unknown).",
+            "Application code received {} non-finite layout answer(s) before settle ({apis}).{first} A branch taken on such an answer is not a fact, and it can change or leave unchanged any node, so the settled screen is unverified ({LAYOUT_READ_UNKNOWN}): its observed styles are drawn, and no row of it is compared.",
             taint.count
         ),
     })
@@ -5485,9 +5487,6 @@ pub fn prepare_model(
                 }
             }
         }
-        if let Some(expanded) = final_expanded.as_mut() {
-            dui_expand::apply_layout_read_taint(expanded);
-        }
         attach_canvas_layout_evidence(
             &mut execution_output,
             final_expanded.as_mut(),
@@ -5522,6 +5521,24 @@ pub fn prepare_model(
         failure: None,
         expanded: final_expanded.map(PreparedExpansion::Expanded),
     })
+}
+
+/// Screen verification of an executed expansion: `unverified (layout-read-unknown)` when the
+/// settled execution handed application code a non-finite layout answer (#922), else `None`.
+/// The status is design-v0 `VerificationStatus`; the cell itself is never marked verified here.
+pub fn executed_verification(expanded_model: &Value) -> Option<Value> {
+    let diagnostic = expanded_model
+        .get("diagnostics")
+        .and_then(Value::as_array)?
+        .iter()
+        .find(|diagnostic| {
+            diagnostic.get("code").and_then(Value::as_str) == Some(LAYOUT_READ_UNKNOWN)
+        })?;
+    Some(json!({
+        "status": "unverified",
+        "reason": LAYOUT_READ_UNKNOWN,
+        "detail": diagnostic.get("message").cloned().unwrap_or(Value::Null),
+    }))
 }
 
 pub fn label_fallback(expanded_model: &mut Value, reason: &str) {

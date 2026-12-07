@@ -370,10 +370,7 @@ fn execute_work(work: &ExecutionWork, cancel: &Arc<AtomicBool>) -> Value {
         Some(browserless_expand::PreparedExpansion::Cached { model, .. }) => Some(model),
         None => dui_expand::expand_model(&preparation.model, &expand_options)
             .ok()
-            .and_then(|mut expanded| {
-                dui_expand::apply_layout_read_taint(&mut expanded);
-                serde_json::to_value(&expanded.model).ok()
-            }),
+            .and_then(|expanded| serde_json::to_value(&expanded.model).ok()),
     };
     let Some(mut expanded_model) = expanded else {
         return error_response(
@@ -392,6 +389,11 @@ fn execute_work(work: &ExecutionWork, cancel: &Arc<AtomicBool>) -> Value {
         &model_path,
         &work.asset_root,
     );
+    let verification = if failed.is_some() {
+        None
+    } else {
+        browserless_expand::executed_verification(&expanded_model)
+    };
     let language = expand_options.values.environment.language.clone();
     let language_source = expand_options.values.environment.language_source;
     json!({
@@ -400,6 +402,7 @@ fn execute_work(work: &ExecutionWork, cancel: &Arc<AtomicBool>) -> Value {
             "status":if failed.is_some() { "execution-failed" } else { "executed" },
             "result":if failed.is_some() { "static" } else { "executed" },
             "reason":failed,
+            "verification":verification,
             "modelRevision":work.revision,
             "language":language,
             "languageSource":language_source,

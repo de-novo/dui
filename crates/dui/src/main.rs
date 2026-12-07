@@ -581,9 +581,8 @@ fn expand_command_with_os_language(
             (model, report, None)
         }
         None => {
-            let mut expanded = dui_expand::expand_model(expansion_model, &expand_options)
+            let expanded = dui_expand::expand_model(expansion_model, &expand_options)
                 .map_err(|e| failure(3, &e.to_string()))?;
-            dui_expand::apply_layout_read_taint(&mut expanded);
             let expanded_model =
                 serde_json::to_value(&expanded.model).map_err(|e| failure(3, &e.to_string()))?;
             let expanded_report =
@@ -636,7 +635,7 @@ fn expand_command_with_os_language(
             "component": component,
             "output": out_path,
             "execution": execution_preparation.failure.as_ref().map_or_else(
-                || if execute.enabled { json!({"status":"executed","evidence":execution_preparation.evidence}) } else { json!({"status":"off"}) },
+                || if execute.enabled { json!({"status":"executed","evidence":execution_preparation.evidence,"verification":browserless_expand::executed_verification(&expanded_model)}) } else { json!({"status":"off"}) },
                 |reason| {
                     let mut entry = json!({"status":"execution-failed","reason":reason,"fallback":"static-labelled"});
                     if let Some(evidence) = execution_preparation.evidence.as_ref() {
