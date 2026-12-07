@@ -1693,6 +1693,7 @@ pub fn extract_with_assets_in_root_entries<P: AsRef<Path>>(
         mock_values: Vec::new(),
         viewport_values: Vec::new(),
         environment: None,
+        executed_document: None,
     };
     if let Err(errors) = m::validate(&model) {
         return Err(errors

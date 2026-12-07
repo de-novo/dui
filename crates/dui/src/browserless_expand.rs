@@ -3069,7 +3069,34 @@ fn execute_probe(
         &context.project_root,
         &context.html,
     );
+    converted.executed_document =
+        executed_document(&execution.output, &context.base_url, &context.artifact_root);
     Ok((execution.output, converted))
+}
+
+/// The executor serves `artifact_root` at the root path of `base_url`'s origin and resolves
+/// same-origin resource URLs through exactly that pair. Recording the pair lets a renderer
+/// load the executed tree's same-origin resources from the same files without guessing.
+fn executed_document(
+    execution: &Value,
+    base_url: &str,
+    artifact_root: &Path,
+) -> Option<sm::ExecutedDocument> {
+    let base = url::Url::parse(base_url).ok()?;
+    let url = execution
+        .get("settledUrl")
+        .and_then(Value::as_str)
+        .and_then(|settled| url::Url::parse(settled).ok())
+        .filter(|settled| settled.origin() == base.origin())
+        .unwrap_or(base);
+    let root = artifact_root
+        .canonicalize()
+        .unwrap_or_else(|_| artifact_root.to_path_buf());
+    let served_root = url::Url::from_directory_path(&root).ok()?;
+    Some(sm::ExecutedDocument {
+        url: url.to_string(),
+        served_root: served_root.to_string(),
+    })
 }
 
 fn executed_tree_has_content(output: &Value) -> bool {
