@@ -484,6 +484,9 @@ fn attach_execution_inputs(
     let build_missing = !server_app.is_dir();
     let server_entries = server_route_entries(&app);
     let route_matchers = official_route_matchers(&app);
+    let server_contract = crate::server_contracts::contract("next")
+        .and_then(|contract| contract.get("handler").cloned())
+        .unwrap_or(Value::Null);
     let mut staged_routes = 0usize;
     let mut total = 0u64;
     for screen in &model.screens {
@@ -531,6 +534,7 @@ fn attach_execution_inputs(
                         "dependencyRoots": dependency_root.into_iter().collect::<Vec<_>>(),
                         "route": route,
                         "matcher": route_matchers.get(route).cloned().unwrap_or(Value::Null),
+                        "contract": server_contract,
                     }),
                 );
             }
