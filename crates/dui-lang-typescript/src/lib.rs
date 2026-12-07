@@ -4797,6 +4797,7 @@ fn extract_in_context_impl<'a>(
         mock_values: Vec::new(),
         viewport_values: Vec::new(),
         environment: None,
+        executed_document: None,
     };
     if let Some(sheet) = built {
         model

@@ -1274,6 +1274,7 @@ mod tests {
             mock_values: vec![],
             viewport_values: vec![],
             environment: None,
+            executed_document: None,
         }
     }
 

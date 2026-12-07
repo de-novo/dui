@@ -2024,6 +2024,31 @@ function installDocumentFontFaces(model: Json, input: Required<RenderInput>): Pr
   return Promise.all(loads).then(() => undefined);
 }
 
+// An executed model records the URL of the document the executor ran. Its same-origin
+// resources exist only where a renderer serves that origin from the recorded build output;
+// anywhere else they stay unresolved instead of being looked up by a guessed path.
+function executedDocumentUrl(model: Json): URL | { problem: string } | undefined {
+  const record = model.executedDocument;
+  if (record === undefined || record === null) return undefined;
+  if (!isObject(record)) return { problem: "executed document record is malformed" };
+  try {
+    return new URL(String(record.url));
+  } catch {
+    return { problem: "executed document URL is not a valid URL" };
+  }
+}
+
+function markResourceUnresolved(
+  element: HTMLElement,
+  href: string,
+  reason: string,
+  showMarker: boolean,
+): void {
+  element.dataset.duiResource = "unresolved";
+  element.dataset.duiResourceReason = `${href}: ${reason}`;
+  setDocumentFallbackMarker(`resource ${href}`, `resource ${href}: ${reason}`, true, showMarker);
+}
+
 function expandedColorScheme(model: Json): "light" | "dark" | undefined {
   const scheme = model.documentStyle?.colorScheme;
   return scheme === "light" || scheme === "dark" ? scheme : undefined;
@@ -2124,6 +2149,8 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     pendingImageLoads -= 1;
     if (pendingImageLoads === 0) resolveImagesSettled();
   };
+  const executedDocument = executedDocumentUrl(model);
+  const resourceLoads: Promise<void>[] = [];
   const labelLayer = document.createElement("div");
   labelLayer.className = "dui-unresolved-layer";
   let rootElement: Element | null = null;
@@ -2219,6 +2246,57 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     });
   };
 
+  // Executed `<link>` hrefs are the document's own URLs, as in a browser. They load only when
+  // this page runs at the executed document's origin, which the renderer serves from the
+  // recorded build output. Otherwise, and when a served file fails to load, the link is
+  // marked unresolved on the element and on the document.
+  const watchExecutedResource = (link: HTMLLinkElement): void => {
+    if (!executedDocument) return;
+    const href = link.getAttribute("href");
+    if (!href) return;
+    const unresolved = (reason: string) => {
+      link.dataset.duiExecutedHref = href;
+      link.removeAttribute("href");
+      markResourceUnresolved(link, href, reason, input.unresolvedLabels);
+    };
+    if (!(executedDocument instanceof URL)) {
+      unresolved(executedDocument.problem);
+      return;
+    }
+    let resolved: URL;
+    try {
+      resolved = new URL(href, executedDocument);
+    } catch {
+      unresolved("href is not a valid URL");
+      return;
+    }
+    if (resolved.origin !== executedDocument.origin) return;
+    // Only stylesheets change what is drawn. Other same-origin links (icons, preloads) keep
+    // the document's URL and are not loaded or marked.
+    if (!link.relList.contains("stylesheet")) return;
+    if (window.location.origin !== executedDocument.origin) {
+      unresolved("the executed document origin is not served to this renderer");
+      return;
+    }
+    resourceLoads.push(
+      new Promise<void>((resolve) => {
+        link.addEventListener("load", () => resolve(), { once: true });
+        link.addEventListener("error", () => resolve(), { once: true });
+      }),
+    );
+    link.addEventListener(
+      "error",
+      () =>
+        markResourceUnresolved(
+          link,
+          href,
+          "the served file could not be loaded",
+          input.unresolvedLabels,
+        ),
+      { once: true },
+    );
+  };
+
   const renderNode = (
     node: Json,
     parentValues: StyleValues,
@@ -2290,6 +2368,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     applyProps(element, node, scope);
     if (missingImageBytes || canvasReason) element.classList.add("dui-placeholder");
     if (!missingImageBytes && element instanceof HTMLImageElement) watchImageAsset(element, node);
+    if (element instanceof HTMLLinkElement) watchExecutedResource(element);
     applyUnresolvedPropDiagnostics(element, node);
     applyUnresolvedSelectValue(element, node);
 
@@ -2391,9 +2470,11 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     },
   };
   if (pendingImageLoads === 0) resolveImagesSettled();
-  (window as any).__duiRenderSettled = Promise.all([imagesSettled, fontsSettled]).then(
-    () => undefined,
-  );
+  (window as any).__duiRenderSettled = Promise.all([
+    imagesSettled,
+    fontsSettled,
+    ...resourceLoads,
+  ]).then(() => undefined);
   (window as any).__duiRenderReady = true;
 }
 
