@@ -51,6 +51,7 @@ pub fn parse_file<S: Stylesheet + ?Sized>(file: &S) -> CascadeTable {
             layers: vec![],
             rules: vec![],
             registered_properties: vec![],
+            keyframes: vec![],
             candidate_sets: vec![],
             match_limits: vec![],
         },
@@ -260,8 +261,8 @@ fn walk<S: Stylesheet + ?Sized>(
                 walk_children(file, &kids, &nested, state);
             }
         }
+        "keyframes_statement" => keyframes_statement(file, node, state),
         "import_statement"
-        | "keyframes_statement"
         | "charset_statement"
         | "namespace_statement"
         | "declaration"
@@ -455,6 +456,136 @@ fn rule_set<S: Stylesheet + ?Sized>(
     state: &mut WalkState<'_>,
 ) {
     rule_set_with_start(file, node, node.start_byte(), context, state);
+}
+
+fn keyframes_name_text(raw: &str) -> String {
+    let raw = raw.trim();
+    if raw.len() >= 2
+        && matches!(raw.chars().next(), Some('"' | '\''))
+        && raw.ends_with(raw.chars().next().expect("nonempty keyframes name"))
+    {
+        css_unescape(&raw[1..raw.len() - 1])
+    } else {
+        css_unescape(raw)
+    }
+}
+
+fn shorthand_without_local_longhand_expansion(name: &str) -> bool {
+    if shorthand_targets(name).is_some() {
+        return false;
+    }
+    matches!(
+        name,
+        "all"
+            | "animation"
+            | "animation-range"
+            | "background-position"
+            | "background-repeat"
+            | "border-block"
+            | "border-block-color"
+            | "border-block-style"
+            | "border-block-width"
+            | "border-block-end"
+            | "border-block-start"
+            | "border-image"
+            | "border-inline"
+            | "border-inline-color"
+            | "border-inline-style"
+            | "border-inline-width"
+            | "border-inline-end"
+            | "border-inline-start"
+            | "column-rule"
+            | "columns"
+            | "contain-intrinsic-size"
+            | "container"
+            | "font-synthesis"
+            | "font-variant"
+            | "list-style"
+            | "mask"
+            | "mask-border"
+            | "offset"
+            | "outline"
+            | "overscroll-behavior"
+            | "position-try"
+            | "scroll-margin"
+            | "scroll-margin-block"
+            | "scroll-margin-inline"
+            | "scroll-padding"
+            | "scroll-padding-block"
+            | "scroll-padding-inline"
+            | "scroll-timeline"
+            | "text-box"
+            | "text-emphasis"
+            | "text-spacing"
+            | "text-wrap"
+            | "transition"
+            | "view-timeline"
+            | "white-space"
+    )
+}
+
+fn keyframes_statement<S: Stylesheet + ?Sized>(file: &S, node: Ast<'_>, state: &mut WalkState<'_>) {
+    let parts = children(node);
+    let Some(name_node) = parts.iter().find(|part| part.kind() == "keyframes_name") else {
+        return;
+    };
+    let mut properties = BTreeSet::new();
+    let mut properties_unknown = state.has_unrecoverable_error(node.start_byte(), node.end_byte());
+    if let Some(list) = parts
+        .iter()
+        .find(|part| part.kind() == "keyframe_block_list")
+    {
+        let mut cursor = list.walk();
+        for frame in list.children(&mut cursor) {
+            if frame.kind() != "keyframe_block" {
+                continue;
+            }
+            let mut frame_cursor = frame.walk();
+            for part in frame.children(&mut frame_cursor) {
+                match part.kind() {
+                    "block" => {
+                        let (declarations, block_error) = collect_declarations(file, part, state);
+                        properties_unknown |= block_error;
+                        for (_, declaration) in declarations {
+                            if declaration.from.text.to_ascii_lowercase().contains("var(")
+                                || shorthand_without_local_longhand_expansion(
+                                    &declaration.css_property,
+                                )
+                            {
+                                properties_unknown = true;
+                            }
+                            for longhand in declaration
+                                .longhands
+                                .iter()
+                                .chain(declaration.omitted_longhand_resets.iter())
+                            {
+                                if longhand.css_property.starts_with("--") {
+                                    properties_unknown = true;
+                                }
+                                properties.insert(longhand.css_property.clone());
+                            }
+                        }
+                    }
+                    // Keyframe selectors. `integer_value` also covers percentage selectors in
+                    // the tree-sitter-css grammar.
+                    "from" | "to" | "integer_value" | "percentage" => {}
+                    _ => {
+                        properties_unknown = true;
+                    }
+                }
+            }
+        }
+    } else {
+        properties_unknown = true;
+    }
+    state.order += 1;
+    state.out.model.keyframes.push(m::BuiltCssKeyframes {
+        name: keyframes_name_text(file.text(*name_node)),
+        source_order: state.order,
+        properties: properties.into_iter().collect(),
+        properties_unknown,
+        location: file.loc(node),
+    });
 }
 
 fn rule_set_with_start<S: Stylesheet + ?Sized>(
@@ -654,6 +785,7 @@ fn media_condition(query: &str) -> m::BuiltCssMediaCondition {
         hover: None,
         pointer: None,
         prefers_reduced_motion: None,
+        boolean_features: vec![],
         unsupported: vec![],
     };
     let lower = compact.to_ascii_lowercase();
@@ -671,6 +803,18 @@ fn media_condition(query: &str) -> m::BuiltCssMediaCondition {
             .and_then(|f| f.strip_suffix(')'))
             .unwrap_or(feature)
             .trim();
+        if matches!(
+            inner,
+            "width"
+                | "height"
+                | "hover"
+                | "pointer"
+                | "prefers-reduced-motion"
+                | "prefers-color-scheme"
+        ) {
+            out.boolean_features.push(inner.to_owned());
+            continue;
+        }
         if let Some((name, value)) = inner.split_once(':') {
             let name = name.trim();
             let value = value.trim();
@@ -776,6 +920,8 @@ fn media_condition(query: &str) -> m::BuiltCssMediaCondition {
             out.unsupported.push(format!("media-feature:{inner}"));
         }
     }
+    out.boolean_features.sort();
+    out.boolean_features.dedup();
     out
 }
 
@@ -3356,5 +3502,70 @@ mod tests {
             .find(|r| r.selector == ".also")
             .expect(".also");
         assert!(also.match_limits.is_empty());
+    }
+
+    #[test]
+    fn keyframes_extract_sorted_expanded_properties_and_unknown_custom_values() {
+        let css = "@keyframes fade{from{opacity:0;margin:1px}50%{inset:2px}to{transform:translateX(1px)}}\
+            @keyframes custom{to{--distance:var(--x);width:var(--distance)}}\
+            @keyframes outline{to{outline:1px solid red}}";
+        let file =
+            crate::parse_stylesheet("bundle.css", css.into(), &mut tree_sitter::Parser::new())
+                .expect("css parse");
+        let table = parse_file(&file).model;
+        assert_eq!(table.keyframes.len(), 3, "{:#?}", table.keyframes);
+        let fade = &table.keyframes[0];
+        assert_eq!(fade.name, "fade");
+        assert!(!fade.properties_unknown);
+        for property in [
+            "opacity",
+            "margin-top",
+            "margin-right",
+            "margin-bottom",
+            "margin-left",
+            "top",
+            "right",
+            "bottom",
+            "left",
+            "transform",
+        ] {
+            assert!(
+                fade.properties.iter().any(|p| p == property),
+                "missing {property} in {:?}",
+                fade.properties
+            );
+        }
+        let custom = &table.keyframes[1];
+        assert_eq!(custom.name, "custom");
+        assert!(custom.properties_unknown);
+        assert!(custom.properties.iter().any(|p| p == "width"));
+        assert!(table.keyframes[2].properties_unknown);
+    }
+
+    #[test]
+    fn boolean_media_features_are_media_evidence_not_unsupported() {
+        let css = "@media (prefers-reduced-motion){.a{animation:none}}\
+            @media screen and (width) and (hover){.b{width:1px}}";
+        let file =
+            crate::parse_stylesheet("bundle.css", css.into(), &mut tree_sitter::Parser::new())
+                .expect("css parse");
+        let table = parse_file(&file).model;
+        let a = table.rules.iter().find(|r| r.selector == ".a").expect(".a");
+        let reduced = a
+            .when
+            .iter()
+            .find(|media| media.query.contains("prefers-reduced-motion"))
+            .expect("reduced media");
+        assert_eq!(
+            reduced.boolean_features,
+            vec!["prefers-reduced-motion".to_owned()]
+        );
+        assert!(reduced.unsupported.is_empty(), "{reduced:#?}");
+        let b = table.rules.iter().find(|r| r.selector == ".b").expect(".b");
+        assert_eq!(
+            b.when[0].boolean_features,
+            vec!["hover".to_owned(), "width".to_owned()]
+        );
+        assert!(b.when[0].unsupported.is_empty(), "{:#?}", b.when[0]);
     }
 }

@@ -2614,6 +2614,54 @@ fn media_state(
             }
         }
     }
+    for feature in &condition.boolean_features {
+        let boolean_state =
+            match feature.as_str() {
+                "width" => viewport.map_or(Tri::Maybe, |viewport| {
+                    if viewport.width > 0.0 {
+                        Tri::Yes
+                    } else {
+                        Tri::No
+                    }
+                }),
+                "height" => viewport.map_or(Tri::Maybe, |viewport| {
+                    viewport.height.map_or(Tri::Maybe, |height| {
+                        if height > 0.0 { Tri::Yes } else { Tri::No }
+                    })
+                }),
+                "hover" => viewport.map_or(Tri::Maybe, |viewport| {
+                    if viewport.media.hover != sm::MediaHover::None {
+                        Tri::Yes
+                    } else {
+                        Tri::No
+                    }
+                }),
+                "pointer" => viewport.map_or(Tri::Maybe, |viewport| {
+                    if viewport.media.pointer != sm::MediaPointer::None {
+                        Tri::Yes
+                    } else {
+                        Tri::No
+                    }
+                }),
+                "prefers-reduced-motion" => viewport.map_or(Tri::Maybe, |viewport| {
+                    if viewport.media.prefers_reduced_motion == sm::MediaReducedMotion::Reduce {
+                        Tri::Yes
+                    } else {
+                        Tri::No
+                    }
+                }),
+                // Both defined prefers-color-scheme values are truthy in boolean context.
+                "prefers-color-scheme" => Tri::Yes,
+                _ => Tri::Maybe,
+            };
+        if boolean_state == Tri::Maybe {
+            reasons.push(format!("boolean media feature `{feature}` is unknown"));
+        }
+        state = state.and(boolean_state);
+        if state == Tri::No {
+            return (Tri::No, reasons);
+        }
+    }
     if let Some(expected) = condition.color_scheme {
         match color_scheme {
             Some(actual) => {
@@ -3289,7 +3337,10 @@ thread_local! {
         RefCell::new(BTreeMap::new());
     static RULE_STATE_CACHE: RefCell<BTreeMap<(usize, usize), (Tri, Vec<String>)>> =
         RefCell::new(BTreeMap::new());
-    static UNCERTAIN_ANIMATION_CACHE: RefCell<BTreeMap<(usize, usize, String), bool>> =
+    static ANIMATION_OVERRIDE_CACHE: RefCell<
+        BTreeMap<(usize, usize, String, bool), Rc<AnimationOverrideEvidence>>,
+    > = RefCell::new(BTreeMap::new());
+    static ANIMATION_CANDIDATE_IDS_CACHE: RefCell<BTreeMap<usize, Rc<Vec<String>>>> =
         RefCell::new(BTreeMap::new());
     static COMPOUND_MATCH_CACHE: RefCell<BTreeMap<(usize, usize, usize), Tri>> =
         RefCell::new(BTreeMap::new());
@@ -4451,7 +4502,8 @@ fn clear_custom_value_cache(preserve_cross_round_decisions: bool, preserve_tree_
     CUSTOM_VALUE_CACHE.with(|cache| cache.borrow_mut().clear());
     RULE_INDEX_CACHE.with(|cache| cache.borrow_mut().clear());
     RULE_STATE_CACHE.with(|cache| cache.borrow_mut().clear());
-    UNCERTAIN_ANIMATION_CACHE.with(|cache| cache.borrow_mut().clear());
+    ANIMATION_OVERRIDE_CACHE.with(|cache| cache.borrow_mut().clear());
+    ANIMATION_CANDIDATE_IDS_CACHE.with(|cache| cache.borrow_mut().clear());
     COMPOUND_MATCH_CACHE.with(|cache| cache.borrow_mut().clear());
     COMPLEX_MATCH_CACHE.with(|cache| cache.borrow_mut().clear());
     INFERRED_CANDIDATES_CACHE.with(|cache| cache.borrow_mut().clear());
@@ -7037,65 +7089,250 @@ fn unresolved_intersection_observer_measurement(tree: &ElementTree, element: usi
         })
 }
 
-fn animation_may_match_with_uncertain_attributes(
+#[derive(Clone, Debug)]
+enum AnimationOverrideEvidence {
+    /// No potentially applying animation has an enumerable keyframes name.
+    None,
+    /// The animated property set cannot be proven; retain the historical blanket guard.
+    All,
+    /// Union of enumerable longhand properties declared by all potentially applying
+    /// keyframes blocks.
+    Properties(BTreeSet<String>),
+}
+
+fn animation_candidate_rule_ids(table: &sm::BuiltCssCascade) -> Rc<Vec<String>> {
+    let key = table as *const _ as usize;
+    if let Some(cached) =
+        ANIMATION_CANDIDATE_IDS_CACHE.with(|cache| cache.borrow().get(&key).cloned())
+    {
+        return cached;
+    }
+    let mut ids = BTreeSet::new();
+    for property in [
+        "animation",
+        "animation-name",
+        "-webkit-animation",
+        "-webkit-animation-name",
+    ] {
+        ids.extend(inferred_candidate_rule_ids(table, property).iter().cloned());
+    }
+    let out = Rc::new(ids.into_iter().collect::<Vec<_>>());
+    ANIMATION_CANDIDATE_IDS_CACHE.with(|cache| {
+        cache.borrow_mut().insert(key, out.clone());
+    });
+    out
+}
+
+fn animation_declaration_property(css_property: &str) -> bool {
+    matches!(
+        css_property
+            .strip_prefix("-webkit-")
+            .unwrap_or(css_property),
+        "animation" | "animation-name"
+    )
+}
+
+fn animation_value_text(value: &sm::StyleValue) -> Option<&str> {
+    match value {
+        sm::StyleValue::Unresolved { text, .. } => Some(text),
+        sm::StyleValue::Keyword { value } => Some(value),
+        _ => None,
+    }
+}
+
+fn animation_rule_values(rule: &sm::BuiltCssRule) -> Vec<(String, Option<String>)> {
+    let mut out = Vec::new();
+    for declaration in &rule.declarations {
+        for longhand in declaration
+            .longhands
+            .iter()
+            .chain(declaration.omitted_longhand_resets.iter())
+        {
+            if animation_declaration_property(&longhand.css_property) {
+                out.push((
+                    longhand.css_property.clone(),
+                    animation_value_text(&longhand.value).map(str::to_owned),
+                ));
+            }
+        }
+    }
+    out
+}
+
+fn merge_animation_names(
+    left: dui_css::animation::AnimationNames,
+    right: dui_css::animation::AnimationNames,
+) -> dui_css::animation::AnimationNames {
+    use dui_css::animation::AnimationNames;
+    match (left, right) {
+        (AnimationNames::Unknown, _) | (_, AnimationNames::Unknown) => AnimationNames::Unknown,
+        (AnimationNames::None, other) | (other, AnimationNames::None) => other,
+        (AnimationNames::Names(mut left), AnimationNames::Names(right)) => {
+            left.extend(right);
+            AnimationNames::Names(left)
+        }
+    }
+}
+
+fn keyframes_override_evidence(
     table: &sm::BuiltCssCascade,
-    rule_ids: &[String],
+    names: &BTreeSet<String>,
+) -> AnimationOverrideEvidence {
+    let mut properties = BTreeSet::new();
+    for name in names {
+        let entries = table
+            .keyframes
+            .iter()
+            .filter(|keyframes| keyframes.name == *name)
+            .collect::<Vec<_>>();
+        if entries.is_empty() {
+            return AnimationOverrideEvidence::All;
+        }
+        for keyframes in entries {
+            if keyframes.properties_unknown {
+                return AnimationOverrideEvidence::All;
+            }
+            properties.extend(keyframes.properties.iter().cloned());
+        }
+    }
+    if properties.is_empty() {
+        AnimationOverrideEvidence::None
+    } else {
+        AnimationOverrideEvidence::Properties(properties)
+    }
+}
+
+fn animation_override_evidence_uncached(
+    table: &sm::BuiltCssCascade,
     tree: &ElementTree,
     element: usize,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
-) -> bool {
+    settled_execution: bool,
+) -> AnimationOverrideEvidence {
+    let rule_ids = animation_candidate_rule_ids(table);
+    if rule_ids.is_empty() {
+        return AnimationOverrideEvidence::None;
+    }
+
+    let use_uncertain_attributes =
+        settled_execution && unresolved_intersection_observer_measurement(tree, element);
+    let uncertain_table;
+    let uncertain_tree;
+    let (evaluation_table, evaluation_tree) = if use_uncertain_attributes {
+        // Clone rule/selector allocations as well as the element facts. The selector-match
+        // caches are keyed by node pointer, so reusing the original table would let an
+        // attribute-open observer result poison the decisive tree for the same selector.
+        uncertain_table = table.clone();
+        let mut elements = tree.elements.clone();
+        let record = &mut elements[element];
+        let attribute_names = record.attrs.keys().cloned().collect::<Vec<_>>();
+        record.unknown_attrs.extend(attribute_names);
+        record.attrs_open = true;
+        uncertain_tree = ElementTree {
+            elements,
+            by_id: tree.by_id.clone(),
+        };
+        (&uncertain_table, &uncertain_tree)
+    } else {
+        (table, tree)
+    };
+
+    let mut merged = dui_css::animation::AnimationNames::None;
+    for rule_id in rule_ids.iter() {
+        let Some(rule_index) = rule_index_by_id(table, rule_id) else {
+            return AnimationOverrideEvidence::All;
+        };
+        let rule = &evaluation_table.rules[rule_index];
+        if dui_css::rule_targets_pseudo_element(rule) {
+            continue;
+        }
+        let values = animation_rule_values(rule);
+        if values.is_empty() {
+            continue;
+        }
+        if rule_state_uncached(rule, evaluation_tree, element, viewport, color_scheme).0 == Tri::No
+        {
+            continue;
+        }
+        for (property, raw) in values {
+            let parsed = raw.map_or(dui_css::animation::AnimationNames::Unknown, |raw| {
+                dui_css::animation::animation_names(&property, &raw)
+            });
+            merged = merge_animation_names(merged, parsed);
+            if merged == dui_css::animation::AnimationNames::Unknown {
+                return AnimationOverrideEvidence::All;
+            }
+        }
+    }
+    match merged {
+        dui_css::animation::AnimationNames::None => AnimationOverrideEvidence::None,
+        dui_css::animation::AnimationNames::Unknown => AnimationOverrideEvidence::All,
+        dui_css::animation::AnimationNames::Names(names) => {
+            keyframes_override_evidence(table, &names)
+        }
+    }
+}
+
+fn animation_override_evidence(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+    settled_execution: bool,
+) -> Rc<AnimationOverrideEvidence> {
     let key = (
         cascade_table_id(table),
         element,
         cascade_environment_key(viewport, color_scheme),
+        settled_execution,
     );
-    if let Some(cached) = UNCERTAIN_ANIMATION_CACHE.with(|cache| cache.borrow().get(&key).copied())
-    {
+    if let Some(cached) = ANIMATION_OVERRIDE_CACHE.with(|cache| cache.borrow().get(&key).cloned()) {
         return cached;
     }
-    let result = animation_may_match_with_uncertain_attributes_uncached(
+    let result = Rc::new(animation_override_evidence_uncached(
         table,
-        rule_ids,
         tree,
         element,
         viewport,
         color_scheme,
-    );
-    UNCERTAIN_ANIMATION_CACHE.with(|cache| {
-        cache.borrow_mut().insert(key, result);
+        settled_execution,
+    ));
+    ANIMATION_OVERRIDE_CACHE.with(|cache| {
+        cache.borrow_mut().insert(key, result.clone());
     });
     result
 }
 
-fn animation_may_match_with_uncertain_attributes_uncached(
-    table: &sm::BuiltCssCascade,
-    rule_ids: &[String],
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
-) -> bool {
-    let mut elements = tree.elements.clone();
-    let record = &mut elements[element];
-    let attribute_names = record.attrs.keys().cloned().collect::<Vec<_>>();
-    record.unknown_attrs.extend(attribute_names);
-    record.attrs_open = true;
-    let uncertain_tree = ElementTree {
-        elements,
-        by_id: tree.by_id.clone(),
-    };
-    let uncertain_table = table.clone();
-    let properties = singleton_cached("animation");
-    rule_ids.iter().any(|rule_id| {
-        let Some(rule_index) = rule_index_by_id(table, rule_id) else {
+fn transform_family_property(css_property: &str) -> bool {
+    matches!(css_property, "transform" | "translate" | "scale" | "rotate")
+}
+
+fn shorthand_or_logical_overlap(left: &str, right: &str) -> bool {
+    if left == right {
+        return true;
+    }
+    if transform_family_property(left) && transform_family_property(right) {
+        return true;
+    }
+    if logical_competitors(left).is_some_and(|set| set.contains(right))
+        || logical_competitors(right).is_some_and(|set| set.contains(left))
+    {
+        return true;
+    }
+    for (shorthand, longhand) in [(left, right), (right, left)] {
+        if uniform_shorthand_parts(shorthand).is_some_and(|parts| {
+            parts.iter().any(|part| {
+                part == longhand
+                    || logical_competitors(part).is_some_and(|set| set.contains(longhand))
+                    || logical_competitors(longhand).is_some_and(|set| set.contains(part.as_str()))
+            })
+        }) {
             return true;
-        };
-        let rule = &uncertain_table.rules[rule_index];
-        contribution(rule, properties.as_ref(), None).is_some()
-            && rule_state_uncached(rule, &uncertain_tree, element, viewport, color_scheme).0
-                != Tri::No
-    })
+        }
+    }
+    false
 }
 
 fn css_animation_may_override(
@@ -7105,57 +7342,23 @@ fn css_animation_may_override(
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
     settled_execution: bool,
+    css_property: &str,
 ) -> bool {
-    let rule_ids = inferred_candidate_rule_ids(table, "animation");
-    if rule_ids.is_empty() {
-        return false;
-    }
-    let environment_can_match = rule_ids.iter().any(|rule_id| {
-        let Some(rule) = rule_index_by_id(table, rule_id).map(|index| &table.rules[index]) else {
-            return true;
-        };
-        !dui_css::rule_targets_pseudo_element(rule)
-            && rule
-                .when
-                .iter()
-                .all(|condition| media_state(condition, viewport, color_scheme).0 != Tri::No)
-    });
-    if !environment_can_match {
-        return false;
-    }
-    if settled_execution
-        && unresolved_intersection_observer_measurement(tree, element)
-        && animation_may_match_with_uncertain_attributes(
-            table,
-            rule_ids.as_slice(),
-            tree,
-            element,
-            viewport,
-            color_scheme,
-        )
-    {
-        return true;
-    }
-    let properties = singleton_cached("animation");
-    let decision = decide_simple(
+    match animation_override_evidence(
         table,
-        rule_ids.as_slice(),
-        properties.as_ref(),
-        None,
-        None,
-        Some(Rc::as_ptr(&rule_ids) as usize),
         tree,
         element,
         viewport,
         color_scheme,
-    );
-    match decision {
-        Decision::Absent => false,
-        Decision::Winner { value, .. } => !matches!(
-            value,
-            sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case("none")
-        ),
-        Decision::Unresolved { .. } => true,
+        settled_execution,
+    )
+    .as_ref()
+    {
+        AnimationOverrideEvidence::None => false,
+        AnimationOverrideEvidence::All => true,
+        AnimationOverrideEvidence::Properties(properties) => properties
+            .iter()
+            .any(|animated| shorthand_or_logical_overlap(animated, css_property)),
     }
 }
 
@@ -7431,6 +7634,7 @@ fn decide_declaration_uncached(
             viewport,
             color_scheme,
             settled_execution,
+            &reference.css_property,
         ) {
         let reason = "CSS animation keyframe effects are not part of the cascade proof".to_owned();
         unresolved_decision(reason.clone(), vec![reason])
@@ -8076,6 +8280,7 @@ mod tests {
             prefers_reduced_motion: Some(
                 dui_core::source_model::MediaReducedMotion::NoPreference,
             ),
+            boolean_features: vec![],
             unsupported: vec![],
         };
         let viewport = crate::Viewport {
@@ -9561,6 +9766,7 @@ pub(crate) fn decide_built_css_cascade(
                 layers: Vec::new(),
                 rules: Vec::new(),
                 registered_properties: Vec::new(),
+                keyframes: Vec::new(),
                 candidate_sets: Vec::new(),
                 match_limits: Vec::new(),
             });

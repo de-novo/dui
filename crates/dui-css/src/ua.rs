@@ -27,6 +27,7 @@ fn build() -> CascadeTable {
                 layers: Vec::new(),
                 rules: Vec::new(),
                 registered_properties: Vec::new(),
+                keyframes: Vec::new(),
                 candidate_sets: Vec::new(),
                 match_limits: vec!["embedded HTML user-agent stylesheet parse failure".into()],
             },
