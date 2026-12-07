@@ -483,6 +483,45 @@ mod tests {
     }
 
     #[test]
+    fn server_worker_renders_fetch_style_route_html_with_request_inputs() {
+        let (_directory, mut job) = server_fixture(
+            r#"exports.respond = async (request, context) => {
+  const url = new URL(request.url);
+  context.waitUntil(Promise.resolve());
+  const res = '<!doctype html><html><body>' + request.method + ' ' + url.pathname + url.search + ' cookie=' + request.headers.get('cookie') + '</body></html>';
+  return new Response(res, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } });
+};
+"#,
+        );
+        job.request_url = "/users/42".into();
+        job.state["request"] = serde_json::json!({
+            "method": "POST",
+            "cookies": {"session":"mock-session"},
+            "searchParams": {"tab":["profile"]},
+            "provenance": {"cookies":"mock","searchParams":"mock"}
+        });
+        let mut renderer = BrowserlessRenderer::new();
+        let output = renderer
+            .render_browserless_server(&job)
+            .expect("server render");
+        assert_eq!(output.output["status"], 200);
+        let html = output.output["html"].as_str().expect("html");
+        assert!(
+            html.contains("POST /users/42?tab=profile cookie=session=mock-session"),
+            "{html}"
+        );
+        assert!(
+            output.output["diagnostics"]["appliedInputs"]
+                .as_array()
+                .expect("applied inputs")
+                .iter()
+                .any(|input| input["type"] == "cookies" && input["provenance"] == "mock"),
+            "{}",
+            output.output
+        );
+    }
+
+    #[test]
     fn server_worker_permission_boundary_blocks_processes_workers_and_outside_reads() {
         let (directory, mut job) = server_fixture(
             r#"const results = {};

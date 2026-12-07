@@ -289,7 +289,7 @@ function headerInput() {
   }
   return { request, headers };
 }
-async function renderNodeStyle(handler) {
+function preparedRequest() {
   const { request, headers } = headerInput();
   const base = 'https://dui.local';
   const url = new URL(requestUrlText, base);
@@ -297,12 +297,17 @@ async function renderNodeStyle(handler) {
     url.searchParams.delete(name);
     for (const item of Array.isArray(value) ? value : [value]) if (item !== null && item !== undefined) url.searchParams.append(name, String(item));
   }
-  const target = `${url.pathname}${url.search}`;
   const routePattern = state.serverRoute ?? state.server?.route;
   if (!routeMatches(routePattern, url.pathname)) {
     diagnostics.unresolvedInputs.push({ type: 'route-mismatch', route: routePattern, pathname: url.pathname, reason: 'request URL does not match the emitted server entry route' });
-    return { status: 0, headers: {}, html: '', diagnostics, metrics: { wallMs: Math.round(performance.now() - started) } };
+    return { mismatch: true, result: { status: 0, headers: {}, html: '', diagnostics, metrics: { wallMs: Math.round(performance.now() - started) } } };
   }
+  return { request, headers, url, target: `${url.pathname}${url.search}` };
+}
+async function renderNodeStyle(handler) {
+  const prepared = preparedRequest();
+  if (prepared.mismatch) return prepared.result;
+  const { request, headers, target } = prepared;
   const req = new MemoryRequest(target, String(request.method ?? 'GET').toUpperCase(), headers);
   const res = new MemoryResponse();
   const pending = [];
@@ -316,9 +321,16 @@ async function renderNodeStyle(handler) {
   return { status: res.statusCode ?? 0, headers: res.getHeaders(), html, diagnostics, metrics: { wallMs: Math.round(performance.now() - started), rssBytes: process.memoryUsage().rss } };
 }
 async function renderWebStyle(handler, owner) {
-  const { headers } = headerInput();
-  const response = await handler.call(owner, new Request(new URL(requestUrlText, 'https://dui.local'), { method: 'GET', headers }), { waitUntil() {} });
+  const prepared = preparedRequest();
+  if (prepared.mismatch) return prepared.result;
+  const { request, headers, url } = prepared;
+  const pending = [];
+  const response = await handler.call(owner, new Request(url, {
+    method: String(request.method ?? 'GET').toUpperCase(),
+    headers,
+  }), { waitUntil(promise) { pending.push(Promise.resolve(promise)); } });
   if (!(response instanceof Response)) throw new Error('built server handler did not return a Response');
+  await Promise.allSettled(pending);
   return { status: response.status, headers: Object.fromEntries(response.headers), html: await response.text(), diagnostics, metrics: { wallMs: Math.round(performance.now() - started), rssBytes: process.memoryUsage().rss } };
 }
 let result;
