@@ -74,6 +74,8 @@ const dom = new JSDOM(html, {
 const { window } = dom;
 const context = dom.getInternalVMContext();
 const missingBrowserApis = [];
+const errors = [];
+const uncaughtErrors = [];
 const network = { answered: [], pending: [], failed: [] };
 const clipboard = { writes: [], reads: [] };
 const routingEvidence = {
@@ -118,6 +120,29 @@ if (window.History?.prototype) {
     };
   }
 }
+function serializeError(error, extra = {}) {
+  const isObject = error !== null && typeof error === 'object';
+  const name = isObject && typeof error.name === 'string' && error.name ? error.name : undefined;
+  const message = isObject && typeof error.message === 'string' ? error.message : String(error);
+  const stack = isObject && typeof error.stack === 'string' && error.stack ? error.stack : undefined;
+  return {
+    ...extra,
+    ...(name ? { name } : {}),
+    message,
+    ...(stack ? { stack } : {}),
+  };
+}
+function recordUncaughtError(type, error) {
+  const serialized = serializeError(error, { type });
+  errors.push(serialized);
+  uncaughtErrors.push(serialized);
+}
+process.on('uncaughtException', (error) => {
+  recordUncaughtError('uncaughtException', error);
+});
+process.on('unhandledRejection', (reason) => {
+  recordUncaughtError('unhandledRejection', reason);
+});
 const initialStylesheetOwners = new WeakSet(
   [...window.document.querySelectorAll('style, link')].filter((node) => stylesheetOwner(node)),
 );
@@ -180,16 +205,85 @@ FixedDate.UTC = RealDate.UTC;
 FixedDate.parse = RealDate.parse;
 define('Date', FixedDate);
 let randomState = seed >>> 0;
-function seededRandom() {
+function seededUint32() {
   randomState = (randomState + 0x6D2B79F5) >>> 0;
   let z = randomState;
   z = Math.imul(z ^ (z >>> 15), z | 1);
   z ^= z + Math.imul(z ^ (z >>> 7), z | 61);
-  return ((z ^ (z >>> 14)) >>> 0) / 4294967296;
+  return (z ^ (z >>> 14)) >>> 0;
+}
+function seededRandom() {
+  return seededUint32() / 4294967296;
 }
 const deterministicMath = Object.create(Math);
 deterministicMath.random = seededRandom;
 define('Math', deterministicMath);
+
+const baseCrypto = globalThis.crypto ?? window.crypto ?? null;
+const HEX_BYTES = Array.from({ length: 256 }, (_, index) => index.toString(16).padStart(2, '0'));
+const INTEGER_TYPED_ARRAY_TAGS = new Set([
+  '[object Int8Array]',
+  '[object Uint8Array]',
+  '[object Uint8ClampedArray]',
+  '[object Int16Array]',
+  '[object Uint16Array]',
+  '[object Int32Array]',
+  '[object Uint32Array]',
+  '[object BigInt64Array]',
+  '[object BigUint64Array]',
+]);
+function deterministicGetRandomValues(typedArray) {
+  if (!ArrayBuffer.isView(typedArray)) {
+    throw new window.TypeError("Failed to execute 'getRandomValues' on 'Crypto': parameter 1 is not of type 'ArrayBufferView'.");
+  }
+  const tag = Object.prototype.toString.call(typedArray);
+  if (!INTEGER_TYPED_ARRAY_TAGS.has(tag)) {
+    throw new window.DOMException(
+      "Failed to execute 'getRandomValues' on 'Crypto': The provided ArrayBufferView is not an integer array type.",
+      'TypeMismatchError',
+    );
+  }
+  if (typedArray.byteLength > 65536) {
+    throw new window.DOMException(
+      `Failed to execute 'getRandomValues' on 'Crypto': The ArrayBufferView's byte length (${typedArray.byteLength}) exceeds the number of bytes of entropy available via this API (65536).`,
+      'QuotaExceededError',
+    );
+  }
+  const bytes = new Uint8Array(typedArray.buffer, typedArray.byteOffset, typedArray.byteLength);
+  let index = 0;
+  while (index < bytes.length) {
+    let word = seededUint32();
+    for (let shift = 0; shift < 4 && index < bytes.length; shift += 1) {
+      bytes[index] = word & 0xff;
+      word >>>= 8;
+      index += 1;
+    }
+  }
+  return typedArray;
+}
+function deterministicRandomUUID() {
+  const bytes = deterministicGetRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  return (
+    HEX_BYTES[bytes[0]] + HEX_BYTES[bytes[1]] + HEX_BYTES[bytes[2]] + HEX_BYTES[bytes[3]] + '-' +
+    HEX_BYTES[bytes[4]] + HEX_BYTES[bytes[5]] + '-' +
+    HEX_BYTES[bytes[6]] + HEX_BYTES[bytes[7]] + '-' +
+    HEX_BYTES[bytes[8]] + HEX_BYTES[bytes[9]] + '-' +
+    HEX_BYTES[bytes[10]] + HEX_BYTES[bytes[11]] + HEX_BYTES[bytes[12]] + HEX_BYTES[bytes[13]] + HEX_BYTES[bytes[14]] + HEX_BYTES[bytes[15]]
+  );
+}
+const deterministicCrypto = {
+  get [Symbol.toStringTag]() {
+    return 'Crypto';
+  },
+  get subtle() {
+    return baseCrypto?.subtle;
+  },
+  getRandomValues: deterministicGetRandomValues,
+  randomUUID: deterministicRandomUUID,
+};
+define('crypto', deterministicCrypto);
 
 // Virtual timers inside the application context. The host event loop stays real;
 // application-visible callbacks are queued and drained in increasing virtual time.
@@ -212,11 +306,166 @@ define('cancelAnimationFrame', (id) => virtualTimers.delete(id));
 // Animation libraries rightly use `performance.now()` as their clock. Expose
 // the same virtual clock that schedules their frames; otherwise a fast
 // deterministic execution samples wall-clock-dependent transition intermediates.
+// Also implement the standard Performance Timeline / Navigation Timing / User
+// Timing methods that jsdom omits so browser code querying navigation entries
+// or recording marks works deterministically.
 const deterministicPerformance = Object.create(window.performance ?? null);
-Object.defineProperty(deterministicPerformance, 'now', { value: () => virtualNow });
-if (window.performance?.timeOrigin !== undefined) {
-  Object.defineProperty(deterministicPerformance, 'timeOrigin', { value: window.performance.timeOrigin });
+function performanceEntryToJSON() {
+  const out = {};
+  for (const [key, value] of Object.entries(this)) {
+    if (typeof value !== 'function') out[key] = value;
+  }
+  return out;
 }
+const navigationEntry = {
+  name: window.location?.href ?? baseUrl,
+  entryType: 'navigation',
+  startTime: 0,
+  duration: 0,
+  initiatorType: 'navigation',
+  nextHopProtocol: '',
+  workerStart: 0,
+  redirectStart: 0,
+  redirectEnd: 0,
+  fetchStart: 0,
+  domainLookupStart: 0,
+  domainLookupEnd: 0,
+  connectStart: 0,
+  secureConnectionStart: 0,
+  connectEnd: 0,
+  requestStart: 0,
+  responseStart: 0,
+  responseEnd: 0,
+  transferSize: 0,
+  encodedBodySize: 0,
+  decodedBodySize: 0,
+  unloadEventStart: 0,
+  unloadEventEnd: 0,
+  domInteractive: 0,
+  domContentLoadedEventStart: 0,
+  domContentLoadedEventEnd: 0,
+  domComplete: 0,
+  loadEventStart: 0,
+  loadEventEnd: 0,
+  type: 'navigate',
+  redirectCount: 0,
+  toJSON: performanceEntryToJSON,
+};
+const performanceEntries = [navigationEntry];
+function resolvePerformanceMarkTime(markOrTime, fallback) {
+  if (typeof markOrTime === 'number' && Number.isFinite(markOrTime)) return markOrTime;
+  if (typeof markOrTime === 'string') {
+    for (let index = performanceEntries.length - 1; index >= 0; index -= 1) {
+      const entry = performanceEntries[index];
+      if (entry.entryType === 'mark' && entry.name === markOrTime) return entry.startTime;
+    }
+    if (Object.prototype.hasOwnProperty.call(navigationEntry, markOrTime) && typeof navigationEntry[markOrTime] === 'number') {
+      return navigationEntry[markOrTime];
+    }
+  }
+  return fallback;
+}
+Object.defineProperty(deterministicPerformance, 'now', { value: () => virtualNow, configurable: true });
+if (window.performance?.timeOrigin !== undefined) {
+  Object.defineProperty(deterministicPerformance, 'timeOrigin', { value: window.performance.timeOrigin, configurable: true });
+}
+Object.defineProperty(deterministicPerformance, 'getEntries', {
+  configurable: true,
+  value: () => [...performanceEntries],
+});
+Object.defineProperty(deterministicPerformance, 'getEntriesByType', {
+  configurable: true,
+  value: (type) => performanceEntries.filter((entry) => entry.entryType === String(type)),
+});
+Object.defineProperty(deterministicPerformance, 'getEntriesByName', {
+  configurable: true,
+  value: (name, type) => performanceEntries.filter(
+    (entry) => entry.name === String(name) && (type === undefined || entry.entryType === String(type)),
+  ),
+});
+Object.defineProperty(deterministicPerformance, 'mark', {
+  configurable: true,
+  value: (name, options = {}) => {
+    const startTime = typeof options?.startTime === 'number' && Number.isFinite(options.startTime)
+      ? options.startTime
+      : virtualNow;
+    const entry = {
+      name: String(name),
+      entryType: 'mark',
+      startTime,
+      duration: 0,
+      detail: options?.detail ?? null,
+      toJSON: performanceEntryToJSON,
+    };
+    performanceEntries.push(entry);
+    return entry;
+  },
+});
+Object.defineProperty(deterministicPerformance, 'measure', {
+  configurable: true,
+  value: (name, startOrOptions, endMark) => {
+    let startTime = 0;
+    let endTime = virtualNow;
+    let detail = null;
+    if (startOrOptions && typeof startOrOptions === 'object') {
+      detail = startOrOptions.detail ?? null;
+      const hasStart = startOrOptions.start !== undefined;
+      const hasEnd = startOrOptions.end !== undefined;
+      const hasDuration = typeof startOrOptions.duration === 'number' && Number.isFinite(startOrOptions.duration);
+      if (hasStart) startTime = resolvePerformanceMarkTime(startOrOptions.start, 0);
+      if (hasEnd) endTime = resolvePerformanceMarkTime(startOrOptions.end, virtualNow);
+      if (hasDuration && hasStart && !hasEnd) endTime = startTime + startOrOptions.duration;
+      else if (hasDuration && hasEnd && !hasStart) startTime = endTime - startOrOptions.duration;
+    } else {
+      if (startOrOptions !== undefined) startTime = resolvePerformanceMarkTime(startOrOptions, 0);
+      if (endMark !== undefined) endTime = resolvePerformanceMarkTime(endMark, virtualNow);
+    }
+    const entry = {
+      name: String(name),
+      entryType: 'measure',
+      startTime,
+      duration: endTime - startTime,
+      detail,
+      toJSON: performanceEntryToJSON,
+    };
+    performanceEntries.push(entry);
+    return entry;
+  },
+});
+Object.defineProperty(deterministicPerformance, 'clearMarks', {
+  configurable: true,
+  value: (name) => {
+    for (let index = performanceEntries.length - 1; index >= 0; index -= 1) {
+      const entry = performanceEntries[index];
+      if (entry.entryType === 'mark' && (name === undefined || entry.name === String(name))) {
+        performanceEntries.splice(index, 1);
+      }
+    }
+  },
+});
+Object.defineProperty(deterministicPerformance, 'clearMeasures', {
+  configurable: true,
+  value: (name) => {
+    for (let index = performanceEntries.length - 1; index >= 0; index -= 1) {
+      const entry = performanceEntries[index];
+      if (entry.entryType === 'measure' && (name === undefined || entry.name === String(name))) {
+        performanceEntries.splice(index, 1);
+      }
+    }
+  },
+});
+Object.defineProperty(deterministicPerformance, 'clearResourceTimings', {
+  configurable: true,
+  value: () => {
+    for (let index = performanceEntries.length - 1; index >= 0; index -= 1) {
+      if (performanceEntries[index].entryType === 'resource') performanceEntries.splice(index, 1);
+    }
+  },
+});
+Object.defineProperty(deterministicPerformance, 'setResourceTimingBufferSize', {
+  configurable: true,
+  value: () => {},
+});
 define('performance', deterministicPerformance);
 async function drainVirtualTimers(maxCallbacks = 512) {
   let fired = 0;
@@ -237,7 +486,7 @@ async function drainVirtualTimers(maxCallbacks = 512) {
       const args = chosen.timer.animationFrame ? [virtualNow] : chosen.timer.args;
       chosen.timer.callback(...args);
     } catch (error) {
-      errors.push({ type: 'timer-error', message: error instanceof Error ? error.message : String(error) });
+      errors.push(serializeError(error, { type: 'timer-error' }));
     }
     await new Promise((resolve) => queueMicrotask(resolve));
   }
@@ -278,7 +527,6 @@ for (const name of [
   "AbortController",
   "AbortSignal",
   "EventTarget",
-  "crypto",
   "performance",
 ]) {
   if (typeof window[name] === "undefined" && typeof globalThis[name] !== "undefined") define(name, globalThis[name]);
@@ -548,7 +796,7 @@ function installMeasurementBridge() {
           devicePixelContentBoxSize: contentBoxSize,
         }], this);
       } catch (error) {
-        errors.push({ type: 'resize-observer-error', message: error instanceof Error ? error.message : String(error) });
+        errors.push(serializeError(error, { type: 'resize-observer-error' }));
       }
     }
   }
@@ -689,7 +937,7 @@ class LayoutIntersectionObserver {
     try {
       this.callback([entry], this);
     } catch (error) {
-      errors.push({ type: 'intersection-observer-error', message: error instanceof Error ? error.message : String(error) });
+      errors.push(serializeError(error, { type: 'intersection-observer-error' }));
     }
   }
 }
@@ -1871,6 +2119,524 @@ if (secureContext) {
     });
   } catch { /* navigator remains unknown rather than fabricated */ }
 }
+
+// Standard CSS Font Loading API (FontFace / document.fonts FontFaceSet).
+// Deterministic in-memory set: no live font network fetches or rasterizer.
+if (typeof window.FontFace === 'undefined') {
+  class SandboxFontFace {
+    constructor(family, source, descriptors = {}) {
+      this.family = String(family);
+      this.source = source;
+      this.style = descriptors?.style ?? 'normal';
+      this.weight = descriptors?.weight ?? 'normal';
+      this.stretch = descriptors?.stretch ?? 'normal';
+      this.unicodeRange = descriptors?.unicodeRange ?? 'U+0-10FFFF';
+      this.variant = descriptors?.variant ?? 'normal';
+      this.featureSettings = descriptors?.featureSettings ?? 'normal';
+      this.variationSettings = descriptors?.variationSettings ?? 'normal';
+      this.display = descriptors?.display ?? 'auto';
+      this.status = 'unloaded';
+      this.loaded = window.Promise.resolve(this);
+    }
+    load() {
+      this.status = 'loaded';
+      return this.loaded;
+    }
+  }
+  define('FontFace', SandboxFontFace);
+}
+if (!window.document.fonts) {
+  const FontFaceSetBase = window.EventTarget ?? class {};
+  class SandboxFontFaceSet extends FontFaceSetBase {
+    constructor() {
+      super();
+      this._faces = new Set();
+      this.status = 'loaded';
+      this.onloading = null;
+      this.onloadingdone = null;
+      this.onloadingerror = null;
+      this.ready = window.Promise.resolve(this);
+    }
+    get [Symbol.toStringTag]() {
+      return 'FontFaceSet';
+    }
+    get size() {
+      return this._faces.size;
+    }
+    add(font) {
+      this._faces.add(font);
+      return this;
+    }
+    delete(font) {
+      return this._faces.delete(font);
+    }
+    clear() {
+      this._faces.clear();
+    }
+    has(font) {
+      return this._faces.has(font);
+    }
+    forEach(callback, thisArg) {
+      this._faces.forEach((face) => callback.call(thisArg, face, face, this));
+    }
+    entries() {
+      return this._faces.entries();
+    }
+    keys() {
+      return this._faces.keys();
+    }
+    values() {
+      return this._faces.values();
+    }
+    [Symbol.iterator]() {
+      return this._faces[Symbol.iterator]();
+    }
+    check() {
+      return true;
+    }
+    load() {
+      return window.Promise.resolve([]);
+    }
+  }
+  define('FontFaceSet', SandboxFontFaceSet);
+  const fontFaceSet = new SandboxFontFaceSet();
+  try {
+    Object.defineProperty(window.document, 'fonts', {
+      configurable: true,
+      enumerable: true,
+      get() {
+        return fontFaceSet;
+      },
+    });
+  } catch { /* document.fonts remains unavailable */ }
+}
+
+// Standard ephemeral in-memory IndexedDB API (IDBFactory / IDBKeyRange),
+// parallel to jsdom's ephemeral localStorage and sessionStorage.
+if (!window.indexedDB) {
+  function idbKeyRank(key) {
+    if (typeof key === 'number') return 0;
+    if (key instanceof Date || key instanceof window.Date) return 1;
+    if (typeof key === 'string') return 2;
+    if (ArrayBuffer.isView(key) || key instanceof ArrayBuffer) return 3;
+    if (Array.isArray(key)) return 4;
+    return 5;
+  }
+  function idbCompareKeys(left, right) {
+    const leftRank = idbKeyRank(left);
+    const rightRank = idbKeyRank(right);
+    if (leftRank !== rightRank) return leftRank < rightRank ? -1 : 1;
+    if (leftRank === 0) return left === right ? 0 : (left < right ? -1 : 1);
+    if (leftRank === 1) {
+      const a = left.getTime();
+      const b = right.getTime();
+      return a === b ? 0 : (a < b ? -1 : 1);
+    }
+    if (leftRank === 2) return left === right ? 0 : (left < right ? -1 : 1);
+    if (leftRank === 3) {
+      const a = left instanceof ArrayBuffer ? new Uint8Array(left) : new Uint8Array(left.buffer, left.byteOffset, left.byteLength);
+      const b = right instanceof ArrayBuffer ? new Uint8Array(right) : new Uint8Array(right.buffer, right.byteOffset, right.byteLength);
+      const len = Math.min(a.length, b.length);
+      for (let i = 0; i < len; i += 1) {
+        if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1;
+      }
+      return a.length === b.length ? 0 : (a.length < b.length ? -1 : 1);
+    }
+    if (leftRank === 4) {
+      const len = Math.min(left.length, right.length);
+      for (let i = 0; i < len; i += 1) {
+        const cmp = idbCompareKeys(left[i], right[i]);
+        if (cmp !== 0) return cmp;
+      }
+      return left.length === right.length ? 0 : (left.length < right.length ? -1 : 1);
+    }
+    const a = String(left);
+    const b = String(right);
+    return a === b ? 0 : (a < b ? -1 : 1);
+  }
+  class SandboxIDBKeyRange {
+    constructor(lower, upper, lowerOpen, upperOpen) {
+      this.lower = lower;
+      this.upper = upper;
+      this.lowerOpen = Boolean(lowerOpen);
+      this.upperOpen = Boolean(upperOpen);
+    }
+    includes(key) {
+      if (this.lower !== undefined) {
+        const cmp = idbCompareKeys(key, this.lower);
+        if (cmp < 0 || (cmp === 0 && this.lowerOpen)) return false;
+      }
+      if (this.upper !== undefined) {
+        const cmp = idbCompareKeys(key, this.upper);
+        if (cmp > 0 || (cmp === 0 && this.upperOpen)) return false;
+      }
+      return true;
+    }
+    static only(value) {
+      return new SandboxIDBKeyRange(value, value, false, false);
+    }
+    static lowerBound(lower, open = false) {
+      return new SandboxIDBKeyRange(lower, undefined, open, true);
+    }
+    static upperBound(upper, open = false) {
+      return new SandboxIDBKeyRange(undefined, upper, true, open);
+    }
+    static bound(lower, upper, lowerOpen = false, upperOpen = false) {
+      return new SandboxIDBKeyRange(lower, upper, lowerOpen, upperOpen);
+    }
+  }
+  if (!window.IDBKeyRange) define('IDBKeyRange', SandboxIDBKeyRange);
+
+  const idbDatabases = new Map();
+  const EventTargetBase = window.EventTarget ?? class {};
+  function idbStringList(names) {
+    const list = [...names];
+    list.contains = (name) => list.includes(name);
+    list.item = (index) => (index >= 0 && index < list.length ? list[index] : null);
+    return list;
+  }
+  function idbClone(value) {
+    try {
+      return structuredClone(value);
+    } catch {
+      return value;
+    }
+  }
+  function idbKeyFromPath(value, keyPath) {
+    if (!keyPath || value === null || typeof value !== 'object') return undefined;
+    if (Array.isArray(keyPath)) return keyPath.map((part) => idbKeyFromPath(value, part));
+    let current = value;
+    for (const segment of String(keyPath).split('.')) {
+      if (current === null || typeof current !== 'object' || !(segment in current)) return undefined;
+      current = current[segment];
+    }
+    return current;
+  }
+  function dispatchIdbEvent(target, type, properties = {}) {
+    const event = new window.Event(type);
+    for (const [prop, val] of Object.entries(properties)) {
+      Object.defineProperty(event, prop, { value: val, enumerable: true, configurable: true });
+    }
+    const handler = target[`on${type}`];
+    if (typeof handler === 'function') {
+      const wrapper = (ev) => handler.call(target, ev);
+      target.addEventListener(type, wrapper, { once: true });
+    }
+    target.dispatchEvent(event);
+  }
+  function makeIdbRequest(source = null, transaction = null) {
+    const request = new EventTargetBase();
+    request.result = undefined;
+    request.error = null;
+    request.source = source;
+    request.transaction = transaction;
+    request.readyState = 'pending';
+    request.onsuccess = null;
+    request.onerror = null;
+    request.onupgradeneeded = null;
+    request.onblocked = null;
+    return request;
+  }
+  function idbMatchQuery(key, query) {
+    if (query === undefined || query === null) return true;
+    if (typeof query.includes === 'function') return query.includes(key);
+    return idbCompareKeys(key, query) === 0;
+  }
+  class SandboxIDBObjectStore {
+    constructor(storeData, transaction) {
+      this._store = storeData;
+      this.name = storeData.name;
+      this.keyPath = storeData.keyPath;
+      this.autoIncrement = storeData.autoIncrement;
+      this.transaction = transaction;
+    }
+    get indexNames() {
+      return idbStringList(this._store.indexes.keys());
+    }
+    _enqueue(fn) {
+      const request = makeIdbRequest(this, this.transaction);
+      this.transaction._pending += 1;
+      queueMicrotask(() => {
+        if (this.transaction._aborted) return;
+        try {
+          request.result = fn();
+          request.readyState = 'done';
+          dispatchIdbEvent(request, 'success');
+        } catch (error) {
+          request.error = error;
+          request.readyState = 'done';
+          dispatchIdbEvent(request, 'error');
+        } finally {
+          this.transaction._settleOne();
+        }
+      });
+      return request;
+    }
+    _sortedEntries(query) {
+      const entries = [...this._store.records.entries()]
+        .filter(([key]) => idbMatchQuery(key, query))
+        .sort(([a], [b]) => idbCompareKeys(a, b));
+      return entries;
+    }
+    _resolveKey(value, explicitKey) {
+      if (explicitKey !== undefined) return explicitKey;
+      if (this.keyPath !== null && this.keyPath !== undefined) {
+        const extracted = idbKeyFromPath(value, this.keyPath);
+        if (extracted !== undefined) return extracted;
+      }
+      if (this.autoIncrement) {
+        const next = this._store.nextKey;
+        this._store.nextKey += 1;
+        return next;
+      }
+      throw new window.DOMException('Key is required for object store without keyPath or autoIncrement', 'DataError');
+    }
+    get(query) {
+      return this._enqueue(() => {
+        const found = this._sortedEntries(query)[0];
+        return found ? idbClone(found[1]) : undefined;
+      });
+    }
+    getKey(query) {
+      return this._enqueue(() => {
+        const found = this._sortedEntries(query)[0];
+        return found ? idbClone(found[0]) : undefined;
+      });
+    }
+    getAll(query, count) {
+      return this._enqueue(() => {
+        const entries = this._sortedEntries(query);
+        const sliced = count !== undefined ? entries.slice(0, count) : entries;
+        return sliced.map(([, value]) => idbClone(value));
+      });
+    }
+    getAllKeys(query, count) {
+      return this._enqueue(() => {
+        const entries = this._sortedEntries(query);
+        const sliced = count !== undefined ? entries.slice(0, count) : entries;
+        return sliced.map(([key]) => idbClone(key));
+      });
+    }
+    count(query) {
+      return this._enqueue(() => this._sortedEntries(query).length);
+    }
+    put(value, key) {
+      return this._enqueue(() => {
+        const resolvedKey = this._resolveKey(value, key);
+        this._store.records.set(resolvedKey, idbClone(value));
+        return resolvedKey;
+      });
+    }
+    add(value, key) {
+      return this._enqueue(() => {
+        const resolvedKey = this._resolveKey(value, key);
+        if (this._store.records.has(resolvedKey)) {
+          throw new window.DOMException('Key already exists in the object store', 'ConstraintError');
+        }
+        this._store.records.set(resolvedKey, idbClone(value));
+        return resolvedKey;
+      });
+    }
+    delete(query) {
+      return this._enqueue(() => {
+        for (const [key] of this._sortedEntries(query)) {
+          this._store.records.delete(key);
+        }
+        return undefined;
+      });
+    }
+    clear() {
+      return this._enqueue(() => {
+        this._store.records.clear();
+        return undefined;
+      });
+    }
+    openCursor(query, direction = 'next') {
+      const request = makeIdbRequest(this, this.transaction);
+      this.transaction._pending += 1;
+      const entries = this._sortedEntries(query);
+      if (direction === 'prev' || direction === 'prevunique') entries.reverse();
+      let index = 0;
+      const step = () => {
+        if (this.transaction._aborted) return;
+        if (index < entries.length) {
+          const [key, value] = entries[index];
+          index += 1;
+          request.result = {
+            source: this,
+            direction,
+            key: idbClone(key),
+            primaryKey: idbClone(key),
+            value: idbClone(value),
+            continue() { queueMicrotask(step); },
+            advance(count) {
+              index += Math.max(0, Number(count) - 1);
+              queueMicrotask(step);
+            },
+          };
+          request.readyState = 'done';
+          dispatchIdbEvent(request, 'success');
+        } else {
+          request.result = null;
+          request.readyState = 'done';
+          dispatchIdbEvent(request, 'success');
+          this.transaction._settleOne();
+        }
+      };
+      queueMicrotask(step);
+      return request;
+    }
+    openKeyCursor(query, direction = 'next') {
+      return this.openCursor(query, direction);
+    }
+    createIndex(name, keyPath, options = {}) {
+      const indexData = { name: String(name), keyPath, unique: Boolean(options?.unique), multiEntry: Boolean(options?.multiEntry) };
+      this._store.indexes.set(indexData.name, indexData);
+      return indexData;
+    }
+    deleteIndex(name) {
+      this._store.indexes.delete(String(name));
+    }
+    index(name) {
+      const found = this._store.indexes.get(String(name));
+      if (!found) throw new window.DOMException(`Index '${name}' not found`, 'NotFoundError');
+      return found;
+    }
+  }
+  class SandboxIDBTransaction extends EventTargetBase {
+    constructor(db, storeNames, mode) {
+      super();
+      this.db = db;
+      this.mode = mode;
+      this.objectStoreNames = idbStringList(storeNames);
+      this.error = null;
+      this.oncomplete = null;
+      this.onerror = null;
+      this.onabort = null;
+      this._pending = 0;
+      this._completed = false;
+      this._aborted = false;
+      queueMicrotask(() => {
+        if (this._pending === 0) this._complete();
+      });
+    }
+    objectStore(name) {
+      const storeData = this.db._stores.get(String(name));
+      if (!storeData) throw new window.DOMException(`Object store '${name}' not found`, 'NotFoundError');
+      return new SandboxIDBObjectStore(storeData, this);
+    }
+    _settleOne() {
+      this._pending -= 1;
+      if (this._pending <= 0) {
+        queueMicrotask(() => {
+          if (this._pending <= 0) this._complete();
+        });
+      }
+    }
+    _complete() {
+      if (this._completed || this._aborted) return;
+      this._completed = true;
+      dispatchIdbEvent(this, 'complete');
+    }
+    commit() {
+      this._complete();
+    }
+    abort() {
+      if (this._completed || this._aborted) return;
+      this._aborted = true;
+      dispatchIdbEvent(this, 'abort');
+    }
+  }
+  class SandboxIDBDatabase extends EventTargetBase {
+    constructor(name, version) {
+      super();
+      this.name = String(name);
+      this.version = version;
+      this._stores = new Map();
+      this.onabort = null;
+      this.onclose = null;
+      this.onerror = null;
+      this.onversionchange = null;
+    }
+    get objectStoreNames() {
+      return idbStringList(this._stores.keys());
+    }
+    createObjectStore(name, options = {}) {
+      const storeName = String(name);
+      if (this._stores.has(storeName)) {
+        throw new window.DOMException(`Object store '${storeName}' already exists`, 'ConstraintError');
+      }
+      const storeData = {
+        name: storeName,
+        keyPath: options?.keyPath ?? null,
+        autoIncrement: Boolean(options?.autoIncrement),
+        nextKey: 1,
+        records: new Map(),
+        indexes: new Map(),
+      };
+      this._stores.set(storeName, storeData);
+      return new SandboxIDBObjectStore(storeData, new SandboxIDBTransaction(this, [storeName], 'versionchange'));
+    }
+    deleteObjectStore(name) {
+      this._stores.delete(String(name));
+    }
+    transaction(storeNames, mode = 'readonly') {
+      const names = Array.isArray(storeNames) ? storeNames.map(String) : [String(storeNames)];
+      return new SandboxIDBTransaction(this, names, mode);
+    }
+    close() {}
+  }
+  const sandboxIndexedDB = {
+    open(name, version) {
+      const dbName = String(name);
+      const request = makeIdbRequest();
+      queueMicrotask(() => {
+        const existing = idbDatabases.get(dbName);
+        const oldVersion = existing ? existing.version : 0;
+        const targetVersion = version === undefined ? (existing ? existing.version : 1) : Number(version);
+        const needsUpgrade = !existing || targetVersion > existing.version;
+        let db = existing;
+        if (!db) {
+          db = new SandboxIDBDatabase(dbName, targetVersion);
+          idbDatabases.set(dbName, db);
+        } else if (needsUpgrade) {
+          db.version = targetVersion;
+        }
+        request.result = db;
+        if (needsUpgrade) {
+          request.transaction = new SandboxIDBTransaction(db, db.objectStoreNames, 'versionchange');
+          dispatchIdbEvent(request, 'upgradeneeded', { oldVersion, newVersion: targetVersion });
+          request.transaction = null;
+        }
+        request.readyState = 'done';
+        dispatchIdbEvent(request, 'success');
+      });
+      return request;
+    },
+    deleteDatabase(name) {
+      const dbName = String(name);
+      const request = makeIdbRequest();
+      queueMicrotask(() => {
+        const existing = idbDatabases.get(dbName);
+        const oldVersion = existing ? existing.version : 0;
+        idbDatabases.delete(dbName);
+        request.result = undefined;
+        request.readyState = 'done';
+        dispatchIdbEvent(request, 'success', { oldVersion, newVersion: null });
+      });
+      return request;
+    },
+    databases() {
+      return window.Promise.resolve(
+        [...idbDatabases.values()].map((db) => ({ name: db.name, version: db.version })),
+      );
+    },
+    cmp(first, second) {
+      return idbCompareKeys(first, second);
+    },
+  };
+  define('indexedDB', sandboxIndexedDB);
+}
 function nodeText(element) {
   let text = '';
   for (const child of element.childNodes) {
@@ -2072,7 +2838,7 @@ function moduleRequestSpecifier(request) {
   return typeof request === 'string' ? request : request.specifier;
 }
 function registerModule(file, mod) {
-  const record = { file, mod, dependencies: new Map(), linkPromise: null };
+  const record = { file, mod, dependencies: new Map(), linkPromise: null, evalPromise: null };
   moduleCache.set(file, record);
   moduleRecords.set(mod, record);
   return record;
@@ -2101,15 +2867,7 @@ function instantiateModule(specifier, referrerFile = null) {
         return /^[a-z]+:/.test(r) ? r : asFileUrl(r);
       };
     },
-    importModuleDynamically: async (spec, _referencingModule) => {
-      const dynamic = instantiateModule(spec, file);
-      // Node's vm implementation exposes instantiated-but-not-yet-evaluated hoisted
-      // exports if the callback only links the module. Evaluate explicitly; repeated
-      // evaluation is a no-op and circular graphs are owned by the vm.
-      if (dynamic.status === 'unlinked') await linkModule(dynamic);
-      if (dynamic.status === 'linked') await dynamic.evaluate();
-      return dynamic;
-    },
+    importModuleDynamically: async (spec, _referencingModule) => loadDynamicModule(spec, file),
   });
   const record = registerModule(file, mod);
   for (const request of mod.moduleRequests) {
@@ -2126,7 +2884,7 @@ function dependencyFor(specifier, referencingModule, fallbackRecord) {
 }
 function linkRegisteredModule(record) {
   if (!record) throw new Error('module dependency was not instantiated');
-  if (record.mod.status !== 'unlinked') return Promise.resolve(record.mod);
+  if (record.mod.status !== 'unlinked' && record.mod.status !== 'linking') return Promise.resolve(record.mod);
   if (!record.linkPromise) {
     record.linkPromise = record.mod.link((specifier, referencingModule) =>
       dependencyFor(specifier, referencingModule, record),
@@ -2137,13 +2895,34 @@ function linkRegisteredModule(record) {
 function linkModule(mod) {
   return linkRegisteredModule(moduleRecords.get(mod));
 }
+function evaluateRegisteredModule(record) {
+  if (!record) throw new Error('module dependency was not instantiated');
+  if (record.mod.status === 'evaluated') return Promise.resolve(record.mod);
+  if (!record.evalPromise) {
+    record.evalPromise = record.mod.evaluate();
+  }
+  return record.evalPromise;
+}
+function evaluateModule(mod) {
+  return evaluateRegisteredModule(moduleRecords.get(mod));
+}
+async function loadDynamicModule(spec, referrerFile) {
+  const dynamic = instantiateModule(spec, referrerFile);
+  // Node's vm implementation exposes instantiated-but-not-yet-evaluated hoisted
+  // exports if the callback only links the module, and throws ERR_VM_MODULE_STATUS
+  // if a concurrent dynamic import returns a module that is still linking.
+  // Share both link and evaluate promises across concurrent importers.
+  if (dynamic.status === 'unlinked' || dynamic.status === 'linking') await linkModule(dynamic);
+  if (dynamic.status === 'linked' || dynamic.status === 'evaluating') await evaluateModule(dynamic);
+  return dynamic;
+}
 async function linkInlineModule(mod, referrerFile) {
   const dependencies = new Map();
   for (const request of mod.moduleRequests) {
     const childSpecifier = moduleRequestSpecifier(request);
     dependencies.set(childSpecifier, instantiateModule(childSpecifier, referrerFile));
   }
-  const inlineRecord = { file: referrerFile, mod, dependencies, linkPromise: null };
+  const inlineRecord = { file: referrerFile, mod, dependencies, linkPromise: null, evalPromise: null };
   moduleRecords.set(mod, inlineRecord);
   await linkRegisteredModule(inlineRecord);
 }
@@ -2172,9 +2951,9 @@ function executeInlineScript(script) {
     runWithCurrentScript(script, script.textContent ?? '', path.resolve(htmlPath));
     if (documentScriptsMode) documentScriptCounts.inline += 1;
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    errors.push({ type: 'script-error', message });
-    if (documentScriptsMode) documentScriptFailures.push({ type: 'inline-script-error', message });
+    const serialized = serializeError(error, { type: 'script-error' });
+    errors.push(serialized);
+    if (documentScriptsMode) documentScriptFailures.push({ ...serialized, type: 'inline-script-error' });
   }
 }
 function executeExternalClassicScript(script) {
@@ -2199,9 +2978,9 @@ function executeExternalClassicScript(script) {
     runWithCurrentScript(script, readFileSync(file, 'utf8'), file);
     documentScriptCounts.external += 1;
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    errors.push({ type: 'script-error', message, src });
-    documentScriptFailures.push({ type: 'external-script-error', src, message });
+    const serialized = serializeError(error, { type: 'script-error', src });
+    errors.push(serialized);
+    documentScriptFailures.push({ ...serialized, type: 'external-script-error' });
   }
 }
 function executableClassicScript(script) {
@@ -2254,9 +3033,14 @@ const scriptObserver = new window.MutationObserver((records) => {
 });
 scriptObserver.observe(window.document, { childList: true, subtree: true });
 
-const errors = [];
-window.addEventListener('error', (event) => errors.push({ type: 'error', message: event.message }));
-window.addEventListener('unhandledrejection', (event) => errors.push({ type: 'unhandledrejection', message: String(event.reason) }));
+window.addEventListener('error', (event) => {
+  event.preventDefault();
+  recordUncaughtError('error', event.error ?? event.message);
+});
+window.addEventListener('unhandledrejection', (event) => {
+  event.preventDefault();
+  recordUncaughtError('unhandledrejection', event.reason);
+});
 
 const initialContentEmpty = new WeakMap();
 for (const element of window.document.querySelectorAll('*')) {
@@ -2502,33 +3286,33 @@ try {
             return /^[a-z]+:/.test(resolved) ? resolved : asFileUrl(resolved);
           };
         },
-        importModuleDynamically: async (spec) => {
-          const dynamic = instantiateModule(spec, path.resolve(htmlPath));
-          if (dynamic.status === 'unlinked') await linkModule(dynamic);
-          if (dynamic.status === 'linked') await dynamic.evaluate();
-          return dynamic;
-        },
+        importModuleDynamically: async (spec) => loadDynamicModule(spec, path.resolve(htmlPath)),
       });
       await linkInlineModule(mod, path.resolve(htmlPath));
     }
-    await mod.evaluate();
+    await evaluateModule(mod);
   }
 } catch (error) {
-  moduleError = error instanceof Error ? { message: error.message, stack: error.stack } : { message: String(error) };
+  moduleError = serializeError(error, { type: 'module-error' });
 }
 
 // React uses microtasks plus MessageChannel/macrotask scheduler work. Alternate a
 // host task yield with virtual-timer draining. A continuous interval reaches the
 // explicit callback bound instead of hanging the process.
 let timerDrain = { fired: 0, remaining: 0, virtualNow: 0 };
-await new Promise((resolve) => setTimeout(resolve, 0));
-timerDrain = await drainVirtualTimers(512);
-await new Promise((resolve) => queueMicrotask(resolve));
-const viewportScrollThrough = await scrollViewportThrough();
-for (let round = 0; round < 3; round += 1) {
+let viewportScrollThrough = { scrolled: false, positions: 0, scrollHeight: 0 };
+try {
   await new Promise((resolve) => setTimeout(resolve, 0));
   timerDrain = await drainVirtualTimers(512);
   await new Promise((resolve) => queueMicrotask(resolve));
+  viewportScrollThrough = await scrollViewportThrough();
+  for (let round = 0; round < 3; round += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    timerDrain = await drainVirtualTimers(512);
+    await new Promise((resolve) => queueMicrotask(resolve));
+  }
+} catch (error) {
+  recordUncaughtError('settle-error', error);
 }
 
 
@@ -2697,6 +3481,10 @@ const pathEvidenceCount =
   + (onpopstateAssigned ? 1 : 0)
   + routingEvidence.pathHistoryCalls;
 const observedRoutingMode = hashEvidenceCount > 0 ? 'hash' : (pathEvidenceCount > 0 ? 'path' : 'unresolved');
+const fatalError = moduleError ?? uncaughtErrors[0] ?? null;
+const failureCode = moduleError
+  ? 'execution-module-error'
+  : (uncaughtErrors.length > 0 ? 'execution-runtime-error' : null);
 const result = {
   input: { html: path.resolve(htmlPath), root, projectRoot, baseUrl, isSecureContext: secureContext, width, height, fixedNow, seed, measurementRound: layoutMeasurements.round },
   settledUrl: window.location?.href ?? baseUrl,
@@ -2714,8 +3502,17 @@ const result = {
     pathHistoryCalls: routingEvidence.pathHistoryCalls,
     hashRouteChanged,
   },
-  settled: moduleError === null,
+  settled: fatalError === null,
+  failure: fatalError
+    ? {
+        code: failureCode,
+        error: fatalError,
+        missingBrowserApis,
+        partialElementCount: elements.length,
+      }
+    : null,
   moduleError,
+  uncaughtErrors,
   errors,
   missingBrowserApis,
   network,
