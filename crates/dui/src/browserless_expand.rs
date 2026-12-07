@@ -937,7 +937,11 @@ fn relative_source_file(file: &str, project: Option<&Path>) -> String {
     file.to_owned()
 }
 
-fn location_for(provenance: Option<&Map<String, Value>>, project: Option<&Path>) -> Value {
+fn location_for(
+    provenance: Option<&Map<String, Value>>,
+    project: Option<&Path>,
+    model_files: &std::collections::BTreeSet<&str>,
+) -> Value {
     if let Some(original) = provenance
         .and_then(|value| value.get("original"))
         .and_then(Value::as_object)
@@ -947,13 +951,16 @@ fn location_for(provenance: Option<&Map<String, Value>>, project: Option<&Path>)
             original.get("column").and_then(Value::as_u64),
         )
     {
-        return json!({
-            "file": relative_source_file(file, project),
-            "line": line,
-            "column": column,
-            "start": 0,
-            "end": 0,
-        });
+        let candidate = relative_source_file(file, project);
+        if model_files.contains(candidate.as_str()) {
+            return json!({
+                "file": candidate,
+                "line": line,
+                "column": column,
+                "start": 0,
+                "end": 0,
+            });
+        }
     }
     json!({"file":"browserless-dom.json","line":1,"column":1,"start":0,"end":0})
 }
@@ -986,6 +993,7 @@ fn convert_node(
     project: Option<&Path>,
     base_url: &str,
     images: &std::collections::BTreeMap<String, Value>,
+    model_files: &std::collections::BTreeSet<&str>,
 ) -> Option<Value> {
     match node.get("kind").and_then(Value::as_str) {
         Some("text") => {
@@ -1001,7 +1009,7 @@ fn convert_node(
                 "kind":"text",
                 "id":format!("runtime-dom@{next_id}"),
                 "parts":[literal(Value::String(text.to_owned()))],
-                "location":location_for(None, project),
+                "location":location_for(None, project, model_files),
             }))
         }
         Some("element") => {
@@ -1125,7 +1133,9 @@ fn convert_node(
                 .map(|children| {
                     children
                         .iter()
-                        .filter_map(|child| convert_node(child, next_id, project, base_url, images))
+                        .filter_map(|child| {
+                            convert_node(child, next_id, project, base_url, images, model_files)
+                        })
                         .collect::<Vec<_>>()
                 })
                 .unwrap_or_default();
@@ -1137,7 +1147,7 @@ fn convert_node(
                 "propSources":json!([]),
                 "classEvidence":json!(null),
                 "children":children,
-                "location":location_for(provenance, project),
+                "location":location_for(provenance, project, model_files),
             }))
         }
         _ => None,
@@ -1408,42 +1418,29 @@ fn tree_contains_element_tag(node: &Value, expected_tag: &str) -> bool {
         })
 }
 
+fn intrinsic_dom_tag(element: &sm::Element) -> Option<&str> {
+    if element.module.is_some()
+        || element
+            .tag
+            .chars()
+            .next()
+            .is_some_and(|ch| ch.is_ascii_uppercase())
+    {
+        None
+    } else {
+        Some(element.tag.as_str())
+    }
+}
+
 fn component_root_tag<'a>(model: &'a SourceModel, component_id: &str) -> Option<Option<&'a str>> {
     let component = model
         .components
         .iter()
         .find(|entry| entry.id == component_id)?;
     Some(match &component.root {
-        Node::Element(root) => Some(root.tag.as_str()),
+        Node::Element(root) => intrinsic_dom_tag(root),
         _ => None,
     })
-}
-
-fn normalized_route_path(path: &str) -> String {
-    let path = path.trim_end_matches('/');
-    if path.is_empty() {
-        "/".into()
-    } else {
-        path.into()
-    }
-}
-
-fn effective_executed_route_path(execution: &Value) -> Option<String> {
-    let href = execution
-        .get("location")
-        .and_then(|location| location.get("href"))
-        .and_then(Value::as_str)
-        .or_else(|| execution.get("settledUrl").and_then(Value::as_str))?;
-    let url = url::Url::parse(href).ok()?;
-    if let Some(fragment_route) = url.fragment().filter(|fragment| fragment.starts_with('/')) {
-        return Some(normalized_route_path(fragment_route));
-    }
-    Some(normalized_route_path(url.path()))
-}
-
-fn requested_route_path(base_url: &str) -> Option<String> {
-    let url = url::Url::parse(base_url).ok()?;
-    Some(normalized_route_path(url.path()))
 }
 
 fn entry_mount_proof(
@@ -1457,9 +1454,7 @@ fn entry_mount_proof(
     project: Option<&Path>,
     base_url: &str,
 ) -> bool {
-    if effective_executed_route_path(execution).zip(requested_route_path(base_url)) != None
-        && effective_executed_route_path(execution) != requested_route_path(base_url)
-    {
+    if !settled_url_matches_route(execution, base_url) {
         return false;
     }
     let bound_screens: Vec<&dui_core::source_model::Screen> = url::Url::parse(base_url)
@@ -1486,16 +1481,15 @@ fn entry_mount_proof(
         .and_then(Value::as_array)
         .is_some_and(|elements| {
             elements.iter().any(|element| {
-                let mounted_into_proven_shell =
-                    element.get("parentWasShell").and_then(Value::as_bool) == Some(true)
-                        && element.get("presentAtSettle").and_then(Value::as_bool) == Some(true)
-                        && (element.get("parentInitiallyEmpty").and_then(Value::as_bool)
-                            == Some(true)
-                            || element
-                                .get("parentInitialMarkupReplaced")
-                                .and_then(Value::as_bool)
-                                == Some(true));
-                if !mounted_into_proven_shell {
+                let mounted_into_shell = element.get("parentWasShell").and_then(Value::as_bool)
+                    == Some(true)
+                    && (element.get("parentInitiallyEmpty").and_then(Value::as_bool) == Some(true)
+                        || element
+                            .get("parentInitialMarkupReplaced")
+                            .and_then(Value::as_bool)
+                            == Some(true))
+                    && element.get("presentAtSettle").and_then(Value::as_bool) == Some(true);
+                if !mounted_into_shell {
                     return false;
                 }
                 let mounted_tag = element.get("tag").and_then(Value::as_str);
@@ -1816,7 +1810,7 @@ fn validate_executed_tree(
         ));
     };
     let (root_tag, proof_location) = match &component_model.root {
-        Node::Element(root) => (Some(root.tag.as_str()), &root.location),
+        Node::Element(root) => (intrinsic_dom_tag(root), &root.location),
         _ => (None, &component_model.location),
     };
     let end_line = location_end_line(project, proof_location);
@@ -2116,6 +2110,8 @@ fn model_with_executed_root(
             .is_some_and(|entry| matches!(entry.root, Node::Fragment(_)));
     let mut next_id = 0u64;
     let images = execution_image_evidence(execution);
+    let model_files: std::collections::BTreeSet<&str> =
+        model.files.iter().map(|file| file.path.as_str()).collect();
     let mut root = if fragment_static_root {
         let component_model = model
             .components
@@ -2141,12 +2137,21 @@ fn model_with_executed_root(
                     Some("script" | "template")
                 )
             })
-            .filter_map(|child| convert_node(child, &mut next_id, project, base_url, &images))
+            .filter_map(|child| {
+                convert_node(
+                    child,
+                    &mut next_id,
+                    project,
+                    base_url,
+                    &images,
+                    &model_files,
+                )
+            })
             .collect::<Vec<_>>();
         fragment["children"] = Value::Array(children);
         fragment
     } else {
-        convert_node(tree, &mut next_id, project, base_url, &images)
+        convert_node(tree, &mut next_id, project, base_url, &images, &model_files)
             .ok_or_else(|| "execution output tree is not an element".to_owned())?
     };
     let model_files = model
@@ -2733,17 +2738,78 @@ struct ProbeContext {
     _server_html_tempdir: Option<Arc<tempfile::TempDir>>,
 }
 
-enum ProbeAssessment {
-    Accepted(Value, SourceModel),
-    Rejected { output: Value, reason: String },
+struct ProbeFailure {
+    reason: String,
+    output: Option<Value>,
+    evidence: Option<Value>,
 }
 
-fn execute_probe_assess(
+fn structured_runtime_failure(output: &Value) -> Option<(String, Value)> {
+    let failure = output.get("failure").and_then(Value::as_object);
+    let module_error = output.get("moduleError").and_then(Value::as_object);
+    let uncaught = output.get("uncaughtErrors").and_then(Value::as_array);
+    let has_uncaught = uncaught.is_some_and(|items| !items.is_empty());
+    let unsettled = output.get("settled").and_then(Value::as_bool) == Some(false);
+    if failure.is_none() && module_error.is_none() && !has_uncaught && !unsettled {
+        return None;
+    }
+    let code = failure
+        .and_then(|entry| entry.get("code"))
+        .and_then(Value::as_str)
+        .unwrap_or(if module_error.is_some() {
+            "execution-module-error"
+        } else {
+            "execution-runtime-error"
+        });
+    let error = failure
+        .and_then(|entry| entry.get("error"))
+        .filter(|value| !value.is_null())
+        .cloned()
+        .or_else(|| module_error.map(|entry| Value::Object(entry.clone())))
+        .or_else(|| uncaught.and_then(|items| items.first()).cloned())
+        .or_else(|| {
+            output
+                .get("errors")
+                .and_then(Value::as_array)
+                .and_then(|items| items.first())
+                .cloned()
+        })
+        .unwrap_or_else(|| json!({"message": "uncaught runtime error"}));
+    let name = error.get("name").and_then(Value::as_str);
+    let message = error
+        .get("message")
+        .and_then(Value::as_str)
+        .unwrap_or("unknown runtime error");
+    let reason = match name {
+        Some(name) if !name.is_empty() && !message.starts_with(name) => {
+            format!("{code}: {name}: {message}")
+        }
+        _ => format!("{code}: {message}"),
+    };
+    let evidence = json!({
+        "code": code,
+        "error": error,
+        "uncaughtErrors": output.get("uncaughtErrors").cloned().unwrap_or_else(|| json!([])),
+        "missingBrowserApis": output.get("missingBrowserApis").cloned().unwrap_or_else(|| json!([])),
+        "partialDom": {
+            "elementCount": output.get("elements").and_then(Value::as_array).map_or(0, Vec::len),
+            "settled": output.get("settled").and_then(Value::as_bool).unwrap_or(false),
+            "clientMounted": output
+                .get("mount")
+                .and_then(|mount| mount.get("clientMounted"))
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
+        },
+    });
+    Some((reason, evidence))
+}
+
+fn execute_probe(
     context: &ProbeContext,
     model: &SourceModel,
     component: &str,
     measurement_feedback: Option<PathBuf>,
-) -> Result<ProbeAssessment, String> {
+) -> Result<(Value, SourceModel), ProbeFailure> {
     let job = BrowserlessExecutionJob {
         artifact_root: context.artifact_root.clone(),
         html: context.html.clone(),
@@ -2764,8 +2830,21 @@ fn execute_probe_assess(
         cancellation: context.cancellation.clone(),
     };
     let mut renderer = dui_render_browserless::BrowserlessRenderer::new();
-    let execution = dui_ports::Renderer::execute_browserless(&mut renderer, &job)
-        .map_err(|error| error.to_string())?;
+    let execution =
+        dui_ports::Renderer::execute_browserless(&mut renderer, &job).map_err(|error| {
+            ProbeFailure {
+                reason: error.to_string(),
+                output: None,
+                evidence: None,
+            }
+        })?;
+    if let Some((reason, evidence)) = structured_runtime_failure(&execution.output) {
+        return Err(ProbeFailure {
+            reason,
+            output: Some(execution.output),
+            evidence: Some(evidence),
+        });
+    }
     if let Err(reason) = validate_executed_tree(
         model,
         component,
@@ -2776,9 +2855,10 @@ fn execute_probe_assess(
         context.static_document_module_scripts,
         context.route_shell,
     ) {
-        return Ok(ProbeAssessment::Rejected {
-            output: execution.output,
+        return Err(ProbeFailure {
             reason,
+            output: Some(execution.output),
+            evidence: None,
         });
     }
     let mut converted = match model_with_executed_root(
@@ -2791,9 +2871,10 @@ fn execute_probe_assess(
     ) {
         Ok(converted) => converted,
         Err(error) => {
-            return Ok(ProbeAssessment::Rejected {
-                output: execution.output,
+            return Err(ProbeFailure {
                 reason: format!("execution-output-invalid: {error}"),
+                output: Some(execution.output),
+                evidence: None,
             });
         }
     };
@@ -2804,19 +2885,7 @@ fn execute_probe_assess(
         &context.html,
         &context.artifact_root,
     );
-    Ok(ProbeAssessment::Accepted(execution.output, converted))
-}
-
-fn execute_probe(
-    context: &ProbeContext,
-    model: &SourceModel,
-    component: &str,
-    measurement_feedback: Option<PathBuf>,
-) -> Result<(Value, SourceModel), String> {
-    match execute_probe_assess(context, model, component, measurement_feedback)? {
-        ProbeAssessment::Accepted(output, converted) => Ok((output, converted)),
-        ProbeAssessment::Rejected { reason, .. } => Err(reason),
-    }
+    Ok((execution.output, converted))
 }
 
 fn executed_tree_has_content(output: &Value) -> bool {
@@ -3125,8 +3194,8 @@ fn session_retry(
     let mut unresolved = Vec::new();
     for (name, material, provenance, unresolved_requests) in candidates.into_iter().take(4) {
         let candidate_context = context_with_execution(context, &material);
-        match execute_probe_assess(&candidate_context, model, component, None) {
-            Ok(ProbeAssessment::Accepted(mut accepted, converted)) => {
+        match execute_probe(&candidate_context, model, component, None) {
+            Ok((mut accepted, converted)) => {
                 let mut key_names = Map::new();
                 for field in ["storage", "sessionStorage", "cookies", "resources"] {
                     let keys = material
@@ -3152,10 +3221,7 @@ fn session_retry(
                 }
                 return Ok((candidate_context, accepted, converted));
             }
-            Ok(ProbeAssessment::Rejected { reason, .. }) => {
-                unresolved.push(format!("{name}: {reason}"))
-            }
-            Err(error) => unresolved.push(format!("{name}: {error}")),
+            Err(error) => unresolved.push(format!("{name}: {}", error.reason)),
         }
     }
     Err(format!(
@@ -4448,18 +4514,47 @@ pub fn prepare_model(
         execution_dependencies.insert(bootstrap.to_string_lossy().into_owned());
     }
     let (active_context, mut execution_output, mut executed_model) =
-        match execute_probe_assess(&context, model, component, None) {
-            Ok(ProbeAssessment::Accepted(output, converted)) => {
-                (context.clone(), output, converted)
-            }
-            Ok(ProbeAssessment::Rejected { output, reason }) => {
-                match session_retry(&context, model, component, inputs, &output, &reason) {
-                    Ok(success) => success,
-                    Err(error) => return Ok(fallback(error)),
+        match execute_probe(&context, model, component, None) {
+            Ok((output, converted)) => (context.clone(), output, converted),
+            Err(probe_failure) => {
+                let ProbeFailure {
+                    reason,
+                    output,
+                    evidence,
+                } = probe_failure;
+                if reason.starts_with("execution-proof-missing") && output.is_some() {
+                    match session_retry(
+                        &context,
+                        model,
+                        component,
+                        inputs,
+                        output.as_ref().expect("proof failure output"),
+                        &reason,
+                    ) {
+                        Ok(success) => success,
+                        Err(error) => {
+                            if let Some(output) = output.as_ref() {
+                                write_execution_report(options.report_path.as_deref(), output)?;
+                            }
+                            return Ok(ExecutionPreparation {
+                                model: model.clone(),
+                                evidence,
+                                failure: Some(error),
+                                expanded: None,
+                            });
+                        }
+                    }
+                } else {
+                    if let Some(output) = output.as_ref() {
+                        write_execution_report(options.report_path.as_deref(), output)?;
+                    }
+                    return Ok(ExecutionPreparation {
+                        model: model.clone(),
+                        evidence,
+                        failure: Some(reason),
+                        expanded: None,
+                    });
                 }
-            }
-            Err(error) => {
-                return Ok(fallback(error));
             }
         };
     collect_execution_dependency_files(&execution_output, &mut execution_dependencies);
@@ -4563,8 +4658,16 @@ pub fn prepare_model(
                     execution_output = next_output;
                     executed_model = next_model;
                 }
-                Err(error) => {
-                    return Ok(fallback(error));
+                Err(probe_failure) => {
+                    if let Some(output) = probe_failure.output.as_ref() {
+                        write_execution_report(options.report_path.as_deref(), output)?;
+                    }
+                    return Ok(ExecutionPreparation {
+                        model: model.clone(),
+                        evidence: probe_failure.evidence,
+                        failure: Some(probe_failure.reason),
+                        expanded: None,
+                    });
                 }
             }
         }
@@ -4682,6 +4785,33 @@ mod tests {
                 .as_str()
                 .is_some_and(|message| message.contains("execution-test-failure")
                     && message.contains("static expansion"))
+        );
+    }
+
+    #[test]
+    fn location_for_falls_back_when_source_map_file_is_not_in_model_files() {
+        let model_files = std::collections::BTreeSet::from(["src/App.tsx"]);
+        let in_model = json!({
+            "original": {"file": "/project/src/App.tsx", "line": 12, "column": 4}
+        });
+        let external = json!({
+            "original": {"file": "/project/node_modules/pkg/index.js", "line": 99, "column": 1}
+        });
+        assert_eq!(
+            location_for(
+                in_model.as_object(),
+                Some(Path::new("/project")),
+                &model_files
+            )["file"],
+            "src/App.tsx"
+        );
+        assert_eq!(
+            location_for(
+                external.as_object(),
+                Some(Path::new("/project")),
+                &model_files
+            )["file"],
+            "browserless-dom.json"
         );
     }
 
