@@ -14,6 +14,8 @@
 
 > 也未同步 `--execute` 的 4 轮 dui-layout 测量桥、未知测量 `NaN`/unresolved 证据与执行轮次证据。
 
+> 也未同步 Next.js App Router 预渲染构建 HTML 作为执行 shell、逐路由 `routeShells` 证据与动态路由回退原因。
+
 > 也未同步字体相对长度单位 `ch`、`ex`、`cap`、`ic`、`lh`、`rlh` 与 `FontRelativeLength` 读取器能力。
 
 > 本文也未同步 built-CSS `transform-origin` 到 `transformOriginX`/`transformOriginY` 的逐实例级联投影与渲染器语义。

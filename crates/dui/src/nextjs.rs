@@ -327,6 +327,157 @@ pub(crate) fn merge_projected_graph(
     (nodes, edges)
 }
 
+const NEXT_EXECUTION_VIEW: &str = "browserless-next";
+const NEXT_EXECUTION_MAX_FILE_BYTES: u64 = 64 * 1024 * 1024;
+const NEXT_EXECUTION_MAX_TOTAL_BYTES: u64 = 256 * 1024 * 1024;
+
+fn route_shell_name(route: &str) -> String {
+    let trimmed = route.trim_matches('/');
+    if trimmed.is_empty() {
+        "index.html".to_owned()
+    } else {
+        format!("{trimmed}.html")
+    }
+}
+
+fn copy_file_bounded(source: &Path, target: &Path, total: &mut u64) -> Result<bool, String> {
+    let metadata = fs::metadata(source).map_err(|error| error.to_string())?;
+    if !metadata.is_file() {
+        return Ok(false);
+    }
+    let len = metadata.len();
+    if len > NEXT_EXECUTION_MAX_FILE_BYTES
+        || total.saturating_add(len) > NEXT_EXECUTION_MAX_TOTAL_BYTES
+    {
+        return Err(format!(
+            "Next.js execution assets exceed the bounded archive size at {}",
+            source.display()
+        ));
+    }
+    if let Some(parent) = target.parent() {
+        fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+    }
+    fs::copy(source, target).map_err(|error| error.to_string())?;
+    *total += len;
+    Ok(true)
+}
+
+fn copy_directory_bounded(source: &Path, target: &Path, total: &mut u64) -> Result<(), String> {
+    if !source.is_dir() {
+        return Ok(());
+    }
+    let mut stack = vec![source.to_path_buf()];
+    while let Some(directory) = stack.pop() {
+        let mut children: Vec<PathBuf> = fs::read_dir(&directory)
+            .map_err(|error| error.to_string())?
+            .flatten()
+            .map(|entry| entry.path())
+            .collect();
+        children.sort();
+        for path in children {
+            // Build output is normally plain files and directories. Links are not followed:
+            // execution evidence must stay inside the inspected build tree.
+            if path.is_symlink() {
+                continue;
+            }
+            if path.is_dir() {
+                stack.push(path);
+                continue;
+            }
+            let relative = path
+                .strip_prefix(source)
+                .map_err(|error| error.to_string())?;
+            copy_file_bounded(&path, &target.join(relative), total)?;
+        }
+    }
+    Ok(())
+}
+
+fn execution_state_mut(inputs: &mut Value) -> Option<&mut serde_json::Map<String, Value>> {
+    inputs
+        .get_mut("states")?
+        .as_object_mut()?
+        .get_mut("default")?
+        .as_object_mut()
+}
+
+fn execution_object_mut<'a>(
+    inputs: &'a mut Value,
+) -> Option<&'a mut serde_json::Map<String, Value>> {
+    let state = execution_state_mut(inputs)?;
+    if state.get("execution").is_some() && !state.get("execution").is_some_and(Value::is_object) {
+        return None;
+    }
+    state
+        .entry("execution")
+        .or_insert_with(|| json!({}))
+        .as_object_mut()
+}
+
+fn attach_execution_inputs(
+    project: &Path,
+    out: &Path,
+    model: &sm::SourceModel,
+    inputs: &mut Value,
+) -> Result<(), String> {
+    let app = app_root(project)?;
+    let server_app = app.join(".next/server/app");
+    let static_dir = app.join(".next/static");
+    let view = out.join(NEXT_EXECUTION_VIEW);
+    let mut route_shells = serde_json::Map::new();
+    let build_missing = !server_app.is_dir();
+    let mut staged_routes = 0usize;
+    let mut total = 0u64;
+    for screen in &model.screens {
+        let Some(route) = screen.route.as_deref() else {
+            continue;
+        };
+        let shell_name = route_shell_name(route);
+        let source = server_app.join(&shell_name);
+        let mut entry = serde_json::Map::new();
+        if build_missing {
+            entry.insert(
+                "reason".into(),
+                json!(format!(
+                    "route {route}: no Next.js production build output was found at .next/server/app"
+                )),
+            );
+        } else if !source.is_file() {
+            entry.insert(
+                "reason".into(),
+                json!(format!(
+                    "route {route}: no prerendered HTML document was emitted at .next/server/app/{shell_name}"
+                )),
+            );
+        } else {
+            let target = view.join("shells").join(&shell_name);
+            copy_file_bounded(&source, &target, &mut total)?;
+            entry.insert(
+                "html".into(),
+                json!(format!("{NEXT_EXECUTION_VIEW}/shells/{shell_name}")),
+            );
+            entry.insert("routeShell".into(), json!(true));
+            staged_routes += 1;
+        }
+        route_shells.insert(route.to_owned(), Value::Object(entry));
+    }
+    if staged_routes > 0 {
+        copy_directory_bounded(&static_dir, &view.join("_next/static"), &mut total)?;
+        copy_directory_bounded(&app.join("public"), &view, &mut total)?;
+    }
+    let Some(execution) = execution_object_mut(inputs) else {
+        return Err(
+            "cannot record Next.js execution evidence in the default sourceInputs state".into(),
+        );
+    };
+    if staged_routes > 0 {
+        execution.insert("artifactRoot".into(), json!(NEXT_EXECUTION_VIEW));
+        execution.insert("classicScripts".into(), json!("document-order"));
+    }
+    execution.insert("routeShells".into(), Value::Object(route_shells));
+    Ok(())
+}
+
 fn integrate_archive_model(
     project: &Path,
     out: &Path,
@@ -335,10 +486,11 @@ fn integrate_archive_model(
 ) -> Result<(), String> {
     crate::analysis::store_serialized(&out.join("source-model.json"), model)
         .map_err(|(_, error)| error.to_string())?;
-    let inputs =
+    let mut inputs =
         crate::source_inputs::configured(project, model).map_err(|(_, error)| error.to_string())?;
-    if let Some(inputs) = inputs {
-        crate::source_inputs::store_archive(&out.join(crate::source_inputs::ARCHIVE_FILE), &inputs)
+    if let Some(inputs) = inputs.as_mut() {
+        attach_execution_inputs(project, out, model, inputs)?;
+        crate::source_inputs::store_archive(&out.join(crate::source_inputs::ARCHIVE_FILE), inputs)
             .map_err(|(_, error)| error.to_string())?;
     }
     crate::tsx_map::copy_font_assets(project, out, model)?;
