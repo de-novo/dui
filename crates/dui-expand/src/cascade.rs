@@ -4232,7 +4232,11 @@ fn logical_competitors(css_property: &str) -> Option<Rc<BTreeSet<String>>> {
 enum CustomEnvironmentValue {
     Missing,
     Invalid,
-    Value { raw: String, typed: sm::StyleValue },
+    Value {
+        raw: String,
+        typed: sm::StyleValue,
+        element: Option<usize>,
+    },
     Unknown,
 }
 
@@ -4351,11 +4355,12 @@ fn unresolved_custom_text(text: &str) -> sm::StyleValue {
     }
 }
 
-fn custom_value_from_raw(raw: &str) -> CustomEnvironmentValue {
+fn custom_value_from_raw(raw: &str, element: Option<usize>) -> CustomEnvironmentValue {
     let typed = parse_substituted_value(raw, None).unwrap_or_else(|| unresolved_custom_text(raw));
     CustomEnvironmentValue::Value {
         raw: raw.trim().to_owned(),
         typed,
+        element,
     }
 }
 
@@ -4372,6 +4377,7 @@ fn custom_declaration_raw_text(text: &str) -> Option<&str> {
 fn custom_value_from_winner(
     value: &sm::StyleValue,
     from: &sm::StyleSource,
+    element: usize,
 ) -> CustomEnvironmentValue {
     // CSS custom properties carry token streams. In particular a lexical unitless zero is
     // a number token even though ordinary length parsing also accepts it as a zero length.
@@ -4382,12 +4388,13 @@ fn custom_value_from_winner(
         && matches!(raw, "0" | "+0" | "-0" | "0.0" | "+0.0" | "-0.0")
         && matches!(value, sm::StyleValue::Length { value, .. } if *value == 0.0)
     {
-        return custom_value_from_raw(raw);
+        return custom_value_from_raw(raw, Some(element));
     }
     style_value_css_text(value).map_or(CustomEnvironmentValue::Unknown, |raw| {
         CustomEnvironmentValue::Value {
             raw,
             typed: value.clone(),
+            element: Some(element),
         }
     })
 }
@@ -4397,7 +4404,9 @@ fn custom_initial_value(registration: RegistrationSemantics<'_>) -> CustomEnviro
         RegistrationSemantics::Valid(registration) => registration
             .initial_value
             .as_deref()
-            .map_or(CustomEnvironmentValue::Invalid, custom_value_from_raw),
+            .map_or(CustomEnvironmentValue::Invalid, |raw| {
+                custom_value_from_raw(raw, None)
+            }),
         RegistrationSemantics::Unregistered => CustomEnvironmentValue::Missing,
         RegistrationSemantics::Unknown => CustomEnvironmentValue::Unknown,
     }
@@ -4674,10 +4683,10 @@ fn custom_property_value_uncached(
                         }
                         "initial" => state = initial.clone(),
                         "revert" | "revert-layer" => state = CustomEnvironmentValue::Unknown,
-                        _ => state = custom_value_from_winner(&value, &from),
+                        _ => state = custom_value_from_winner(&value, &from, index),
                     }
                 } else {
-                    state = custom_value_from_winner(&value, &from);
+                    state = custom_value_from_winner(&value, &from, index);
                 }
             }
             Decision::Unresolved { .. } => state = CustomEnvironmentValue::Unknown,
@@ -4687,7 +4696,7 @@ fn custom_property_value_uncached(
             if important_possible && !important_certain {
                 state = CustomEnvironmentValue::Unknown;
             } else if !important_certain {
-                state = custom_value_from_raw(raw);
+                state = custom_value_from_raw(raw, Some(index));
             }
         }
     }
@@ -4856,14 +4865,18 @@ fn substitute_vars(
             custom_property_value(table, tree, element, name, viewport, color_scheme)
         };
         let replacement = match environment {
-            CustomEnvironmentValue::Value { raw, typed } => {
+            CustomEnvironmentValue::Value {
+                raw,
+                typed,
+                element: custom_element,
+            } => {
                 active.insert(name.to_owned());
                 let nested = if raw.contains("var(") {
                     substitute_vars(
                         &raw,
                         table,
                         tree,
-                        element,
+                        custom_element.unwrap_or(element),
                         viewport,
                         color_scheme,
                         active,

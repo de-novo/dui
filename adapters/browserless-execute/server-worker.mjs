@@ -2,10 +2,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { Readable, Writable } from 'node:stream';
-import { createRequire, register as registerModuleHooks } from 'node:module';
+import { createRequire } from 'node:module';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import Module from 'node:module';
+import Module, { registerHooks } from 'node:module';
 
 function opt(name) {
   const i = process.argv.indexOf(name);
@@ -43,7 +43,7 @@ const originalFs = {
   writeFileSync: fs.writeFileSync,
   mkdirSync: fs.mkdirSync,
 };
-const readRoots = [root, ...(Array.isArray(state.serverReadRoots) ? state.serverReadRoots : [])]
+const readRoots = (Array.isArray(state.serverReadRoots) ? state.serverReadRoots : [root])
   .map((value) => path.resolve(String(value)))
   .map((value) => {
     try { return originalFs.realpathSync(value); } catch { return value; }
@@ -126,26 +126,7 @@ if (fs.promises) {
   }
 }
 const originalLoad = Module._load;
-const blockedModules = new Set(['net', 'node:net', 'tls', 'node:tls', 'http', 'node:http', 'https', 'node:https', 'http2', 'node:http2', 'dns', 'node:dns', 'dns/promises', 'node:dns/promises', 'child_process', 'node:child_process', 'worker_threads', 'node:worker_threads', 'dgram', 'node:dgram', 'cluster', 'node:cluster']);
-const moduleHookSource = `const blocked = new Set(${JSON.stringify([...blockedModules])});
-export async function resolve(specifier, context, nextResolve) {
-  if (blocked.has(specifier)) throw new Error('server-render builtin is unavailable in the confined worker: ' + specifier);
-  return nextResolve(specifier, context);
-}
-`;
-registerModuleHooks(`data:text/javascript,${encodeURIComponent(moduleHookSource)}`, import.meta.url);
-if (typeof process.getBuiltinModule === 'function') {
-  const originalGetBuiltinModule = process.getBuiltinModule.bind(process);
-  process.getBuiltinModule = function confinedGetBuiltinModule(name) {
-    if (blockedModules.has(String(name))) {
-      if (diagnostics.blocked.length < 64) diagnostics.blocked.push({ type: 'builtin', name: String(name) });
-      const error = new Error(`server-render builtin is unavailable in the confined worker: ${name}`);
-      error.code = 'ERR_DUI_BLOCKED_BUILTIN';
-      throw error;
-    }
-    return originalGetBuiltinModule(name);
-  };
-}
+const blockedModules = new Set(['net', 'node:net', 'tls', 'node:tls', 'http', 'node:http', 'https', 'node:https', 'http2', 'node:http2', 'dns', 'node:dns', 'dns/promises', 'node:dns/promises', 'child_process', 'node:child_process', 'worker_threads', 'node:worker_threads', 'dgram', 'node:dgram']);
 Module._load = function confinedModuleLoad(request, parent, isMain) {
   if (blockedModules.has(request)) {
     if (diagnostics.blocked.length < 64) diagnostics.blocked.push({ type: 'builtin', name: request });
@@ -155,6 +136,43 @@ Module._load = function confinedModuleLoad(request, parent, isMain) {
   }
   return originalLoad.call(this, request, parent, isMain);
 };
+function blockedBuiltinError(request) {
+  if (diagnostics.blocked.length < 64) diagnostics.blocked.push({ type: 'builtin', name: request });
+  const error = new Error(`server-render builtin is unavailable in the confined worker: ${request}`);
+  error.code = 'ERR_DUI_BLOCKED_BUILTIN';
+  return error;
+}
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    const name = specifier.startsWith('node:') ? specifier : `node:${specifier}`;
+    if (blockedModules.has(specifier) || blockedModules.has(name)) throw blockedBuiltinError(specifier);
+    return nextResolve(specifier, context);
+  },
+});
+const originalGetBuiltinModule = process.getBuiltinModule?.bind(process);
+if (originalGetBuiltinModule) {
+  process.getBuiltinModule = function confinedGetBuiltinModule(request) {
+    const name = String(request).startsWith('node:') ? String(request) : `node:${request}`;
+    if (blockedModules.has(String(request)) || blockedModules.has(name)) throw blockedBuiltinError(String(request));
+    return originalGetBuiltinModule(request);
+  };
+}
+if (typeof globalThis.WebSocket === 'function') {
+  const ConfinedWebSocket = class {
+    constructor() {
+      if (diagnostics.blocked.length < 64) diagnostics.blocked.push({ type: 'network', name: 'WebSocket' });
+      const error = new Error('server-render network access is unavailable in the confined worker: WebSocket');
+      error.code = 'ERR_DUI_BLOCKED_NETWORK';
+      throw error;
+    }
+  };
+  Object.defineProperty(globalThis, 'WebSocket', {
+    configurable: false,
+    enumerable: false,
+    writable: false,
+    value: ConfinedWebSocket,
+  });
+}
 function resourceEntry(urlText, base) {
   const resources = state.environment?.resources ?? state.resources ?? {};
   let absolute;
@@ -187,23 +205,18 @@ globalThis.fetch = async function confinedFetch(input, init = {}) {
   throw new TypeError('server-render fetch input is undeclared');
 };
 if (typeof globalThis.AsyncLocalStorage !== 'function') globalThis.AsyncLocalStorage = AsyncLocalStorage;
-function routeMatches(pattern, pathname) {
-  if (!pattern) return true;
-  const clean = (value) => {
-    const text = String(value ?? '').replace(/\/+$/, '') || '/';
-    return text.split('/').filter(Boolean);
-  };
-  const expected = clean(pattern);
-  const actual = clean(pathname);
-  let i = 0;
-  for (; i < expected.length; i += 1) {
-    const part = expected[i];
-    if (part.startsWith('[[...') && part.endsWith(']]')) return true;
-    if (part.startsWith('[...') && part.endsWith(']')) return actual.length > i;
-    if (i >= actual.length) return false;
-    if (!(part.startsWith('[') && part.endsWith(']')) && part !== actual[i]) return false;
+function officialRouteMatch(pathname) {
+  const matcher = state.serverRouteMatcher ?? state.server?.routeMatcher;
+  if (!matcher || typeof matcher.regex !== 'string') {
+    return { missing: true, reason: 'no official built route matcher was recorded for the emitted server entry' };
   }
-  return i === actual.length;
+  let regex;
+  try {
+    regex = new RegExp(matcher.namedRegex ?? matcher.regex);
+  } catch (error) {
+    return { missing: true, reason: `official built route matcher could not be applied: ${error instanceof Error ? error.message : String(error)}` };
+  }
+  return { matches: regex.test(pathname), route: matcher.page ?? state.serverRoute ?? state.server?.route };
 }
 class MemoryRequest extends Readable {
   constructor(url, method, headers) {
@@ -287,7 +300,7 @@ function headerInput() {
   }
   return { request, headers };
 }
-async function renderNodeStyle(handler) {
+function preparedRequest() {
   const { request, headers } = headerInput();
   const base = 'https://dui.local';
   const url = new URL(requestUrlText, base);
@@ -295,12 +308,19 @@ async function renderNodeStyle(handler) {
     url.searchParams.delete(name);
     for (const item of Array.isArray(value) ? value : [value]) if (item !== null && item !== undefined) url.searchParams.append(name, String(item));
   }
-  const target = `${url.pathname}${url.search}`;
   const routePattern = state.serverRoute ?? state.server?.route;
-  if (!routeMatches(routePattern, url.pathname)) {
-    diagnostics.unresolvedInputs.push({ type: 'route-mismatch', route: routePattern, pathname: url.pathname, reason: 'request URL does not match the emitted server entry route' });
-    return { status: 0, headers: {}, html: '', diagnostics, metrics: { wallMs: Math.round(performance.now() - started) } };
+  const officialMatch = officialRouteMatch(url.pathname);
+  if (!officialMatch.matches) {
+    const reason = officialMatch.reason ?? 'request URL does not match the official built route matcher for the emitted server entry';
+    diagnostics.unresolvedInputs.push({ type: officialMatch.missing ? 'route-matcher-missing' : 'route-mismatch', route: officialMatch.route ?? routePattern, pathname: url.pathname, reason });
+    return { mismatch: true, result: { status: 0, headers: {}, html: '', diagnostics, metrics: { wallMs: Math.round(performance.now() - started) } } };
   }
+  return { request, headers, url, target: `${url.pathname}${url.search}` };
+}
+async function renderNodeStyle(handler) {
+  const prepared = preparedRequest();
+  if (prepared.mismatch) return prepared.result;
+  const { request, headers, target } = prepared;
   const req = new MemoryRequest(target, String(request.method ?? 'GET').toUpperCase(), headers);
   const res = new MemoryResponse();
   const pending = [];
@@ -329,29 +349,36 @@ function serverAsset(file) {
   }
   return null;
 }
-async function loadServerModule(file) {
-  try {
-    return createRequire(file)(file);
-  } catch (error) {
-    if (!['ERR_REQUIRE_ESM', 'ERR_REQUIRE_ASYNC_MODULE'].includes(error?.code)) throw error;
-    return import(pathToFileURL(file).href);
-  }
-}
 async function loadSiblingManifest(file) {
   const manifest = path.join(path.dirname(file), 'manifest.js');
   if (!originalFs.existsSync(manifest) || !readAllowed(manifest)) return null;
   return import(pathToFileURL(manifest).href);
 }
 async function renderWebStyle(handler, owner) {
-  const { headers } = headerInput();
-  const response = await handler.call(owner, new Request(new URL(requestUrlText, 'https://dui.local'), { method: 'GET', headers }), { waitUntil() {}, read: serverAsset });
+  const prepared = preparedRequest();
+  if (prepared.mismatch) return prepared.result;
+  const { request, headers, url } = prepared;
+  const pending = [];
+  const response = await handler.call(owner, new Request(url, {
+    method: String(request.method ?? 'GET').toUpperCase(),
+    headers,
+  }), { waitUntil(promise) { pending.push(Promise.resolve(promise)); }, read: serverAsset });
   if (!(response instanceof Response)) throw new Error('built server handler did not return a Response');
+  await Promise.allSettled(pending);
   return { status: response.status, headers: Object.fromEntries(response.headers), html: await response.text(), diagnostics, metrics: { wallMs: Math.round(performance.now() - started), rssBytes: process.memoryUsage().rss } };
 }
 let result;
 try {
-  process.chdir(root);
-  const mod = await loadServerModule(entry);
+  const requestedWorkingDirectory = path.resolve(String(state.serverWorkingDirectory || root));
+  process.cwd = () => requestedWorkingDirectory;
+  const require = createRequire(entry);
+  let mod;
+  try {
+    mod = require(entry);
+  } catch (error) {
+    if (!['ERR_REQUIRE_ESM', 'ERR_REQUIRE_ASYNC_MODULE'].includes(error?.code)) throw error;
+    mod = await import(pathToFileURL(entry).href);
+  }
   if (typeof mod.handler === 'function') {
     result = await renderNodeStyle(mod.handler);
   } else if (typeof mod.create_server === 'function') {
@@ -382,7 +409,13 @@ try {
     headers: {},
     html: '',
     diagnostics,
-    error: { message: error instanceof Error ? error.message : String(error), code: error?.code },
+    error: {
+      message: error instanceof Error ? error.message : String(error),
+      code: error?.code,
+      permission: error?.permission,
+      resource: error?.resource,
+      stack: error instanceof Error ? error.stack?.split('\n').slice(0, 8) : undefined,
+    },
     metrics: { wallMs: Math.round(performance.now() - started), rssBytes: process.memoryUsage().rss },
   };
 }

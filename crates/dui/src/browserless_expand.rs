@@ -2199,10 +2199,15 @@ fn server_document_html(
     if let Some(values) = execution.get("resources").and_then(Value::as_object) {
         merge_objects(&mut resources, values);
     }
+    let project_root = project
+        .canonicalize()
+        .unwrap_or_else(|_| project.to_path_buf());
     let mut worker_state = json!({
         "environment": {"resources": resources},
         "serverReadRoots": read_roots,
         "serverRoute": server.get("route").and_then(Value::as_str).unwrap_or(route),
+        "serverRouteMatcher": server.get("matcher").cloned().unwrap_or(Value::Null),
+        "serverWorkingDirectory": project_root.to_string_lossy(),
     });
     if let Some(request) = execution.get("request").and_then(Value::as_object) {
         worker_state["request"] = Value::Object(request.clone());
@@ -2230,9 +2235,7 @@ fn server_document_html(
     }
     let request_url = route.to_owned();
     let job = BrowserlessServerRenderJob {
-        build_output_root: project
-            .canonicalize()
-            .unwrap_or_else(|_| project.to_path_buf()),
+        build_output_root: build_output.canonicalize().unwrap_or(build_output),
         server_entry,
         request_url,
         state: worker_state,
@@ -2250,7 +2253,15 @@ fn server_document_html(
         .and_then(|error| error.get("message"))
         .and_then(Value::as_str)
     {
-        return Err(format!("execution-failed: route {route}: {message}"));
+        let resource = output
+            .get("error")
+            .and_then(|error| error.get("resource"))
+            .and_then(Value::as_str)
+            .map(|resource| format!(" ({resource})"))
+            .unwrap_or_default();
+        return Err(format!(
+            "execution-failed: route {route}: {message}{resource}"
+        ));
     }
     if let Some(unresolved) = output
         .get("diagnostics")

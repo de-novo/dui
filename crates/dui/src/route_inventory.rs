@@ -194,6 +194,124 @@ fn execution_object_mut<'a>(
     state.get_mut("execution")?.as_object_mut()
 }
 
+fn js_regex_literal_at(text: &str, start: usize) -> Option<(String, String, usize)> {
+    let bytes = text.as_bytes();
+    if bytes.get(start) != Some(&b'/') {
+        return None;
+    }
+    let mut escaped = false;
+    let mut in_class = false;
+    for index in start + 1..bytes.len() {
+        let byte = bytes[index];
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        match byte {
+            b'\\' => escaped = true,
+            b'[' => in_class = true,
+            b']' => in_class = false,
+            b'/' if !in_class => {
+                let mut end = index + 1;
+                while bytes.get(end).is_some_and(u8::is_ascii_alphabetic) {
+                    end += 1;
+                }
+                return Some((
+                    text[start + 1..index].to_owned(),
+                    text[index + 1..end].to_owned(),
+                    end,
+                ));
+            }
+            b'\n' => return None,
+            _ => {}
+        }
+    }
+    None
+}
+
+fn balanced_literal(text: &str, start: usize, open: u8, close: u8) -> Option<(String, usize)> {
+    let bytes = text.as_bytes();
+    if bytes.get(start) != Some(&open) {
+        return None;
+    }
+    let mut depth = 0usize;
+    let mut escaped = false;
+    let mut quote = None;
+    for index in start..bytes.len() {
+        let byte = bytes[index];
+        if let Some(mark) = quote {
+            if escaped {
+                escaped = false;
+            } else if byte == b'\\' {
+                escaped = true;
+            } else if byte == mark {
+                quote = None;
+            }
+            continue;
+        }
+        match byte {
+            b'\'' | b'"' | b'`' => quote = Some(byte),
+            _ if byte == open => depth += 1,
+            _ if byte == close => {
+                depth = depth.saturating_sub(1);
+                if depth == 0 {
+                    return Some((text[start..=index].to_owned(), index + 1));
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+fn sveltekit_manifest_matchers(manifest: &str) -> Vec<Value> {
+    let mut out = Vec::new();
+    let mut search = 0usize;
+    while let Some(relative) = manifest[search..].find("pattern:") {
+        let key = search + relative;
+        let mut cursor = key + "pattern:".len();
+        cursor += manifest[cursor..].len() - manifest[cursor..].trim_start().len();
+        let Some((regex, flags, end)) = js_regex_literal_at(manifest, cursor) else {
+            search = key + 8;
+            continue;
+        };
+        let next = manifest[end..]
+            .find("pattern:")
+            .map(|index| end + index)
+            .unwrap_or(manifest.len());
+        let object = &manifest[end..next];
+        let params = object
+            .find("params:")
+            .and_then(|index| {
+                let offset = end + index + "params:".len();
+                let offset =
+                    offset + manifest[offset..].len() - manifest[offset..].trim_start().len();
+                balanced_literal(manifest, offset, b'[', b']').map(|(raw, _)| {
+                    serde_json::from_str::<Value>(&raw).unwrap_or_else(|_| Value::String(raw))
+                })
+            })
+            .unwrap_or(Value::Null);
+        out.push(json!({"regex": regex, "flags": flags, "params": params}));
+        search = end;
+    }
+    out
+}
+
+fn sveltekit_route_matcher(matchers: &[Value], route: &str) -> Option<Value> {
+    matchers.iter().find_map(|matcher| {
+        let regex = matcher.get("regex").and_then(Value::as_str)?;
+        if regex::Regex::new(regex).ok()?.is_match(route) {
+            Some(json!({
+                "page": route,
+                "regex": regex,
+                "params": matcher.get("params").cloned().unwrap_or(Value::Null),
+            }))
+        } else {
+            None
+        }
+    })
+}
+
 fn attach_sveltekit_execution_inputs(
     app: &Path,
     model: &SourceModel,
@@ -205,6 +323,9 @@ fn attach_sveltekit_execution_inputs(
     }
     let server_entry = output.join("server/index.js");
     let client = output.join("client");
+    let matchers = fs::read_to_string(output.join("server/manifest.js"))
+        .map(|text| sveltekit_manifest_matchers(&text))
+        .unwrap_or_default();
     let mut shells = serde_json::Map::new();
     for screen in &model.screens {
         let Some(route) = screen.route.as_deref() else {
@@ -239,6 +360,7 @@ fn attach_sveltekit_execution_inputs(
                     "entry": ".svelte-kit/output/server/index.js",
                     "dependencyRoots": ["node_modules"],
                     "route": route,
+                    "matcher": sveltekit_route_matcher(&matchers, route).unwrap_or(Value::Null),
                 }),
             );
         }
