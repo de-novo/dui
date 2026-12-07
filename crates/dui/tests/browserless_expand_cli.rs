@@ -1693,7 +1693,13 @@ main.appendChild(span);
                                 "buildOutput": ".",
                                 "entry": "server-entry.cjs",
                                 "dependencyRoots": [],
-                                "route": "/users/[id]"
+                                "route": "/users/[id]",
+                                "matcher": {
+                                    "page": "/users/[id]",
+                                    "regex": "^/users/([^/]+?)(?:/)?$",
+                                    "namedRegex": "^/users/(?<nxtPid>[^/]+?)(?:/)?$",
+                                    "routeKeys": {"nxtPid":"nxtPid"}
+                                }
                             }
                         }
                     }
@@ -1762,8 +1768,10 @@ fn dynamic_server_render_rejects_wrong_route_and_reports_missing_entry() {
     let inputs_path = directory.path().join("next-inputs.json");
     let mut inputs: Value =
         serde_json::from_slice(&fs::read(&inputs_path).expect("inputs")).expect("inputs json");
-    inputs["states"]["default"]["execution"]["routeShells"]["/users/[id]"]["server"]["route"] =
-        serde_json::json!("/users/[id]/different");
+    inputs["states"]["default"]["execution"]["routeShells"]["/users/[id]"]["server"]["matcher"]["regex"] =
+        serde_json::json!("^/users/([^/]+?)/different(?:/)?$");
+    inputs["states"]["default"]["execution"]["routeShells"]["/users/[id]"]["server"]["matcher"]["namedRegex"] =
+        serde_json::json!("^/users/(?<nxtPid>[^/]+?)/different(?:/)?$");
     fs::write(
         &inputs_path,
         serde_json::to_vec(&inputs).expect("inputs json"),
