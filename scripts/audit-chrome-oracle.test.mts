@@ -488,3 +488,146 @@ test("font-family comparison normalizes Chromium aliases and serialization", () 
     rmSync(stage, { recursive: true, force: true });
   }
 });
+
+test("audit flags compounded inherited em font-size as wrong and matches resolved values", () => {
+  const stage = mkdtempSync(join(tmpdir(), "dui-audit-em-font-size-"));
+  try {
+    const modelPath = join(stage, "model.json");
+    const chromePath = join(stage, "chrome.json");
+    const outPath = join(stage, "audit.json");
+    const chrome = {
+      viewport: { width: 390, height: 844 },
+      elements: [
+        { index: 0, tag: "html", xpath: "/html[1]", rendered: true, text: {} },
+        {
+          index: 1,
+          tag: "body",
+          xpath: "/html[1]/body[1]",
+          rendered: true,
+          text: {},
+          computed: { fontSize: "16px" },
+        },
+        {
+          index: 2,
+          tag: "h1",
+          xpath: "/html[1]/body[1]/h1[1]",
+          rendered: true,
+          text: { own: "", inner: "hello" },
+          computed: { fontSize: "32px", lineHeight: "48px" },
+        },
+        {
+          index: 3,
+          tag: "span",
+          xpath: "/html[1]/body[1]/h1[1]/span[1]",
+          rendered: true,
+          text: { own: "hello", inner: "hello" },
+          computed: { fontSize: "32px", lineHeight: "48px" },
+        },
+        {
+          index: 4,
+          tag: "p",
+          xpath: "/html[1]/body[1]/p[1]",
+          rendered: true,
+          text: { own: "pct", inner: "pct" },
+          computed: { fontSize: "35.2px" },
+        },
+      ],
+    };
+    const runAudit = (childFontSize: Record<string, unknown>, childLineHeight: Record<string, unknown>) => {
+      const model = {
+        documentStyle: { rootFontSize: { unit: "px", value: 16 } },
+        components: [
+          {
+            id: "test#Root",
+            root: {
+              kind: "element",
+              tag: "body",
+              style: [{ property: "fontSize", value: { kind: "length", value: 16, unit: "px" } }],
+              props: {},
+              children: [
+                {
+                  kind: "element",
+                  tag: "h1",
+                  style: [
+                    { property: "fontSize", value: { kind: "length", value: 2, unit: "em" } },
+                    { property: "lineHeight", value: { kind: "length", value: 1.5, unit: "em" } },
+                  ],
+                  props: {},
+                  children: [
+                    {
+                      kind: "element",
+                      tag: "span",
+                      style: [
+                        { property: "fontSize", value: childFontSize },
+                        { property: "lineHeight", value: childLineHeight },
+                      ],
+                      props: {},
+                      children: [{ kind: "text", parts: [{ kind: "literal", value: "hello" }] }],
+                    },
+                  ],
+                },
+                {
+                  kind: "element",
+                  tag: "p",
+                  style: [
+                    { property: "fontSize", value: { kind: "length", value: 220, unit: "percent" } },
+                  ],
+                  props: {},
+                  children: [{ kind: "text", parts: [{ kind: "literal", value: "pct" }] }],
+                },
+              ],
+            },
+          },
+        ],
+      };
+      writeFileSync(modelPath, JSON.stringify(model));
+      writeFileSync(chromePath, JSON.stringify(chrome));
+      const script = resolve(import.meta.dirname, "audit-chrome-oracle.mts");
+      const result = spawnSync(
+        process.execPath,
+        [
+          script,
+          "--model",
+          modelPath,
+          "--component",
+          "test#Root",
+          "--chrome",
+          chromePath,
+          "--out",
+          outPath,
+        ],
+        { encoding: "utf8" },
+      );
+      assert.equal(result.status, 0, result.stderr);
+      return JSON.parse(readFileSync(outPath, "utf8"));
+    };
+
+    const compounded = runAudit(
+      { kind: "length", value: 2, unit: "em" },
+      { kind: "length", value: 1.5, unit: "em" },
+    );
+    const wrongFont = compounded.wrong.find(
+      (row: Record<string, unknown>) => row.tag === "span" && row.property === "fontSize",
+    );
+    assert.ok(wrongFont, "compounded child 2em must be reported as wrong");
+    assert.equal(wrongFont.comparedValue, "64px");
+    const wrongLine = compounded.wrong.find(
+      (row: Record<string, unknown>) => row.tag === "span" && row.property === "lineHeight",
+    );
+    assert.ok(wrongLine, "re-evaluated child 1.5em line-height must be reported as wrong");
+    assert.equal(wrongLine.comparedValue, "96px");
+
+    const resolved = runAudit(
+      { kind: "length", value: 32, unit: "px" },
+      { kind: "length", value: 48, unit: "px" },
+    );
+    assert.equal(resolved.counts.wrong, 0);
+    const pctRow = resolved.rows.find(
+      (row: Record<string, unknown>) => row.tag === "p" && row.property === "fontSize",
+    );
+    assert.equal(pctRow.outcome, "match");
+    assert.equal(pctRow.comparedValue, "35.2px");
+  } finally {
+    rmSync(stage, { recursive: true, force: true });
+  }
+});
