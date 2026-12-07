@@ -796,3 +796,193 @@ test("audit counts Chrome-hidden element with unresolved dui visibility as unres
     rmSync(stage, { recursive: true, force: true });
   }
 });
+
+test("audit requires a Chrome box before calling a dui display-none element wrong", () => {
+  const stage = mkdtempSync(join(tmpdir(), "dui-audit-display-box-"));
+  try {
+    const modelPath = join(stage, "model.json");
+    const chromePath = join(stage, "chrome.json");
+    const outPath = join(stage, "audit.json");
+    const hidden = (id: string) => ({
+      kind: "element",
+      id,
+      tag: "span",
+      style: [{ property: "display", value: { kind: "keyword", value: "none" } }],
+      props: { class: { kind: "literal", value: id } },
+      children: [{ kind: "text", parts: [{ kind: "literal", value: "Label" }] }],
+    });
+    writeFileSync(
+      modelPath,
+      JSON.stringify({
+        documentStyle: { rootFontSize: { unit: "px", value: 16 } },
+        components: [
+          {
+            id: "test#Root",
+            root: {
+              kind: "element",
+              id: "body",
+              tag: "body",
+              style: [],
+              props: {},
+              children: [hidden("boxless"), hidden("boxed")],
+            },
+          },
+        ],
+      }),
+    );
+    const span = (index: number, name: string, width: number, height: number) => ({
+      index,
+      tag: "span",
+      xpath: `/html[1]/body[1]/span[${index - 1}]`,
+      classes: [name],
+      rendered: true,
+      text: { own: "Label", inner: "Label" },
+      rect: { x: 0, y: 0, width, height },
+      computed: { display: "inline", visibility: "visible" },
+    });
+    writeFileSync(
+      chromePath,
+      JSON.stringify({
+        viewport: { width: 1440, height: 900 },
+        elements: [
+          { index: 0, tag: "html", xpath: "/html[1]", rendered: true, text: {} },
+          {
+            index: 1,
+            tag: "body",
+            xpath: "/html[1]/body[1]",
+            rendered: true,
+            text: {},
+            computed: {},
+          },
+          span(2, "boxless", 0, 0),
+          span(3, "boxed", 40, 18),
+        ],
+      }),
+    );
+    const script = resolve(import.meta.dirname, "audit-chrome-oracle.mts");
+    const result = spawnSync(
+      process.execPath,
+      [
+        script,
+        "--model",
+        modelPath,
+        "--component",
+        "test#Root",
+        "--chrome",
+        chromePath,
+        "--out",
+        outPath,
+      ],
+      { encoding: "utf8" },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    const report = JSON.parse(readFileSync(outPath, "utf8"));
+    const rowFor = (id: string) =>
+      report.rows.find(
+        (entry: Record<string, unknown>) => entry.nodeId === id && entry.property === "visibility",
+      );
+    assert.equal(rowFor("boxless").outcome, "not-comparable");
+    assert.equal(rowFor("boxed").outcome, "wrong");
+    assert.equal(report.counts.wrong, 1);
+  } finally {
+    rmSync(stage, { recursive: true, force: true });
+  }
+});
+
+test("audit keeps visibility unresolved for an unexecuted document with unproven scripts", () => {
+  const stage = mkdtempSync(join(tmpdir(), "dui-audit-pre-script-"));
+  try {
+    const chromePath = join(stage, "chrome.json");
+    writeFileSync(
+      chromePath,
+      JSON.stringify({
+        viewport: { width: 1440, height: 900 },
+        elements: [
+          { index: 0, tag: "html", xpath: "/html[1]", rendered: true, text: {} },
+          {
+            index: 1,
+            tag: "body",
+            xpath: "/html[1]/body[1]",
+            rendered: true,
+            text: {},
+            computed: {},
+          },
+          {
+            index: 2,
+            tag: "a",
+            xpath: "/html[1]/body[1]/a[1]",
+            classes: ["nav-link"],
+            rendered: false,
+            text: { own: "Home", inner: "Home" },
+            computed: { display: "block", visibility: "hidden" },
+          },
+        ],
+      }),
+    );
+    const run = (executed: boolean) => {
+      const modelPath = join(stage, `model-${executed}.json`);
+      const outPath = join(stage, `audit-${executed}.json`);
+      writeFileSync(
+        modelPath,
+        JSON.stringify({
+          documentStyle: {
+            rootFontSize: { unit: "px", value: 16 },
+            styleEvidence: [{ screen: "route:/", observed: ["unproven-script"] }],
+          },
+          diagnostics: executed ? [{ code: "browserless-execution", message: "executed" }] : [],
+          screens: [{ id: "route:/", component: "test#Root" }],
+          components: [
+            {
+              id: "test#Root",
+              root: {
+                kind: "element",
+                id: "body",
+                tag: "body",
+                style: [],
+                props: {},
+                children: [
+                  {
+                    kind: "element",
+                    id: "link",
+                    tag: "a",
+                    style: [{ property: "display", value: { kind: "keyword", value: "block" } }],
+                    props: { class: { kind: "literal", value: "nav-link" } },
+                    children: [{ kind: "text", parts: [{ kind: "literal", value: "Home" }] }],
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+      );
+      const script = resolve(import.meta.dirname, "audit-chrome-oracle.mts");
+      const result = spawnSync(
+        process.execPath,
+        [
+          script,
+          "--model",
+          modelPath,
+          "--component",
+          "test#Root",
+          "--chrome",
+          chromePath,
+          "--out",
+          outPath,
+        ],
+        { encoding: "utf8" },
+      );
+      assert.equal(result.status, 0, result.stderr);
+      return JSON.parse(readFileSync(outPath, "utf8"));
+    };
+    const unexecuted = run(false);
+    assert.equal(unexecuted.counts.wrong, 0);
+    assert.equal(
+      unexecuted.rows.find((row: Record<string, unknown>) => row.property === "visibility").reason,
+      "pre-script document: unexecuted script effects are unproven",
+    );
+    // Executed models describe the settled DOM, so the same disagreement stays wrong.
+    assert.equal(run(true).counts.wrong, 1);
+  } finally {
+    rmSync(stage, { recursive: true, force: true });
+  }
+});

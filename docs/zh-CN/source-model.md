@@ -28,6 +28,7 @@
 > 本文也未同步 built-CSS `transform-origin` 到 `transformOriginX`/`transformOriginY` 的逐实例级联投影与渲染器语义。
 
 > 也未同步 TypeScript 编译器语义叠加的 1024 位置批处理、一次性/常驻服务生命周期、1024 MiB 默认内存上限、健康检查回退，以及类型派生 mock 状态的既有审查优先级。
+> 也未同步带默认 `@namespace` 声明的样式表中选择器 compound 的 `namespace` 字段，以及 HTML 与 SVG user-agent 规则只匹配各自命名空间元素的规则。
 
 > 也未同步 `--execute` 的 settled runtime stylesheet CSSOM/链接证据、按最终文档顺序重建的作者 built-CSS cascade，以及不可读 runtime stylesheet 使 cascade winner 降级的规则。
 

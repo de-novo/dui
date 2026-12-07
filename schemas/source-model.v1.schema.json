@@ -3464,6 +3464,10 @@
       "additionalProperties": false,
       "required": [],
       "properties": {
+        "namespace": {
+          "type": "string",
+          "description": "Element namespace URI required by the stylesheet's default @namespace declaration."
+        },
         "tag": {
           "type": "string"
         },

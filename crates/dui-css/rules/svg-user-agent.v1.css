@@ -1,0 +1,13 @@
+/*
+ * dui SVG user-agent cascade table v1, derived from SVG 2 §6.8 "User agent style sheet"
+ * (https://www.w3.org/TR/SVG2/styling.html#UAStyleSheet). Original clean-room data.
+ * Like the specification's sheet, every rule applies to SVG-namespace elements only.
+ */
+@namespace url(http://www.w3.org/2000/svg);
+
+/* SVG 2 §6.8: SVG user-agent style sheet. */
+svg:not(:root), image, marker, pattern, symbol { overflow-x: hidden; overflow-y: hidden; }
+
+/* SVG 2 §11.5 requires block display behavior for text. The SVG 2 §6.8 user-agent
+   sheet has no text white-space default; nowrap is an observed Chromium default. */
+text { display: block; white-space: nowrap; }

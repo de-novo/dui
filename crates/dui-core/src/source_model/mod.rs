@@ -1409,6 +1409,11 @@ pub enum CssCombinator {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CssSelectorCompound {
+    /// Element namespace URI this compound requires. Set when the stylesheet declares a
+    /// default namespace (CSS Namespaces 3 §2): type selectors, universal selectors and
+    /// compounds without a type selector then match only elements in that namespace.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub namespace: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tag: Option<String>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]

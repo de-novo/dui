@@ -28,6 +28,7 @@
 > 또한 TypeScript 컴파일러 의미 정보 덧대기의 1024 위치 일괄 처리, one-shot/상주 서비스 수명주기, 1024 MiB 기본 메모리 상한, 상태 검사 폴백, 타입 유도 mock 상태의 기존 리뷰 우선순위는 아직 동기화되지 않았습니다.
 
 > 또한 `--execute`의 settled runtime stylesheet CSSOM/링크 증거, 최종 문서 순서로 재구성하는 author built-CSS cascade, 읽을 수 없는 runtime stylesheet가 cascade winner를 unresolved로 만드는 규칙은 아직 동기화되지 않았습니다.
+> 또한 기본 `@namespace` 선언을 가진 스타일시트의 selector compound `namespace` 필드와, HTML·SVG user-agent 규칙을 각 네임스페이스 요소에만 적용하는 규칙은 아직 동기화되지 않았습니다.
 
 > 또한 `--execute`가 settled 문서가 실제로 참조하는 초기·런타임 스타일시트 전체로 실행 cascade를 만들고, 참조되지 않은 lazy sheet를 제외하며, 초기 unreadable sheet도 cascade winner를 unresolved로 만들고, settled `style` 속성을 CSS declaration list로 읽는 규칙은 아직 동기화되지 않았습니다. `-webkit-appearance`를 `appearance`의 legacy alias로 처리하는 규칙도 아직 동기화되지 않았습니다.
 

@@ -8301,14 +8301,13 @@ pub fn expand_model(
         output
             .files
             .push(dui_css::ua::html_user_agent_source_file());
-        if !output
-            .files
-            .iter()
-            .any(|file| file.path == dui_css::ua::chromium_ua_baseline_source_file().path)
-        {
-            output
-                .files
-                .push(dui_css::ua::chromium_ua_baseline_source_file());
+        for file in [
+            dui_css::ua::svg_user_agent_source_file(),
+            dui_css::ua::chromium_ua_baseline_source_file(),
+        ] {
+            if !output.files.iter().any(|known| known.path == file.path) {
+                output.files.push(file);
+            }
         }
         output
             .files
