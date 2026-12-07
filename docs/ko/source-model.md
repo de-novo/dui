@@ -28,6 +28,8 @@
 
 > 또한 `--execute`의 settled runtime stylesheet CSSOM/링크 증거, 최종 문서 순서로 재구성하는 author built-CSS cascade, 읽을 수 없는 runtime stylesheet가 cascade winner를 unresolved로 만드는 규칙은 아직 동기화되지 않았습니다.
 
+> 또한 `--execute`가 settled 문서가 실제로 참조하는 초기·런타임 스타일시트 전체로 실행 cascade를 만들고, 참조되지 않은 lazy sheet를 제외하며, 초기 unreadable sheet도 cascade winner를 unresolved로 만들고, settled `style` 속성을 CSS declaration list로 읽는 규칙은 아직 동기화되지 않았습니다. `-webkit-appearance`를 `appearance`의 legacy alias로 처리하는 규칙도 아직 동기화되지 않았습니다.
+
 > 또한 빌드된 CSS가 있을 때 built CSS만 캐스케이드 증거로 사용하고, 빌드가 없을 때 베어 CSS `@import`를 패키지 해석으로 찾으며 빌드 전용 CSS 구문을 `"stylesheet needs a build"`로 미해결 처리하는 규칙(#850)은 아직 동기화되지 않았습니다.
 
 > 상태: 스키마 버전 1, 2026-11-27 결정 ([#353](https://github.com/de-novo/dui/issues/353)). [기본 파이프라인](roadmap.md#default-pipeline)의 1단계다. 관련 문서: [아키텍처](architecture.md) · [도메인 모델](domain-model.md) · [로드맵](roadmap.md).
