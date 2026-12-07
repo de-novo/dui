@@ -4,7 +4,7 @@ import path from 'node:path';
 import { Readable, Writable } from 'node:stream';
 import { createRequire } from 'node:module';
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import Module, { registerHooks } from 'node:module';
 
 function opt(name) {
@@ -338,7 +338,13 @@ try {
   const requestedWorkingDirectory = path.resolve(String(state.serverWorkingDirectory || root));
   process.cwd = () => requestedWorkingDirectory;
   const require = createRequire(entry);
-  const mod = require(entry);
+  let mod;
+  try {
+    mod = require(entry);
+  } catch (error) {
+    if (!['ERR_REQUIRE_ESM', 'ERR_REQUIRE_ASYNC_MODULE'].includes(error?.code)) throw error;
+    mod = await import(pathToFileURL(entry).href);
+  }
   if (typeof mod.handler === 'function') {
     result = await renderNodeStyle(mod.handler);
   } else if (typeof mod.respond === 'function') {

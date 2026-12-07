@@ -522,6 +522,37 @@ mod tests {
     }
 
     #[test]
+    fn server_worker_loads_an_es_module_handler_entry() {
+        let (_directory, mut job) = server_fixture(
+            "await Promise.resolve();
+export async function respond(request) {
+  return new Response('<!doctype html><html><body>esm ' + new URL(request.url).pathname + '</body></html>');
+}
+",
+        );
+        let esm_entry = job
+            .server_entry
+            .parent()
+            .expect("entry parent")
+            .join("server-entry.mjs");
+        fs::rename(&job.server_entry, &esm_entry).expect("rename esm entry");
+        job.server_entry = esm_entry;
+        let mut renderer = BrowserlessRenderer::new();
+        let output = renderer
+            .render_browserless_server(&job)
+            .expect("server render");
+        assert_eq!(output.output["status"], 200);
+        assert!(
+            output.output["html"]
+                .as_str()
+                .expect("html")
+                .contains("esm /users/42"),
+            "{}",
+            output.output
+        );
+    }
+
+    #[test]
     fn server_worker_permission_boundary_blocks_processes_workers_and_outside_reads() {
         let (directory, mut job) = server_fixture(
             r#"const results = {};
