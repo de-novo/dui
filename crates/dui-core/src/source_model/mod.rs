@@ -58,6 +58,10 @@ pub struct SourceModel {
     /// A missing key means the key is dynamic or otherwise unresolved.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub session_reads: Vec<SessionRead>,
+    /// Standard `fetch` request sites whose response type is proven by the official compiler.
+    /// A missing URL means the request target is dynamic or otherwise unresolved.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub fetch_reads: Vec<FetchRead>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tokens: Vec<Token>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -244,6 +248,25 @@ pub struct SessionRead {
     /// Official-checker structural shape of the consumed value, before translation into item schemas.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub consumer_shape: Option<Value>,
+    pub origin: Origin,
+    pub location: Location,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unresolved: Option<String>,
+}
+
+/// One standard `fetch` call proven at source. `response_shape` is the official-checker
+/// structural type of the JSON body only when the consuming expression gives that type
+/// directly; otherwise the read stays unresolved and execution must not invent a response.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FetchRead {
+    pub id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub method: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub response_shape: Option<Value>,
     pub origin: Origin,
     pub location: Location,
     #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -2761,11 +2761,65 @@ fn mocked_execution_values(material: &Map<String, Value>, provenance: &Value) ->
     out
 }
 
+fn observed_pending_requests(
+    output: &Value,
+    base_url: &str,
+) -> Vec<session_state::ObservedRequest> {
+    let Some(base) = url::Url::parse(base_url).ok() else {
+        return Vec::new();
+    };
+    let mut out = Vec::<session_state::ObservedRequest>::new();
+    for entry in output
+        .get("network")
+        .and_then(|network| network.get("pending"))
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        let kind = entry.get("type").and_then(Value::as_str).unwrap_or("fetch");
+        if !matches!(kind, "fetch" | "XMLHttpRequest") {
+            continue;
+        }
+        let Some(raw_url) = entry.get("url").and_then(Value::as_str) else {
+            continue;
+        };
+        let Ok(url) = base.join(raw_url).or_else(|_| url::Url::parse(raw_url)) else {
+            continue;
+        };
+        if url.origin() != base.origin() {
+            continue;
+        }
+        let mut key = url.path().to_owned();
+        if let Some(query) = url.query() {
+            key.push('?');
+            key.push_str(query);
+        }
+        let method = entry
+            .get("method")
+            .and_then(Value::as_str)
+            .or_else(|| {
+                entry
+                    .get("init")
+                    .and_then(|init| init.get("method"))
+                    .and_then(Value::as_str)
+            })
+            .unwrap_or("GET")
+            .to_ascii_uppercase();
+        out.push(session_state::ObservedRequest { method, url: key });
+    }
+    out.sort();
+    out.dedup();
+    out
+}
+
+type SessionExecutionCandidate = (String, Map<String, Value>, Value, Vec<String>);
+
 fn session_execution_materials_for(
     inputs: Option<&Value>,
     model: &SourceModel,
     context: &ProbeContext,
-) -> Vec<(String, Map<String, Value>, Value)> {
+    default_output: &Value,
+) -> Vec<SessionExecutionCandidate> {
     let mut out = Vec::new();
     if let Some(states) = inputs
         .and_then(|inputs| inputs.get("states"))
@@ -2796,19 +2850,20 @@ fn session_execution_materials_for(
                     .and_then(|value| value.get("execution"))
                     .cloned()
                     .unwrap_or_else(|| json!({}));
-                out.push((name, execution.clone(), provenance));
+                out.push((name, execution.clone(), provenance, Vec::new()));
             }
         }
     }
     if let Some(manifest) = manifest_execution_material(&context.app_root) {
-        out.push(manifest);
+        out.push((manifest.0, manifest.1, manifest.2, Vec::new()));
     }
 
-    let (derived_resources, derived_resource_provenance, _) =
-        session_state::derive_response_mocks(model);
+    let observed_requests = observed_pending_requests(default_output, &context.base_url);
+    let (derived_resources, derived_resource_provenance, unresolved_requests) =
+        session_state::derive_response_mocks(model, &observed_requests);
     let derived_storage = session_state::derive_storage_session(model);
     if !derived_resources.is_empty() {
-        for (_, execution, provenance) in &mut out {
+        for (_, execution, provenance, _) in &mut out {
             let resources = execution
                 .entry("resources")
                 .or_insert_with(|| json!({}))
@@ -2831,13 +2886,13 @@ fn session_execution_materials_for(
             }
         }
     }
-    if let Some(derived) = derived_storage {
+    if derived_storage.is_some() || !derived_resources.is_empty() {
         let crate::session_state::DerivedSession {
             storage: derived_local_storage,
             session_storage: derived_session_storage,
             cookies: derived_cookies,
             provenance: derived_provenance,
-        } = derived;
+        } = derived_storage.unwrap_or_default();
         let provenance =
             nested_derived_provenance(&derived_provenance, &derived_resource_provenance);
         let mut execution = Map::new();
@@ -2860,7 +2915,19 @@ fn session_execution_materials_for(
             );
         }
         if !execution.is_empty() {
-            out.push(("mock:authenticated-session".into(), execution, provenance));
+            out.push((
+                "mock:authenticated-session".into(),
+                execution,
+                provenance,
+                unresolved_requests.clone(),
+            ));
+        }
+    }
+    if !unresolved_requests.is_empty() {
+        for (_, _, _, unresolved) in &mut out {
+            if unresolved.is_empty() {
+                *unresolved = unresolved_requests.clone();
+            }
         }
     }
     out
@@ -2895,27 +2962,17 @@ fn session_retry(
     if !reason.starts_with("execution-proof-missing") || !executed_tree_has_content(output) {
         return Err(reason.to_owned());
     }
-    let candidates = session_execution_materials_for(inputs, model, context);
+    let candidates = session_execution_materials_for(inputs, model, context, output);
     if candidates.is_empty() {
         return Err(format!(
             "{reason}; authenticated-session-unresolved: no declared or derivable storage, cookie, or typed response material"
         ));
     }
     let mut unresolved = Vec::new();
-    for (name, material, provenance) in candidates.into_iter().take(4) {
+    for (name, material, provenance, unresolved_requests) in candidates.into_iter().take(4) {
         let candidate_context = context_with_execution(context, &material);
         match execute_probe_assess(&candidate_context, model, component, None) {
             Ok(ProbeAssessment::Accepted(mut accepted, converted)) => {
-                let requested = requested_route_path(&context.base_url);
-                let observed: Option<String> = effective_executed_route_path(&accepted);
-                if let (Some(requested), Some(observed)) = (requested, observed)
-                    && requested != observed
-                {
-                    unresolved.push(format!(
-                        "{name}: execution navigated from {requested} to {observed}"
-                    ));
-                    continue;
-                }
                 let mut key_names = Map::new();
                 for field in ["storage", "sessionStorage", "cookies", "resources"] {
                     let keys = material
@@ -2933,6 +2990,7 @@ fn session_retry(
                     "keys": key_names,
                     "provenance": provenance,
                     "mockValues": mocked_values,
+                    "unresolvedRequests": unresolved_requests,
                 });
                 accepted["authenticatedSession"] = evidence.clone();
                 if let Some(metrics) = accepted.get_mut("metrics").and_then(Value::as_object_mut) {

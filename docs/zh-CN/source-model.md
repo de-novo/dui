@@ -1,6 +1,7 @@
 # dui 源码模型
 
 > ⚠️ 本译文可能已过时，请以[英文原文](../en/source-model.md)为准。
+> 也未同步顶层 `fetchReads` 编译器事实、先观察执行请求再生成类型化响应，以及未类型化请求保持 pending/unresolved 的规则。
 > 也未同步顶层 `sessionReads` 编译器/语法事实、类型化会话 mock 来源，以及行为式认证会话重试规则。
 > 也未同步 `builtCssCascade.keyframes`、关键帧 `propertiesUnknown` 以及媒体查询布尔形式 `booleanFeatures` 的 additive schema 规则。
 

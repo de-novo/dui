@@ -1265,6 +1265,7 @@ mod tests {
             motion: vec![],
             item_schemas: vec![],
             session_reads: vec![],
+            fetch_reads: vec![],
             tokens: vec![],
             edges: vec![],
             diagnostics: vec![],

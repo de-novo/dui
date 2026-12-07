@@ -5,10 +5,17 @@
 //! not infer meaning from file, function, prop, or key names; the runtime itself decides
 //! whether seeded values alter execution.
 
-use dui_core::source_model::{ItemSchema, SlotKind, SourceModel, TypeRef};
-use regex::Regex;
+use dui_core::source_model::SourceModel;
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
+
+/// A same-origin request the default browserless execution attempted but could not answer.
+/// The worker is the observation source; derivation never infers traffic from source text.
+#[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
+pub struct ObservedRequest {
+    pub method: String,
+    pub url: String,
+}
 
 #[derive(Clone, Debug, Default)]
 pub struct DerivedSession {
@@ -169,164 +176,120 @@ pub fn derive_storage_session(model: &SourceModel) -> Option<DerivedSession> {
     .then_some(derived)
 }
 
-fn collect_opaque_texts(value: &Value, output: &mut Vec<String>, depth: usize) {
-    if depth > 40 {
-        return;
+fn normalize_fetch_url_key(url: &str) -> String {
+    if url.starts_with('/') {
+        return url.split('#').next().unwrap_or(url).to_owned();
     }
-    match value {
-        Value::Object(object) => {
-            if object.get("kind").and_then(Value::as_str) == Some("opaque")
-                && let Some(text) = object.get("text").and_then(Value::as_str)
-            {
-                output.push(text.to_owned());
-            }
-            for child in object.values() {
-                collect_opaque_texts(child, output, depth + 1);
-            }
+    if let Ok(parsed) = url::Url::parse(url) {
+        let mut key = parsed.path().to_owned();
+        if let Some(query) = parsed.query() {
+            key.push('?');
+            key.push_str(query);
         }
-        Value::Array(items) => {
-            for child in items {
-                collect_opaque_texts(child, output, depth + 1);
-            }
-        }
-        _ => {}
+        return key;
     }
+    url.split('#').next().unwrap_or(url).to_owned()
 }
 
-fn type_name(ty: &TypeRef) -> String {
-    match ty {
-        TypeRef::Boolean => "boolean".into(),
-        TypeRef::String => "string".into(),
-        TypeRef::Number => "number".into(),
-        TypeRef::Enum { .. } => "enum".into(),
-        TypeRef::Array { .. } => "array".into(),
-        TypeRef::Object { schema } => schema.clone(),
-        TypeRef::Node => "node".into(),
-        TypeRef::Function => "function".into(),
-        TypeRef::Unknown { text } => text.clone().unwrap_or_else(|| "unknown".into()),
-    }
+fn response_body_from_shape(shape: &Value) -> Option<Value> {
+    object_shape_value(shape, 0, 0).or_else(|| scalar_shape_value(shape))
 }
 
-fn sample_type(
-    ty: &TypeRef,
-    schemas: &BTreeMap<String, &ItemSchema>,
-    label: &str,
-    index: usize,
-    depth: usize,
-) -> Option<Value> {
-    if depth > 8 {
-        return None;
-    }
-    match ty {
-        TypeRef::Boolean => Some(Value::Bool(index % 2 == 0)),
-        TypeRef::String => Some(Value::String(format!("{label} {index}"))),
-        TypeRef::Number => Some(Value::Number((index + 1).into())),
-        TypeRef::Enum { values } => values
-            .get(index % values.len().max(1))
-            .cloned()
-            .or_else(|| values.first().cloned()),
-        TypeRef::Array { item } => Some(Value::Array(
-            (0..3)
-                .map(|row| sample_type(item, schemas, label, index + row + 1, depth + 1))
-                .collect::<Option<Vec<_>>>()?,
-        )),
-        TypeRef::Object { schema } => {
-            let schema = schemas.get(schema)?;
-            let mut object = Map::new();
-            for field in &schema.fields {
-                if field.optional {
-                    continue;
-                }
-                object.insert(
-                    field.name.to_string(),
-                    sample_type(
-                        &field.ty,
-                        schemas,
-                        &format!("{label} {}", field.name),
-                        index,
-                        depth + 1,
-                    )?,
-                );
-            }
-            Some(Value::Object(object))
-        }
-        TypeRef::Node | TypeRef::Function | TypeRef::Unknown { .. } => None,
-    }
+fn shapes_conflict(left: &Value, right: &Value) -> bool {
+    left != right
 }
 
-/// Derive response bodies for same-origin literal fetches from the type of the slot whose own
-/// source names the request. This intentionally covers simple typed fetch expressions first;
-/// unresolved shapes remain pending in the worker rather than receiving invented data.
+/// Derive response bodies only for requests observed during execution and only when the
+/// official compiler proved a JSON body shape at that exact fetch site. Unobserved fetch
+/// facts do not create traffic answers; observed requests without a matching typed fact stay
+/// pending and are reported as unresolved.
 pub fn derive_response_mocks(
     model: &SourceModel,
+    observed_requests: &[ObservedRequest],
 ) -> (
     BTreeMap<String, Value>,
     BTreeMap<String, String>,
     Vec<String>,
 ) {
-    let schemas = model
-        .item_schemas
-        .iter()
-        .map(|schema| (schema.id.clone(), schema))
-        .collect::<BTreeMap<_, _>>();
-    let fetch_path = Regex::new(r#"fetch\s*\(\s*["'](/[^"'#]+)["']"#)
-        .expect("same-origin fetch extraction pattern");
     let mut resources = BTreeMap::<String, Value>::new();
+    let mut resource_shapes = BTreeMap::<String, Value>::new();
     let mut provenance = BTreeMap::<String, String>::new();
     let mut unresolved = Vec::<String>::new();
-    for component in &model.components {
-        for slot in &component.slots {
-            if !matches!(
-                slot.kind,
-                SlotKind::Query | SlotKind::External | SlotKind::Store | SlotKind::Local
-            ) {
+    let mut matched_reads = Vec::<String>::new();
+
+    for read in &model.fetch_reads {
+        let Some(url) = read.url.as_deref() else {
+            continue;
+        };
+        let key = normalize_fetch_url_key(url);
+        let matching = observed_requests
+            .iter()
+            .filter(|request| {
+                request.url == key
+                    && read
+                        .method
+                        .as_deref()
+                        .unwrap_or("GET")
+                        .eq_ignore_ascii_case(&request.method)
+            })
+            .count();
+        if matching == 0 {
+            continue;
+        }
+        matched_reads.push(key.clone());
+        let Some(shape) = read.response_shape.as_ref() else {
+            unresolved.push(format!(
+                "{key}: fetch JSON body consumer type is not proven at {}:{}",
+                read.location.file, read.location.line
+            ));
+            continue;
+        };
+        let Some(body) = response_body_from_shape(shape) else {
+            unresolved.push(format!(
+                "{key}: fetch JSON body type cannot produce deterministic data at {}:{}",
+                read.location.file, read.location.line
+            ));
+            continue;
+        };
+        if let Some(existing_shape) = resource_shapes.get(&key) {
+            if shapes_conflict(existing_shape, shape) {
+                resources.remove(&key);
+                resource_shapes.remove(&key);
+                provenance.remove(&key);
+                unresolved.push(format!(
+                    "{key}: conflicting compiler-proven response shapes"
+                ));
                 continue;
             }
-            let mut texts = slot.source.clone().into_iter().collect::<Vec<_>>();
-            if let Some(initial) = &slot.initial {
-                collect_opaque_texts(
-                    &serde_json::to_value(initial).unwrap_or_else(|_| json!({})),
-                    &mut texts,
-                    0,
-                );
-            }
-            let mut paths = Vec::<String>::new();
-            for text in texts {
-                for capture in fetch_path.captures_iter(&text) {
-                    paths.push(capture[1].to_owned());
-                }
-            }
-            paths.sort();
-            paths.dedup();
-            for path in paths {
-                let Some(body) = sample_type(&slot.ty, &schemas, "mock", 0, 0) else {
-                    unresolved.push(format!(
-                        "{path}: response type is unresolved at {}:{}",
-                        slot.location.file, slot.location.line
-                    ));
-                    continue;
-                };
-                let resource = json!({"body":body,"contentType":"application/json"});
-                if let Some(existing) = resources.get(&path) {
-                    if existing != &resource {
-                        resources.remove(&path);
-                        provenance.remove(&path);
-                        unresolved.push(format!("{path}: conflicting response shapes"));
-                        continue;
-                    }
-                } else {
-                    resources.insert(path.clone(), resource);
-                    provenance.insert(
-                        path,
-                        format!(
-                            "mock: type {} at {}:{}",
-                            type_name(&slot.ty),
-                            slot.location.file,
-                            slot.location.line
-                        ),
-                    );
-                }
-            }
+        } else {
+            resource_shapes.insert(key.clone(), shape.clone());
+            resources.insert(
+                key.clone(),
+                json!({"body":body,"contentType":"application/json"}),
+            );
+            provenance.insert(
+                key.clone(),
+                format!(
+                    "mock: compiler fetch JSON body type at {}:{}",
+                    read.location.file, read.location.line
+                ),
+            );
+        }
+    }
+
+    for request in observed_requests {
+        if matched_reads.iter().any(|key| key == &request.url)
+            && !unresolved
+                .iter()
+                .any(|reason| reason.starts_with(&format!("{}:", request.url)))
+        {
+            continue;
+        }
+        if !resources.contains_key(&request.url) {
+            unresolved.push(format!(
+                "{} {}: no compiler-proven typed fetch response",
+                request.method, request.url
+            ));
         }
     }
     unresolved.sort();
@@ -399,5 +362,76 @@ mod tests {
         let model = model(json!([weak, strong]));
         let derived = derive_storage_session(&model).expect("session derives");
         assert_eq!(derived.storage["same"], "typed");
+    }
+    fn fetch_model(fetch_reads: Value) -> SourceModel {
+        serde_json::from_value(json!({
+            "schemaVersion": 1,
+            "extractor": {"name":"test","version":"0"},
+            "files": [],
+            "fetchReads": fetch_reads,
+        }))
+        .unwrap_or_else(|error| panic!("valid test model: {error}"))
+    }
+
+    fn fetch_read(url: Value, shape: Value) -> Value {
+        json!({
+            "id":"src/api.ts#fetch-read.10",
+            "url":url,
+            "responseShape":shape,
+            "origin":"compiler",
+            "location":{"file":"src/api.ts","line":3,"column":5,"start":10,"end":40},
+        })
+    }
+
+    #[test]
+    fn typed_fetch_answers_only_observed_matching_request() {
+        let shape = json!({"kind":"array","item":{"kind":"object","fields":[{"name":"id","shape":{"kind":"string"}}]}});
+        let model = fetch_model(json!([
+            fetch_read(json!("/api/typed"), shape.clone()),
+            fetch_read(json!("/api/not-observed"), shape),
+        ]));
+        let observed = vec![ObservedRequest {
+            method: "GET".into(),
+            url: "/api/typed".into(),
+        }];
+        let (resources, provenance, unresolved) = derive_response_mocks(&model, &observed);
+        assert!(resources.contains_key("/api/typed"));
+        assert!(!resources.contains_key("/api/not-observed"));
+        assert!(provenance["/api/typed"].starts_with("mock: compiler fetch JSON body type"));
+        assert!(unresolved.is_empty(), "{unresolved:?}");
+    }
+
+    #[test]
+    fn untyped_or_dynamic_fetch_observations_stay_unresolved() {
+        let shape = json!({"kind":"object","fields":[{"name":"id","shape":{"kind":"string"}}]});
+        let mut untyped = fetch_read(json!("/api/untyped"), json!(null));
+        untyped
+            .as_object_mut()
+            .expect("object")
+            .remove("responseShape");
+        let dynamic = fetch_read(Value::Null, shape);
+        let model = fetch_model(json!([untyped, dynamic]));
+        let observed = vec![
+            ObservedRequest {
+                method: "GET".into(),
+                url: "/api/untyped".into(),
+            },
+            ObservedRequest {
+                method: "GET".into(),
+                url: "/api/dynamic".into(),
+            },
+        ];
+        let (resources, _, unresolved) = derive_response_mocks(&model, &observed);
+        assert!(resources.is_empty());
+        assert!(
+            unresolved
+                .iter()
+                .any(|reason| reason.contains("/api/untyped"))
+        );
+        assert!(
+            unresolved
+                .iter()
+                .any(|reason| reason.contains("GET /api/dynamic"))
+        );
     }
 }

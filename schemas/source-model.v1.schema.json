@@ -104,6 +104,12 @@
       "items": {
         "$ref": "#/$defs/sessionRead"
       }
+    },
+    "fetchReads": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/fetchRead"
+      }
     }
   },
   "$defs": {
@@ -4706,6 +4712,33 @@
         "consumerType": {
           "$ref": "#/$defs/type"
         },
+        "origin": {
+          "$ref": "#/$defs/origin"
+        },
+        "location": {
+          "$ref": "#/$defs/location"
+        },
+        "unresolved": {
+          "type": "string"
+        }
+      }
+    },
+    "fetchRead": {
+      "type": "object",
+      "required": [
+        "id",
+        "origin",
+        "location"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "url": {
+          "type": "string"
+        },
+        "responseShape": {},
         "origin": {
           "$ref": "#/$defs/origin"
         },

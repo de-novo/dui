@@ -4733,6 +4733,7 @@ fn extract_in_context_impl<'a>(
         motion: vec![],
         item_schemas: vec![],
         session_reads: vec![],
+        fetch_reads: vec![],
         tokens: vec![],
         edges: vec![],
         diagnostics,
@@ -4883,12 +4884,18 @@ fn extract_in_context_impl<'a>(
             } else {
                 crate::session_reads::extract(file)
             };
+            let fetch_reads = if css {
+                Vec::new()
+            } else {
+                file.compiler_fetch_reads.clone()
+            };
             let facts = Arc::new(syntax::FileFacts {
                 tokens,
                 item_schemas,
                 signatures: file_signatures,
                 sample_diagnostics,
                 session_reads,
+                fetch_reads,
             });
             cache
                 .facts
@@ -4905,6 +4912,7 @@ fn extract_in_context_impl<'a>(
         model
             .session_reads
             .extend(facts.session_reads.iter().cloned());
+        model.fetch_reads.extend(facts.fetch_reads.iter().cloned());
         for signature in &facts.signatures {
             let mut public = signature.bindings.clone();
             if !signature.public_names.is_empty() {

@@ -675,13 +675,22 @@ function resolutionPriority(status) {
 }
 
 
-function declarationIsDomLibrary(declaration) {
-  const path = String(declaration?.path ?? declaration?.fileName ?? "").replaceAll("\\", "/").toLowerCase();
-  return /\/lib(?:\.[\w.-]+)?\.d\.ts$/.test(path) && path.includes("/lib.dom");
+function declarationIsDomLibrary(program, declaration) {
+  const path = declaration?.path ?? declaration?.fileName;
+  if (typeof path !== "string" || typeof program?.isSourceFileDefaultLibrary !== "function") {
+    return false;
+  }
+  const sourceFile = program.getSourceFile(path);
+  if (!sourceFile || !program.isSourceFileDefaultLibrary(sourceFile)) return false;
+  const fileName = path.replaceAll("\\", "/").split("/").pop().toLowerCase();
+  return fileName.startsWith("lib.dom") && fileName.endsWith(".d.ts");
 }
 
-function symbolHasDomDeclaration(symbol) {
-  return Boolean(symbol?.declarations?.some(declarationIsDomLibrary) || declarationIsDomLibrary(symbol?.valueDeclaration));
+function symbolHasDomDeclaration(program, symbol) {
+  return Boolean(
+    symbol?.declarations?.some((declaration) => declarationIsDomLibrary(program, declaration)) ||
+      declarationIsDomLibrary(program, symbol?.valueDeclaration),
+  );
 }
 
 function byteRange(data, start, end) {
@@ -698,9 +707,57 @@ function meaningfulConsumerShape(checker, type, at) {
   return describeType(checker, type, 0, at, new Set());
 }
 
-function consumerShapeForRead(checker, readCall) {
+function typeFromNode(checker, node) {
+  if (!node || typeof checker.getTypeFromTypeNode !== "function") return undefined;
+  try {
+    return checker.getTypeFromTypeNode(node);
+  } catch {
+    return undefined;
+  }
+}
+
+function promiseTypeArgumentNode(node) {
+  if (
+    node?.kind === SyntaxKind.TypeReference &&
+    node.typeName?.text === "Promise" &&
+    Array.isArray(node.typeArguments) &&
+    node.typeArguments.length === 1
+  ) {
+    return node.typeArguments[0];
+  }
+  return undefined;
+}
+
+function bodyTypeFromTypeNode(checker, node) {
+  let current = node;
+  let depth = 0;
+  while (depth < 4) {
+    const inner = promiseTypeArgumentNode(current);
+    if (!inner) break;
+    current = inner;
+    depth += 1;
+  }
+  return typeFromNode(checker, current);
+}
+
+function shapeFromTypeNode(checker, node) {
+  const type = bodyTypeFromTypeNode(checker, node);
+  return type ? meaningfulConsumerShape(checker, type, node) : undefined;
+}
+
+function shapeFromType(checker, type, at) {
+  return type ? meaningfulConsumerShape(checker, type, at) : undefined;
+}
+
+function explicitConsumerShape(checker, readCall) {
   const parent = readCall.parent;
-  if (parent?.kind === SyntaxKind.BinaryExpression) {
+  const comparisonOperators = [
+    SyntaxKind.EqualsEqualsToken,
+    SyntaxKind.EqualsEqualsEqualsToken,
+    SyntaxKind.ExclamationEqualsToken,
+    SyntaxKind.ExclamationEqualsEqualsToken,
+  ];
+  if (parent?.kind === SyntaxKind.BinaryExpression && comparisonOperators.includes(parent.operatorToken?.kind)) {
     const other = parent.left === readCall ? parent.right : parent.left;
     const literalType = other && checker.getTypeAtLocation(other);
     if (literalType?.flags & (TypeFlags.StringLiteral | TypeFlags.NumberLiteral | TypeFlags.BooleanLiteral)) {
@@ -715,42 +772,153 @@ function consumerShapeForRead(checker, readCall) {
       node.kind === SyntaxKind.TypeAssertionExpression ||
       node.kind === SyntaxKind.SatisfiesExpression
     ) {
-      return meaningfulConsumerShape(checker, checker.getTypeAtLocation(node), node);
+      return shapeFromTypeNode(checker, node.type) ?? shapeFromType(checker, checker.getTypeAtLocation(node), node);
     }
     if (node.kind === SyntaxKind.VariableDeclaration && node.type) {
-      return meaningfulConsumerShape(checker, checker.getTypeFromTypeNode(node.type), node);
+      return shapeFromTypeNode(checker, node.type);
     }
     if (node.kind === SyntaxKind.ReturnStatement) {
       let fn = node.parent;
       while (fn && ![SyntaxKind.FunctionDeclaration, SyntaxKind.ArrowFunction, SyntaxKind.FunctionExpression, SyntaxKind.MethodDeclaration].includes(fn.kind)) fn = fn.parent;
-      if (fn?.type) return meaningfulConsumerShape(checker, checker.getTypeFromTypeNode(fn.type), fn);
+      if (fn?.type) return shapeFromTypeNode(checker, fn.type);
     }
     node = node.parent;
     depth += 1;
   }
-  return { kind: "string" };
+  return undefined;
 }
 
-function sessionReadsForFile(sf, relativeFile, checker, data) {
-  if (!SyntaxKind || typeof checker.getSymbolAtLocation !== "function") return [];
-  const reads = [];
-  const pushRead = (node, mechanism, key, unresolved, consumerShape) => {
+function consumerShapeForRead(checker, readCall) {
+  return explicitConsumerShape(checker, readCall) ?? { kind: "string" };
+}
+
+function propertyAccessNamed(node, name) {
+  return node?.kind === SyntaxKind.PropertyAccessExpression && node.name?.text === name;
+}
+
+function jsonCallEvidence(checker, root) {
+  let consumesJson = false;
+  let shape;
+  const visit = (node) => {
+    if (!node || shape?.kind === "object") return;
+    if (node.kind === SyntaxKind.CallExpression && propertyAccessNamed(node.expression, "json")) {
+      consumesJson = true;
+      const generic = Array.isArray(node.typeArguments) && node.typeArguments.length === 1
+        ? shapeFromTypeNode(checker, node.typeArguments[0])
+        : undefined;
+      if (generic && generic.kind !== "unknown") shape = generic;
+      const parent = node.parent;
+      if (
+        parent?.kind === SyntaxKind.AsExpression ||
+        parent?.kind === SyntaxKind.TypeAssertionExpression ||
+        parent?.kind === SyntaxKind.SatisfiesExpression
+      ) {
+        const asserted = shapeFromTypeNode(checker, parent.type);
+        if (asserted && asserted.kind !== "unknown") shape = asserted;
+      }
+    }
+    if (typeof node.forEachChild === "function") node.forEachChild(visit);
+  };
+  visit(root);
+  return { consumesJson, shape };
+}
+
+function responseShapeForFetch(checker, fetchCall) {
+  let consumesJson = false;
+  let chainedShape;
+  let node = fetchCall.parent;
+  let depth = 0;
+  while (node && depth < 12) {
+    if (node.kind === SyntaxKind.CallExpression && propertyAccessNamed(node.expression, "json")) {
+      consumesJson = true;
+      const generic = Array.isArray(node.typeArguments) && node.typeArguments.length === 1
+        ? shapeFromTypeNode(checker, node.typeArguments[0])
+        : undefined;
+      if (generic && generic.kind !== "unknown") chainedShape = generic;
+    }
+    if (node.kind === SyntaxKind.CallExpression && propertyAccessNamed(node.expression, "then")) {
+      for (const argument of node.arguments ?? []) {
+        const evidence = jsonCallEvidence(checker, argument);
+        consumesJson ||= evidence.consumesJson;
+        if (evidence.shape && evidence.shape.kind !== "unknown") chainedShape = evidence.shape;
+      }
+    }
+    if (!consumesJson) {
+      node = node.parent;
+      depth += 1;
+      continue;
+    }
+    if (
+      node.kind === SyntaxKind.AsExpression ||
+      node.kind === SyntaxKind.TypeAssertionExpression ||
+      node.kind === SyntaxKind.SatisfiesExpression
+    ) {
+      return shapeFromTypeNode(checker, node.type) ?? chainedShape;
+    }
+    if (node.kind === SyntaxKind.VariableDeclaration && node.type) {
+      return shapeFromTypeNode(checker, node.type) ?? chainedShape;
+    }
+    if (node.kind === SyntaxKind.ReturnStatement) {
+      let fn = node.parent;
+      while (fn && ![SyntaxKind.FunctionDeclaration, SyntaxKind.ArrowFunction, SyntaxKind.FunctionExpression, SyntaxKind.MethodDeclaration].includes(fn.kind)) fn = fn.parent;
+      if (fn?.type) return shapeFromTypeNode(checker, fn.type) ?? chainedShape;
+    }
+    node = node.parent;
+    depth += 1;
+  }
+  return chainedShape;
+}
+
+function literalMethodForFetch(checker, node) {
+  const init = node.arguments?.[1];
+  if (init?.kind !== SyntaxKind.ObjectLiteralExpression) return undefined;
+  for (const property of init.properties ?? []) {
+    if (property?.kind !== SyntaxKind.PropertyAssignment || property.name?.text !== "method") continue;
+    const type = checker.getTypeAtLocation(property.initializer);
+    if (type?.flags & TypeFlags.StringLiteral) return String(type.value);
+  }
+  return undefined;
+}
+
+function browserFactsForFile(sf, relativeFile, program, checker, data) {
+  if (!SyntaxKind || typeof checker.getSymbolAtLocation !== "function") {
+    return { sessionReads: [], fetchReads: [] };
+  }
+  const sessionReads = [];
+  const fetchReads = [];
+  const locationFor = (node) => {
     const range = byteRange(data, nodeStart(sf, node), node.end);
     const lc = sf.getLineAndCharacterOfPosition(nodeStart(sf, node));
-    reads.push({
-      id: `${relativeFile}#session-read.${range.start}`,
+    return {
+      file: relativeFile,
+      line: lc.line + 1,
+      column: lc.character + 1,
+      start: range.start,
+      end: range.end,
+    };
+  };
+  const pushSessionRead = (node, mechanism, key, unresolved, consumerShape) => {
+    const location = locationFor(node);
+    sessionReads.push({
+      id: `${relativeFile}#session-read.${location.start}`,
       mechanism,
       key: key ?? undefined,
       consumerType: { kind: "unknown" },
       consumerShape,
       origin: "compiler",
-      location: {
-        file: relativeFile,
-        line: lc.line + 1,
-        column: lc.character + 1,
-        start: range.start,
-        end: range.end,
-      },
+      location,
+      unresolved,
+    });
+  };
+  const pushFetchRead = (node, url, method, responseShape, unresolved) => {
+    const location = locationFor(node);
+    fetchReads.push({
+      id: `${relativeFile}#fetch-read.${location.start}`,
+      url: url ?? undefined,
+      method: method ?? undefined,
+      responseShape,
+      origin: "compiler",
+      location,
       unresolved,
     });
   };
@@ -766,16 +934,16 @@ function sessionReadsForFile(sf, relativeFile, checker, data) {
         let mechanism;
         if (
           methodName === "getItem" &&
-          symbolHasDomDeclaration(methodSymbol) &&
-          symbolHasDomDeclaration(receiverSymbol) &&
+          symbolHasDomDeclaration(program, methodSymbol) &&
+          symbolHasDomDeclaration(program, receiverSymbol) &&
           (receiverName === "localStorage" || receiverName === "sessionStorage")
         ) {
           mechanism = receiverName === "localStorage" ? "localStorage" : "sessionStorage";
         } else if (
           (methodName === "get" || methodName === "getAll") &&
           receiverName === "cookieStore" &&
-          symbolHasDomDeclaration(methodSymbol) &&
-          symbolHasDomDeclaration(receiverSymbol)
+          symbolHasDomDeclaration(program, methodSymbol) &&
+          symbolHasDomDeclaration(program, receiverSymbol)
         ) {
           mechanism = "cookieStore";
         }
@@ -783,7 +951,7 @@ function sessionReadsForFile(sf, relativeFile, checker, data) {
           const argument = node.arguments[0];
           const argumentType = checker.getTypeAtLocation(argument);
           const key = argumentType?.flags & TypeFlags.StringLiteral ? String(argumentType.value) : undefined;
-          pushRead(
+          pushSessionRead(
             node,
             mechanism,
             key,
@@ -792,12 +960,38 @@ function sessionReadsForFile(sf, relativeFile, checker, data) {
           );
         }
       }
+
+      const fetchSymbol = checker.getSymbolAtLocation(node.expression);
+      const fetchName = node.expression?.text ?? node.expression?.name?.text;
+      if (
+        fetchName === "fetch" &&
+        symbolHasDomDeclaration(program, fetchSymbol) &&
+        node.arguments?.length >= 1
+      ) {
+        const argument = node.arguments[0];
+        const argumentType = checker.getTypeAtLocation(argument);
+        const url = argumentType?.flags & TypeFlags.StringLiteral ? String(argumentType.value) : undefined;
+        const method = literalMethodForFetch(checker, node);
+        const responseShape = responseShapeForFetch(checker, node);
+        const unresolvedParts = [];
+        if (url === undefined) unresolvedParts.push("fetch URL is dynamic or not a checker string literal");
+        if (!responseShape || responseShape.kind === "unknown") {
+          unresolvedParts.push("fetch JSON body consumer type is not proven");
+        }
+        pushFetchRead(
+          node,
+          url,
+          method,
+          responseShape?.kind === "unknown" ? undefined : responseShape,
+          unresolvedParts.length ? unresolvedParts.join("; ") : undefined,
+        );
+      }
     }
     if (node.kind === SyntaxKind.PropertyAccessExpression && node.expression?.text === "document" && node.name?.text === "cookie") {
       const symbol = checker.getSymbolAtLocation(node);
       const isWrite = node.parent?.kind === SyntaxKind.BinaryExpression && node.parent.left === node;
-      if (!isWrite && symbolHasDomDeclaration(symbol)) {
-        pushRead(
+      if (!isWrite && symbolHasDomDeclaration(program, symbol)) {
+        pushSessionRead(
           node,
           "documentCookie",
           undefined,
@@ -809,7 +1003,7 @@ function sessionReadsForFile(sf, relativeFile, checker, data) {
     if (typeof node.forEachChild === "function") node.forEachChild(visit);
   };
   visit(sf);
-  return reads;
+  return { sessionReads, fetchReads };
 }
 
 function inspectFiles(request) {
@@ -946,14 +1140,15 @@ function inspectFiles(request) {
     }
 
     const data = fileData(item.absFile) ?? { text: sf.text, bytesAt: conversionForText(sf.text) };
-    const sessionReads = sessionReadsForFile(sf, item.rawFile, fileProject.checker, data);
+    const browserFacts = browserFactsForFile(sf, item.rawFile, fileProject.program, fileProject.checker, data);
     results.push({
       inProgram: true,
       syntaxOk,
       syntaxErrors,
       typeOnlyRegions,
       resolutions,
-      sessionReads,
+      sessionReads: browserFacts.sessionReads,
+      fetchReads: browserFacts.fetchReads,
     });
   }
   return results;

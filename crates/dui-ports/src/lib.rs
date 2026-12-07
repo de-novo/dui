@@ -83,6 +83,7 @@ pub struct CompilerFileRequest {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct CompilerFileFacts {
     pub session_reads: Vec<dui_core::source_model::SessionRead>,
+    pub fetch_reads: Vec<dui_core::source_model::FetchRead>,
     pub in_program: bool,
     pub syntax_ok: bool,
     pub syntax_errors: Vec<CompilerDiagnostic>,

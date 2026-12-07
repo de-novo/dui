@@ -1,7 +1,7 @@
 //! Source ranges, declarations and local module imports. No project code is executed.
 use dui_core::source_model::{
-    BuiltCssCandidateSet, Component, Diagnostic, DocumentStyle, Edge, ItemSchema, Location,
-    SessionRead, Slot, Token,
+    BuiltCssCandidateSet, Component, Diagnostic, DocumentStyle, Edge, FetchRead, ItemSchema,
+    Location, SessionRead, Slot, Token,
 };
 use dui_ports::{
     CompilerFileFacts, CompilerFileRequest, CompilerModuleResolution, CompilerTextRange,
@@ -46,6 +46,7 @@ pub struct File {
     pub(crate) assignment_cache: RefCell<BTreeMap<String, bool>>,
     pub sha256: String,
     pub compiler_session_reads: Vec<SessionRead>,
+    pub compiler_fetch_reads: Vec<FetchRead>,
 }
 
 #[derive(Clone, PartialEq)]
@@ -1807,6 +1808,7 @@ pub(crate) fn parse_file(path: &str, src: String, parser: &mut Parser) -> Result
         assignment_cache: RefCell::new(BTreeMap::new()),
         sha256: String::new(),
         compiler_session_reads: Vec::new(),
+        compiler_fetch_reads: Vec::new(),
     })
 }
 
@@ -1903,6 +1905,9 @@ fn apply_syntax_facts(
     file.parse_diagnostics.clear();
     file.compiler_session_reads = compiler_facts
         .map(|facts| facts.session_reads.clone())
+        .unwrap_or_default();
+    file.compiler_fetch_reads = compiler_facts
+        .map(|facts| facts.fetch_reads.clone())
         .unwrap_or_default();
     if file.path.ends_with(".css") {
         return Ok(());
@@ -2048,6 +2053,7 @@ pub(crate) struct FileFacts {
     pub item_schemas: Vec<ItemSchema>,
     pub signatures: Vec<ComponentSignature>,
     pub session_reads: Vec<SessionRead>,
+    pub fetch_reads: Vec<FetchRead>,
 }
 
 #[derive(Default)]

@@ -5,6 +5,7 @@ use dui_lang_typescript::{
     extract, extract_with_oracle, semantic_oracle::TypeScriptSemanticOracle,
 };
 use dui_ports::{TypeOracle, TypeOracleSession};
+use serde_json::Value;
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -481,5 +482,98 @@ export default function App() {
         model.components.iter().any(|c| c.name == "Button"),
         "workspace package component must be extracted: {:?}",
         model.components.iter().map(|c| &c.name).collect::<Vec<_>>()
+    );
+}
+
+#[test]
+fn compiler_reports_storage_and_fetch_facts_with_literal_keys_and_response_shapes() {
+    let Some(workspace) = node_and_ts7_available() else {
+        return;
+    };
+    let project = temp_project_in_workspace(&workspace);
+    write_file(
+        project.path(),
+        "tsconfig.json",
+        r#"{"compilerOptions":{"target":"ES2022","lib":["ES2022","DOM"],"module":"ESNext","moduleResolution":"Bundler","strict":true},"include":["src/**/*.tsx"]}"#,
+    );
+    write_file(
+        project.path(),
+        "src/App.tsx",
+        r#"interface Session { user: { id: string }; roles: string[] }
+interface Row { id: string }
+const key = "session";
+export async function load(dynamic: string) {
+  const session = JSON.parse(localStorage.getItem(key) ?? "{}") as Session;
+  const rows: Row[] = await (await fetch("/api/rows")).json();
+  void fetch("/api/untyped").then((response) => response.json());
+  void fetch(dynamic).then((response) => response.json() as Promise<Row[]>);
+  void localStorage.getItem(dynamic);
+  return { session, rows };
+}
+"#,
+    );
+
+    let mut oracle = start_oracle(project.path());
+    let model = extract_with_oracle(
+        project.path(),
+        Path::new("src/App.tsx"),
+        Some(oracle.as_mut()),
+    )
+    .expect("extract with compiler");
+    m::validate(&model).expect("valid source model");
+
+    let session = model
+        .session_reads
+        .iter()
+        .find(|read| read.key.as_deref() == Some("session"))
+        .expect("constant storage key fact");
+    assert_eq!(session.origin, m::Origin::Compiler);
+    assert_eq!(
+        session
+            .consumer_shape
+            .as_ref()
+            .and_then(|shape| shape.get("kind"))
+            .and_then(Value::as_str),
+        Some("object"),
+        "typed JSON consumer shape: {session:?}"
+    );
+    assert!(
+        model
+            .session_reads
+            .iter()
+            .any(|read| read.key.is_none() && read.unresolved.is_some()),
+        "dynamic storage key stays unresolved: {:?}",
+        model.session_reads
+    );
+
+    let rows = model
+        .fetch_reads
+        .iter()
+        .find(|read| read.url.as_deref() == Some("/api/rows"))
+        .expect("typed fetch fact");
+    assert_eq!(
+        rows.response_shape
+            .as_ref()
+            .and_then(|shape| shape.get("kind"))
+            .and_then(Value::as_str),
+        Some("array"),
+        "typed fetch response shape: {rows:?}"
+    );
+    let untyped = model
+        .fetch_reads
+        .iter()
+        .find(|read| read.url.as_deref() == Some("/api/untyped"))
+        .expect("untyped fetch fact");
+    assert!(
+        untyped.response_shape.is_none(),
+        "untyped fetch stays unresolved: {untyped:?}"
+    );
+    assert!(
+        model
+            .fetch_reads
+            .iter()
+            .any(|read| read.url.is_none() && read.unresolved.is_some()),
+        "dynamic fetch URL stays unresolved: {:?}",
+        model.fetch_reads
     );
 }

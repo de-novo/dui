@@ -1664,6 +1664,7 @@ pub fn extract_with_assets_in_root_entries<P: AsRef<Path>>(
         motion: vec![],
         item_schemas: vec![],
         session_reads: vec![],
+        fetch_reads: vec![],
         tokens: vec![],
         edges,
         diagnostics,
