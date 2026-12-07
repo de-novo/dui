@@ -1,0 +1,126 @@
+{
+  "description": "Library and product independence policy for crates/dui-lang-typescript and crates/dui-expand product code (#530). Tests and fixtures are excluded; remaining #530 families carry an exact ratchet allowlist that may only shrink.",
+  "roots": [
+    "crates/dui-lang-typescript/src",
+    "crates/dui-expand/src"
+  ],
+  "patterns": [
+    {
+      "id": "tailwind",
+      "regex": "tailwind|twMerge|tw_merge",
+      "flags": "i",
+      "reason": "Styling-library names and class-merge helpers must not appear in product code"
+    },
+    {
+      "id": "utility-group-emulation",
+      "regex": "utility_group",
+      "flags": "i",
+      "reason": "Utility-class conflict-group emulation encodes a styling library in product code"
+    },
+    {
+      "id": "utility-prefix-semantics",
+      "regex": "(?:starts_with|strip_prefix|startsWith|==)\\s*\\(?\\s*\"(?:ring|ring-offset|shadow|bg|px|py|pt|pb|pl|pr|mx|my|mt|mb|ml|mr|rounded|leading|tracking|w|h|min-w|max-w|inset|gap-x|gap-y)-",
+      "flags": "i",
+      "reason": "Utility-class prefix semantics encode a styling library in product code"
+    },
+    {
+      "id": "cva",
+      "regex": "\\bcva\\b|cva_|_cva|class-variance-authority",
+      "flags": "i",
+      "reason": "Variant-class library helpers must not appear in product code"
+    },
+    {
+      "id": "clsx",
+      "regex": "clsx|classnames",
+      "flags": "i",
+      "reason": "Class-joining library helpers must not appear in product code"
+    },
+    {
+      "id": "lucide",
+      "regex": "lucide",
+      "flags": "i",
+      "reason": "Icon-library parsers must not appear in product code"
+    },
+    {
+      "id": "shadcn",
+      "regex": "shadcn",
+      "flags": "i",
+      "reason": "UI registry/product names must not appear in product code"
+    },
+    {
+      "id": "radix-ui",
+      "regex": "@radix-ui|radix[-_]ui",
+      "flags": "i",
+      "reason": "Component-library names must not appear in product code"
+    },
+    {
+      "id": "zustand",
+      "regex": "zustand",
+      "flags": "i",
+      "reason": "Store-library names must not appear in product code"
+    },
+    {
+      "id": "xyflow",
+      "regex": "@xyflow|xyflow",
+      "flags": "i",
+      "reason": "Diagram-library names must not appear in product code"
+    },
+    {
+      "id": "base-ui",
+      "regex": "@base-ui|base[-_]ui",
+      "flags": "i",
+      "reason": "Component-library names must not appear in product code"
+    },
+    {
+      "id": "build-time-at-rules",
+      "regex": "@(?:apply|theme|utility|source|custom-variant)\\b",
+      "flags": "i",
+      "reason": "Source-CSS build-time directives must not be parsed or emulated in product code"
+    },
+    {
+      "id": "measured-apps",
+      "regex": "\\bobora\\b|LoginPage|bag-?object|satnaing|astro-paper|site\\.js|2D Screen Map",
+      "flags": "i",
+      "reason": "Measured application identifiers must not appear in product code"
+    }
+  ],
+  "allowlist": {
+    "crates/dui-lang-typescript/src/provider.rs": {
+      "issue": "#530",
+      "reason": "Scoped store provider helper required by check-source-inputs.mts until execution covers synthetic provider fixtures",
+      "maxLines": {
+        "zustand": 4
+      }
+    },
+    "crates/dui-lang-typescript/src/registry_package.rs": {
+      "issue": "#530",
+      "reason": "Registry class-helper package fingerprint kept until execution covers static Obora/Next.js screens",
+      "maxLines": {
+        "tailwind": 1,
+        "cva": 1,
+        "clsx": 1
+      }
+    },
+    "crates/dui-lang-typescript/src/render.rs": {
+      "issue": "#530",
+      "reason": "Registry class helpers and dialog/render-delegation rules kept until execution covers static Obora/demo/Next.js screens",
+      "maxLines": {
+        "base-ui": 14,
+        "clsx": 18,
+        "tailwind": 9,
+        "cva": 7
+      }
+    },
+    "crates/dui-expand/src/class_expr.rs": {
+      "issue": "#530",
+      "reason": "Registry class-helper and class-merge evaluator kept until execution covers static Obora/demo/Next.js screens",
+      "maxLines": {
+        "clsx": 15,
+        "cva": 4,
+        "tailwind": 5,
+        "utility-group-emulation": 2,
+        "utility-prefix-semantics": 29
+      }
+    }
+  }
+}

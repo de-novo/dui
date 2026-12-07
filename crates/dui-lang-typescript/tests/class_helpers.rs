@@ -208,6 +208,19 @@ export default function App({ className }: any) {
             registry_classes(&model).is_empty(),
             "packages {packages:?} must not activate the versioned rule"
         );
+        let app = model
+            .components
+            .iter()
+            .find(|component| component.name == "App")
+            .expect("App");
+        let m::Node::Element(div) = &app.root else {
+            panic!("div root")
+        };
+        assert!(
+            matches!(div.props.get("className"), Some(m::Expr::Opaque { .. })),
+            "unmodeled class helper call must stay opaque rather than matching by bare import name: {:?}",
+            div.props.get("className")
+        );
     }
 }
 
