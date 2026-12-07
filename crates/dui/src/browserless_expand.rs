@@ -2425,7 +2425,6 @@ fn execution_base_url(
 
 const LAYOUT_BRIDGE_MAX_ROUNDS: u32 = 4;
 const RUNTIME_INLINE_STYLE_PROP: &str = "data-dui-execution-inline-style";
-const UNREADABLE_RUNTIME_STYLESHEET_LIMIT: &str = "unreadable-runtime-stylesheet";
 
 fn empty_runtime_cascade() -> sm::BuiltCssCascade {
     sm::BuiltCssCascade {
@@ -2440,6 +2439,7 @@ fn empty_runtime_cascade() -> sm::BuiltCssCascade {
         keyframes: Vec::new(),
         candidate_sets: Vec::new(),
         match_limits: Vec::new(),
+        unknown_sheets: Vec::new(),
     }
 }
 
@@ -2473,17 +2473,33 @@ fn runtime_sheet_has_unresolved_import(path: &str, css: &str) -> bool {
         .any(|import| !runtime_stylesheet_remote_import(&import.url))
 }
 
+/// The standards-level bound on where an unknown sheet applies. The `media` value
+/// observed at settle bounds a sheet only when no network load is still pending for
+/// it: a link whose rules were not read, or any sheet with an unresolved `@import`,
+/// would finish loading under browser conditions and fire `load`, and a handler may
+/// then change `media` (CSSOM `MediaList`). Such sheets stay unbounded.
+fn unknown_sheet_media_bound(media: &str, load_pending: bool) -> Vec<sm::BuiltCssMediaCondition> {
+    let media = media.trim();
+    if load_pending || media.is_empty() || media.eq_ignore_ascii_case("all") {
+        return Vec::new();
+    }
+    vec![dui_css::cascade::media_condition(media)]
+}
+
 fn runtime_stylesheet_cascade(execution: &Value) -> Option<sm::BuiltCssCascade> {
     let sheets = execution.get("stylesheets")?.as_array()?;
     let mut owned = Vec::<(String, String)>::new();
-    let mut unreadable = false;
+    let mut unknown_sheets = Vec::<sm::BuiltCssUnknownSheet>::new();
     for (position, sheet) in sheets.iter().enumerate() {
         if sheet.get("disabled").and_then(Value::as_bool) == Some(true) {
             continue;
         }
-        let failed = sheet.get("status").and_then(Value::as_str) == Some("failed");
-        let supported = sheet.get("status").and_then(Value::as_str) == Some("readable")
-            && sheet.get("unsupportedReason").is_none_or(Value::is_null);
+        // A declared failed load is an observed load failure: the sheet has no rules.
+        if sheet.get("status").and_then(Value::as_str) == Some("failed") {
+            continue;
+        }
+        let readable = sheet.get("status").and_then(Value::as_str) == Some("readable");
+        let unsupported_reason = sheet.get("unsupportedReason").and_then(Value::as_str);
         let kind = sheet
             .get("kind")
             .and_then(Value::as_str)
@@ -2502,22 +2518,61 @@ fn runtime_stylesheet_cascade(execution: &Value) -> Option<sm::BuiltCssCascade> 
         };
         let path = format!("browserless-runtime-stylesheet/{position:04}-{kind}.css");
         let css_has_import = css.is_some_and(|css| runtime_sheet_has_unresolved_import(&path, css));
-        if failed || !supported || css_has_import {
-            unreadable = true;
-        }
-        if failed {
-            continue;
-        }
-        let Some(css) = css else {
-            unreadable = true;
-            continue;
-        };
         let media = sheet
             .get("media")
             .and_then(Value::as_str)
             .unwrap_or_default();
+        let unknown_reason = if !readable {
+            Some(
+                sheet
+                    .get("reason")
+                    .and_then(Value::as_str)
+                    .unwrap_or("the sheet's rules could not be read")
+                    .to_owned(),
+            )
+        } else if let Some(reason) = unsupported_reason {
+            Some(reason.to_owned())
+        } else if css_has_import {
+            Some("an @import in the sheet is not resolved".to_owned())
+        } else if css.is_none() {
+            Some("the sheet's rules could not be read".to_owned())
+        } else {
+            None
+        };
+        if let Some(reason) = unknown_reason {
+            let load_pending =
+                (kind == "link" && !readable) || unsupported_reason.is_some() || css_has_import;
+            let href = sheet
+                .get("resolvedHref")
+                .and_then(Value::as_str)
+                .or_else(|| sheet.get("href").and_then(Value::as_str))
+                .filter(|href| !href.is_empty())
+                .map(str::to_owned);
+            unknown_sheets.push(sm::BuiltCssUnknownSheet {
+                position: position as u32,
+                href,
+                reason,
+                when: unknown_sheet_media_bound(media, load_pending),
+            });
+        }
+        if !readable {
+            continue;
+        }
+        let Some(css) = css else {
+            continue;
+        };
         owned.push((path, runtime_sheet_css(css, media)));
     }
+    let whole_document_unreadable = |reason: &str| {
+        let mut table = empty_runtime_cascade();
+        table.unknown_sheets.push(sm::BuiltCssUnknownSheet {
+            position: 0,
+            href: None,
+            reason: reason.to_owned(),
+            when: Vec::new(),
+        });
+        table
+    };
     let mut table = if owned.is_empty() {
         empty_runtime_cascade()
     } else {
@@ -2532,18 +2587,14 @@ fn runtime_stylesheet_cascade(execution: &Value) -> Option<sm::BuiltCssCascade> 
             })
             .collect();
         let Ok(combined) = dui_css::combine_sources(&sources) else {
-            let mut table = empty_runtime_cascade();
-            table
-                .match_limits
-                .push(UNREADABLE_RUNTIME_STYLESHEET_LIMIT.into());
-            return Some(table);
+            return Some(whole_document_unreadable(
+                "the document's runtime stylesheets could not be combined",
+            ));
         };
         let Ok(file) = dui_css::StylesheetFile::parse("<dui-runtime-css>.css", combined.src) else {
-            let mut table = empty_runtime_cascade();
-            table
-                .match_limits
-                .push(UNREADABLE_RUNTIME_STYLESHEET_LIMIT.into());
-            return Some(table);
+            return Some(whole_document_unreadable(
+                "the document's runtime stylesheets could not be parsed",
+            ));
         };
         // Recoverable syntax errors are handled per rule by the same parser the map path
         // uses for build CSS; they do not make the whole document unreadable.
@@ -2553,18 +2604,7 @@ fn runtime_stylesheet_cascade(execution: &Value) -> Option<sm::BuiltCssCascade> 
         table.candidate_sets.clear();
         table
     };
-    if unreadable
-        && !table
-            .match_limits
-            .iter()
-            .any(|limit| limit == UNREADABLE_RUNTIME_STYLESHEET_LIMIT)
-    {
-        table
-            .match_limits
-            .push(UNREADABLE_RUNTIME_STYLESHEET_LIMIT.into());
-        table.match_limits.sort();
-        table.match_limits.dedup();
-    }
+    table.unknown_sheets = unknown_sheets;
     Some(table)
 }
 
@@ -2739,17 +2779,19 @@ fn apply_runtime_stylesheet_cascade(
         return;
     };
     append_runtime_stylesheet_files(model, execution);
-    let degraded = table
-        .match_limits
+    let unknown = table.unknown_sheets.len();
+    let unbounded = table
+        .unknown_sheets
         .iter()
-        .any(|limit| limit == UNREADABLE_RUNTIME_STYLESHEET_LIMIT);
+        .filter(|sheet| sheet.when.is_empty())
+        .count();
     model.built_css_cascade = Some(table);
-    if degraded {
+    if unknown > 0 {
         model.diagnostics.push(sm::Diagnostic {
             code: "runtime-stylesheet-unreadable".into(),
-            message:
-                "A runtime stylesheet could not be read or parsed; cascade winners are unresolved."
-                    .into(),
+            message: format!(
+                "{unknown} runtime stylesheet(s) could not be read or parsed ({unbounded} without a media bound); cascade winners they could override are unresolved."
+            ),
             location: None,
         });
     }
@@ -5544,6 +5586,47 @@ mod tests {
             table.rules[0].declarations[0].from.text,
             "font-size:   12px;"
         );
+    }
+
+    #[test]
+    fn unreadable_sheets_become_positioned_unknown_candidates() {
+        let execution = json!({
+            "stylesheets":[
+                {"kind":"link","status":"unreadable","media":"print",
+                 "href":"https://styles.example.invalid/a.css",
+                 "reason":"stylesheet link does not resolve"},
+                {"kind":"link","status":"failed","media":"",
+                 "href":"https://styles.example.invalid/b.css"},
+                {"kind":"link","status":"unreadable","disabled":true,"media":"",
+                 "href":"https://styles.example.invalid/c.css"},
+                {"kind":"style","status":"unreadable","media":"(max-width: 600px)",
+                 "reason":"no CSSOM sheet"},
+                {"kind":"style","status":"readable","cssText":".x { color: red; }"},
+                {"kind":"style","status":"readable",
+                 "unsupportedReason":"@import in a runtime stylesheet cannot be resolved",
+                 "media":"(min-width: 10px)",
+                 "cssText":".y { color: blue; }"}
+            ]
+        });
+        let Some(table) = runtime_stylesheet_cascade(&execution) else {
+            panic!("sheets create the execution cascade")
+        };
+        // Readable rules still enter the table, including the readable part of a sheet
+        // whose import is unknown.
+        assert_eq!(table.rules.len(), 2);
+        let unknown: Vec<_> = table
+            .unknown_sheets
+            .iter()
+            .map(|sheet| (sheet.position, sheet.when.len()))
+            .collect();
+        // The failed and the disabled sheet contribute no rules. A link whose load is
+        // still pending and a sheet with a pending import are not bounded by `media`.
+        assert_eq!(unknown, vec![(0, 0), (3, 1), (5, 0)]);
+        assert_eq!(
+            table.unknown_sheets[0].href.as_deref(),
+            Some("https://styles.example.invalid/a.css")
+        );
+        assert!(table.match_limits.is_empty());
     }
 
     #[test]

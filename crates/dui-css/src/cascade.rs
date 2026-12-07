@@ -56,6 +56,7 @@ pub fn parse_file<S: Stylesheet + ?Sized>(file: &S) -> CascadeTable {
             keyframes: vec![],
             candidate_sets: vec![],
             match_limits: vec![],
+            unknown_sheets: vec![],
         },
         ids: BTreeMap::new(),
     };
@@ -825,7 +826,9 @@ fn property_registration<S: Stylesheet + ?Sized>(
     })
 }
 
-fn media_condition(query: &str) -> m::BuiltCssMediaCondition {
+/// Media facts for one `@media` prelude or `media` attribute value. Unsupported query
+/// syntax stays listed in `unsupported`, so it can never be proven false.
+pub fn media_condition(query: &str) -> m::BuiltCssMediaCondition {
     let compact = query.trim();
     let mut out = m::BuiltCssMediaCondition {
         query: compact.into(),

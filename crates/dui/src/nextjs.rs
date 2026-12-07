@@ -22,29 +22,6 @@ use std::{
     process::{Command, Stdio},
 };
 
-fn identifier_at(text: &str, start: usize) -> Option<String> {
-    let rest = text.get(start..)?.trim_start();
-    let len = rest
-        .bytes()
-        .take_while(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'$'))
-        .count();
-    (len > 0).then(|| rest[..len].to_owned())
-}
-
-/// Read the narrow default-export forms used by App Router page and layout modules. Other
-/// export shapes stay unsupported rather than being guessed.
-fn default_export_name(source: &str) -> Option<String> {
-    for marker in ["export default async function", "export default function"] {
-        if let Some(at) = source.find(marker) {
-            return identifier_at(source, at + marker.len());
-        }
-    }
-    let at = source.find("export default")?;
-    identifier_at(source, at + "export default".len()).filter(|name| {
-        name.chars().next().is_some_and(char::is_uppercase) && !source[at..].contains("=>")
-    })
-}
-
 // Source identifiers stay workspace-relative, while routes are relative to the selected app.
 fn app_root(project: &Path) -> Result<PathBuf, String> {
     let root = project.canonicalize().map_err(|e| e.to_string())?;
@@ -144,23 +121,46 @@ fn route_entries(
     (entries.into_iter().map(PathBuf::from).collect(), chains)
 }
 
-fn default_component_id(model: &sm::SourceModel, project: &Path, file: &str) -> Option<String> {
-    let source = fs::read_to_string(project.join(file)).ok()?;
-    if let Some(name) = default_export_name(&source) {
-        let id = format!("{file}#{name}");
-        if model.component(&id).is_some() {
-            return Some(id);
+fn default_component_id(
+    model: &sm::SourceModel,
+    defaults: &dui_lang_typescript::ModuleDefaultExports,
+    file: &str,
+) -> Result<Option<String>, sm::Diagnostic> {
+    match defaults.get(file) {
+        Some(dui_lang_typescript::ModuleDefaultExport::Resolved {
+            file,
+            name,
+            renderable: true,
+        }) => {
+            let id = format!("{file}#{name}");
+            Ok(model.component(&id).is_some().then_some(id))
         }
+        Some(dui_lang_typescript::ModuleDefaultExport::Resolved {
+            renderable: false, ..
+        }) => Ok(None),
+        Some(dui_lang_typescript::ModuleDefaultExport::Unresolved { reason, location }) => {
+            Err(sm::Diagnostic {
+                code: "unresolved-default-export".into(),
+                message: format!("{file}: {reason}"),
+                location: location.clone(),
+            })
+        }
+        None => Err(sm::Diagnostic {
+            code: "unresolved-default-export".into(),
+            message: format!("{file}: parsed module export evidence is missing"),
+            location: None,
+        }),
     }
-    let components: Vec<_> = model
-        .components
+}
+
+fn push_unique_diagnostic(model: &mut sm::SourceModel, diagnostic: sm::Diagnostic) {
+    if !model
+        .diagnostics
         .iter()
-        .filter(|component| component.location.file == file)
-        .collect();
-    if let [component] = components.as_slice() {
-        return Some(component.id.clone());
+        .any(|existing| existing.code == diagnostic.code && existing.message == diagnostic.message)
+    {
+        model.diagnostics.push(diagnostic);
     }
-    None
 }
 
 fn compose_instance(
@@ -198,22 +198,42 @@ pub(crate) fn attach_route_model(
     project: &Path,
     mut model: sm::SourceModel,
     routes: &[NextAppRoute],
+    default_exports: &dui_lang_typescript::ModuleDefaultExports,
 ) -> Result<sm::SourceModel, String> {
     model.screens.clear();
     let (_, chains) = route_entries(project, routes);
     for route in routes {
-        let Some(page) = default_component_id(&model, project, &route.file) else {
-            model.diagnostics.push(sm::Diagnostic {
-                code: "unsupported-next-page-export".into(),
-                message: route.file.clone(),
-                location: None,
-            });
-            continue;
+        let page = match default_component_id(&model, default_exports, &route.file) {
+            Ok(Some(page)) => page,
+            Ok(None) => {
+                push_unique_diagnostic(
+                    &mut model,
+                    sm::Diagnostic {
+                        code: "unsupported-next-page-export".into(),
+                        message: route.file.clone(),
+                        location: None,
+                    },
+                );
+                continue;
+            }
+            Err(diagnostic) => {
+                push_unique_diagnostic(&mut model, diagnostic);
+                continue;
+            }
         };
         let mut chain = Vec::new();
         for layout in chains.get(&route.file).into_iter().flatten() {
-            if let Some(component) = default_component_id(&model, project, layout) {
-                chain.push(component);
+            match default_component_id(&model, default_exports, layout) {
+                Ok(Some(component)) => chain.push(component),
+                Ok(None) => push_unique_diagnostic(
+                    &mut model,
+                    sm::Diagnostic {
+                        code: "unsupported-next-page-export".into(),
+                        message: layout.clone(),
+                        location: None,
+                    },
+                ),
+                Err(diagnostic) => push_unique_diagnostic(&mut model, diagnostic),
             }
         }
         chain.push(page.clone());
@@ -273,12 +293,14 @@ pub(crate) fn extracted_route_model(
         return Ok(None);
     }
     let mut semantic_service = crate::tsx_map::start_semantic_service(project);
-    let extracted = dui_lang_typescript::extract_entries_with_oracle(
-        project,
-        &entries,
-        semantic_service.as_deref_mut(),
-    )?;
-    attach_route_model(project, extracted, &routes).map(|model| Some((model, entries)))
+    let (extracted, default_exports) =
+        dui_lang_typescript::extract_entries_with_oracle_and_defaults(
+            project,
+            &entries,
+            semantic_service.as_deref_mut(),
+        )?;
+    attach_route_model(project, extracted, &routes, &default_exports)
+        .map(|model| Some((model, entries)))
 }
 
 fn merge_model_nodes(graph_nodes: &mut Vec<Value>, projected: Vec<Value>) {
@@ -962,6 +984,75 @@ mod workspace_route_tests {
         assert!(model.component("next-app-router:/orders#route").is_some());
         fs::write(root.join("dui.json"), r#"{"appRoot":"../library"}"#).expect("profile");
         assert!(extracted_route_model(root).is_err());
+    }
+
+    #[test]
+    fn app_router_pages_use_parsed_default_exports_in_all_supported_shapes() {
+        let tmp = tempfile::tempdir().expect("workspace");
+        let root = tmp.path();
+        let write = |file: &str, source: &str| {
+            let path = root.join(file);
+            fs::create_dir_all(path.parent().expect("parent")).expect("dirs");
+            fs::write(path, source).expect("source");
+        };
+        write(
+            "app/layout.tsx",
+            "export default function Layout({children}) { return <main>{children}</main> }",
+        );
+        write(
+            "app/lowercase/page.tsx",
+            "const page = () => <section>lower</section>; export default page;",
+        );
+        write(
+            "app/reexport/page.tsx",
+            "export { default } from '../../components/target';",
+        );
+        write(
+            "app/alias/page.tsx",
+            "const aliased = () => <section>alias</section>; export { aliased as default };",
+        );
+        write(
+            "app/anonymous/page.tsx",
+            "export default function () { return <section>anon</section>; }",
+        );
+        write(
+            "app/chain/page.tsx",
+            "export { default } from '../../components/middle';",
+        );
+        write(
+            "components/target.tsx",
+            "const target = () => <section>target</section>; export default target;",
+        );
+        write(
+            "components/middle.tsx",
+            "export { default } from './target';",
+        );
+        let (model, _) = extracted_route_model(root)
+            .expect("extract")
+            .expect("route model");
+        for route in ["/lowercase", "/reexport", "/alias", "/anonymous", "/chain"] {
+            assert!(
+                model
+                    .screens
+                    .iter()
+                    .any(|screen| screen.route.as_deref() == Some(route)),
+                "missing {route}: screens {:?}, diagnostics {:?}",
+                model
+                    .screens
+                    .iter()
+                    .map(|screen| screen.route.clone())
+                    .collect::<Vec<_>>(),
+                model.diagnostics
+            );
+        }
+        assert!(
+            !model.diagnostics.iter().any(|diagnostic| matches!(
+                diagnostic.code.as_str(),
+                "unsupported-next-page-export" | "unresolved-default-export"
+            )),
+            "{:?}",
+            model.diagnostics
+        );
     }
 
     #[test]

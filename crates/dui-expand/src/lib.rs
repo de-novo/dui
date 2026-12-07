@@ -10737,6 +10737,7 @@ mod tests {
             keyframes: Vec::new(),
             candidate_sets: Vec::new(),
             match_limits: Vec::new(),
+            unknown_sheets: Vec::new(),
         }
     }
 
@@ -10867,6 +10868,7 @@ mod tests {
             keyframes: Vec::new(),
             rules,
             match_limits: Vec::new(),
+            unknown_sheets: Vec::new(),
         });
         expand(&source, BTreeMap::new()).expect("expansion")
     }

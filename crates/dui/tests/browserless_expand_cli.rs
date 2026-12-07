@@ -1717,7 +1717,10 @@ document.head.appendChild(missing);
     assert!(
         report["rows"].as_array().into_iter().flatten().any(|row| {
             row["outcome"] == "unresolved"
-                && row["reasons"].to_string().contains("runtime stylesheet")
+                && row["reasons"].to_string().contains("unreadable stylesheet")
+                && row["reasons"]
+                    .to_string()
+                    .contains("https://external.invalid/unreadable.css")
         }),
         "{}",
         serde_json::to_string_pretty(&report).unwrap_or_default()

@@ -12,9 +12,7 @@ use std::ops::Deref;
 use std::rc::Rc;
 
 const CASCADE_REASON: &str = "Cannot prove the winning built CSS cascade";
-const UNREADABLE_RUNTIME_STYLESHEET_LIMIT: &str = "unreadable-runtime-stylesheet";
-const UNREADABLE_RUNTIME_STYLESHEET_REASON: &str =
-    "A runtime stylesheet could not be read or parsed; cascade winners are unresolved";
+const UNREADABLE_STYLESHEET_REASON: &str = "unreadable stylesheet: an author stylesheet whose rules could not be read may override this value";
 const FONT_WEIGHT_CSS_PROPERTY: &str = "font-weight";
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -3862,24 +3860,89 @@ fn decide_simple_uncached(
     Decision::Absent
 }
 
-fn runtime_stylesheet_unreadable(table: &sm::BuiltCssCascade) -> bool {
+/// Unknown sheets that may contribute rules in this media environment. A sheet is
+/// bounded out only by a media condition proven false; an unproven condition keeps it.
+fn applicable_unknown_sheets(
+    table: &sm::BuiltCssCascade,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> Vec<&sm::BuiltCssUnknownSheet> {
     table
-        .match_limits
+        .unknown_sheets
         .iter()
-        .any(|limit| limit == UNREADABLE_RUNTIME_STYLESHEET_LIMIT)
+        .filter(|sheet| {
+            sheet
+                .when
+                .iter()
+                .all(|condition| media_state(condition, viewport, color_scheme).0 != Tri::No)
+        })
+        .collect()
 }
 
-fn degrade_runtime_stylesheet_decision(
+/// Per-sheet detail. It shares the primary reason's prefix and sorts after it, so a
+/// consumer that keeps the first sorted reason still reports the primary one.
+fn unknown_sheet_reason(sheet: &sm::BuiltCssUnknownSheet) -> String {
+    match &sheet.href {
+        Some(href) => format!(
+            "unreadable stylesheet: document position {} ({href}): {}",
+            sheet.position, sheet.reason
+        ),
+        None => format!(
+            "unreadable stylesheet: document position {}: {}",
+            sheet.position, sheet.reason
+        ),
+    }
+}
+
+/// Unknown author rules can use any selector specificity, any cascade layer and
+/// `!important`, so they can outrank every author declaration, element-attached
+/// normal declarations and presentation hints. Only the user-agent important band
+/// sits above every author declaration (CSS Cascade 5 §6.2, origin and importance),
+/// so those winners stay proven. Document position never bounds unknown rules: an
+/// earlier sheet can still win by specificity, importance or an earlier important
+/// layer.
+fn unknown_sheet_could_override(
     table: &sm::BuiltCssCascade,
+    table_id: usize,
+    decision: &Decision,
+) -> bool {
+    let Decision::Winner { rule_id, from, .. } = decision else {
+        return false;
+    };
+    !(from.syntax == sm::StyleSyntax::UserAgent
+        && rule_by_id(table, table_id, rule_id).is_some_and(|rule| rule.important))
+}
+
+fn unknown_sheet_unresolved(sheets: &[&sm::BuiltCssUnknownSheet]) -> Decision {
+    let mut reasons: Vec<String> = sheets
+        .iter()
+        .map(|sheet| unknown_sheet_reason(sheet))
+        .collect();
+    reasons.sort();
+    reasons.dedup();
+    reasons.insert(0, UNREADABLE_STYLESHEET_REASON.into());
+    Decision::Unresolved {
+        reason: UNREADABLE_STYLESHEET_REASON.into(),
+        reasons,
+    }
+}
+
+fn degrade_unknown_sheet_decision(
+    table: &sm::BuiltCssCascade,
+    table_id: usize,
     decision: Decision,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
 ) -> Decision {
-    if !runtime_stylesheet_unreadable(table) || !matches!(decision, Decision::Winner { .. }) {
+    if table.unknown_sheets.is_empty() || !unknown_sheet_could_override(table, table_id, &decision)
+    {
         return decision;
     }
-    Decision::Unresolved {
-        reason: UNREADABLE_RUNTIME_STYLESHEET_REASON.into(),
-        reasons: vec![UNREADABLE_RUNTIME_STYLESHEET_REASON.into()],
+    let sheets = applicable_unknown_sheets(table, viewport, color_scheme);
+    if sheets.is_empty() {
+        return decision;
     }
+    unknown_sheet_unresolved(&sheets)
 }
 
 fn decide_simple(
@@ -3894,21 +3957,19 @@ fn decide_simple(
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
 ) -> Decision {
-    degrade_runtime_stylesheet_decision(
+    let decision = decide_simple_uncached(
         table,
-        decide_simple_uncached(
-            table,
-            candidate_rule_ids,
-            css_properties,
-            shorthand_alias,
-            extra_rule_ids,
-            candidate_cache_key,
-            tree,
-            element,
-            viewport,
-            color_scheme,
-        ),
-    )
+        candidate_rule_ids,
+        css_properties,
+        shorthand_alias,
+        extra_rule_ids,
+        candidate_cache_key,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+    );
+    degrade_unknown_sheet_decision(table, tree.table_identity, decision, viewport, color_scheme)
 }
 
 fn exact_rule_ids_uncached(table: &sm::BuiltCssCascade, css_property: &str) -> BTreeSet<String> {
@@ -10669,11 +10730,67 @@ fn decide_with_merged_table(
     resolve_explicit_inherit_node(root, None, viewport, color_scheme);
     compose_grid_placement_node(root);
     compute_border_widths_node(root, viewport, color_scheme);
+    let unknown_sheets = applicable_unknown_sheets(table, viewport, color_scheme);
+    if !unknown_sheets.is_empty() {
+        degrade_element_attached_declarations(
+            root,
+            &unknown_sheets,
+            &mut report.rows,
+            &mut counts,
+            &mut residue,
+        );
+    }
     report.decided_winner = counts.0;
     report.decided_absent = counts.1;
     report.still_unresolved = counts.2;
     report.still_unresolved_by_reason = residue;
     report
+}
+
+/// Element-attached declarations (the `style` attribute) and presentation hints never
+/// pass through the rule-table proof, but an unknown sheet's `!important` rules
+/// outrank them. Importance of an element-attached declaration is not modelled, so
+/// every such concrete value becomes unresolved with the unknown sheets named.
+fn degrade_element_attached_declarations(
+    node: &mut sm::Node,
+    sheets: &[&sm::BuiltCssUnknownSheet],
+    rows: &mut Vec<BuiltCssCascadeRowReport>,
+    counts: &mut (u64, u64, u64),
+    residue: &mut BTreeMap<String, u64>,
+) {
+    if let sm::Node::Element(element) = node {
+        for declaration in &mut element.style {
+            if declaration.from.syntax != sm::StyleSyntax::Inline
+                || matches!(declaration.value, sm::StyleValue::Unresolved { .. })
+            {
+                continue;
+            }
+            let Decision::Unresolved { reason, reasons } = unknown_sheet_unresolved(sheets) else {
+                continue;
+            };
+            declaration.value = sm::StyleValue::Unresolved {
+                text: declaration.from.text.clone(),
+                reason: reason.clone(),
+                refinement: None,
+            };
+            counts.2 += 1;
+            *residue.entry(reason).or_insert(0) += 1;
+            rows.push(BuiltCssCascadeRowReport {
+                node_id: element.id.clone(),
+                property: declaration.property,
+                css_property: style_css_property(declaration.property)
+                    .unwrap_or_default()
+                    .to_owned(),
+                outcome: "unresolved".to_owned(),
+                rule_id: None,
+                reasons,
+                incompleteness: Vec::new(),
+            });
+        }
+    }
+    for child in node.children_mut() {
+        degrade_element_attached_declarations(child, sheets, rows, counts, residue);
+    }
 }
 
 fn axis_gap_longhand(text: &str) -> Option<sm::StyleProperty> {
@@ -11071,6 +11188,7 @@ pub(crate) fn decide_built_css_cascade(
                 keyframes: Vec::new(),
                 candidate_sets: Vec::new(),
                 match_limits: Vec::new(),
+                unknown_sheets: Vec::new(),
             });
     if web_input {
         merged_table.rules.extend(
