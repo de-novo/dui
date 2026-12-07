@@ -27,6 +27,7 @@ mod query_views;
 mod registry_package;
 mod render;
 mod root_classes;
+pub mod route_outlets;
 mod routes;
 pub mod semantic_oracle;
 pub mod semantic_overlay;

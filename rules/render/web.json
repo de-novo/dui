@@ -12263,6 +12263,13 @@
       "check": "npm --prefix adapters/render-web run check -- --cell role.link"
     },
     {
+      "cell": "role.routeOutlet",
+      "status": "supported",
+      "mapping": "adapter maps the neutral role to the corresponding standard HTML element",
+      "fixture": "adapters/render-web/fixtures/cells/role.routeOutlet.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell role.routeOutlet"
+    },
+    {
       "cell": "motion.trigger.state",
       "status": "supported",
       "mapping": "adapter implements the motion trigger with Web Animations and fixture-controlled animation time",

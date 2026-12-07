@@ -132,6 +132,10 @@ for (const [name, present] of [
   ["Program.getSourceFileNames", typeof programPrototype?.getSourceFileNames === "function"],
   ["Program.getSyntacticDiagnostics", typeof programPrototype?.getSyntacticDiagnostics === "function"],
   ["Checker.getSymbolAtLocation", typeof checkerPrototype?.getSymbolAtLocation === "function"],
+  [
+    "Checker.getImmediateAliasedSymbol",
+    typeof checkerPrototype?.getImmediateAliasedSymbol === "function",
+  ],
 ]) {
   capability(name, present);
 }
@@ -167,6 +171,7 @@ if (unavailable) {
 
 const { SymbolFlags, TypeFlags, SignatureKind } = sync ?? {};
 const SyntaxKind = ast?.SyntaxKind;
+const NodeFlags = ast?.NodeFlags;
 const fileDataCache = new Map();
 const openedExtraFiles = new Set();
 const programFileNamesCache = new WeakMap();
@@ -1105,6 +1110,285 @@ function browserFactsForFile(sf, relativeFile, program, checker) {
   return { sessionReads, fetchReads };
 }
 
+function isNodeModulesPath(filePath) {
+  return (
+    typeof filePath === "string" &&
+    (filePath.includes("/node_modules/") || filePath.includes("\\node_modules\\"))
+  );
+}
+
+function packageNameFromExternalPath(filePath) {
+  if (typeof filePath !== "string") return null;
+  const normalized = filePath.replaceAll("\\", "/");
+  const marker = "/node_modules/";
+  const at = normalized.lastIndexOf(marker);
+  if (at < 0) return null;
+  const rest = normalized.slice(at + marker.length);
+  const parts = rest.split("/").filter(Boolean);
+  if (!parts.length) return null;
+  if (parts[0].startsWith("@")) {
+    return parts.length >= 2 ? `${parts[0]}/${parts[1]}` : null;
+  }
+  return parts[0];
+}
+
+function enclosingAmbientModule(node) {
+  let current = node?.parent;
+  while (current) {
+    if (
+      current.kind === SyntaxKind.ModuleDeclaration &&
+      current.name?.kind === SyntaxKind.StringLiteral &&
+      typeof current.name.text === "string" &&
+      current.name.text
+    ) {
+      return current.name.text;
+    }
+    current = current.parent;
+  }
+  return null;
+}
+
+function unwrapJsxExpression(expr) {
+  let current = expr;
+  while (
+    current &&
+    (current.kind === SyntaxKind.ParenthesizedExpression ||
+      current.kind === SyntaxKind.AsExpression ||
+      current.kind === SyntaxKind.SatisfiesExpression ||
+      current.kind === SyntaxKind.NonNullExpression)
+  ) {
+    current = current.expression;
+  }
+  return current;
+}
+
+function collectNonIntrinsicJsxTags(sf) {
+  if (!SyntaxKind || !/\.[cm]?[jt]sx$/i.test(sf.fileName ?? "")) return [];
+  const tags = [];
+  const visit = (node) => {
+    if (!node) return;
+    if (
+      node.kind === SyntaxKind.JsxOpeningElement ||
+      node.kind === SyntaxKind.JsxSelfClosingElement
+    ) {
+      const tagName = node.tagName;
+      if (tagName) {
+        if (tagName.kind === SyntaxKind.Identifier) {
+          if (typeof tagName.text === "string" && tagName.text && !/^[a-z]/.test(tagName.text)) {
+            tags.push(tagName);
+          }
+        } else if (tagName.kind === SyntaxKind.PropertyAccessExpression) {
+          tags.push(tagName);
+        }
+      }
+    }
+    if (typeof node.forEachChild === "function") {
+      node.forEachChild(visit);
+    }
+  };
+  visit(sf);
+  return tags;
+}
+
+function resolveFileJsxSymbols(fileProject, sf, bytesAt, symbolCache, specCache) {
+  const checker = fileProject.checker;
+  const program = fileProject.program;
+  if (!SyntaxKind || typeof checker?.getSymbolAtLocation !== "function") return {};
+  const tagNodes = collectNonIntrinsicJsxTags(sf);
+  if (!tagNodes.length) return {};
+
+  const isExternalModuleSpec = (specNode) => {
+    const spec = specNode?.text;
+    if (typeof spec !== "string" || !spec) return false;
+    const ownerPath = specNode.getSourceFile?.()?.fileName ?? "";
+    const cacheKey = `${ownerPath}\0${spec}`;
+    if (specCache.has(cacheKey)) return specCache.get(cacheKey);
+    let external = false;
+    try {
+      const modSym = checker.getSymbolAtLocation(specNode);
+      const targetDecl = modSym?.valueDeclaration ?? modSym?.declarations?.[0];
+      if (targetDecl && targetDecl.kind === SyntaxKind.SourceFile) {
+        const targetSf = program.getSourceFile?.(targetDecl.path);
+        external = targetSf
+          ? Boolean(program.isSourceFileFromExternalLibrary?.(targetSf))
+          : isNodeModulesPath(targetDecl.path);
+      } else if (targetDecl && targetDecl.kind === SyntaxKind.ModuleDeclaration) {
+        external = true;
+      } else {
+        external =
+          !spec.startsWith(".") &&
+          !spec.startsWith("/") &&
+          !matchesCompilerPaths(fileProject.compilerOptions, spec);
+      }
+    } catch {
+      external =
+        !spec.startsWith(".") &&
+        !spec.startsWith("/") &&
+        !matchesCompilerPaths(fileProject.compilerOptions, spec);
+    }
+    specCache.set(cacheKey, external);
+    return external;
+  };
+
+  const resolveExpr = (expr, depth) => {
+    if (!expr || depth > 16) return null;
+    const unwrapped = unwrapJsxExpression(expr);
+    if (!unwrapped) return null;
+    if (unwrapped.kind === SyntaxKind.PropertyAccessExpression) {
+      const member = unwrapped.name?.text;
+      if (typeof member === "string" && member) {
+        const base = resolveExpr(unwrapped.expression, depth + 1);
+        if (base) {
+          return {
+            module: base.module,
+            symbol: base.symbol === "*" ? member : `${base.symbol}.${member}`,
+          };
+        }
+      }
+      const sym = checker.getSymbolAtLocation(unwrapped);
+      return sym ? resolveSymbol(sym, depth + 1) : null;
+    }
+    if (unwrapped.kind === SyntaxKind.Identifier) {
+      const sym = checker.getSymbolAtLocation(unwrapped);
+      return sym ? resolveSymbol(sym, depth + 1) : null;
+    }
+    return null;
+  };
+
+  const nextAlias = (sym) => {
+    if (typeof checker.getImmediateAliasedSymbol !== "function") return null;
+    try {
+      const aliased = checker.getImmediateAliasedSymbol(sym);
+      if (!aliased || checker.isUnknownSymbol?.(aliased)) return null;
+      return aliased;
+    } catch {
+      return null;
+    }
+  };
+
+  const resolveSymbol = (sym, depth) => {
+    if (!sym || depth > 16 || checker.isUnknownSymbol?.(sym)) return null;
+    if (symbolCache.has(sym.id)) return symbolCache.get(sym.id);
+    symbolCache.set(sym.id, null);
+
+    let resolved = null;
+    const declHandle = sym.valueDeclaration ?? sym.declarations?.[0];
+    const decl = declHandle?.resolve?.();
+    if (decl) {
+      const declPath = declHandle.path ?? decl.getSourceFile?.()?.fileName ?? "";
+      const declSf = declPath ? program.getSourceFile?.(declPath) : undefined;
+      const declExternal = declSf
+        ? Boolean(program.isSourceFileFromExternalLibrary?.(declSf))
+        : isNodeModulesPath(declPath);
+
+      if (decl.kind === SyntaxKind.ImportSpecifier) {
+        const importDecl = decl.parent?.parent?.parent;
+        const specNode =
+          importDecl?.kind === SyntaxKind.ImportDeclaration ? importDecl.moduleSpecifier : null;
+        const spec = specNode?.text;
+        const exportName = decl.propertyName?.text ?? decl.name?.text;
+        if (spec && exportName && isExternalModuleSpec(specNode)) {
+          resolved = { module: spec, symbol: exportName };
+        } else {
+          const next = nextAlias(sym);
+          if (next) resolved = resolveSymbol(next, depth + 1);
+        }
+      } else if (decl.kind === SyntaxKind.ImportClause) {
+        const importDecl = decl.parent;
+        const specNode =
+          importDecl?.kind === SyntaxKind.ImportDeclaration ? importDecl.moduleSpecifier : null;
+        const spec = specNode?.text;
+        if (spec && isExternalModuleSpec(specNode)) {
+          resolved = { module: spec, symbol: "default" };
+        } else {
+          const next = nextAlias(sym);
+          if (next) resolved = resolveSymbol(next, depth + 1);
+        }
+      } else if (decl.kind === SyntaxKind.NamespaceImport) {
+        const importDecl = decl.parent?.parent;
+        const specNode =
+          importDecl?.kind === SyntaxKind.ImportDeclaration ? importDecl.moduleSpecifier : null;
+        const spec = specNode?.text;
+        if (spec && isExternalModuleSpec(specNode)) {
+          resolved = { module: spec, symbol: "*" };
+        }
+      } else if (decl.kind === SyntaxKind.ExportSpecifier) {
+        const exportDecl = decl.parent?.parent;
+        const specNode =
+          exportDecl?.kind === SyntaxKind.ExportDeclaration ? exportDecl.moduleSpecifier : null;
+        const spec = specNode?.text;
+        const exportName = decl.propertyName?.text ?? decl.name?.text;
+        if (spec && exportName) {
+          if (isExternalModuleSpec(specNode)) {
+            resolved = { module: spec, symbol: exportName };
+          } else {
+            const next = nextAlias(sym);
+            if (next) resolved = resolveSymbol(next, depth + 1);
+          }
+        } else {
+          const localTarget =
+            (typeof checker.getExportSpecifierLocalTargetSymbol === "function"
+              ? checker.getExportSpecifierLocalTargetSymbol(decl)
+              : null) ?? nextAlias(sym);
+          if (localTarget) resolved = resolveSymbol(localTarget, depth + 1);
+        }
+      } else if (!declExternal && decl.kind === SyntaxKind.ExportAssignment) {
+        if (!decl.isExportEquals && decl.expression) {
+          resolved = resolveExpr(decl.expression, depth + 1);
+        }
+      } else if (!declExternal && decl.kind === SyntaxKind.VariableDeclaration) {
+        const isConst =
+          decl.parent?.kind === SyntaxKind.VariableDeclarationList &&
+          NodeFlags &&
+          Boolean(decl.parent.flags & NodeFlags.Const);
+        if (isConst && decl.initializer) {
+          resolved = resolveExpr(decl.initializer, depth + 1);
+        }
+      } else {
+        const ambient = enclosingAmbientModule(decl);
+        if (ambient && typeof sym.name === "string" && sym.name) {
+          resolved = { module: ambient, symbol: sym.name };
+        } else if (declExternal && typeof sym.name === "string" && sym.name) {
+          const pkg = packageNameFromExternalPath(declPath);
+          if (pkg) resolved = { module: pkg, symbol: sym.name };
+        }
+      }
+    }
+
+    symbolCache.set(sym.id, resolved);
+    return resolved;
+  };
+
+  const directSymbols = checker.getSymbolAtLocation(tagNodes);
+  const jsxSymbols = {};
+  for (let index = 0; index < tagNodes.length; index += 1) {
+    const tagNode = tagNodes[index];
+    let resolved = null;
+    if (tagNode.kind === SyntaxKind.PropertyAccessExpression) {
+      const member = tagNode.name?.text;
+      if (typeof member === "string" && member) {
+        const base = resolveExpr(tagNode.expression, 0);
+        if (base) {
+          resolved = {
+            module: base.module,
+            symbol: base.symbol === "*" ? member : `${base.symbol}.${member}`,
+          };
+        }
+      }
+      if (!resolved && directSymbols[index]) {
+        resolved = resolveSymbol(directSymbols[index], 0);
+      }
+    } else if (directSymbols[index]) {
+      resolved = resolveSymbol(directSymbols[index], 0);
+    }
+    if (resolved && resolved.module && resolved.symbol && resolved.symbol !== "*") {
+      const pos = nodeStart(sf, tagNode);
+      jsxSymbols[String(bytesAt[pos])] = resolved;
+    }
+  }
+  return jsxSymbols;
+}
+
 function inspectFiles(request) {
   const open = openProject(
     Array.isArray(request.fileChanges)
@@ -1147,6 +1431,8 @@ function inspectFiles(request) {
   }
 
   const results = [];
+  const jsxSymbolCache = new Map();
+  const jsxSpecCache = new Map();
   for (const item of resolvedItems) {
     if (!item.absFile) {
       results.push({
@@ -1155,6 +1441,7 @@ function inspectFiles(request) {
         syntaxErrors: [],
         typeOnlyRegions: [],
         resolutions: {},
+        jsxSymbols: {},
       });
       continue;
     }
@@ -1169,12 +1456,14 @@ function inspectFiles(request) {
         syntaxErrors: [],
         typeOnlyRegions: [],
         resolutions: {},
+        jsxSymbols: {},
       });
       continue;
     }
 
     const rawSyntax = fileProject.program.getSyntacticDiagnostics?.(item.absFile) ?? [];
-    const needPositions = rawSyntax.length > 0 || item.errorRanges.length > 0;
+    const isJsxFile = /\.[cm]?[jt]sx$/i.test(sf.fileName ?? "");
+    const needPositions = rawSyntax.length > 0 || item.errorRanges.length > 0 || isJsxFile;
     const bytesAt = needPositions ? conversionForText(sf.text) : null;
     const syntaxErrors = rawSyntax.map((diag) => {
       const pos = clampPosition(diag.pos, sf.text.length);
@@ -1239,6 +1528,11 @@ function inspectFiles(request) {
     }
 
     const browserFacts = browserFactsForFile(sf, item.rawFile, fileProject.program, fileProject.checker);
+    const jsxSymbols =
+      isJsxFile && bytesAt
+        ? resolveFileJsxSymbols(fileProject, sf, bytesAt, jsxSymbolCache, jsxSpecCache)
+        : {};
+
     results.push({
       inProgram: true,
       syntaxOk,
@@ -1247,6 +1541,7 @@ function inspectFiles(request) {
       resolutions,
       sessionReads: browserFacts.sessionReads,
       fetchReads: browserFacts.fetchReads,
+      jsxSymbols,
     });
   }
   return results;
