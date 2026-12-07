@@ -2701,11 +2701,12 @@ impl<'a> Sheet<'a> {
             let end = matches!(property, P::GridColumnEnd | P::GridRowEnd);
             let token = if rule.name == "grid-area" {
                 super::grid_area_lines(raw)?[index]
-            } else if rule.name == "grid-column"
+            } else if matches!(rule.name, "grid-column")
                 && matches!(property, P::GridColumnStart | P::GridColumnEnd)
             {
                 super::grid_line_pair(raw)?[usize::from(end)]
-            } else if rule.name == "grid-row" && matches!(property, P::GridRowStart | P::GridRowEnd)
+            } else if matches!(rule.name, "grid-row")
+                && matches!(property, P::GridRowStart | P::GridRowEnd)
             {
                 super::grid_line_pair(raw)?[usize::from(end)]
             } else if matches!(

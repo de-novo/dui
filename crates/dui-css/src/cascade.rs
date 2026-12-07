@@ -2336,7 +2336,7 @@ pub fn expand_declaration(
             }
         }
         "grid-column" | "grid-row" => {
-            let (start_property, end_property) = if name == "grid-column" {
+            let (start_property, end_property) = if matches!(name, "grid-column") {
                 ("grid-column-start", "grid-column-end")
             } else {
                 ("grid-row-start", "grid-row-end")
@@ -3064,7 +3064,7 @@ mod tests {
         let start = &named
             .longhands
             .iter()
-            .find(|longhand| longhand.css_property == "grid-column-start")
+            .find(|longhand| matches!(longhand.css_property.as_str(), "grid-column-start"))
             .expect("grid-column-start")
             .value;
         assert!(matches!(
