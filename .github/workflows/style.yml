@@ -117,3 +117,30 @@ jobs:
           npm run check:html-cards
           npm run check:auth-pr-diff
           npm run check:vite7
+  render-web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: adapters/render-web/package-lock.json
+      - run: npm ci --prefix adapters/render-web
+      - name: Check render-web fixtures, model validator, and Chrome proofs
+        run: |
+          export DUI_CHROME="$(command -v google-chrome)"
+          "$DUI_CHROME" --version
+          npm --prefix adapters/render-web run check
+          npm --prefix adapters/render-web test
+          git diff --exit-code -- adapters/render-web/fixtures rules/render/web.json
+          test -z "$(git status --porcelain -- adapters/render-web/fixtures rules/render/web.json)"
+      - name: Upload render-web captures on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: render-web-captures
+          path: adapters/render-web/out/captures
+          retention-days: 7
+          if-no-files-found: ignore

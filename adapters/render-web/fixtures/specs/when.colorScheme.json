@@ -1,7 +1,8 @@
 {
   "cell": "when.colorScheme",
   "input": {
-    "fontScale": 1.5
+    "fontScale": 1.5,
+    "colorScheme": "dark"
   },
   "views": [
     {
@@ -15,18 +16,19 @@
       },
       "referenceStage": {
         "x": 0,
-        "y": 130,
+        "y": 128,
         "width": 180,
         "height": 120
       },
       "baselineStage": {
         "x": 0,
-        "y": 260,
+        "y": 256,
         "width": 180,
         "height": 120
       },
       "input": {
-        "fontScale": 1.5
+        "fontScale": 1.5,
+        "colorScheme": "dark"
       },
       "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; background-color: #ff0000; background-color: #0000ff; color: #111111; font-size: 20px\">Ag\nMoon</div></div>",
       "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; background-color: #ff0000; color: #111111; font-size: 20px\">Ag\nMoon</div></div>",
@@ -48,7 +50,7 @@
           },
           "reference": {
             "x": 0,
-            "y": 130,
+            "y": 128,
             "width": 180,
             "height": 120
           },
@@ -74,18 +76,19 @@
       },
       "referenceStage": {
         "x": 0,
-        "y": 130,
+        "y": 128,
         "width": 180,
         "height": 120
       },
       "baselineStage": {
         "x": 0,
-        "y": 260,
+        "y": 256,
         "width": 180,
         "height": 120
       },
       "input": {
-        "fontScale": 1.5
+        "fontScale": 1.5,
+        "colorScheme": "dark"
       },
       "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; background-color: #ff0000; background-color: #0000ff; color: #111111; font-size: 20px\">Ag\nMoon</div></div>",
       "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; background-color: #ff0000; color: #111111; font-size: 20px\">Ag\nMoon</div></div>",
@@ -107,7 +110,7 @@
           },
           "reference": {
             "x": 0,
-            "y": 130,
+            "y": 128,
             "width": 180,
             "height": 120
           },

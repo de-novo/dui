@@ -201,9 +201,8 @@
               {
                 "property": "letterSpacing",
                 "value": {
-                  "kind": "length",
-                  "value": 2,
-                  "unit": "px"
+                  "kind": "keyword",
+                  "value": "normal"
                 },
                 "from": {
                   "syntax": "inline",

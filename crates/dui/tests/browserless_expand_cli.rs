@@ -1871,6 +1871,7 @@ main.appendChild(span);
                                 "entry": "server-entry.cjs",
                                 "dependencyRoots": [],
                                 "route": "/users/[id]",
+                                "contract": {"export":"handler","construct":"direct","invoke":"node"},
                                 "matcher": {
                                     "page": "/users/[id]",
                                     "regex": "^/users/([^/]+?)(?:/)?$",
@@ -2582,6 +2583,212 @@ document.body.appendChild(main);
             "{base_url}"
         );
     }
+}
+
+fn write_sveltekit_server_fixture(root: &Path, mode: &str) {
+    let project = root.join("sveltekit-project");
+    let output = project.join(".svelte-kit/output");
+    fs::create_dir_all(output.join("server")).expect("server output");
+    fs::create_dir_all(output.join("client")).expect("client output");
+    let server = match mode {
+        "wrong-route" => {
+            r#"export function create_server() { return { async init() {}, async respond() { return new Response('missing', { status: 404, headers: { 'content-type': 'text/html' } }); } }; }"#
+        }
+        "confined" => {
+            r#"import fs from 'node:fs';
+import { createRequire } from 'node:module';
+export function create_server() { return { async init() {}, async respond() { try { await import('node:net'); } catch {} const require = createRequire(import.meta.url); try { require('node:net'); } catch {} try { fs.writeFileSync(process.env.DUI_SENTINEL ?? '/tmp/dui-server-escape', 'escape'); } catch {} try { await fetch('https://example.invalid/api'); } catch {} return new Response('<!doctype html><html><body>partial</body></html>', { status: 200, headers: { 'content-type': 'text/html' } }); } }; }"#
+        }
+        _ => {
+            r#"export function create_server(manifest) { return { async init() {}, async respond(request) { const path = new URL(request.url).pathname; if (path !== manifest.route) return new Response('missing', { status: 404, headers: { 'content-type': 'text/html' } }); const html = `<!doctype html><html lang="en"><head><title>server fixture</title></head><body><div style="display: contents"><main><h1>Server demo</h1></main></div><script>window.__boot={};\nimport('./entry.js').then((mod) => mod.boot());</script></body></html>`; return new Response(html, { status: 200, headers: { 'content-type': 'text/html', 'x-sveltekit-page': 'true' } }); } }; }"#
+        }
+    };
+    fs::write(output.join("server/index.js"), server).expect("server entry");
+    let matcher_source = if mode == "wrong-route" {
+        "\\/different\\/?"
+    } else {
+        "\\/demo\\/?"
+    };
+    fs::write(
+        output.join("server/manifest.js"),
+        format!(
+            "export const manifest = {{ route: '/demo', routes: [{{ id: '/demo', pattern: /^{}$/, params: [] }}] }};",
+            matcher_source
+        ),
+    )
+    .expect("server manifest");
+    fs::write(
+        output.join("client/entry.js"),
+        r#"export function boot() { const main = document.querySelector('main'); main.setAttribute('data-hydrated', 'yes'); const span = document.createElement('span'); span.id = 'server-hydrated'; span.textContent = 'Server hydration executed'; main.appendChild(span); }"#,
+    )
+    .expect("client entry");
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../dui-expand/tests/fixtures/obora-shaped-model.json");
+    let mut model: Value =
+        serde_json::from_slice(&fs::read(fixture).expect("source model fixture"))
+            .expect("model json");
+    model["screens"] = serde_json::json!([{
+        "id":"route:/demo",
+        "name":"Demo",
+        "route":"/demo",
+        "component":"src/routes/login.tsx#LoginCard",
+        "origin":"syntax",
+        "location":{"file":"src/routes/login.tsx","line":1,"column":1,"start":0,"end":1}
+    }]);
+    let model_dir = root.join(format!("sveltekit-model-{mode}"));
+    fs::create_dir_all(&model_dir).expect("model dir");
+    fs::write(
+        model_dir.join("source-model.json"),
+        serde_json::to_vec(&model).expect("model json"),
+    )
+    .expect("source model");
+    fs::write(
+        model_dir.join("snapshot.json"),
+        serde_json::to_vec(&serde_json::json!({"projectRoot": project})).expect("snapshot json"),
+    )
+    .expect("snapshot");
+    fs::write(
+        model_dir.join("source-inputs.json"),
+        serde_json::to_vec(&serde_json::json!({
+            "version": 1,
+            "defaultState": "default",
+            "states": {"default": {
+                "slots": {},
+                "expressions": {},
+                "execution": {
+                    "artifactRoot": ".svelte-kit/output/client",
+                    "routeShells": {
+                        "/demo": {
+                            "reason":"route /demo: no prerendered HTML document was emitted by the SvelteKit build",
+                            "server": {
+                                "buildOutput": ".svelte-kit/output",
+                                "entry": if mode == "missing-entry" { ".svelte-kit/output/server/absent.js" } else { ".svelte-kit/output/server/index.js" },
+                                "dependencyRoots": ["node_modules"],
+                                "route": "/demo",
+                                "contract": {
+                                    "export":"create_server",
+                                    "construct":"factory",
+                                    "invoke":"respond",
+                                    "manifest": {"module":".svelte-kit/output/server/manifest.js","export":"manifest"},
+                                    "initialize": true,
+                                    "assetReader": true,
+                                    "assetRoots": ["","client","server"]
+                                },
+                                "matcher": {
+                                    "page": "/demo",
+                                    "regex": if mode == "wrong-route" { "^\\/different\\/?$" } else { "^\\/demo\\/?$" },
+                                    "params": []
+                                }
+                            }
+                        }
+                    }
+                }
+            }}
+        }))
+        .expect("inputs json"),
+    )
+    .expect("source inputs");
+}
+
+fn run_sveltekit_fixture(root: &Path, mode: &str, out: &Path) -> Value {
+    let output = Command::new(env!("CARGO_BIN_EXE_dui"))
+        .arg("expand")
+        .arg(root.join(format!("sveltekit-model-{mode}/source-model.json")))
+        .arg("--component")
+        .arg("src/routes/login.tsx#LoginCard")
+        .arg("--width")
+        .arg("390")
+        .arg("--height")
+        .arg("844")
+        .arg("--out")
+        .arg(out)
+        .arg("--execute")
+        .output()
+        .expect("dui expand runs");
+    serde_json::from_slice(&output.stdout).unwrap_or_else(|_| {
+        serde_json::json!({"status":"not-json","stderr":String::from_utf8_lossy(&output.stderr)})
+    })
+}
+
+#[test]
+fn sveltekit_server_output_renders_then_hydrates_in_browserless_execution() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_sveltekit_server_fixture(directory.path(), "positive");
+    let out = directory.path().join("sveltekit-executed.json");
+    let response = run_sveltekit_fixture(directory.path(), "positive", &out);
+    assert_eq!(response["status"], "ok", "{response}");
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{}",
+        response["execution"]["reason"]
+    );
+    let expanded = fs::read_to_string(&out).expect("expanded output");
+    assert!(expanded.contains("Server hydration executed"), "{expanded}");
+    assert!(expanded.contains("data-hydrated"), "{expanded}");
+}
+
+#[test]
+fn sveltekit_server_wrong_route_and_missing_entry_are_never_accepted() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_sveltekit_server_fixture(directory.path(), "wrong-route");
+    let out = directory.path().join("wrong-route.json");
+    let response = run_sveltekit_fixture(directory.path(), "wrong-route", &out);
+    assert_eq!(response["execution"]["status"], "execution-failed");
+    assert!(
+        response["execution"]["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("official built route")),
+        "{}",
+        response["execution"]["reason"]
+    );
+
+    write_sveltekit_server_fixture(directory.path(), "missing-entry");
+    let out = directory.path().join("missing-entry.json");
+    let response = run_sveltekit_fixture(directory.path(), "missing-entry", &out);
+    assert_eq!(response["execution"]["status"], "execution-failed");
+    assert!(
+        response["execution"]["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("built server entry is missing")),
+        "{}",
+        response["execution"]["reason"]
+    );
+}
+
+#[test]
+fn sveltekit_server_confinement_blocks_network_and_host_writes() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_sveltekit_server_fixture(directory.path(), "confined");
+    let sentinel = directory.path().join("host-write-sentinel");
+    let out = directory.path().join("confined.json");
+    let output = Command::new(env!("CARGO_BIN_EXE_dui"))
+        .arg("expand")
+        .arg(
+            directory
+                .path()
+                .join("sveltekit-model-confined/source-model.json"),
+        )
+        .arg("--component")
+        .arg("src/routes/login.tsx#LoginCard")
+        .arg("--out")
+        .arg(&out)
+        .arg("--execute")
+        .env("DUI_SENTINEL", &sentinel)
+        .output()
+        .expect("dui expand runs");
+    let response: Value = serde_json::from_slice(&output.stdout).expect("json response");
+    assert_eq!(response["execution"]["status"], "execution-failed");
+    assert!(
+        response["execution"]["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("no declared server resource answer")),
+        "{}",
+        response["execution"]["reason"]
+    );
+    assert!(
+        !sentinel.exists(),
+        "server output wrote outside its temp root"
+    );
 }
 
 fn write_document_app_fixture(
