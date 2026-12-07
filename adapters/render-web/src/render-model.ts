@@ -3,6 +3,7 @@ import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { adapterRoot, type Json } from "./cells.js";
 import { ChromeCdp } from "./chrome.js";
+import { executedOrigin, MODEL_ASSET_ORIGIN, navigateExecuted } from "./executed-origin.js";
 import { pageHtml } from "./render-page.js";
 
 function option(name: string): string | undefined {
@@ -33,6 +34,11 @@ async function main(): Promise<void> {
   const debugUnresolved = process.argv.includes("--debug-unresolved");
   const colorScheme = option("--color-scheme");
   const unresolvedLabels = !process.argv.includes("--no-unresolved-labels");
+  // An executed model renders at its own document URL so its same-origin resources resolve
+  // through the recorded served root exactly as they did during execution.
+  const executed = executedOrigin(model);
+  const served = executed && !("problem" in executed) ? executed : undefined;
+  const modelDirectory = dirname(resolve(modelPath));
   const html = pageHtml(
     model,
     {
@@ -40,7 +46,7 @@ async function main(): Promise<void> {
       slots,
       ...(colorScheme ? { colorScheme } : {}),
       unresolvedLabels,
-      assetBaseUrl: pathToFileURL(`${dirname(resolve(modelPath))}/`).href,
+      assetBaseUrl: served ? `${MODEL_ASSET_ORIGIN}/` : pathToFileURL(`${modelDirectory}/`).href,
     },
     browserJs,
     debugUnresolved,
@@ -55,7 +61,8 @@ async function main(): Promise<void> {
     const page = await cdp.page(width, height);
     const htmlPath = resolve(out.replace(/\.png$/i, ".html"));
     writeFileSync(htmlPath, html);
-    await cdp.navigate(page, pathToFileURL(htmlPath).href);
+    if (served) await navigateExecuted(cdp, page, served, html, modelDirectory);
+    else await cdp.navigate(page, pathToFileURL(htmlPath).href);
     await cdp.evaluate(page, "window.__duiRenderSettled ?? Promise.resolve(true)", true);
     if (scrollX !== 0 || scrollY !== 0)
       await cdp.evaluate(page, `window.scrollTo(${scrollX}, ${scrollY})`, true);

@@ -1782,6 +1782,65 @@ fn html_entry_execution_uses_only_the_settled_documents_referenced_sheets() {
 }
 
 #[test]
+fn executed_model_records_the_served_root_for_root_relative_stylesheet_hrefs() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_html_entry_execution_fixture(directory.path(), &html_entry_target_script(""));
+    let out = directory.path().join("html-entry-executed-document.json");
+    let (response, stderr) = run_html_entry_expand(directory.path(), &out);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["execution"]["status"], "executed", "{response}");
+    let model: Value =
+        serde_json::from_slice(&fs::read(&out).expect("expanded model")).expect("model json");
+    let served = directory
+        .path()
+        .join("html-entry-project/dist")
+        .canonicalize()
+        .expect("served root");
+    let executed = &model["executedDocument"];
+    assert_eq!(
+        executed["servedRoot"].as_str(),
+        url::Url::from_directory_path(&served)
+            .ok()
+            .as_ref()
+            .map(url::Url::as_str),
+        "{executed}"
+    );
+    let document_url = url::Url::parse(executed["url"].as_str().unwrap_or_default())
+        .expect("executed document URL");
+    let root = expanded_root(&out, "index.html#document");
+    let mut hrefs = Vec::new();
+    collect_link_hrefs(&root, &mut hrefs);
+    assert!(
+        hrefs.iter().any(|href| href == "/assets/app.css"),
+        "the executed link keeps the document's root-relative href: {hrefs:?}"
+    );
+    for href in &hrefs {
+        let resource = document_url.join(href).expect("href resolves");
+        assert_eq!(resource.origin(), document_url.origin(), "{href}");
+        let file = url::Url::parse(executed["servedRoot"].as_str().unwrap_or_default())
+            .and_then(|root| root.join(resource.path().trim_start_matches('/')))
+            .ok()
+            .and_then(|file| file.to_file_path().ok())
+            .expect("served file path");
+        assert!(
+            file.is_file(),
+            "{href} maps to an existing served file {file:?}"
+        );
+    }
+}
+
+fn collect_link_hrefs(node: &Value, out: &mut Vec<String>) {
+    if node["tag"] == "link"
+        && let Some(href) = node["props"]["href"]["value"].as_str()
+    {
+        out.push(href.to_owned());
+    }
+    for child in node["children"].as_array().into_iter().flatten() {
+        collect_link_hrefs(child, out);
+    }
+}
+
+#[test]
 fn html_entry_execution_unreadable_sheet_keeps_cascade_values_unresolved() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_html_entry_execution_fixture(

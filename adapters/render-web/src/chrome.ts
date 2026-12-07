@@ -146,6 +146,13 @@ export class ChromeCdp {
     this.listeners.set(key, set);
   }
 
+  on(method: string, sessionId: string, listener: (message: CdpResult) => void): void {
+    const key = `${sessionId}:${method}`;
+    const set = this.listeners.get(key) ?? new Set();
+    set.add(listener);
+    this.listeners.set(key, set);
+  }
+
   async page(width: number, height: number): Promise<ChromePage> {
     const created = await this.send("Target.createTarget", { url: "about:blank" });
     const targetId = String(created.targetId);
