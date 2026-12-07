@@ -67,7 +67,28 @@ fn write_json(path: &Path, value: &Value) -> Result<(), (u8, Value)> {
     fs::write(path, bytes).map_err(io)
 }
 
+fn package_declares_framework(project: &Path) -> bool {
+    let Ok(text) = fs::read_to_string(project.join("package.json")) else {
+        return false;
+    };
+    let Ok(package) = serde_json::from_str::<Value>(&text) else {
+        return false;
+    };
+    ["dependencies", "devDependencies", "peerDependencies"]
+        .iter()
+        .any(|group| {
+            package[group]["@sveltejs/kit"].is_string()
+                || package[group]["@angular/router"].is_string()
+        })
+}
+
 fn extract(project: &Path) -> Result<Option<(SourceModel, Value)>, (u8, Value)> {
+    // Unrelated projects must not need a Node installation merely to answer `unsupported`.
+    // Framework projects repeat the exact detection in the adapter; this static prefilter only
+    // avoids spawning that tooling for projects that cannot match its package evidence.
+    if !package_declares_framework(project) {
+        return Ok(None);
+    }
     let work = tempfile::tempdir().map_err(io)?;
     let script = work.path().join("inventory.mjs");
     fs::write(
