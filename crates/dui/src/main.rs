@@ -32,6 +32,7 @@ mod replay;
 mod retry;
 mod route_inventory;
 mod screen_map;
+mod server_contracts;
 mod session_state;
 mod snapshot_assets;
 mod source_assertions;
@@ -496,11 +497,20 @@ fn expand_command_with_os_language(
     let model_bytes = fs::read(model_path).map_err(|e| failure(2, &e.to_string()))?;
     let model: dui_core::source_model::SourceModel =
         serde_json::from_slice(&model_bytes).map_err(|e| failure(2, &e.to_string()))?;
-    let inputs_json = if let Some(inputs_path) = inputs_path {
-        let bytes = fs::read(inputs_path).map_err(|e| failure(2, &e.to_string()))?;
+    let archive_inputs = inputs_path
+        .map(|path| Path::new(path).to_path_buf())
+        .or_else(|| {
+            let sibling = model_path
+                .parent()
+                .unwrap_or_else(|| Path::new("."))
+                .join(crate::source_inputs::ARCHIVE_FILE);
+            sibling.is_file().then_some(sibling)
+        });
+    let inputs_json = if let Some(inputs_path) = archive_inputs {
+        let bytes = fs::read(&inputs_path).map_err(|e| failure(2, &e.to_string()))?;
         let mut inputs: Value =
             serde_json::from_slice(&bytes).map_err(|e| failure(2, &e.to_string()))?;
-        crate::source_inputs::hydrate_archive_assets(Path::new(inputs_path), &mut inputs)?;
+        crate::source_inputs::hydrate_archive_assets(&inputs_path, &mut inputs)?;
         Some(inputs)
     } else {
         None

@@ -15,21 +15,21 @@
       },
       "referenceStage": {
         "x": 0,
-        "y": 130,
+        "y": 128,
         "width": 180,
         "height": 120
       },
       "baselineStage": {
         "x": 0,
-        "y": 260,
+        "y": 256,
         "width": 180,
         "height": 120
       },
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111; letter-spacing: 2px\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; letter-spacing: 2px; letter-spacing: 2px; color: #111111\">Ag jy\nMoon lines</div></div>",
-      "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111; letter-spacing: 2px\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; letter-spacing: 2px; color: #111111\">Ag jy\nMoon lines</div></div>",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111; letter-spacing: 2px\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; letter-spacing: normal; letter-spacing: 2px; color: #111111\">Ag jy\nMoon lines</div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111; letter-spacing: 2px\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; letter-spacing: normal; color: #111111\">Ag jy\nMoon lines</div></div>",
       "actions": [],
       "assertions": [
         {
@@ -42,7 +42,7 @@
           },
           "reference": {
             "x": 0,
-            "y": 130,
+            "y": 128,
             "width": 180,
             "height": 120
           },
@@ -61,21 +61,21 @@
       },
       "referenceStage": {
         "x": 0,
-        "y": 130,
+        "y": 128,
         "width": 180,
         "height": 120
       },
       "baselineStage": {
         "x": 0,
-        "y": 260,
+        "y": 256,
         "width": 180,
         "height": 120
       },
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111; letter-spacing: 2px\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; letter-spacing: 2px; letter-spacing: 2px; color: #111111\">Ag jy\nMoon lines</div></div>",
-      "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111; letter-spacing: 2px\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; letter-spacing: 2px; color: #111111\">Ag jy\nMoon lines</div></div>",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111; letter-spacing: 2px\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; letter-spacing: normal; letter-spacing: 2px; color: #111111\">Ag jy\nMoon lines</div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111; letter-spacing: 2px\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; letter-spacing: normal; color: #111111\">Ag jy\nMoon lines</div></div>",
       "actions": [],
       "assertions": [
         {
@@ -88,7 +88,7 @@
           },
           "reference": {
             "x": 0,
-            "y": 130,
+            "y": 128,
             "width": 180,
             "height": 120
           },

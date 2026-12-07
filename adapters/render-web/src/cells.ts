@@ -14,6 +14,7 @@ export type CellValue =
   | { kind: "track"; trackKind: string }
   | { kind: "transforms" }
   | { kind: "transform"; operation: string }
+  | { kind: "fillLayers" }
   | { kind: "text" }
   | { kind: "inherit" }
   | { kind: "token" }
@@ -36,6 +37,7 @@ export type PropertyAcceptance = {
   color: boolean;
   tracks: boolean;
   transforms: boolean;
+  fillLayers: boolean;
   unresolved: boolean;
   inherit: boolean;
 };
@@ -115,6 +117,10 @@ export function deriveAcceptance(): {
     push(property, "color", { kind: "color", value: "#112233" });
     push(property, "tracks", { kind: "tracks", tracks: [{ fr: 1 }] });
     push(property, "transforms", { kind: "transforms", operations: [{ rotate: { degrees: 10 } }] });
+    push(property, "fillLayers", {
+      kind: "fillLayers",
+      layers: [{ paint: { kind: "solid", color: "#112233" } }],
+    });
     push(property, "unresolved", { kind: "unresolved", text: "probe", reason: "probe" });
     push(property, "inherit", { kind: "keyword", value: "inherit" });
     push(property, "freeText", { kind: "keyword", value: "zz-free-text-probe" });
@@ -134,6 +140,7 @@ export function deriveAcceptance(): {
       color: false,
       tracks: false,
       transforms: false,
+      fillLayers: false,
       unresolved: false,
       inherit: false,
     });
@@ -148,6 +155,7 @@ export function deriveAcceptance(): {
     else if (key.probe === "color") entry.color = true;
     else if (key.probe === "tracks") entry.tracks = true;
     else if (key.probe === "transforms") entry.transforms = true;
+    else if (key.probe === "fillLayers") entry.fillLayers = true;
     else if (key.probe === "unresolved") entry.unresolved = true;
     else if (key.probe === "inherit") entry.inherit = true;
     else if (key.probe === "freeText") entry.freeText = true;
@@ -189,6 +197,7 @@ export function deriveCells(): {
         style(property, { kind: "transform", operation }, `transforms:${operation}`);
       }
     }
+    if (accepted.fillLayers) style(property, { kind: "fillLayers" }, "fillLayers");
     if (accepted.freeText) style(property, { kind: "text" }, "text");
     if (!accepted.freeText) {
       const keywords =
