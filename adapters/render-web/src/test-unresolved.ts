@@ -1006,6 +1006,73 @@ async function main(): Promise<void> {
     );
     await cdp.closePage(compact.page);
 
+    const canvasModel = fixtureModel(resolvedBackground);
+    canvasModel.components[0].root.style = [
+      ...(canvasModel.components[0].root.style ?? []).filter(
+        (entry: Json) => entry.property !== "width",
+      ),
+      declaration("width", { kind: "length", value: 800, unit: "px" }),
+    ];
+    canvasModel.components[0].root.children = [
+      {
+        kind: "element",
+        id: "unrenderable-canvas",
+        tag: "canvas",
+        props: {
+          width: { kind: "literal", value: "420" },
+          height: { kind: "literal", value: "180" },
+          "data-dui-canvas-status": { kind: "literal", value: "unrenderable" },
+          "data-dui-canvas-reason": { kind: "literal", value: "canvas drawing not rasterized" },
+        },
+        style: [declaration("display", { kind: "keyword", value: "block" })],
+        children: [text("canvas-fallback", "fallback content")],
+        location,
+      },
+      {
+        kind: "element",
+        id: "laid-out-canvas",
+        tag: "canvas",
+        props: {
+          "data-dui-canvas-status": { kind: "literal", value: "unrenderable" },
+          "data-dui-canvas-width": { kind: "literal", value: "686" },
+          "data-dui-canvas-height": { kind: "literal", value: "320" },
+        },
+        style: [declaration("display", { kind: "keyword", value: "block" })],
+        location,
+      },
+    ];
+    const canvasPage = await openModel(cdp, scratch, "unrenderable-canvas", canvasModel, input);
+    const canvasBoxes = (await cdp.evaluate(
+      canvasPage.page,
+      `(() => [...document.querySelectorAll('[data-dui-node$="-canvas"]')].map((element) => {
+        const rect = element.getBoundingClientRect();
+        return {
+          node: element.dataset.duiNode,
+          placeholder: element.classList.contains('dui-placeholder'),
+          label: element.getAttribute('aria-label'),
+          reason: element.getAttribute('aria-description'),
+          text: element.textContent,
+          width: rect.width,
+          height: rect.height,
+        };
+      }))()`,
+    )) as Json[];
+    assert.deepEqual(
+      canvasBoxes.map((box) => [box.node, box.placeholder, box.width, box.height]),
+      [
+        ["unrenderable-canvas", true, 420, 180],
+        ["laid-out-canvas", true, 686, 320],
+      ],
+      `an unrenderable canvas is a placeholder of its own box: ${JSON.stringify(canvasBoxes)}`,
+    );
+    assert.equal(canvasBoxes[0].label, "Unknown placeholder: canvas");
+    assert.equal(canvasBoxes[0].reason, "unrenderable (canvas drawing not rasterized)");
+    assert.ok(
+      !String(canvasBoxes[0].text).includes("fallback content"),
+      "canvas fallback content is never painted",
+    );
+    await cdp.closePage(canvasPage.page);
+
     const focusModel = fixtureModel(resolvedBackground);
     focusModel.components[0].root.children = [
       {
