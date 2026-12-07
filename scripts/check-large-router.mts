@@ -33,6 +33,7 @@ interface SourceModel {
   screens: Array<{
     id: string;
     route?: string;
+    routeTemplate?: string;
     name: string;
     component: string;
     layoutChain?: string[];
@@ -109,10 +110,14 @@ function assertExecutedRoutes(report: MapReport, model: SourceModel) {
     "/workspace/reports/analytics",
     "/workspace/settings/api-keys",
     "/workspace/admin/audit-log",
-    "/workspace/orders/:orderId",
   ]) {
     assert.ok(routes.has(route), `expected executed screen route ${route}`);
   }
+  const templates = new Set(model.screens.map((screen) => screen.routeTemplate));
+  assert.ok(
+    templates.has("/workspace/orders/:orderId"),
+    "expected executed parameterized screen route template /workspace/orders/:orderId",
+  );
   assert.ok(
     !routes.has("/home") && !routes.has("/legacy/orders"),
     "redirect routes must not be represented as screens",
