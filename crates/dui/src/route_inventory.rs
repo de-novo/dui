@@ -176,6 +176,85 @@ fn extract(project: &Path) -> Result<Option<(SourceModel, Value)>, (u8, Value)> 
     Ok(Some((model, body["discovery"].clone())))
 }
 
+fn execution_object_mut<'a>(
+    inputs: &'a mut Value,
+) -> Option<&'a mut serde_json::Map<String, Value>> {
+    let default_state = inputs
+        .get("defaultState")
+        .and_then(Value::as_str)?
+        .to_owned();
+    let state = inputs
+        .get_mut("states")?
+        .as_object_mut()?
+        .get_mut(&default_state)?
+        .as_object_mut()?;
+    if !state.contains_key("execution") {
+        state.insert("execution".into(), json!({}));
+    }
+    state.get_mut("execution")?.as_object_mut()
+}
+
+fn attach_sveltekit_execution_inputs(
+    app: &Path,
+    model: &SourceModel,
+    inputs: &mut Value,
+) -> Result<(), (u8, Value)> {
+    let output = app.join(".svelte-kit/output");
+    if !output.join("server/manifest.js").is_file() {
+        return Ok(());
+    }
+    let server_entry = output.join("server/index.js");
+    let client = output.join("client");
+    let mut shells = serde_json::Map::new();
+    for screen in &model.screens {
+        let Some(route) = screen.route.as_deref() else {
+            continue;
+        };
+        let mut entry = serde_json::Map::new();
+        if !server_entry.is_file() {
+            entry.insert(
+                "reason".into(),
+                json!(format!(
+                    "route {route}: no SvelteKit server entry was emitted at .svelte-kit/output/server/index.js"
+                )),
+            );
+        } else if !client.is_dir() {
+            entry.insert(
+                "reason".into(),
+                json!(format!(
+                    "route {route}: no SvelteKit client output was emitted at .svelte-kit/output/client"
+                )),
+            );
+        } else {
+            entry.insert(
+                "reason".into(),
+                json!(format!(
+                    "route {route}: no prerendered HTML document was emitted by the SvelteKit build"
+                )),
+            );
+            entry.insert(
+                "server".into(),
+                json!({
+                    "buildOutput": ".svelte-kit/output",
+                    "entry": ".svelte-kit/output/server/index.js",
+                    "dependencyRoots": ["node_modules"],
+                    "route": route,
+                }),
+            );
+        }
+        shells.insert(route.to_owned(), Value::Object(entry));
+    }
+    let Some(execution) = execution_object_mut(inputs) else {
+        return Err(failure(
+            3,
+            "cannot record SvelteKit execution evidence in the default sourceInputs state",
+        ));
+    };
+    execution.insert("artifactRoot".into(), json!(".svelte-kit/output/client"));
+    execution.insert("routeShells".into(), Value::Object(shells));
+    Ok(())
+}
+
 fn projection(model: &SourceModel, mut discovery: Value) -> (Vec<Value>, Value) {
     let nodes: Vec<_> = model
         .screens
@@ -263,6 +342,14 @@ pub(crate) fn publish_if_supported(project: &Path) -> Result<Option<Reply>, (u8,
         analysis::store_serialized(&out.join("source-model.json"), &model)?;
         analysis::store(&out.join("graph.json"), &graph)?;
         analysis::store(&out.join("report.json"), &report)?;
+        let mut inputs = crate::source_inputs::configured(&app, &model)?;
+        if let Some(inputs) = inputs.as_mut() {
+            attach_sveltekit_execution_inputs(&app, &model, inputs)?;
+            crate::source_inputs::store_archive(
+                &out.join(crate::source_inputs::ARCHIVE_FILE),
+                inputs,
+            )?;
+        }
         Ok(report)
     });
     Ok(Some(result))

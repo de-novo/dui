@@ -219,6 +219,11 @@ const resourceObserver = new window.MutationObserver((records) => {
 });
 resourceObserver.observe(window.document, { childList: true, subtree: true });
 
+// jsdom does not implement the SVG anchor subclass used by framework runtime checks.
+// Elements still come from jsdom; this only supplies the missing standard interface identity.
+if (typeof window.SVGAElement === 'undefined' && typeof window.SVGElement === 'function') {
+  define('SVGAElement', class SVGAElement extends window.SVGElement {});
+}
 // Standard web platform objects present in Node but absent from jsdom's window.
 for (const name of [
   "ByteLengthQueuingStrategy",
@@ -2014,7 +2019,18 @@ const moduleRecords = new WeakMap();
 function asFileUrl(file) {
   return pathToFileURL(file).href;
 }
+function asWebUrl(file) {
+  const normalized = path.normalize(file);
+  if (insideRoot(normalized)) {
+    const relative = path.relative(root, normalized).split(path.sep).join('/');
+    return new URL(`/${relative}`, baseUrl).href;
+  }
+  return asFileUrl(file);
+}
 function resolveSpecifier(specifier, referrerFile) {
+  if (specifier.startsWith('file:')) {
+    try { return fileURLToPath(specifier); } catch { return specifier; }
+  }
   if (/^(node:|https?:|data:|blob:)/.test(specifier)) return specifier;
   if (specifier.startsWith('/')) return path.join(root, specifier);
   const base = referrerFile ? path.dirname(referrerFile) : root;
@@ -2028,6 +2044,25 @@ function registerModule(file, mod) {
   moduleCache.set(file, record);
   moduleRecords.set(mod, record);
   return record;
+}
+function resolveHtmlModuleSpecifier(specifier, htmlFile) {
+  const direct = resolveSpecifier(specifier, htmlFile);
+  if (!/^(node:|https?:|data:|blob:)/.test(direct)) {
+    const file = path.normalize(direct);
+    if (insideRoot(file) && existsSync(file)) return direct;
+  }
+  try {
+    const url = new URL(specifier, baseUrl);
+    if (url.origin === new URL(baseUrl).origin) return path.join(root, decodeURIComponent(url.pathname));
+  } catch { /* fall through to the direct resolution error */ }
+  return direct;
+}
+function instantiateResolvedModule(resolved) {
+  const file = path.normalize(resolved);
+  if (!/^(node:|https?:|data:|blob:)/.test(resolved) && insideRoot(file)) {
+    return instantiateModule(`/${path.relative(root, file).split(path.sep).join('/')}`);
+  }
+  return instantiateModule(resolved);
 }
 function instantiateModule(specifier, referrerFile = null) {
   const resolved = resolveSpecifier(specifier, referrerFile);
@@ -2050,7 +2085,7 @@ function instantiateModule(specifier, referrerFile = null) {
       meta.url = asFileUrl(file);
       meta.resolve = (spec) => {
         const r = resolveSpecifier(spec, file);
-        return /^[a-z]+:/.test(r) ? r : asFileUrl(r);
+        return /^[a-z]+:/.test(r) ? r : asWebUrl(r);
       };
     },
     importModuleDynamically: async (spec, _referencingModule) => {
@@ -2058,7 +2093,7 @@ function instantiateModule(specifier, referrerFile = null) {
       // Node's vm implementation exposes instantiated-but-not-yet-evaluated hoisted
       // exports if the callback only links the module. Evaluate explicitly; repeated
       // evaluation is a no-op and circular graphs are owned by the vm.
-      if (dynamic.status === 'unlinked') await linkModule(dynamic);
+      if (dynamic.status === 'unlinked' || dynamic.status === 'linking') await linkModule(dynamic);
       if (dynamic.status === 'linked') await dynamic.evaluate();
       return dynamic;
     },
@@ -2078,6 +2113,7 @@ function dependencyFor(specifier, referencingModule, fallbackRecord) {
 }
 function linkRegisteredModule(record) {
   if (!record) throw new Error('module dependency was not instantiated');
+  if (record.mod.status === 'linking' && record.linkPromise) return record.linkPromise;
   if (record.mod.status !== 'unlinked') return Promise.resolve(record.mod);
   if (!record.linkPromise) {
     record.linkPromise = record.mod.link((specifier, referencingModule) =>
@@ -2110,7 +2146,16 @@ function runWithCurrentScript(script, source, filename) {
     get: () => script,
   });
   try {
-    return vm.runInContext(source, context, { filename });
+    return vm.runInContext(source, context, {
+      filename,
+      importModuleDynamically: async (spec) => {
+        const resolved = resolveHtmlModuleSpecifier(spec, path.resolve(htmlPath));
+        const dynamic = instantiateResolvedModule(resolved);
+        if (dynamic.status === 'unlinked' || dynamic.status === 'linking') await linkModule(dynamic);
+        if (dynamic.status === 'linked') await dynamic.evaluate();
+        return dynamic;
+      },
+    });
   } finally {
     if (ownCurrentScript) Object.defineProperty(window.document, 'currentScript', ownCurrentScript);
     else delete window.document.currentScript;
@@ -2395,7 +2440,8 @@ try {
     entries = [{ src: entryOverride, inline: null, index: -1 }];
   } else {
     const scripts = [...window.document.querySelectorAll('script[type="module"]')];
-    if (!scripts.length && !documentScriptsMode && !(shellClassicScriptsMode && documentScriptCounts.external > 0)) throw new Error('no module script entry in HTML');
+    const hasClassicBootScript = [...window.document.querySelectorAll('script')].some((script) => executableClassicScript(script));
+    if (!scripts.length && !documentScriptsMode && !hasClassicBootScript && !(shellClassicScriptsMode && documentScriptCounts.external > 0)) throw new Error('no module script entry in HTML');
     entries = scripts.map((script, index) => ({
       src: script.hasAttribute('src') ? new URL(script.getAttribute('src'), baseUrl).pathname : null,
       inline: script.hasAttribute('src') ? null : (script.textContent ?? ''),
@@ -2416,18 +2462,18 @@ try {
         initializeImportMeta(meta) {
           meta.url = identifier;
           meta.resolve = (spec) => {
-            const resolved = resolveSpecifier(spec, path.resolve(htmlPath));
-            return /^[a-z]+:/.test(resolved) ? resolved : asFileUrl(resolved);
+            const resolved = resolveHtmlModuleSpecifier(spec, path.resolve(htmlPath));
+            return /^[a-z]+:/.test(resolved) ? resolved : asWebUrl(resolved);
           };
         },
         importModuleDynamically: async (spec) => {
-          const dynamic = instantiateModule(spec, path.resolve(htmlPath));
-          if (dynamic.status === 'unlinked') await linkModule(dynamic);
+          const dynamic = instantiateResolvedModule(resolveHtmlModuleSpecifier(spec, path.resolve(htmlPath)));
+          if (dynamic.status === 'unlinked' || dynamic.status === 'linking') await linkModule(dynamic);
           if (dynamic.status === 'linked') await dynamic.evaluate();
           return dynamic;
         },
       });
-      await linkInlineModule(mod, path.resolve(htmlPath));
+      await linkInlineModule(mod, null);
     }
     await mod.evaluate();
   }

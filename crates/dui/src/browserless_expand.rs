@@ -2306,7 +2306,7 @@ struct ProbeContext {
     timeout: Duration,
     memory_cap_bytes: u64,
     cancellation: Option<Arc<AtomicBool>>,
-    server_html_tempdir: Option<tempfile::TempDir>,
+    _server_html_tempdir: Option<tempfile::TempDir>,
 }
 
 fn execute_probe(
@@ -3558,7 +3558,7 @@ pub fn prepare_model(
             Some(module)
         } else if html_has_module_scripts(&html) {
             None
-        } else if shell_classic_scripts {
+        } else if shell_classic_scripts || route_shell {
             None
         } else {
             return Ok(fallback(
@@ -3597,7 +3597,7 @@ pub fn prepare_model(
         timeout,
         memory_cap_bytes: memory,
         cancellation: options.cancellation.clone(),
-        server_html_tempdir,
+        _server_html_tempdir: server_html_tempdir,
     };
     let executed_cache = expand_options
         .and_then(|expand_options| {

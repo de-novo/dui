@@ -4,7 +4,7 @@ import path from 'node:path';
 import { Readable, Writable } from 'node:stream';
 import { createRequire } from 'node:module';
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import Module from 'node:module';
 
 function opt(name) {
@@ -151,7 +151,6 @@ function resourceEntry(urlText, base) {
   }
   return undefined;
 }
-const originalFetch = globalThis.fetch;
 globalThis.fetch = async function confinedFetch(input, init = {}) {
   const urlText = typeof input === 'string' ? input : input?.url ?? String(input);
   const exact = resourceEntry(urlText, 'https://dui.local/');
@@ -295,25 +294,65 @@ async function renderNodeStyle(handler) {
   const html = Buffer.concat(res.buffers).toString('utf8');
   return { status: res.statusCode ?? 0, headers: res.getHeaders(), html, diagnostics, metrics: { wallMs: Math.round(performance.now() - started), rssBytes: process.memoryUsage().rss } };
 }
+function serverAsset(file) {
+  const clean = String(file ?? '').replace(/^\/+/, '');
+  if (!clean || clean.includes('\0') || clean.split('/').includes('..')) return null;
+  const entryDir = path.dirname(entry);
+  const candidates = [
+    path.join(root, clean),
+    path.join(root, 'client', clean),
+    path.join(root, 'server', clean),
+    path.join(entryDir, clean),
+    path.join(entryDir, '..', 'client', clean),
+  ];
+  for (const candidate of candidates) {
+    if (readAllowed(candidate) && originalFs.existsSync(candidate)) return originalFs.createReadStream(candidate);
+  }
+  return null;
+}
+async function loadServerModule(file) {
+  try {
+    return createRequire(file)(file);
+  } catch (error) {
+    if (!['ERR_REQUIRE_ESM', 'ERR_REQUIRE_ASYNC_MODULE'].includes(error?.code)) throw error;
+    return import(pathToFileURL(file).href);
+  }
+}
+async function loadSiblingManifest(file) {
+  const manifest = path.join(path.dirname(file), 'manifest.js');
+  if (!originalFs.existsSync(manifest) || !readAllowed(manifest)) return null;
+  return import(pathToFileURL(manifest).href);
+}
 async function renderWebStyle(handler, owner) {
   const { headers } = headerInput();
-  const response = await handler.call(owner, new Request(new URL(requestUrlText, 'https://dui.local'), { method: 'GET', headers }), { waitUntil() {} });
+  const response = await handler.call(owner, new Request(new URL(requestUrlText, 'https://dui.local'), { method: 'GET', headers }), { waitUntil() {}, read: serverAsset });
   if (!(response instanceof Response)) throw new Error('built server handler did not return a Response');
   return { status: response.status, headers: Object.fromEntries(response.headers), html: await response.text(), diagnostics, metrics: { wallMs: Math.round(performance.now() - started), rssBytes: process.memoryUsage().rss } };
 }
 let result;
 try {
   process.chdir(root);
-  const require = createRequire(entry);
-  const mod = require(entry);
+  const mod = await loadServerModule(entry);
   if (typeof mod.handler === 'function') {
     result = await renderNodeStyle(mod.handler);
+  } else if (typeof mod.create_server === 'function') {
+    const manifestModule = await loadSiblingManifest(entry);
+    const manifest = manifestModule?.manifest ?? manifestModule?.default ?? manifestModule;
+    if (!manifest) throw new Error('built server factory has no sibling manifest');
+    const server = mod.create_server(manifest);
+    if (typeof server?.init === 'function') await server.init({ env: state.serverEnv ?? {}, read: serverAsset });
+    if (typeof server?.respond !== 'function') throw new Error('built server factory produced no respond handler');
+    result = await renderWebStyle(server.respond, server);
   } else if (typeof mod.respond === 'function') {
     result = await renderWebStyle(mod.respond, mod);
   } else if (typeof mod.default?.respond === 'function') {
     result = await renderWebStyle(mod.default.respond, mod.default);
-  } else if (typeof mod.Server === 'function' && typeof new mod.Server().respond === 'function') {
-    const server = new mod.Server();
+  } else if (typeof mod.Server === 'function') {
+    const manifestModule = await loadSiblingManifest(entry);
+    const manifest = manifestModule?.manifest ?? manifestModule?.default ?? manifestModule;
+    const server = manifest ? new mod.Server(manifest) : new mod.Server();
+    if (typeof server.init === 'function') await server.init({ env: state.serverEnv ?? {}, read: serverAsset });
+    if (typeof server.respond !== 'function') throw new Error('built server class produced no respond handler');
     result = await renderWebStyle(server.respond, server);
   } else {
     throw new Error('built server entry exports no recognized request handler');
