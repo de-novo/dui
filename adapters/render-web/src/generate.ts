@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
   adapterRoot,
@@ -10,6 +10,7 @@ import {
   type Json,
   type PropertyAcceptance,
 } from "./cells.js";
+import { chromeExecutable } from "./chrome.js";
 import { buildSpecialCell } from "./special.js";
 import {
   BASELINE_STAGE,
@@ -102,6 +103,20 @@ function valueForCell(cell: Cell): Json {
       rotate: { rotate: { degrees: 12 } },
     };
     return { kind: "transforms", operations: [operations[value.operation]] };
+  }
+  if (value.kind === "fillLayers") {
+    return {
+      kind: "fillLayers",
+      layers: [
+        {
+          paint: {
+            kind: "linearGradient",
+            angle: 90,
+            stops: [{ color: "#0080ff" }, { color: "#00cc66" }],
+          },
+        },
+      ],
+    };
   }
   if (value.kind === "text") {
     if (cell.property === "fontFamily") return keyword("DuiMissingFixtureFont, serif");
@@ -231,8 +246,17 @@ function representativeValue(property: string): Json {
     isolation: keyword("isolate"),
     fontOpticalSize: length(22),
     lineSpacing: length(4),
+    aspectRatio: number(1.5),
+    appearance: keyword("none"),
+    colorScheme: keyword("dark"),
+    fillLayers: {
+      kind: "fillLayers",
+      layers: [{ paint: { kind: "solid", color: "#3366cc" } }],
+    },
   };
-  return values[property] ?? length(24);
+  const value = values[property];
+  if (!value) throw new Error(`missing representative value for ${property}`);
+  return value;
 }
 
 function differentValue(
@@ -265,6 +289,12 @@ function differentValue(
   if (test.kind === "tracks") return { kind: "tracks", tracks: [bareLength(18), bareLength(22)] };
   if (test.kind === "transforms") {
     return { kind: "transforms", operations: [{ rotate: { degrees: -10 } }] };
+  }
+  if (test.kind === "fillLayers") {
+    return {
+      kind: "fillLayers",
+      layers: [{ paint: { kind: "solid", color: "#ff00aa" } }],
+    };
   }
   if (test.kind === "keyword") {
     const other = accepted?.keywords.find((entry) => entry !== test.value && entry !== "inherit");
@@ -464,14 +494,8 @@ function buildStyleCell(
 }
 
 function chromeVersion(): string {
-  const executable = [
-    process.env.DUI_CHROME,
-    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-    "/usr/bin/google-chrome",
-    "/usr/bin/google-chrome-stable",
-  ].find((path): path is string => Boolean(path));
   try {
-    return execFileSync(executable ?? "google-chrome", ["--version"], { encoding: "utf8" })
+    return execFileSync(chromeExecutable(), ["--version"], { encoding: "utf8" })
       .trim()
       .replace(/^Google Chrome /, "");
   } catch {
@@ -480,36 +504,66 @@ function chromeVersion(): string {
 }
 
 function environment(): string {
-  const os = execFileSync("sw_vers", ["-productVersion"], { encoding: "utf8" }).trim();
   const arch = execFileSync("uname", ["-m"], { encoding: "utf8" }).trim();
-  return `macOS ${os} ${arch}; Chrome headless PNG capture at device scale factor 1; fixture font scale ${1.5}; viewports 390x844 and 1440x920`;
+  const platform =
+    process.platform === "darwin"
+      ? `macOS ${execFileSync("sw_vers", ["-productVersion"], { encoding: "utf8" }).trim()}`
+      : `${execFileSync("uname", ["-s"], { encoding: "utf8" }).trim()} ${execFileSync("uname", ["-r"], { encoding: "utf8" }).trim()}`;
+  return `${platform} ${arch}; Chrome headless PNG capture at device scale factor 1; fixture font scale ${1.5}; viewports 390x844 and 1440x920`;
+}
+
+function sourceModelCommit(): string {
+  for (const ref of ["origin/main", "HEAD"]) {
+    try {
+      return execFileSync("git", ["rev-parse", ref], {
+        cwd: repoRoot,
+        encoding: "utf8",
+      }).trim();
+    } catch {
+      continue;
+    }
+  }
+  throw new Error("unable to resolve git commit for sourceModelCommit");
+}
+
+function pruneStaleFixtures(dir: string, keep: Set<string>): void {
+  for (const name of readdirSync(dir)) {
+    if (name.endsWith(".json") && !keep.has(name)) {
+      rmSync(resolve(dir, name), { force: true });
+    }
+  }
 }
 
 function main(): void {
+  const refreshMetadata = process.argv.includes("--refresh-metadata");
   const derived = deriveCells();
-  mkdirSync(resolve(adapterRoot, "fixtures/cells"), { recursive: true });
-  mkdirSync(resolve(adapterRoot, "fixtures/specs"), { recursive: true });
+  const cellsDir = resolve(adapterRoot, "fixtures/cells");
+  const specsDir = resolve(adapterRoot, "fixtures/specs");
+  mkdirSync(cellsDir, { recursive: true });
+  mkdirSync(specsDir, { recursive: true });
   const rows: Json[] = [];
+  const writtenFiles = new Set<string>();
   let generated = 0;
-  const invalidInheritCells = new Set([
-    "style.gridTemplateColumns=inherit",
-    "style.gridTemplateRows=inherit",
-    "style.transform=inherit",
-  ]);
+  const isInvalidInherit = (cell: Cell): boolean =>
+    cell.value?.kind === "inherit" && !derived.acceptance.get(cell.property ?? "")?.inherit;
+  const unimplementedProperties = new Set(["colorScheme"]);
+  const isUnimplementedStyle = (cell: Cell): boolean =>
+    cell.group === "style" &&
+    cell.value?.kind !== "unresolved" &&
+    unimplementedProperties.has(cell.property ?? "");
   const unsupportedReason = (cell: Cell): string | undefined => {
     if (cell.id === "style.borderWidth=length:percent") return "assertion-failed";
-    if (invalidInheritCells.has(cell.id)) return "no-official-renderer-proof";
+    if (isInvalidInherit(cell)) return "no-official-renderer-proof";
+    if (isUnimplementedStyle(cell)) return "not-implemented";
     if (cell.value?.kind === "unresolved") return "placeholder-only";
     return undefined;
   };
   for (const cell of derived.cells) {
     const reason = unsupportedReason(cell);
+    const skipFixture = isInvalidInherit(cell) || isUnimplementedStyle(cell);
     const styleBuilt =
-      !invalidInheritCells.has(cell.id) && cell.group === "style"
-        ? buildStyleCell(cell, derived.acceptance)
-        : undefined;
-    const specialBuilt =
-      styleBuilt || invalidInheritCells.has(cell.id) ? undefined : buildSpecialCell(cell);
+      !skipFixture && cell.group === "style" ? buildStyleCell(cell, derived.acceptance) : undefined;
+    const specialBuilt = styleBuilt || skipFixture ? undefined : buildSpecialCell(cell);
     const built = styleBuilt ?? specialBuilt;
     if (!built) {
       rows.push({
@@ -520,13 +574,14 @@ function main(): void {
       continue;
     }
     const file = cellFileName(cell.id);
+    writtenFiles.add(file);
     writeFileSync(
-      resolve(adapterRoot, "fixtures/cells", file),
+      resolve(cellsDir, file),
       `${JSON.stringify(built.model, null, 2)}
 `,
     );
     writeFileSync(
-      resolve(adapterRoot, "fixtures/specs", file),
+      resolve(specsDir, file),
       `${JSON.stringify(built.spec, null, 2)}
 `,
     );
@@ -542,23 +597,31 @@ function main(): void {
     );
     generated += 1;
   }
-  const commit = execFileSync("git", ["rev-parse", "origin/main"], {
-    cwd: repoRoot,
-    encoding: "utf8",
-  }).trim();
+  pruneStaleFixtures(cellsDir, writtenFiles);
+  pruneStaleFixtures(specsDir, writtenFiles);
+  const columnPath = resolve(repoRoot, "rules/render/web.json");
+  const existing =
+    !refreshMetadata && existsSync(columnPath)
+      ? (JSON.parse(readFileSync(columnPath, "utf8")) as Json)
+      : undefined;
+  const renderer = existing?.renderer ?? {
+    name: "Google Chrome",
+    version: chromeVersion(),
+    environment: environment(),
+  };
+  const commit =
+    typeof existing?.sourceModelCommit === "string"
+      ? existing.sourceModelCommit
+      : sourceModelCommit();
   const column = {
     schemaVersion: 1,
     platform: "web",
-    renderer: {
-      name: "Google Chrome",
-      version: chromeVersion(),
-      environment: environment(),
-    },
+    renderer,
     sourceModelCommit: commit,
     cells: rows,
   };
   mkdirSync(resolve(repoRoot, "rules/render"), { recursive: true });
-  writeFileSync(resolve(repoRoot, "rules/render/web.json"), `${JSON.stringify(column, null, 2)}\n`);
+  writeFileSync(columnPath, `${JSON.stringify(column, null, 2)}\n`);
   console.log(
     JSON.stringify({
       cells: derived.cells.length,

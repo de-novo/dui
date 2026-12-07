@@ -521,6 +521,12 @@ const resourceObserver = new window.MutationObserver((records) => {
 });
 resourceObserver.observe(window.document, { childList: true, subtree: true });
 
+// jsdom does not implement the SVG anchor subclass used by framework runtime checks.
+// Elements still come from jsdom; this only supplies the missing standard interface identity.
+if (typeof window.SVGAElement === 'undefined' && typeof window.SVGElement === 'function') {
+  define('SVGAElement', class SVGAElement extends window.SVGElement {});
+}
+
 // Standard web platform objects present in Node but absent from jsdom's window.
 for (const name of [
   "ByteLengthQueuingStrategy",
@@ -2838,11 +2844,41 @@ const moduleRecords = new WeakMap();
 function asFileUrl(file) {
   return pathToFileURL(file).href;
 }
+function asWebUrl(file) {
+  const normalized = path.normalize(file);
+  if (insideRoot(normalized)) {
+    const relative = path.relative(root, normalized).split(path.sep).join('/');
+    return new URL(`/${relative}`, baseUrl).href;
+  }
+  return asFileUrl(file);
+}
 function resolveSpecifier(specifier, referrerFile) {
+  if (specifier.startsWith('file:')) {
+    try { return fileURLToPath(specifier); } catch { return specifier; }
+  }
   if (/^(node:|https?:|data:|blob:)/.test(specifier)) return specifier;
   if (specifier.startsWith('/')) return path.join(root, specifier);
   const base = referrerFile ? path.dirname(referrerFile) : root;
   return path.resolve(base, specifier);
+}
+function resolveHtmlModuleSpecifier(specifier, htmlFile) {
+  const direct = resolveSpecifier(specifier, htmlFile);
+  if (!/^(node:|https?:|data:|blob:)/.test(direct)) {
+    const file = path.normalize(direct);
+    if (insideRoot(file) && existsSync(file)) return direct;
+  }
+  try {
+    const url = new URL(specifier, baseUrl);
+    if (url.origin === new URL(baseUrl).origin) return path.join(root, decodeURIComponent(url.pathname));
+  } catch { /* fall through to the direct resolution error */ }
+  return direct;
+}
+function instantiateResolvedModule(resolved) {
+  const file = path.normalize(resolved);
+  if (!/^(node:|https?:|data:|blob:)/.test(resolved) && insideRoot(file)) {
+    return instantiateModule(`/${path.relative(root, file).split(path.sep).join('/')}`);
+  }
+  return instantiateModule(resolved);
 }
 function moduleRequestSpecifier(request) {
   return typeof request === 'string' ? request : request.specifier;
@@ -2874,7 +2910,7 @@ function instantiateModule(specifier, referrerFile = null) {
       meta.url = asFileUrl(file);
       meta.resolve = (spec) => {
         const r = resolveSpecifier(spec, file);
-        return /^[a-z]+:/.test(r) ? r : asFileUrl(r);
+        return /^[a-z]+:/.test(r) ? r : asWebUrl(r);
       };
     },
     importModuleDynamically: async (spec, _referencingModule) => loadDynamicModule(spec, file),
@@ -2916,8 +2952,7 @@ function evaluateRegisteredModule(record) {
 function evaluateModule(mod) {
   return evaluateRegisteredModule(moduleRecords.get(mod));
 }
-async function loadDynamicModule(spec, referrerFile) {
-  const dynamic = instantiateModule(spec, referrerFile);
+async function finishDynamicModule(dynamic) {
   // Node's vm implementation exposes instantiated-but-not-yet-evaluated hoisted
   // exports if the callback only links the module, and throws ERR_VM_MODULE_STATUS
   // if a concurrent dynamic import returns a module that is still linking.
@@ -2925,6 +2960,12 @@ async function loadDynamicModule(spec, referrerFile) {
   if (dynamic.status === 'unlinked' || dynamic.status === 'linking') await linkModule(dynamic);
   if (dynamic.status === 'linked' || dynamic.status === 'evaluating') await evaluateModule(dynamic);
   return dynamic;
+}
+async function loadDynamicModule(spec, referrerFile) {
+  return finishDynamicModule(instantiateModule(spec, referrerFile));
+}
+async function loadDynamicHtmlModule(spec, htmlFile) {
+  return finishDynamicModule(instantiateResolvedModule(resolveHtmlModuleSpecifier(spec, htmlFile)));
 }
 async function linkInlineModule(mod, referrerFile) {
   const dependencies = new Map();
@@ -2947,7 +2988,10 @@ function runWithCurrentScript(script, source, filename) {
     get: () => script,
   });
   try {
-    return vm.runInContext(source, context, { filename });
+    return vm.runInContext(source, context, {
+      filename,
+      importModuleDynamically: async (spec) => loadDynamicHtmlModule(spec, filename),
+    });
   } finally {
     if (ownCurrentScript) Object.defineProperty(window.document, 'currentScript', ownCurrentScript);
     else delete window.document.currentScript;
@@ -3270,7 +3314,8 @@ try {
     entries = [{ src: entryOverride, inline: null, index: -1 }];
   } else {
     const scripts = [...window.document.querySelectorAll('script[type="module"]')];
-    if (!scripts.length && !documentScriptsMode && !(shellClassicScriptsMode && documentScriptCounts.external > 0)) throw new Error('no module script entry in HTML');
+    const hasClassicBootScript = [...window.document.querySelectorAll('script')].some((script) => executableClassicScript(script));
+    if (!scripts.length && !documentScriptsMode && !hasClassicBootScript && !(shellClassicScriptsMode && documentScriptCounts.external > 0)) throw new Error('no module script entry in HTML');
     const scriptBase = window.document.baseURI || baseUrl;
     entries = scripts.map((script, index) => ({
       src: script.hasAttribute('src') ? new URL(script.getAttribute('src'), scriptBase).pathname : null,
@@ -3293,10 +3338,10 @@ try {
           meta.url = identifier;
           meta.resolve = (spec) => {
             const resolved = resolveSpecifier(spec, path.resolve(htmlPath));
-            return /^[a-z]+:/.test(resolved) ? resolved : asFileUrl(resolved);
+            return /^[a-z]+:/.test(resolved) ? resolved : asWebUrl(resolved);
           };
         },
-        importModuleDynamically: async (spec) => loadDynamicModule(spec, path.resolve(htmlPath)),
+        importModuleDynamically: async (spec) => loadDynamicHtmlModule(spec, path.resolve(htmlPath)),
       });
       await linkInlineModule(mod, path.resolve(htmlPath));
     }

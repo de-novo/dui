@@ -79,6 +79,13 @@ pub struct CompilerFileRequest {
     pub error_ranges: Vec<(u32, u32)>,
 }
 
+/// Official compiler resolution of a JSX tag's symbol to an external module export.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct CompilerExternalSymbol {
+    pub module: String,
+    pub symbol: String,
+}
+
 /// Compiler-verified syntax and module-resolution facts for one source file.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct CompilerFileFacts {
@@ -87,6 +94,8 @@ pub struct CompilerFileFacts {
     pub syntax_errors: Vec<CompilerDiagnostic>,
     pub type_only_regions: Vec<CompilerTextRange>,
     pub resolutions: BTreeMap<String, CompilerModuleResolution>,
+    /// UTF-8 start byte offset of a non-intrinsic JSX tag name mapped to its external export.
+    pub jsx_symbols: BTreeMap<u32, CompilerExternalSymbol>,
 }
 
 /// A batched compiler-type query session. Implementations live in concrete adapters;
