@@ -1713,6 +1713,46 @@ function imageFallbackDimensions(
   return { width: intrinsicWidth, height: intrinsicHeight };
 }
 
+const CANVAS_UNRENDERABLE_REASON = "canvas drawing not rasterized";
+
+// An executed `<canvas>` whose drawing dui does not rasterize carries
+// `data-dui-canvas-status="unrenderable"`. It is drawn as a labelled placeholder of the
+// canvas's own box: cascade styles first, then the size proven by dui-layout, then the
+// HTML width/height attributes (default 300x150). Pixels are never guessed.
+function unrenderableCanvasReason(node: Json, scope: RenderScope): string | undefined {
+  if (node.tag !== "canvas") return undefined;
+  if (evaluateExpr(node.props?.["data-dui-canvas-status"] as Json, scope) !== "unrenderable")
+    return undefined;
+  const reason = evaluateExpr(node.props?.["data-dui-canvas-reason"] as Json, scope);
+  return typeof reason === "string" && reason ? reason : CANVAS_UNRENDERABLE_REASON;
+}
+
+function canvasFallbackDimensions(
+  node: Json,
+  scope: RenderScope,
+): { width: number; height: number } {
+  const laidOutWidth = positiveLengthValue(
+    evaluateExpr(node.props?.["data-dui-canvas-width"] as Json, scope),
+  );
+  const laidOutHeight = positiveLengthValue(
+    evaluateExpr(node.props?.["data-dui-canvas-height"] as Json, scope),
+  );
+  if (laidOutWidth && laidOutHeight) return { width: laidOutWidth, height: laidOutHeight };
+  const attributeWidth = nonNegativeIntegerAttribute(
+    evaluateExpr(node.props?.width as Json, scope),
+  );
+  const attributeHeight = nonNegativeIntegerAttribute(
+    evaluateExpr(node.props?.height as Json, scope),
+  );
+  return { width: attributeWidth ?? 300, height: attributeHeight ?? 150 };
+}
+
+function nonNegativeIntegerAttribute(value: unknown): number | undefined {
+  const number =
+    typeof value === "number" ? value : typeof value === "string" ? Number(value.trim()) : NaN;
+  return Number.isInteger(number) && number >= 0 ? number : undefined;
+}
+
 function applyImageFallbackDimensions(entry: RenderedElement): void {
   if (
     !entry.element.classList.contains("dui-placeholder") ||
@@ -2207,13 +2247,16 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
         imageAsset.length > 0 &&
         scope.input.assetBaseUrl.length > 0
       );
+    const canvasReason = unrenderableCanvasReason(node, scope);
     const element = missingImageBytes
       ? placeholder("image bytes were not materialized", String(node.location?.file ?? ""), "image")
-      : createElementForTag(node.kind === "layer" ? "div" : roleTag(node), parentNamespace);
+      : canvasReason
+        ? placeholder(`unrenderable (${canvasReason})`, String(node.location?.file ?? ""), "canvas")
+        : createElementForTag(node.kind === "layer" ? "div" : roleTag(node), parentNamespace);
     element.dataset.duiNode = node.id;
     if (node.id) targets.set(node.id, element);
     applyProps(element, node, scope);
-    if (missingImageBytes) element.classList.add("dui-placeholder");
+    if (missingImageBytes || canvasReason) element.classList.add("dui-placeholder");
     if (!missingImageBytes && element instanceof HTMLImageElement) watchImageAsset(element, node);
     applyUnresolvedPropDiagnostics(element, node);
     applyUnresolvedSelectValue(element, node);
@@ -2233,7 +2276,11 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     const label = document.createElement("small");
     label.className = "dui-unresolved-label";
     label.hidden = true;
-    const imageFallback = imageNode ? imageFallbackDimensions(node, scope) : undefined;
+    const imageFallback = imageNode
+      ? imageFallbackDimensions(node, scope)
+      : canvasReason
+        ? canvasFallbackDimensions(node, scope)
+        : undefined;
     const renderedEntry: RenderedElement = { element, node, parentValues, scope, label };
     if (imageFallback) {
       renderedEntry.imageFallbackWidth = imageFallback.width;
@@ -2250,8 +2297,10 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     );
     const childTextOnlyHost = textOnlyHost ?? (textOnlyElement(element) ? element : undefined);
     const childNamespace = childNamespaceContext(element);
-    for (const child of node.children ?? [])
-      element.append(renderNode(child, childValues, childTextOnlyHost, childNamespace));
+    // Canvas children are fallback content that a browser with canvas support never paints.
+    if (!canvasReason)
+      for (const child of node.children ?? [])
+        element.append(renderNode(child, childValues, childTextOnlyHost, childNamespace));
     if (element instanceof HTMLSelectElement) {
       const value = evaluateExpr(node.props?.value as Json, scope);
       if (typeof value === "string" || typeof value === "number") element.value = String(value);

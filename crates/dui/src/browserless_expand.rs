@@ -1015,12 +1015,23 @@ fn execution_image_evidence(execution: &Value) -> std::collections::BTreeMap<Str
         .collect()
 }
 
+fn execution_canvas_evidence(execution: &Value) -> std::collections::BTreeMap<String, Value> {
+    execution
+        .get("canvases")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|canvas| Some((canvas.get("xpath")?.as_str()?.to_owned(), canvas.clone())))
+        .collect()
+}
+
 fn convert_node(
     node: &Value,
     next_id: &mut u64,
     project: Option<&Path>,
     base_url: &str,
     images: &std::collections::BTreeMap<String, Value>,
+    canvases: &std::collections::BTreeMap<String, Value>,
     model_files: &std::collections::BTreeSet<&str>,
 ) -> Option<Value> {
     match node.get("kind").and_then(Value::as_str) {
@@ -1071,6 +1082,61 @@ fn convert_node(
                             "data-dui-image-reason".into(),
                             literal(Value::String(reason.to_owned())),
                         );
+                    }
+                }
+                if node.get("tag").and_then(Value::as_str) == Some("canvas") {
+                    let canvas = canvases.get(xpath).and_then(Value::as_object);
+                    let status = canvas
+                        .and_then(|entry| entry.get("status"))
+                        .and_then(Value::as_str)
+                        .unwrap_or("unrenderable");
+                    let reason = canvas
+                        .and_then(|entry| entry.get("reason"))
+                        .and_then(Value::as_str)
+                        .unwrap_or("canvas drawing not rasterized");
+                    props.insert(
+                        "data-dui-canvas-status".into(),
+                        literal(Value::String(status.to_owned())),
+                    );
+                    props.insert(
+                        "data-dui-canvas-reason".into(),
+                        literal(Value::String(reason.to_owned())),
+                    );
+                    if let Some(context_type) = canvas
+                        .and_then(|entry| entry.get("contextType"))
+                        .and_then(Value::as_str)
+                    {
+                        props.insert(
+                            "data-dui-canvas-context".into(),
+                            literal(Value::String(context_type.to_owned())),
+                        );
+                    }
+                    if let Some(total_calls) = canvas
+                        .and_then(|entry| entry.get("calls"))
+                        .and_then(|calls| calls.get("total"))
+                        .and_then(Value::as_u64)
+                        && total_calls > 0
+                    {
+                        props.insert(
+                            "data-dui-canvas-calls".into(),
+                            literal(Value::String(total_calls.to_string())),
+                        );
+                    }
+                    if let Some(unsupported) = canvas
+                        .and_then(|entry| entry.get("unsupportedContextRequests"))
+                        .and_then(Value::as_array)
+                    {
+                        let joined = unsupported
+                            .iter()
+                            .filter_map(Value::as_str)
+                            .collect::<Vec<_>>()
+                            .join(",");
+                        if !joined.is_empty() {
+                            props.insert(
+                                "data-dui-canvas-unsupported-contexts".into(),
+                                literal(Value::String(joined)),
+                            );
+                        }
                     }
                 }
             }
@@ -1162,7 +1228,15 @@ fn convert_node(
                     children
                         .iter()
                         .filter_map(|child| {
-                            convert_node(child, next_id, project, base_url, images, model_files)
+                            convert_node(
+                                child,
+                                next_id,
+                                project,
+                                base_url,
+                                images,
+                                canvases,
+                                model_files,
+                            )
                         })
                         .collect::<Vec<_>>()
                 })
@@ -2136,6 +2210,7 @@ fn model_with_executed_root(
             .is_some_and(|entry| matches!(entry.root, Node::Fragment(_)));
     let mut next_id = 0u64;
     let images = execution_image_evidence(execution);
+    let canvases = execution_canvas_evidence(execution);
     let model_files: std::collections::BTreeSet<&str> =
         model.files.iter().map(|file| file.path.as_str()).collect();
     let mut root = if fragment_static_root {
@@ -2170,6 +2245,7 @@ fn model_with_executed_root(
                     project,
                     base_url,
                     &images,
+                    &canvases,
                     &model_files,
                 )
             })
@@ -2177,8 +2253,16 @@ fn model_with_executed_root(
         fragment["children"] = Value::Array(children);
         fragment
     } else {
-        convert_node(tree, &mut next_id, project, base_url, &images, &model_files)
-            .ok_or_else(|| "execution output tree is not an element".to_owned())?
+        convert_node(
+            tree,
+            &mut next_id,
+            project,
+            base_url,
+            &images,
+            &canvases,
+            &model_files,
+        )
+        .ok_or_else(|| "execution output tree is not an element".to_owned())?
     };
     let model_files = model
         .files
@@ -4056,13 +4140,169 @@ fn annotated_feedback_model(model: &SourceModel, model_path: &Path) -> SourceMod
     serde_json::from_value(value).unwrap_or_else(|_| model.clone())
 }
 
+fn has_unresolved_canvas_size(unresolved: &[String]) -> bool {
+    unresolved.iter().any(|entry| {
+        entry.starts_with("width:")
+            || entry.starts_with("height:")
+            || entry.starts_with("minWidth:")
+            || entry.starts_with("maxWidth:")
+            || entry.starts_with("minHeight:")
+            || entry.starts_with("maxHeight:")
+    })
+}
+
+fn collect_canvas_laid_out_sizes(
+    node: &BoxNode,
+    xpaths: &std::collections::BTreeMap<String, String>,
+    out: &mut std::collections::BTreeMap<String, (f64, f64)>,
+) {
+    if node.tag.as_deref() == Some("canvas")
+        && let Some(xpath) = xpaths.get(&node.id)
+        && finite_box(node)
+        && !has_unresolved_canvas_size(&node.unresolved)
+    {
+        out.entry(xpath.clone())
+            .or_insert((node.width, node.height));
+    }
+    for child in &node.children {
+        collect_canvas_laid_out_sizes(child, xpaths, out);
+    }
+}
+
+fn format_canvas_dimension(value: f64) -> String {
+    let rounded = (value * 100.0).round() / 100.0;
+    if (rounded.fract()).abs() < 1e-6 {
+        format!("{}", rounded as i64)
+    } else {
+        format!("{rounded}")
+    }
+}
+
+fn stamp_canvas_laid_out_size_on_node(
+    node: &mut sm::Node,
+    sizes: &std::collections::BTreeMap<String, (f64, f64)>,
+) {
+    if let sm::Node::Element(element) = node
+        && element.tag == "canvas"
+        && let Some(xpath) = element
+            .props
+            .get("data-dui-execution-xpath")
+            .and_then(literal_string)
+        && let Some((width, height)) = sizes.get(xpath)
+    {
+        element.props.insert(
+            "data-dui-canvas-width".to_owned(),
+            sm::Expr::Literal {
+                value: Value::String(format_canvas_dimension(*width)),
+            },
+        );
+        element.props.insert(
+            "data-dui-canvas-height".to_owned(),
+            sm::Expr::Literal {
+                value: Value::String(format_canvas_dimension(*height)),
+            },
+        );
+    }
+    for child in node.children_mut() {
+        stamp_canvas_laid_out_size_on_node(child, sizes);
+    }
+}
+
+fn attach_canvas_layout_evidence(
+    execution_output: &mut Value,
+    expanded: Option<&mut dui_expand::ExpandedModel>,
+    canvas_sizes: &std::collections::BTreeMap<String, (f64, f64)>,
+) {
+    let mut diagnostics = Vec::new();
+    if let Some(canvases) = execution_output
+        .get_mut("canvases")
+        .and_then(Value::as_array_mut)
+    {
+        for canvas in canvases {
+            let Some(object) = canvas.as_object_mut() else {
+                continue;
+            };
+            let xpath = object
+                .get("xpath")
+                .and_then(Value::as_str)
+                .map(str::to_owned);
+            let kind = object
+                .get("kind")
+                .and_then(Value::as_str)
+                .unwrap_or("html-canvas")
+                .to_owned();
+            let reason = object
+                .get("reason")
+                .and_then(Value::as_str)
+                .unwrap_or("canvas drawing not rasterized")
+                .to_owned();
+            let unsupported = object
+                .get("unsupportedContextRequests")
+                .and_then(Value::as_array)
+                .map(|items| {
+                    items
+                        .iter()
+                        .filter_map(Value::as_str)
+                        .collect::<Vec<_>>()
+                        .join(",")
+                })
+                .unwrap_or_default();
+            let size_label = if let Some(xpath_text) = xpath.as_deref() {
+                if let Some((width, height)) = canvas_sizes.get(xpath_text) {
+                    object.insert(
+                        "laidOutSize".to_owned(),
+                        json!({"width": *width, "height": *height}),
+                    );
+                    format!(
+                        "at {xpath_text} ({}x{})",
+                        format_canvas_dimension(*width),
+                        format_canvas_dimension(*height)
+                    )
+                } else {
+                    object.insert("laidOutSize".to_owned(), Value::Null);
+                    format!("at {xpath_text} (laid-out size unresolved)")
+                }
+            } else {
+                let width = object
+                    .get("intrinsicSize")
+                    .and_then(|size| size.get("width"))
+                    .and_then(Value::as_u64)
+                    .unwrap_or(0);
+                let height = object
+                    .get("intrinsicSize")
+                    .and_then(|size| size.get("height"))
+                    .and_then(Value::as_u64)
+                    .unwrap_or(0);
+                format!("for {kind} ({width}x{height})")
+            };
+            let mut message = format!("unrenderable ({reason}) {size_label}");
+            if !unsupported.is_empty() {
+                message.push_str(&format!("; unsupported context requests: {unsupported}"));
+            }
+            diagnostics.push(sm::Diagnostic {
+                code: "unrenderable-canvas".to_owned(),
+                message,
+                location: None,
+            });
+        }
+    }
+    if let Some(expanded) = expanded {
+        if !canvas_sizes.is_empty() {
+            for component in &mut expanded.model.components {
+                stamp_canvas_laid_out_size_on_node(&mut component.root, canvas_sizes);
+            }
+        }
+        expanded.model.diagnostics.extend(diagnostics);
+    }
+}
+
 fn measurement_feedback(
     model: &sm::SourceModel,
     component: &str,
     width: f64,
     height: f64,
     root_font_size: Option<f64>,
-) -> Result<Value, String> {
+) -> Result<(Value, std::collections::BTreeMap<String, (f64, f64)>), String> {
     let input = LayoutInput {
         component: component.to_owned(),
         width,
@@ -4103,16 +4343,21 @@ fn measurement_feedback(
     let mut boxes = Map::new();
     let mut unresolved = Vec::new();
     collect_measurement_boxes(&tree.root, &xpaths, &visuals, &mut boxes, &mut unresolved);
+    let mut canvas_sizes = std::collections::BTreeMap::new();
+    collect_canvas_laid_out_sizes(&tree.root, &xpaths, &mut canvas_sizes);
     let known = boxes.len();
     let unresolved_count = unresolved.len();
     unresolved.truncate(256);
-    Ok(json!({
-        "version": 1,
-        "viewport": {"width": width, "height": height},
-        "boxes": boxes,
-        "unresolved": unresolved,
-        "counts": {"known": known, "unresolved": unresolved_count},
-    }))
+    Ok((
+        json!({
+            "version": 1,
+            "viewport": {"width": width, "height": height},
+            "boxes": boxes,
+            "unresolved": unresolved,
+            "counts": {"known": known, "unresolved": unresolved_count},
+        }),
+        canvas_sizes,
+    ))
 }
 
 fn feedback_boxes(feedback: &Value) -> Value {
@@ -4126,11 +4371,27 @@ fn empty_measurement_input(boxes: Option<&Value>) -> bool {
     boxes.is_none_or(|boxes| boxes.as_object().is_some_and(|entries| entries.is_empty()))
 }
 
-fn measurement_read_evidence(output: &Value) -> Value {
+/// Box lookups of one deterministic execution round, in order, with each node's read-time
+/// and settled XPath. The next round uses them to answer a read with the same node's
+/// settled box even when the DOM at read time had nodes that are gone at settle.
+fn measurement_box_lookups(output: &Value) -> Value {
     output
         .get("measurementReads")
+        .and_then(|reads| reads.get("lookups"))
+        .filter(|lookups| lookups.is_array())
         .cloned()
-        .unwrap_or_else(|| json!({"round": 0, "count": 0, "truncated": 0, "reads": []}))
+        .unwrap_or_else(|| Value::Array(Vec::new()))
+}
+
+fn measurement_read_evidence(output: &Value) -> Value {
+    let mut evidence = output
+        .get("measurementReads")
+        .cloned()
+        .unwrap_or_else(|| json!({"round": 0, "count": 0, "truncated": 0, "reads": []}));
+    if let Some(object) = evidence.as_object_mut() {
+        object.remove("lookups");
+    }
+    evidence
 }
 
 struct ExecutedExpansionCacheEntry {
@@ -4954,10 +5215,12 @@ pub fn prepare_model(
         let mut execution_expand_options = expand_options.clone();
         execution_expand_options.settled_execution = true;
         let mut input_boxes: Option<Value> = None;
+        let mut input_lookups = Value::Array(Vec::new());
         let mut input_round = 0u32;
         let mut rounds = Vec::new();
         let mut converged = false;
         let mut stop_reason = None;
+        let mut final_canvas_sizes = std::collections::BTreeMap::new();
         for round in 1..=LAYOUT_BRIDGE_MAX_ROUNDS {
             let reads = measurement_read_evidence(&execution_output);
             let read_count = reads
@@ -4979,7 +5242,7 @@ pub fn prepare_model(
                     }
                 };
             let feedback_model = annotated_feedback_model(&expanded.model, model_path);
-            let feedback = match measurement_feedback(
+            let (feedback, canvas_sizes) = match measurement_feedback(
                 &feedback_model,
                 component,
                 layout_width,
@@ -4999,9 +5262,11 @@ pub fn prepare_model(
                     break;
                 }
             };
+            final_canvas_sizes = canvas_sizes;
             let boxes = feedback_boxes(&feedback);
+            let lookups = measurement_box_lookups(&execution_output);
             let fixed_point = read_count == 0
-                || input_boxes.as_ref() == Some(&boxes)
+                || (input_boxes.as_ref() == Some(&boxes) && input_lookups == lookups)
                 || (input_boxes.is_none() && empty_measurement_input(Some(&boxes)));
             rounds.push(json!({
                 "round": round,
@@ -5021,10 +5286,12 @@ pub fn prepare_model(
             }
             let mut next_feedback = feedback;
             next_feedback["round"] = json!(round);
+            next_feedback["lookups"] = lookups.clone();
             let bytes = serde_json::to_vec(&next_feedback)
                 .map_err(|error| failure(3, &error.to_string()))?;
             fs::write(&feedback_path, bytes).map_err(|error| failure(3, &error.to_string()))?;
             input_boxes = Some(boxes);
+            input_lookups = lookups;
             input_round = round;
             match execute_probe(
                 &active_context,
@@ -5050,6 +5317,11 @@ pub fn prepare_model(
                 }
             }
         }
+        attach_canvas_layout_evidence(
+            &mut execution_output,
+            final_expanded.as_mut(),
+            &final_canvas_sizes,
+        );
         let bridge = json!({
             "measurer": "dui-layout deterministic text measurer",
             "maxRounds": LAYOUT_BRIDGE_MAX_ROUNDS,

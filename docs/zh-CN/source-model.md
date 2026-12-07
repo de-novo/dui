@@ -12,6 +12,9 @@
 > 也未同步不完整 HTML 文档（`incomplete-document`）、未证明首访脚本（`unproven-script`）以及类属性缺失非内联样式规则时降为 `style evidence missing` 的规则。
 > 也未同步文档级屏幕（`<page>.html#document`）的文档根执行证明与 `settledUrl` 路由/哈希重定向守卫规则。
 > 也未同步基于 `--seed` 确定性 PRNG 的 `crypto.getRandomValues()`/`crypto.randomUUID()`，以及入口挂载证明对 `settledUrl` 匹配和逐元素 `parentInitialMarkupReplaced` 的要求。
+> 也未同步无浏览器执行环境中仅记录不光栅化的 `CanvasRenderingContext2D`/`OffscreenCanvas` 2D 上下文、不支持上下文类型（如 `webgl`）返回 `null` 并记录、确定性/未解析 `measureText`、透明 `getImageData` 与确定性空 `toDataURL`/`toBlob`，以及每个 `<canvas>` 报告为 `unrenderable (canvas drawing not rasterized)` 并附带布局尺寸的规则。
+> 也未同步布局桥按节点身份（`measurementReads.lookups` 中的读取时/稳定 xpath）而非读取时 xpath 回答测量读取的规则及其不动点条件。
+> 也未同步近似渲染器将 `unrenderable` 画布绘制为其自身盒尺寸的带标签占位符的规则。
 [English](../en/source-model.md) | 简体中文 | [한국어](../ko/source-model.md)
 
 > 本文是[英文原文](../en/source-model.md)的简体中文翻译；也未同步分层背景填充 `fillLayers` 和有界纯表达式 `function`/`call`/`builtin`，以及静态资源 `staticAsset`、文件后盾状态和渲染作用域对象字面量。如有出入，以英文为准，以及 `@de-novo/canvas` 2D 相机适配规则；也未同步一次性静态 JSON 读取的 settled firstVisit 数据、静态 meta 证据、`number.toFixed` 与纯函数标量 invoke 结果；也未同步资源元素 load/error Promise 链经回调 prop/ref 触发父级 setState 的受控 settled firstVisit 证明。 也未同步已安装包 JavaScript 模块解析、选择性再导出跟随、通用 createElement/jsx 元素构造与包组件有界展开。也未同步静态 HTML 文档脚本执行与免 boot-data 分类。

@@ -339,7 +339,7 @@ fn collect_declarations<S: Stylesheet + ?Sized>(
         let name = if raw_name.starts_with("--") {
             raw_name.to_owned()
         } else {
-            raw_name.to_ascii_lowercase()
+            crate::properties::canonical_property_name(&raw_name.to_ascii_lowercase()).to_owned()
         };
         if name.is_empty() {
             continue;
@@ -2292,6 +2292,7 @@ pub fn expand_declaration(
     important: bool,
     from: m::StyleSource,
 ) -> m::BuiltCssDeclaration {
+    let name = crate::properties::canonical_property_name(name);
     let mut longhands = Vec::new();
     let mut resets = Vec::new();
     let sides = ["top", "right", "bottom", "left"];
@@ -3009,6 +3010,67 @@ mod tests {
             assert_eq!(tracks.len(), 3);
             assert!(matches!(tracks[0], m::GridTrack::MinMax(_)));
         }
+    }
+
+    #[test]
+    fn legacy_name_alias_cascades_as_the_standard_property_in_declaration_order() {
+        let file = crate::parse_stylesheet(
+            "bundle.css",
+            concat!(
+                ".a { -webkit-appearance: button; }\n",
+                ".b { appearance: none; -WEBKIT-APPEARANCE: button; }\n",
+                ".c { -webkit-appearance: none; appearance: auto; }\n",
+            )
+            .into(),
+            &mut tree_sitter::Parser::new(),
+        )
+        .expect("css parse");
+        let table = parse_file(&file).model;
+        let appearance = |index: usize| -> Vec<(String, m::StyleValue)> {
+            table.rules[index]
+                .declarations
+                .iter()
+                .flat_map(|declaration| {
+                    assert_eq!(declaration.css_property, "appearance");
+                    declaration
+                        .longhands
+                        .iter()
+                        .map(|longhand| (longhand.css_property.clone(), longhand.value.clone()))
+                })
+                .collect()
+        };
+        let keyword = |value: &str| m::StyleValue::Keyword {
+            value: value.into(),
+        };
+        assert_eq!(
+            appearance(0),
+            vec![("appearance".into(), keyword("button"))]
+        );
+        assert_eq!(
+            appearance(1),
+            vec![
+                ("appearance".into(), keyword("none")),
+                ("appearance".into(), keyword("button")),
+            ]
+        );
+        assert_eq!(
+            appearance(2),
+            vec![
+                ("appearance".into(), keyword("none")),
+                ("appearance".into(), keyword("auto")),
+            ]
+        );
+        let direct = expand_declaration(
+            "-webkit-appearance",
+            "button",
+            false,
+            source("-webkit-appearance: button;"),
+        );
+        assert_eq!(direct.css_property, "appearance");
+        assert_eq!(
+            crate::properties::affected("-webkit-appearance"),
+            vec![m::StyleProperty::Appearance]
+        );
     }
 
     #[test]
