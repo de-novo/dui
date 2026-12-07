@@ -110,9 +110,29 @@
       "items": {
         "$ref": "#/$defs/fetchRead"
       }
+    },
+    "executedDocument": {
+      "$ref": "#/$defs/executedDocument"
     }
   },
   "$defs": {
+    "executedDocument": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "url",
+        "servedRoot"
+      ],
+      "properties": {
+        "url": {
+          "$ref": "#/$defs/text"
+        },
+        "servedRoot": {
+          "type": "string",
+          "pattern": "^file:///.*/$"
+        }
+      }
+    },
     "expansionEnvironment": {
       "type": "object",
       "additionalProperties": false,
