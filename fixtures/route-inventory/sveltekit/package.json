@@ -1,1 +1,8 @@
-{"name":"svelte-route-inventory-fixture","private":true,"type":"module","devDependencies":{"@sveltejs/kit":"0.0.0"}}
+{
+  "name": "svelte-route-inventory-fixture",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@sveltejs/kit": "3.4.0"
+  }
+}
