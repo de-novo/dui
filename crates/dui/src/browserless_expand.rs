@@ -3092,7 +3092,7 @@ fn execute_probe(
     component: &str,
     measurement_feedback: Option<PathBuf>,
     input_provenance: &str,
-) -> Result<(Value, SourceModel), String> {
+) -> Result<(Value, SourceModel), ProbeFailure> {
     execute_probe_detailed(
         context,
         model,
@@ -3100,7 +3100,6 @@ fn execute_probe(
         measurement_feedback,
         input_provenance,
     )
-    .map_err(|failure| failure.reason)
 }
 
 fn literal_string(expr: &sm::Expr) -> Option<&str> {
@@ -4426,17 +4425,18 @@ pub fn prepare_model(
         && options.base_url.is_none()
         && execution.get("routingMode").is_none()
         && !context.base_url.contains("#/");
-    let fail_with_probe = |probe_failure: ProbeFailure| -> Result<ExecutionPreparation> {
-        if let Some(output) = probe_failure.output.as_ref() {
-            write_execution_report(options.report_path.as_deref(), output)?;
-        }
-        Ok(ExecutionPreparation {
-            model: model.clone(),
-            evidence: probe_failure.evidence,
-            failure: Some(probe_failure.reason),
-            expanded: None,
-        })
-    };
+    let fail_with_probe =
+        |probe_failure: ProbeFailure| -> Result<ExecutionPreparation, (u8, Value)> {
+            if let Some(output) = probe_failure.output.as_ref() {
+                write_execution_report(options.report_path.as_deref(), output)?;
+            }
+            Ok(ExecutionPreparation {
+                model: model.clone(),
+                evidence: probe_failure.evidence,
+                failure: Some(probe_failure.reason),
+                expanded: None,
+            })
+        };
     let (mut execution_output, mut executed_model) = match execute_probe_detailed(
         &context,
         model,
