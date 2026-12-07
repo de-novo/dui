@@ -57,7 +57,7 @@ function nextCaptureToken(): [number, number, number, number] {
 async function provenScreenshot(
   cdp: ChromeCdp,
   page: ChromePage,
-): Promise<{ png: Buffer; image: PngImage; staleFrames: number }> {
+): Promise<{ png: Buffer; image: PngImage; token: string; staleFrames: string[] }> {
   const token = nextCaptureToken();
   const css = `rgb(${token[0]},${token[1]},${token[2]})`;
   const marked = await cdp.evaluate(
@@ -67,14 +67,19 @@ async function provenScreenshot(
   );
   if (!marked) throw new Error("capture token is missing from the page");
   const deadline = Date.now() + CAPTURE_PROOF_TIMEOUT_MS;
-  for (let staleFrames = 0; ; staleFrames += 1) {
+  // Corner colour of each rejected frame: white means nothing of the page was painted, black
+  // (the marker's initial colour) means an older frame of this page.
+  const staleFrames: string[] = [];
+  for (;;) {
     const png = await cdp.screenshot(page);
     const image = decodePng(png);
     const actual = sample(image, image.width - 1, image.height - 1);
-    if (colorDistance(actual, token) === 0) return { png, image, staleFrames };
+    if (colorDistance(actual, token) === 0)
+      return { png, image, token: token.slice(0, 3).join(","), staleFrames };
+    staleFrames.push(actual.slice(0, 3).join(","));
     if (Date.now() > deadline) {
       throw new Error(
-        `capture never showed the rendered frame: corner pixel ${actual.join(",")}, expected ${token.join(",")} after ${staleFrames + 1} screenshots`,
+        `capture never showed the rendered frame: corner pixels ${staleFrames.join(" | ")}, expected ${token.slice(0, 3).join(",")}`,
       );
     }
     await performAction(cdp, page, { type: "waitFrame" });
@@ -255,10 +260,10 @@ async function checkCell(
       await performAction(cdp, page, { type: "waitFrame" });
       const proven = await provenScreenshot(cdp, page);
       const { png, image } = proven;
-      if (proven.staleFrames > 0) {
-        staleFrames.push(`${cell} ${view.width}x${view.height}: ${proven.staleFrames}`);
+      if (proven.staleFrames.length) {
+        staleFrames.push(`${cell} ${view.width}x${view.height}`);
         console.error(
-          `${cell} ${view.width}x${view.height}: rejected ${proven.staleFrames} screenshot(s) that did not show the rendered frame`,
+          `${cell} ${view.width}x${view.height}: rejected ${proven.staleFrames.length} screenshot(s) that did not show the rendered frame (corner ${proven.staleFrames.join(" | ")}, expected ${proven.token})`,
         );
       }
       const capturePath = join(outRoot, "captures", `${file}.${view.width}x${view.height}.png`);
