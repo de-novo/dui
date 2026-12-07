@@ -29,6 +29,8 @@ struct WalkState<'a> {
     serial: usize,
     order: u32,
     error_ranges: Vec<(usize, usize)>,
+    /// Default namespace from a leading `@namespace <uri>;` statement (CSS Namespaces 3 §2).
+    default_namespace: Option<String>,
     out: &'a mut CascadeTable,
 }
 
@@ -68,6 +70,7 @@ pub fn parse_file<S: Stylesheet + ?Sized>(file: &S) -> CascadeTable {
         serial: 0,
         order: 0,
         error_ranges,
+        default_namespace: None,
         out: &mut out,
     };
     walk(file, root, &Context::default(), &mut state);
@@ -248,9 +251,11 @@ fn walk<S: Stylesheet + ?Sized>(
                         }
                     }
                 }
+            } else if keyword.eq_ignore_ascii_case("@namespace") {
+                namespace_statement(text, context, state);
             } else if matches!(
                 keyword.to_ascii_lowercase().as_str(),
-                "@font-face" | "@keyframes" | "@property" | "@charset" | "@import" | "@namespace"
+                "@font-face" | "@keyframes" | "@property" | "@charset" | "@import"
             ) {
                 // Resource or registration blocks do not participate in element style rules.
             } else {
@@ -263,11 +268,8 @@ fn walk<S: Stylesheet + ?Sized>(
             }
         }
         "keyframes_statement" => keyframes_statement(file, node, state),
-        "import_statement"
-        | "charset_statement"
-        | "namespace_statement"
-        | "declaration"
-        | "comment" => {}
+        "namespace_statement" => namespace_statement(file.text(node), context, state),
+        "import_statement" | "charset_statement" | "declaration" | "comment" => {}
         _ => {
             let mut nested = context.clone();
             nested.limits.insert(format!("css-syntax:{}", node.kind()));
@@ -400,6 +402,11 @@ fn emit_block_declarations<S: Stylesheet + ?Sized>(
         if header_error {
             ast.parse_error = true;
         }
+        if let Some(namespace) = &state.default_namespace {
+            for compound in &mut ast.compounds {
+                compound.namespace = Some(namespace.clone());
+            }
+        }
         for important in [false, true] {
             let selected: Vec<_> = declarations
                 .iter()
@@ -447,6 +454,51 @@ fn emit_block_declarations<S: Stylesheet + ?Sized>(
                     .collect(),
             });
         }
+    }
+}
+
+/// Records a default namespace declaration. CSS Namespaces 3 §2: `@namespace` rules must
+/// follow any `@charset`/`@import` rules and precede all other non-ignored rules; one placed
+/// after a style rule is invalid. A prefixed declaration only binds a prefix and sets no default.
+fn namespace_statement(text: &str, context: &Context, state: &mut WalkState<'_>) {
+    let top_level = context.layer.is_none()
+        && context.parent_selector.is_none()
+        && context.when.is_empty()
+        && context.limits.is_empty();
+    if !top_level || state.order > 0 {
+        return;
+    }
+    let body = strip_css_comments(text);
+    let body = body
+        .trim()
+        .get("@namespace".len()..)
+        .unwrap_or("")
+        .trim()
+        .trim_end_matches(';')
+        .trim();
+    let uri = if let Some(rest) = body
+        .get(..4)
+        .filter(|head| head.eq_ignore_ascii_case("url("))
+        .and_then(|_| body.get(4..))
+    {
+        rest.strip_suffix(')').map(|inner| unquote(inner.trim()))
+    } else if body.starts_with('"') || body.starts_with('\'') {
+        Some(unquote(body))
+    } else {
+        None
+    };
+    if let Some(uri) = uri {
+        state.default_namespace = Some(uri);
+    }
+}
+
+fn unquote(raw: &str) -> String {
+    let raw = raw.trim();
+    match (raw.chars().next(), raw.chars().last()) {
+        (Some(open @ ('"' | '\'')), Some(close)) if open == close && raw.len() >= 2 => {
+            css_unescape(&raw[1..raw.len() - 1])
+        }
+        _ => css_unescape(raw),
     }
 }
 
@@ -2773,6 +2825,8 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::TileWidth | P::TileHeight => "background-size",
         P::BoxSizing => "box-sizing",
         P::Appearance => "appearance",
+        P::Visibility => "visibility",
+        P::TabSize => "tab-size",
         P::WritingDirection => "direction",
         P::Isolation => "isolation",
         P::Transform => "transform",
@@ -2784,6 +2838,54 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn default_namespace_qualifies_every_compound_of_later_rules() {
+        let sheet = |css: &str| {
+            crate::StylesheetFile::parse("ns.css", css.to_owned()).expect("parse namespace sheet")
+        };
+        let table = parse_file(&sheet(
+            "@namespace url(http://www.w3.org/2000/svg);\ntext, g > [fill] { display: block; }",
+        ));
+        assert_eq!(table.model.rules.len(), 2);
+        for rule in &table.model.rules {
+            assert!(
+                rule.selector_ast
+                    .compounds
+                    .iter()
+                    .all(|compound| compound.namespace.as_deref()
+                        == Some("http://www.w3.org/2000/svg")),
+                "{rule:#?}"
+            );
+        }
+        let quoted = parse_file(&sheet(
+            "@namespace \"http://www.w3.org/1999/xhtml\";\np { margin: 0; }",
+        ));
+        assert_eq!(
+            quoted.model.rules[0].selector_ast.compounds[0]
+                .namespace
+                .as_deref(),
+            Some("http://www.w3.org/1999/xhtml")
+        );
+        // A prefixed declaration binds only its prefix, and a declaration after a style rule
+        // is invalid (CSS Namespaces 3 §2); neither sets a default namespace.
+        for css in [
+            "@namespace svg url(http://www.w3.org/2000/svg);\ntext { display: block; }",
+            "p { margin: 0; }\n@namespace url(http://www.w3.org/2000/svg);\ntext { display: block; }",
+            "@media print { @namespace url(http://www.w3.org/2000/svg); }\ntext { display: block; }",
+        ] {
+            let table = parse_file(&sheet(css));
+            assert!(
+                table.model.rules.iter().all(|rule| rule
+                    .selector_ast
+                    .compounds
+                    .iter()
+                    .all(|compound| compound.namespace.is_none())),
+                "{css}: {:#?}",
+                table.model.rules
+            );
+        }
+    }
 
     #[test]
     fn selector_ast_preserves_escaped_tailwind_classes_and_combinators() {

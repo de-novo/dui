@@ -698,6 +698,9 @@ pub struct Element {
     pub style: Vec<StyleDeclaration>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unresolved_style: Vec<UnresolvedStyle>,
+    /// Winning CSS declarations for properties outside the neutral StyleProperty vocabulary.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unmodeled_style: Vec<UnmodeledStyle>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<Node>,
     pub location: Location,
@@ -1505,6 +1508,11 @@ pub enum CssCombinator {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CssSelectorCompound {
+    /// Element namespace URI this compound requires. Set when the stylesheet declares a
+    /// default namespace (CSS Namespaces 3 §2): type selectors, universal selectors and
+    /// compounds without a type selector then match only elements in that namespace.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub namespace: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tag: Option<String>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -1668,6 +1676,18 @@ pub struct UnresolvedStyle {
     pub location: Location,
 }
 
+/// A winning declaration for a CSS property outside the neutral StyleProperty vocabulary.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct UnmodeledStyle {
+    pub css_property: String,
+    pub syntax: StyleSyntax,
+    pub text: String,
+    pub affects_paint: bool,
+    pub affects_layout: bool,
+    pub location: Location,
+}
+
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum StyleProperty {
@@ -1792,6 +1812,10 @@ pub enum StyleProperty {
     BackgroundClip,
     /// CSS appearance control for native form controls.
     Appearance,
+    /// CSS visibility controlling whether an element is painted while keeping its layout box.
+    Visibility,
+    /// CSS tab-size controlling the width of tab characters in preserved whitespace.
+    TabSize,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -2188,6 +2212,8 @@ impl ReaderCapabilities {
             ReaderFeature::StyleProperty(StyleProperty::AlignSelf),
             ReaderFeature::StyleProperty(StyleProperty::AlignContent),
             ReaderFeature::StyleProperty(StyleProperty::FillLayers),
+            ReaderFeature::StyleProperty(StyleProperty::Visibility),
+            ReaderFeature::StyleProperty(StyleProperty::TabSize),
             ReaderFeature::SpLength,
             ReaderFeature::FontRelativeLength,
             ReaderFeature::TracksValue,

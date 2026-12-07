@@ -12158,6 +12158,239 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.appearance=unresolved"
     },
     {
+      "cell": "style.visibility=hidden",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for visibility",
+      "fixture": "adapters/render-web/fixtures/cells/style.visibility--hidden.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.visibility=hidden"
+    },
+    {
+      "cell": "style.visibility=visible",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for visibility",
+      "fixture": "adapters/render-web/fixtures/cells/style.visibility--visible.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.visibility=visible"
+    },
+    {
+      "cell": "style.visibility=collapse",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for visibility",
+      "fixture": "adapters/render-web/fixtures/cells/style.visibility--collapse.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.visibility=collapse"
+    },
+    {
+      "cell": "style.visibility=inherit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for visibility",
+      "fixture": "adapters/render-web/fixtures/cells/style.visibility--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.visibility=inherit"
+    },
+    {
+      "cell": "style.visibility=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for visibility",
+      "fixture": "adapters/render-web/fixtures/cells/style.visibility--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.visibility=token"
+    },
+    {
+      "cell": "style.visibility=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.visibility--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.visibility=unresolved"
+    },
+    {
+      "cell": "style.tabSize=length:px",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for tabSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.tabSize--length@px.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tabSize=length:px"
+    },
+    {
+      "cell": "style.tabSize=length:rem",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for tabSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.tabSize--length@rem.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tabSize=length:rem"
+    },
+    {
+      "cell": "style.tabSize=length:em",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for tabSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.tabSize--length@em.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tabSize=length:em"
+    },
+    {
+      "cell": "style.tabSize=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for tabSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.tabSize--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tabSize=length:ch"
+    },
+    {
+      "cell": "style.tabSize=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for tabSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.tabSize--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tabSize=length:ex"
+    },
+    {
+      "cell": "style.tabSize=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for tabSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.tabSize--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tabSize=length:cap"
+    },
+    {
+      "cell": "style.tabSize=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for tabSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.tabSize--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tabSize=length:ic"
+    },
+    {
+      "cell": "style.tabSize=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for tabSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.tabSize--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tabSize=length:lh"
+    },
+    {
+      "cell": "style.tabSize=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for tabSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.tabSize--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tabSize=length:rlh"
+    },
+    {
+      "cell": "style.tabSize=length:pt",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for tabSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.tabSize--length@pt.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tabSize=length:pt"
+    },
+    {
+      "cell": "style.tabSize=length:dp",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for tabSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.tabSize--length@dp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tabSize=length:dp"
+    },
+    {
+      "cell": "style.tabSize=length:vw",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for tabSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.tabSize--length@vw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tabSize=length:vw"
+    },
+    {
+      "cell": "style.tabSize=length:vh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for tabSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.tabSize--length@vh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tabSize=length:vh"
+    },
+    {
+      "cell": "style.tabSize=length:svw",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for tabSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.tabSize--length@svw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tabSize=length:svw"
+    },
+    {
+      "cell": "style.tabSize=length:svh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for tabSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.tabSize--length@svh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tabSize=length:svh"
+    },
+    {
+      "cell": "style.tabSize=length:lvw",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for tabSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.tabSize--length@lvw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tabSize=length:lvw"
+    },
+    {
+      "cell": "style.tabSize=length:lvh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for tabSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.tabSize--length@lvh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tabSize=length:lvh"
+    },
+    {
+      "cell": "style.tabSize=length:dvw",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for tabSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.tabSize--length@dvw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tabSize=length:dvw"
+    },
+    {
+      "cell": "style.tabSize=length:dvh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for tabSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.tabSize--length@dvh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tabSize=length:dvh"
+    },
+    {
+      "cell": "style.tabSize=length:vmin",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for tabSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.tabSize--length@vmin.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tabSize=length:vmin"
+    },
+    {
+      "cell": "style.tabSize=length:vmax",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for tabSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.tabSize--length@vmax.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tabSize=length:vmax"
+    },
+    {
+      "cell": "style.tabSize=length:sp",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for tabSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.tabSize--length@sp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tabSize=length:sp"
+    },
+    {
+      "cell": "style.tabSize=clamp",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for tabSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.tabSize--clamp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tabSize=clamp"
+    },
+    {
+      "cell": "style.tabSize=number",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for tabSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.tabSize--number.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tabSize=number"
+    },
+    {
+      "cell": "style.tabSize=inherit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for tabSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.tabSize--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tabSize=inherit"
+    },
+    {
+      "cell": "style.tabSize=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for tabSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.tabSize--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tabSize=token"
+    },
+    {
+      "cell": "style.tabSize=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.tabSize--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tabSize=unresolved"
+    },
+    {
       "cell": "when.minWidth",
       "status": "supported",
       "mapping": "adapter evaluates the source-model condition and applies the declaration only when it holds",

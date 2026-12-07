@@ -4038,3 +4038,152 @@ document.getElementById('root').appendChild(main);
     );
     assert_ne!(u1, u2, "sequential randomUUID calls must advance the PRNG");
 }
+
+#[test]
+fn browserless_expand_cli_models_visibility_and_records_unmodeled_winners() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    let dir = temp.path();
+    fs::write(
+        dir.join("styles.css"),
+        r#"
+.hidden-box { visibility: hidden; }
+.hidden-box .shown-child { visibility: visible; }
+.interactive-btn { cursor: pointer; user-select: none; }
+.filtered-card { filter: blur(2px); }
+"#,
+    )
+    .expect("write css");
+    fs::write(
+        dir.join("index.html"),
+        r#"<!doctype html>
+<html>
+  <head><link rel="stylesheet" href="styles.css"></head>
+  <body>
+    <div id="hidden-box" class="hidden-box">
+      <span id="inherited-hidden">Hidden text</span>
+      <span id="shown-child" class="shown-child">Shown text</span>
+    </div>
+    <button id="interactive-btn" class="interactive-btn">Press</button>
+    <div id="filtered-card" class="filtered-card">Blurred</div>
+  </body>
+</html>
+"#,
+    )
+    .expect("write html");
+
+    let fake_home = dir.join("home");
+    fs::create_dir_all(&fake_home).expect("fake home");
+    let map_out = Command::new(env!("CARGO_BIN_EXE_dui"))
+        .env("HOME", &fake_home)
+        .arg("map")
+        .arg(dir)
+        .output()
+        .expect("dui map runs");
+    assert!(
+        map_out.status.success(),
+        "dui map failed: stdout={} stderr={}",
+        String::from_utf8_lossy(&map_out.stdout),
+        String::from_utf8_lossy(&map_out.stderr)
+    );
+    let map_report: Value = serde_json::from_slice(&map_out.stdout).expect("map json");
+    let run_dir = Path::new(map_report["output"].as_str().expect("map output dir"));
+
+    let out = dir.join("expanded.json");
+    let expand_out = Command::new(env!("CARGO_BIN_EXE_dui"))
+        .arg("expand")
+        .arg(run_dir.join("source-model.json"))
+        .arg("--component")
+        .arg("index.html#document")
+        .arg("--width")
+        .arg("1280")
+        .arg("--height")
+        .arg("800")
+        .arg("--out")
+        .arg(&out)
+        .output()
+        .expect("dui expand runs");
+    assert!(
+        expand_out.status.success(),
+        "dui expand failed: {}",
+        String::from_utf8_lossy(&expand_out.stderr)
+    );
+    let expanded: Value =
+        serde_json::from_str(&fs::read_to_string(&out).expect("read expanded")).expect("json");
+
+    fn find_by_html_id<'a>(node: &'a Value, id: &str) -> Option<&'a Value> {
+        if node.get("kind").and_then(Value::as_str) == Some("element")
+            && node
+                .get("props")
+                .and_then(|p| p.get("id"))
+                .and_then(|v| v.get("value"))
+                .and_then(Value::as_str)
+                == Some(id)
+        {
+            return Some(node);
+        }
+        for child in node
+            .get("children")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+        {
+            if let Some(found) = find_by_html_id(child, id) {
+                return Some(found);
+            }
+        }
+        None
+    }
+
+    let root = &expanded["components"][0]["root"];
+    let hidden_box = find_by_html_id(root, "hidden-box").expect("hidden-box");
+    let inherited_hidden = find_by_html_id(root, "inherited-hidden").expect("inherited-hidden");
+    let shown_child = find_by_html_id(root, "shown-child").expect("shown-child");
+    let interactive_btn = find_by_html_id(root, "interactive-btn").expect("interactive-btn");
+    let filtered_card = find_by_html_id(root, "filtered-card").expect("filtered-card");
+
+    fn vis(el: &Value) -> Option<&str> {
+        el["style"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|d| d["property"] == "visibility")
+            .and_then(|d| d["value"]["value"].as_str())
+    }
+    assert_eq!(vis(hidden_box), Some("hidden"));
+    assert_eq!(vis(inherited_hidden), Some("hidden"));
+    assert_eq!(vis(shown_child), Some("visible"));
+
+    let btn_unmodeled = interactive_btn["unmodeledStyle"]
+        .as_array()
+        .expect("interactive-btn unmodeledStyle");
+    assert!(
+        btn_unmodeled
+            .iter()
+            .any(|u| u["cssProperty"] == "cursor" && u["affectsPaint"] == false)
+    );
+    assert!(
+        interactive_btn
+            .get("unresolvedStyle")
+            .and_then(Value::as_array)
+            .is_none_or(|a| a.is_empty()),
+        "interaction-only properties must not degrade: {interactive_btn}"
+    );
+
+    let card_unmodeled = filtered_card["unmodeledStyle"]
+        .as_array()
+        .expect("filtered-card unmodeledStyle");
+    assert!(
+        card_unmodeled
+            .iter()
+            .any(|u| u["cssProperty"] == "filter" && u["affectsPaint"] == true)
+    );
+    let card_unresolved = filtered_card["unresolvedStyle"]
+        .as_array()
+        .expect("filtered-card unresolvedStyle");
+    assert!(
+        card_unresolved
+            .iter()
+            .any(|u| u["reason"] == "unmodeled property filter"),
+        "filter must degrade unresolvedStyle: {filtered_card}"
+    );
+}

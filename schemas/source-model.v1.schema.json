@@ -1383,6 +1383,12 @@
                 "$ref": "#/$defs/unresolvedStyle"
               }
             },
+            "unmodeledStyle": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/unmodeledStyle"
+              }
+            },
             "children": {
               "$ref": "#/$defs/children"
             },
@@ -1854,7 +1860,9 @@
         "alignSelf",
         "alignContent",
         "fillLayers",
-        "appearance"
+        "appearance",
+        "visibility",
+        "tabSize"
       ]
     },
     "length": {
@@ -2713,6 +2721,38 @@
         }
       }
     },
+    "unmodeledStyle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cssProperty",
+        "syntax",
+        "text",
+        "affectsPaint",
+        "affectsLayout",
+        "location"
+      ],
+      "properties": {
+        "cssProperty": {
+          "$ref": "#/$defs/text"
+        },
+        "syntax": {
+          "$ref": "#/$defs/styleSyntax"
+        },
+        "text": {
+          "$ref": "#/$defs/text"
+        },
+        "affectsPaint": {
+          "type": "boolean"
+        },
+        "affectsLayout": {
+          "type": "boolean"
+        },
+        "location": {
+          "$ref": "#/$defs/location"
+        }
+      }
+    },
     "itemSchema": {
       "type": "object",
       "additionalProperties": false,
@@ -3473,6 +3513,10 @@
       "additionalProperties": false,
       "required": [],
       "properties": {
+        "namespace": {
+          "type": "string",
+          "description": "Element namespace URI required by the stylesheet's default @namespace declaration."
+        },
         "tag": {
           "type": "string"
         },

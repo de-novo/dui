@@ -3824,6 +3824,7 @@ impl Context<'_> {
             props: values,
             style: vec![],
             unresolved_style: vec![],
+            unmodeled_style: vec![],
             children: vec![],
             location: location.clone(),
         };
@@ -5418,6 +5419,7 @@ impl Context<'_> {
             class_evidence: None,
             style: vec![],
             unresolved_style: vec![],
+            unmodeled_style: vec![],
             children: vec![],
             location: location.clone(),
         };

@@ -78,6 +78,8 @@ pub fn inherited(property: sm::StyleProperty) -> bool {
             | sm::StyleProperty::TextTransform
             | sm::StyleProperty::WhiteSpace
             | sm::StyleProperty::WritingDirection
+            | sm::StyleProperty::Visibility
+            | sm::StyleProperty::TabSize
     )
 }
 
@@ -380,6 +382,8 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::FillLayers => "fillLayers",
             sm::StyleProperty::BackgroundClip => "backgroundClip",
             sm::StyleProperty::Appearance => "appearance",
+            sm::StyleProperty::Visibility => "visibility",
+            sm::StyleProperty::TabSize => "tabSize",
         }
     }
 }
