@@ -991,9 +991,11 @@ pub fn gap_shorthand(name: &str, raw: &str) -> Option<Vec<(P, V)>> {
     }
 }
 
+const FLEX_FLOW_PROPERTY: &str = "flex-flow";
+
 // Physical left/right only have a direction-independent logical mapping when equal.
 pub fn shorthand(name: &str, raw: &str) -> Option<Vec<(P, V)>> {
-    if name == "flex-flow" {
+    if name == FLEX_FLOW_PROPERTY {
         let mut direction: Option<String> = None;
         let mut wrap: Option<String> = None;
         let mut saw_word = false;
