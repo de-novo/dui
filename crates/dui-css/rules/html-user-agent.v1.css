@@ -108,30 +108,6 @@ option { padding: 0 2px 1px; }
 /* HTML Standard 15.3.3: flow content */
 slot { display: contents; }
 
-/* HTML Standard 15.3.3 and 15.3.8: the align presentational hint. A presentational hint is
-   author-level with zero specificity, so any author rule overrides it, as it overrides these
-   rules. Chromium baseline (measured 2026-12-08): div, p and table sections and cells map
-   left, right, center and middle to the block-aligning -webkit-left, -webkit-right and
-   -webkit-center; other elements take the keyword itself, with middle as center; form controls,
-   replaced elements, table, hr and caption are unaffected. Values are ASCII case-insensitive. */
-[align="left" i]:not(div):not(p):not(thead):not(tbody):not(tfoot):not(tr):not(td):not(th):not(button):not(input):not(select):not(textarea):not(img):not(table):not(hr):not(iframe):not(object):not(embed):not(caption) { text-align: left; }
-[align="right" i]:not(div):not(p):not(thead):not(tbody):not(tfoot):not(tr):not(td):not(th):not(button):not(input):not(select):not(textarea):not(img):not(table):not(hr):not(iframe):not(object):not(embed):not(caption) { text-align: right; }
-[align="center" i]:not(div):not(p):not(thead):not(tbody):not(tfoot):not(tr):not(td):not(th):not(button):not(input):not(select):not(textarea):not(img):not(table):not(hr):not(iframe):not(object):not(embed):not(caption) { text-align: center; }
-[align="middle" i]:not(div):not(p):not(thead):not(tbody):not(tfoot):not(tr):not(td):not(th):not(button):not(input):not(select):not(textarea):not(img):not(table):not(hr):not(iframe):not(object):not(embed):not(caption) { text-align: center; }
-[align="justify" i]:not(div):not(p):not(thead):not(tbody):not(tfoot):not(tr):not(td):not(th):not(button):not(input):not(select):not(textarea):not(img):not(table):not(hr):not(iframe):not(object):not(embed):not(caption) { text-align: justify; }
-[align="start" i]:not(div):not(p):not(thead):not(tbody):not(tfoot):not(tr):not(td):not(th):not(button):not(input):not(select):not(textarea):not(img):not(table):not(hr):not(iframe):not(object):not(embed):not(caption) { text-align: start; }
-[align="end" i]:not(div):not(p):not(thead):not(tbody):not(tfoot):not(tr):not(td):not(th):not(button):not(input):not(select):not(textarea):not(img):not(table):not(hr):not(iframe):not(object):not(embed):not(caption) { text-align: end; }
-[align="-webkit-left" i]:not(div):not(p):not(thead):not(tbody):not(tfoot):not(tr):not(td):not(th):not(button):not(input):not(select):not(textarea):not(img):not(table):not(hr):not(iframe):not(object):not(embed):not(caption) { text-align: -webkit-left; }
-[align="-webkit-right" i]:not(div):not(p):not(thead):not(tbody):not(tfoot):not(tr):not(td):not(th):not(button):not(input):not(select):not(textarea):not(img):not(table):not(hr):not(iframe):not(object):not(embed):not(caption) { text-align: -webkit-right; }
-[align="-webkit-center" i]:not(div):not(p):not(thead):not(tbody):not(tfoot):not(tr):not(td):not(th):not(button):not(input):not(select):not(textarea):not(img):not(table):not(hr):not(iframe):not(object):not(embed):not(caption) { text-align: -webkit-center; }
-div[align="left" i], p[align="left" i], thead[align="left" i], tbody[align="left" i], tfoot[align="left" i], tr[align="left" i], td[align="left" i], th[align="left" i] { text-align: -webkit-left; }
-div[align="right" i], p[align="right" i], thead[align="right" i], tbody[align="right" i], tfoot[align="right" i], tr[align="right" i], td[align="right" i], th[align="right" i] { text-align: -webkit-right; }
-div[align="center" i], p[align="center" i], thead[align="center" i], tbody[align="center" i], tfoot[align="center" i], tr[align="center" i], td[align="center" i], th[align="center" i] { text-align: -webkit-center; }
-div[align="middle" i], p[align="middle" i], thead[align="middle" i], tbody[align="middle" i], tfoot[align="middle" i], tr[align="middle" i], td[align="middle" i], th[align="middle" i] { text-align: -webkit-center; }
-div[align="justify" i], p[align="justify" i], thead[align="justify" i], tbody[align="justify" i], tfoot[align="justify" i], tr[align="justify" i], td[align="justify" i], th[align="justify" i] { text-align: justify; }
-div[align="start" i], p[align="start" i], thead[align="start" i], tbody[align="start" i], tfoot[align="start" i], tr[align="start" i], td[align="start" i], th[align="start" i] { text-align: start; }
-div[align="end" i], p[align="end" i], thead[align="end" i], tbody[align="end" i], tfoot[align="end" i], tr[align="end" i], td[align="end" i], th[align="end" i] { text-align: end; }
-
 /* SVG 2 §6.8: SVG user-agent style sheet. */
 svg:not(:root), image, marker, pattern, symbol { overflow-x: hidden; overflow-y: hidden; }
 

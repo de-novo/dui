@@ -300,16 +300,24 @@ define('crypto', deterministicCrypto);
 let nextTimerId = 1;
 let virtualNow = 0;
 const virtualTimers = new Map();
-// A callback is time-dependent when a reader's moment decides whether it has run: a
-// delayed timeout, any interval, or anything scheduled by such a callback. Zero-delay
-// work and a single animation frame run before any reader can look, like boot work.
+// The screen is settled once the document has been quiet for SETTLE_QUIET_MS of virtual
+// time. A timer still pending at that moment changes the document at a time a reader may
+// or may not have reached (an auto-hide delay, a carousel interval), so whatever it
+// changes is time-dependent. Work that finishes before the document goes quiet (boot,
+// transitions, debounced first renders) is part of the settled screen.
+const SETTLE_QUIET_MS = 500;
 let runningTimeDependentCallback = false;
+let runningRecurringCallback = false;
+let runningAnimationFrame = false;
+let lastMutationTime = 0;
+let settleTime = null;
 function scheduleVirtual(callback, delay, args, repeat, animationFrame = false) {
   if (typeof callback !== 'function') return 0;
   const id = nextTimerId++;
   const ms = Math.max(0, Number(delay) || 0);
-  const timeDependent = runningTimeDependentCallback || repeat || (!animationFrame && ms > 0);
-  virtualTimers.set(id, { callback, args, time: virtualNow + ms, repeat, interval: ms, animationFrame, timeDependent });
+  // A frame requested from a frame callback continues an animation loop.
+  const recurring = repeat || (animationFrame && runningAnimationFrame);
+  virtualTimers.set(id, { callback, args, time: virtualNow + ms, repeat, interval: ms, animationFrame, recurring });
   return id;
 }
 define('setTimeout', (callback, delay, ...args) => scheduleVirtual(callback, delay, args, false));
@@ -482,31 +490,38 @@ Object.defineProperty(deterministicPerformance, 'setResourceTimingBufferSize', {
   value: () => {},
 });
 define('performance', deterministicPerformance);
-// Time-dependent DOM state: elements a time-dependent callback (see scheduleVirtual)
-// mutates or inserts are recorded, with their subtrees, so their settled values are
-// reported as time-dependent instead of as a fact about the screen.
+// Time-dependent DOM state: elements that a callback pending at settle (see
+// SETTLE_QUIET_MS) mutates or inserts are recorded, with their subtrees, so their values
+// are reported as time-dependent instead of as a fact about the screen. While the
+// document never goes quiet, recurring timers' changes are recorded separately.
 const timeMutatedElements = new WeakSet();
 const timeInsertedNodes = new WeakSet();
+const recurringMutatedElements = new WeakSet();
+const recurringInsertedNodes = new WeakSet();
 function attributeTimeMutations(records) {
-  if (!runningTimeDependentCallback) return;
+  if (records.length) lastMutationTime = virtualNow;
+  const mutated = runningTimeDependentCallback ? timeMutatedElements : runningRecurringCallback ? recurringMutatedElements : null;
+  const inserted = runningTimeDependentCallback ? timeInsertedNodes : runningRecurringCallback ? recurringInsertedNodes : null;
+  if (!mutated || !inserted) return;
   for (const record of records) {
     if (record.type === 'childList') {
       for (const added of record.addedNodes) {
-        if (added.nodeType === 1) timeInsertedNodes.add(added);
-        else if (added.parentElement) timeMutatedElements.add(added.parentElement);
+        if (added.nodeType === 1) inserted.add(added);
+        else if (added.parentElement) mutated.add(added.parentElement);
       }
       for (const removed of record.removedNodes) {
-        if (removed.nodeType !== 1 && record.target.nodeType === 1) timeMutatedElements.add(record.target);
+        if (removed.nodeType !== 1 && record.target.nodeType === 1) mutated.add(record.target);
       }
     } else if (record.type === 'characterData') {
-      if (record.target.parentElement) timeMutatedElements.add(record.target.parentElement);
+      if (record.target.parentElement) mutated.add(record.target.parentElement);
     } else if (record.target.nodeType === 1) {
-      timeMutatedElements.add(record.target);
+      mutated.add(record.target);
     }
   }
 }
+// Observed only while a timer callback and its microtask run, so boot work pays nothing.
 const timeObserver = new window.MutationObserver(attributeTimeMutations);
-timeObserver.observe(window.document, { childList: true, subtree: true, attributes: true, characterData: true });
+const timeObserverOptions = { childList: true, subtree: true, attributes: true, characterData: true };
 async function drainVirtualTimers(maxCallbacks = 512) {
   let fired = 0;
   while (virtualTimers.size && fired < maxCallbacks) {
@@ -516,14 +531,19 @@ async function drainVirtualTimers(maxCallbacks = 512) {
     }
     if (!chosen) break;
     virtualTimers.delete(chosen.id);
+    if (settleTime === null && chosen.timer.time - lastMutationTime >= SETTLE_QUIET_MS) {
+      settleTime = lastMutationTime + SETTLE_QUIET_MS;
+    }
     virtualNow = Math.max(virtualNow, chosen.timer.time);
     if (chosen.timer.repeat) {
       chosen.timer.time = virtualNow + chosen.timer.interval;
       virtualTimers.set(chosen.id, chosen.timer);
     }
     fired += 1;
-    attributeTimeMutations(timeObserver.takeRecords());
-    runningTimeDependentCallback = Boolean(chosen.timer.timeDependent);
+    runningTimeDependentCallback = settleTime !== null && virtualNow >= settleTime;
+    runningRecurringCallback = Boolean(chosen.timer.recurring);
+    runningAnimationFrame = Boolean(chosen.timer.animationFrame);
+    timeObserver.observe(window.document, timeObserverOptions);
     try {
       const args = chosen.timer.animationFrame ? [virtualNow] : chosen.timer.args;
       chosen.timer.callback(...args);
@@ -532,7 +552,10 @@ async function drainVirtualTimers(maxCallbacks = 512) {
     }
     await new Promise((resolve) => queueMicrotask(resolve));
     attributeTimeMutations(timeObserver.takeRecords());
+    timeObserver.disconnect();
     runningTimeDependentCallback = false;
+    runningRecurringCallback = false;
+    runningAnimationFrame = false;
   }
   return { fired, remaining: virtualTimers.size, virtualNow };
 }
@@ -2739,7 +2762,11 @@ function serializeNode(node, underTimeDependent = false) {
   if (node.nodeType !== 1) return null;
   // Descendants inherit: their matched selectors and inherited values follow the
   // changed attributes, classes and content of the element above them.
-  const timeDependent = underTimeDependent || timeInsertedNodes.has(node) || timeMutatedElements.has(node);
+  const neverSettled = settleTime === null && virtualTimers.size > 0;
+  const timeDependent = underTimeDependent
+    || timeInsertedNodes.has(node)
+    || timeMutatedElements.has(node)
+    || (neverSettled && (recurringInsertedNodes.has(node) || recurringMutatedElements.has(node)));
   const attrs = {};
   for (const attr of node.attributes) attrs[attr.name] = attr.value;
   if (node.localName === 'input' && (node.type === 'checkbox' || node.type === 'radio')) {
@@ -3652,6 +3679,7 @@ const result = {
     reads: measurementReads,
   },
   timerDrain,
+  settle: { quietMs: SETTLE_QUIET_MS, virtualTime: settleTime, pendingTimers: virtualTimers.size },
   viewportScrollThrough,
   shellScripts: shellClassicScriptsMode
     ? {

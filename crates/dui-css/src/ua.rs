@@ -167,54 +167,6 @@ mod tests {
     }
 
     #[test]
-    fn align_presentational_hint_maps_to_text_align() {
-        let table = html_user_agent_cascade();
-        let text_align = |selector_start: &str| -> Vec<String> {
-            table
-                .model
-                .rules
-                .iter()
-                .filter(|rule| rule.selector.starts_with(selector_start))
-                .flat_map(|rule| rule.declarations.iter())
-                .flat_map(|declaration| declaration.longhands.iter())
-                .filter(|longhand| {
-                    Some(longhand.css_property.as_str())
-                        == crate::cascade::css_property(m::StyleProperty::TextAlign)
-                })
-                .map(|longhand| match &longhand.value {
-                    m::StyleValue::Keyword { value } => value.clone(),
-                    other => format!("{other:?}"),
-                })
-                .collect()
-        };
-        for (selector, expected) in [
-            (r#"[align="center" i]:not(div)"#, "center"),
-            (r#"[align="middle" i]:not(div)"#, "center"),
-            (r#"[align="end" i]:not(div)"#, "end"),
-            (r#"div[align="middle" i]"#, "-webkit-center"),
-            (r#"td[align="left" i]"#, "-webkit-left"),
-            (r#"th[align="justify" i]"#, "justify"),
-        ] {
-            assert_eq!(
-                text_align(selector),
-                vec![expected.to_owned()],
-                "{selector}"
-            );
-        }
-        assert!(
-            table
-                .model
-                .rules
-                .iter()
-                .filter(|rule| rule.selector.starts_with("[align="))
-                .all(|rule| ["button", "input", "img", "table", "hr", "caption"]
-                    .iter()
-                    .all(|tag| rule.selector.contains(&format!(":not({tag})")))),
-            "form controls, replaced elements, table, hr and caption ignore align"
-        );
-    }
-
-    #[test]
     fn list_box_select_scrolls_and_does_not_clip() {
         let table = html_user_agent_cascade();
         for selector in [

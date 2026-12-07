@@ -241,6 +241,7 @@ fn tree_cascade_fingerprint(tree: &ElementTree, relevant_attrs: &BTreeSet<String
                 .filter(|(name, _)| {
                     relevant_attrs.contains(&name.to_ascii_lowercase())
                         || svg_presentation_attribute_name(name).is_some()
+                        || name.eq_ignore_ascii_case(HTML_ALIGN_ATTRIBUTE)
                 })
                 .map(|(name, value)| (name.as_str(), value.as_str()))
                 .collect(),
@@ -250,6 +251,7 @@ fn tree_cascade_fingerprint(tree: &ElementTree, relevant_attrs: &BTreeSet<String
                 .filter(|name| {
                     relevant_attrs.contains(&name.to_ascii_lowercase())
                         || svg_presentation_attribute_name(name).is_some()
+                        || name.eq_ignore_ascii_case(HTML_ALIGN_ATTRIBUTE)
                 })
                 .map(String::as_str)
                 .collect(),
@@ -696,6 +698,122 @@ fn svg_presentation_attribute_values<'a>(
     properties
 }
 
+const HTML_ALIGN_ATTRIBUTE: &str = "align";
+const HTML_ALIGN_UNRESOLVED_REASON: &str = "Cannot type the HTML align presentational hint value";
+const HTML_ALIGN_BLOCK_REASON: &str =
+    "unmodeled property: block-aligning -webkit text alignment also aligns block-level children";
+
+/// The HTML `align` presentational hint (HTML Standard 15.3.3 and 15.3.8) as the
+/// `text-align` value it maps to, measured on the Chromium baseline (2026-12-08):
+/// block containers and table sections and cells map left, right, center and middle to
+/// the block-aligning `-webkit-*` keywords; other HTML elements take the keyword itself,
+/// with middle as center; form controls, replaced elements, table, hr and caption
+/// ignore it. `None` means the element has no hint for this attribute; the flag marks the
+/// block-aligning values.
+fn html_align_text_align(tag: &str, raw: &str) -> Option<(String, bool)> {
+    let tag = tag.to_ascii_lowercase();
+    if matches!(
+        tag.as_str(),
+        "button"
+            | "caption"
+            | "embed"
+            | "hr"
+            | "iframe"
+            | "img"
+            | "input"
+            | "object"
+            | "select"
+            | "table"
+            | "textarea"
+    ) {
+        return None;
+    }
+    let value = raw.trim().to_ascii_lowercase();
+    let block = matches!(
+        tag.as_str(),
+        "div" | "p" | "tbody" | "td" | "tfoot" | "th" | "thead" | "tr"
+    );
+    Some(match (block, value.as_str()) {
+        (true, "left") => ("-webkit-left".to_owned(), true),
+        (true, "right") => ("-webkit-right".to_owned(), true),
+        (true, "center" | "middle") => ("-webkit-center".to_owned(), true),
+        (false, "middle") => ("center".to_owned(), false),
+        _ => (value, false),
+    })
+}
+
+/// An HTML element's presentational hints, as one author-origin rule of specificity zero.
+/// A known `align` value becomes its `text-align`; an attribute whose value is unknown is
+/// an unresolved winner; an attribute that may be absent adds nothing, like SVG
+/// presentation attributes.
+fn html_presentation_rule(element: &ElementRecord) -> Option<sm::BuiltCssRule> {
+    if element.svg_namespace || element.opaque_component {
+        return None;
+    }
+    let css_property = inherited_property_css(sm::StyleProperty::TextAlign)?;
+    let declaration = if let Some(raw) = element.attrs.get(HTML_ALIGN_ATTRIBUTE) {
+        let (value, block_aligning) = html_align_text_align(&element.tag, raw)?;
+        let mut declaration = presentation_declaration(element, css_property, Some(&value));
+        for longhand in &mut declaration.longhands {
+            if block_aligning {
+                longhand.value = sm::StyleValue::Unresolved {
+                    text: value.clone(),
+                    reason: HTML_ALIGN_BLOCK_REASON.into(),
+                    refinement: None,
+                };
+            } else if let sm::StyleValue::Unresolved { reason, .. } = &mut longhand.value {
+                *reason = HTML_ALIGN_UNRESOLVED_REASON.into();
+            }
+        }
+        declaration
+    } else if element.unknown_attrs.contains(HTML_ALIGN_ATTRIBUTE) {
+        html_align_text_align(&element.tag, "")?;
+        let mut declaration = presentation_declaration(element, css_property, None);
+        for longhand in &mut declaration.longhands {
+            longhand.value = sm::StyleValue::Unresolved {
+                text: String::new(),
+                reason: "HTML align presentational hint value is unproven".into(),
+                refinement: None,
+            };
+        }
+        declaration
+    } else {
+        return None;
+    };
+    Some(sm::BuiltCssRule {
+        id: "html:presentational-hints".into(),
+        selector: String::new(),
+        selector_ast: sm::CssSelectorAst::default(),
+        specificity: [0, 0, 0],
+        layer: None,
+        source_order: 0,
+        important: false,
+        when: Vec::new(),
+        match_limits: Vec::new(),
+        declarations: vec![declaration],
+    })
+}
+
+/// Every presentational hint input of one element, for cascade decision caching.
+fn presentation_attribute_signature(element: &ElementRecord) -> BTreeMap<String, Option<String>> {
+    let mut signature: BTreeMap<String, Option<String>> =
+        svg_presentation_attribute_values(element)
+            .into_iter()
+            .map(|(property, value)| (property.to_owned(), value.map(str::to_owned)))
+            .collect();
+    if !element.svg_namespace && !element.opaque_component {
+        if let Some(raw) = element.attrs.get(HTML_ALIGN_ATTRIBUTE) {
+            signature.insert(
+                HTML_ALIGN_ATTRIBUTE.to_owned(),
+                html_align_text_align(&element.tag, raw).map(|(value, _)| value),
+            );
+        } else if element.unknown_attrs.contains(HTML_ALIGN_ATTRIBUTE) {
+            signature.insert(HTML_ALIGN_ATTRIBUTE.to_owned(), None);
+        }
+    }
+    signature
+}
+
 fn svg_presentation_rule(element: &ElementRecord) -> Option<sm::BuiltCssRule> {
     let properties = svg_presentation_attribute_values(element);
     if properties.is_empty() {
@@ -719,9 +837,18 @@ fn svg_presentation_rule(element: &ElementRecord) -> Option<sm::BuiltCssRule> {
     })
 }
 
-fn svg_presentation_properties(element: &ElementRecord) -> BTreeSet<sm::StyleProperty> {
+fn presentation_properties(element: &ElementRecord) -> BTreeSet<sm::StyleProperty> {
     let mut out = BTreeSet::new();
-    if !element.svg_namespace || element.opaque_component {
+    if element.opaque_component {
+        return out;
+    }
+    if !element.svg_namespace {
+        if (element.attrs.contains_key(HTML_ALIGN_ATTRIBUTE)
+            || element.unknown_attrs.contains(HTML_ALIGN_ATTRIBUTE))
+            && html_align_text_align(&element.tag, "").is_some()
+        {
+            out.insert(sm::StyleProperty::TextAlign);
+        }
         return out;
     }
     let attrs = element.attrs.keys().chain(element.unknown_attrs.iter());
@@ -739,10 +866,10 @@ fn svg_presentation_properties(element: &ElementRecord) -> BTreeSet<sm::StylePro
     out
 }
 
-fn tree_svg_presentation_properties(tree: &ElementTree) -> BTreeSet<sm::StyleProperty> {
+fn tree_presentation_properties(tree: &ElementTree) -> BTreeSet<sm::StyleProperty> {
     tree.elements
         .iter()
-        .flat_map(svg_presentation_properties)
+        .flat_map(presentation_properties)
         .collect()
 }
 
@@ -1545,7 +1672,10 @@ fn build_tree(
         }
     }
     mark_svg_namespace(&mut elements);
-    let presentation_rules: Vec<_> = elements.iter().map(svg_presentation_rule).collect();
+    let presentation_rules: Vec<_> = elements
+        .iter()
+        .map(|element| svg_presentation_rule(element).or_else(|| html_presentation_rule(element)))
+        .collect();
     for (element, rule) in elements.iter_mut().zip(presentation_rules) {
         element.presentation_rule = rule.map(Rc::new);
     }
@@ -3424,10 +3554,7 @@ fn element_context_id_uncached(
             rule_states,
             direction_proof: dir_attribute_proof(tree, index),
             inline_custom_properties: tree.element(index).inline_custom_properties.clone(),
-            presentation_attributes: svg_presentation_attribute_values(tree.element(index))
-                .into_iter()
-                .map(|(property, value)| (property.to_owned(), value.map(str::to_owned)))
-                .collect(),
+            presentation_attributes: presentation_attribute_signature(tree.element(index)),
         };
         context = intern_context(intern_element_signature(signature), context);
     }
@@ -8015,7 +8142,7 @@ fn collect_decisions(
             // it must not preserve a merely guessed concrete value.
             let dynamic_stylesheet = tree.element(element_index).dynamic_class;
             let element_presentation_properties =
-                svg_presentation_properties(tree.element(element_index));
+                presentation_properties(tree.element(element_index));
             let mut node_decisions = Vec::new();
             for (style_index, declaration) in element.style.iter().enumerate() {
                 let cascade_incomplete = matches!(&declaration.value, sm::StyleValue::Unresolved { reason, .. } if reason == CASCADE_REASON);
@@ -9924,7 +10051,7 @@ fn decide_with_merged_table(
     let mut counts = (0, 0, 0);
     let mut residue = BTreeMap::new();
     let mut completion_properties = cascade_model_properties(table);
-    completion_properties.extend(tree_svg_presentation_properties(&tree));
+    completion_properties.extend(tree_presentation_properties(&tree));
     collect_decisions(
         root,
         table,

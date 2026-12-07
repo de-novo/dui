@@ -6175,3 +6175,65 @@ fn time_dependent_execution_state_is_unresolved_not_settled() {
         "elements no timer touched keep their settled values: {untouched:#?}"
     );
 }
+
+fn text_align_of(element: &sm::Element) -> Option<&sm::StyleValue> {
+    element
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::TextAlign)
+        .map(|declaration| &declaration.value)
+}
+
+fn align_hint_case(tag: &str, align: Value) -> sm::Element {
+    let label = element("label@0", "span", "label", vec![], vec![]);
+    let mut hinted = element("hinted@0", tag, "hinted", vec![label], vec![]);
+    hinted["props"]["align"] = align;
+    let root = element("root@0", "section", "shell", vec![hinted], vec![]);
+    let rules = vec![width_rule(
+        "r-unused",
+        json!({"compounds":[class(&["unused"])]}),
+        1,
+        42.0,
+    )];
+    let expanded = expand(&model(root, rules, vec![]), Some(800.0));
+    nested_target(&expanded.model, &[0])
+}
+
+#[test]
+fn html_align_presentational_hint_maps_to_text_align_per_element_kind() {
+    for (tag, raw, expected) in [
+        ("x-pager", "center", "center"),
+        ("x-pager", "End", "end"),
+        ("h2", "middle", "center"),
+        ("th", "justify", "justify"),
+    ] {
+        let hinted = align_hint_case(tag, json!({"kind":"literal","value":raw}));
+        assert!(
+            matches!(text_align_of(&hinted), Some(sm::StyleValue::Keyword { value }) if value == expected),
+            "{tag} align={raw} must be text-align {expected}: {hinted:#?}"
+        );
+    }
+    for (tag, raw) in [("div", "middle"), ("td", "left")] {
+        let block = align_hint_case(tag, json!({"kind":"literal","value":raw}));
+        assert!(
+            matches!(text_align_of(&block), Some(sm::StyleValue::Unresolved { text, reason, .. }) if text.starts_with("-webkit-") && reason.starts_with("unmodeled property:")),
+            "{tag} align={raw} block-aligns its children, which is not modeled: {block:#?}"
+        );
+    }
+    let button = align_hint_case("button", json!({"kind":"literal","value":"left"}));
+    assert!(
+        !matches!(text_align_of(&button), Some(sm::StyleValue::Keyword { value }) if value == "left"),
+        "form controls ignore align: {button:#?}"
+    );
+    let unknown = align_hint_case("x-pager", json!({"kind":"opaque","text":"position"}));
+    let child = match unknown.children.first() {
+        Some(sm::Node::Element(child)) => child.clone(),
+        _ => panic!("hinted element keeps its child: {unknown:#?}"),
+    };
+    for element in [&unknown, &child] {
+        assert!(
+            !matches!(text_align_of(element), Some(sm::StyleValue::Keyword { .. })),
+            "an unknown align value never yields a concrete alignment, own or inherited: {element:#?}"
+        );
+    }
+}
