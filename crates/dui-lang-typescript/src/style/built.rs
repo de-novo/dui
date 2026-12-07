@@ -2698,8 +2698,17 @@ impl<'a> Sheet<'a> {
             } else {
                 3
             };
+            let end = matches!(property, P::GridColumnEnd | P::GridRowEnd);
             let token = if rule.name == "grid-area" {
                 super::grid_area_lines(raw)?[index]
+            } else if matches!(rule.name, "grid-column")
+                && matches!(property, P::GridColumnStart | P::GridColumnEnd)
+            {
+                super::grid_line_pair(raw)?[usize::from(end)]
+            } else if matches!(rule.name, "grid-row")
+                && matches!(property, P::GridRowStart | P::GridRowEnd)
+            {
+                super::grid_line_pair(raw)?[usize::from(end)]
             } else if matches!(
                 rule.name,
                 "grid-row-start" | "grid-column-start" | "grid-row-end" | "grid-column-end"
@@ -2708,7 +2717,6 @@ impl<'a> Sheet<'a> {
             } else {
                 return None;
             };
-            let end = matches!(property, P::GridColumnEnd | P::GridRowEnd);
             return super::grid_line_value(token, end);
         }
         if property == P::GridColumnMinimum {
@@ -5710,6 +5718,49 @@ mod tests {
         );
         assert_eq!(
             value(dui_core::source_model::StyleProperty::GridColumnEnd),
+            Some(dui_core::source_model::StyleValue::Keyword {
+                value: "auto".into()
+            })
+        );
+    }
+
+    #[test]
+    fn grid_column_shorthand_parses_numeric_spans() {
+        let el = apply_built(
+            ".x{grid-column:span 2 / span 2}",
+            r#"export function A() {
+                return <div className="x" />;
+            }"#,
+            "div",
+            Some("x"),
+        );
+        for property in [
+            dui_core::source_model::StyleProperty::GridColumnStart,
+            dui_core::source_model::StyleProperty::GridColumnEnd,
+        ] {
+            match length_declaration(&el, property) {
+                Some(value) => assert_eq!(dui_css::value::numeric_grid_span(&value), Some(2.0)),
+                None => panic!("expected grid span carrier for {property:?}"),
+            }
+        }
+    }
+
+    #[test]
+    fn grid_row_shorthand_parses_single_value_span() {
+        let el = apply_built(
+            ".x{grid-row:span 3}",
+            r#"export function A() {
+                return <div className="x" />;
+            }"#,
+            "div",
+            Some("x"),
+        );
+        match length_declaration(&el, dui_core::source_model::StyleProperty::GridRowStart) {
+            Some(value) => assert_eq!(dui_css::value::numeric_grid_span(&value), Some(3.0)),
+            None => panic!("expected grid row span carrier"),
+        }
+        assert_eq!(
+            length_declaration(&el, dui_core::source_model::StyleProperty::GridRowEnd),
             Some(dui_core::source_model::StyleValue::Keyword {
                 value: "auto".into()
             })

@@ -19,6 +19,8 @@
 
 > 也未同步 Next.js App Router 预渲染构建 HTML 作为执行 shell、逐路由 `routeShells` 证据与动态路由回退原因。
 
+> 也未同步网格起点/终点长属性中规范化 `span N` 关键字证据的规则。
+
 > 也未同步字体相对长度单位 `ch`、`ex`、`cap`、`ic`、`lh`、`rlh` 与 `FontRelativeLength` 读取器能力。
 
 > 本文也未同步 built-CSS `transform-origin` 到 `transformOriginX`/`transformOriginY` 的逐实例级联投影与渲染器语义。
