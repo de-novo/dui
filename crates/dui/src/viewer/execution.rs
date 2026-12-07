@@ -370,7 +370,10 @@ fn execute_work(work: &ExecutionWork, cancel: &Arc<AtomicBool>) -> Value {
         Some(browserless_expand::PreparedExpansion::Cached { model, .. }) => Some(model),
         None => dui_expand::expand_model(&preparation.model, &expand_options)
             .ok()
-            .and_then(|expanded| serde_json::to_value(&expanded.model).ok()),
+            .and_then(|mut expanded| {
+                dui_expand::apply_layout_read_taint(&mut expanded);
+                serde_json::to_value(&expanded.model).ok()
+            }),
     };
     let Some(mut expanded_model) = expanded else {
         return error_response(

@@ -1,4 +1,8 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { test } from "node:test";
 import { analyzeGeometry, type GeometryInput, type Rect } from "./geometry-root-causes.mts";
 
@@ -134,4 +138,121 @@ test("an independent parent frame can expose a nested candidate", () => {
   ]);
   assert.equal(result.get("parent"), "root-cause");
   assert.equal(result.get("child"), "root-cause");
+});
+
+test("a layout-read-tainted element is unresolved geometry, never a lucky within-4px row", () => {
+  const stage = mkdtempSync(join(tmpdir(), "dui-geometry-layout-taint-"));
+  try {
+    const modelPath = join(stage, "model.json");
+    const chromePath = join(stage, "chrome.json");
+    const boxesPath = join(stage, "boxes.json");
+    const outPath = join(stage, "geometry.json");
+    const text = (value: string) => [{ kind: "text", parts: [{ kind: "literal", value }] }];
+    const model = {
+      components: [
+        {
+          id: "test#Root",
+          root: {
+            kind: "element",
+            id: "body",
+            tag: "body",
+            style: [],
+            props: {},
+            children: [
+              {
+                kind: "element",
+                id: "cell",
+                tag: "div",
+                style: [],
+                props: {
+                  "data-dui-layout-read": { kind: "literal", value: "unknown" },
+                },
+                children: text("long text"),
+              },
+              {
+                kind: "element",
+                id: "line",
+                tag: "p",
+                style: [],
+                props: {},
+                children: text("line"),
+              },
+            ],
+          },
+        },
+      ],
+    };
+    const chrome = {
+      viewport: { width: 400, height: 300 },
+      elements: [
+        { index: 0, tag: "html", xpath: "/html[1]", rendered: true, text: {} },
+        {
+          index: 1,
+          tag: "body",
+          xpath: "/html[1]/body[1]",
+          rendered: true,
+          text: {},
+          rect: { x: 0, y: 0, width: 400, height: 300 },
+        },
+        {
+          index: 2,
+          tag: "div",
+          xpath: "/html[1]/body[1]/div[1]",
+          rendered: true,
+          text: { own: "long text", inner: "long text" },
+          rect: { x: 0, y: 0, width: 100, height: 20 },
+        },
+        {
+          index: 3,
+          tag: "p",
+          xpath: "/html[1]/body[1]/p[1]",
+          rendered: true,
+          text: { own: "line", inner: "line" },
+          rect: { x: 0, y: 20, width: 100, height: 20 },
+        },
+      ],
+    };
+    // The tainted cell's box happens to match Chrome exactly; it must still not be compared.
+    const boxes = [
+      { id: "body", x: 0, y: 0, width: 400, height: 300 },
+      { id: "cell", x: 0, y: 0, width: 100, height: 20 },
+      { id: "line", x: 0, y: 20, width: 100, height: 20 },
+    ];
+    writeFileSync(modelPath, JSON.stringify(model));
+    writeFileSync(chromePath, JSON.stringify(chrome));
+    writeFileSync(boxesPath, JSON.stringify(boxes));
+    const script = resolve(import.meta.dirname, "compare-geometry.mts");
+    const result = spawnSync(
+      process.execPath,
+      [
+        script,
+        "--model",
+        modelPath,
+        "--component",
+        "test#Root",
+        "--chrome",
+        chromePath,
+        "--boxes",
+        boxesPath,
+        "--out",
+        outPath,
+      ],
+      { encoding: "utf8" },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    const report = JSON.parse(readFileSync(outPath, "utf8"));
+    assert.equal(report.summary.layoutReadUnknown, 1, JSON.stringify(report.rows));
+    const cell = report.rows.find((row: Record<string, unknown>) => row.nodeId === "cell");
+    assert.equal(cell.unresolved, "layout read unknown");
+    assert.equal(cell.within4px, undefined);
+    assert.ok(
+      report.rows
+        .filter((row: Record<string, unknown>) => row.within4px !== undefined)
+        .every((row: Record<string, unknown>) => row.nodeId !== "cell"),
+    );
+    assert.equal(report.summary.within4px.all.count, report.summary.compared);
+    assert.ok(report.summary.compared >= 1);
+  } finally {
+    rmSync(stage, { recursive: true, force: true });
+  }
 });

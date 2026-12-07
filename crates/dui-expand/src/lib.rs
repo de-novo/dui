@@ -324,6 +324,33 @@ pub struct ExpandedModel {
     pub report: ExpandReport,
 }
 
+/// Applies the layout-read taint (#922) to a finished expansion of a settled execution: every
+/// declaration of an element stamped `data-dui-layout-read="unknown"` becomes
+/// `unresolved (layout read unknown)`. It is a separate step, not part of [`expand_model`],
+/// because the execution shell's layout bridge lays out each round's expansion with its
+/// declared values to answer the next round's reads; only the expansion it reports is tainted.
+/// Static expansion never carries the marker, so the step is a no-op there. Returns the number
+/// of tainted elements.
+pub fn apply_layout_read_taint(expanded: &mut ExpandedModel) -> u64 {
+    let tainted = expanded
+        .model
+        .components
+        .iter_mut()
+        .map(|component| cascade::mark_layout_read_unknown(&mut component.root))
+        .sum::<u64>();
+    if tainted > 0 {
+        expanded.report.notes.push(format!(
+            "{tainted} settled elements are unresolved ({}): application code received a non-finite layout answer before settle",
+            cascade::LAYOUT_READ_UNKNOWN_REASON
+        ));
+        let (unresolved_declarations, unresolved_style_entries) =
+            model_drawability_counts(&expanded.model);
+        expanded.report.unresolved_declarations_by_reason = unresolved_declarations;
+        expanded.report.unresolved_style_entries_by_reason = unresolved_style_entries;
+    }
+    tainted
+}
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ExpandError {
     pub message: String,

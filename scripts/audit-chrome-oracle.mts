@@ -17,6 +17,8 @@ import {
   chromeAlignmentElements,
   chromeParentMap,
   collectModelElements,
+  LAYOUT_READ_UNKNOWN_REASON,
+  layoutReadUnknown,
   literalValue,
   modelAlignmentElements,
 } from "./oracle-alignment.mts";
@@ -1279,6 +1281,7 @@ function main(): void {
     notComparable: 0,
     missing: 0,
     dropped: 0,
+    layoutReadUnknown: 0,
   };
   const targetScreens = new Set(
     (model.screens ?? [])
@@ -1628,6 +1631,31 @@ ${dom.computed.backgroundSize}`
       }
     }
   }
+  // A layout-read-tainted element (#922) exists, with these values, only because application
+  // code branched on a value Chrome never returns. Every row for it is unresolved: never
+  // wrong, never a lucky match, never a missing value.
+  for (const row of rows) {
+    const element = modelWithParents[Number(row.elementIndex)];
+    if (!element || !layoutReadUnknown(element) || row.outcome === undefined) continue;
+    const outcome = row.outcome;
+    if (outcome === "match") counts.match -= 1;
+    else if (outcome === "wrong") counts.wrong -= 1;
+    else if (outcome === "not-comparable") counts.notComparable -= 1;
+    else if (outcome === "missing") counts.missing -= 1;
+    else if (outcome === "dropped") {
+      counts.missing -= 1;
+      counts.dropped -= 1;
+    } else if (outcome === "unresolved") {
+      counts.unresolved -= 1;
+      if (row.reason === "style evidence missing") counts.styleEvidenceMissing -= 1;
+    }
+    counts.unresolved += 1;
+    counts.layoutReadUnknown += 1;
+    row.outcomeWithoutLayoutTaint = outcome;
+    row.outcome = "unresolved";
+    row.reason = LAYOUT_READ_UNKNOWN_REASON;
+    delete row.comparedValue;
+  }
   const report = {
     model: options.model,
     chrome: options.chrome,
@@ -1660,7 +1688,7 @@ ${dom.computed.backgroundSize}`
   const output = JSON.stringify(report, null, 2);
   if (options.out) writeFileSync(options.out, `${output}\n`);
   console.log(
-    `match ${counts.match}; wrong ${counts.wrong}; unresolved ${counts.unresolved}; styleEvidenceMissing ${counts.styleEvidenceMissing}; styleEvidenceIncomplete ${counts.styleEvidenceIncomplete}; not-comparable ${counts.notComparable}; missing ${counts.missing}; dropped ${counts.dropped}; paired ${alignment.paired}/${modelWithParents.length}; unpaired model ${alignment.unpairedModel}, chrome ${alignment.unpairedChrome}; tag mismatches ${alignment.tagMismatches.length}; low confidence ${alignment.lowConfidence.length}; mean confidence ${alignment.meanConfidence.toFixed(2)}`,
+    `match ${counts.match}; wrong ${counts.wrong}; unresolved ${counts.unresolved}; layoutReadUnknown ${counts.layoutReadUnknown}; styleEvidenceMissing ${counts.styleEvidenceMissing}; styleEvidenceIncomplete ${counts.styleEvidenceIncomplete}; not-comparable ${counts.notComparable}; missing ${counts.missing}; dropped ${counts.dropped}; paired ${alignment.paired}/${modelWithParents.length}; unpaired model ${alignment.unpairedModel}, chrome ${alignment.unpairedChrome}; tag mismatches ${alignment.tagMismatches.length}; low confidence ${alignment.lowConfidence.length}; mean confidence ${alignment.meanConfidence.toFixed(2)}`,
   );
   for (const row of report.wrong.slice(0, 80)) {
     console.log(

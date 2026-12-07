@@ -2270,6 +2270,10 @@ fn model_with_executed_root(
         .map(|file| file.path.as_str())
         .collect::<std::collections::BTreeSet<_>>();
     normalize_runtime_locations(&mut root, &model_files, 0);
+    let layout_taint = non_finite_layout_answers(execution);
+    if layout_taint.is_some() {
+        stamp_layout_read_taint(&mut root);
+    }
     let mut value = serde_json::to_value(model).map_err(|error| error.to_string())?;
     let components = value
         .get_mut("components")
@@ -2302,8 +2306,103 @@ fn model_with_executed_root(
             "message":"Component root replaced by the settled browserless DOM; per-element data-dui-provenance attributes carry source-map/component-marker confidence."
         }]);
     }
+    if let Some(taint) = layout_taint {
+        let diagnostic = layout_read_taint_diagnostic(&taint);
+        match value.get_mut("diagnostics").and_then(Value::as_array_mut) {
+            Some(diagnostics) => diagnostics.push(diagnostic),
+            None => value["diagnostics"] = json!([diagnostic]),
+        }
+    }
     serde_json::from_value(value)
         .map_err(|error| format!("executed DOM does not form a valid schema-v1 model: {error}"))
+}
+
+/// Per-element marker for the layout-read taint (#922). `dui-expand` turns every declaration
+/// of a marked element into `unresolved (layout read unknown)`, and the oracle audit and the
+/// geometry comparison count marked elements as unresolved, never as compared.
+const LAYOUT_READ_TAINT_ATTRIBUTE: &str = "data-dui-layout-read";
+
+/// Non-finite layout answers the settled execution handed to application code: how many,
+/// per API, and the first one. `None` when every answer was finite.
+#[derive(Debug)]
+struct LayoutReadTaint {
+    count: u64,
+    apis: Vec<(String, u64)>,
+    first_api: Option<String>,
+    first_xpath: Option<String>,
+}
+
+fn non_finite_layout_answers(execution: &Value) -> Option<LayoutReadTaint> {
+    let answers = execution
+        .get("measurementReads")
+        .and_then(|reads| reads.get("nonFiniteAnswers"))?;
+    let count = answers.get("count").and_then(Value::as_u64).unwrap_or(0);
+    if count == 0 {
+        return None;
+    }
+    let apis = answers
+        .get("apis")
+        .and_then(Value::as_object)
+        .map(|apis| {
+            apis.iter()
+                .map(|(api, count)| (api.clone(), count.as_u64().unwrap_or(0)))
+                .collect::<Vec<_>>()
+        })
+        .unwrap_or_default();
+    let first = answers.get("first");
+    Some(LayoutReadTaint {
+        count,
+        apis,
+        first_api: first
+            .and_then(|first| first.get("api"))
+            .and_then(Value::as_str)
+            .map(str::to_owned),
+        first_xpath: first
+            .and_then(|first| first.get("xpath"))
+            .and_then(Value::as_str)
+            .map(str::to_owned),
+    })
+}
+
+/// The taint covers the whole settled document. A non-finite answer can be stored and used
+/// later by any code on any node, and it can make the code skip a mutation it would have made
+/// in Chrome, so neither the read element, nor the nodes mutated after the read, nor the
+/// subtree committed in the same task bounds what the answer influenced.
+fn stamp_layout_read_taint(node: &mut Value) {
+    if node.get("kind").and_then(Value::as_str) == Some("element")
+        && let Some(props) = node.get_mut("props").and_then(Value::as_object_mut)
+    {
+        props.insert(
+            LAYOUT_READ_TAINT_ATTRIBUTE.into(),
+            literal(Value::String("unknown".to_owned())),
+        );
+    }
+    if let Some(children) = node.get_mut("children").and_then(Value::as_array_mut) {
+        for child in children {
+            stamp_layout_read_taint(child);
+        }
+    }
+}
+
+fn layout_read_taint_diagnostic(taint: &LayoutReadTaint) -> Value {
+    let apis = taint
+        .apis
+        .iter()
+        .map(|(api, count)| format!("{api} x{count}"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let first = match (&taint.first_api, &taint.first_xpath) {
+        (Some(api), Some(xpath)) => format!(" The first was {api} on {xpath}."),
+        (Some(api), None) => format!(" The first was {api}."),
+        _ => String::new(),
+    };
+    json!({
+        "code": "layout-read-unknown",
+        "message": format!(
+            "Application code received {} non-finite layout answer(s) before settle ({apis}).{first} A branch taken on such an answer is not a fact, and it can change or leave unchanged any node, so every element of the settled document is unresolved (layout read unknown).",
+            taint.count
+        ),
+    })
 }
 
 fn execution_base_url(
@@ -5316,6 +5415,9 @@ pub fn prepare_model(
                     });
                 }
             }
+        }
+        if let Some(expanded) = final_expanded.as_mut() {
+            dui_expand::apply_layout_read_taint(expanded);
         }
         attach_canvas_layout_evidence(
             &mut execution_output,

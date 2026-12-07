@@ -25,6 +25,8 @@ import {
   bodySubtreeElements,
   chromeAlignmentElements,
   collectModelElements,
+  LAYOUT_READ_UNKNOWN_REASON,
+  layoutReadUnknown,
   modelAlignmentElements,
   type Json,
 } from "./oracle-alignment.mts";
@@ -394,6 +396,18 @@ function main(): void {
       const oracleVisible =
         oracle.rendered === true && numeric(oracleRect.width) > 0 && numeric(oracleRect.height) > 0;
       if (!oracleVisible) continue;
+      // A layout-read-tainted element (#922) was placed by a branch taken on a value Chrome
+      // never returns, so its box is unresolved and is never compared (no lucky within 4px).
+      if (layoutReadUnknown(element)) {
+        rows.push({
+          nodeId: element.id,
+          tag: element.tag,
+          unresolved: LAYOUT_READ_UNKNOWN_REASON,
+          oracle: oracleRect,
+          alignmentConfidence: pair.confidence,
+        });
+        continue;
+      }
       const actual = boxById.get(String(element.id));
       if (!actual) {
         rendererMissing += 1;
@@ -469,7 +483,10 @@ function main(): void {
         alignmentConfidence: pair.confidence,
       });
     }
-    const compared = rows.filter((row) => !row.missingRendererBox);
+    const compared = rows.filter((row) => !row.missingRendererBox && !row.unresolved);
+    const layoutReadUnknownCount = rows.filter(
+      (row) => row.unresolved === LAYOUT_READ_UNKNOWN_REASON,
+    ).length;
     const geometryAnalyses = analyzeGeometry(
       compared
         .map((row) => geometryInputs.get(String(row.nodeId)))
@@ -559,6 +576,7 @@ function main(): void {
         visibleOracleElements: rows.length,
         compared: compared.length,
         rendererMissing,
+        layoutReadUnknown: layoutReadUnknownCount,
         within2px: axisShare(2),
         within4px: axisShare(4),
         rootCauseCount: rootCauseRows.length,
@@ -579,7 +597,7 @@ function main(): void {
     if (options.out) writeFileSync(options.out, `${output}\n`);
     const pct = (share: number) => `${(share * 100).toFixed(1)}%`;
     console.log(
-      `geometry compared ${compared.length}/${rows.length}; within 2px all ${pct(report.summary.within2px.all.share)} (x ${pct(report.summary.within2px.x.share)}, y ${pct(report.summary.within2px.y.share)}, width ${pct(report.summary.within2px.width.share)}, height ${pct(report.summary.within2px.height.share)}); within 4px all ${pct(report.summary.within4px.all.share)}; root causes ${rootCauseRows.length}; inherited drift ${inheritedDriftRows.length}; backgrounds matching ${backgroundRows.length - backgroundMismatches.length}/${backgroundRows.length}; paired ${alignment.paired}/${alignment.modelElements}; tag mismatches ${alignment.tagMismatches.length}; low confidence ${alignment.lowConfidence.length}`,
+      `geometry compared ${compared.length}/${rows.length}; layout read unknown ${layoutReadUnknownCount}; within 2px all ${pct(report.summary.within2px.all.share)} (x ${pct(report.summary.within2px.x.share)}, y ${pct(report.summary.within2px.y.share)}, width ${pct(report.summary.within2px.width.share)}, height ${pct(report.summary.within2px.height.share)}); within 4px all ${pct(report.summary.within4px.all.share)}; root causes ${rootCauseRows.length}; inherited drift ${inheritedDriftRows.length}; backgrounds matching ${backgroundRows.length - backgroundMismatches.length}/${backgroundRows.length}; paired ${alignment.paired}/${alignment.modelElements}; tag mismatches ${alignment.tagMismatches.length}; low confidence ${alignment.lowConfidence.length}`,
     );
     for (const row of topRootCauses.slice(0, 10)) {
       console.log(

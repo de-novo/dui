@@ -55,6 +55,17 @@ export function literalValue(value: unknown): unknown {
   return undefined;
 }
 
+/** Reason for every value of an element whose settled document was decided after application
+ * code received a non-finite layout answer (#922). */
+export const LAYOUT_READ_UNKNOWN_REASON = "layout read unknown";
+
+/** True when the browserless execution shell stamped this model element as layout-read
+ * tainted. Its values, and its existence, came from a branch taken on a value Chrome never
+ * returns, so oracle comparisons must count it as unresolved, never as compared. */
+export function layoutReadUnknown(element: Json): boolean {
+  return literalValue(element?.props?.["data-dui-layout-read"]) === "unknown";
+}
+
 function textPart(part: Json): string {
   if (!part || typeof part !== "object") return "";
   if (part.kind === "literal") return String(part.value ?? "");

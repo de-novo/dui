@@ -24,6 +24,7 @@
 > 또한 React Router 객체 라우트의 브라우저리스 실행 발견, 실제 leaf 컴포넌트와 추가 `layoutChain` 증거, `dui expand`의 `layoutChain` 레이아웃 조합 및 `--execute` 출처 증명, 지연 라우트 추적 및 unresolved 라우트 플레이스홀더 의미는 아직 동기화되지 않았습니다.
 
 > 또한 `--execute`의 4라운드 dui-layout 측정 브리지, 알 수 없는 측정 `NaN`/unresolved 증거와 실행 라운드 증거는 아직 동기화되지 않았습니다.
+> 또한 레이아웃 읽기 오염 규칙(실행이 settle 전에 비유한 레이아웃 답(`NaN`)을 앱 코드에 넘기면 `measurementReads.nonFiniteAnswers`에 세고, settled 문서 전체 요소에 `data-dui-layout-read="unknown"`과 `layout-read-unknown` 진단을 붙이며, 모든 선언을 `unresolved (layout read unknown)`으로 강등하고, 감사와 지오메트리 비교에서는 unresolved로만 센다)은 아직 동기화되지 않았습니다.
 
 > 또한 Next.js App Router의 미리 렌더링된 빌드 HTML을 실행 셸로 사용하는 규칙, 경로별 `routeShells` 증거와 동적 경로 폴백 이유는 아직 동기화되지 않았습니다.
 

@@ -581,8 +581,9 @@ fn expand_command_with_os_language(
             (model, report, None)
         }
         None => {
-            let expanded = dui_expand::expand_model(expansion_model, &expand_options)
+            let mut expanded = dui_expand::expand_model(expansion_model, &expand_options)
                 .map_err(|e| failure(3, &e.to_string()))?;
+            dui_expand::apply_layout_read_taint(&mut expanded);
             let expanded_model =
                 serde_json::to_value(&expanded.model).map_err(|e| failure(3, &e.to_string()))?;
             let expanded_report =

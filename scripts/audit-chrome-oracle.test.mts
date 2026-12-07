@@ -1231,3 +1231,147 @@ test("audit flags compounded inherited em font-size as wrong and matches resolve
     rmSync(stage, { recursive: true, force: true });
   }
 });
+
+test("audit counts every row of a layout-read-tainted element as unresolved, never wrong or match", () => {
+  const stage = mkdtempSync(join(tmpdir(), "dui-audit-layout-taint-"));
+  try {
+    const modelPath = join(stage, "model.json");
+    const chromePath = join(stage, "chrome.json");
+    const outPath = join(stage, "audit.json");
+    const tainted = {
+      "data-dui-layout-read": { kind: "literal", value: "unknown" },
+    };
+    const px = (value: number) => ({ kind: "length", value, unit: "px" });
+    const model = {
+      documentStyle: { rootFontSize: { unit: "px", value: 16 } },
+      components: [
+        {
+          id: "test#Root",
+          root: {
+            kind: "element",
+            tag: "body",
+            style: [],
+            props: {},
+            children: [
+              {
+                // NaN branch: dui kept the plain truncated cell (hidden overflow, 12px padding);
+                // Chrome took the overflow branch and shows the wrapper (visible, 0px).
+                kind: "element",
+                tag: "div",
+                style: [
+                  {
+                    property: "overflowX",
+                    value: { kind: "keyword", value: "hidden" },
+                  },
+                  { property: "paddingStart", value: px(12) },
+                  {
+                    property: "whiteSpace",
+                    value: { kind: "keyword", value: "nowrap" },
+                  },
+                ],
+                props: tainted,
+                children: [
+                  {
+                    kind: "text",
+                    parts: [{ kind: "literal", value: "long text" }],
+                  },
+                ],
+              },
+              {
+                kind: "element",
+                tag: "p",
+                style: [
+                  {
+                    property: "whiteSpace",
+                    value: { kind: "keyword", value: "pre" },
+                  },
+                ],
+                props: {},
+                children: [
+                  {
+                    kind: "text",
+                    parts: [{ kind: "literal", value: "untainted" }],
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      ],
+    };
+    const chrome = {
+      viewport: { width: 1440, height: 900 },
+      elements: [
+        { index: 0, tag: "html", xpath: "/html[1]", rendered: true, text: {} },
+        {
+          index: 1,
+          tag: "body",
+          xpath: "/html[1]/body[1]",
+          rendered: true,
+          text: {},
+          computed: {},
+        },
+        {
+          index: 2,
+          tag: "div",
+          xpath: "/html[1]/body[1]/div[1]",
+          rendered: true,
+          text: { own: "long text", inner: "long text" },
+          computed: {
+            overflowX: "visible",
+            paddingLeft: "0px",
+            whiteSpace: "nowrap",
+          },
+        },
+        {
+          index: 3,
+          tag: "p",
+          xpath: "/html[1]/body[1]/p[1]",
+          rendered: true,
+          text: { own: "untainted", inner: "untainted" },
+          computed: { whiteSpace: "pre" },
+        },
+      ],
+    };
+    writeFileSync(modelPath, JSON.stringify(model));
+    writeFileSync(chromePath, JSON.stringify(chrome));
+    const script = resolve(import.meta.dirname, "audit-chrome-oracle.mts");
+    const result = spawnSync(
+      process.execPath,
+      [
+        script,
+        "--model",
+        modelPath,
+        "--component",
+        "test#Root",
+        "--chrome",
+        chromePath,
+        "--out",
+        outPath,
+      ],
+      { encoding: "utf8" },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    const report = JSON.parse(readFileSync(outPath, "utf8"));
+    assert.equal(report.counts.wrong, 0, JSON.stringify(report.rows));
+    const divRows = report.rows.filter((row: Record<string, unknown>) => row.tag === "div");
+    assert.ok(divRows.length >= 3, JSON.stringify(report.rows));
+    for (const row of divRows) {
+      assert.equal(row.outcome, "unresolved", JSON.stringify(row));
+      assert.equal(row.reason, "layout read unknown", JSON.stringify(row));
+      assert.equal(row.comparedValue, undefined, JSON.stringify(row));
+    }
+    // Without the taint these would be two wrong rows and one lucky match.
+    const before = divRows.map((row: Record<string, unknown>) => row.outcomeWithoutLayoutTaint);
+    assert.ok(before.includes("wrong"), JSON.stringify(before));
+    assert.ok(before.includes("match"), JSON.stringify(before));
+    assert.equal(report.counts.layoutReadUnknown, divRows.length);
+    const pRow = report.rows.find(
+      (row: Record<string, unknown>) => row.tag === "p" && row.property === "whiteSpace",
+    );
+    assert.equal(pRow.outcome, "match");
+    assert.equal(report.counts.match, 1);
+  } finally {
+    rmSync(stage, { recursive: true, force: true });
+  }
+});
