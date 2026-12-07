@@ -2033,13 +2033,22 @@ fn runtime_sheet_css(css: &str, media: &str) -> String {
 /// Build the author cascade observed by the settled execution. The probe output is the
 /// ordering evidence: document owner nodes first, then adopted sheets. Every sheet is
 /// parsed through the same concatenated built-CSS path instead of being simulated.
-fn runtime_sheet_has_import(path: &str, css: &str) -> bool {
+fn runtime_stylesheet_remote_import(url: &str) -> bool {
+    url.get(..5)
+        .is_some_and(|scheme| scheme.eq_ignore_ascii_case("http:"))
+        || url
+            .get(..6)
+            .is_some_and(|scheme| scheme.eq_ignore_ascii_case("https:"))
+}
+
+fn runtime_sheet_has_unresolved_import(path: &str, css: &str) -> bool {
     let Ok(file) = dui_css::StylesheetFile::parse(path, css.to_owned()) else {
         return true;
     };
-    dui_css::children(file.tree.root_node())
+    dui_css::fonts::scan_fonts(&file)
+        .imports
         .iter()
-        .any(|node| node.kind() == "import_statement")
+        .any(|import| !runtime_stylesheet_remote_import(&import.url))
 }
 
 fn runtime_stylesheet_cascade(execution: &Value) -> Option<sm::BuiltCssCascade> {
@@ -2070,7 +2079,7 @@ fn runtime_stylesheet_cascade(execution: &Value) -> Option<sm::BuiltCssCascade> 
             serialized_css
         };
         let path = format!("browserless-runtime-stylesheet/{position:04}-{kind}.css");
-        let css_has_import = css.is_some_and(|css| runtime_sheet_has_import(&path, css));
+        let css_has_import = css.is_some_and(|css| runtime_sheet_has_unresolved_import(&path, css));
         if failed || !supported || css_has_import {
             unreadable = true;
         }
@@ -3835,6 +3844,22 @@ mod tests {
             table.rules[0].declarations[0].from.text,
             "font-size:   12px;"
         );
+    }
+
+    #[test]
+    fn stylesheet_import_evidence_distinguishes_remote_and_unresolved_local_imports() {
+        assert!(!runtime_sheet_has_unresolved_import(
+            "sheet.css",
+            "@import \"https://fonts.example.invalid/fonts.css\";.x{color:red}"
+        ));
+        assert!(runtime_sheet_has_unresolved_import(
+            "sheet.css",
+            "@import \"./missing.css\";.x{color:red}"
+        ));
+        assert!(!runtime_sheet_has_unresolved_import(
+            "sheet.css",
+            "/* @import is not a statement here */.x{color:red}"
+        ));
     }
 
     #[test]
