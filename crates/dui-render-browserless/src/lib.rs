@@ -5,7 +5,10 @@
 //! bundle is self-contained apart from Node itself and is written only to a temporary
 //! execution directory.
 
-use dui_ports::{BrowserlessExecutionJob, BrowserlessExecutionOutput, Renderer};
+use dui_ports::{
+    BrowserlessExecutionJob, BrowserlessExecutionOutput, BrowserlessServerRenderJob,
+    BrowserlessServerRenderOutput, Renderer,
+};
 use serde_json::Value;
 use std::{
     error::Error,
@@ -19,6 +22,7 @@ use std::{
 };
 
 const WORKER: &str = include_str!(concat!(env!("OUT_DIR"), "/browserless-worker.js"));
+const SERVER_WORKER: &str = include_str!(concat!(env!("OUT_DIR"), "/browserless-server-worker.js"));
 const XHR_SYNC_WORKER_STUB: &str = "\"use strict\";\n// Network-capable sync XHR is disabled in dui's sandbox.\nprocess.exit(0);\n";
 
 #[derive(Debug)]
@@ -285,6 +289,95 @@ impl Renderer for BrowserlessRenderer {
         Ok(BrowserlessExecutionOutput {
             output: value,
             stderr: stderr.to_string(),
+        })
+    }
+
+    fn render_browserless_server(
+        &mut self,
+        job: &BrowserlessServerRenderJob,
+    ) -> Result<BrowserlessServerRenderOutput, Box<dyn Error>> {
+        let directory = tempfile::tempdir()?;
+        let worker = directory.path().join("server-worker.js");
+        fs::write(&worker, SERVER_WORKER)?;
+        let state = directory.path().join("state.json");
+        fs::write(&state, serde_json::to_vec(&job.state)?)?;
+        let output_path = directory.path().join("server-render.json");
+        let mut command = Command::new(resolve_program(&self.node()));
+        command
+            .arg(format!(
+                "--max-old-space-size={}",
+                old_space_mebibytes(job.memory_cap_bytes)
+            ))
+            .arg(&worker)
+            .arg("--root")
+            .arg(&job.build_output_root)
+            .arg("--entry")
+            .arg(&job.server_entry)
+            .arg("--url")
+            .arg(&job.request_url)
+            .arg("--state-json")
+            .arg(&state)
+            .arg("--out")
+            .arg(&output_path)
+            .current_dir(&job.build_output_root)
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .env_clear()
+            .env("TZ", "UTC")
+            .env("HOME", directory.path())
+            .env("NODE_ENV", "production");
+        let mut child = command.spawn()?;
+        let started = Instant::now();
+        let mut killed_reason = None;
+        loop {
+            if child.try_wait()?.is_some() {
+                break;
+            }
+            let pid = child.id();
+            let cancelled = job
+                .cancellation
+                .as_ref()
+                .is_some_and(|flag| flag.load(Ordering::Relaxed))
+                .then(|| "execution-cancelled: stale hot-reload generation".to_owned());
+            if let Some(reason) = cancelled.or_else(|| {
+                terminated_reason(started, job.timeout, rss_bytes(pid), job.memory_cap_bytes)
+            }) {
+                let _ = child.kill();
+                killed_reason = Some(reason);
+                break;
+            }
+            thread::sleep(Duration::from_millis(5));
+        }
+        let output = child.wait_with_output()?;
+        if let Some(reason) = killed_reason {
+            return Err(execution_error(reason));
+        }
+        let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
+        if !output.status.success() {
+            return Err(execution_error(format!(
+                "execution-crashed: server worker exited with {}: {}",
+                output.status,
+                stderr.trim()
+            )));
+        }
+        let metadata = fs::metadata(&output_path).map_err(|error| {
+            std::io::Error::new(
+                ErrorKind::NotFound,
+                format!("execution-crashed: no server-render output: {error}"),
+            )
+        })?;
+        if metadata.len() > job.output_size_cap_bytes {
+            return Err(execution_error(format!(
+                "output-size-cap-exceeded: {} bytes exceeds {} bytes",
+                metadata.len(),
+                job.output_size_cap_bytes
+            )));
+        }
+        let value: Value = serde_json::from_slice(&fs::read(&output_path)?)?;
+        Ok(BrowserlessServerRenderOutput {
+            output: value,
+            stderr,
         })
     }
 }
