@@ -365,21 +365,35 @@
     {
       "cell": "style.direction=row",
       "status": "supported",
-      "mapping": "adapter maps row/column to flex direction and overlay to a single-cell grid",
+      "mapping": "adapter maps row/column/row-reverse/column-reverse to flex direction and overlay to a single-cell grid",
       "fixture": "adapters/render-web/fixtures/cells/style.direction--row.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.direction=row"
     },
     {
       "cell": "style.direction=column",
       "status": "supported",
-      "mapping": "adapter maps row/column to flex direction and overlay to a single-cell grid",
+      "mapping": "adapter maps row/column/row-reverse/column-reverse to flex direction and overlay to a single-cell grid",
       "fixture": "adapters/render-web/fixtures/cells/style.direction--column.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.direction=column"
     },
     {
+      "cell": "style.direction=row-reverse",
+      "status": "supported",
+      "mapping": "adapter maps row/column/row-reverse/column-reverse to flex direction and overlay to a single-cell grid",
+      "fixture": "adapters/render-web/fixtures/cells/style.direction--row-reverse.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.direction=row-reverse"
+    },
+    {
+      "cell": "style.direction=column-reverse",
+      "status": "supported",
+      "mapping": "adapter maps row/column/row-reverse/column-reverse to flex direction and overlay to a single-cell grid",
+      "fixture": "adapters/render-web/fixtures/cells/style.direction--column-reverse.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.direction=column-reverse"
+    },
+    {
       "cell": "style.direction=overlay",
       "status": "supported",
-      "mapping": "adapter maps row/column to flex direction and overlay to a single-cell grid",
+      "mapping": "adapter maps row/column/row-reverse/column-reverse to flex direction and overlay to a single-cell grid",
       "fixture": "adapters/render-web/fixtures/cells/style.direction--overlay.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.direction=overlay"
     },
