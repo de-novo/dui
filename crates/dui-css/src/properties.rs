@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 // Each supported property uses the same value parser as a source stylesheet.
 pub const DIRECT: &[(&str, P)] = &[
     ("appearance", P::Appearance),
+    ("-webkit-appearance", P::Appearance),
     ("translate", P::Transform),
     ("transform", P::Transform),
     ("transform-origin", P::TransformOriginX),
@@ -352,5 +353,10 @@ mod tests {
         assert_eq!(affected("row-gap"), vec![P::RowGap]);
         assert_eq!(affected("column-gap"), vec![P::ColumnGap]);
         assert_eq!(affected("gap"), vec![P::Gap, P::RowGap, P::ColumnGap]);
+    }
+
+    #[test]
+    fn webkit_appearance_alias_affects_the_appearance_model_property() {
+        assert_eq!(affected("-webkit-appearance"), vec![P::Appearance]);
     }
 }
