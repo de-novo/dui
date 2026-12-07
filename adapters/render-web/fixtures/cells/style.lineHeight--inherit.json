@@ -200,8 +200,8 @@
               {
                 "property": "lineHeight",
                 "value": {
-                  "kind": "number",
-                  "value": 1.4
+                  "kind": "keyword",
+                  "value": "normal"
                 },
                 "from": {
                   "syntax": "inline",

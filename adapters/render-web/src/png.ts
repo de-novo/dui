@@ -153,6 +153,22 @@ export function equalRegions(
   };
 }
 
+// The pixel closest to `color`, so a failed exact-colour assertion can say what was painted instead.
+export function nearestColor(
+  image: PngImage,
+  color: Rgba,
+): { x: number; y: number; color: Rgba; distance: number } | undefined {
+  let best: { x: number; y: number; color: Rgba; distance: number } | undefined;
+  for (let y = 0; y < image.height; y += 1) {
+    for (let x = 0; x < image.width; x += 1) {
+      const actual = sample(image, x, y);
+      const distance = colorDistance(actual, color);
+      if (!best || distance < best.distance) best = { x, y, color: actual, distance };
+    }
+  }
+  return best;
+}
+
 export function colorBounds(image: PngImage, color: Rgba, tolerance = 0): Rect | undefined {
   let minX = image.width;
   let minY = image.height;

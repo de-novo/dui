@@ -755,6 +755,7 @@ impl Build<'_> {
             id: format!("{}#e{}", self.dom.path, node.location.start),
             tag,
             role: None,
+            role_provenance: None,
             module: None,
             package: None,
             props,
