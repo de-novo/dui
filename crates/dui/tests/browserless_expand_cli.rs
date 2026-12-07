@@ -1622,6 +1622,153 @@ fn runtime_order_font_size(out: &Path) -> Option<f64> {
         .find_map(style_length_px)
 }
 
+/// Links a font file as a stylesheet between two CSS sheets, plus a runtime link to the
+/// same file whose `load`/`error` event the app records on the target.
+fn write_non_css_stylesheet_fixture(root: &Path, standards_mode: bool) {
+    write_fixture(
+        root,
+        &runtime_target_script(
+            r#"
+const probe = document.createElement('link');
+probe.rel = 'stylesheet';
+probe.href = '/assets/face.ttf';
+probe.addEventListener('load', () => target.setAttribute('data-link-event', 'load'));
+probe.addEventListener('error', () => target.setAttribute('data-link-event', 'error'));
+document.head.appendChild(probe);
+"#,
+        ),
+    );
+    let assets = root.join("project/dist/assets");
+    fs::write(
+        assets.join("first.css"),
+        ".runtime-order-target { font-size: 11px; }",
+    )
+    .expect("first css");
+    fs::write(
+        assets.join("second.css"),
+        ".runtime-order-target { font-size: 17px; }",
+    )
+    .expect("second css");
+    // Readable as CSS if a document applied it: it would win as the last sheet.
+    fs::write(
+        assets.join("face.ttf"),
+        ".runtime-order-target { font-size: 29px; }",
+    )
+    .expect("font file");
+    insert_head_fixture_markup(
+        root,
+        r#"<link rel="stylesheet" href="/assets/first.css"><link rel="stylesheet" href="/assets/second.css"><link rel="stylesheet" href="/assets/face.ttf">"#,
+    );
+    if !standards_mode {
+        let html_path = root.join("project/dist/index.html");
+        let html = fs::read_to_string(&html_path).expect("fixture html");
+        fs::write(&html_path, html.replacen("<!doctype html>", "", 1)).expect("quirks html");
+    }
+}
+
+fn runtime_target_prop(out: &Path, name: &str) -> Option<String> {
+    let root = expanded_root(out, "src/routes/login.tsx#LoginCard");
+    let target = find_element_by_tag(&root, "span").expect("executed span");
+    target["props"][name]["value"].as_str().map(str::to_owned)
+}
+
+#[test]
+fn non_css_resource_linked_as_stylesheet_is_refused_in_a_standards_document() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_non_css_stylesheet_fixture(directory.path(), true);
+    let out = directory.path().join("refused-sheet.json");
+    let cascade = directory.path().join("refused-cascade.json");
+    let (response, stderr) = run_expand(
+        directory.path(),
+        &out,
+        &[
+            "--execute",
+            "--cascade-report",
+            cascade.to_str().expect("utf-8 cascade path"),
+        ],
+    );
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    // The refused sheet contributes no rules; the other sheets' winner resolves.
+    assert_eq!(runtime_order_font_size(&out), Some(17.0));
+    assert_eq!(
+        runtime_target_prop(&out, "data-link-event").as_deref(),
+        Some("error"),
+        "a refused stylesheet link fires error, as in a browser"
+    );
+    let report: Value =
+        serde_json::from_slice(&fs::read(&cascade).expect("cascade report")).expect("cascade json");
+    let rows = report["rows"].to_string();
+    assert!(
+        !rows.contains("unreadable stylesheet") && !rows.contains("style evidence missing"),
+        "a refused sheet is a failed load, not an unknown sheet: {}",
+        serde_json::to_string_pretty(&report).unwrap_or_default()
+    );
+    let model: Value =
+        serde_json::from_slice(&fs::read(&out).expect("expanded output")).expect("expanded json");
+    let failed: Vec<&str> = model["diagnostics"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|diagnostic| diagnostic["code"] == "stylesheet-load-failed")
+        .filter_map(|diagnostic| diagnostic["message"].as_str())
+        .collect();
+    assert!(
+        !failed.is_empty()
+            && failed
+                .iter()
+                .all(|message| message.contains("/assets/face.ttf") && message.contains("font/ttf")),
+        "the failed load names the href and the served content type: {failed:?}"
+    );
+    let evidence = model["documentStyle"]["styleEvidence"].to_string();
+    assert!(
+        !evidence.contains("face.ttf"),
+        "a refused sheet is neither readable nor incomplete style evidence: {evidence}"
+    );
+}
+
+#[test]
+fn non_css_resource_linked_as_stylesheet_applies_in_a_quirks_document() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_non_css_stylesheet_fixture(directory.path(), false);
+    let out = directory.path().join("quirks-sheet.json");
+    let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    // A quirks-mode document applies a same-origin non-CSS response as a stylesheet.
+    assert_eq!(runtime_order_font_size(&out), Some(29.0));
+    assert_eq!(
+        runtime_target_prop(&out, "data-link-event").as_deref(),
+        Some("load")
+    );
+}
+
+#[test]
+fn viewport_scroll_fires_at_the_document_and_bubbles_to_the_window() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        &runtime_target_script(
+            r#"
+window.addEventListener('scroll', (event) => {
+  target.setAttribute('data-scroll-target', event.target === document ? 'document' : String(event.target));
+  target.setAttribute('data-scroll-contains', String(typeof event.target.contains));
+}, { capture: true });
+window.scrollTo(0, 10);
+"#,
+        ),
+    );
+    let out = directory.path().join("viewport-scroll.json");
+    let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(
+        runtime_target_prop(&out, "data-scroll-target").as_deref(),
+        Some("document")
+    );
+    assert_eq!(
+        runtime_target_prop(&out, "data-scroll-contains").as_deref(),
+        Some("function")
+    );
+}
+
 #[test]
 fn initial_only_stylesheets_participate_in_the_execution_cascade() {
     let directory = tempfile::tempdir().expect("tempdir");

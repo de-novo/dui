@@ -10,6 +10,7 @@
 > 也未同步按样式表逐个判断的 readableStylesheets/cascadeFile 精确匹配，以及缺失已读样式表时 author winner、继承值和 user-agent 值一起降为 `style evidence missing` 的规则。
 > 也未同步 SvelteKit 生成路由清单与 Angular 可执行路由配置的框架路由清单提取、`svelte` 文件语言值，以及这些组件暂时保持占位符的说明。
 > 也未同步不完整 HTML 文档（`incomplete-document`）、未证明首访脚本（`unproven-script`）以及类属性缺失非内联样式规则时降为 `style evidence missing` 的规则。
+> 也未同步执行器按 `rules/served-content-types.v1.json` 内容类型与文档模式拒绝非 CSS 样式表（`stylesheet-load-failed`）以及由 `cascadeFile` 证明的样式表表示规则。
 > 也未同步文档级屏幕（`<page>.html#document`）的文档根执行证明与 `settledUrl` 路由/哈希重定向守卫规则。
 > 也未同步基于 `--seed` 确定性 PRNG 的 `crypto.getRandomValues()`/`crypto.randomUUID()`，以及入口挂载证明对 `settledUrl` 匹配和逐元素 `parentInitialMarkupReplaced` 的要求。
 > 也未同步无浏览器执行环境中仅记录不光栅化的 `CanvasRenderingContext2D`/`OffscreenCanvas` 2D 上下文、不支持上下文类型（如 `webgl`）返回 `null` 并记录、确定性/未解析 `measureText`、透明 `getImageData` 与确定性空 `toDataURL`/`toBlob`，以及每个 `<canvas>` 报告为 `unrenderable (canvas drawing not rasterized)` 并附带布局尺寸的规则。
