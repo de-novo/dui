@@ -176,6 +176,99 @@ pub fn derive_storage_session(model: &SourceModel) -> Option<DerivedSession> {
     .then_some(derived)
 }
 
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ObservedStorageRead {
+    pub mechanism: dui_core::source_model::SessionReadMechanism,
+    pub key: String,
+    pub value_type: Option<String>,
+}
+
+fn preferred_facts_by_key(
+    model: &SourceModel,
+) -> BTreeMap<(u8, String), &dui_core::source_model::SessionRead> {
+    let mut facts = BTreeMap::new();
+    for read in &model.session_reads {
+        let Some(key) = read.key.as_ref().filter(|key| !key.is_empty()) else {
+            continue;
+        };
+        let fact_key = (read.mechanism as u8, key.clone());
+        facts
+            .entry(fact_key)
+            .and_modify(|existing: &mut &dui_core::source_model::SessionRead| {
+                if existing.origin != dui_core::source_model::Origin::Compiler
+                    && read.origin == dui_core::source_model::Origin::Compiler
+                {
+                    *existing = read;
+                }
+            })
+            .or_insert(read);
+    }
+    facts
+}
+
+/// Derive values for keys the confined execution actually read. Compiler facts still choose
+/// the value shape when the same key is statically known; otherwise the value is deliberately
+/// opaque. A runtime-observed dynamic key is therefore seedable without turning static dynamic
+/// reads into guesses.
+pub fn derive_observed_storage_session(
+    model: &SourceModel,
+    observed_reads: &[ObservedStorageRead],
+) -> Option<DerivedSession> {
+    let facts = preferred_facts_by_key(model);
+    let mut derived = DerivedSession::default();
+    let mut seen = std::collections::BTreeSet::new();
+    for observed in observed_reads {
+        let key = observed.key.trim();
+        if key.is_empty()
+            || key.len() > 160
+            || !seen.insert((observed.mechanism as u8, key.to_owned()))
+        {
+            continue;
+        }
+        let fact = facts
+            .get(&(observed.mechanism as u8, key.to_owned()))
+            .copied();
+        let (value, type_source, location) = if let Some(read) = fact {
+            let (value, type_source) = typed_session_value(read, key);
+            (
+                value,
+                type_source,
+                Some((read.location.file.as_str(), read.location.line)),
+            )
+        } else {
+            (
+                deterministic_mock_value(key),
+                "deterministic opaque storage string",
+                None,
+            )
+        };
+        let (field, target) = match observed.mechanism {
+            dui_core::source_model::SessionReadMechanism::LocalStorage => {
+                ("storage", &mut derived.storage)
+            }
+            dui_core::source_model::SessionReadMechanism::SessionStorage => {
+                ("sessionStorage", &mut derived.session_storage)
+            }
+            dui_core::source_model::SessionReadMechanism::CookieStore => {
+                ("cookies", &mut derived.cookies)
+            }
+            dui_core::source_model::SessionReadMechanism::DocumentCookie => continue,
+        };
+        target.entry(key.to_owned()).or_insert(value);
+        let static_source = location
+            .map(|(file, line)| format!("; static type read at {file}:{line}"))
+            .unwrap_or_default();
+        derived.provenance.insert(
+            format!("{field}.{key}"),
+            format!("mock: {type_source} for runtime-observed key read{static_source}"),
+        );
+    }
+    (!derived.storage.is_empty()
+        || !derived.session_storage.is_empty()
+        || !derived.cookies.is_empty())
+    .then_some(derived)
+}
+
 fn normalize_fetch_url_key(url: &str) -> String {
     if url.starts_with('/') {
         return url.split('#').next().unwrap_or(url).to_owned();
@@ -432,6 +525,31 @@ mod tests {
             unresolved
                 .iter()
                 .any(|reason| reason.contains("GET /api/dynamic"))
+        );
+    }
+
+    #[test]
+    fn observed_dynamic_keys_seed_opaque_values_without_overriding_compiler_types() {
+        let shape = json!({"kind":"literal","value":"typed"});
+        let model = model(json!([read(json!("known"), shape, "compiler")]));
+        let observed = vec![
+            ObservedStorageRead {
+                mechanism: dui_core::source_model::SessionReadMechanism::LocalStorage,
+                key: "known".into(),
+                value_type: Some("null".into()),
+            },
+            ObservedStorageRead {
+                mechanism: dui_core::source_model::SessionReadMechanism::LocalStorage,
+                key: "dynamic-key".into(),
+                value_type: Some("null".into()),
+            },
+        ];
+        let derived = derive_observed_storage_session(&model, &observed).expect("observed derives");
+        assert_eq!(derived.storage["known"], "typed");
+        assert_eq!(derived.storage["dynamic-key"], "mock value for dynamic-key");
+        assert!(
+            derived.provenance["storage.dynamic-key"]
+                .starts_with("mock: deterministic opaque storage string for runtime-observed")
         );
     }
 }

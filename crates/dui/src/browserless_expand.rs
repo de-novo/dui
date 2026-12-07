@@ -810,12 +810,57 @@ fn module_inside_artifact(artifact: &Path, module: &str) -> bool {
     path == artifact || path.starts_with(artifact)
 }
 
+fn normalize_route_path(raw: &str) -> String {
+    let trimmed = raw.trim().split(['?', '#']).next().unwrap_or(raw).trim();
+    let mut out = if trimmed.starts_with('/') {
+        trimmed.to_owned()
+    } else {
+        format!("/{trimmed}")
+    };
+    while out.contains("//") {
+        out = out.replace("//", "/");
+    }
+    while out.len() > 1 && out.ends_with('/') {
+        out.pop();
+    }
+    if out.is_empty() { "/".to_owned() } else { out }
+}
+
+fn route_from_url(url_text: &str) -> Option<String> {
+    let url = url::Url::parse(url_text).ok()?;
+    if let Some(fragment) = url.fragment()
+        && fragment.starts_with('/')
+    {
+        return Some(normalize_route_path(fragment));
+    }
+    Some(normalize_route_path(url.path()))
+}
+
+fn screen_matches_route(screen: &sm::Screen, route: &str) -> bool {
+    screen
+        .route
+        .as_deref()
+        .is_some_and(|exact| normalize_route_path(exact) == route)
+}
+
 fn route_for_component(model: &SourceModel, component: &str) -> Option<String> {
     model
         .screens
         .iter()
         .find(|screen| screen.component == component)
         .and_then(|screen| screen.route.clone().or(screen.route_template.clone()))
+}
+
+fn hash_route_url(base_url: &str) -> Option<String> {
+    if base_url.contains("#/") {
+        return None;
+    }
+    let mut url = url::Url::parse(base_url).ok()?;
+    let route = normalize_route_path(url.path());
+    url.set_path("/");
+    url.set_query(None);
+    url.set_fragment(Some(&route));
+    Some(url.to_string())
 }
 
 fn absolute_base_url(url: &str) -> String {
@@ -1457,18 +1502,15 @@ fn entry_mount_proof(
     if !settled_url_matches_route(execution, base_url) {
         return false;
     }
-    let bound_screens: Vec<&dui_core::source_model::Screen> = url::Url::parse(base_url)
-        .map(|url| {
-            let path = url.path().trim_end_matches('/');
-            let path = if path.is_empty() { "/" } else { path };
+    let requested_route = route_from_url(base_url);
+    let bound_screens: Vec<&dui_core::source_model::Screen> = requested_route
+        .as_deref()
+        .map(|requested| {
             model
                 .screens
                 .iter()
                 .filter(|screen| {
-                    screen.component == component_id
-                        && screen.route.as_deref().is_some_and(|route| {
-                            route.trim_end_matches('/') == path || route == path
-                        })
+                    screen.component == component_id && screen_matches_route(screen, requested)
                 })
                 .collect()
         })
@@ -2742,6 +2784,8 @@ struct ProbeFailure {
     reason: String,
     output: Option<Value>,
     evidence: Option<Value>,
+    observed_routing_mode: Option<String>,
+    module_error: bool,
 }
 
 fn structured_runtime_failure(output: &Value) -> Option<(String, Value)> {
@@ -2832,17 +2876,29 @@ fn execute_probe(
     let mut renderer = dui_render_browserless::BrowserlessRenderer::new();
     let execution =
         dui_ports::Renderer::execute_browserless(&mut renderer, &job).map_err(|error| {
+            let reason = error.to_string();
+            let module_error = reason.starts_with("execution-crashed:");
             ProbeFailure {
-                reason: error.to_string(),
+                reason,
                 output: None,
                 evidence: None,
+                observed_routing_mode: None,
+                module_error,
             }
         })?;
+    let observed_routing_mode =
+        observed_routing_mode_from_output(&execution.output).map(str::to_owned);
+    let module_error = execution
+        .output
+        .get("moduleError")
+        .is_some_and(|value| !value.is_null());
     if let Some((reason, evidence)) = structured_runtime_failure(&execution.output) {
         return Err(ProbeFailure {
             reason,
             output: Some(execution.output),
             evidence: Some(evidence),
+            observed_routing_mode,
+            module_error,
         });
     }
     if let Err(reason) = validate_executed_tree(
@@ -2859,6 +2915,8 @@ fn execute_probe(
             reason,
             output: Some(execution.output),
             evidence: None,
+            observed_routing_mode,
+            module_error,
         });
     }
     let mut converted = match model_with_executed_root(
@@ -2875,6 +2933,8 @@ fn execute_probe(
                 reason: format!("execution-output-invalid: {error}"),
                 output: Some(execution.output),
                 evidence: None,
+                observed_routing_mode,
+                module_error,
             });
         }
     };
@@ -3026,7 +3086,135 @@ fn observed_pending_requests(
     out
 }
 
-type SessionExecutionCandidate = (String, Map<String, Value>, Value, Vec<String>);
+fn observed_storage_reads(output: &Value) -> Vec<session_state::ObservedStorageRead> {
+    let mut out = Vec::new();
+    for entry in output
+        .get("storageReads")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        let Some(key) = entry
+            .get("key")
+            .and_then(Value::as_str)
+            .filter(|key| !key.is_empty())
+        else {
+            continue;
+        };
+        let mechanism = match entry.get("area").and_then(Value::as_str) {
+            Some("localStorage") => dui_core::source_model::SessionReadMechanism::LocalStorage,
+            Some("sessionStorage") => dui_core::source_model::SessionReadMechanism::SessionStorage,
+            Some("cookie") => dui_core::source_model::SessionReadMechanism::CookieStore,
+            _ => continue,
+        };
+        out.push(session_state::ObservedStorageRead {
+            mechanism,
+            key: key.to_owned(),
+            value_type: entry
+                .get("valueType")
+                .and_then(Value::as_str)
+                .map(str::to_owned),
+        });
+    }
+    out.sort_by(|left, right| {
+        (left.mechanism as u8, &left.key).cmp(&(right.mechanism as u8, &right.key))
+    });
+    out.dedup_by(|left, right| left.mechanism == right.mechanism && left.key == right.key);
+    out
+}
+
+fn merge_observed_session_material(
+    material: &mut Map<String, Value>,
+    provenance: &mut Value,
+    observed: &session_state::DerivedSession,
+) -> Vec<String> {
+    let mut added = Vec::new();
+    for (field, values) in [
+        ("storage", &observed.storage),
+        ("sessionStorage", &observed.session_storage),
+        ("cookies", &observed.cookies),
+    ] {
+        if values.is_empty() {
+            continue;
+        }
+        let target = material
+            .entry(field)
+            .or_insert_with(|| json!({}))
+            .as_object_mut()
+            .expect("session material object");
+        let provenance_target = provenance
+            .as_object_mut()
+            .expect("session provenance object")
+            .entry(field)
+            .or_insert_with(|| json!({}))
+            .as_object_mut()
+            .expect("session provenance field object");
+        for (key, value) in values {
+            if target.contains_key(key) {
+                continue;
+            }
+            target.insert(key.clone(), json!(value));
+            let text = observed
+                .provenance
+                .get(&format!("{field}.{key}"))
+                .cloned()
+                .unwrap_or_else(|| {
+                    "mock: deterministic opaque storage string for runtime-observed key read".into()
+                });
+            provenance_target.insert(key.clone(), json!(text));
+            added.push(format!("{field}.{key}"));
+        }
+    }
+    added
+}
+
+fn material_from_derived_session(
+    derived: &session_state::DerivedSession,
+) -> (Map<String, Value>, Value) {
+    let mut execution = Map::new();
+    for (field, values) in [
+        ("storage", &derived.storage),
+        ("sessionStorage", &derived.session_storage),
+        ("cookies", &derived.cookies),
+    ] {
+        if !values.is_empty() {
+            execution.insert(
+                field.into(),
+                Value::Object(
+                    values
+                        .iter()
+                        .map(|(key, value)| (key.clone(), json!(value)))
+                        .collect(),
+                ),
+            );
+        }
+    }
+    (
+        execution,
+        nested_derived_provenance(&derived.provenance, &std::collections::BTreeMap::new()),
+    )
+}
+
+struct SessionExecutionCandidate {
+    name: String,
+    material: Map<String, Value>,
+    provenance: Value,
+    unresolved_requests: Vec<String>,
+    runtime_observed_keys: Vec<String>,
+}
+
+fn derived_session_key_names(derived: &session_state::DerivedSession) -> Vec<String> {
+    let mut out = Vec::new();
+    for (field, values) in [
+        ("storage", &derived.storage),
+        ("sessionStorage", &derived.session_storage),
+        ("cookies", &derived.cookies),
+    ] {
+        out.extend(values.keys().map(|key| format!("{field}.{key}")));
+    }
+    out.sort();
+    out
+}
 
 fn session_execution_materials_for(
     inputs: Option<&Value>,
@@ -3073,12 +3261,24 @@ fn session_execution_materials_for(
                     .and_then(|value| value.get("execution"))
                     .cloned()
                     .unwrap_or_else(|| json!({}));
-                out.push((name, execution.clone(), provenance, Vec::new()));
+                out.push(SessionExecutionCandidate {
+                    name,
+                    material: execution.clone(),
+                    provenance,
+                    unresolved_requests: Vec::new(),
+                    runtime_observed_keys: Vec::new(),
+                });
             }
         }
     }
     if let Some(manifest) = manifest_execution_material(&context.app_root) {
-        out.push((manifest.0, manifest.1, manifest.2, Vec::new()));
+        out.push(SessionExecutionCandidate {
+            name: manifest.0,
+            material: manifest.1,
+            provenance: manifest.2,
+            unresolved_requests: Vec::new(),
+            runtime_observed_keys: Vec::new(),
+        });
     }
 
     let observed_requests = observed_pending_requests(default_output, &context.base_url);
@@ -3086,7 +3286,9 @@ fn session_execution_materials_for(
         session_state::derive_response_mocks(model, &observed_requests);
     let derived_storage = session_state::derive_storage_session(model);
     if !derived_resources.is_empty() {
-        for (_, execution, provenance, _) in &mut out {
+        for candidate in &mut out {
+            let execution = &mut candidate.material;
+            let provenance = &mut candidate.provenance;
             let resources = execution
                 .entry("resources")
                 .or_insert_with(|| json!({}))
@@ -3138,18 +3340,46 @@ fn session_execution_materials_for(
             );
         }
         if !execution.is_empty() {
-            out.push((
-                "mock:authenticated-session".into(),
-                execution,
+            out.push(SessionExecutionCandidate {
+                name: "mock:authenticated-session".into(),
+                material: execution,
                 provenance,
-                unresolved_requests.clone(),
-            ));
+                unresolved_requests: unresolved_requests.clone(),
+                runtime_observed_keys: Vec::new(),
+            });
+        }
+    }
+    if let Some(observed) = session_state::derive_observed_storage_session(
+        model,
+        &observed_storage_reads(default_output),
+    ) {
+        let observed_keys = derived_session_key_names(&observed);
+        if out.is_empty() {
+            let (material, provenance) = material_from_derived_session(&observed);
+            out.push(SessionExecutionCandidate {
+                name: "mock:authenticated-session".into(),
+                material,
+                provenance,
+                unresolved_requests: unresolved_requests.clone(),
+                runtime_observed_keys: observed_keys,
+            });
+        } else {
+            for candidate in &mut out {
+                merge_observed_session_material(
+                    &mut candidate.material,
+                    &mut candidate.provenance,
+                    &observed,
+                );
+                candidate
+                    .runtime_observed_keys
+                    .extend(observed_keys.iter().cloned());
+            }
         }
     }
     if !unresolved_requests.is_empty() {
-        for (_, _, _, unresolved) in &mut out {
-            if unresolved.is_empty() {
-                *unresolved = unresolved_requests.clone();
+        for candidate in &mut out {
+            if candidate.unresolved_requests.is_empty() {
+                candidate.unresolved_requests = unresolved_requests.clone();
             }
         }
     }
@@ -3192,42 +3422,255 @@ fn session_retry(
         ));
     }
     let mut unresolved = Vec::new();
-    for (name, material, provenance, unresolved_requests) in candidates.into_iter().take(4) {
-        let candidate_context = context_with_execution(context, &material);
-        match execute_probe(&candidate_context, model, component, None) {
-            Ok((mut accepted, converted)) => {
-                let mut key_names = Map::new();
-                for field in ["storage", "sessionStorage", "cookies", "resources"] {
-                    let keys = material
-                        .get(field)
-                        .and_then(Value::as_object)
-                        .map(|values| values.keys().cloned().collect::<Vec<_>>())
-                        .unwrap_or_default();
-                    key_names.insert(field.into(), json!(keys));
+    for candidate in candidates.into_iter().take(4) {
+        let SessionExecutionCandidate {
+            name,
+            mut material,
+            mut provenance,
+            unresolved_requests,
+            runtime_observed_keys,
+        } = candidate;
+        let mut last_failure = "session candidate was not executed".to_owned();
+        let mut runtime_seeded_keys = runtime_observed_keys;
+        let mut seeding_rounds = 0u32;
+        for round in 0..3 {
+            let candidate_context = context_with_execution(context, &material);
+            match execute_probe(&candidate_context, model, component, None) {
+                Ok((mut accepted, converted)) => {
+                    let mut key_names = Map::new();
+                    for field in ["storage", "sessionStorage", "cookies", "resources"] {
+                        let keys = material
+                            .get(field)
+                            .and_then(Value::as_object)
+                            .map(|values| values.keys().cloned().collect::<Vec<_>>())
+                            .unwrap_or_default();
+                        key_names.insert(field.into(), json!(keys));
+                    }
+                    runtime_seeded_keys.sort();
+                    runtime_seeded_keys.dedup();
+                    let mocked_values = mocked_execution_values(&material, &provenance);
+                    let evidence = json!({
+                        "state": name,
+                        "source": if name.starts_with("mock:") { "derived" } else { "declared" },
+                        "gate": "behavioral: default execution failed requested-route proof",
+                        "keys": key_names,
+                        "provenance": provenance,
+                        "mockValues": mocked_values,
+                        "unresolvedRequests": unresolved_requests,
+                        "runtimeObservedKeys": runtime_seeded_keys,
+                        "runtimeSeedingRounds": seeding_rounds,
+                    });
+                    accepted["authenticatedSession"] = evidence.clone();
+                    if let Some(metrics) =
+                        accepted.get_mut("metrics").and_then(Value::as_object_mut)
+                    {
+                        metrics.insert("authenticatedSession".into(), evidence);
+                    }
+                    return Ok((candidate_context, accepted, converted));
                 }
-                let mocked_values = mocked_execution_values(&material, &provenance);
-                let evidence = json!({
-                    "state": name,
-                    "source": if name.starts_with("mock:") { "derived" } else { "declared" },
-                    "gate": "behavioral: default execution failed requested-route proof",
-                    "keys": key_names,
-                    "provenance": provenance,
-                    "mockValues": mocked_values,
-                    "unresolvedRequests": unresolved_requests,
-                });
-                accepted["authenticatedSession"] = evidence.clone();
-                if let Some(metrics) = accepted.get_mut("metrics").and_then(Value::as_object_mut) {
-                    metrics.insert("authenticatedSession".into(), evidence);
+                Err(error) => {
+                    let can_seed_more = error.reason.starts_with("execution-proof-missing")
+                        && round + 1 < 3
+                        && error.output.as_ref().is_some_and(|failure_output| {
+                            let observed = session_state::derive_observed_storage_session(
+                                model,
+                                &observed_storage_reads(failure_output),
+                            );
+                            if let Some(observed) = observed {
+                                let added = merge_observed_session_material(
+                                    &mut material,
+                                    &mut provenance,
+                                    &observed,
+                                );
+                                if !added.is_empty() {
+                                    runtime_seeded_keys.extend(added);
+                                    seeding_rounds += 1;
+                                    return true;
+                                }
+                            }
+                            false
+                        });
+                    last_failure = error.reason;
+                    if !can_seed_more {
+                        break;
+                    }
                 }
-                return Ok((candidate_context, accepted, converted));
             }
-            Err(error) => unresolved.push(format!("{name}: {}", error.reason)),
         }
+        unresolved.push(format!("{name}: {last_failure}"));
     }
     Err(format!(
         "{reason}; authenticated-session-unresolved: {}",
         unresolved.join(" | ")
     ))
+}
+
+fn observed_routing_mode_from_output(output: &Value) -> Option<&str> {
+    output
+        .pointer("/routing/observedMode")
+        .and_then(Value::as_str)
+}
+
+fn context_with_hash_route(context: &ProbeContext) -> Option<ProbeContext> {
+    if context.static_document || context.base_url.contains("#/") {
+        return None;
+    }
+    let base_url = hash_route_url(&context.base_url)?;
+    let mut next = context.clone();
+    next.base_url = base_url;
+    Some(next)
+}
+
+fn hash_retry_context(context: &ProbeContext, output: &Value) -> Option<ProbeContext> {
+    (observed_routing_mode_from_output(output) == Some("hash"))
+        .then(|| context_with_hash_route(context))
+        .flatten()
+}
+
+fn observe_boot_routing_mode(context: &ProbeContext) -> Option<String> {
+    static CACHE: std::sync::OnceLock<
+        std::sync::Mutex<std::collections::BTreeMap<(PathBuf, String), String>>,
+    > = std::sync::OnceLock::new();
+    let cache = CACHE.get_or_init(|| std::sync::Mutex::new(std::collections::BTreeMap::new()));
+    let key = context
+        .artifact_root
+        .canonicalize()
+        .ok()
+        .zip(file_sha256(&context.html));
+    if let Some(key) = key.as_ref()
+        && let Ok(guard) = cache.lock()
+        && let Some(mode) = guard.get(key)
+    {
+        return Some(mode.clone());
+    }
+    let job = BrowserlessExecutionJob {
+        artifact_root: context.artifact_root.clone(),
+        html: context.html.clone(),
+        module: context.module.clone(),
+        project_root: Some(context.project_root.clone()),
+        base_url: "https://dui.local/".to_owned(),
+        width: context.width,
+        height: context.height,
+        state: context.state.clone(),
+        bootstrap_js: context.bootstrap_js.clone(),
+        measurement_feedback: None,
+        probe_global: None,
+        document_scripts: context.static_document,
+        shell_classic_scripts: context.shell_classic_scripts,
+        timeout: context.timeout,
+        memory_cap_bytes: context.memory_cap_bytes,
+        output_size_cap_bytes: 64 * 1024 * 1024,
+        cancellation: context.cancellation.clone(),
+    };
+    let mut renderer = dui_render_browserless::BrowserlessRenderer::new();
+    let execution = dui_ports::Renderer::execute_browserless(&mut renderer, &job).ok()?;
+    let boot_failed = execution
+        .output
+        .get("moduleError")
+        .is_some_and(|value| !value.is_null())
+        || execution
+            .output
+            .get("uncaughtErrors")
+            .and_then(Value::as_array)
+            .is_some_and(|errors| !errors.is_empty())
+        || execution.output.get("settled").and_then(Value::as_bool) == Some(false);
+    if boot_failed {
+        return None;
+    }
+    let mode = observed_routing_mode_from_output(&execution.output)
+        .unwrap_or("unresolved")
+        .to_owned();
+    if let Some(key) = key
+        && let Ok(mut guard) = cache.lock()
+    {
+        guard.insert(key, mode.clone());
+    }
+    Some(mode)
+}
+
+fn execute_context_with_session_recovery(
+    context: &ProbeContext,
+    model: &SourceModel,
+    component: &str,
+    inputs: Option<&Value>,
+) -> Result<(ProbeContext, Value, SourceModel), ProbeFailure> {
+    match execute_probe(context, model, component, None) {
+        Ok((output, converted)) => {
+            if let Some(hash_context) = hash_retry_context(context, &output) {
+                return execute_context_with_session_recovery(
+                    &hash_context,
+                    model,
+                    component,
+                    inputs,
+                );
+            }
+            Ok((context.clone(), output, converted))
+        }
+        Err(mut probe_failure) => {
+            if let Some(output) = probe_failure.output.as_ref()
+                && let Some(hash_context) = hash_retry_context(context, output)
+            {
+                return execute_context_with_session_recovery(
+                    &hash_context,
+                    model,
+                    component,
+                    inputs,
+                );
+            }
+            if probe_failure.module_error
+                && !context.base_url.contains("#/")
+                && route_from_url(&context.base_url).as_deref() != Some("/")
+            {
+                match observe_boot_routing_mode(context).as_deref() {
+                    Some("hash") => {
+                        if let Some(hash_context) = context_with_hash_route(context) {
+                            return execute_context_with_session_recovery(
+                                &hash_context,
+                                model,
+                                component,
+                                inputs,
+                            );
+                        }
+                    }
+                    Some("unresolved") => {
+                        probe_failure.reason = format!(
+                            "execution-routing-unresolved: routing mode could not be proven from observed DOM behavior (no hashchange or popstate navigation observed); {}",
+                            probe_failure.reason
+                        );
+                        return Err(probe_failure);
+                    }
+                    _ => {}
+                }
+            }
+            if probe_failure.reason.starts_with("execution-proof-missing")
+                && probe_failure.output.is_some()
+            {
+                let ProbeFailure {
+                    reason,
+                    output,
+                    evidence,
+                    observed_routing_mode,
+                    module_error,
+                } = probe_failure;
+                return session_retry(
+                    context,
+                    model,
+                    component,
+                    inputs,
+                    output.as_ref().expect("proof failure output"),
+                    &reason,
+                )
+                .map_err(|error| ProbeFailure {
+                    reason: error,
+                    output,
+                    evidence,
+                    observed_routing_mode,
+                    module_error,
+                });
+            }
+            Err(probe_failure)
+        }
+    }
 }
 
 fn literal_string(expr: &sm::Expr) -> Option<&str> {
@@ -4483,7 +4926,7 @@ pub fn prepare_model(
         cancellation: options.cancellation.clone(),
         _server_html_tempdir: server_html_tempdir.map(Arc::new),
     };
-    let executed_cache = expand_options
+    let mut executed_cache = expand_options
         .and_then(|expand_options| {
             execution_cache_key(&context, model_sha256, inputs, state, expand_options)
         })
@@ -4514,49 +4957,27 @@ pub fn prepare_model(
         execution_dependencies.insert(bootstrap.to_string_lossy().into_owned());
     }
     let (active_context, mut execution_output, mut executed_model) =
-        match execute_probe(&context, model, component, None) {
-            Ok((output, converted)) => (context.clone(), output, converted),
+        match execute_context_with_session_recovery(&context, model, component, inputs) {
+            Ok(success) => success,
             Err(probe_failure) => {
-                let ProbeFailure {
-                    reason,
-                    output,
-                    evidence,
-                } = probe_failure;
-                if reason.starts_with("execution-proof-missing") && output.is_some() {
-                    match session_retry(
-                        &context,
-                        model,
-                        component,
-                        inputs,
-                        output.as_ref().expect("proof failure output"),
-                        &reason,
-                    ) {
-                        Ok(success) => success,
-                        Err(error) => {
-                            if let Some(output) = output.as_ref() {
-                                write_execution_report(options.report_path.as_deref(), output)?;
-                            }
-                            return Ok(ExecutionPreparation {
-                                model: model.clone(),
-                                evidence,
-                                failure: Some(error),
-                                expanded: None,
-                            });
-                        }
-                    }
-                } else {
-                    if let Some(output) = output.as_ref() {
-                        write_execution_report(options.report_path.as_deref(), output)?;
-                    }
-                    return Ok(ExecutionPreparation {
-                        model: model.clone(),
-                        evidence,
-                        failure: Some(reason),
-                        expanded: None,
-                    });
+                if let Some(output) = probe_failure.output.as_ref() {
+                    write_execution_report(options.report_path.as_deref(), output)?;
                 }
+                return Ok(ExecutionPreparation {
+                    model: model.clone(),
+                    evidence: probe_failure.evidence,
+                    failure: Some(probe_failure.reason),
+                    expanded: None,
+                });
             }
         };
+    if active_context.base_url != context.base_url {
+        executed_cache = expand_options
+            .and_then(|expand_options| {
+                execution_cache_key(&active_context, model_sha256, inputs, state, expand_options)
+            })
+            .and_then(|(key, key_hash)| executed_cache_path(&key_hash).map(|path| (key, path)));
+    }
     collect_execution_dependency_files(&execution_output, &mut execution_dependencies);
 
     let mut final_expanded = None;

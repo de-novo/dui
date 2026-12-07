@@ -78,6 +78,69 @@ const errors = [];
 const uncaughtErrors = [];
 const network = { answered: [], pending: [], failed: [] };
 const clipboard = { writes: [], reads: [] };
+const runtimeStorageReads = [];
+const runtimeStorageReadIndexes = new Map();
+function recordRuntimeStorageRead(area, key, value) {
+  const valueType = value === null ? 'null' : typeof value;
+  const recordKey = `${area}\u0000${key ?? ''}\u0000${valueType}\u0000${value != null}`;
+  const existing = runtimeStorageReadIndexes.get(recordKey);
+  if (existing !== undefined) {
+    runtimeStorageReads[existing].count += 1;
+    return;
+  }
+  if (runtimeStorageReads.length >= 512) return;
+  runtimeStorageReadIndexes.set(recordKey, runtimeStorageReads.length);
+  runtimeStorageReads.push({
+    area,
+    key: key == null ? null : String(key),
+    valueType,
+    present: value != null,
+    count: 1,
+    keyUnproven: key == null ? 'the runtime API exposes the whole cookie jar, so the consumed key is not observable' : undefined,
+  });
+}
+const routingEvidence = {
+  hashchangeListeners: 0,
+  popstateListeners: 0,
+  hashHistoryCalls: 0,
+  pathHistoryCalls: 0,
+  initialHash: window.location?.hash ?? '',
+  initialPathname: window.location?.pathname ?? '/',
+};
+if (window.EventTarget?.prototype?.addEventListener) {
+  const originalAddEventListener = window.EventTarget.prototype.addEventListener;
+  window.EventTarget.prototype.addEventListener = function addEventListener(type, listener, options) {
+    if (this === window && listener != null) {
+      const kind = String(type).toLowerCase();
+      if (kind === 'hashchange') routingEvidence.hashchangeListeners += 1;
+      else if (kind === 'popstate') routingEvidence.popstateListeners += 1;
+    }
+    return originalAddEventListener.call(this, type, listener, options);
+  };
+}
+if (window.History?.prototype) {
+  for (const method of ['pushState', 'replaceState']) {
+    const original = window.History.prototype[method];
+    if (typeof original !== 'function') continue;
+    window.History.prototype[method] = function wrappedHistoryState(stateObj, title, url) {
+      if (url !== undefined && url !== null && String(url) !== '') {
+        const raw = String(url);
+        let isHashRoute = raw.startsWith('#/');
+        if (!isHashRoute) {
+          try {
+            const parsed = new URL(raw, window.location.href);
+            isHashRoute = parsed.hash.startsWith('#/');
+          } catch {
+            // Invalid URLs are left to the underlying history call.
+          }
+        }
+        if (isHashRoute) routingEvidence.hashHistoryCalls += 1;
+        else routingEvidence.pathHistoryCalls += 1;
+      }
+      return original.apply(this, arguments);
+    };
+  }
+}
 function serializeError(error, extra = {}) {
   const isObject = error !== null && typeof error === 'object';
   const name = isObject && typeof error.name === 'string' && error.name ? error.name : undefined;
@@ -1442,6 +1505,65 @@ for (const [key, value] of Object.entries(storageValues('sessionStorage'))) {
 }
 for (const [name, value] of Object.entries(state.environment?.cookies ?? state.cookies ?? {})) {
   window.document.cookie = `${name}=${String(value)}; path=/`;
+}
+
+function instrumentedStorageArea(area, backing) {
+  const standardProperties = new Set(['constructor', 'key', 'getItem', 'setItem', 'removeItem', 'clear', 'length']);
+  return new Proxy(backing, {
+    get(target, property) {
+      if (property === 'getItem') {
+        return function getItem(key) {
+          const value = target.getItem(key);
+          recordRuntimeStorageRead(area, String(key), value);
+          return value;
+        };
+      }
+      const value = Reflect.get(target, property, target);
+      if (typeof value === 'function') return value.bind(target);
+      if (typeof property === 'string' && !standardProperties.has(property)) {
+        recordRuntimeStorageRead(area, property, value);
+      }
+      return value;
+    },
+    set(target, property, value) {
+      if (typeof property === 'string' && !standardProperties.has(property)) {
+        target.setItem(property, String(value));
+        return true;
+      }
+      return Reflect.set(target, property, value);
+    },
+    deleteProperty(target, property) {
+      if (typeof property === 'string' && !standardProperties.has(property)) {
+        target.removeItem(property);
+        return true;
+      }
+      return Reflect.deleteProperty(target, property);
+    },
+  });
+}
+for (const [property, area] of [['localStorage', 'localStorage'], ['sessionStorage', 'sessionStorage']]) {
+  const descriptor = Object.getOwnPropertyDescriptor(window, property);
+  if (!descriptor?.configurable || typeof descriptor.get !== 'function') continue;
+  const backing = descriptor.get.call(window);
+  const instrumented = instrumentedStorageArea(area, backing);
+  Object.defineProperty(window, property, {
+    configurable: true,
+    enumerable: descriptor.enumerable,
+    get() {
+      return instrumented;
+    },
+  });
+}
+const cookieDescriptor = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(window.document), 'cookie');
+if (cookieDescriptor?.configurable && typeof cookieDescriptor.get === 'function') {
+  Object.defineProperty(Object.getPrototypeOf(window.document), 'cookie', {
+    ...cookieDescriptor,
+    get() {
+      const value = cookieDescriptor.get.call(this);
+      recordRuntimeStorageRead('cookie', null, value);
+      return value;
+    },
+  });
 }
 if (typeof state.environment?.navigatorOnLine === "boolean") {
   Object.defineProperty(window.navigator, "onLine", { value: state.environment.navigatorOnLine, configurable: true });
@@ -3424,6 +3546,20 @@ const stylesheets = collectStylesheets();
 const images = elements
   .filter((element) => element.tag === 'img' && element.image)
   .map((element) => ({ xpath: element.xpath, ...element.image }));
+const settledHash = window.location?.hash ?? '';
+const hashRouteChanged = settledHash.startsWith('#/') && settledHash !== routingEvidence.initialHash;
+const onhashchangeAssigned = typeof window.onhashchange === 'function';
+const onpopstateAssigned = typeof window.onpopstate === 'function';
+const hashEvidenceCount =
+  routingEvidence.hashchangeListeners
+  + (onhashchangeAssigned ? 1 : 0)
+  + routingEvidence.hashHistoryCalls
+  + (hashRouteChanged ? 1 : 0);
+const pathEvidenceCount =
+  routingEvidence.popstateListeners
+  + (onpopstateAssigned ? 1 : 0)
+  + routingEvidence.pathHistoryCalls;
+const observedRoutingMode = hashEvidenceCount > 0 ? 'hash' : (pathEvidenceCount > 0 ? 'path' : 'unresolved');
 const fatalError = moduleError ?? uncaughtErrors[0] ?? null;
 const failureCode = moduleError
   ? 'execution-module-error'
@@ -3454,7 +3590,17 @@ const result = {
     href: window.location.href,
     pathname: window.location.pathname,
     search: window.location.search,
+    hash: settledHash,
   },
+  routing: {
+    observedMode: observedRoutingMode,
+    hashchangeListeners: routingEvidence.hashchangeListeners + (onhashchangeAssigned ? 1 : 0),
+    popstateListeners: routingEvidence.popstateListeners + (onpopstateAssigned ? 1 : 0),
+    hashHistoryCalls: routingEvidence.hashHistoryCalls,
+    pathHistoryCalls: routingEvidence.pathHistoryCalls,
+    hashRouteChanged,
+  },
+  storageReads: runtimeStorageReads,
   html: window.document.documentElement.outerHTML,
   elements,
   images,

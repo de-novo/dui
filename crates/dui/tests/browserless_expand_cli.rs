@@ -2994,6 +2994,159 @@ fn unchanging_gate_is_rejected_and_dynamic_key_is_never_seeded() {
     }
 }
 
+fn presence_gate_script() -> &'static str {
+    r#"
+const root = document.getElementById('root');
+const session = localStorage.getItem('runtime-session-key');
+if (!session) {
+  const form = document.createElement('form');
+  const heading = document.createElement('h1');
+  heading.textContent = 'Sign in';
+  form.appendChild(heading);
+  root.replaceChildren(form);
+} else {
+  const main = document.createElement('main');
+  main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+  main.textContent = 'Signed-in screen';
+  root.replaceChildren(main);
+}
+"#
+}
+
+#[test]
+fn runtime_observed_storage_key_is_seeded_with_opaque_mock_provenance() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(directory.path(), presence_gate_script());
+    patch_session_model(
+        directory.path(),
+        serde_json::json!([]),
+        serde_json::json!([]),
+    );
+    let out = directory.path().join("observed.json");
+    let report_path = directory.path().join("observed-report.json");
+    let (response, stderr) = run_session_expand(directory.path(), &out, &report_path);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["execution"]["status"], "executed", "{response}");
+    let report: Value =
+        serde_json::from_slice(&fs::read(&report_path).expect("report")).expect("report json");
+    assert!(
+        report["storageReads"].as_array().is_some_and(|reads| reads
+            .iter()
+            .any(|read| read["key"] == "runtime-session-key")),
+        "{report}"
+    );
+    let session = &report["authenticatedSession"];
+    assert!(
+        session["mockValues"]
+            .as_array()
+            .is_some_and(|values| values.iter().any(|value| value["provenance"]
+                .as_str()
+                .is_some_and(|text| text.contains("runtime-observed key read")))),
+        "{session}"
+    );
+    let expanded = fs::read_to_string(&out).expect("expanded");
+    assert!(expanded.contains("Signed-in screen"), "{expanded}");
+    assert!(!expanded.contains("Sign in"), "{expanded}");
+}
+
+fn hash_gated_script() -> &'static str {
+    r#"
+const root = document.getElementById('root');
+function route() {
+  return window.location.hash.startsWith('#/') ? window.location.hash.slice(1) : '/';
+}
+function render() {
+  const current = route();
+  const session = localStorage.getItem('runtime-session-key');
+  if (!session && current !== '/login') {
+    history.pushState({}, '', '#/login');
+  }
+  const effective = route();
+  if (effective === '/login') {
+    const form = document.createElement('form');
+    const heading = document.createElement('h1');
+    heading.textContent = 'Sign in';
+    form.appendChild(heading);
+    root.replaceChildren(form);
+    return;
+  }
+  if (effective === '/demo' && session) {
+    const main = document.createElement('main');
+    main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+    main.textContent = 'Segments screen';
+    root.replaceChildren(main);
+    return;
+  }
+  const main = document.createElement('main');
+  main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+  main.textContent = 'Dashboard screen';
+  root.replaceChildren(main);
+}
+render();
+"#
+}
+
+#[test]
+fn proven_hash_routing_canonicalizes_path_route_before_session_retry() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(directory.path(), hash_gated_script());
+    patch_session_model(
+        directory.path(),
+        serde_json::json!([]),
+        serde_json::json!([]),
+    );
+    let out = directory.path().join("hash.json");
+    let report_path = directory.path().join("hash-report.json");
+    let (response, stderr) = run_session_expand(directory.path(), &out, &report_path);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["execution"]["status"], "executed", "{response}");
+    let report: Value =
+        serde_json::from_slice(&fs::read(&report_path).expect("report")).expect("report json");
+    assert!(
+        report["settledUrl"]
+            .as_str()
+            .is_some_and(|url| url.ends_with("/#/demo")),
+        "{report}"
+    );
+    assert_eq!(
+        report["authenticatedSession"]["state"], "mock:authenticated-session",
+        "{report}"
+    );
+    let expanded = fs::read_to_string(&out).expect("expanded");
+    assert!(expanded.contains("Segments screen"), "{expanded}");
+    assert!(!expanded.contains("Dashboard screen"), "{expanded}");
+    assert!(!expanded.contains("Sign in"), "{expanded}");
+}
+
+#[test]
+fn module_error_without_boot_routing_evidence_reports_routing_unresolved() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+if (window.location.pathname !== '/') {
+  throw new TypeError('route-dependent module failure');
+}
+const main = document.createElement('main');
+main.textContent = 'booted without router evidence';
+document.body.appendChild(main);
+"#,
+    );
+    let out = directory.path().join("unresolved-routing.json");
+    let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(
+        response["execution"]["status"], "execution-failed",
+        "{response}"
+    );
+    assert!(
+        response["execution"]["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("execution-routing-unresolved")),
+        "{response}"
+    );
+}
+
 #[test]
 fn uncaught_render_errors_return_structured_failure_with_partial_dom_and_static_fallback() {
     let cases = [
