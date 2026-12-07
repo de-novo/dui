@@ -1,5 +1,8 @@
 [English](../en/supported-frameworks.md) | [简体中文](../zh-CN/supported-frameworks.md) | 한국어
 
+> ⚠️ 이 번역은 최신이 아닐 수 있다. [영어 원문](../en/supported-frameworks.md)을 기준으로 본다.
+> 2026-12-07: 영어판에 프레임워크 라우트 인벤토리 추출 설명이 추가되었다.
+
 # dui가 분석하고 렌더링할 수 있는 범위
 
 이 표는 `main` 개발판 기준이다. 기본 설치판에서는 [검증된 첫 캡처](../../README.ko.md#first-run)를 실행하고, 개발판 명령을 고르기 전에 표시된 버전을 확인한다.

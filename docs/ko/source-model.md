@@ -4,6 +4,7 @@
 
 > 또한 화면 범위 `documentStyle.styleEvidence`, 누락된 스타일 증거의 userAgent unresolved 강등, 초기 읽을 수 없는 스타일시트의 incomplete 표시 규칙은 아직 동기화되지 않았습니다.
 > 또한 스타일시트별 readableStylesheets/cascadeFile 정확 일치 규칙과, 읽은 스타일시트가 누락될 때 author winner·상속 값·user-agent 값을 모두 `style evidence missing`으로 강등하는 규칙은 아직 동기화되지 않았습니다.
+> 또한 SvelteKit 생성 라우트 매니페스트와 Angular 실행 라우트 설정의 프레임워크 라우트 인벤토리 추출, `svelte` 파일 언어 값, 그리고 이 컴포넌트가 당분간 플레이스홀더로 남는다는 설명은 아직 동기화되지 않았습니다.
 [English](../en/source-model.md) | [简体中文](../zh-CN/source-model.md) | 한국어
 
 > 이 문서는 [영어 원문](../en/source-model.md)의 한국어 번역이 및 계층 배경 채움 `fillLayers`와 유계 순수 식 `function`/`call`/`builtin`과 정적 리소스 `staticAsset`, 파일 지원 상태, 렌더 범위 객체 리터럴이다. 내용이 다르면 영어가 기준이다. 또한 정적 HTML 문서 스크립트 실행과 boot-data 면제 분류는 동기화되지 않았다.

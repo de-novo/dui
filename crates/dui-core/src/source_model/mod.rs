@@ -132,6 +132,7 @@ pub struct SourceFile {
 pub enum Language {
     Typescript,
     Vue,
+    Svelte,
     Swift,
     Kotlin,
     Dart,

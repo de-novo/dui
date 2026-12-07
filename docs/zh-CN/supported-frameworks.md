@@ -1,5 +1,8 @@
 [English](../en/supported-frameworks.md) | 简体中文 | [한국어](../ko/supported-frameworks.md)
 
+> ⚠️ 本译文可能已过时，请以[英文原文](../en/supported-frameworks.md)为准。
+> 2026-12-07：英文版新增框架路由清单提取说明。
+
 # dui 可以分析和渲染什么
 
 此表描述 `main` 开发版。默认安装请先运行[经过验证的首次捕获](../../README.zh-CN.md#first-run)，并在选择开发版命令前确认显示的版本。
