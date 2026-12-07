@@ -1293,13 +1293,27 @@ fn tree_contains_element_tag(node: &Value, expected_tag: &str) -> bool {
         })
 }
 
+fn intrinsic_dom_tag(element: &sm::Element) -> Option<&str> {
+    if element.module.is_some()
+        || element
+            .tag
+            .chars()
+            .next()
+            .is_some_and(|ch| ch.is_ascii_uppercase())
+    {
+        None
+    } else {
+        Some(element.tag.as_str())
+    }
+}
+
 fn component_root_tag<'a>(model: &'a SourceModel, component_id: &str) -> Option<Option<&'a str>> {
     let component = model
         .components
         .iter()
         .find(|entry| entry.id == component_id)?;
     Some(match &component.root {
-        Node::Element(root) => Some(root.tag.as_str()),
+        Node::Element(root) => intrinsic_dom_tag(root),
         _ => None,
     })
 }
@@ -1333,18 +1347,23 @@ fn entry_mount_proof(
         .unwrap_or_default();
     let screen_bound = !bound_screens.is_empty();
     let leaf_tag_present = tag.is_none_or(|expected| tree_contains_element_tag(tree, expected));
+    let initial_shell_markup_replaced = execution
+        .get("mount")
+        .and_then(|mount| mount.get("initialShellMarkupReplaced"))
+        .and_then(Value::as_bool)
+        == Some(true);
     execution
         .get("mount")
         .and_then(|mount| mount.get("addedElements"))
         .and_then(Value::as_array)
         .is_some_and(|elements| {
             elements.iter().any(|element| {
-                let mounted_into_empty_shell =
-                    element.get("parentWasShell").and_then(Value::as_bool) == Some(true)
-                        && element.get("parentInitiallyEmpty").and_then(Value::as_bool)
-                            == Some(true)
-                        && element.get("presentAtSettle").and_then(Value::as_bool) == Some(true);
-                if !mounted_into_empty_shell {
+                let mounted_into_shell = element.get("parentWasShell").and_then(Value::as_bool)
+                    == Some(true)
+                    && (element.get("parentInitiallyEmpty").and_then(Value::as_bool) == Some(true)
+                        || initial_shell_markup_replaced)
+                    && element.get("presentAtSettle").and_then(Value::as_bool) == Some(true);
+                if !mounted_into_shell {
                     return false;
                 }
                 let mounted_tag = element.get("tag").and_then(Value::as_str);
@@ -1491,7 +1510,7 @@ fn validate_executed_tree(
         ));
     };
     let (root_tag, proof_location) = match &component_model.root {
-        Node::Element(root) => (Some(root.tag.as_str()), &root.location),
+        Node::Element(root) => (intrinsic_dom_tag(root), &root.location),
         _ => (None, &component_model.location),
     };
     let end_line = location_end_line(project, proof_location);
@@ -2175,12 +2194,78 @@ struct ProbeContext {
     cancellation: Option<Arc<AtomicBool>>,
 }
 
+struct ProbeFailure {
+    reason: String,
+    output: Option<Value>,
+    evidence: Option<Value>,
+}
+
+fn structured_runtime_failure(output: &Value) -> Option<(String, Value)> {
+    let failure = output.get("failure").and_then(Value::as_object);
+    let module_error = output.get("moduleError").and_then(Value::as_object);
+    let uncaught = output.get("uncaughtErrors").and_then(Value::as_array);
+    let has_uncaught = uncaught.is_some_and(|items| !items.is_empty());
+    let unsettled = output.get("settled").and_then(Value::as_bool) == Some(false);
+    if failure.is_none() && module_error.is_none() && !has_uncaught && !unsettled {
+        return None;
+    }
+    let code = failure
+        .and_then(|entry| entry.get("code"))
+        .and_then(Value::as_str)
+        .unwrap_or(if module_error.is_some() {
+            "execution-module-error"
+        } else {
+            "execution-runtime-error"
+        });
+    let error = failure
+        .and_then(|entry| entry.get("error"))
+        .filter(|value| !value.is_null())
+        .cloned()
+        .or_else(|| module_error.map(|entry| Value::Object(entry.clone())))
+        .or_else(|| uncaught.and_then(|items| items.first()).cloned())
+        .or_else(|| {
+            output
+                .get("errors")
+                .and_then(Value::as_array)
+                .and_then(|items| items.first())
+                .cloned()
+        })
+        .unwrap_or_else(|| json!({"message": "uncaught runtime error"}));
+    let name = error.get("name").and_then(Value::as_str);
+    let message = error
+        .get("message")
+        .and_then(Value::as_str)
+        .unwrap_or("unknown runtime error");
+    let reason = match name {
+        Some(name) if !name.is_empty() && !message.starts_with(name) => {
+            format!("{code}: {name}: {message}")
+        }
+        _ => format!("{code}: {message}"),
+    };
+    let evidence = json!({
+        "code": code,
+        "error": error,
+        "uncaughtErrors": output.get("uncaughtErrors").cloned().unwrap_or_else(|| json!([])),
+        "missingBrowserApis": output.get("missingBrowserApis").cloned().unwrap_or_else(|| json!([])),
+        "partialDom": {
+            "elementCount": output.get("elements").and_then(Value::as_array).map_or(0, Vec::len),
+            "settled": output.get("settled").and_then(Value::as_bool).unwrap_or(false),
+            "clientMounted": output
+                .get("mount")
+                .and_then(|mount| mount.get("clientMounted"))
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
+        },
+    });
+    Some((reason, evidence))
+}
+
 fn execute_probe(
     context: &ProbeContext,
     model: &SourceModel,
     component: &str,
     measurement_feedback: Option<PathBuf>,
-) -> Result<(Value, SourceModel), String> {
+) -> Result<(Value, SourceModel), ProbeFailure> {
     let job = BrowserlessExecutionJob {
         artifact_root: context.artifact_root.clone(),
         html: context.html.clone(),
@@ -2201,9 +2286,22 @@ fn execute_probe(
         cancellation: context.cancellation.clone(),
     };
     let mut renderer = dui_render_browserless::BrowserlessRenderer::new();
-    let execution = dui_ports::Renderer::execute_browserless(&mut renderer, &job)
-        .map_err(|error| error.to_string())?;
-    validate_executed_tree(
+    let execution =
+        dui_ports::Renderer::execute_browserless(&mut renderer, &job).map_err(|error| {
+            ProbeFailure {
+                reason: error.to_string(),
+                output: None,
+                evidence: None,
+            }
+        })?;
+    if let Some((reason, evidence)) = structured_runtime_failure(&execution.output) {
+        return Err(ProbeFailure {
+            reason,
+            output: Some(execution.output),
+            evidence: Some(evidence),
+        });
+    }
+    if let Err(reason) = validate_executed_tree(
         model,
         component,
         &execution.output,
@@ -2212,16 +2310,30 @@ fn execute_probe(
         context.static_document,
         context.static_document_module_scripts,
         context.route_shell,
-    )?;
-    let mut converted = model_with_executed_root(
+    ) {
+        return Err(ProbeFailure {
+            reason,
+            output: Some(execution.output),
+            evidence: None,
+        });
+    }
+    let mut converted = match model_with_executed_root(
         model,
         component,
         &execution.output,
         Some(&context.project_root),
         &context.base_url,
         context.static_document,
-    )
-    .map_err(|error| format!("execution-output-invalid: {error}"))?;
+    ) {
+        Ok(converted) => converted,
+        Err(error) => {
+            return Err(ProbeFailure {
+                reason: format!("execution-output-invalid: {error}"),
+                output: Some(execution.output),
+                evidence: None,
+            });
+        }
+    };
     apply_runtime_stylesheet_cascade(
         &mut converted,
         &execution.output,
@@ -3468,8 +3580,16 @@ pub fn prepare_model(
     let (mut execution_output, mut executed_model) =
         match execute_probe(&context, model, component, None) {
             Ok(success) => success,
-            Err(error) => {
-                return Ok(fallback(error));
+            Err(probe_failure) => {
+                if let Some(output) = probe_failure.output.as_ref() {
+                    write_execution_report(options.report_path.as_deref(), output)?;
+                }
+                return Ok(ExecutionPreparation {
+                    model: model.clone(),
+                    evidence: probe_failure.evidence,
+                    failure: Some(probe_failure.reason),
+                    expanded: None,
+                });
             }
         };
     collect_execution_dependency_files(&execution_output, &mut execution_dependencies);
@@ -3568,8 +3688,16 @@ pub fn prepare_model(
                     execution_output = next_output;
                     executed_model = next_model;
                 }
-                Err(error) => {
-                    return Ok(fallback(error));
+                Err(probe_failure) => {
+                    if let Some(output) = probe_failure.output.as_ref() {
+                        write_execution_report(options.report_path.as_deref(), output)?;
+                    }
+                    return Ok(ExecutionPreparation {
+                        model: model.clone(),
+                        evidence: probe_failure.evidence,
+                        failure: Some(probe_failure.reason),
+                        expanded: None,
+                    });
                 }
             }
         }

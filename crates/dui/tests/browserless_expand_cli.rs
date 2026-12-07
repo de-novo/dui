@@ -2339,3 +2339,277 @@ document.body.appendChild(main);
         );
     }
 }
+
+#[test]
+fn uncaught_render_errors_return_structured_failure_with_partial_dom_and_static_fallback() {
+    let cases = [
+        (
+            "async-render",
+            "execution-runtime-error",
+            r#"
+const root = document.getElementById('root');
+const main = document.createElement('main');
+main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const p = document.createElement('p');
+p.id = 'partial-heading';
+p.textContent = 'Partial before async failure';
+main.appendChild(p);
+root.appendChild(main);
+Promise.resolve().then(async () => {
+  const err = new TypeError('render state was undefined');
+  reportError(err);
+  throw err;
+});
+"#,
+            "render state was undefined",
+            "Partial before async failure",
+        ),
+        (
+            "sync-module",
+            "execution-module-error",
+            r#"
+const root = document.getElementById('root');
+const main = document.createElement('main');
+main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const p = document.createElement('p');
+p.id = 'partial-heading';
+p.textContent = 'Partial before sync failure';
+main.appendChild(p);
+root.appendChild(main);
+throw new TypeError('sync module render failure');
+"#,
+            "sync module render failure",
+            "Partial before sync failure",
+        ),
+    ];
+
+    for (label, expected_code, script, expected_message, expected_partial_text) in cases {
+        let directory = tempfile::tempdir().expect("tempdir");
+        write_fixture(directory.path(), script);
+        let out = directory.path().join(format!("{label}.json"));
+        let report_path = directory.path().join(format!("{label}-report.json"));
+        let (response, stderr) = run_expand(
+            directory.path(),
+            &out,
+            &[
+                "--execute",
+                "--execution-report",
+                report_path.to_str().expect("report path"),
+            ],
+        );
+        assert_eq!(response["status"], "ok", "{label}: {stderr} {response}");
+        assert_eq!(
+            response["execution"]["status"], "execution-failed",
+            "{label}: {response}"
+        );
+        assert_eq!(
+            response["execution"]["fallback"], "static-labelled",
+            "{label}: {response}"
+        );
+        let reason = response["execution"]["reason"]
+            .as_str()
+            .expect("failure reason");
+        assert!(
+            reason.starts_with(expected_code) && reason.contains(expected_message),
+            "{label}: unexpected reason: {reason}"
+        );
+        assert!(
+            !reason.contains("worker exited"),
+            "{label}: worker must not crash: {reason}"
+        );
+
+        let evidence = &response["execution"]["evidence"];
+        assert_eq!(evidence["code"], expected_code, "{label}: {evidence}");
+        assert_eq!(
+            evidence["error"]["name"], "TypeError",
+            "{label}: {evidence}"
+        );
+        assert_eq!(
+            evidence["error"]["message"], expected_message,
+            "{label}: {evidence}"
+        );
+        assert!(
+            evidence["error"]["stack"]
+                .as_str()
+                .is_some_and(|stack| stack.contains(expected_message)),
+            "{label}: missing stack in evidence: {evidence}"
+        );
+        assert!(
+            evidence["missingBrowserApis"].is_array(),
+            "{label}: missingBrowserApis must be an array: {evidence}"
+        );
+        assert!(
+            evidence["partialDom"]["elementCount"]
+                .as_u64()
+                .is_some_and(|count| count > 0),
+            "{label}: expected partial DOM elementCount > 0: {evidence}"
+        );
+        assert_eq!(
+            evidence["partialDom"]["clientMounted"], true,
+            "{label}: {evidence}"
+        );
+
+        let report: Value = serde_json::from_slice(
+            &fs::read(&report_path).expect("structured failure execution report"),
+        )
+        .expect("report json");
+        assert_eq!(report["settled"], false, "{label}: {report}");
+        assert_eq!(
+            report["failure"]["code"], expected_code,
+            "{label}: {report}"
+        );
+        assert_eq!(
+            report["failure"]["error"]["message"], expected_message,
+            "{label}: {report}"
+        );
+        assert!(
+            report["failure"]["error"]["stack"]
+                .as_str()
+                .is_some_and(|stack| stack.contains(expected_message)),
+            "{label}: missing stack in report: {report}"
+        );
+        assert!(report["missingBrowserApis"].is_array(), "{label}: {report}");
+        assert!(
+            report["html"]
+                .as_str()
+                .is_some_and(|html| html.contains(expected_partial_text)),
+            "{label}: report must carry partially settled DOM"
+        );
+
+        let expanded = fs::read_to_string(&out).expect("fallback expanded model");
+        assert!(
+            expanded.contains("static expansion used as the labelled fallback"),
+            "{label}: static fallback diagnostic missing"
+        );
+    }
+}
+
+#[test]
+fn standard_performance_indexeddb_fonts_and_concurrent_dynamic_imports_execute() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+(async () => {
+  const [nav] = performance.getEntriesByType?.('navigation');
+  performance.mark('boot-start');
+  performance.measure('boot-span', 'boot-start');
+  const markCount = performance.getEntriesByName('boot-start', 'mark').length;
+
+  let fontListenerOk = false;
+  const onDone = () => {};
+  document.fonts.addEventListener('loadingdone', onDone);
+  await document.fonts.ready;
+  document.fonts.removeEventListener('loadingdone', onDone);
+  const face = new FontFace('TestMono', 'url(/assets/test.woff2)');
+  await face.load();
+  fontListenerOk = document.fonts.status === 'loaded' && face.status === 'loaded';
+
+  const openDb = () => new Promise((resolve, reject) => {
+    const req = indexedDB.open('app-kv', 1);
+    req.onupgradeneeded = () => {
+      req.result.createObjectStore('kv');
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  const db = await openDb();
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction('kv', 'readwrite');
+    tx.objectStore('kv').put({ theme: 'dark' }, 'prefs');
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+  const stored = await new Promise((resolve, reject) => {
+    const tx = db.transaction('kv', 'readonly');
+    const req = tx.objectStore('kv').get('prefs');
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+
+  const [chunkA, chunkB] = await Promise.all([
+    import('./shared-chunk.js'),
+    import('./shared-chunk.js'),
+  ]);
+
+  const root = document.getElementById('root');
+  root.replaceChildren();
+  const wrapper = document.createElement('div');
+  const summary = document.createElement('p');
+  summary.id = 'runtime-summary';
+  summary.textContent = `nav=${nav?.type} marks=${markCount} fonts=${fontListenerOk} idb=${stored?.theme} chunk=${chunkA.value === chunkB.value ? chunkA.value : 'mismatch'}`;
+  wrapper.appendChild(summary);
+  root.appendChild(wrapper);
+})();
+"#,
+    );
+    fs::write(
+        directory.path().join("project/dist/assets/shared-chunk.js"),
+        "export const value = 'loaded-once';\n",
+    )
+    .expect("shared dynamic chunk");
+    fs::write(
+        directory.path().join("project/dist/index.html"),
+        r#"<!doctype html><html><head><title>fixture</title></head><body><div id="root"><div class="splash">Loading</div></div><script type="module" src="/assets/index.js"></script></body></html>"#,
+    )
+    .expect("shell with pre-mount placeholder");
+
+    let model_path = directory.path().join("model/source-model.json");
+    let mut model: Value =
+        serde_json::from_slice(&fs::read(&model_path).expect("model")).expect("model json");
+    let components = model["components"]
+        .as_array_mut()
+        .expect("components array");
+    let login = components
+        .iter_mut()
+        .find(|entry| entry["id"] == "src/routes/login.tsx#LoginCard")
+        .expect("login component");
+    login["root"]["tag"] = serde_json::json!("Switch");
+    login["root"]["module"] = serde_json::json!("ui-runtime");
+    model["screens"] = serde_json::json!([{
+        "id": "route:/demo",
+        "name": "Demo",
+        "route": "/demo",
+        "component": "src/routes/login.tsx#LoginCard",
+        "origin": "syntax",
+        "location": {"file": "src/routes/login.tsx", "line": 1, "column": 1, "start": 0, "end": 10}
+    }]);
+    fs::write(
+        &model_path,
+        serde_json::to_vec_pretty(&model).expect("updated model json"),
+    )
+    .expect("write updated model");
+
+    let out = directory.path().join("standard-apis.json");
+    let report_path = directory.path().join("standard-apis-report.json");
+    let (response, stderr) = run_expand(
+        directory.path(),
+        &out,
+        &[
+            "--execute",
+            "--execution-report",
+            report_path.to_str().expect("report path"),
+        ],
+    );
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["execution"]["status"], "executed", "{response}");
+
+    let expanded = fs::read_to_string(&out).expect("expanded output");
+    let summary = expanded_text_by_id(
+        &expanded,
+        "src/routes/login.tsx#LoginCard",
+        "runtime-summary",
+    )
+    .expect("runtime summary text");
+    assert_eq!(
+        summary, "nav=navigate marks=1 fonts=true idb=dark chunk=loaded-once",
+        "unexpected summary: {summary}"
+    );
+    let report: Value =
+        serde_json::from_slice(&fs::read(&report_path).expect("report")).expect("report json");
+    assert_eq!(report["settled"], true, "{report}");
+    assert_eq!(
+        report["mount"]["initialShellMarkupReplaced"], true,
+        "{report}"
+    );
+}
