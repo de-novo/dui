@@ -83,7 +83,7 @@ fn object_shape_value(shape: &Value, index: usize, depth: usize) -> Option<Value
             .find_map(|member| object_shape_value(member, index, depth + 1)),
         "literal" => shape.get("value").cloned(),
         "string" => Some(json!(format!("mock value {index}"))),
-        "boolean" => Some(json!(index % 2 == 0)),
+        "boolean" => Some(json!(index.is_multiple_of(2))),
         "number" => Some(json!(index + 1)),
         _ => None,
     }
@@ -95,13 +95,13 @@ fn typed_session_value(
 ) -> (String, &'static str) {
     if let Some(shape) = &read.consumer_shape {
         let kind = shape.get("kind").and_then(Value::as_str);
-        if kind == Some("object") || kind == Some("array") {
-            if let Some(value) = object_shape_value(shape, 0, 0) {
-                return (
-                    serde_json::to_string(&value).unwrap_or_else(|_| deterministic_mock_value(key)),
-                    "checker consumer object type",
-                );
-            }
+        if (kind == Some("object") || kind == Some("array"))
+            && let Some(value) = object_shape_value(shape, 0, 0)
+        {
+            return (
+                serde_json::to_string(&value).unwrap_or_else(|_| deterministic_mock_value(key)),
+                "checker consumer object type",
+            );
         }
         if let Some(value) = scalar_shape_value(shape) {
             return (
