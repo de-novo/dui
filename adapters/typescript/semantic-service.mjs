@@ -717,9 +717,12 @@ function defaultExportResolution(fileProject, sf) {
     const node = typeof handle.resolve === "function" ? handle.resolve(fileProject) : undefined;
     const declaredName = typeof node?.name?.text === "string" ? node.name.text : undefined;
     const name = target.name === "default" ? (declaredName ?? "default") : target.name;
+    const resolvedSf = fileProject.program.getSourceFile(handle.path);
+    const path =
+      resolvedSf?.fileName ?? lookupProgramFileName(fileProject.program, handle.path) ?? handle.path;
     return {
       status: "resolved",
-      path: handle.path,
+      path,
       name,
       kind: ast?.SyntaxKind?.[handle.kind] ?? String(handle.kind),
     };
