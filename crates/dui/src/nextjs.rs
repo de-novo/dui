@@ -366,6 +366,27 @@ fn server_route_entries(app: &Path) -> BTreeMap<String, String> {
     out
 }
 
+fn official_route_matchers(app: &Path) -> BTreeMap<String, Value> {
+    let Some(manifest) = read_json_object(&app.join(".next/routes-manifest.json")) else {
+        return BTreeMap::new();
+    };
+    let mut out = BTreeMap::new();
+    for key in ["staticRoutes", "dynamicRoutes"] {
+        let Some(routes) = manifest.get(key).and_then(Value::as_array) else {
+            continue;
+        };
+        for route in routes {
+            let Some(page) = route.get("page").and_then(Value::as_str) else {
+                continue;
+            };
+            if route.get("regex").and_then(Value::as_str).is_some() {
+                out.insert(page.to_owned(), route.clone());
+            }
+        }
+    }
+    out
+}
+
 fn route_shell_name(route: &str) -> String {
     let trimmed = route.trim_matches('/');
     if trimmed.is_empty() {
@@ -447,27 +468,6 @@ fn execution_object_mut<'a>(
         .entry("execution")
         .or_insert_with(|| json!({}))
         .as_object_mut()
-}
-
-fn official_route_matchers(app: &Path) -> BTreeMap<String, Value> {
-    let Some(manifest) = read_json_object(&app.join(".next/routes-manifest.json")) else {
-        return BTreeMap::new();
-    };
-    let mut out = BTreeMap::new();
-    for key in ["staticRoutes", "dynamicRoutes"] {
-        let Some(routes) = manifest.get(key).and_then(Value::as_array) else {
-            continue;
-        };
-        for route in routes {
-            let Some(page) = route.get("page").and_then(Value::as_str) else {
-                continue;
-            };
-            if route.get("regex").and_then(Value::as_str).is_some() {
-                out.insert(page.to_owned(), route.clone());
-            }
-        }
-    }
-    out
 }
 
 fn attach_execution_inputs(
