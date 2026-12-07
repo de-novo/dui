@@ -3027,3 +3027,51 @@ export default function App() {
         );
     }
 }
+
+#[test]
+fn resolved_router_outlet_remains_an_outlet_element() {
+    let dir = tempfile::tempdir().expect("project");
+    let root = dir.path();
+    let package = root.join("node_modules/react-router");
+    fs::create_dir_all(&package).expect("package");
+    fs::write(
+        package.join("index.js"),
+        r#"export { Outlet } from "./components.js";"#,
+    )
+    .expect("package index");
+    fs::write(
+        package.join("components.js"),
+        r#"export function Outlet(props) { return null; }"#,
+    )
+    .expect("package component");
+    fs::write(
+        root.join("App.tsx"),
+        r#"import { Outlet } from "react-router";
+        export default function App() { return <main><Outlet /></main>; }"#,
+    )
+    .expect("component");
+    let model = extract(root, Path::new("App.tsx")).expect("extract");
+    let app = model
+        .components
+        .iter()
+        .find(|component| component.name == "App")
+        .expect("App");
+    fn contains_outlet(node: &m::Node) -> bool {
+        match node {
+            m::Node::Element(element) => {
+                element.tag == "Outlet" || element.children.iter().any(contains_outlet)
+            }
+            m::Node::Fragment(fragment) => fragment.children.iter().any(contains_outlet),
+            m::Node::Branch(branch) => branch
+                .arms
+                .iter()
+                .any(|arm| arm.children.iter().any(contains_outlet)),
+            _ => false,
+        }
+    }
+    assert!(
+        contains_outlet(&app.root),
+        "a resolved router Outlet must remain the router outlet element, not a package invocation: {:#?}",
+        app.root
+    );
+}

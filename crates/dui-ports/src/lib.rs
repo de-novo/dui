@@ -79,6 +79,22 @@ pub struct CompilerFileRequest {
     pub error_ranges: Vec<(u32, u32)>,
 }
 
+/// Official-compiler resolution of a module's default export. `Missing` means the
+/// compiler proves there is no such export; `Unresolved` carries the compiler-visible reason
+/// family without asking the caller to guess.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum CompilerDefaultExport {
+    Resolved {
+        path: PathBuf,
+        name: String,
+        kind: String,
+    },
+    Missing,
+    Unresolved {
+        reason: String,
+    },
+}
+
 /// Official compiler resolution of a JSX tag's symbol to an external module export.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CompilerExternalSymbol {
@@ -96,6 +112,8 @@ pub struct CompilerFileFacts {
     pub syntax_errors: Vec<CompilerDiagnostic>,
     pub type_only_regions: Vec<CompilerTextRange>,
     pub resolutions: BTreeMap<String, CompilerModuleResolution>,
+    /// Present only when the installed compiler exposes export-alias inspection.
+    pub default_export: Option<CompilerDefaultExport>,
     /// UTF-8 start byte offset of a non-intrinsic JSX tag name mapped to its external export.
     pub jsx_symbols: BTreeMap<u32, CompilerExternalSymbol>,
 }

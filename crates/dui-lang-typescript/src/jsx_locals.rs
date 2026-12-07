@@ -238,7 +238,7 @@ enum Bind<'a> {
     Shadow,
 }
 
-fn visible_const<'a>(file: &File, reference: Ast<'a>, name: &str) -> Option<Ast<'a>> {
+pub(crate) fn visible_const<'a>(file: &File, reference: Ast<'a>, name: &str) -> Option<Ast<'a>> {
     let mut blocks = Vec::new();
     let mut cursor = reference;
     loop {
