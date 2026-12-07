@@ -986,3 +986,99 @@ test("audit keeps visibility unresolved for an unexecuted document with unproven
     rmSync(stage, { recursive: true, force: true });
   }
 });
+
+test("audit pairs leftover hidden elements only under an already paired parent", () => {
+  const stage = mkdtempSync(join(tmpdir(), "dui-audit-hidden-anchor-"));
+  try {
+    const run = (anchored: boolean) => {
+      const modelPath = join(stage, `model-${anchored}.json`);
+      const chromePath = join(stage, `chrome-${anchored}.json`);
+      const outPath = join(stage, `audit-${anchored}.json`);
+      const panel = {
+        kind: "element",
+        id: "panel",
+        tag: "div",
+        style: [{ property: "display", value: { kind: "keyword", value: "block" } }],
+        props: { class: { kind: "literal", value: "panel" } },
+        children: [{ kind: "text", parts: [{ kind: "literal", value: "Panel" }] }],
+      };
+      writeFileSync(
+        modelPath,
+        JSON.stringify({
+          documentStyle: { rootFontSize: { unit: "px", value: 16 } },
+          components: [
+            {
+              id: "test#Root",
+              root: anchored
+                ? {
+                    kind: "element",
+                    id: "body",
+                    tag: "body",
+                    style: [],
+                    props: {},
+                    children: [panel],
+                  }
+                : panel,
+            },
+          ],
+        }),
+      );
+      writeFileSync(
+        chromePath,
+        JSON.stringify({
+          viewport: { width: 1440, height: 900 },
+          elements: [
+            { index: 0, tag: "html", xpath: "/html[1]", rendered: true, text: {} },
+            {
+              index: 1,
+              tag: "body",
+              xpath: "/html[1]/body[1]",
+              rendered: true,
+              text: {},
+              computed: {},
+            },
+            {
+              index: 2,
+              tag: "div",
+              xpath: "/html[1]/body[1]/div[1]",
+              classes: ["panel"],
+              rendered: false,
+              text: { own: "Panel", inner: "Panel" },
+              computed: { display: "none", visibility: "visible" },
+            },
+          ],
+        }),
+      );
+      const script = resolve(import.meta.dirname, "audit-chrome-oracle.mts");
+      const result = spawnSync(
+        process.execPath,
+        [
+          script,
+          "--model",
+          modelPath,
+          "--component",
+          "test#Root",
+          "--chrome",
+          chromePath,
+          "--out",
+          outPath,
+        ],
+        { encoding: "utf8" },
+      );
+      assert.equal(result.status, 0, result.stderr);
+      return JSON.parse(readFileSync(outPath, "utf8"));
+    };
+    // The hidden div sits under a paired body: the disagreement is evidence.
+    assert.equal(run(true).counts.wrong, 1);
+    // A lone model root has no paired parent to anchor it, so no visibility row is emitted.
+    const unanchored = run(false);
+    assert.equal(unanchored.counts.wrong, 0);
+    assert.equal(
+      unanchored.rows.filter((row: Record<string, unknown>) => row.property === "visibility")
+        .length,
+      0,
+    );
+  } finally {
+    rmSync(stage, { recursive: true, force: true });
+  }
+});
