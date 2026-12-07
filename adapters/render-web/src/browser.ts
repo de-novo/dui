@@ -1806,6 +1806,39 @@ function copyImageLayoutToPlaceholder(image: HTMLImageElement, replacement: HTML
   if (image.dataset.duiUnresolved) replacement.dataset.duiUnresolved = image.dataset.duiUnresolved;
 }
 
+function observedControlProp(node: Json, scope: RenderScope, name: string): string | undefined {
+  const value = evaluateExpr(node.props?.[`data-dui-control-${name}`] as Json, scope);
+  return typeof value === "string" ? value : undefined;
+}
+
+// An executed model carries the settled IDL state of form controls as `data-dui-control-*`
+// facts (value, checkedness, indeterminate, selectedness). Chrome paints that live state, not
+// the content attributes, so the renderer sets the same IDL properties. It runs after the
+// children are appended: a textarea's child text and a select's options must exist first.
+function applyObservedControlState(element: HTMLElement, node: Json, scope: RenderScope): void {
+  const value = observedControlProp(node, scope, "value");
+  if (
+    value !== undefined &&
+    (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement)
+  )
+    element.value = value;
+  if (element instanceof HTMLInputElement) {
+    const checked = observedControlProp(node, scope, "checked");
+    if (checked !== undefined) element.checked = checked === "true";
+    const indeterminate = observedControlProp(node, scope, "indeterminate");
+    if (indeterminate !== undefined) element.indeterminate = indeterminate === "true";
+  }
+  if (element instanceof HTMLOptionElement) {
+    const selected = observedControlProp(node, scope, "selected");
+    if (selected !== undefined) element.selected = selected === "true";
+  }
+  if (element instanceof HTMLSelectElement && !element.multiple) {
+    const index = Number(observedControlProp(node, scope, "selected-index"));
+    if (Number.isInteger(index) && index >= -1 && index < element.options.length)
+      element.selectedIndex = index;
+  }
+}
+
 function applyUnresolvedPropDiagnostics(element: HTMLElement, node: Json): void {
   for (const issue of propExpressionProblems(node))
     addPlaceholderDiagnostics(element, issue.reason);
@@ -2337,6 +2370,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       const value = evaluateExpr(node.props?.value as Json, scope);
       if (typeof value === "string" || typeof value === "number") element.value = String(value);
     }
+    applyObservedControlState(element, node, scope);
     updateUnresolvedLabel(label, unresolved, input.unresolvedLabels);
     labelLayer.append(label);
     return element;

@@ -5,6 +5,7 @@
 > 也未同步顶层 `fetchReads` 编译器事实、先观察执行请求再生成类型化响应，以及未类型化请求保持 pending/unresolved 的规则。
 > 也未同步顶层 `sessionReads` 编译器/语法事实、类型化会话 mock 来源，以及行为式认证会话重试规则。
 > 也未同步 `builtCssCascade.keyframes`、关键帧 `propertiesUnknown` 以及媒体查询布尔形式 `booleanFeatures` 的 additive schema 规则。
+> 也未同步执行后表单控件 IDL 状态（`data-dui-control-*`、`markup`/`property` 来源）及其对 `:checked`、`:indeterminate`、`:placeholder-shown` 和 Chrome 审计的规则。
 
 > 也未同步屏幕级 `documentStyle.styleEvidence`、缺失样式证据的 userAgent unresolved 降级，以及初始不可读样式表的 incomplete 标记规则。
 > 也未同步按样式表逐个判断的 readableStylesheets/cascadeFile 精确匹配，以及缺失已读样式表时 author winner、继承值和 user-agent 值一起降为 `style evidence missing` 的规则。

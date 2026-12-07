@@ -639,6 +639,71 @@ function documentShellHeightModel(): Json {
   };
 }
 
+function observedControlStateModel(): Json {
+  const literal = (value: string) => ({ kind: "literal", value });
+  const observed = (field: string, value: string, source = "property") => ({
+    [`data-dui-control-${field}`]: literal(value),
+    [`data-dui-control-${field}-source`]: literal(source),
+  });
+  const element = (id: string, tag: string, children: Json[], props: Json = {}) => ({
+    kind: "element",
+    id,
+    tag,
+    props,
+    children,
+    location,
+  });
+  return {
+    schemaVersion: 1,
+    extractor: { name: "render-web-test", version: "0" },
+    files: [{ path: "src/Test.tsx", language: "typescript", sha256: "0".repeat(64) }],
+    components: [
+      {
+        id: "root",
+        name: "root",
+        location,
+        root: element("control-root", "form", [
+          element("control-email", "input", [], {
+            type: literal("email"),
+            placeholder: literal("you@example.com"),
+            ...observed("value", "admin@example.com"),
+          }),
+          element("control-agree", "input", [], {
+            type: literal("checkbox"),
+            ...observed("checked", "true"),
+            ...observed("indeterminate", "false", "markup"),
+          }),
+          element("control-mixed", "input", [], {
+            type: literal("checkbox"),
+            ...observed("checked", "false", "markup"),
+            ...observed("indeterminate", "true"),
+          }),
+          element("control-notes", "textarea", [text("control-notes-text", "markup text")], {
+            ...observed("value", "typed text"),
+          }),
+          element(
+            "control-pick",
+            "select",
+            [
+              element("control-pick-a", "option", [text("control-pick-a-text", "a")], {
+                ...observed("selected", "false", "markup"),
+              }),
+              element("control-pick-b", "option", [text("control-pick-b-text", "b")], {
+                selected: { kind: "literal", value: true },
+                ...observed("selected", "false"),
+              }),
+              element("control-pick-c", "option", [text("control-pick-c-text", "c")], {
+                ...observed("selected", "true"),
+              }),
+            ],
+            observed("selected-index", "2"),
+          ),
+        ]),
+      },
+    ],
+  };
+}
+
 function unresolvedTextModel(): Json {
   const opaque = { kind: "opaque", text: "projectLabel()", reads: [] };
   const diagnostic =
@@ -1740,6 +1805,42 @@ async function main(): Promise<void> {
       assert.match(String(inherited.marked), /color/);
       await cdp.closePage(inheritPage.page);
     }
+
+    const controlPage = await openModel(
+      cdp,
+      scratch,
+      "observed-control-state",
+      observedControlStateModel(),
+      { component: "root", unresolvedLabels: false },
+    );
+    const controlState = (await cdp.evaluate(
+      controlPage.page,
+      `(() => {
+        const node = (id) => document.querySelector('[data-dui-node="' + id + '"]');
+        const email = node('control-email');
+        return {
+          email: email.value,
+          placeholderShown: email.matches(':placeholder-shown'),
+          agree: node('control-agree').checked,
+          mixedChecked: node('control-mixed').checked,
+          mixed: node('control-mixed').indeterminate,
+          notes: node('control-notes').value,
+          pickIndex: node('control-pick').selectedIndex,
+          pickText: node('control-pick').selectedOptions[0]?.textContent ?? '',
+        };
+      })()`,
+    )) as Json;
+    assert.deepEqual(controlState, {
+      email: "admin@example.com",
+      placeholderShown: false,
+      agree: true,
+      mixedChecked: false,
+      mixed: true,
+      notes: "typed text",
+      pickIndex: 2,
+      pickText: "c",
+    });
+    await cdp.closePage(controlPage.page);
 
     for (const labels of [true, false] as const) {
       const textPage = await openModel(
