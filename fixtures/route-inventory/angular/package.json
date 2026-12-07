@@ -1,0 +1,8 @@
+{
+  "name": "angular-route-inventory-fixture",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@angular/router": "22.3.2"
+  }
+}

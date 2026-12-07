@@ -5,15 +5,15 @@
 //! artifact in the existing confined worker, and converts only the resulting route-table evidence
 //! into source-model data.
 
+use crate::browserless_execution::{execute_browserless_probe, node_program, run_bounded};
 use dui_core::source_model as sm;
-use dui_ports::BrowserlessExecutionJob;
 use serde_json::{Value, json};
 use std::{
     collections::BTreeSet,
     fs,
     path::{Path, PathBuf},
-    process::{Command, Stdio},
-    time::{Duration, Instant},
+    process::Command,
+    time::Duration,
 };
 
 const ROUTE_FACTORIES: &[&str] = &[
@@ -221,66 +221,6 @@ fn write_probe_files(
     Ok(())
 }
 
-fn node_program() -> String {
-    if let Some(paths) = std::env::var_os("PATH") {
-        for directory in std::env::split_paths(&paths) {
-            for name in ["node", "node.exe"] {
-                let candidate = directory.join(name);
-                if candidate.is_file() {
-                    return candidate.to_string_lossy().into_owned();
-                }
-            }
-        }
-    }
-    "node".into()
-}
-
-fn run_bounded(command: &mut Command, timeout: Duration) -> Result<std::process::Output, String> {
-    use std::io::Read;
-
-    command
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
-    let mut child = command.spawn().map_err(|e| e.to_string())?;
-    let mut stdout_pipe = child.stdout.take();
-    let mut stderr_pipe = child.stderr.take();
-    let stdout_reader = std::thread::spawn(move || {
-        let mut out = Vec::new();
-        if let Some(pipe) = stdout_pipe.as_mut() {
-            let _ = pipe.read_to_end(&mut out);
-        }
-        out
-    });
-    let stderr_reader = std::thread::spawn(move || {
-        let mut out = Vec::new();
-        if let Some(pipe) = stderr_pipe.as_mut() {
-            let _ = pipe.read_to_end(&mut out);
-        }
-        out
-    });
-    let started = Instant::now();
-    let status = loop {
-        if let Some(status) = child.try_wait().map_err(|e| e.to_string())? {
-            break status;
-        }
-        if started.elapsed() > timeout {
-            let _ = child.kill();
-            let _ = child.wait();
-            return Err(format!(
-                "route probe build timed out after {} ms",
-                timeout.as_millis()
-            ));
-        }
-        std::thread::sleep(Duration::from_millis(5));
-    };
-    Ok(std::process::Output {
-        status,
-        stdout: stdout_reader.join().unwrap_or_default(),
-        stderr: stderr_reader.join().unwrap_or_default(),
-    })
-}
-
 fn execute_probe(
     project: &Path,
     source_root: &Path,
@@ -302,7 +242,7 @@ fn execute_probe(
         .env_clear()
         .env("PATH", std::env::var("PATH").unwrap_or_default())
         .env("HOME", directory.path());
-    let output = run_bounded(&mut command, Duration::from_secs(20))?;
+    let output = run_bounded(&mut command, Duration::from_secs(20), "route probe build")?;
     if !output.status.success() {
         return Err(format!(
             "route probe build failed: {}",
@@ -311,28 +251,15 @@ fn execute_probe(
     }
     let artifact = directory.path().join("artifact");
     let html = directory.path().join("index.html");
-    let mut renderer = dui_render_browserless::BrowserlessRenderer::new();
-    let job = BrowserlessExecutionJob {
-        artifact_root: artifact,
+    let execution = execute_browserless_probe(
+        artifact,
         html,
-        module: Some("/probe-entry.js".into()),
-        project_root: Some(source_root.to_path_buf()),
-        base_url: "https://dui.local/".into(),
-        width: 1440,
-        height: 920,
-        state: json!({"environment":{"language":"en-US"}}),
-        bootstrap_js: None,
-        measurement_feedback: None,
-        probe_global: Some(PROBE_GLOBAL.into()),
-        document_scripts: false,
-        shell_classic_scripts: false,
-        timeout: Duration::from_secs(10),
-        memory_cap_bytes: 512 * 1024 * 1024,
-        output_size_cap_bytes: 64 * 1024 * 1024,
-        cancellation: None,
-    };
-    let execution = dui_ports::Renderer::execute_browserless(&mut renderer, &job)
-        .map_err(|error| format!("route probe execution failed: {error}"))?;
+        Some("/probe-entry.js".into()),
+        Some(source_root.to_path_buf()),
+        Some(PROBE_GLOBAL.into()),
+        Duration::from_secs(10),
+    )
+    .map_err(|error| format!("route probe execution failed: {error}"))?;
     Ok(execution
         .output
         .get("probe")
