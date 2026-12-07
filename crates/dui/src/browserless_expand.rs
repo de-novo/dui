@@ -3427,11 +3427,27 @@ fn empty_measurement_input(boxes: Option<&Value>) -> bool {
     boxes.is_none_or(|boxes| boxes.as_object().is_some_and(|entries| entries.is_empty()))
 }
 
-fn measurement_read_evidence(output: &Value) -> Value {
+/// Box lookups of one deterministic execution round, in order, with each node's read-time
+/// and settled XPath. The next round uses them to answer a read with the same node's
+/// settled box even when the DOM at read time had nodes that are gone at settle.
+fn measurement_box_lookups(output: &Value) -> Value {
     output
         .get("measurementReads")
+        .and_then(|reads| reads.get("lookups"))
+        .filter(|lookups| lookups.is_array())
         .cloned()
-        .unwrap_or_else(|| json!({"round": 0, "count": 0, "truncated": 0, "reads": []}))
+        .unwrap_or_else(|| Value::Array(Vec::new()))
+}
+
+fn measurement_read_evidence(output: &Value) -> Value {
+    let mut evidence = output
+        .get("measurementReads")
+        .cloned()
+        .unwrap_or_else(|| json!({"round": 0, "count": 0, "truncated": 0, "reads": []}));
+    if let Some(object) = evidence.as_object_mut() {
+        object.remove("lookups");
+    }
+    evidence
 }
 
 struct ExecutedExpansionCacheEntry {
@@ -4229,6 +4245,7 @@ pub fn prepare_model(
         let mut execution_expand_options = expand_options.clone();
         execution_expand_options.settled_execution = true;
         let mut input_boxes: Option<Value> = None;
+        let mut input_lookups = Value::Array(Vec::new());
         let mut input_round = 0u32;
         let mut rounds = Vec::new();
         let mut converged = false;
@@ -4277,8 +4294,9 @@ pub fn prepare_model(
             };
             final_canvas_sizes = canvas_sizes;
             let boxes = feedback_boxes(&feedback);
+            let lookups = measurement_box_lookups(&execution_output);
             let fixed_point = read_count == 0
-                || input_boxes.as_ref() == Some(&boxes)
+                || (input_boxes.as_ref() == Some(&boxes) && input_lookups == lookups)
                 || (input_boxes.is_none() && empty_measurement_input(Some(&boxes)));
             rounds.push(json!({
                 "round": round,
@@ -4298,10 +4316,12 @@ pub fn prepare_model(
             }
             let mut next_feedback = feedback;
             next_feedback["round"] = json!(round);
+            next_feedback["lookups"] = lookups.clone();
             let bytes = serde_json::to_vec(&next_feedback)
                 .map_err(|error| failure(3, &error.to_string()))?;
             fs::write(&feedback_path, bytes).map_err(|error| failure(3, &error.to_string()))?;
             input_boxes = Some(boxes);
+            input_lookups = lookups;
             input_round = round;
             match execute_probe(&context, model, component, Some(feedback_path.clone())) {
                 Ok((next_output, next_model)) => {

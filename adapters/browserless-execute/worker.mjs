@@ -557,15 +557,16 @@ if (!window.matchMedia) {
   });
 }
 const layoutMeasurements = (() => {
-  if (!measurementsPath) return { round: 0, boxes: {} };
+  if (!measurementsPath) return { round: 0, boxes: {}, lookups: [] };
   try {
     const value = JSON.parse(readFileSync(measurementsPath, 'utf8'));
     return {
       round: Number.isFinite(value.round) ? value.round : 0,
       boxes: value.boxes && typeof value.boxes === 'object' ? value.boxes : {},
+      lookups: Array.isArray(value.lookups) ? value.lookups : [],
     };
   } catch {
-    return { round: 0, boxes: {} };
+    return { round: 0, boxes: {}, lookups: [] };
   }
 })();
 const viewportScroll = { x: 0, y: 0 };
@@ -576,10 +577,38 @@ const unresolvedMeasurementElements = new WeakMap();
 function finiteMeasurement(box) {
   return box && ['x', 'y', 'width', 'height'].every((key) => Number.isFinite(box[key]));
 }
+// Layout boxes come from dui-layout over the settled document and are keyed by settled
+// XPath. A read can happen while the DOM still has nodes that are gone at settle, so the
+// read-time XPath of the same node can differ from (or collide with) a settled XPath.
+// Execution is deterministic, so the previous round reports, for each box lookup in order,
+// the node's read-time and settled XPath. While this round's lookups repeat that prefix
+// exactly, a lookup is the same node and is answered with its settled box (or unknown when
+// the node did not survive to settle). After the first divergence, lookups fall back to the
+// read-time XPath.
+const MAX_BOX_LOOKUPS = 4096;
+const boxLookups = [];
+let boxLookupCount = 0;
+let boxLookupsAligned = true;
 function measurementBoxFor(element) {
   const key = xpath(element);
-  const box = layoutMeasurements.boxes[key];
+  const index = boxLookupCount;
+  boxLookupCount += 1;
+  if (index < MAX_BOX_LOOKUPS) boxLookups.push({ element, xpath: key });
+  let boxKey = key;
+  const prior = layoutMeasurements.lookups[index];
+  if (boxLookupsAligned && prior && typeof prior.xpath === 'string' && prior.xpath === key) {
+    boxKey = typeof prior.settledXpath === 'string' ? prior.settledXpath : null;
+  } else {
+    boxLookupsAligned = false;
+  }
+  const box = boxKey === null ? null : layoutMeasurements.boxes[boxKey];
   return finiteMeasurement(box) ? { key, box } : { key, box: null };
+}
+function settledBoxLookups() {
+  return boxLookups.map(({ element, xpath: readXpath }) => ({
+    xpath: readXpath,
+    settledXpath: element?.isConnected ? xpath(element) : null,
+  }));
 }
 function roundedMeasurement(value) {
   return Number.isFinite(value) ? Math.round(value * 1000) / 1000 : undefined;
@@ -4440,6 +4469,8 @@ const result = {
     count: measurementReadCount,
     truncated: measurementReadsTruncated,
     reads: measurementReads,
+    lookupCount: boxLookupCount,
+    lookups: settledBoxLookups(),
   },
   timerDrain,
   viewportScrollThrough,

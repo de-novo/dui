@@ -1129,6 +1129,63 @@ observer.observe(box);
 }
 
 #[test]
+fn layout_bridge_answers_a_read_with_the_same_nodes_settled_box() {
+    // At read time a transient sibling precedes the root, so the measured node's read-time
+    // XPath is `main[2]/div[1]`. At settle the transient is gone and another node sits at
+    // `main[2]/div[1]`. The read must get the measured node's own settled box (120px),
+    // never the box of whatever node holds its read-time XPath at settle (300px).
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const transient = document.createElement('main');
+document.body.appendChild(transient);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const box = document.createElement('div');
+box.style.width = '120px';
+box.style.height = '30px';
+root.appendChild(box);
+document.body.appendChild(root);
+const width = box.getBoundingClientRect().width;
+box.setAttribute('data-measure', Number.isFinite(width) ? String(width) : 'unknown');
+transient.remove();
+const other = document.createElement('main');
+const wide = document.createElement('div');
+wide.style.width = '300px';
+wide.style.height = '30px';
+other.appendChild(wide);
+document.body.appendChild(other);
+"#,
+    );
+    let out = directory.path().join("identity.json");
+    let report = directory.path().join("identity-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["execution"]["status"], "executed");
+    let expanded = fs::read_to_string(&out).expect("expanded output");
+    assert!(expanded.contains("data-measure"), "{expanded}");
+    assert!(expanded.contains("\"value\": \"120\""), "{expanded}");
+    assert!(!expanded.contains("\"value\": \"300\""), "{expanded}");
+    let report = report_json(&report);
+    let lookups = report["measurementReads"]["lookups"]
+        .as_array()
+        .expect("box lookups");
+    assert!(
+        lookups.iter().any(|lookup| lookup["xpath"]
+            .as_str()
+            .is_some_and(|xpath| xpath.ends_with("/main[2]/div[1]"))
+            && lookup["settledXpath"]
+                .as_str()
+                .is_some_and(|xpath| xpath.ends_with("/main[1]/div[1]"))),
+        "{lookups:?}"
+    );
+    let bridge = &report["layoutBridge"];
+    assert_eq!(bridge["converged"], true, "{bridge}");
+    assert!(!bridge.to_string().contains("\"lookups\""), "{bridge}");
+}
+
+#[test]
 fn layout_bridge_stops_at_the_documented_round_bound() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_fixture(
