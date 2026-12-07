@@ -73,6 +73,7 @@ export const missingAuditProperties: MissingAuditProperty[] = [
   },
   { modelProperty: "backgroundClip", cssProperty: "backgroundClip", initial: "border-box" },
   { modelProperty: "opacity", cssProperty: "opacity", initial: "1" },
+  { modelProperty: "visibility", cssProperty: "visibility", initial: "visible", inherited: true },
   { modelProperty: "fontFamily", cssProperty: "fontFamily", inherited: true },
   { modelProperty: "fontSize", cssProperty: "fontSize", initial: "16px", inherited: true },
   {

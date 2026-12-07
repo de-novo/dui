@@ -13,39 +13,73 @@ use std::sync::OnceLock;
 pub const HTML_USER_AGENT_VERSION: u32 = 1;
 pub const HTML_USER_AGENT_PATH: &str = "dui-css/rules/html-user-agent.v1.css";
 pub const HTML_USER_AGENT_CSS: &str = include_str!("../rules/html-user-agent.v1.css");
+pub const SVG_USER_AGENT_PATH: &str = "dui-css/rules/svg-user-agent.v1.css";
+pub const SVG_USER_AGENT_CSS: &str = include_str!("../rules/svg-user-agent.v1.css");
 pub const CHROMIUM_UA_BASELINE_PATH: &str = "dui-css/rules/browser-chromium-ua-baseline.v1.json";
 pub const CHROMIUM_UA_BASELINE: &str =
     include_str!("../rules/browser-chromium-ua-baseline.v1.json");
 
-fn build() -> CascadeTable {
-    let Ok(file) = StylesheetFile::parse(HTML_USER_AGENT_PATH, HTML_USER_AGENT_CSS.to_owned())
-    else {
-        return CascadeTable {
-            model: dui_core::source_model::BuiltCssCascade {
-                version: HTML_USER_AGENT_VERSION,
-                support_baseline: None,
-                layers: Vec::new(),
-                rules: Vec::new(),
-                registered_properties: Vec::new(),
-                keyframes: Vec::new(),
-                candidate_sets: Vec::new(),
-                match_limits: vec!["embedded HTML user-agent stylesheet parse failure".into()],
-            },
-            ids: Default::default(),
-        };
-    };
+fn empty_table(limit: &str) -> CascadeTable {
+    CascadeTable {
+        model: dui_core::source_model::BuiltCssCascade {
+            version: HTML_USER_AGENT_VERSION,
+            support_baseline: None,
+            layers: Vec::new(),
+            rules: Vec::new(),
+            registered_properties: Vec::new(),
+            keyframes: Vec::new(),
+            candidate_sets: Vec::new(),
+            match_limits: vec![limit.into()],
+        },
+        ids: Default::default(),
+    }
+}
+
+/// Parses one embedded user-agent sheet and prefixes its rule ids so they cannot collide
+/// with project rules or with the other user-agent sheet.
+fn parse_user_agent_sheet(path: &str, css: &str, id_prefix: &str) -> Option<CascadeTable> {
+    let file = StylesheetFile::parse(path, css.to_owned()).ok()?;
     let mut table = parse_file(&file);
     for rule in &mut table.model.rules {
-        rule.id = format!("ua-{}", rule.id);
+        rule.id = format!("{id_prefix}{}", rule.id);
         for declaration in &mut rule.declarations {
             declaration.from.syntax = m::StyleSyntax::UserAgent;
         }
     }
     for ids in table.ids.values_mut() {
         for id in ids {
-            *id = format!("ua-{id}");
+            *id = format!("{id_prefix}{id}");
         }
     }
+    Some(table)
+}
+
+/// Each specification sheet keeps its own `@namespace` default, so the HTML and SVG sheets
+/// are parsed separately (CSS Namespaces 3 §2 scopes a declaration to its style sheet) and
+/// then appended in one origin. Rules of the two sheets never match the same element.
+fn build() -> CascadeTable {
+    let (Some(mut table), Some(svg)) = (
+        parse_user_agent_sheet(HTML_USER_AGENT_PATH, HTML_USER_AGENT_CSS, "ua-"),
+        parse_user_agent_sheet(SVG_USER_AGENT_PATH, SVG_USER_AGENT_CSS, "ua-svg-"),
+    ) else {
+        return empty_table("embedded HTML user-agent stylesheet parse failure");
+    };
+    let offset = table
+        .model
+        .rules
+        .iter()
+        .map(|rule| rule.source_order)
+        .max()
+        .unwrap_or(0);
+    for mut rule in svg.model.rules {
+        rule.source_order += offset;
+        table.model.rules.push(rule);
+    }
+    table.ids.extend(svg.ids);
+    let mut limits: std::collections::BTreeSet<String> =
+        table.model.match_limits.drain(..).collect();
+    limits.extend(svg.model.match_limits);
+    table.model.match_limits = limits.into_iter().collect();
     table
 }
 
@@ -63,6 +97,16 @@ pub fn html_user_agent_source_file() -> m::SourceFile {
         path: HTML_USER_AGENT_PATH.to_owned(),
         language: m::Language::Css,
         sha256: format!("{:x}", Sha256::digest(HTML_USER_AGENT_CSS.as_bytes())),
+        imports: Vec::new(),
+    }
+}
+
+/// Versioned synthetic source-file fact for the embedded SVG user-agent data.
+pub fn svg_user_agent_source_file() -> m::SourceFile {
+    m::SourceFile {
+        path: SVG_USER_AGENT_PATH.to_owned(),
+        language: m::Language::Css,
+        sha256: format!("{:x}", Sha256::digest(SVG_USER_AGENT_CSS.as_bytes())),
         imports: Vec::new(),
     }
 }
@@ -95,7 +139,7 @@ mod tests {
                 .model
                 .rules
                 .iter()
-                .all(|rule| rule.id.starts_with("ua-r"))
+                .all(|rule| rule.id.starts_with("ua-r") || rule.id.starts_with("ua-svg-r"))
         );
         assert!(table.model.rules.iter().all(|rule| {
             rule.declarations

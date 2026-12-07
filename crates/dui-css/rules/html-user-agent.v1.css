@@ -7,6 +7,10 @@
  * measured 2026-12-03); they are measurements, not copied browser source.
  */
 
+/* HTML Standard 15.3.1: every rule in the Rendering section's style sheets applies to
+   elements in the HTML namespace only. SVG defaults live in svg-user-agent.v1.css. */
+@namespace url(http://www.w3.org/1999/xhtml);
+
 /* HTML Standard 15.3.1: hidden elements */
 area, base, basefont, datalist, head, link, meta, noembed, noframes, param, rp, script, style, template, title { display: none; }
 [hidden] { display: none; }
@@ -20,6 +24,7 @@ body { margin: 8px; }
 address, article, aside, blockquote, center, details, dialog, div, dl,
 fieldset, figcaption, figure, footer, form, header, hgroup, hr, main, menu,
 nav, ol, p, pre, section, summary, ul { display: block; }
+dialog:not([open]) { display: none; }
 blockquote, figure { margin: 1em 40px; }
 p { margin: 1em 0; }
 pre { font-family: monospace; white-space: pre; margin: 1em 0; }
@@ -117,13 +122,6 @@ option { padding: 0 2px 1px; }
 
 /* HTML Standard 15.3.3: flow content */
 slot { display: contents; }
-
-/* SVG 2 §6.8: SVG user-agent style sheet. */
-svg:not(:root), image, marker, pattern, symbol { overflow-x: hidden; overflow-y: hidden; }
-
-/* SVG 2 §11.5 requires block display behavior for text. The SVG 2 §6.8 user-agent
-   sheet has no text white-space default; nowrap is an observed Chromium default. */
-text { display: block; white-space: nowrap; }
 
 /* HTML Standard 15.3.11: the hr element */
 hr { margin: 0.5em auto; border-width: 1px; border-style: inset; }

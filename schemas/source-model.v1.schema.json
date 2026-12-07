@@ -98,6 +98,18 @@
     },
     "environment": {
       "$ref": "#/$defs/expansionEnvironment"
+    },
+    "sessionReads": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/sessionRead"
+      }
+    },
+    "fetchReads": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/fetchRead"
+      }
     }
   },
   "$defs": {
@@ -1371,6 +1383,12 @@
                 "$ref": "#/$defs/unresolvedStyle"
               }
             },
+            "unmodeledStyle": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/unmodeledStyle"
+              }
+            },
             "children": {
               "$ref": "#/$defs/children"
             },
@@ -1842,7 +1860,9 @@
         "alignSelf",
         "alignContent",
         "fillLayers",
-        "appearance"
+        "appearance",
+        "visibility",
+        "tabSize"
       ]
     },
     "length": {
@@ -2324,9 +2344,21 @@
       "type": "object",
       "additionalProperties": false,
       "anyOf": [
-        {"required": ["href"]},
-        {"required": ["file"]},
-        {"required": ["cascadeFile"]}
+        {
+          "required": [
+            "href"
+          ]
+        },
+        {
+          "required": [
+            "file"
+          ]
+        },
+        {
+          "required": [
+            "cascadeFile"
+          ]
+        }
       ],
       "properties": {
         "href": {
@@ -2683,6 +2715,38 @@
         },
         "reason": {
           "$ref": "#/$defs/text"
+        },
+        "location": {
+          "$ref": "#/$defs/location"
+        }
+      }
+    },
+    "unmodeledStyle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cssProperty",
+        "syntax",
+        "text",
+        "affectsPaint",
+        "affectsLayout",
+        "location"
+      ],
+      "properties": {
+        "cssProperty": {
+          "$ref": "#/$defs/text"
+        },
+        "syntax": {
+          "$ref": "#/$defs/styleSyntax"
+        },
+        "text": {
+          "$ref": "#/$defs/text"
+        },
+        "affectsPaint": {
+          "type": "boolean"
+        },
+        "affectsLayout": {
+          "type": "boolean"
         },
         "location": {
           "$ref": "#/$defs/location"
@@ -3449,6 +3513,10 @@
       "additionalProperties": false,
       "required": [],
       "properties": {
+        "namespace": {
+          "type": "string",
+          "description": "Element namespace URI required by the stylesheet's default @namespace declaration."
+        },
         "tag": {
           "type": "string"
         },
@@ -4681,6 +4749,75 @@
           }
         }
       ]
+    },
+    "sessionReadMechanism": {
+      "enum": [
+        "localStorage",
+        "sessionStorage",
+        "cookieStore",
+        "documentCookie"
+      ]
+    },
+    "sessionRead": {
+      "type": "object",
+      "required": [
+        "id",
+        "mechanism",
+        "consumerType",
+        "origin",
+        "location"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "mechanism": {
+          "$ref": "#/$defs/sessionReadMechanism"
+        },
+        "key": {
+          "type": "string"
+        },
+        "consumerType": {
+          "$ref": "#/$defs/type"
+        },
+        "origin": {
+          "$ref": "#/$defs/origin"
+        },
+        "location": {
+          "$ref": "#/$defs/location"
+        },
+        "unresolved": {
+          "type": "string"
+        }
+      }
+    },
+    "fetchRead": {
+      "type": "object",
+      "required": [
+        "id",
+        "origin",
+        "location"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "url": {
+          "type": "string"
+        },
+        "responseShape": {},
+        "origin": {
+          "$ref": "#/$defs/origin"
+        },
+        "location": {
+          "$ref": "#/$defs/location"
+        },
+        "unresolved": {
+          "type": "string"
+        }
+      }
     }
   }
 }

@@ -6237,3 +6237,331 @@ fn html_align_presentational_hint_maps_to_text_align_per_element_kind() {
         );
     }
 }
+
+#[test]
+fn visibility_is_inherited_and_child_visible_overrides_hidden_ancestor() {
+    let sheet = dui_css::StylesheetFile::parse(
+        "styles/app.css",
+        ".panel { visibility: hidden; } .panel .badge { visibility: visible; } @container (min-width: 100px) { .uncertain { visibility: hidden; } } .code { tab-size: 4; }".into(),
+    )
+    .expect("parse stylesheet");
+    let cascade = dui_css::parse_file(&sheet).model;
+    let leaf_hidden = element("leaf-hidden@0", "span", "note", vec![], vec![]);
+    let badge_visible = element("badge@0", "span", "badge", vec![], vec![]);
+    let panel = element(
+        "panel@0",
+        "div",
+        "panel",
+        vec![leaf_hidden, badge_visible],
+        vec![],
+    );
+    let uncertain_child = element("uncertain-child@0", "span", "", vec![], vec![]);
+    let uncertain = element(
+        "uncertain@0",
+        "div",
+        "uncertain",
+        vec![uncertain_child],
+        vec![],
+    );
+    let code_inner = element("code-inner@0", "code", "", vec![], vec![]);
+    let code_pre = element("code-pre@0", "pre", "code", vec![code_inner], vec![]);
+    let root = element(
+        "root@0",
+        "main",
+        "",
+        vec![panel, uncertain, code_pre],
+        vec![],
+    );
+    let mut source = model_components(
+        vec![json!({"id": "root", "name": "root", "location": location(), "root": root})],
+        vec![],
+        vec![],
+    );
+    source.files.push(sm::SourceFile {
+        path: "styles/app.css".into(),
+        language: sm::Language::Css,
+        sha256: "0".repeat(64),
+        imports: vec![],
+    });
+    source.files.sort_by(|a, b| a.path.cmp(&b.path));
+    source.built_css_cascade = Some(cascade);
+
+    let expanded = expand(&source, Some(1440.0));
+    let sm::Node::Element(exp_root) = &expanded.model.components[0].root else {
+        panic!("root");
+    };
+    let sm::Node::Element(exp_panel) = &exp_root.children[0] else {
+        panic!("panel");
+    };
+    let sm::Node::Element(exp_leaf) = &exp_panel.children[0] else {
+        panic!("leaf");
+    };
+    let sm::Node::Element(exp_badge) = &exp_panel.children[1] else {
+        panic!("badge");
+    };
+    let sm::Node::Element(exp_uncertain) = &exp_root.children[1] else {
+        panic!("uncertain");
+    };
+    let sm::Node::Element(exp_uncertain_child) = &exp_uncertain.children[0] else {
+        panic!("uncertain child");
+    };
+    let sm::Node::Element(exp_pre) = &exp_root.children[2] else {
+        panic!("pre");
+    };
+    let sm::Node::Element(exp_code) = &exp_pre.children[0] else {
+        panic!("code");
+    };
+
+    let vis = |el: &sm::Element| {
+        el.style
+            .iter()
+            .find(|d| d.property == sm::StyleProperty::Visibility)
+            .map(|d| d.value.clone())
+    };
+    assert_eq!(
+        vis(exp_panel),
+        Some(sm::StyleValue::Keyword {
+            value: "hidden".into()
+        })
+    );
+    assert_eq!(
+        vis(exp_leaf),
+        Some(sm::StyleValue::Keyword {
+            value: "hidden".into()
+        }),
+        "child without visibility must inherit hidden from ancestor"
+    );
+    assert_eq!(
+        vis(exp_badge),
+        Some(sm::StyleValue::Keyword {
+            value: "visible".into()
+        }),
+        "child with explicit visibility: visible must override hidden ancestor"
+    );
+    assert!(
+        matches!(vis(exp_uncertain), Some(sm::StyleValue::Unresolved { .. })),
+        "unresolvable visibility must remain unresolved: {exp_uncertain:#?}"
+    );
+    assert!(
+        matches!(
+            vis(exp_uncertain_child),
+            Some(sm::StyleValue::Unresolved { .. })
+        ),
+        "child of unresolved visibility must remain unresolved rather than defaulting to visible: {exp_uncertain_child:#?}"
+    );
+    let tab_size = |el: &sm::Element| {
+        el.style
+            .iter()
+            .find(|d| d.property == sm::StyleProperty::TabSize)
+            .map(|d| d.value.clone())
+    };
+    assert_eq!(
+        tab_size(exp_pre),
+        Some(sm::StyleValue::Number { value: 4.0 })
+    );
+    assert_eq!(
+        tab_size(exp_code),
+        Some(sm::StyleValue::Number { value: 4.0 }),
+        "tab-size must inherit into code child"
+    );
+}
+
+#[test]
+fn unmodeled_winning_property_records_and_degrades_while_interaction_only_does_not() {
+    let sheet = dui_css::StylesheetFile::parse(
+        "styles/app.css",
+        ".interactive { cursor: pointer; pointer-events: none; user-select: none; will-change: transform; transition-duration: 150ms; } .painted { filter: blur(4px); }".into(),
+    )
+    .expect("parse stylesheet");
+    let cascade = dui_css::parse_file(&sheet).model;
+    let interactive = element("interactive@0", "button", "interactive", vec![], vec![]);
+    let painted = element("painted@0", "div", "painted", vec![], vec![]);
+    let root = element("root@0", "main", "", vec![interactive, painted], vec![]);
+    let mut source = model_components(
+        vec![json!({"id": "root", "name": "root", "location": location(), "root": root})],
+        vec![],
+        vec![],
+    );
+    source.files.push(sm::SourceFile {
+        path: "styles/app.css".into(),
+        language: sm::Language::Css,
+        sha256: "0".repeat(64),
+        imports: vec![],
+    });
+    source.files.sort_by(|a, b| a.path.cmp(&b.path));
+    source.built_css_cascade = Some(cascade);
+
+    let expanded = expand(&source, Some(1440.0));
+    let sm::Node::Element(exp_root) = &expanded.model.components[0].root else {
+        panic!("root");
+    };
+    let sm::Node::Element(exp_interactive) = &exp_root.children[0] else {
+        panic!("interactive");
+    };
+    let sm::Node::Element(exp_painted) = &exp_root.children[1] else {
+        panic!("painted");
+    };
+
+    assert!(
+        exp_interactive
+            .unmodeled_style
+            .iter()
+            .any(|u| u.css_property == "cursor" && !u.affects_paint && !u.affects_layout),
+        "cursor must leave a typed non-degrading record: {exp_interactive:#?}"
+    );
+    assert!(
+        exp_interactive
+            .unmodeled_style
+            .iter()
+            .all(|u| !u.affects_paint && !u.affects_layout),
+        "interaction-only properties must not mark paint/layout affected: {exp_interactive:#?}"
+    );
+    assert!(
+        exp_interactive.unresolved_style.is_empty(),
+        "interaction-only properties must not degrade the element: {exp_interactive:#?}"
+    );
+
+    assert!(
+        exp_painted
+            .unmodeled_style
+            .iter()
+            .any(|u| u.css_property == "filter"
+                && u.affects_paint
+                && u.affects_layout
+                && u.location.file == "styles/app.css"),
+        "filter must leave a typed degrading record with source location: {exp_painted:#?}"
+    );
+    assert!(
+        exp_painted
+            .unresolved_style
+            .iter()
+            .any(|u| u.reason == "unmodeled property filter"),
+        "unmodeled paint/layout property must degrade unresolved_style: {exp_painted:#?}"
+    );
+    assert_eq!(
+        expanded
+            .report
+            .built_css_cascade
+            .elements_degraded_by_unmodeled,
+        1
+    );
+}
+
+fn display_of(el: &sm::Element) -> Option<sm::StyleValue> {
+    el.style
+        .iter()
+        .find(|d| d.property == sm::StyleProperty::Display)
+        .map(|d| d.value.clone())
+}
+
+fn element_with_props(id: &str, tag: &str, props: Value, children: Vec<Value>) -> Value {
+    json!({
+        "kind":"element","id":id,"tag":tag,"props":props,
+        "style":[],"children":children,"location":location(),
+    })
+}
+
+#[test]
+fn user_agent_rules_match_only_their_own_namespace_and_closed_dialogs_are_hidden() {
+    // An empty author sheet keeps the Chromium support baseline, so the input is a web
+    // document and the embedded HTML and SVG user-agent sheets participate.
+    let sheet = dui_css::StylesheetFile::parse("styles/app.css", ".unused { color: red; }".into())
+        .expect("parse stylesheet");
+    let cascade = dui_css::parse_file(&sheet).model;
+    let no_props = || json!({});
+    let svg_title = element_with_props("svg-title@0", "title", no_props(), vec![]);
+    let path = element_with_props(
+        "path@0",
+        "path",
+        json!({"d":{"kind":"literal","value":"M0 0"}}),
+        vec![svg_title],
+    );
+    let svg_hidden = element_with_props(
+        "svg-hidden@0",
+        "rect",
+        json!({"hidden":{"kind":"literal","value":""}}),
+        vec![],
+    );
+    let svg_text = element_with_props("svg-text@0", "text", no_props(), vec![]);
+    let svg = element_with_props("svg@0", "svg", no_props(), vec![path, svg_hidden, svg_text]);
+    let html_hidden = element_with_props(
+        "html-hidden@0",
+        "span",
+        json!({"hidden":{"kind":"literal","value":""}}),
+        vec![],
+    );
+    let closed_child = element_with_props("closed-child@0", "p", no_props(), vec![]);
+    let closed = element_with_props("closed@0", "dialog", no_props(), vec![closed_child]);
+    let open = element_with_props(
+        "open@0",
+        "dialog",
+        json!({"open":{"kind":"literal","value":""}}),
+        vec![],
+    );
+    let html_text = element_with_props("html-text@0", "text", no_props(), vec![]);
+    let root = element_with_props(
+        "root@0",
+        "main",
+        no_props(),
+        vec![svg, html_hidden, closed, open, html_text],
+    );
+    let mut source = model_components(
+        vec![json!({"id": "root", "name": "root", "location": location(), "root": root})],
+        vec![],
+        vec![],
+    );
+    source.files.push(sm::SourceFile {
+        path: "styles/app.css".into(),
+        language: sm::Language::Css,
+        sha256: "0".repeat(64),
+        imports: vec![],
+    });
+    source.files.sort_by(|a, b| a.path.cmp(&b.path));
+    source.built_css_cascade = Some(cascade);
+
+    let expanded = expand(&source, Some(1440.0));
+    let sm::Node::Element(root) = &expanded.model.components[0].root else {
+        panic!("root");
+    };
+    let child = |parent: &sm::Element, index: usize| -> sm::Element {
+        let sm::Node::Element(el) = &parent.children[index] else {
+            panic!("child {index} of {}", parent.id);
+        };
+        el.clone()
+    };
+    let svg = child(root, 0);
+    let path = child(&svg, 0);
+    let svg_title = child(&path, 0);
+    let svg_hidden = child(&svg, 1);
+    let svg_text = child(&svg, 2);
+    let html_hidden = child(root, 1);
+    let closed = child(root, 2);
+    let open = child(root, 3);
+    let html_text = child(root, 4);
+    let none = Some(sm::StyleValue::Keyword {
+        value: "none".into(),
+    });
+    let block = Some(sm::StyleValue::Keyword {
+        value: "block".into(),
+    });
+
+    // HTML Standard 15.3.1 hides the HTML `title`; it does not apply to SVG `title`.
+    assert_ne!(display_of(&svg_title), none, "{svg_title:#?}");
+    // `[hidden]` is an HTML-namespace rule; SVG elements ignore the attribute.
+    assert_ne!(display_of(&svg_hidden), none, "{svg_hidden:#?}");
+    assert_eq!(display_of(&html_hidden), none, "{html_hidden:#?}");
+    // SVG 2 `text` block display applies to SVG `text` only.
+    assert_eq!(display_of(&svg_text), block, "{svg_text:#?}");
+    assert_ne!(display_of(&html_text), block, "{html_text:#?}");
+    // HTML Standard 15.3.3: `dialog:not([open]) { display: none; }`.
+    assert_eq!(display_of(&closed), none, "{closed:#?}");
+    assert_eq!(display_of(&open), block, "{open:#?}");
+    assert!(
+        expanded
+            .model
+            .files
+            .iter()
+            .any(|file| file.path == dui_css::ua::SVG_USER_AGENT_PATH),
+        "SVG user-agent declarations need their source file fact"
+    );
+}
