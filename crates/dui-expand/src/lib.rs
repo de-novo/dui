@@ -13,7 +13,7 @@ mod viewport;
 use dui_core::source_model as sm;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
@@ -173,6 +173,7 @@ fn static_scope(slots: &BTreeMap<String, RuntimeValue>) -> Scope {
     Scope {
         viewport: None,
         contexts: None,
+        route_outlet: None,
         slots: slots.clone(),
         unproven_slots: BTreeMap::new(),
         items: BTreeMap::new(),
@@ -260,6 +261,7 @@ pub fn evaluate_static_expression(
     let scope = Scope {
         viewport: None,
         contexts: None,
+        route_outlet: None,
         slots,
         unproven_slots: BTreeMap::new(),
         items: BTreeMap::new(),
@@ -879,10 +881,20 @@ fn runtime_location(scope: &Scope) -> sm::Location {
 }
 
 #[derive(Clone, Debug)]
+struct RouteOutlet {
+    chain: Vec<String>,
+    viewport: Option<Viewport>,
+    target_location: sm::Location,
+    consumed: Rc<Cell<bool>>,
+    skipped_by_branch: Rc<Cell<bool>>,
+}
+
+#[derive(Clone, Debug)]
 struct NodeContent {
     nodes: Vec<sm::Node>,
     scope: Scope,
     declaration_stack: Vec<String>,
+    route_outlet: Option<Rc<RouteOutlet>>,
 }
 
 #[derive(Clone, Debug)]
@@ -938,6 +950,7 @@ enum ProgramFlow {
 struct Scope {
     viewport: Option<Viewport>,
     contexts: Option<Rc<BTreeMap<String, Eval>>>,
+    route_outlet: Option<Rc<RouteOutlet>>,
     slots: BTreeMap<String, RuntimeValue>,
     unproven_slots: BTreeMap<String, String>,
     items: BTreeMap<String, RuntimeValue>,
@@ -4098,6 +4111,7 @@ impl<'a> Expander<'a> {
                     nodes: vec![(**node).clone()],
                     scope: scope.clone(),
                     declaration_stack: scope.stack.clone(),
+                    route_outlet: None,
                 })))
             }
             sm::Expr::Array { items } => {
@@ -5971,11 +5985,243 @@ impl<'a> Expander<'a> {
         )
     }
 
+    fn is_router_outlet_element(tag: &str, module: Option<&str>, children: &[sm::Node]) -> bool {
+        tag == "Outlet" && module.is_some() && children.is_empty()
+    }
+
+    fn nodes_contain_placeholder(nodes: &[sm::Node]) -> bool {
+        nodes.iter().any(|node| match node {
+            sm::Node::Placeholder(_) => true,
+            sm::Node::Element(element) => Self::nodes_contain_placeholder(&element.children),
+            sm::Node::Fragment(fragment) => Self::nodes_contain_placeholder(&fragment.children),
+            sm::Node::Layer(layer) => Self::nodes_contain_placeholder(&layer.children),
+            sm::Node::Text(_)
+            | sm::Node::Instance(_)
+            | sm::Node::Branch(_)
+            | sm::Node::List(_)
+            | sm::Node::Outlet(_)
+            | sm::Node::RenderFunction(_)
+            | sm::Node::Invoke(_)
+            | sm::Node::CreateElement(_) => false,
+        })
+    }
+
+    fn content_carries_route_outlet(
+        content: &NodeContent,
+        target: &Rc<RouteOutlet>,
+        depth: usize,
+    ) -> bool {
+        if depth > 16 {
+            return false;
+        }
+        if content
+            .route_outlet
+            .as_ref()
+            .is_some_and(|outlet| Rc::ptr_eq(outlet, target))
+        {
+            return true;
+        }
+        Self::nodes_reference_route_outlet(&content.nodes, &content.scope, target, depth + 1)
+    }
+
+    fn nodes_reference_route_outlet(
+        nodes: &[sm::Node],
+        scope: &Scope,
+        target: &Rc<RouteOutlet>,
+        depth: usize,
+    ) -> bool {
+        nodes.iter().any(|node| match node {
+            sm::Node::Outlet(outlet) => matches!(
+                scope.slots.get(&outlet.slot),
+                Some(RuntimeValue::NodeContent(content))
+                    if Self::content_carries_route_outlet(content, target, depth)
+            ),
+            sm::Node::Element(element) => {
+                Self::is_router_outlet_element(
+                    &element.tag,
+                    element.module.as_deref(),
+                    &element.children,
+                ) || Self::nodes_reference_route_outlet(&element.children, scope, target, depth)
+            }
+            sm::Node::Fragment(fragment) => {
+                Self::nodes_reference_route_outlet(&fragment.children, scope, target, depth)
+            }
+            sm::Node::Layer(layer) => {
+                Self::nodes_reference_route_outlet(&layer.children, scope, target, depth)
+            }
+            sm::Node::Branch(branch) => branch
+                .arms
+                .iter()
+                .any(|arm| Self::nodes_reference_route_outlet(&arm.children, scope, target, depth)),
+            sm::Node::List(list) => {
+                Self::nodes_reference_route_outlet(&list.children, scope, target, depth)
+            }
+            sm::Node::RenderFunction(function) => {
+                Self::nodes_reference_route_outlet(&function.children, scope, target, depth)
+            }
+            sm::Node::CreateElement(create) => {
+                Self::nodes_reference_route_outlet(&create.children, scope, target, depth)
+            }
+            sm::Node::Instance(instance) => {
+                Self::nodes_reference_route_outlet(&instance.children, scope, target, depth)
+            }
+            sm::Node::Text(_) | sm::Node::Invoke(_) | sm::Node::Placeholder(_) => false,
+        })
+    }
+
+    fn nodes_contain_router_outlet(
+        &self,
+        nodes: &[sm::Node],
+        visited: &mut BTreeSet<String>,
+    ) -> bool {
+        nodes.iter().any(|node| match node {
+            sm::Node::Element(element) => {
+                Self::is_router_outlet_element(
+                    &element.tag,
+                    element.module.as_deref(),
+                    &element.children,
+                ) || self.nodes_contain_router_outlet(&element.children, visited)
+            }
+            sm::Node::Fragment(fragment) => {
+                self.nodes_contain_router_outlet(&fragment.children, visited)
+            }
+            sm::Node::Layer(layer) => self.nodes_contain_router_outlet(&layer.children, visited),
+            sm::Node::Branch(branch) => branch
+                .arms
+                .iter()
+                .any(|arm| self.nodes_contain_router_outlet(&arm.children, visited)),
+            sm::Node::List(list) => self.nodes_contain_router_outlet(&list.children, visited),
+            sm::Node::RenderFunction(function) => {
+                self.nodes_contain_router_outlet(&function.children, visited)
+            }
+            sm::Node::CreateElement(create) => {
+                self.nodes_contain_router_outlet(&create.children, visited)
+            }
+            sm::Node::Instance(instance) => {
+                self.nodes_contain_router_outlet(&instance.children, visited)
+                    || (visited.insert(instance.component.clone())
+                        && self
+                            .components
+                            .get(instance.component.as_str())
+                            .is_some_and(|component| {
+                                self.nodes_contain_router_outlet(
+                                    std::slice::from_ref(&component.root),
+                                    visited,
+                                )
+                            }))
+            }
+            sm::Node::Outlet(_)
+            | sm::Node::Text(_)
+            | sm::Node::Invoke(_)
+            | sm::Node::Placeholder(_) => false,
+        })
+    }
+
+    fn nodes_contain_route_outlet(
+        &self,
+        nodes: &[sm::Node],
+        scope: &Scope,
+        target: &Rc<RouteOutlet>,
+    ) -> bool {
+        Self::nodes_reference_route_outlet(nodes, scope, target, 0)
+            || self.nodes_contain_router_outlet(nodes, &mut BTreeSet::new())
+    }
+
+    fn expand_layout_chain(
+        &mut self,
+        chain: &[String],
+        contexts: Option<Rc<BTreeMap<String, Eval>>>,
+        viewport: Option<Viewport>,
+        target_location: &sm::Location,
+    ) -> Vec<sm::Node> {
+        let Some((outer, rest)) = chain.split_first() else {
+            return Vec::new();
+        };
+        if rest.is_empty() {
+            return self.expand_component(
+                outer,
+                ComponentProps {
+                    values: BTreeMap::new(),
+                    unproven: BTreeMap::new(),
+                    class_values: BTreeMap::new(),
+                },
+                &[],
+                contexts,
+                false,
+                viewport,
+                None,
+            );
+        }
+        let Some(outer_component) = self.components.get(outer.as_str()).copied() else {
+            return vec![self.placeholder_with_subject(
+                format!("missing layout component {outer}"),
+                "layout",
+                target_location,
+            )];
+        };
+        let route_outlet = Rc::new(RouteOutlet {
+            chain: rest.to_vec(),
+            viewport,
+            target_location: target_location.clone(),
+            consumed: Rc::new(Cell::new(false)),
+            skipped_by_branch: Rc::new(Cell::new(false)),
+        });
+        let mut props = BTreeMap::new();
+        let accepts_children = outer_component
+            .slots
+            .iter()
+            .any(|slot| slot.name == "children" || slot.name.starts_with("..."));
+        if accepts_children {
+            props.insert(
+                "children".to_owned(),
+                RuntimeValue::NodeContent(Rc::new(NodeContent {
+                    nodes: Vec::new(),
+                    scope: static_scope(&BTreeMap::new()),
+                    declaration_stack: Vec::new(),
+                    route_outlet: Some(route_outlet.clone()),
+                })),
+            );
+        }
+        let mut nodes = self.expand_component(
+            outer,
+            ComponentProps {
+                values: props,
+                unproven: BTreeMap::new(),
+                class_values: BTreeMap::new(),
+            },
+            &[],
+            contexts,
+            false,
+            viewport,
+            Some(route_outlet.clone()),
+        );
+        if !route_outlet.consumed.get()
+            && !route_outlet.skipped_by_branch.get()
+            && !Self::nodes_contain_placeholder(&nodes)
+        {
+            nodes.push(self.placeholder_with_subject(
+                format!("missing route outlet in layout component {outer}"),
+                "outlet",
+                &outer_component.location,
+            ));
+        }
+        nodes
+    }
+
     fn expand_content(
         &mut self,
         content: &NodeContent,
         contexts: &Option<Rc<BTreeMap<String, Eval>>>,
     ) -> Vec<sm::Node> {
+        if let Some(route_outlet) = &content.route_outlet {
+            route_outlet.consumed.set(true);
+            return self.expand_layout_chain(
+                &route_outlet.chain,
+                contexts.clone(),
+                route_outlet.viewport,
+                &route_outlet.target_location,
+            );
+        }
         let mut scope = content.scope.clone();
         scope.contexts = contexts.clone();
         self.expand_nodes(&content.nodes, &scope, &content.declaration_stack)
@@ -6012,6 +6258,7 @@ impl<'a> Expander<'a> {
         contexts: Option<Rc<BTreeMap<String, Eval>>>,
         open_props: bool,
         viewport: Option<Viewport>,
+        route_outlet: Option<Rc<RouteOutlet>>,
     ) -> Vec<sm::Node> {
         let ComponentProps {
             values: props,
@@ -6065,6 +6312,7 @@ impl<'a> Expander<'a> {
         let mut scope = Scope {
             viewport,
             contexts,
+            route_outlet,
             slots: BTreeMap::new(),
             unproven_slots: BTreeMap::new(),
             items: BTreeMap::new(),
@@ -6402,6 +6650,7 @@ impl<'a> Expander<'a> {
                     nodes: instance.children.clone(),
                     scope: scope.clone(),
                     declaration_stack: stack.to_vec(),
+                    route_outlet: None,
                 }))
             };
             let accepts_children = target
@@ -6430,6 +6679,7 @@ impl<'a> Expander<'a> {
             scope.contexts.clone(),
             open_props,
             scope.viewport,
+            scope.route_outlet.clone(),
         )
     }
 
@@ -6596,6 +6846,18 @@ impl<'a> Expander<'a> {
             children,
             location,
         } = input;
+        if Self::is_router_outlet_element(tag, module.as_deref(), children)
+            && let Some(route_outlet) = &scope.route_outlet
+        {
+            self.report.expanded_outlets += 1;
+            route_outlet.consumed.set(true);
+            return self.expand_layout_chain(
+                &route_outlet.chain,
+                scope.contexts.clone(),
+                route_outlet.viewport,
+                &route_outlet.target_location,
+            );
+        }
         let (mut resolved, attrs_closed) = self.evaluate_element_props(props, prop_sources, scope);
         let instance_id = format!("__dui-dom-instance/{}#{id}", self.next_dom_instance);
         self.next_dom_instance += 1;
@@ -6752,13 +7014,24 @@ impl<'a> Expander<'a> {
                     let reason = self.unproven_expr_reason(&branch.on, scope);
                     return vec![self.placeholder_for_expr(reason, &branch.on, &branch.location)];
                 }
-                let arm = branch.arms.iter().find(|arm| match &arm.when {
+                let arm_index = branch.arms.iter().position(|arm| match &arm.when {
                     sm::Match::Otherwise => true,
                     sm::Match::Equals(expected) => same_json(&value.value, &json_runtime(expected)),
                     sm::Match::Truthy(expected) => truthy(&value.value) == *expected,
                 });
-                arm.map(|arm| self.expand_nodes(&arm.children, scope, stack))
-                    .unwrap_or_default()
+                let result = arm_index
+                    .map(|index| self.expand_nodes(&branch.arms[index].children, scope, stack))
+                    .unwrap_or_default();
+                if let Some(route_outlet) = &scope.route_outlet
+                    && !route_outlet.consumed.get()
+                    && branch.arms.iter().enumerate().any(|(index, arm)| {
+                        Some(index) != arm_index
+                            && self.nodes_contain_route_outlet(&arm.children, scope, route_outlet)
+                    })
+                {
+                    route_outlet.skipped_by_branch.set(true);
+                }
+                result
             }
             sm::Node::List(list) => {
                 self.report.expanded_lists += 1;
@@ -7746,18 +8019,60 @@ pub fn expand_model(
     };
     let target_location = target.location.clone();
     let mut expander = Expander::new(model, options);
-    let mut expanded = expander.expand_component(
-        &options.component,
-        ComponentProps {
-            values: BTreeMap::new(),
-            unproven: BTreeMap::new(),
-            class_values: BTreeMap::new(),
-        },
-        &[],
-        None,
-        false,
-        options.viewport,
-    );
+    let mut expanded = if options.settled_execution {
+        expander.expand_component(
+            &options.component,
+            ComponentProps {
+                values: BTreeMap::new(),
+                unproven: BTreeMap::new(),
+                class_values: BTreeMap::new(),
+            },
+            &[],
+            None,
+            false,
+            options.viewport,
+            None,
+        )
+    } else {
+        let mut distinct_chains: BTreeSet<&[String]> = BTreeSet::new();
+        for screen in &model.screens {
+            if screen.component == options.component {
+                distinct_chains.insert(screen.layout_chain.as_slice());
+            }
+        }
+        if distinct_chains.len() > 1 {
+            vec![expander.placeholder_with_subject(
+                format!(
+                    "ambiguous route layoutChain across screens for component {}",
+                    options.component
+                ),
+                "layout",
+                &target_location,
+            )]
+        } else if let Some(chain) = distinct_chains.into_iter().next().filter(|c| !c.is_empty()) {
+            expander.report.notes.push(format!(
+                "composed screen layoutChain: {}",
+                chain.join(" -> ")
+            ));
+            let mut full_chain = chain.to_vec();
+            full_chain.push(options.component.clone());
+            expander.expand_layout_chain(&full_chain, None, options.viewport, &target_location)
+        } else {
+            expander.expand_component(
+                &options.component,
+                ComponentProps {
+                    values: BTreeMap::new(),
+                    unproven: BTreeMap::new(),
+                    class_values: BTreeMap::new(),
+                },
+                &[],
+                None,
+                false,
+                options.viewport,
+                None,
+            )
+        }
+    };
     if expanded.is_empty() {
         expanded =
             vec![expander.placeholder_with_subject("empty expansion", "empty", &target_location)];
@@ -7838,6 +8153,9 @@ pub fn expand_model(
     output
         .screens
         .retain(|screen| screen.component == options.component);
+    for screen in &mut output.screens {
+        screen.layout_chain.clear();
+    }
     if let Some(document_style) = &mut output.document_style {
         document_style
             .display_classes
@@ -10964,5 +11282,380 @@ mod tests {
             expanded.report.environment.language_source,
             sm::LanguageSource::State
         );
+    }
+
+    #[test]
+    fn screen_layout_chain_composes_layouts_wrappers_and_validates() {
+        let outlet_el = json!({
+            "kind": "element",
+            "id": "root-layout@outlet",
+            "tag": "Outlet",
+            "module": "react-router",
+            "location": location(),
+        });
+        let root_layout = component(
+            "src/layouts/RootLayout.tsx#RootLayout",
+            element(
+                "root-layout@0",
+                "div",
+                vec![
+                    element(
+                        "root-layout@header",
+                        "header",
+                        vec![text(
+                            "root-layout@title",
+                            vec![json!({"kind":"literal","value":"App"})],
+                        )],
+                    ),
+                    outlet_el,
+                ],
+            ),
+            vec![],
+        );
+        let guard = component(
+            "src/components/Guard.tsx#Guard",
+            json!({
+                "kind": "branch",
+                "id": "guard@branch",
+                "on": {"kind": "slot", "slot": "src/components/Guard.tsx#Guard.signedIn"},
+                "arms": [
+                    {
+                        "when": {"truthy": false},
+                        "children": [element("guard@denied", "aside", vec![text("guard@denied-text", vec![json!({"kind":"literal","value":"Denied"})])])]
+                    },
+                    {
+                        "when": "otherwise",
+                        "children": [element(
+                            "guard@wrap",
+                            "article",
+                            vec![json!({
+                                "kind": "outlet",
+                                "id": "guard@children",
+                                "slot": "src/components/Guard.tsx#Guard.children",
+                                "location": location(),
+                            })],
+                        )]
+                    }
+                ],
+                "location": location(),
+            }),
+            vec![
+                json!({
+                    "id": "src/components/Guard.tsx#Guard.children",
+                    "name": "children",
+                    "kind": "prop",
+                    "type": {"kind": "node"},
+                    "origin": "syntax",
+                    "location": location(),
+                }),
+                json!({
+                    "id": "src/components/Guard.tsx#Guard.signedIn",
+                    "name": "signedIn",
+                    "kind": "local",
+                    "type": {"kind": "boolean"},
+                    "initial": {"kind": "literal", "value": true},
+                    "origin": "syntax",
+                    "location": location(),
+                }),
+            ],
+        );
+        let nested_layout = component(
+            "src/layouts/NestedLayout.tsx#NestedLayout",
+            element(
+                "nested@0",
+                "main",
+                vec![
+                    element(
+                        "nested@nav",
+                        "nav",
+                        vec![text(
+                            "nested@nav-text",
+                            vec![json!({"kind":"literal","value":"Sub"})],
+                        )],
+                    ),
+                    json!({
+                        "kind": "element",
+                        "id": "nested@outlet",
+                        "tag": "Outlet",
+                        "module": "react-router",
+                        "location": location(),
+                    }),
+                ],
+            ),
+            vec![],
+        );
+        let leaf = component(
+            "src/pages/ReportPage.tsx#ReportPage",
+            element(
+                "leaf@0",
+                "section",
+                vec![element(
+                    "leaf@h1",
+                    "h1",
+                    vec![text(
+                        "leaf@title",
+                        vec![json!({"kind":"literal","value":"Analytics"})],
+                    )],
+                )],
+            ),
+            vec![],
+        );
+        let mut source = model(vec![root_layout, guard, nested_layout, leaf]);
+        source.screens = serde_json::from_value(json!([{
+            "id": "route:/workspace/reports/analytics",
+            "name": "ReportPage",
+            "route": "/workspace/reports/analytics",
+            "component": "src/pages/ReportPage.tsx#ReportPage",
+            "layoutChain": [
+                "src/layouts/RootLayout.tsx#RootLayout",
+                "src/components/Guard.tsx#Guard",
+                "src/layouts/NestedLayout.tsx#NestedLayout",
+                "src/components/Guard.tsx#Guard"
+            ],
+            "origin": "syntax",
+            "location": location(),
+        }]))
+        .expect("screen");
+
+        let expanded = expand_model(
+            &source,
+            &ExpandOptions {
+                component: "src/pages/ReportPage.tsx#ReportPage".into(),
+                values: InputValues::default(),
+                viewport: None,
+                root_font_size: None,
+                settled_execution: false,
+            },
+        )
+        .expect("layout chain expansion must succeed and validate");
+
+        assert!(dui_core::source_model::validate(&expanded.model).is_ok());
+        assert_eq!(expanded.model.components.len(), 1);
+        assert_eq!(expanded.model.screens.len(), 1);
+        assert!(expanded.model.screens[0].layout_chain.is_empty());
+        assert_eq!(expanded.report.placeholders, 0);
+
+        let root = &expanded.model.components[0].root;
+        assert!(
+            find_element(root, "header").is_some(),
+            "RootLayout header missing"
+        );
+        assert!(
+            find_element(root, "main").is_some(),
+            "NestedLayout main missing"
+        );
+        assert!(
+            find_element(root, "nav").is_some(),
+            "NestedLayout nav missing"
+        );
+        assert!(
+            find_element(root, "section").is_some(),
+            "Leaf section missing"
+        );
+        assert!(find_element(root, "h1").is_some(), "Leaf heading missing");
+        assert!(
+            find_element(root, "Outlet").is_none(),
+            "router Outlet elements must be replaced during composition"
+        );
+    }
+
+    #[test]
+    fn screen_layout_chain_missing_outlet_degrades_to_unresolved() {
+        let button = component(
+            "src/components/ActionButton.tsx#ActionButton",
+            json!({
+                "kind": "branch",
+                "id": "btn@branch",
+                "on": {"kind": "slot", "slot": "src/components/ActionButton.tsx#ActionButton.disabled"},
+                "arms": [
+                    {
+                        "when": {"truthy": true},
+                        "children": [element("btn@disabled", "span", vec![])]
+                    },
+                    {
+                        "when": "otherwise",
+                        "children": [element(
+                            "btn@el",
+                            "button",
+                            vec![json!({
+                                "kind": "outlet",
+                                "id": "btn@children",
+                                "slot": "src/components/ActionButton.tsx#ActionButton.children",
+                                "location": location(),
+                            })],
+                        )]
+                    }
+                ],
+                "location": location(),
+            }),
+            vec![
+                json!({
+                    "id": "src/components/ActionButton.tsx#ActionButton.children",
+                    "name": "children",
+                    "kind": "prop",
+                    "type": {"kind": "node"},
+                    "origin": "syntax",
+                    "location": location(),
+                }),
+                json!({
+                    "id": "src/components/ActionButton.tsx#ActionButton.disabled",
+                    "name": "disabled",
+                    "kind": "prop",
+                    "type": {"kind": "boolean"},
+                    "initial": {"kind": "literal", "value": true},
+                    "origin": "syntax",
+                    "location": location(),
+                }),
+            ],
+        );
+        let broken_layout = component(
+            "src/layouts/BrokenLayout.tsx#BrokenLayout",
+            element(
+                "broken@0",
+                "div",
+                vec![
+                    element("broken@header", "header", vec![]),
+                    json!({
+                        "kind": "instance",
+                        "id": "broken@btn",
+                        "component": "src/components/ActionButton.tsx#ActionButton",
+                        "props": {"disabled": {"kind": "literal", "value": true}},
+                        "children": [text("broken@btn-label", vec![json!({"kind":"literal","value":"Save"})])],
+                        "location": location(),
+                    }),
+                ],
+            ),
+            vec![],
+        );
+        let leaf = component(
+            "src/pages/DetailPage.tsx#DetailPage",
+            element("detail@0", "section", vec![]),
+            vec![],
+        );
+        let mut source = model(vec![button, broken_layout, leaf]);
+        source.screens = serde_json::from_value(json!([{
+            "id": "route:/detail",
+            "name": "DetailPage",
+            "route": "/detail",
+            "component": "src/pages/DetailPage.tsx#DetailPage",
+            "layoutChain": ["src/layouts/BrokenLayout.tsx#BrokenLayout"],
+            "origin": "syntax",
+            "location": location(),
+        }]))
+        .expect("screen");
+
+        let expanded = expand_model(
+            &source,
+            &ExpandOptions {
+                component: "src/pages/DetailPage.tsx#DetailPage".into(),
+                values: InputValues::default(),
+                viewport: None,
+                root_font_size: None,
+                settled_execution: false,
+            },
+        )
+        .expect("missing outlet must degrade to unresolved and validate");
+
+        assert!(dui_core::source_model::validate(&expanded.model).is_ok());
+        assert_eq!(expanded.report.placeholders, 1);
+        assert!(
+            expanded
+                .report
+                .placeholders_by_reason
+                .keys()
+                .any(|reason| reason.contains("missing route outlet")),
+            "expected missing route outlet placeholder, got {:?}",
+            expanded.report.placeholders_by_reason
+        );
+        let root = &expanded.model.components[0].root;
+        assert!(
+            find_element(root, "section").is_none(),
+            "leaf must not be guessed into an unrelated position when outlet is missing"
+        );
+    }
+
+    #[test]
+    fn screen_layout_chain_guard_short_circuit_renders_guard_without_missing_outlet() {
+        let guard = component(
+            "src/components/AuthGuard.tsx#AuthGuard",
+            json!({
+                "kind": "branch",
+                "id": "auth@branch",
+                "on": {"kind": "slot", "slot": "src/components/AuthGuard.tsx#AuthGuard.signedIn"},
+                "arms": [
+                    {
+                        "when": {"truthy": false},
+                        "children": [element("auth@blocked", "aside", vec![text("auth@txt", vec![json!({"kind":"literal","value":"Restricted"})])])]
+                    },
+                    {
+                        "when": "otherwise",
+                        "children": [element(
+                            "auth@pass",
+                            "div",
+                            vec![json!({
+                                "kind": "outlet",
+                                "id": "auth@children",
+                                "slot": "src/components/AuthGuard.tsx#AuthGuard.children",
+                                "location": location(),
+                            })],
+                        )]
+                    }
+                ],
+                "location": location(),
+            }),
+            vec![
+                json!({
+                    "id": "src/components/AuthGuard.tsx#AuthGuard.children",
+                    "name": "children",
+                    "kind": "prop",
+                    "type": {"kind": "node"},
+                    "origin": "syntax",
+                    "location": location(),
+                }),
+                json!({
+                    "id": "src/components/AuthGuard.tsx#AuthGuard.signedIn",
+                    "name": "signedIn",
+                    "kind": "local",
+                    "type": {"kind": "boolean"},
+                    "initial": {"kind": "literal", "value": false},
+                    "origin": "syntax",
+                    "location": location(),
+                }),
+            ],
+        );
+        let leaf = component(
+            "src/pages/PrivatePage.tsx#PrivatePage",
+            element("priv@0", "section", vec![]),
+            vec![],
+        );
+        let mut source = model(vec![guard, leaf]);
+        source.screens = serde_json::from_value(json!([{
+            "id": "route:/private",
+            "name": "PrivatePage",
+            "route": "/private",
+            "component": "src/pages/PrivatePage.tsx#PrivatePage",
+            "layoutChain": ["src/components/AuthGuard.tsx#AuthGuard"],
+            "origin": "syntax",
+            "location": location(),
+        }]))
+        .expect("screen");
+
+        let expanded = expand_model(
+            &source,
+            &ExpandOptions {
+                component: "src/pages/PrivatePage.tsx#PrivatePage".into(),
+                values: InputValues::default(),
+                viewport: None,
+                root_font_size: None,
+                settled_execution: false,
+            },
+        )
+        .expect("guard short-circuit must succeed");
+
+        assert!(dui_core::source_model::validate(&expanded.model).is_ok());
+        assert_eq!(expanded.report.placeholders, 0);
+        let root = &expanded.model.components[0].root;
+        assert!(find_element(root, "aside").is_some());
+        assert!(find_element(root, "section").is_none());
     }
 }
