@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "routeOutletRules": [
+    {
+      "id": "react-router-outlet",
+      "module": "react-router",
+      "symbol": "Outlet"
+    },
+    {
+      "id": "react-router-dom-outlet",
+      "module": "react-router-dom",
+      "symbol": "Outlet"
+    },
+    {
+      "id": "react-router-dom-subpath-outlet",
+      "module": "react-router/dom",
+      "symbol": "Outlet"
+    },
+    {
+      "id": "tanstack-react-router-outlet",
+      "module": "@tanstack/react-router",
+      "symbol": "Outlet"
+    }
+  ]
+}

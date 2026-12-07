@@ -1214,6 +1214,23 @@ impl<'a> Check<'a> {
         match node {
             Node::Element(element) => {
                 self.non_empty(format!("{pointer}/tag"), &element.tag);
+                if let Some(provenance) = &element.role_provenance {
+                    if element.role.is_none() {
+                        self.error(
+                            format!("{pointer}/roleProvenance"),
+                            "roleProvenance requires role",
+                        );
+                    }
+                    if let Some(rule) = &provenance.rule {
+                        self.non_empty(format!("{pointer}/roleProvenance/rule"), rule);
+                    }
+                    if let Some(module) = &provenance.module {
+                        self.non_empty(format!("{pointer}/roleProvenance/module"), module);
+                    }
+                    if let Some(symbol) = &provenance.symbol {
+                        self.non_empty(format!("{pointer}/roleProvenance/symbol"), symbol);
+                    }
+                }
                 for (index, source) in element.prop_sources.iter().enumerate() {
                     self.expr(&format!("{pointer}/propSources/{index}"), source, scope);
                 }
@@ -2614,6 +2631,12 @@ impl FeatureScan {
             Node::Element(element) => {
                 if element.role.is_some() {
                     self.mark(ReaderFeature::ElementRole, &format!("{pointer}/role"));
+                }
+                if element.role_provenance.is_some() {
+                    self.mark(
+                        ReaderFeature::ElementRole,
+                        &format!("{pointer}/roleProvenance"),
+                    );
                 }
                 if !element.prop_sources.is_empty() {
                     self.mark(

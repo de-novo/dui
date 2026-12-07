@@ -4,8 +4,8 @@ use dui_core::source_model::{
     Token,
 };
 use dui_ports::{
-    CompilerFileFacts, CompilerFileRequest, CompilerModuleResolution, CompilerTextRange,
-    TypeOracleSession,
+    CompilerExternalSymbol, CompilerFileFacts, CompilerFileRequest, CompilerModuleResolution,
+    CompilerTextRange, TypeOracleSession,
 };
 use sha2::{Digest, Sha256};
 use std::{
@@ -32,6 +32,8 @@ pub struct File {
     /// Local alias -> resolved installed-package module and export for entries whose semantic
     /// binding remains the package specifier. This is static module-resolution data only.
     pub binding_resolutions: BTreeMap<String, (String, String)>,
+    /// Official compiler resolution of non-intrinsic JSX tag names (UTF-8 start byte -> export).
+    pub compiler_jsx_symbols: BTreeMap<u32, CompilerExternalSymbol>,
     /// Source spelling to the canonical target chosen while scanning re-exports.
     pub reexports: BTreeMap<String, String>,
     pub dynamic_imports: BTreeMap<String, String>,
@@ -1795,6 +1797,7 @@ pub(crate) fn parse_file(path: &str, src: String, parser: &mut Parser) -> Result
         ordered_imports: Vec::new(),
         bindings: BTreeMap::new(),
         binding_resolutions: BTreeMap::new(),
+        compiler_jsx_symbols: BTreeMap::new(),
         reexports: BTreeMap::new(),
         dynamic_imports: BTreeMap::new(),
         json_modules: BTreeMap::new(),
@@ -1899,6 +1902,10 @@ fn apply_syntax_facts(
     parser: &mut Parser,
 ) -> Result<(), String> {
     file.parse_diagnostics.clear();
+    file.compiler_jsx_symbols = compiler_facts
+        .filter(|facts| facts.in_program)
+        .map(|facts| facts.jsx_symbols.clone())
+        .unwrap_or_default();
     if file.path.ends_with(".css") {
         return Ok(());
     }
@@ -2348,10 +2355,16 @@ fn load_inner<'a>(
                     is_built,
                     &built_css,
                 );
+                let next_jsx_symbols = facts
+                    .filter(|facts| facts.in_program)
+                    .map(|facts| &facts.jsx_symbols);
+                let jsx_symbols_changed =
+                    next_jsx_symbols.is_some_and(|symbols| &file.compiler_jsx_symbols != symbols);
                 if file.imports != scan.imports
                     || file.ordered_imports != scan.ordered_imports
                     || file.bindings != scan.bindings
                     || file.binding_resolutions != scan.binding_resolutions
+                    || jsx_symbols_changed
                     || file.reexports != scan.reexports
                     || file.dynamic_imports != scan.dynamic_imports
                     || file.unresolved_json != scan.unresolved_json
@@ -2364,6 +2377,9 @@ fn load_inner<'a>(
                     updated.ordered_imports = scan.ordered_imports;
                     updated.bindings = scan.bindings;
                     updated.binding_resolutions = scan.binding_resolutions;
+                    if let Some(symbols) = next_jsx_symbols {
+                        updated.compiler_jsx_symbols = symbols.clone();
+                    }
                     updated.reexports = scan.reexports;
                     updated.dynamic_imports = scan.dynamic_imports;
                     updated.unresolved_json = scan.unresolved_json;

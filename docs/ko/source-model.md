@@ -215,7 +215,7 @@ TypeScript 어댑터는 쿼리 슬롯을 결정적인 데이터 샘플로 초기
 
 | 노드 `kind` | 필드 | 뜻 |
 | --- | --- | --- |
-| `element` | `tag`, `module`, 선택 `role`, `props`, `style`, `unresolvedStyle`, `children` | 플랫폼 요소, 또는 모델이 설명하지 않는 패키지(`module`)의 컴포넌트. 스타일이 된 속성은 `props`에 다시 쓰지 않는다 |
+| `element` | `tag`, `module`, 선택 `role`, 선택 `roleProvenance`, `props`, `style`, `unresolvedStyle`, `children` | 플랫폼 요소, 또는 모델이 설명하지 않는 패키지(`module`)의 컴포넌트. 스타일이 된 속성은 `props`에 다시 쓰지 않는다 |
 | `layer` | `style`, `from`, `children` | 자식 하나를 감싸는 상자. 바깥 layer가 안쪽 layer보다 먼저 적용되어 padding 다음 background와 background 다음 padding 같은 modifier 순서를 보존한다 |
 | `instance` | `component`, `props`, `children` | 모델 컴포넌트의 사용. prop 이름은 대상의 `prop` 슬롯과 같다 |
 | `text` | `parts` | 리터럴과 바인딩 조각으로 된 텍스트 |
@@ -224,7 +224,7 @@ TypeScript 어댑터는 쿼리 슬롯을 결정적인 데이터 샘플로 초기
 | `outlet` | `slot` | `node` 슬롯이 담은 UI 내용을 그린다 |
 | `placeholder` | `reason` | 어댑터가 매핑하지 못한 소스 |
 
-요소 `role`은 `tag`의 소스 철자와 무관한 플랫폼 중립 종류다: `container`, `text`, `image`, `button`, `textField`, `list`, `listItem`, `scroll`, `link`. 선택 필드이며 없으면 role이 선언되지 않았다는 뜻이다.
+요소 `role`은 `tag`의 소스 철자와 무관한 플랫폼 중립 종류다: `container`, `text`, `image`, `button`, `textField`, `list`, `listItem`, `scroll`, `link`, `routeOutlet`. 선택 필드이며 없으면 role이 선언되지 않았다는 뜻이다. 선택 `roleProvenance`는 어댑터가 해당 role을 어떻게 증명했는지(`origin`과 선택적 `rule`, `module`, `symbol` 식별자)를 기록하며 `role`이 있을 때만 유효하다. `routeOutlet` 요소는 확장 엔진을 특정 라우터 패키지나 컴포넌트 이름에 결합하지 않고 `layoutChain` 조합에서 하위 라우트가 삽입될 위치를 표시한다.
 
 모든 노드에는 `id`와 `location`이 있다. 분기 arm의 `when`은 `{"equals": <value>}`, `{"truthy": true|false}`, `"otherwise"` 중 하나다. `otherwise`는 마지막에 온다. 리뷰어가 `on`의 값이나 arm을 직접 고를 수 있으므로, `isOpen`이나 목록 개수를 바꾸면 코드를 실행하지 않고도 그림이 바뀐다.
 
