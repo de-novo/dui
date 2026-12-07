@@ -75,9 +75,11 @@ export class ChromeCdp {
     const child = spawn(executable, args, { stdio: ["ignore", "pipe", "pipe"] });
     const wsUrl = await new Promise<string>((resolve, reject) => {
       let stderr = "";
+      // A cold first start on a CI runner (fresh profile, font cache build) can take well
+      // over 10 s before Chrome prints its DevTools endpoint; this only bounds a hung start.
       const timeout = setTimeout(
         () => reject(new Error(`Chrome did not expose DevTools: ${stderr}`)),
-        10000,
+        60000,
       );
       child.stderr.on("data", (chunk: Buffer) => {
         stderr += chunk.toString();
