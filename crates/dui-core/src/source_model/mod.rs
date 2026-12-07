@@ -620,6 +620,9 @@ pub struct Element {
     /// Platform-neutral element kind. `tag` remains the source spelling.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub role: Option<ElementRole>,
+    /// Provenance for `role` when assigned from compiler or syntax import facts and a rule pack.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub role_provenance: Option<ElementRoleProvenance>,
     /// Package that exports the tag, for components from libraries.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub module: Option<String>,
@@ -655,6 +658,20 @@ pub enum ElementRole {
     ListItem,
     Scroll,
     Link,
+    RouteOutlet,
+}
+
+/// Provenance for an adapter-assigned element `role`.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ElementRoleProvenance {
+    pub origin: Origin,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rule: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub module: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub symbol: Option<String>,
 }
 
 /// A box that wraps exactly one child. Outer layers apply before inner layers so

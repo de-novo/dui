@@ -2182,6 +2182,7 @@ struct ElementInput<'a> {
     id: &'a str,
     tag: &'a str,
     role: Option<sm::ElementRole>,
+    role_provenance: Option<&'a sm::ElementRoleProvenance>,
     module: Option<String>,
     package: Option<String>,
     prop_sources: &'a [sm::Expr],
@@ -5970,6 +5971,7 @@ impl<'a> Expander<'a> {
                 id: &id,
                 tag: &tag,
                 role: None,
+                role_provenance: None,
                 module: None,
                 package: None,
                 prop_sources: &[],
@@ -5985,8 +5987,8 @@ impl<'a> Expander<'a> {
         )
     }
 
-    fn is_router_outlet_element(tag: &str, module: Option<&str>, children: &[sm::Node]) -> bool {
-        tag == "Outlet" && module.is_some() && children.is_empty()
+    fn is_route_outlet_element(role: Option<sm::ElementRole>, children: &[sm::Node]) -> bool {
+        role == Some(sm::ElementRole::RouteOutlet) && children.is_empty()
     }
 
     fn nodes_contain_placeholder(nodes: &[sm::Node]) -> bool {
@@ -6037,11 +6039,8 @@ impl<'a> Expander<'a> {
                     if Self::content_carries_route_outlet(content, target, depth)
             ),
             sm::Node::Element(element) => {
-                Self::is_router_outlet_element(
-                    &element.tag,
-                    element.module.as_deref(),
-                    &element.children,
-                ) || Self::nodes_reference_route_outlet(&element.children, scope, target, depth)
+                Self::is_route_outlet_element(element.role, &element.children)
+                    || Self::nodes_reference_route_outlet(&element.children, scope, target, depth)
             }
             sm::Node::Fragment(fragment) => {
                 Self::nodes_reference_route_outlet(&fragment.children, scope, target, depth)
@@ -6076,11 +6075,8 @@ impl<'a> Expander<'a> {
     ) -> bool {
         nodes.iter().any(|node| match node {
             sm::Node::Element(element) => {
-                Self::is_router_outlet_element(
-                    &element.tag,
-                    element.module.as_deref(),
-                    &element.children,
-                ) || self.nodes_contain_router_outlet(&element.children, visited)
+                Self::is_route_outlet_element(element.role, &element.children)
+                    || self.nodes_contain_router_outlet(&element.children, visited)
             }
             sm::Node::Fragment(fragment) => {
                 self.nodes_contain_router_outlet(&fragment.children, visited)
@@ -6239,6 +6235,7 @@ impl<'a> Expander<'a> {
             id: "dui-expand-group".to_owned(),
             tag: "div".to_owned(),
             role: Some(sm::ElementRole::Container),
+            role_provenance: None,
             module: None,
             package: None,
             props: BTreeMap::new(),
@@ -6836,6 +6833,7 @@ impl<'a> Expander<'a> {
             id,
             tag,
             role,
+            role_provenance,
             module,
             package,
             prop_sources,
@@ -6846,7 +6844,7 @@ impl<'a> Expander<'a> {
             children,
             location,
         } = input;
-        if Self::is_router_outlet_element(tag, module.as_deref(), children)
+        if Self::is_route_outlet_element(role, children)
             && let Some(route_outlet) = &scope.route_outlet
         {
             self.report.expanded_outlets += 1;
@@ -6924,6 +6922,7 @@ impl<'a> Expander<'a> {
             id: instance_id,
             tag: tag.to_owned(),
             role,
+            role_provenance: role_provenance.cloned(),
             module,
             package,
             props: Self::props_model(resolved),
@@ -6980,6 +6979,7 @@ impl<'a> Expander<'a> {
                     id: &element.id,
                     tag: &element.tag,
                     role: element.role,
+                    role_provenance: element.role_provenance.as_ref(),
                     module: element.module.clone(),
                     package: element.package.clone(),
                     prop_sources: &element.prop_sources,
@@ -7293,6 +7293,7 @@ impl<'a> Expander<'a> {
                         id: &create.id,
                         tag: &tag,
                         role: None,
+                        role_provenance: None,
                         module: None,
                         package: None,
                         prop_sources: &[],
@@ -8087,6 +8088,7 @@ pub fn expand_model(
             id: "dui-expand-root".to_owned(),
             tag: "div".to_owned(),
             role: Some(sm::ElementRole::Container),
+            role_provenance: None,
             module: None,
             package: None,
             props: BTreeMap::new(),
@@ -11292,8 +11294,15 @@ mod tests {
         let outlet_el = json!({
             "kind": "element",
             "id": "root-layout@outlet",
-            "tag": "Outlet",
-            "module": "react-router",
+            "tag": "RouteSlot",
+            "role": "routeOutlet",
+            "roleProvenance": {
+                "origin": "syntax",
+                "rule": "neutral-router-outlet",
+                "module": "neutral-router",
+                "symbol": "RouteSlot"
+            },
+            "module": "neutral-router",
             "location": location(),
         });
         let root_layout = component(
@@ -11379,8 +11388,15 @@ mod tests {
                     json!({
                         "kind": "element",
                         "id": "nested@outlet",
-                        "tag": "Outlet",
-                        "module": "react-router",
+                        "tag": "ChildView",
+                        "role": "routeOutlet",
+                        "roleProvenance": {
+                            "origin": "compiler",
+                            "rule": "neutral-router-outlet",
+                            "module": "neutral-router",
+                            "symbol": "ChildView"
+                        },
+                        "module": "neutral-router",
                         "location": location(),
                     }),
                 ],
@@ -11457,8 +11473,8 @@ mod tests {
         );
         assert!(find_element(root, "h1").is_some(), "Leaf heading missing");
         assert!(
-            find_element(root, "Outlet").is_none(),
-            "router Outlet elements must be replaced during composition"
+            find_element(root, "RouteSlot").is_none() && find_element(root, "ChildView").is_none(),
+            "marked routeOutlet elements must be replaced during composition"
         );
     }
 
@@ -11660,5 +11676,76 @@ mod tests {
         let root = &expanded.model.components[0].root;
         assert!(find_element(root, "aside").is_some());
         assert!(find_element(root, "section").is_none());
+    }
+
+    #[test]
+    fn screen_layout_chain_unmarked_outlet_name_is_not_composed() {
+        let layout = component(
+            "src/layouts/UnmarkedLayout.tsx#UnmarkedLayout",
+            element(
+                "unmarked@0",
+                "div",
+                vec![
+                    element("unmarked@header", "header", vec![]),
+                    json!({
+                        "kind": "element",
+                        "id": "unmarked@outlet",
+                        "tag": "Outlet",
+                        "module": "react-router",
+                        "location": location(),
+                    }),
+                ],
+            ),
+            vec![],
+        );
+        let leaf = component(
+            "src/pages/LeafPage.tsx#LeafPage",
+            element("leaf@0", "section", vec![]),
+            vec![],
+        );
+        let mut source = model(vec![layout, leaf]);
+        source.screens = serde_json::from_value(json!([{
+            "id": "route:/unmarked",
+            "name": "LeafPage",
+            "route": "/unmarked",
+            "component": "src/pages/LeafPage.tsx#LeafPage",
+            "layoutChain": ["src/layouts/UnmarkedLayout.tsx#UnmarkedLayout"],
+            "origin": "syntax",
+            "location": location(),
+        }]))
+        .expect("screen");
+
+        let expanded = expand_model(
+            &source,
+            &ExpandOptions {
+                component: "src/pages/LeafPage.tsx#LeafPage".into(),
+                values: InputValues::default(),
+                viewport: None,
+                root_font_size: None,
+                settled_execution: false,
+            },
+        )
+        .expect("unmarked layout must degrade cleanly and validate");
+
+        assert!(dui_core::source_model::validate(&expanded.model).is_ok());
+        assert_eq!(expanded.report.placeholders, 1);
+        assert!(
+            expanded
+                .report
+                .placeholders_by_reason
+                .keys()
+                .any(|reason| reason.contains("missing route outlet")),
+            "expected missing route outlet placeholder, got {:?}",
+            expanded.report.placeholders_by_reason
+        );
+        let root = &expanded.model.components[0].root;
+        assert!(
+            find_element(root, "Outlet").is_some(),
+            "unmarked element named Outlet must stay a normal element"
+        );
+        assert!(
+            find_element(root, "section").is_none(),
+            "leaf must not be composed into an unmarked element"
+        );
     }
 }

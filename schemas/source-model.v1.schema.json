@@ -1380,6 +1380,9 @@
             "role": {
               "$ref": "#/$defs/elementRole"
             },
+            "roleProvenance": {
+              "$ref": "#/$defs/elementRoleProvenance"
+            },
             "classEvidence": {
               "$ref": "#/$defs/elementClassEvidence"
             },
@@ -3029,8 +3032,30 @@
         "list",
         "listItem",
         "scroll",
-        "link"
+        "link",
+        "routeOutlet"
       ]
+    },
+    "elementRoleProvenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "origin"
+      ],
+      "properties": {
+        "origin": {
+          "$ref": "#/$defs/origin"
+        },
+        "rule": {
+          "$ref": "#/$defs/text"
+        },
+        "module": {
+          "$ref": "#/$defs/text"
+        },
+        "symbol": {
+          "$ref": "#/$defs/text"
+        }
+      }
     },
     "gridTrack": {
       "oneOf": [
