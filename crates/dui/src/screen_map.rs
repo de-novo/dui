@@ -33,6 +33,12 @@ pub(crate) fn capture_target(
         let provenance = archive::provenance(&app)?;
         return archive::publish(provenance, |out| inventory.archive(out, &project));
     }
+    if target.is_none()
+        && !capture
+        && let Some(reply) = crate::route_inventory::publish_if_supported(&project)?
+    {
+        return reply;
+    }
     // An explicit host/profile keeps its existing route discovery and capture contract.
     if !capture && target.is_none() && !project.join("dui.json").exists() {
         let non_tsx_framework =
