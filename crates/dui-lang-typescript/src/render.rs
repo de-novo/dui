@@ -5358,7 +5358,7 @@ impl Context<'_> {
         };
         let resolved_external = if component.is_some() || shadowed {
             None
-        } else if let Some((module, symbol)) = compiler_external.clone() {
+        } else if let Some((module, symbol)) = compiler_external {
             Some((module, symbol, m::Origin::Compiler))
         } else {
             binding
@@ -5405,7 +5405,6 @@ impl Context<'_> {
             module: route_outlet_match
                 .as_ref()
                 .map(|(_, module, _, _)| module.clone())
-                .or_else(|| compiler_external.map(|(module, _)| module))
                 .or_else(|| alias.map(|(module, _)| module))
                 .or_else(|| {
                     binding
