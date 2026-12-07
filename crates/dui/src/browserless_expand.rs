@@ -822,7 +822,11 @@ fn relative_source_file(file: &str, project: Option<&Path>) -> String {
     file.to_owned()
 }
 
-fn location_for(provenance: Option<&Map<String, Value>>, project: Option<&Path>) -> Value {
+fn location_for(
+    provenance: Option<&Map<String, Value>>,
+    project: Option<&Path>,
+    model_files: &std::collections::BTreeSet<&str>,
+) -> Value {
     if let Some(original) = provenance
         .and_then(|value| value.get("original"))
         .and_then(Value::as_object)
@@ -832,13 +836,16 @@ fn location_for(provenance: Option<&Map<String, Value>>, project: Option<&Path>)
             original.get("column").and_then(Value::as_u64),
         )
     {
-        return json!({
-            "file": relative_source_file(file, project),
-            "line": line,
-            "column": column,
-            "start": 0,
-            "end": 0,
-        });
+        let candidate = relative_source_file(file, project);
+        if model_files.contains(candidate.as_str()) {
+            return json!({
+                "file": candidate,
+                "line": line,
+                "column": column,
+                "start": 0,
+                "end": 0,
+            });
+        }
     }
     json!({"file":"browserless-dom.json","line":1,"column":1,"start":0,"end":0})
 }
@@ -871,6 +878,7 @@ fn convert_node(
     project: Option<&Path>,
     base_url: &str,
     images: &std::collections::BTreeMap<String, Value>,
+    model_files: &std::collections::BTreeSet<&str>,
 ) -> Option<Value> {
     match node.get("kind").and_then(Value::as_str) {
         Some("text") => {
@@ -886,7 +894,7 @@ fn convert_node(
                 "kind":"text",
                 "id":format!("runtime-dom@{next_id}"),
                 "parts":[literal(Value::String(text.to_owned()))],
-                "location":location_for(None, project),
+                "location":location_for(None, project, model_files),
             }))
         }
         Some("element") => {
@@ -1010,7 +1018,9 @@ fn convert_node(
                 .map(|children| {
                     children
                         .iter()
-                        .filter_map(|child| convert_node(child, next_id, project, base_url, images))
+                        .filter_map(|child| {
+                            convert_node(child, next_id, project, base_url, images, model_files)
+                        })
                         .collect::<Vec<_>>()
                 })
                 .unwrap_or_default();
@@ -1022,7 +1032,7 @@ fn convert_node(
                 "propSources":json!([]),
                 "classEvidence":json!(null),
                 "children":children,
-                "location":location_for(provenance, project),
+                "location":location_for(provenance, project, model_files),
             }))
         }
         _ => None,
@@ -1767,6 +1777,8 @@ fn model_with_executed_root(
             .is_some_and(|entry| matches!(entry.root, Node::Fragment(_)));
     let mut next_id = 0u64;
     let images = execution_image_evidence(execution);
+    let model_files: std::collections::BTreeSet<&str> =
+        model.files.iter().map(|file| file.path.as_str()).collect();
     let mut root = if fragment_static_root {
         let component_model = model
             .components
@@ -1792,12 +1804,21 @@ fn model_with_executed_root(
                     Some("script" | "template")
                 )
             })
-            .filter_map(|child| convert_node(child, &mut next_id, project, base_url, &images))
+            .filter_map(|child| {
+                convert_node(
+                    child,
+                    &mut next_id,
+                    project,
+                    base_url,
+                    &images,
+                    &model_files,
+                )
+            })
             .collect::<Vec<_>>();
         fragment["children"] = Value::Array(children);
         fragment
     } else {
-        convert_node(tree, &mut next_id, project, base_url, &images)
+        convert_node(tree, &mut next_id, project, base_url, &images, &model_files)
             .ok_or_else(|| "execution output tree is not an element".to_owned())?
     };
     let mut value = serde_json::to_value(model).map_err(|error| error.to_string())?;
@@ -3789,6 +3810,33 @@ mod tests {
                 .as_str()
                 .is_some_and(|message| message.contains("execution-test-failure")
                     && message.contains("static expansion"))
+        );
+    }
+
+    #[test]
+    fn location_for_falls_back_when_source_map_file_is_not_in_model_files() {
+        let model_files = std::collections::BTreeSet::from(["src/App.tsx"]);
+        let in_model = json!({
+            "original": {"file": "/project/src/App.tsx", "line": 12, "column": 4}
+        });
+        let external = json!({
+            "original": {"file": "/project/node_modules/pkg/index.js", "line": 99, "column": 1}
+        });
+        assert_eq!(
+            location_for(
+                in_model.as_object(),
+                Some(Path::new("/project")),
+                &model_files
+            )["file"],
+            "src/App.tsx"
+        );
+        assert_eq!(
+            location_for(
+                external.as_object(),
+                Some(Path::new("/project")),
+                &model_files
+            )["file"],
+            "browserless-dom.json"
         );
     }
 
