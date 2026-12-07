@@ -177,7 +177,10 @@ mod tests {
                 .filter(|rule| rule.selector.starts_with(selector_start))
                 .flat_map(|rule| rule.declarations.iter())
                 .flat_map(|declaration| declaration.longhands.iter())
-                .filter(|longhand| longhand.css_property == "text-align")
+                .filter(|longhand| {
+                    Some(longhand.css_property.as_str())
+                        == crate::cascade::css_property(m::StyleProperty::TextAlign)
+                })
                 .map(|longhand| match &longhand.value {
                     m::StyleValue::Keyword { value } => value.clone(),
                     other => format!("{other:?}"),
