@@ -2828,6 +2828,15 @@ fn session_execution_materials_for(
         let mut names = states.keys().cloned().collect::<Vec<_>>();
         names.sort_by_key(|name| (name.starts_with("mock:"), name.clone()));
         for name in names {
+            let is_generated_session_state = name == "mock:authenticated-session"
+                && states
+                    .get(&name)
+                    .and_then(|state| state.get("generated"))
+                    .and_then(Value::as_bool)
+                    == Some(true);
+            if is_generated_session_state {
+                continue;
+            }
             let Some(execution) = states
                 .get(&name)
                 .and_then(|state| state.get("execution"))

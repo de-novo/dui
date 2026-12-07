@@ -2252,6 +2252,7 @@ fn add_authenticated_session_state(inputs: &mut Value, _source_root: &Path, mode
     }
     let entry = json!({
         "execution": Value::Object(execution),
+        "generated": true,
         "provenance": {"execution": Value::Object(provenance_execution)}
     });
     if let Some(states) = inputs.get_mut("states").and_then(Value::as_object_mut) {

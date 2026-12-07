@@ -2841,6 +2841,56 @@ fn declared_session_material_is_preferred_over_derived_material() {
 }
 
 #[test]
+fn manifest_session_material_precedes_generated_session_state() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(directory.path(), &gated_script(false));
+    patch_session_model(
+        directory.path(),
+        serde_json::json!([compiler_session_read(
+            serde_json::json!("session"),
+            session_shape()
+        )]),
+        serde_json::json!([]),
+    );
+    let inputs_path = directory.path().join("inputs.json");
+    let mut inputs: Value =
+        serde_json::from_slice(&fs::read(&inputs_path).expect("inputs")).expect("inputs json");
+    inputs["states"]["mock:authenticated-session"] = serde_json::json!({
+        "slots": {},
+        "expressions": {},
+        "generated": true,
+        "execution": {"storage":{"session":"{\"user\":{\"id\":\"generated-user\"},\"roles\":[\"generated\"]}"}},
+        "provenance": {"execution":{"storage":{"session":"mock: generated input state"}}}
+    });
+    fs::write(
+        &inputs_path,
+        serde_json::to_vec(&inputs).expect("inputs json"),
+    )
+    .expect("write inputs");
+    fs::write(
+        directory.path().join("project/dui.json"),
+        serde_json::to_vec(&serde_json::json!({
+            "localStorage": {"session": "{\"user\":{\"id\":\"manifest-user\"},\"roles\":[\"manifest\"]}"}
+        }))
+        .expect("manifest json"),
+    )
+    .expect("write manifest");
+    let out = directory.path().join("manifest.json");
+    let report_path = directory.path().join("manifest-report.json");
+    let (response, stderr) = run_session_expand(directory.path(), &out, &report_path);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    let report: Value =
+        serde_json::from_slice(&fs::read(&report_path).expect("report")).expect("report json");
+    assert_eq!(
+        report["authenticatedSession"]["state"], "declared:dui.json",
+        "{report}"
+    );
+    let expanded = fs::read_to_string(&out).expect("expanded");
+    assert!(expanded.contains("manifest-user"), "{expanded}");
+    assert!(!expanded.contains("generated-user"), "{expanded}");
+}
+
+#[test]
 fn unchanging_gate_is_rejected_and_dynamic_key_is_never_seeded() {
     for (name, reads, script) in [
         (
