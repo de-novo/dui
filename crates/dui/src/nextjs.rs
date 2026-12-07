@@ -127,10 +127,17 @@ fn default_component_id(
     file: &str,
 ) -> Result<Option<String>, sm::Diagnostic> {
     match defaults.get(file) {
-        Some(dui_lang_typescript::ModuleDefaultExport::Resolved { file, name }) => {
+        Some(dui_lang_typescript::ModuleDefaultExport::Resolved {
+            file,
+            name,
+            renderable: true,
+        }) => {
             let id = format!("{file}#{name}");
             Ok(model.component(&id).is_some().then_some(id))
         }
+        Some(dui_lang_typescript::ModuleDefaultExport::Resolved {
+            renderable: false, ..
+        }) => Ok(None),
         Some(dui_lang_typescript::ModuleDefaultExport::Unresolved { reason, location }) => {
             Err(sm::Diagnostic {
                 code: "unresolved-default-export".into(),

@@ -20,6 +20,7 @@ pub enum ModuleDefaultExport {
     Resolved {
         file: String,
         name: String,
+        renderable: bool,
     },
     Unresolved {
         reason: String,
@@ -328,6 +329,7 @@ pub(crate) fn resolve_all_defaults(files: &Files) -> ModuleDefaultExports {
                 Ok((target, name)) => ModuleDefaultExport::Resolved {
                     file: target.path.clone(),
                     name: name.to_owned(),
+                    renderable: target.renderable_component_declaration(name).is_some(),
                 },
                 Err(error) => ModuleDefaultExport::Unresolved {
                     reason: error.reason,
@@ -348,7 +350,12 @@ pub(crate) fn cross_file_default_candidates(
 ) -> BTreeMap<String, Vec<String>> {
     let mut out: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for resolved in defaults.values() {
-        let ModuleDefaultExport::Resolved { file, name } = resolved else {
+        let ModuleDefaultExport::Resolved {
+            file,
+            name,
+            renderable: true,
+        } = resolved
+        else {
             continue;
         };
         let Some(target) = files.get(file) else {

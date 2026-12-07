@@ -710,6 +710,9 @@ impl<'a> RouteScan<'a> {
                     location: error.location,
                 })?;
             let (target, exported) = resolved;
+            if target.renderable_component_declaration(exported).is_none() {
+                return Ok(None);
+            }
             let id = format!("{}#{exported}", target.path);
             return Ok(self.components.contains(&id).then_some(id));
         }

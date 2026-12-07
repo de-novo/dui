@@ -5277,7 +5277,14 @@ fn extract_in_context_impl<'a>(
                 location: error.location.clone(),
             });
         }
-        let default = default_resolution.ok().and_then(|(target, name)| {
+        let default_resolution = default_resolution.ok();
+        let explicit_nonrenderable = default_resolution
+            .as_ref()
+            .is_some_and(|(target, name)| target.renderable_component_declaration(name).is_none());
+        let default = default_resolution.and_then(|(target, name)| {
+            if target.renderable_component_declaration(name).is_none() {
+                return None;
+            }
             let id = format!("{}#{name}", target.path);
             model.components.iter().find(|c| c.id == id)
         });
@@ -5286,15 +5293,19 @@ fn extract_in_context_impl<'a>(
             .into_iter()
             .filter_map(|exported| candidates.iter().find(|c| c.name == exported).copied())
             .collect();
-        let root = default
-            .or(match candidates.as_slice() {
-                [root] => Some(*root),
-                _ => None,
-            })
-            .or(match exported.as_slice() {
-                [root] => Some(*root),
-                _ => None,
-            });
+        let root = if explicit_nonrenderable {
+            None
+        } else {
+            default
+                .or(match candidates.as_slice() {
+                    [root] => Some(*root),
+                    _ => None,
+                })
+                .or(match exported.as_slice() {
+                    [root] => Some(*root),
+                    _ => None,
+                })
+        };
         if let Some(c) = root {
             model.screens.push(m::Screen {
                 route_template: None,

@@ -102,6 +102,57 @@ impl dui_css::Stylesheet for File {
     }
 }
 
+fn jsx_output_expression(node: Ast<'_>) -> bool {
+    let node = unwrap_expr(node);
+    if matches!(
+        node.kind(),
+        "jsx_element" | "jsx_self_closing_element" | "jsx_fragment"
+    ) {
+        return true;
+    }
+    if matches!(
+        node.kind(),
+        "object"
+            | "arrow_function"
+            | "function_expression"
+            | "function_declaration"
+            | "class_declaration"
+            | "call_expression"
+            | "new_expression"
+    ) {
+        return false;
+    }
+    children(node).into_iter().any(jsx_output_expression)
+}
+
+fn return_statements_have_jsx(body: Ast<'_>) -> bool {
+    let mut pending = children(body);
+    while let Some(node) = pending.pop() {
+        if matches!(
+            node.kind(),
+            "arrow_function" | "function_expression" | "function_declaration" | "class_declaration"
+        ) {
+            continue;
+        }
+        if node.kind() == "return_statement" && first(node).is_some_and(jsx_output_expression) {
+            return true;
+        }
+        pending.extend(children(node));
+    }
+    false
+}
+
+fn function_returns_jsx(function: Ast<'_>) -> bool {
+    let Some(body) = field(function, "body") else {
+        return false;
+    };
+    if body.kind() == "statement_block" {
+        return_statements_have_jsx(body)
+    } else {
+        jsx_output_expression(body)
+    }
+}
+
 impl File {
     pub fn text(&self, n: Ast<'_>) -> &str {
         &self.src[n.byte_range()]
@@ -245,6 +296,11 @@ impl File {
         })
     }
 
+    pub(crate) fn renderable_component_declaration<'a>(&'a self, name: &str) -> Option<Ast<'a>> {
+        self.component_declaration(name)
+            .filter(|function| function_returns_jsx(*function))
+    }
+
     pub fn functions(&self) -> Vec<(&str, Ast<'_>)> {
         let default_names = self.default_local_names();
         let mut out: Vec<(&str, Ast<'_>)> = self
@@ -252,10 +308,15 @@ impl File {
             .into_iter()
             .filter_map(|n| {
                 let name = self.name(n, "name")?;
-                if !name.starts_with(char::is_uppercase) && !default_names.contains(name) {
+                let uppercase = name.starts_with(char::is_uppercase);
+                let lowercase_default = !uppercase && default_names.contains(name);
+                if !uppercase && !lowercase_default {
                     return None;
                 }
                 let f = self.declaration_component(n)?;
+                if lowercase_default && !function_returns_jsx(f) {
+                    return None;
+                }
                 Some((name, f))
             })
             .collect();
@@ -277,6 +338,7 @@ impl File {
                 continue;
             }
             if let Some(function) = self.component_function(value, 0)
+                && function_returns_jsx(function)
                 && !out
                     .iter()
                     .any(|(name, _)| *name == crate::module_exports::DEFAULT_COMPONENT_NAME)

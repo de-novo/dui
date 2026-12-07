@@ -161,3 +161,59 @@ fn non_exported_lowercase_helpers_and_nonrenderable_defaults_stay_out() {
     assert!(model.components.is_empty(), "{:?}", ids(&model));
     assert!(model.screens.is_empty());
 }
+
+#[test]
+fn lowercase_higher_order_helper_default_is_not_a_component() {
+    let root = tempfile::tempdir().expect("tempdir");
+    write(
+        root.path(),
+        "entry.tsx",
+        "const rowStyle = () => () => ({ color: 'red' }); export default rowStyle;",
+    );
+    let model = model(root.path(), "entry.tsx");
+    assert!(model.components.is_empty(), "{:?}", ids(&model));
+    assert!(model.screens.is_empty());
+}
+
+#[test]
+fn anonymous_default_returning_a_function_is_not_a_component() {
+    let root = tempfile::tempdir().expect("tempdir");
+    write(
+        root.path(),
+        "entry.tsx",
+        "export default () => () => <main>nested JSX is not the outer return</main>;",
+    );
+    let model = model(root.path(), "entry.tsx");
+    assert!(model.components.is_empty(), "{:?}", ids(&model));
+    assert!(model.screens.is_empty());
+}
+
+#[test]
+fn block_return_jsx_still_proves_a_lowercase_default_component() {
+    let root = tempfile::tempdir().expect("tempdir");
+    write(
+        root.path(),
+        "entry.tsx",
+        "export default function page() { const empty = false; if (empty) { return null; } return <main>Orders</main>; }",
+    );
+    let model = model(root.path(), "entry.tsx");
+    assert!(ids(&model).contains(&"entry.tsx#page"), "{:?}", ids(&model));
+    assert_eq!(model.screens.len(), 1);
+}
+
+#[test]
+fn uppercase_nonrenderable_default_does_not_become_the_root_screen() {
+    let root = tempfile::tempdir().expect("tempdir");
+    write(
+        root.path(),
+        "entry.tsx",
+        "export default function Helper() { return { helper: true }; }",
+    );
+    let model = model(root.path(), "entry.tsx");
+    assert!(
+        ids(&model).contains(&"entry.tsx#Helper"),
+        "{:?}",
+        ids(&model)
+    );
+    assert!(model.screens.is_empty(), "{:?}", model.screens);
+}
