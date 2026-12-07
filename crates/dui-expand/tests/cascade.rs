@@ -67,10 +67,20 @@ fn width_rule(id: &str, ast: Value, order: u32, width: f64) -> Value {
 }
 
 fn model(root: Value, rules: Vec<Value>, layers: Vec<Value>) -> sm::SourceModel {
-    model_components(
+    model_with_keyframes(root, rules, layers, vec![])
+}
+
+fn model_with_keyframes(
+    root: Value,
+    rules: Vec<Value>,
+    layers: Vec<Value>,
+    keyframes: Vec<Value>,
+) -> sm::SourceModel {
+    model_components_with_keyframes(
         vec![json!({"id":"root","name":"root","location":location(),"root":root})],
         rules,
         layers,
+        keyframes,
     )
 }
 
@@ -78,6 +88,15 @@ fn model_components(
     components: Vec<Value>,
     rules: Vec<Value>,
     layers: Vec<Value>,
+) -> sm::SourceModel {
+    model_components_with_keyframes(components, rules, layers, vec![])
+}
+
+fn model_components_with_keyframes(
+    components: Vec<Value>,
+    rules: Vec<Value>,
+    layers: Vec<Value>,
+    keyframes: Vec<Value>,
 ) -> sm::SourceModel {
     let rule_ids: Vec<Value> = rules.iter().map(|rule| rule["id"].clone()).collect();
     let match_limits: Vec<String> = rules
@@ -98,7 +117,7 @@ fn model_components(
         "schemaVersion":1,"extractor":{"name":"test","version":"0"},
         "files":[{"path":"src/test.tsx","language":"typescript","sha256":"0000000000000000000000000000000000000000000000000000000000000000"}],
         "components":components,
-        "builtCssCascade":{"version":1,"layers":layers,"rules":rules,
+        "builtCssCascade":{"version":1,"layers":layers,"rules":rules,"keyframes":keyframes,
             "candidateSets":[{"id":"c000001","ruleIds":rule_ids}],
             "matchLimits":match_limits,},
     }))
@@ -114,6 +133,20 @@ fn expand_with_execution(
     width: Option<f64>,
     settled_execution: bool,
 ) -> dui_expand::ExpandedModel {
+    expand_with_media(
+        source,
+        width,
+        settled_execution,
+        MediaEnvironment::default(),
+    )
+}
+
+fn expand_with_media(
+    source: &sm::SourceModel,
+    width: Option<f64>,
+    settled_execution: bool,
+    media: MediaEnvironment,
+) -> dui_expand::ExpandedModel {
     expand_model(
         source,
         &ExpandOptions {
@@ -124,7 +157,7 @@ fn expand_with_execution(
                 height: Some(844.0),
                 initial_font_size: 16.0,
                 color_scheme: None,
-                media: MediaEnvironment::default(),
+                media,
             }),
             root_font_size: None,
             settled_execution,
@@ -169,6 +202,31 @@ fn width(target: &sm::Element) -> Option<&sm::StyleValue> {
         .iter()
         .find(|declaration| declaration.property == sm::StyleProperty::Width)
         .map(|declaration| &declaration.value)
+}
+
+fn opacity(target: &sm::Element) -> Option<&sm::StyleValue> {
+    target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::Opacity)
+        .map(|declaration| &declaration.value)
+}
+
+fn transform(target: &sm::Element) -> Option<&sm::StyleValue> {
+    target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::Transform)
+        .map(|declaration| &declaration.value)
+}
+
+fn keyframes(name: &str, properties: &[&str]) -> Value {
+    json!({
+        "name":name,
+        "sourceOrder":1,
+        "properties":properties,
+        "location":location(),
+    })
 }
 
 #[test]
@@ -1951,6 +2009,311 @@ fn possible_css_animation_keyframes_degrade_static_and_executed_values() {
             "settled_execution={settled_execution}: {target:#?}"
         );
     }
+}
+
+#[test]
+fn css_animation_keyframes_invalidate_only_their_animated_properties() {
+    let width_rule = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
+    let opacity_rule = rule(
+        "r2",
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        2,
+        false,
+        "opacity",
+        vec![json!({"cssProperty":"opacity","value":{"kind":"number","value":0.8}})],
+        json!(null),
+    );
+    let transform_rule = rule(
+        "r3",
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        3,
+        false,
+        "transform",
+        vec![
+            json!({"cssProperty":"transform","value":{"kind":"transforms","operations":[{"scale":{"x":2.0,"y":2.0}}]}}),
+        ],
+        json!(null),
+    );
+    let animation_rule = rule(
+        "r4",
+        "test",
+        json!({"compounds":[class(&["animated"])]}),
+        [0, 1, 0],
+        None,
+        4,
+        false,
+        "animation",
+        vec![
+            json!({"cssProperty":"animation","value":{"kind":"unresolved","text":"fade 500ms both","reason":"Cannot determine style value locally from built CSS"}}),
+        ],
+        json!(null),
+    );
+    let target_node = element(
+        "target@0",
+        "div",
+        "card animated",
+        vec![],
+        vec![
+            declaration("width", "width"),
+            declaration("opacity", "opacity"),
+            declaration("transform", "transform"),
+        ],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model_with_keyframes(
+        root,
+        vec![width_rule, opacity_rule, transform_rule, animation_rule],
+        vec![],
+        vec![keyframes("fade", &["opacity", "translate"])],
+    );
+    let target = target(&expand(&source, Some(800.0)).model);
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+        "width is outside the keyframes' animated property set: {target:#?}"
+    );
+    assert!(
+        matches!(opacity(&target), Some(sm::StyleValue::Unresolved { reason, .. }) if reason == "CSS animation keyframe effects are not part of the cascade proof"),
+        "opacity is explicitly animated by the candidate keyframes: {target:#?}"
+    );
+    assert!(
+        matches!(transform(&target), Some(sm::StyleValue::Unresolved { reason, .. }) if reason == "CSS animation keyframe effects are not part of the cascade proof"),
+        "translate keyframes still invalidate the composed transform measurement: {target:#?}"
+    );
+}
+
+#[test]
+fn animation_name_longhand_is_animation_evidence() {
+    let width_rule = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
+    let animation_rule = rule(
+        "r2",
+        "test",
+        json!({"compounds":[class(&["animated"])]}),
+        [0, 1, 0],
+        None,
+        2,
+        false,
+        "animation-name",
+        vec![json!({"cssProperty":"animation-name","value":{"kind":"keyword","value":"fade"}})],
+        json!(null),
+    );
+    let target_node = element(
+        "target@0",
+        "div",
+        "card animated",
+        vec![],
+        vec![declaration("width", "width")],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model_with_keyframes(
+        root,
+        vec![width_rule, animation_rule],
+        vec![],
+        vec![keyframes("fade", &["width"])],
+    );
+    let target = target(&expand(&source, Some(800.0)).model);
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Unresolved { reason, .. }) if reason == "CSS animation keyframe effects are not part of the cascade proof"),
+        "animation-name must participate in animation evidence: {target:#?}"
+    );
+}
+
+#[test]
+fn proven_animation_name_custom_property_is_substituted_before_scoping() {
+    let width_rule = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
+    let custom_rule = rule(
+        "r2",
+        "test",
+        json!({"compounds":[class(&["shell"])]}),
+        [0, 1, 0],
+        None,
+        2,
+        false,
+        "--animate-fade",
+        vec![
+            json!({"cssProperty":"--animate-fade","value":{"kind":"unresolved","text":"fade 500ms both","reason":"custom property token stream"}}),
+        ],
+        json!(null),
+    );
+    let animation_rule = rule(
+        "r3",
+        "test",
+        json!({"compounds":[class(&["animated"])]}),
+        [0, 1, 0],
+        None,
+        3,
+        false,
+        "animation",
+        vec![
+            json!({"cssProperty":"animation","value":{"kind":"unresolved","text":"var(--animate-fade)","reason":"Cannot determine style value locally from built CSS"}}),
+        ],
+        json!(null),
+    );
+    let target_node = element(
+        "target@0",
+        "div",
+        "card animated",
+        vec![],
+        vec![declaration("width", "width")],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model_with_keyframes(
+        root,
+        vec![width_rule, custom_rule, animation_rule],
+        vec![],
+        vec![keyframes("fade", &["opacity"])],
+    );
+    let target = target(&expand(&source, Some(800.0)).model);
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+        "a proven var() animation name is scoped like a literal name: {target:#?}"
+    );
+}
+
+#[test]
+fn boolean_reduced_motion_media_and_animation_none_do_not_invalidate_width() {
+    let boolean_media = json!([{
+        "query":"(prefers-reduced-motion)",
+        "booleanFeatures":["prefers-reduced-motion"]
+    }]);
+    let mut fading_rule = rule(
+        "r2",
+        "test",
+        json!({"compounds":[class(&["animated"])]}),
+        [0, 1, 0],
+        None,
+        2,
+        false,
+        "animation",
+        vec![
+            json!({"cssProperty":"animation","value":{"kind":"unresolved","text":"fade 500ms both","reason":"Cannot determine style value locally from built CSS"}}),
+        ],
+        json!(null),
+    );
+    fading_rule["when"] = boolean_media.clone();
+    let mut none_rule = rule(
+        "r3",
+        "test",
+        json!({"compounds":[class(&["animated"])]}),
+        [0, 1, 0],
+        None,
+        3,
+        false,
+        "animation",
+        vec![
+            json!({"cssProperty":"animation","value":{"kind":"unresolved","text":"none","reason":"Cannot determine style value locally from built CSS"}}),
+        ],
+        json!(null),
+    );
+    none_rule["when"] = boolean_media;
+
+    for (animation_rule, reduced_motion, label) in [
+        (
+            fading_rule,
+            false,
+            "false boolean media feature excludes fade",
+        ),
+        (
+            none_rule,
+            true,
+            "animation:none is not an animation even when the media matches",
+        ),
+    ] {
+        let width_rule = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
+        let target_node = element(
+            "target@0",
+            "div",
+            "card animated",
+            vec![],
+            vec![declaration("width", "width")],
+        );
+        let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+        let source = model_with_keyframes(
+            root,
+            vec![width_rule, animation_rule],
+            vec![],
+            vec![keyframes("fade", &["width"])],
+        );
+        let media = MediaEnvironment {
+            prefers_reduced_motion: if reduced_motion {
+                sm::MediaReducedMotion::Reduce
+            } else {
+                sm::MediaReducedMotion::NoPreference
+            },
+            ..MediaEnvironment::default()
+        };
+        let target = target(&expand_with_media(&source, Some(800.0), false, media).model);
+        assert!(
+            matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+            "{label}: {target:#?}"
+        );
+    }
+}
+
+#[test]
+fn observer_uncertain_animation_only_invalidates_properties_in_candidate_keyframes() {
+    let width_rule = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
+    let opacity_rule = rule(
+        "r2",
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        2,
+        false,
+        "opacity",
+        vec![json!({"cssProperty":"opacity","value":{"kind":"number","value":0.8}})],
+        json!(null),
+    );
+    let animation_rule = rule(
+        "r3",
+        "test",
+        json!({"compounds":[{"classes":["animated"],"pseudoClasses":[{"name":"not","selectors":[{"compounds":[{"attributes":[{"name":"no-intersect"}]}]}]}]}]}),
+        [0, 1, 0],
+        None,
+        3,
+        false,
+        "animation",
+        vec![
+            json!({"cssProperty":"animation","value":{"kind":"unresolved","text":"fade 500ms both","reason":"Cannot determine style value locally from built CSS"}}),
+        ],
+        json!(null),
+    );
+    let mut target_node = element(
+        "target@0",
+        "div",
+        "card animated",
+        vec![],
+        vec![
+            declaration("width", "width"),
+            declaration("opacity", "opacity"),
+        ],
+    );
+    target_node["props"]["no-intersect"] = json!({"kind":"literal","value":true});
+    target_node["props"]["data-dui-measurement"] = json!({"kind":"literal","value":"unresolved"});
+    target_node["props"]["data-dui-measurement-reads"] =
+        json!({"kind":"literal","value":"IntersectionObserver"});
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model_with_keyframes(
+        root,
+        vec![width_rule, opacity_rule, animation_rule],
+        vec![],
+        vec![keyframes("fade", &["opacity"])],
+    );
+    let target = target(&expand_with_execution(&source, Some(800.0), true).model);
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+        "observer uncertainty is scoped to the keyframes' animated properties: {target:#?}"
+    );
+    assert!(
+        matches!(opacity(&target), Some(sm::StyleValue::Unresolved { reason, .. }) if reason == "CSS animation keyframe effects are not part of the cascade proof"),
+        "opacity remains inside the uncertain animation's keyframes: {target:#?}"
+    );
 }
 
 #[test]

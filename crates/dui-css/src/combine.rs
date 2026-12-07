@@ -149,6 +149,39 @@ pub fn finish_concatenated_cascade(
     for registration in &mut cascade.model.registered_properties {
         remap(&mut registration.location);
     }
+    let keyframes_groups: Vec<Option<(bool, u32)>> = cascade
+        .model
+        .keyframes
+        .iter()
+        .map(|keyframes| {
+            segment_for(segments, keyframes.location.start).map(|index| {
+                let segment = &segments[index];
+                (segment.order_tied, segment.order_group)
+            })
+        })
+        .collect();
+    let mut keyframes_tied_first = BTreeMap::new();
+    for (index, group) in keyframes_groups.iter().enumerate() {
+        if let Some((true, order_group)) = group {
+            keyframes_tied_first
+                .entry(*order_group)
+                .or_insert_with(Vec::new)
+                .push(cascade.model.keyframes[index].source_order);
+        }
+    }
+    let keyframes_tied_order: BTreeMap<u32, u32> = keyframes_tied_first
+        .into_iter()
+        .map(|(group, orders)| (group, orders.into_iter().min().unwrap_or_default()))
+        .collect();
+    for (index, keyframes) in cascade.model.keyframes.iter_mut().enumerate() {
+        if let Some((true, order_group)) = keyframes_groups.get(index).copied().flatten() {
+            keyframes.source_order = keyframes_tied_order
+                .get(&order_group)
+                .copied()
+                .unwrap_or(keyframes.source_order);
+        }
+        remap(&mut keyframes.location);
+    }
     let mut ids = BTreeMap::new();
     for ((file, start, end), rule_ids) in std::mem::take(&mut cascade.ids) {
         let mut location = m::Location {

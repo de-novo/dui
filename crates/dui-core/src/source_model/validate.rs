@@ -922,6 +922,21 @@ impl<'a> Check<'a> {
                 format!("unsupported built-CSS cascade version {}", cascade.version),
             );
         }
+        for (index, keyframes) in cascade.keyframes.iter().enumerate() {
+            let pointer = format!("/builtCssCascade/keyframes/{index}");
+            self.non_empty(format!("{pointer}/name"), &keyframes.name);
+            self.location(&format!("{pointer}/location"), &keyframes.location);
+            for (at, property) in keyframes.properties.iter().enumerate() {
+                let property_pointer = format!("{pointer}/properties/{at}");
+                self.non_empty(&property_pointer, property);
+                if at > 0 && keyframes.properties[at - 1] >= *property {
+                    self.error(
+                        &property_pointer,
+                        "keyframe properties must be sorted and unique",
+                    );
+                }
+            }
+        }
         self.sorted("/builtCssCascade/rules", &cascade.rules, |rule| &rule.id);
         self.sorted(
             "/builtCssCascade/candidateSets",
@@ -978,6 +993,12 @@ impl<'a> Check<'a> {
                             "must be a finite nonnegative number",
                         );
                     }
+                }
+                for (feature_at, feature) in when.boolean_features.iter().enumerate() {
+                    self.non_empty(
+                        format!("{when_pointer}/booleanFeatures/{feature_at}"),
+                        feature,
+                    );
                 }
                 for (limit_at, limit) in when.unsupported.iter().enumerate() {
                     self.non_empty(format!("{when_pointer}/unsupported/{limit_at}"), limit);

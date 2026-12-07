@@ -3527,6 +3527,13 @@
             "reduce"
           ]
         },
+        "booleanFeatures": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
         "unsupported": {
           "type": "array",
           "items": {
@@ -3727,6 +3734,12 @@
             "$ref": "#/$defs/builtCssRegisteredProperty"
           }
         },
+        "keyframes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/builtCssKeyframes"
+          }
+        },
         "candidateSets": {
           "type": "array",
           "items": {
@@ -3783,6 +3796,37 @@
         },
         "initialValue": {
           "$ref": "#/$defs/text"
+        },
+        "location": {
+          "$ref": "#/$defs/location"
+        }
+      }
+    },
+    "builtCssKeyframes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "sourceOrder",
+        "location"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/text"
+        },
+        "sourceOrder": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "properties": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "propertiesUnknown": {
+          "type": "boolean"
         },
         "location": {
           "$ref": "#/$defs/location"
