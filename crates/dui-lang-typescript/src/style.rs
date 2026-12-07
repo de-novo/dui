@@ -12,7 +12,7 @@ use tree_sitter::Node as Ast;
 pub(crate) use dui_css::fill;
 pub(crate) use dui_css::value::{
     alignment_shorthand, color, export_value, flex_keyword, gap_shorthand, grid_area_lines,
-    grid_line_value, grid_tracks, grow_factor, length, letter_spacing, line_height,
+    grid_line_pair, grid_line_value, grid_tracks, grow_factor, length, letter_spacing, line_height,
     nonnegative_length, shorthand, size_property, size_value, spacing, spacing_value,
     transform_origin, translate_value, uniform_gap, unresolved_alignment,
 };
