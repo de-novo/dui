@@ -186,7 +186,7 @@ for (const node of window.document.querySelectorAll('style')) {
     }
   }
   const initialSheet = node.sheet ?? null;
-  const evidence = cssomStylesheetText(initialSheet);
+  const evidence = styleElementEvidence(node, initialSheet);
   initialStyleEvidence.set(node, {
     cssText: evidence.status === 'readable' ? evidence.cssText : undefined,
     textContent,
@@ -300,11 +300,16 @@ define('crypto', deterministicCrypto);
 let nextTimerId = 1;
 let virtualNow = 0;
 const virtualTimers = new Map();
+// A callback is time-dependent when a reader's moment decides whether it has run: a
+// delayed timeout, any interval, or anything scheduled by such a callback. Zero-delay
+// work and a single animation frame run before any reader can look, like boot work.
+let runningTimeDependentCallback = false;
 function scheduleVirtual(callback, delay, args, repeat, animationFrame = false) {
   if (typeof callback !== 'function') return 0;
   const id = nextTimerId++;
   const ms = Math.max(0, Number(delay) || 0);
-  virtualTimers.set(id, { callback, args, time: virtualNow + ms, repeat, interval: ms, animationFrame });
+  const timeDependent = runningTimeDependentCallback || repeat || (!animationFrame && ms > 0);
+  virtualTimers.set(id, { callback, args, time: virtualNow + ms, repeat, interval: ms, animationFrame, timeDependent });
   return id;
 }
 define('setTimeout', (callback, delay, ...args) => scheduleVirtual(callback, delay, args, false));
@@ -477,6 +482,31 @@ Object.defineProperty(deterministicPerformance, 'setResourceTimingBufferSize', {
   value: () => {},
 });
 define('performance', deterministicPerformance);
+// Time-dependent DOM state: elements a time-dependent callback (see scheduleVirtual)
+// mutates or inserts are recorded, with their subtrees, so their settled values are
+// reported as time-dependent instead of as a fact about the screen.
+const timeMutatedElements = new WeakSet();
+const timeInsertedNodes = new WeakSet();
+function attributeTimeMutations(records) {
+  if (!runningTimeDependentCallback) return;
+  for (const record of records) {
+    if (record.type === 'childList') {
+      for (const added of record.addedNodes) {
+        if (added.nodeType === 1) timeInsertedNodes.add(added);
+        else if (added.parentElement) timeMutatedElements.add(added.parentElement);
+      }
+      for (const removed of record.removedNodes) {
+        if (removed.nodeType !== 1 && record.target.nodeType === 1) timeMutatedElements.add(record.target);
+      }
+    } else if (record.type === 'characterData') {
+      if (record.target.parentElement) timeMutatedElements.add(record.target.parentElement);
+    } else if (record.target.nodeType === 1) {
+      timeMutatedElements.add(record.target);
+    }
+  }
+}
+const timeObserver = new window.MutationObserver(attributeTimeMutations);
+timeObserver.observe(window.document, { childList: true, subtree: true, attributes: true, characterData: true });
 async function drainVirtualTimers(maxCallbacks = 512) {
   let fired = 0;
   while (virtualTimers.size && fired < maxCallbacks) {
@@ -492,6 +522,8 @@ async function drainVirtualTimers(maxCallbacks = 512) {
       virtualTimers.set(chosen.id, chosen.timer);
     }
     fired += 1;
+    attributeTimeMutations(timeObserver.takeRecords());
+    runningTimeDependentCallback = Boolean(chosen.timer.timeDependent);
     try {
       const args = chosen.timer.animationFrame ? [virtualNow] : chosen.timer.args;
       chosen.timer.callback(...args);
@@ -499,6 +531,8 @@ async function drainVirtualTimers(maxCallbacks = 512) {
       errors.push(serializeError(error, { type: 'timer-error' }));
     }
     await new Promise((resolve) => queueMicrotask(resolve));
+    attributeTimeMutations(timeObserver.takeRecords());
+    runningTimeDependentCallback = false;
   }
   return { fired, remaining: virtualTimers.size, virtualNow };
 }
@@ -2698,11 +2732,14 @@ function serializeElements() {
   return result;
 }
 
-function serializeNode(node) {
+function serializeNode(node, underTimeDependent = false) {
   if (node.nodeType === 3) {
     return { kind: 'text', value: node.nodeValue ?? '' };
   }
   if (node.nodeType !== 1) return null;
+  // Descendants inherit: their matched selectors and inherited values follow the
+  // changed attributes, classes and content of the element above them.
+  const timeDependent = underTimeDependent || timeInsertedNodes.has(node) || timeMutatedElements.has(node);
   const attrs = {};
   for (const attr of node.attributes) attrs[attr.name] = attr.value;
   if (node.localName === 'input' && (node.type === 'checkbox' || node.type === 'radio')) {
@@ -2717,7 +2754,8 @@ function serializeNode(node) {
     xpath: xpath(node),
     measurement: measurementReadsForNode ? { status: 'unresolved', reads: measurementReadsForNode } : undefined,
     provenance: provenanceFor(node),
-    children: [...node.childNodes].map(serializeNode).filter(Boolean),
+    timeDependent: timeDependent || undefined,
+    children: [...node.childNodes].map((child) => serializeNode(child, timeDependent)).filter(Boolean),
   };
 }
 function serializeDocumentTree() {
@@ -2747,6 +2785,32 @@ function cssomStylesheetText(sheet) {
   } catch (error) {
     return { status: 'unreadable', reason: `cssRules could not be serialized: ${error instanceof Error ? error.message : String(error)}` };
   }
+}
+
+// CSSOM serialization is lossy: jsdom merges some longhand pairs into names that are not
+// CSS properties. When a style element's rules are exactly what parsing its own text
+// yields, the text is the lossless source of those rules, so it is the evidence.
+// A sheet changed through CSSOM keeps the serialization, which is the only record of it.
+function reparsedStylesheetText(text) {
+  try {
+    const probeDocument = window.document.implementation.createHTMLDocument('');
+    const probe = probeDocument.createElement('style');
+    probe.textContent = text;
+    probeDocument.head.appendChild(probe);
+    return cssomStylesheetText(probe.sheet);
+  } catch (error) {
+    return { status: 'unreadable', reason: `style text could not be re-parsed: ${error instanceof Error ? error.message : String(error)}` };
+  }
+}
+function styleElementEvidence(node, sheet) {
+  const evidence = cssomStylesheetText(sheet);
+  if (evidence.status !== 'readable') return evidence;
+  const text = node.textContent ?? '';
+  const reparsed = reparsedStylesheetText(text);
+  if (reparsed.status === 'readable' && reparsed.cssText === evidence.cssText) {
+    return { ...evidence, cssText: text, source: 'element-text' };
+  }
+  return evidence;
 }
 
 function declaredStylesheetText(href) {
@@ -2787,7 +2851,7 @@ function collectStylesheets() {
   owners.forEach((node, index) => {
     const kind = node.localName;
     const sheet = node.sheet ?? [...window.document.styleSheets].find((candidate) => candidate.ownerNode === node) ?? null;
-    const evidence = kind === 'link' ? linkedStylesheetEvidence(node, sheet) : cssomStylesheetText(sheet);
+    const evidence = kind === 'link' ? linkedStylesheetEvidence(node, sheet) : styleElementEvidence(node, sheet);
     const initialEvidence = initialStyleEvidence.get(node);
     const initial = initialStylesheetOwners.has(node);
     const runtimeModified = Boolean(

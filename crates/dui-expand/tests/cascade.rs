@@ -6126,3 +6126,52 @@ fn winning_reverse_flex_directions_from_built_css_are_represented() {
         })
     );
 }
+
+#[test]
+fn time_dependent_execution_state_is_unresolved_not_settled() {
+    let card_width = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
+    let mut target_node = element(
+        "target@0",
+        "div",
+        "card",
+        vec![],
+        vec![declaration("width", "width")],
+    );
+    target_node["props"]["data-dui-time-dependent"] = json!({"kind":"literal","value":"timer"});
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(root, vec![card_width], vec![]);
+    let static_target = target(&expand_with_execution(&source, Some(800.0), false).model);
+    assert!(
+        matches!(width(&static_target), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+        "static expansion has no execution clock: {static_target:#?}"
+    );
+    let executed = expand_with_execution(&source, Some(800.0), true);
+    let executed_target = target(&executed.model);
+    assert!(
+        matches!(width(&executed_target), Some(sm::StyleValue::Unresolved { reason, .. }) if reason.starts_with("time-dependent:")),
+        "a value a timer changed after time advanced is not a settled fact: {executed_target:#?}"
+    );
+    let unchanged = element(
+        "target@0",
+        "div",
+        "card",
+        vec![],
+        vec![declaration("width", "width")],
+    );
+    let root = element("root@0", "section", "shell", vec![unchanged], vec![]);
+    let source = model(
+        root,
+        vec![width_rule(
+            "r1",
+            json!({"compounds":[class(&["card"])]}),
+            1,
+            42.0,
+        )],
+        vec![],
+    );
+    let untouched = target(&expand_with_execution(&source, Some(800.0), true).model);
+    assert!(
+        matches!(width(&untouched), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+        "elements no timer touched keep their settled values: {untouched:#?}"
+    );
+}

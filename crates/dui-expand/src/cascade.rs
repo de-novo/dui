@@ -25,6 +25,8 @@ pub struct BuiltCssCascadeReport {
     pub still_unresolved: u64,
     #[serde(default, skip_serializing_if = "is_zero")]
     pub style_evidence_missing: u64,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub time_dependent: u64,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub still_unresolved_by_reason: BTreeMap<String, u64>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -10272,6 +10274,45 @@ fn screen_stylesheet_evidence_missing(source_model: &sm::SourceModel, component:
 }
 
 const STYLE_EVIDENCE_MISSING_REASON: &str = "style evidence missing";
+const TIME_DEPENDENT_PROP: &str = "data-dui-time-dependent";
+const TIME_DEPENDENT_REASON: &str = "time-dependent: a timer or animation frame changed this element after time advanced, so its settled state depends on when the screen is read";
+
+/// Execution records elements that a timer or animation-frame callback changed after
+/// virtual time advanced (`data-dui-time-dependent`). Their settled values describe one
+/// moment, not the screen, so every cascaded value on them becomes unresolved.
+fn mark_time_dependent(node: &mut sm::Node) -> u64 {
+    let mut count = node
+        .children_mut()
+        .iter_mut()
+        .map(|child| mark_time_dependent(child))
+        .sum();
+    if let sm::Node::Element(element) = node
+        && element
+            .props
+            .get(TIME_DEPENDENT_PROP)
+            .and_then(literal)
+            .is_some_and(|value| value.as_str() == Some("timer"))
+    {
+        for declaration in &mut element.style {
+            if declaration.when.is_some()
+                || matches!(&declaration.value, sm::StyleValue::Unresolved { reason, .. } if reason == TIME_DEPENDENT_REASON)
+            {
+                continue;
+            }
+            let text = match &declaration.value {
+                sm::StyleValue::Unresolved { text, .. } => text.clone(),
+                _ => declaration.from.text.clone(),
+            };
+            declaration.value = sm::StyleValue::Unresolved {
+                text,
+                reason: TIME_DEPENDENT_REASON.into(),
+                refinement: None,
+            };
+            count += 1;
+        }
+    }
+    count
+}
 
 fn mark_style_evidence_missing(node: &mut sm::Node) -> u64 {
     let mut count = node
@@ -10362,6 +10403,9 @@ pub(crate) fn decide_built_css_cascade(
     }
     if missing_evidence {
         report.style_evidence_missing = mark_style_evidence_missing(root);
+    }
+    if settled_execution {
+        report.time_dependent = mark_time_dependent(root);
     }
     report
 }

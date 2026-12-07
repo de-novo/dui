@@ -11,6 +11,7 @@ use dui_ports::{BrowserlessExecutionJob, BrowserlessServerRenderJob};
 use serde_json::{Map, Number, Value, json};
 use sha2::{Digest, Sha256};
 use std::{
+    collections::BTreeSet,
     fs,
     io::Read,
     path::{Path, PathBuf},
@@ -26,6 +27,8 @@ pub struct ExecuteOptions {
     pub module: Option<String>,
     pub bootstrap_js: Option<PathBuf>,
     pub base_url: Option<String>,
+    /// The route whose screen to execute when the component is the screen of several routes.
+    pub route: Option<String>,
     pub timeout_ms: Option<u64>,
     pub memory_mebibytes: Option<u64>,
     pub report_path: Option<PathBuf>,
@@ -787,6 +790,42 @@ fn screen_matches_route(screen: &sm::Screen, route: &str) -> bool {
     false
 }
 
+/// The route to execute for `component`. An explicit `--execute-route` must name one of the
+/// component's screens. Without it, a component that is the screen of several concrete
+/// routes does not identify one screen, so execution needs the caller to choose one.
+fn selected_route_for_component(
+    model: &SourceModel,
+    component: &str,
+    requested: Option<&str>,
+) -> Result<Option<String>, String> {
+    if let Some(route) = requested {
+        let normalized = normalize_route_path(route);
+        return if model.screens.iter().any(|screen| {
+            screen.component == component && screen_matches_route(screen, &normalized)
+        }) {
+            Ok(Some(normalized))
+        } else {
+            Err(format!(
+                "execution-input-missing: route {route} is not a screen of component {component}"
+            ))
+        };
+    }
+    let routes: BTreeSet<&str> = model
+        .screens
+        .iter()
+        .filter(|screen| screen.component == component)
+        .filter_map(|screen| screen.route.as_deref())
+        .collect();
+    if routes.len() > 1 {
+        return Err(format!(
+            "execution-input-missing: component {component} is the screen of {} routes ({}); choose one with --execute-route",
+            routes.len(),
+            routes.into_iter().collect::<Vec<_>>().join(", ")
+        ));
+    }
+    Ok(route_for_component(model, component))
+}
+
 fn route_for_component(model: &SourceModel, component: &str) -> Option<String> {
     model
         .screens
@@ -1028,6 +1067,12 @@ fn convert_node(
                         );
                     }
                 }
+            }
+            if node.get("timeDependent").and_then(Value::as_bool) == Some(true) {
+                props.insert(
+                    "data-dui-time-dependent".into(),
+                    literal(Value::String("timer".to_owned())),
+                );
             }
             if let Some(measurement) = node.get("measurement").and_then(Value::as_object)
                 && measurement.get("status").and_then(Value::as_str) == Some("unresolved")
@@ -2289,6 +2334,9 @@ fn execution_base_url(
             return Ok(absolute_route_url(url, true));
         }
         return Ok(absolute_base_url(url));
+    }
+    if let Some(route) = options.route.as_deref() {
+        return Ok(absolute_route_url(route, explicit_hash));
     }
     if let Some(route) = concrete_route_for_component(model, component) {
         return Ok(absolute_route_url(&route, explicit_hash));
@@ -4157,10 +4205,28 @@ pub fn prepare_model(
         ));
     };
     let (_selected, _environment, mut execution) = execution_overlay(inputs, state);
+    // An explicit base URL or a state URL already names the document to execute.
+    let state_url = execution.get("url").is_some();
+    let selected_route = if state_url || (options.base_url.is_some() && options.route.is_none()) {
+        route_for_component(model, component)
+    } else {
+        match selected_route_for_component(model, component, options.route.as_deref()) {
+            Ok(route) => route,
+            Err(reason) => return Ok(fallback(reason)),
+        }
+    };
+    let options = &ExecuteOptions {
+        route: if state_url {
+            None
+        } else {
+            options.route.as_ref().and(selected_route.clone())
+        },
+        ..options.clone()
+    };
     let archive = model_path.parent().unwrap_or_else(|| Path::new("."));
     let mut route_shell = false;
     let mut server_evidence = None;
-    if let Some(route) = route_for_component(model, component)
+    if let Some(route) = selected_route
         && let Some(shells) = execution.get("routeShells").and_then(Value::as_object)
     {
         let Some(entry) = shells.get(&route).and_then(Value::as_object) else {
@@ -4781,6 +4847,51 @@ pub fn label_success(expanded_model: &mut Value, evidence: Option<&Value>) {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    fn screens_model(screens: &[(&str, &str)]) -> SourceModel {
+        let location = json!({"file":"src/app.ts","line":1,"column":1,"start":0,"end":1});
+        let screens: Vec<Value> = screens
+            .iter()
+            .enumerate()
+            .map(|(index, (route, component))| {
+                json!({"id":format!("s{index}"),"name":route,"route":route,"component":component,"origin":"syntax","location":location})
+            })
+            .collect();
+        let Ok(model) = serde_json::from_value(json!({
+            "schemaVersion":1,
+            "extractor":{"name":"test","version":"0"},
+            "files":[],"screens":screens,"components":[],"motion":[],"itemSchemas":[],
+            "tokens":[],"edges":[],"diagnostics":[],"mockValues":[]
+        })) else {
+            panic!("test source model is schema-v1")
+        };
+        model
+    }
+
+    #[test]
+    fn a_component_shared_by_several_routes_needs_an_explicit_route() {
+        let model = screens_model(&[
+            ("/icons/brands", "icons.ts#Icons"),
+            ("/icons/flags", "icons.ts#Icons"),
+            ("/home", "home.ts#Home"),
+        ]);
+        let Err(reason) = selected_route_for_component(&model, "icons.ts#Icons", None) else {
+            panic!("a shared component does not identify one screen")
+        };
+        assert!(
+            reason.starts_with("execution-input-missing:") && reason.contains("/icons/flags"),
+            "{reason}"
+        );
+        assert_eq!(
+            selected_route_for_component(&model, "icons.ts#Icons", Some("/icons/flags")),
+            Ok(Some("/icons/flags".to_owned()))
+        );
+        assert!(selected_route_for_component(&model, "icons.ts#Icons", Some("/home")).is_err());
+        assert_eq!(
+            selected_route_for_component(&model, "home.ts#Home", None),
+            Ok(Some("/home".to_owned()))
+        );
+    }
 
     #[test]
     fn unmodified_initial_style_uses_exact_document_text() {
