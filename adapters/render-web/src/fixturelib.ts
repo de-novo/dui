@@ -185,7 +185,12 @@ export function referenceCssFor(
       push(css, "overflow-y", scalar);
       break;
     case "direction":
-      if (keywordValue === "row" || keywordValue === "column") {
+      if (
+        keywordValue === "row" ||
+        keywordValue === "column" ||
+        keywordValue === "row-reverse" ||
+        keywordValue === "column-reverse"
+      ) {
         css.push("display: flex", `flex-direction: ${keywordValue}`);
       } else if (keywordValue === "overlay") {
         css.push("display: grid");

@@ -231,7 +231,7 @@ TypeScript 어댑터는 쿼리 슬롯을 결정적인 데이터 샘플로 초기
 
 | 그룹 | 속성 | 값 |
 | --- | --- | --- |
-| Layout | `direction` | `row`, `column`, `overlay` |
+| Layout | `direction` | `row`, `column`, `row-reverse`, `column-reverse`, `overlay` |
 | | `alignItems` | `start`, `center`, `end`, `stretch`, `baseline` |
 | | `justifyContent` | `start`, `center`, `end`, `spaceBetween`, `spaceAround`, `spaceEvenly` |
 | | `wrap` | `wrap`, `nowrap` |
@@ -267,7 +267,7 @@ TypeScript 어댑터는 쿼리 슬롯을 결정적인 데이터 샘플로 초기
 | `fontOpticalSize` | length 또는 clamp, 또는 keyword `auto` | 글꼴 광학 크기 축. `auto`는 글자 크기를 따른다 |
 | `lineSpacing` | length 또는 clamp | `lineHeight`의 줄 상자 높이와 분리해 줄 사이에 더하는 추가 간격 |
 
-`direction`은 레이아웃 축(`row`, `column`, `overlay`)으로 남고 쓰기 방향을 담지 않는다. `fontFamily`는 소스의 대체 목록 텍스트를 유지한다. 앞의 글꼴부터 시도하고 일반 이름은 플랫폼 기본 글꼴을 쓰며 없는 글꼴은 스키마 타입 변경이 아니라 진단 증거다. `order`는 보이는 배치 순서만 바꾸고 읽기 순서는 바꾸지 않는다. `boxShadow`가 있으면 그것이 이기고, 다섯 개의 `shadow*` 속성은 `boxShadow`가 없을 때 한 겹의 그림자를 뜻한다.
+`direction`은 레이아웃 축(`row`, `column`, `row-reverse`, `column-reverse`, `overlay`)으로 남고 쓰기 방향을 담지 않는다. `fontFamily`는 소스의 대체 목록 텍스트를 유지한다. 앞의 글꼴부터 시도하고 일반 이름은 플랫폼 기본 글꼴을 쓰며 없는 글꼴은 스키마 타입 변경이 아니라 진단 증거다. `order`는 보이는 배치 순서만 바꾸고 읽기 순서는 바꾸지 않는다. `boxShadow`가 있으면 그것이 이기고, 다섯 개의 `shadow*` 속성은 `boxShadow`가 없을 때 한 겹의 그림자를 뜻한다.
 
 `Start`와 `end`는 글 쓰는 방향의 앞쪽과 뒤쪽이다.
 

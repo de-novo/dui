@@ -1537,18 +1537,28 @@ fn taffy_style(style: &ComputedStyle, env: LayoutEnvironment, tag: &str, leaf: b
         ..Default::default()
     };
     let font_size = text_style(style, env).font.size;
-    let display =
-        keyword(&style.values, sm::StyleProperty::Display).unwrap_or_else(|| default_display(tag));
+    let explicit_display = keyword(&style.values, sm::StyleProperty::Display);
+    let display = explicit_display.unwrap_or_else(|| default_display(tag));
     let direction = keyword(&style.values, sm::StyleProperty::Direction);
     if direction == Some("overlay") {
         out.display = Display::Grid;
-    } else if direction == Some("row") || direction == Some("column") {
-        out.display = Display::Flex;
-        out.flex_direction = if direction == Some("column") {
-            FlexDirection::Column
-        } else {
-            FlexDirection::Row
+    } else if let Some(flex_direction) = direction.and_then(|value| match value {
+        "row" => Some(FlexDirection::Row),
+        "column" => Some(FlexDirection::Column),
+        "row-reverse" => Some(FlexDirection::RowReverse),
+        "column-reverse" => Some(FlexDirection::ColumnReverse),
+        _ => None,
+    }) {
+        out.display = match explicit_display {
+            None => Display::Flex,
+            Some("none" | "contents" | "table-column" | "table-column-group") => Display::None,
+            Some("flex" | "inline-flex") => Display::Flex,
+            Some("grid" | "inline-grid" | "table-row") => Display::Grid,
+            Some(_) => Display::Block,
         };
+        if out.display == Display::Flex {
+            out.flex_direction = flex_direction;
+        }
     } else {
         out.display = match display {
             "none" | "contents" | "table-column" | "table-column-group" => Display::None,
@@ -2777,21 +2787,21 @@ impl<'a> Builder<'a> {
             taffy_style.size.width = Dimension::percent(1.0);
         }
         let flex_text_item = matches!(display, "flex" | "inline-flex");
-        let flex_row = !matches!(
-            keyword(&style.values, sm::StyleProperty::Direction),
-            Some("column" | "column-reverse")
-        );
+        let direction = keyword(&style.values, sm::StyleProperty::Direction);
+        let flex_row = !matches!(direction, Some("column" | "column-reverse"));
         let flex_horizontal_align = if flex_text_item {
             let property = if flex_row {
                 sm::StyleProperty::JustifyContent
             } else {
                 sm::StyleProperty::AlignItems
             };
-            keyword(&style.values, property).and_then(|value| match value {
-                "center" => Some("center".to_owned()),
-                "end" | "flex-end" => Some("right".to_owned()),
+            let reversed_row = direction == Some("row-reverse");
+            match keyword(&style.values, property) {
+                Some("center") => Some("center".to_owned()),
+                Some("end" | "flex-end") => (!reversed_row).then(|| "right".to_owned()),
+                Some("start" | "flex-start") | None if reversed_row => Some("right".to_owned()),
                 _ => None,
-            })
+            }
         } else {
             None
         };
@@ -2801,7 +2811,15 @@ impl<'a> Builder<'a> {
             } else {
                 sm::StyleProperty::JustifyContent
             };
-            keyword(&style.values, property).map(str::to_owned)
+            let reversed_column = direction == Some("column-reverse");
+            match keyword(&style.values, property) {
+                Some("center") => Some("center".to_owned()),
+                Some("end" | "flex-end") => {
+                    Some(if reversed_column { "start" } else { "end" }.to_owned())
+                }
+                Some("start" | "flex-start") | None if reversed_column => Some("end".to_owned()),
+                other => other.map(str::to_owned),
+            }
         } else {
             None
         };
@@ -6354,5 +6372,66 @@ mod tests {
         assert!((frame_box.height - 100.0).abs() < 0.01, "{frame_box:?}");
         assert!((image_box.width - 200.0).abs() < 0.01, "{image_box:?}");
         assert!((image_box.height - 100.0).abs() < 0.01, "{image_box:?}");
+    }
+
+    #[test]
+    fn flex_column_reverse_and_row_reverse_order_children_along_reversed_axis() {
+        let mut a = element("a", "div", Vec::new());
+        a.style
+            .push(declaration(sm::StyleProperty::Height, px(32.0)));
+        let mut b = element("b", "div", Vec::new());
+        b.style
+            .push(declaration(sm::StyleProperty::Height, px(32.0)));
+        let mut col_rev = element(
+            "col-rev",
+            "div",
+            vec![sm::Node::Element(a), sm::Node::Element(b)],
+        );
+        col_rev.style.extend([
+            declaration(sm::StyleProperty::Display, keyword("flex")),
+            declaration(sm::StyleProperty::Direction, keyword("column-reverse")),
+            declaration(sm::StyleProperty::Gap, px(8.0)),
+            declaration(sm::StyleProperty::Width, px(200.0)),
+        ]);
+
+        let mut first = element("first", "div", Vec::new());
+        first.style.extend([
+            declaration(sm::StyleProperty::Width, px(40.0)),
+            declaration(sm::StyleProperty::Height, px(20.0)),
+        ]);
+        let mut second = element("second", "div", Vec::new());
+        second.style.extend([
+            declaration(sm::StyleProperty::Width, px(50.0)),
+            declaration(sm::StyleProperty::Height, px(20.0)),
+        ]);
+        let mut row_rev = element(
+            "row-rev",
+            "div",
+            vec![sm::Node::Element(first), sm::Node::Element(second)],
+        );
+        row_rev.style.extend([
+            declaration(sm::StyleProperty::Display, keyword("flex")),
+            declaration(sm::StyleProperty::Direction, keyword("row-reverse")),
+            declaration(sm::StyleProperty::JustifyContent, keyword("spaceBetween")),
+            declaration(sm::StyleProperty::Width, px(200.0)),
+        ]);
+
+        let root = element(
+            "root",
+            "div",
+            vec![sm::Node::Element(col_rev), sm::Node::Element(row_rev)],
+        );
+        let tree = layout_test_tree(root);
+        let col_box = box_by_id(&tree, "col-rev");
+        let a_box = box_by_id(&tree, "a");
+        let b_box = box_by_id(&tree, "b");
+        assert!((col_box.height - 72.0).abs() < 0.01, "{col_box:?}");
+        assert!((b_box.y - 0.0).abs() < 0.01, "{b_box:?}");
+        assert!((a_box.y - 40.0).abs() < 0.01, "{a_box:?}");
+
+        let first_box = box_by_id(&tree, "first");
+        let second_box = box_by_id(&tree, "second");
+        assert!((first_box.x - 160.0).abs() < 0.01, "{first_box:?}");
+        assert!((second_box.x - 0.0).abs() < 0.01, "{second_box:?}");
     }
 }

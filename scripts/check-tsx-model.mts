@@ -492,15 +492,16 @@ export default function View(){return <section><p className={sheet.card}/><p sty
   }
   writeFileSync(
     cssPath,
-    ".panel {flex-direction: column; align-items: flex-end; justify-content: space-evenly; flex-wrap: wrap;} .unknown {align-items: safe center; flex-direction: row-reverse;}",
+    ".panel {flex-direction: column; align-items: flex-end; justify-content: space-evenly; flex-wrap: wrap;} .reverse {flex-direction: column-reverse;} .unknown {align-items: safe center; flex-direction: diagonal;}",
   );
   writeFileSync(
     join(project, "Flex.tsx"),
-    `import s from "./View.module.css"; export function Flex({center}){return <main><p className={s.panel}/><p style={{flexDirection:"column",alignItems:"flex-end",justifyContent:"space-evenly",flexWrap:"wrap"}}/><p className={s.unknown}/><p style={{alignItems:center,justifyContent:"stretch"}}/></main>}`,
+    `import s from "./View.module.css"; export function Flex({center}){return <main><p className={s.panel}/><p style={{flexDirection:"column",alignItems:"flex-end",justifyContent:"space-evenly",flexWrap:"wrap"}}/><p className={s.reverse}/><p style={{flexDirection:"row-reverse"}}/><p className={s.unknown}/><p style={{alignItems:center,justifyContent:"stretch"}}/></main>}`,
   );
   const flex = JSON.parse(extract(project, "Flex.tsx"));
   assert.ok(validate(flex));
-  const [sheet, inline, unsupported, dynamic] = flex.components[0].root.children;
+  const [sheet, inline, reverseSheet, reverseInline, unsupported, dynamic] =
+    flex.components[0].root.children;
   for (const [i, node] of [sheet, inline].entries()) {
     assert.deepEqual(
       node.style.map((d: { property: string; value: unknown }) => [d.property, d.value]),
@@ -520,8 +521,16 @@ export default function View(){return <section><p className={sheet.card}/><p sty
       );
     }
   }
+  assert.deepEqual(
+    reverseSheet.style.map((d: { property: string; value: unknown }) => [d.property, d.value]),
+    [["direction", { kind: "keyword", value: "column-reverse" }]],
+  );
+  assert.deepEqual(
+    reverseInline.style.map((d: { property: string; value: unknown }) => [d.property, d.value]),
+    [["direction", { kind: "keyword", value: "row-reverse" }]],
+  );
   for (const [node, texts] of [
-    [unsupported, ["safe center", "row-reverse"]],
+    [unsupported, ["safe center", "diagonal"]],
     [dynamic, ["center", '"stretch"']],
   ] as const) {
     assert.deepEqual(

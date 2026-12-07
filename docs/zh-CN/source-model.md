@@ -227,7 +227,7 @@ TypeScript 适配器可以用确定性的示例数据初始化查询槽位。它
 
 | 分组 | 属性 | 值 |
 | --- | --- | --- |
-| Layout | `direction` | `row`、`column`、`overlay` |
+| Layout | `direction` | `row`、`column`、`row-reverse`、`column-reverse`、`overlay` |
 | | `alignItems` | `start`、`center`、`end`、`stretch`、`baseline` |
 | | `justifyContent` | `start`、`center`、`end`、`spaceBetween`、`spaceAround`、`spaceEvenly` |
 | | `wrap` | `wrap`、`nowrap` |

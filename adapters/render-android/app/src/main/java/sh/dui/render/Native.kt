@@ -315,7 +315,11 @@ private class NativeRenderer(
     private fun effectiveDisplay(style: ResolvedStyle, tag: String, role: String? = null) = style.optionalKeyword("display") ?: userAgentDisplay(tag, role)
 
     private fun layoutDirection(style: ResolvedStyle, tag: String, role: String? = null): String {
-        style.optionalKeyword("direction")?.takeIf { it in setOf("row", "column", "overlay") }?.let { return it }
+        when (val direction = style.optionalKeyword("direction")) {
+            "row", "column", "overlay" -> return direction
+            "row-reverse" -> return "row"
+            "column-reverse" -> return "column"
+        }
         return when (effectiveDisplay(style, tag, role)) {
             "flex", "inline-flex" -> "row"
             "grid", "inline-grid" -> "grid"
@@ -835,6 +839,10 @@ private class NativeRenderer(
         val display = input.keyword("display", "block")
         if (display in setOf("inline", "inline-block", "contents", "table", "table-cell", "table-row", "list-item", "inline-grid")) {
             add("display", display, "Compose has no exact CSS $display layout; drawn with the nearest native container")
+        }
+        val direction = input.optionalKeyword("direction")
+        if (direction in setOf("row-reverse", "column-reverse")) {
+            add("direction", direction!!, "Compose native stack has no reversed flex axis; use shared layout for exact order")
         }
         if (listOf("gridTemplateColumns", "gridTemplateRows", "gridColumnStart", "gridColumnSpan", "gridRowStart", "gridRowSpan", "gridColumnMinimum").any(input::has)) {
             add("grid", "grid placement", "Compose has no CSS grid equivalent; explicit tracks use a bounded approximation")

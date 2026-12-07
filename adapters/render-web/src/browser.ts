@@ -1123,7 +1123,12 @@ function applyResolvedStyle(
 
   setKeyword("display", "display");
   const direction = keywordCss(values.direction);
-  if (direction === "row" || direction === "column") {
+  if (
+    direction === "row" ||
+    direction === "column" ||
+    direction === "row-reverse" ||
+    direction === "column-reverse"
+  ) {
     if (!values.display) style.display = "flex";
     style.flexDirection = direction;
   } else if (direction === "overlay") {

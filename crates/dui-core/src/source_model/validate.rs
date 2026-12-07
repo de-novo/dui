@@ -3004,7 +3004,12 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | P::BorderTopRightRadius
         | P::BorderBottomRightRadius
         | P::BorderBottomLeftRadius => (true, false, false, Some(&[])),
-        P::Direction => (false, false, false, Some(&["row", "column", "overlay"])),
+        P::Direction => (
+            false,
+            false,
+            false,
+            Some(&["row", "column", "row-reverse", "column-reverse", "overlay"]),
+        ),
         P::AlignItems => (
             false,
             false,

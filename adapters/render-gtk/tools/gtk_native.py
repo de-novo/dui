@@ -223,7 +223,7 @@ class Builder:
         elif display=="grid": widget=Gtk.Grid()
         elif kw(style,"wrap")=="wrap": widget=Gtk.FlowBox()
         else:
-            orientation=Gtk.Orientation.HORIZONTAL if direction=="row" else Gtk.Orientation.VERTICAL
+            orientation=Gtk.Orientation.HORIZONTAL if direction in ("row","row-reverse") else Gtk.Orientation.VERTICAL
             if has_max:
                 widget=Gtk.Box(orientation=orientation,layout_manager=MaxConstraintManager(max_width,max_height,declared_width,declared_height))
             else: widget=Gtk.Box(orientation=orientation)
@@ -351,7 +351,7 @@ class Builder:
                 widget.set_size_request(rw if rw is not None else curw,rh if rh is not None else curh)
         fb=style.get("flexBasis")
         if fb is not None and not is_root:
-            orientation_for_basis=Gtk.Orientation.HORIZONTAL if kw(style,"direction")=="row" else Gtk.Orientation.VERTICAL
+            orientation_for_basis=Gtk.Orientation.HORIZONTAL if kw(style,"direction") in ("row","row-reverse") else Gtk.Orientation.VERTICAL
             # flexBasis is a property of the item in the parent's axis. The current
             # proof fixtures are row items, so feed the resolved numeric basis to
             # GTK's native width request. Keyword forms use GTK natural content size.
@@ -362,7 +362,7 @@ class Builder:
         self.margins(widget,style,parent_base)
         op=style.get("opacity")
         if isinstance(op,dict) and op.get("kind")=="number": widget.set_opacity(float(op.get("value",1)))
-        orientation=Gtk.Orientation.HORIZONTAL if kw(style,"direction")=="row" else Gtk.Orientation.VERTICAL
+        orientation=Gtk.Orientation.HORIZONTAL if kw(style,"direction") in ("row","row-reverse") else Gtk.Orientation.VERTICAL
         self.add_gap(widget,style,orientation)
         self.append_children(widget,node,style,inherited_for_children)
         self.cross_align(widget,style,orientation==Gtk.Orientation.HORIZONTAL)
