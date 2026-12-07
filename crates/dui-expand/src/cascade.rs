@@ -3836,14 +3836,16 @@ fn applicable_unknown_sheets(
         .collect()
 }
 
+/// Per-sheet detail. It shares the primary reason's prefix and sorts after it, so a
+/// consumer that keeps the first sorted reason still reports the primary one.
 fn unknown_sheet_reason(sheet: &sm::BuiltCssUnknownSheet) -> String {
     match &sheet.href {
         Some(href) => format!(
-            "unreadable stylesheet at document position {} ({href}): {}",
+            "unreadable stylesheet: document position {} ({href}): {}",
             sheet.position, sheet.reason
         ),
         None => format!(
-            "unreadable stylesheet at document position {}: {}",
+            "unreadable stylesheet: document position {}: {}",
             sheet.position, sheet.reason
         ),
     }

@@ -6190,9 +6190,9 @@ fn unreadable_sheet_keeps_an_overridable_winner_unresolved_with_its_reason() {
         .find(|row| row.property == sm::StyleProperty::Width && row.outcome == "unresolved")
         .expect("width row");
     assert!(
-        row.reasons
-            .iter()
-            .any(|reason| reason.contains("document position 0") && reason.contains("remote.css")),
+        row.reasons.iter().any(|reason| reason
+            .starts_with("unreadable stylesheet: document position 0")
+            && reason.contains("remote.css")),
         "the row names the unread sheet: {:?}",
         row.reasons
     );
