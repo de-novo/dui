@@ -1703,6 +1703,7 @@ fn validate_executed_tree(
         .get("tree")
         .ok_or_else(|| "execution output has no settled DOM tree".to_owned())?;
     let route_shell_proven = route_shell
+        && settled_url_matches_route(execution, base_url)
         && execution.get("mount").is_some_and(|mount| {
             mount.get("shellHasServerMarkup").and_then(Value::as_bool) == Some(true)
                 && mount
