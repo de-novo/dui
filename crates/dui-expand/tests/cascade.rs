@@ -393,6 +393,14 @@ fn named_grid_lines_stay_unresolved_after_shorthand_expansion() {
         number(grid_style_value(&target, sm::StyleProperty::GridColumnSpan)),
         Some(2.0)
     );
+
+    let plain_named_end = grid_target("grid-column", "2 / main");
+    assert!(matches!(
+        grid_style_value(&plain_named_end, sm::StyleProperty::GridColumnEnd),
+        Some(sm::StyleValue::Unresolved { reason, .. })
+            if reason == "Named grid lines are not representable in the model"
+    ));
+    assert!(grid_style_value(&plain_named_end, sm::StyleProperty::GridColumnSpan).is_none());
 }
 
 #[test]

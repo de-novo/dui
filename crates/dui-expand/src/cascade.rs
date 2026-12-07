@@ -6109,11 +6109,22 @@ fn derive_grid_span_decision(decision: Decision, property: sm::StyleProperty) ->
                     declaration_css_property,
                 };
             }
-            if matches!(
+            let inherit = matches!(
                 &value,
                 sm::StyleValue::Keyword { value } if value == "inherit"
-            ) || matches!(value, sm::StyleValue::Unresolved { .. })
-            {
+            );
+            let possibly_span = match &value {
+                sm::StyleValue::Unresolved { text, reason, .. } => {
+                    let text = text.to_ascii_lowercase();
+                    let reason = reason.to_ascii_lowercase();
+                    text.contains("span")
+                        || text.contains("var(")
+                        || reason.contains("span")
+                        || reason.contains("custom property")
+                }
+                _ => false,
+            };
+            if inherit || possibly_span {
                 Decision::Winner {
                     value,
                     from,
