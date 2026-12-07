@@ -8146,6 +8146,28 @@ fn decide_declaration_uncached(
     } else {
         decision
     };
+    // `-webkit-match-parent` is the prefixed spelling of `match-parent`; Chromium computes
+    // both the same way (CSS Text 3 §7.1 match-parent).
+    let decision = match decision {
+        Decision::Winner {
+            value: sm::StyleValue::Keyword { value },
+            from,
+            rule_id,
+            declaration_css_property,
+        } if property == sm::StyleProperty::TextAlign
+            && value.eq_ignore_ascii_case("-webkit-match-parent") =>
+        {
+            Decision::Winner {
+                value: sm::StyleValue::Keyword {
+                    value: "match-parent".into(),
+                },
+                from,
+                rule_id,
+                declaration_css_property,
+            }
+        }
+        other => other,
+    };
     let intermediate_match_parent = property == sm::StyleProperty::TextAlign
         && matches!(
             &decision,
@@ -8857,7 +8879,13 @@ fn apply_decisions(node: &mut sm::Node, decisions: &BTreeMap<String, Vec<Cascade
                                 reason.as_str(),
                                 "the winning built-CSS value is not representable for the model property"
                             );
-                            if *index == usize::MAX && completion_inference_limitation {
+                            // An inherited property cannot be left out: its gap would be
+                            // filled by the parent's value, turning the unproven winner
+                            // into a concrete one.
+                            if *index == usize::MAX
+                                && completion_inference_limitation
+                                && inherited_property_css(*property).is_none()
+                            {
                                 continue;
                             }
                             if *index == usize::MAX {

@@ -2753,6 +2753,48 @@ fn text_align_match_parent_maps_start_through_ltr_direction_to_left() {
     );
 }
 
+fn ltr_start_root_style() -> Vec<Value> {
+    vec![
+        direct_declaration(
+            "writingDirection",
+            json!({"kind":"keyword","value":"ltr"}),
+            "direction:ltr;",
+        ),
+        direct_declaration(
+            "textAlign",
+            json!({"kind":"keyword","value":"start"}),
+            "text-align:start;",
+        ),
+    ]
+}
+
+#[test]
+fn prefixed_match_parent_computes_like_match_parent() {
+    let child = text_align_match_parent_case(
+        vec![text_align_rule("r1", "child", 1, "-webkit-match-parent")],
+        ltr_start_root_style(),
+    );
+    assert!(
+        matches!(text_align_value(&child), Some(sm::StyleValue::Keyword { value }) if value == "left"),
+        "{child:#?}"
+    );
+}
+
+#[test]
+fn an_unrepresentable_text_align_winner_never_falls_back_to_a_concrete_value() {
+    let child = text_align_match_parent_case(
+        vec![text_align_rule("r1", "child", 1, "-x-unmodeled-alignment")],
+        ltr_start_root_style(),
+    );
+    assert!(
+        !matches!(
+            text_align_value(&child),
+            Some(sm::StyleValue::Keyword { .. })
+        ),
+        "{child:#?}"
+    );
+}
+
 #[test]
 fn text_align_match_parent_maps_start_through_rtl_direction_to_right() {
     let child = text_align_match_parent_case(
