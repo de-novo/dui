@@ -40,6 +40,47 @@ function stageStyle(stage: Rect): string {
   return `position:absolute;left:${stage.x}px;top:${stage.y}px;width:${stage.width}px;height:${stage.height}px;overflow:hidden;margin:0;padding:0;border:0;`;
 }
 
+// A 1px marker in the bottom-right viewport corner, outside every stage. Before each screenshot it
+// gets a fresh colour; a capture counts only if it shows that colour, which proves the image is a
+// frame Chrome produced after the page rendered and after every action ran. Without this proof a
+// blank or stale frame passes every regionEqual assertion, because empty stages are equal.
+const CAPTURE_TOKEN_ID = "dui-capture-token";
+const CAPTURE_PROOF_TIMEOUT_MS = 10000;
+let captureSequence = 0;
+
+function nextCaptureToken(): [number, number, number, number] {
+  captureSequence += 1;
+  // Red channel 1 keeps the token away from white, black and every asserted colour.
+  return [1, (captureSequence >> 8) & 255, captureSequence & 255, 255];
+}
+
+async function provenScreenshot(
+  cdp: ChromeCdp,
+  page: ChromePage,
+): Promise<{ png: Buffer; image: PngImage; staleFrames: number }> {
+  const token = nextCaptureToken();
+  const css = `rgb(${token[0]},${token[1]},${token[2]})`;
+  const marked = await cdp.evaluate(
+    page,
+    `(() => { const token = document.getElementById(${JSON.stringify(CAPTURE_TOKEN_ID)}); if (!token) return false; token.style.background = ${JSON.stringify(css)}; return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)))); })()`,
+    true,
+  );
+  if (!marked) throw new Error("capture token is missing from the page");
+  const deadline = Date.now() + CAPTURE_PROOF_TIMEOUT_MS;
+  for (let staleFrames = 0; ; staleFrames += 1) {
+    const png = await cdp.screenshot(page);
+    const image = decodePng(png);
+    const actual = sample(image, image.width - 1, image.height - 1);
+    if (colorDistance(actual, token) === 0) return { png, image, staleFrames };
+    if (Date.now() > deadline) {
+      throw new Error(
+        `capture never showed the rendered frame: corner pixel ${actual.join(",")}, expected ${token.join(",")} after ${staleFrames + 1} screenshots`,
+      );
+    }
+    await performAction(cdp, page, { type: "waitFrame" });
+  }
+}
+
 function pageHtml(model: Json, spec: Json, view: Json, browserJs: string): string {
   const input = { ...spec.input, ...view.input };
   return (
@@ -50,6 +91,7 @@ html,body{margin:0;padding:0;background:#ffffff;width:100%;height:100%;}
     `<div id="dui-target" style="${stageStyle(view.targetStage)}"></div>` +
     `<div id="reference" style="${stageStyle(view.referenceStage)}">${view.referenceHtml}</div>` +
     `<div id="baseline" style="${stageStyle(view.baselineStage)}">${view.baselineHtml}</div>` +
+    `<div id="${CAPTURE_TOKEN_ID}" style="position:fixed;right:0;bottom:0;width:1px;height:1px;margin:0;padding:0;border:0;background:#000000;pointer-events:none;z-index:2147483647"></div>` +
     `<script type="application/json" id="dui-model">${jsonScript(model)}</script>` +
     `<script type="application/json" id="dui-input">${jsonScript(input)}</script>` +
     `<script>${browserJs}</script>` +
@@ -188,7 +230,7 @@ async function checkCell(
   cdp: ChromeCdp,
   browserJs: string,
   outRoot: string,
-): Promise<{ cell: string; captures: string[] }> {
+): Promise<{ cell: string; captures: string[]; staleFrames: string[] }> {
   const file = cellFileName(cell);
   const fixturePath = resolve(adapterRoot, "fixtures/cells", file);
   const specPath = resolve(adapterRoot, "fixtures/specs", file);
@@ -196,6 +238,7 @@ async function checkCell(
   const spec = readJson(specPath);
   assert.equal(spec.cell, cell);
   const captures: string[] = [];
+  const staleFrames: string[] = [];
   const errors: string[] = [];
   for (const view of spec.views as Json[]) {
     const page = await cdp.page(view.width, view.height);
@@ -210,12 +253,18 @@ async function checkCell(
       await cdp.evaluate(page, "window.__duiRenderSettled ?? Promise.resolve(true)", true);
       for (const action of (view.actions ?? []) as Action[]) await performAction(cdp, page, action);
       await performAction(cdp, page, { type: "waitFrame" });
-      const png = await cdp.screenshot(page);
+      const proven = await provenScreenshot(cdp, page);
+      const { png, image } = proven;
+      if (proven.staleFrames > 0) {
+        staleFrames.push(`${cell} ${view.width}x${view.height}: ${proven.staleFrames}`);
+        console.error(
+          `${cell} ${view.width}x${view.height}: rejected ${proven.staleFrames} screenshot(s) that did not show the rendered frame`,
+        );
+      }
       const capturePath = join(outRoot, "captures", `${file}.${view.width}x${view.height}.png`);
       mkdirSync(join(outRoot, "captures"), { recursive: true });
       writeFileSync(capturePath, png);
       captures.push(capturePath);
-      const image = decodePng(png);
       if (image.width !== view.width || image.height !== view.height) {
         errors.push(
           `capture size ${image.width}x${image.height}, expected ${view.width}x${view.height}`,
@@ -232,7 +281,7 @@ async function checkCell(
     }
   }
   if (errors.length) throw new Error(`${cell}:\n${errors.map((error) => `  ${error}`).join("\n")}`);
-  return { cell, captures };
+  return { cell, captures, staleFrames };
 }
 
 function validateColumn(cells: string[]): void {
@@ -317,10 +366,15 @@ async function main(): Promise<void> {
   const placeholderOnlyPassed: string[] = [];
   const unsupportedConfirmed: string[] = [];
   const unsupportedWithoutFixture: string[] = [];
+  const staleFrames: string[] = [];
+  // A capture that never proved it shows the rendered page is not evidence about the cell, so it
+  // fails the run even for a cell whose assertions are expected to fail.
   const isTransportFailure = (message: string) =>
     message.includes("CDP timeout") ||
     message.includes("WebSocket") ||
-    message.includes("Target closed");
+    message.includes("Target closed") ||
+    message.includes("capture never showed the rendered frame") ||
+    message.includes("capture token is missing");
   try {
     let next = 0;
     const worker = async () => {
@@ -341,8 +395,10 @@ async function main(): Promise<void> {
             result = await checkCell(cell, cdp, browserJs, outRoot);
           } catch (error) {
             if (!(error instanceof Error) || !error.message.includes("CDP timeout")) throw error;
+            console.error(`${cell}: retrying once after a CDP timeout`);
             result = await checkCell(cell, cdp, browserJs, outRoot);
           }
+          staleFrames.push(...result.staleFrames);
           if (expectedSupported) {
             supportedPassed.push(result.cell);
           } else if (row.reason === "placeholder-only") {
@@ -380,6 +436,7 @@ async function main(): Promise<void> {
     unsupportedConfirmed: unsupportedConfirmed.length,
     unsupportedWithoutFixture: unsupportedWithoutFixture.length,
     failed: failures.length,
+    staleFramesRejected: staleFrames.length,
   };
   console.log(JSON.stringify(summary));
   if (failures.length) process.exitCode = 1;
