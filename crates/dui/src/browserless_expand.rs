@@ -3178,9 +3178,7 @@ fn execute_probe_detailed(
     let module_error = execution
         .output
         .get("moduleError")
-        .and_then(|value| value.get("phase"))
-        .and_then(Value::as_str)
-        == Some("module-load");
+        .is_some_and(|value| !value.is_null());
     if let Some((reason, evidence)) = structured_runtime_failure(&execution.output) {
         return Err(ProbeFailure {
             reason,
