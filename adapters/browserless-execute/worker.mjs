@@ -881,12 +881,26 @@ function measurementFontSize(element) {
   }
   return Number.isFinite(value) && value > 0 ? value : 16;
 }
-function canvasFontSize(font) {
-  const match = /(?:^|\s)([0-9]*\.?[0-9]+)(px|pt|rem|em)?(?:\s|$)/.exec(String(font ?? ""));
-  if (!match) return 10;
+function parseCanvasFontSize(font) {
+  const match = /(?:^|\s)([0-9]*\.?[0-9]+)(px|pt|rem|em)(?:\/[^\s]+)?(?:\s|$)/i.exec(String(font ?? ""));
+  if (!match) return null;
   const value = Number(match[1]);
+  if (!Number.isFinite(value) || value <= 0) return null;
+  const unit = match[2].toLowerCase();
+  if (unit === "pt") return (value * 4) / 3;
+  if (unit === "rem" || unit === "em") return value * 16;
+  return value;
+}
+function parseCanvasLetterSpacing(spacing, fontSize) {
+  const raw = String(spacing ?? "0px").trim().toLowerCase();
+  if (!raw || raw === "normal" || raw === "0") return 0;
+  const match = /^(-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+))(px|pt|rem|em)$/.exec(raw);
+  if (!match) return null;
+  const value = Number(match[1]);
+  if (!Number.isFinite(value)) return null;
   if (match[2] === "pt") return (value * 4) / 3;
-  if (match[2] === "rem" || match[2] === "em") return value * 16;
+  if (match[2] === "rem") return value * 16;
+  if (match[2] === "em") return value * fontSize;
   return value;
 }
 function recordDeterministicMeasurement(element, api, rect) {
@@ -1096,42 +1110,1011 @@ function installSvgMeasurementBridge() {
 }
 installSvgMeasurementBridge();
 
-// jsdom has no raster canvas. The execution spike needs the DOM tree, not pixels;
-// a bounded no-op drawing context lets canvas libraries finish their initial commit;
-// text measurement uses the deterministic host metric recorded above.
-function canvasContextStub(canvas) {
-  const base = {
-    canvas,
-    measureText: (text) => ({ width: deterministicTextWidth(text, canvasFontSize(base.font)) }),
-    createImageData: (w = 0, h = 0) => ({ width: w, height: h, data: new Uint8ClampedArray(Math.max(0, w * h * 4)) }),
-    getImageData: (x, y, w = 0, h = 0) => ({ width: w, height: h, data: new Uint8ClampedArray(Math.max(0, w * h * 4)) }),
-    createLinearGradient: () => ({ addColorStop() {} }),
-    createRadialGradient: () => ({ addColorStop() {} }),
-    createPattern: () => null,
-    getLineDash: () => [],
+// jsdom has no raster canvas. Provide standards-shaped 2D canvas and offscreen
+// canvas contexts that validate state, record calls, and rasterize nothing.
+// Unsupported context kinds (such as webgl) return null and are recorded.
+const EMPTY_PNG_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mNgAAIAAAUAAen63NgAAAAASUVORK5CYII=';
+const EMPTY_PNG_BYTES = Uint8Array.from(Buffer.from(EMPTY_PNG_BASE64, 'base64'));
+const CANVAS_MAX_IMAGE_DATA_PIXELS = 16 * 1024 * 1024;
+const CANVAS_MAX_STATE_STACK = 1024;
+const CANVAS_TOKEN = Symbol('dui.canvas');
+
+const CANVAS_COMPOSITE_OPS = new Set([
+  'source-over', 'source-in', 'source-out', 'source-atop',
+  'destination-over', 'destination-in', 'destination-out', 'destination-atop',
+  'lighter', 'copy', 'xor', 'multiply', 'screen', 'overlay',
+  'darken', 'lighten', 'color-dodge', 'color-burn', 'hard-light', 'soft-light',
+  'difference', 'exclusion', 'hue', 'saturation', 'color', 'luminosity',
+]);
+const CANVAS_LINE_CAPS = new Set(['butt', 'round', 'square']);
+const CANVAS_LINE_JOINS = new Set(['miter', 'round', 'bevel']);
+const CANVAS_TEXT_ALIGNS = new Set(['start', 'end', 'left', 'right', 'center']);
+const CANVAS_TEXT_BASELINES = new Set(['top', 'hanging', 'middle', 'alphabetic', 'ideographic', 'bottom']);
+const CANVAS_DIRECTIONS = new Set(['ltr', 'rtl', 'inherit']);
+const CANVAS_SMOOTHING_QUALITIES = new Set(['low', 'medium', 'high']);
+const CANVAS_FONT_KERNINGS = new Set(['auto', 'normal', 'none']);
+const CANVAS_FONT_STRETCHES = new Set([
+  'ultra-condensed', 'extra-condensed', 'condensed', 'semi-condensed',
+  'normal', 'semi-expanded', 'expanded', 'extra-expanded', 'ultra-expanded',
+]);
+const CANVAS_FONT_VARIANT_CAPS = new Set([
+  'normal', 'small-caps', 'all-small-caps', 'petite-caps',
+  'all-petite-caps', 'unicase', 'titling-caps',
+]);
+const CANVAS_TEXT_RENDERINGS = new Set([
+  'auto', 'optimizeSpeed', 'optimizeLegibility', 'geometricPrecision',
+]);
+const CANVAS_PATTERN_REPETITIONS = new Set(['', 'repeat', 'repeat-x', 'repeat-y', 'no-repeat']);
+const CANVAS_SYSTEM_FONTS = new Set([
+  'caption', 'icon', 'menu', 'message-box', 'small-caption', 'status-bar',
+]);
+const CANVAS_FONT_SIZE_PATTERN = /(?:^|\s)(?:[0-9]*\.?[0-9]+(?:px|pt|pc|in|cm|mm|q|rem|em|ex|ch|lh|rlh|vw|vh|vmin|vmax|%)|xx-small|x-small|small|medium|large|x-large|xx-large|xxx-large|smaller|larger)(?:\/[^\s]+)?(?:\s+\S)/i;
+
+function isValidCanvasFont(value) {
+  const trimmed = String(value ?? '').trim();
+  if (!trimmed) return false;
+  if (CANVAS_SYSTEM_FONTS.has(trimmed.toLowerCase())) return true;
+  return CANVAS_FONT_SIZE_PATTERN.test(trimmed);
+}
+
+function normalizeCanvasLength(value, fallback = 0) {
+  const n = Math.trunc(Number(value));
+  return Number.isFinite(n) && n >= 0 ? n : fallback;
+}
+
+function normalizeMatrix2D(init) {
+  if (init === undefined || init === null) return [1, 0, 0, 1, 0, 0];
+  if (typeof init === 'string') {
+    const trimmed = init.trim();
+    if (!trimmed || trimmed === 'none') return [1, 0, 0, 1, 0, 0];
+    const match = /^matrix\(\s*([^)]+)\s*\)$/i.exec(trimmed);
+    if (match) {
+      const nums = match[1].split(/[\s,]+/).map(Number);
+      if (nums.length === 6 && nums.every(Number.isFinite)) return nums;
+    }
+    throw new window.DOMException(`Failed to parse '${init}' as a DOMMatrix`, 'SyntaxError');
+  }
+  if (Array.isArray(init) || ArrayBuffer.isView(init)) {
+    const nums = Array.from(init, Number);
+    if (nums.length === 6) return nums;
+    if (nums.length === 16) return [nums[0], nums[1], nums[4], nums[5], nums[12], nums[13]];
+    throw new window.TypeError('DOMMatrix sequence must contain 6 or 16 numbers');
+  }
+  if (typeof init === 'object') {
+    return [
+      Number(init.a ?? init.m11 ?? 1),
+      Number(init.b ?? init.m12 ?? 0),
+      Number(init.c ?? init.m21 ?? 0),
+      Number(init.d ?? init.m22 ?? 1),
+      Number(init.e ?? init.m41 ?? 0),
+      Number(init.f ?? init.m42 ?? 0),
+    ];
+  }
+  return [1, 0, 0, 1, 0, 0];
+}
+
+function multiply2D(left, right) {
+  return [
+    left[0] * right[0] + left[2] * right[1],
+    left[1] * right[0] + left[3] * right[1],
+    left[0] * right[2] + left[2] * right[3],
+    left[1] * right[2] + left[3] * right[3],
+    left[0] * right[4] + left[2] * right[5] + left[4],
+    left[1] * right[4] + left[3] * right[5] + left[5],
+  ];
+}
+
+const matrixStorage = new WeakMap();
+class RecordingDOMMatrixReadOnly {
+  constructor(init) {
+    matrixStorage.set(this, normalizeMatrix2D(init));
+  }
+  get [Symbol.toStringTag]() { return 'DOMMatrixReadOnly'; }
+  get a() { return matrixStorage.get(this)[0]; }
+  get b() { return matrixStorage.get(this)[1]; }
+  get c() { return matrixStorage.get(this)[2]; }
+  get d() { return matrixStorage.get(this)[3]; }
+  get e() { return matrixStorage.get(this)[4]; }
+  get f() { return matrixStorage.get(this)[5]; }
+  get m11() { return this.a; }
+  get m12() { return this.b; }
+  get m13() { return 0; }
+  get m14() { return 0; }
+  get m21() { return this.c; }
+  get m22() { return this.d; }
+  get m23() { return 0; }
+  get m24() { return 0; }
+  get m31() { return 0; }
+  get m32() { return 0; }
+  get m33() { return 1; }
+  get m34() { return 0; }
+  get m41() { return this.e; }
+  get m42() { return this.f; }
+  get m43() { return 0; }
+  get m44() { return 1; }
+  get is2D() { return true; }
+  get isIdentity() {
+    const [a, b, c, d, e, f] = matrixStorage.get(this);
+    return a === 1 && b === 0 && c === 0 && d === 1 && e === 0 && f === 0;
+  }
+  multiply(other) { return new RecordingDOMMatrix(multiply2D(matrixStorage.get(this), normalizeMatrix2D(other))); }
+  translate(tx = 0, ty = 0) { return new RecordingDOMMatrix(multiply2D(matrixStorage.get(this), [1, 0, 0, 1, Number(tx) || 0, Number(ty) || 0])); }
+  scale(sx = 1, sy = sx) { return new RecordingDOMMatrix(multiply2D(matrixStorage.get(this), [Number(sx), 0, 0, Number(sy), 0, 0])); }
+  rotate(rotZ = 0) {
+    const rad = (Number(rotZ) * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+    return new RecordingDOMMatrix(multiply2D(matrixStorage.get(this), [cos, sin, -sin, cos, 0, 0]));
+  }
+  flipX() { return new RecordingDOMMatrix(multiply2D(matrixStorage.get(this), [-1, 0, 0, 1, 0, 0])); }
+  flipY() { return new RecordingDOMMatrix(multiply2D(matrixStorage.get(this), [1, 0, 0, -1, 0, 0])); }
+  inverse() {
+    const [a, b, c, d, e, f] = matrixStorage.get(this);
+    const det = a * d - b * c;
+    if (!Number.isFinite(det) || det === 0) return new RecordingDOMMatrix([NaN, NaN, NaN, NaN, NaN, NaN]);
+    return new RecordingDOMMatrix([
+      d / det,
+      -b / det,
+      -c / det,
+      a / det,
+      (c * f - d * e) / det,
+      (b * e - a * f) / det,
+    ]);
+  }
+  transformPoint(point = {}) {
+    const x = Number(point.x ?? 0);
+    const y = Number(point.y ?? 0);
+    const z = Number(point.z ?? 0);
+    const w = Number(point.w ?? 1);
+    const [a, b, c, d, e, f] = matrixStorage.get(this);
+    return { x: a * x + c * y + e * w, y: b * x + d * y + f * w, z, w };
+  }
+  toFloat32Array() {
+    const [a, b, c, d, e, f] = matrixStorage.get(this);
+    return new Float32Array([a, b, 0, 0, c, d, 0, 0, 0, 0, 1, 0, e, f, 0, 1]);
+  }
+  toFloat64Array() {
+    const [a, b, c, d, e, f] = matrixStorage.get(this);
+    return new Float64Array([a, b, 0, 0, c, d, 0, 0, 0, 0, 1, 0, e, f, 0, 1]);
+  }
+  toJSON() {
+    return {
+      a: this.a, b: this.b, c: this.c, d: this.d, e: this.e, f: this.f,
+      m11: this.m11, m12: this.m12, m13: 0, m14: 0,
+      m21: this.m21, m22: this.m22, m23: 0, m24: 0,
+      m31: 0, m32: 0, m33: 1, m34: 0,
+      m41: this.m41, m42: this.m42, m43: 0, m44: 1,
+      is2D: true, isIdentity: this.isIdentity,
+    };
+  }
+  toString() {
+    const [a, b, c, d, e, f] = matrixStorage.get(this);
+    return `matrix(${a}, ${b}, ${c}, ${d}, ${e}, ${f})`;
+  }
+  static fromMatrix(other) { return new RecordingDOMMatrixReadOnly(other); }
+}
+
+class RecordingDOMMatrix extends RecordingDOMMatrixReadOnly {
+  get [Symbol.toStringTag]() { return 'DOMMatrix'; }
+  get a() { return super.a; }
+  set a(v) { matrixStorage.get(this)[0] = Number(v); }
+  get b() { return super.b; }
+  set b(v) { matrixStorage.get(this)[1] = Number(v); }
+  get c() { return super.c; }
+  set c(v) { matrixStorage.get(this)[2] = Number(v); }
+  get d() { return super.d; }
+  set d(v) { matrixStorage.get(this)[3] = Number(v); }
+  get e() { return super.e; }
+  set e(v) { matrixStorage.get(this)[4] = Number(v); }
+  get f() { return super.f; }
+  set f(v) { matrixStorage.get(this)[5] = Number(v); }
+  get m11() { return this.a; }
+  set m11(v) { this.a = v; }
+  get m12() { return this.b; }
+  set m12(v) { this.b = v; }
+  get m21() { return this.c; }
+  set m21(v) { this.c = v; }
+  get m22() { return this.d; }
+  set m22(v) { this.d = v; }
+  get m41() { return this.e; }
+  set m41(v) { this.e = v; }
+  get m42() { return this.f; }
+  set m42(v) { this.f = v; }
+  multiplySelf(other) { matrixStorage.set(this, multiply2D(matrixStorage.get(this), normalizeMatrix2D(other))); return this; }
+  preMultiplySelf(other) { matrixStorage.set(this, multiply2D(normalizeMatrix2D(other), matrixStorage.get(this))); return this; }
+  translateSelf(tx = 0, ty = 0) { matrixStorage.set(this, multiply2D(matrixStorage.get(this), [1, 0, 0, 1, Number(tx) || 0, Number(ty) || 0])); return this; }
+  scaleSelf(sx = 1, sy = sx) { matrixStorage.set(this, multiply2D(matrixStorage.get(this), [Number(sx), 0, 0, Number(sy), 0, 0])); return this; }
+  rotateSelf(rotZ = 0) {
+    const rad = (Number(rotZ) * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+    matrixStorage.set(this, multiply2D(matrixStorage.get(this), [cos, sin, -sin, cos, 0, 0]));
+    return this;
+  }
+  invertSelf() { matrixStorage.set(this, matrixStorage.get(this.inverse())); return this; }
+  static fromMatrix(other) { return new RecordingDOMMatrix(other); }
+}
+
+if (!window.DOMMatrixReadOnly) define('DOMMatrixReadOnly', RecordingDOMMatrixReadOnly);
+if (!window.DOMMatrix) define('DOMMatrix', RecordingDOMMatrix);
+
+class RecordingImageData {
+  constructor(first, second, third, fourth) {
+    const ClampedArray = window.Uint8ClampedArray ?? Uint8ClampedArray;
+    if (first instanceof ClampedArray || first instanceof Uint8ClampedArray) {
+      const sw = Math.trunc(Number(second));
+      if (!Number.isFinite(sw) || sw <= 0) {
+        throw new window.DOMException('The source width is 0 or invalid.', 'IndexSizeError');
+      }
+      if (first.length === 0 || first.length % 4 !== 0 || (first.length / 4) % sw !== 0) {
+        throw new window.DOMException('The input data length is not a multiple of (4 * width).', 'IndexSizeError');
+      }
+      const computedHeight = first.length / 4 / sw;
+      const sh = third !== undefined && typeof third !== 'object' ? Math.trunc(Number(third)) : computedHeight;
+      if (!Number.isFinite(sh) || sh <= 0 || sh !== computedHeight) {
+        throw new window.DOMException('The source height does not match the input data length.', 'IndexSizeError');
+      }
+      const settings = typeof third === 'object' ? third : fourth;
+      this.width = sw;
+      this.height = sh;
+      this.data = first;
+      this.colorSpace = settings?.colorSpace ?? 'srgb';
+      return;
+    }
+    const sw = Math.trunc(Number(first));
+    const sh = Math.trunc(Number(second));
+    if (!Number.isFinite(sw) || !Number.isFinite(sh) || sw <= 0 || sh <= 0) {
+      throw new window.DOMException('The source width or height is 0 or invalid.', 'IndexSizeError');
+    }
+    if (sw * sh > CANVAS_MAX_IMAGE_DATA_PIXELS) {
+      throw new window.RangeError('ImageData size exceeds worker limit');
+    }
+    const settings = typeof third === 'object' ? third : undefined;
+    this.width = sw;
+    this.height = sh;
+    this.data = new ClampedArray(sw * sh * 4);
+    this.colorSpace = settings?.colorSpace ?? 'srgb';
+  }
+  get [Symbol.toStringTag]() { return 'ImageData'; }
+}
+if (!window.ImageData) define('ImageData', RecordingImageData);
+
+class RecordingTextMetrics {
+  constructor(token, widthValue, fontSize) {
+    if (token !== CANVAS_TOKEN) throw new window.TypeError('Illegal constructor');
+    const measurable = Number.isFinite(widthValue) && Number.isFinite(fontSize);
+    this.width = measurable ? widthValue : NaN;
+    this.actualBoundingBoxLeft = measurable ? 0 : NaN;
+    this.actualBoundingBoxRight = measurable ? widthValue : NaN;
+    this.fontBoundingBoxAscent = measurable ? fontSize * 0.8 : NaN;
+    this.fontBoundingBoxDescent = measurable ? fontSize * 0.2 : NaN;
+    this.actualBoundingBoxAscent = measurable ? fontSize * 0.8 : NaN;
+    this.actualBoundingBoxDescent = measurable ? fontSize * 0.2 : NaN;
+    this.emHeightAscent = measurable ? fontSize * 0.8 : NaN;
+    this.emHeightDescent = measurable ? fontSize * 0.2 : NaN;
+    this.hangingBaseline = measurable ? fontSize * 0.64 : NaN;
+    this.alphabeticBaseline = measurable ? 0 : NaN;
+    this.ideographicBaseline = measurable ? -fontSize * 0.2 : NaN;
+  }
+  get [Symbol.toStringTag]() { return 'TextMetrics'; }
+}
+if (!window.TextMetrics) define('TextMetrics', RecordingTextMetrics);
+
+const gradientStops = new WeakMap();
+class RecordingCanvasGradient {
+  constructor(token, kind) {
+    if (token !== CANVAS_TOKEN) throw new window.TypeError('Illegal constructor');
+    gradientStops.set(this, { kind, stops: [] });
+  }
+  get [Symbol.toStringTag]() { return 'CanvasGradient'; }
+  addColorStop(offset, color) {
+    const n = Number(offset);
+    if (!Number.isFinite(n) || n < 0 || n > 1) {
+      throw new window.DOMException('The provided offset is outside the range [0, 1].', 'IndexSizeError');
+    }
+    gradientStops.get(this).stops.push({ offset: n, color: String(color) });
+  }
+}
+if (!window.CanvasGradient) define('CanvasGradient', RecordingCanvasGradient);
+
+const patternTransforms = new WeakMap();
+class RecordingCanvasPattern {
+  constructor(token) {
+    if (token !== CANVAS_TOKEN) throw new window.TypeError('Illegal constructor');
+    patternTransforms.set(this, [1, 0, 0, 1, 0, 0]);
+  }
+  get [Symbol.toStringTag]() { return 'CanvasPattern'; }
+  setTransform(matrix) {
+    patternTransforms.set(this, normalizeMatrix2D(matrix));
+  }
+}
+if (!window.CanvasPattern) define('CanvasPattern', RecordingCanvasPattern);
+
+class RecordingPath2D {
+  constructor() {}
+  get [Symbol.toStringTag]() { return 'Path2D'; }
+  addPath() {}
+  closePath() {}
+  moveTo() {}
+  lineTo() {}
+  bezierCurveTo() {}
+  quadraticCurveTo() {}
+  arc() {}
+  arcTo() {}
+  ellipse() {}
+  rect() {}
+  roundRect() {}
+}
+if (!window.Path2D) define('Path2D', RecordingPath2D);
+
+const canvasRecords = new WeakMap();
+const trackedCanvases = [];
+const contextInternals = new WeakMap();
+
+function ensureCanvasRecord(canvas, kind = 'html-canvas') {
+  let record = canvasRecords.get(canvas);
+  if (!record) {
+    record = {
+      canvas,
+      kind,
+      contextType: null,
+      context2d: null,
+      contextRequests: [],
+      unsupportedContextRequests: [],
+      callTotal: 0,
+      callsByKind: Object.create(null),
+      callsByMethod: Object.create(null),
+      exports: [],
+      textMetrics: { deterministic: 0, unresolved: 0 },
+    };
+    canvasRecords.set(canvas, record);
+    trackedCanvases.push(record);
+  }
+  return record;
+}
+
+function sortedCountMap(counts) {
+  const out = {};
+  for (const key of Object.keys(counts).sort()) out[key] = counts[key];
+  return out;
+}
+
+function recordCanvasCall(record, kind, method) {
+  record.callTotal += 1;
+  record.callsByKind[kind] = (record.callsByKind[kind] ?? 0) + 1;
+  record.callsByMethod[method] = (record.callsByMethod[method] ?? 0) + 1;
+}
+
+function recordCanvasExport(record, method, type, requestedType) {
+  const entry = { method, type, empty: true };
+  if (requestedType && requestedType !== type) entry.requestedType = requestedType;
+  record.exports.push(entry);
+}
+
+function defaultCanvasState() {
+  return {
+    fillStyle: '#000000',
+    strokeStyle: '#000000',
+    globalAlpha: 1,
+    globalCompositeOperation: 'source-over',
+    lineWidth: 1,
+    lineCap: 'butt',
+    lineJoin: 'miter',
+    miterLimit: 10,
+    lineDashOffset: 0,
+    shadowBlur: 0,
+    shadowColor: 'rgba(0, 0, 0, 0)',
+    shadowOffsetX: 0,
+    shadowOffsetY: 0,
+    font: '10px sans-serif',
+    textAlign: 'start',
+    textBaseline: 'alphabetic',
+    direction: 'inherit',
+    letterSpacing: '0px',
+    wordSpacing: '0px',
+    fontKerning: 'auto',
+    fontStretch: 'normal',
+    fontVariantCaps: 'normal',
+    textRendering: 'auto',
+    imageSmoothingEnabled: true,
+    imageSmoothingQuality: 'low',
+    filter: 'none',
+    lineDash: [],
+    matrix: [1, 0, 0, 1, 0, 0],
   };
-  return new Proxy(base, {
-    get(target, prop) {
-      if (prop in target) return target[prop];
-      if (prop === Symbol.toPrimitive) return () => 0;
-      const value = () => undefined;
-      target[prop] = value;
-      return value;
-    },
-    set(target, prop, value) { target[prop] = value; return true; },
-  });
 }
+
+function cloneCanvasState(state) {
+  return {
+    ...state,
+    lineDash: [...state.lineDash],
+    matrix: [...state.matrix],
+  };
+}
+
+function normalizeContextAttributes(options) {
+  const raw = options && typeof options === 'object' ? options : {};
+  return {
+    alpha: raw.alpha === undefined ? true : Boolean(raw.alpha),
+    colorSpace: raw.colorSpace === 'display-p3' ? 'display-p3' : 'srgb',
+    desynchronized: Boolean(raw.desynchronized),
+    willReadFrequently: Boolean(raw.willReadFrequently),
+  };
+}
+
+function resetCanvasContextBitmap(context) {
+  const internal = contextInternals.get(context);
+  if (!internal) return;
+  internal.stack.length = 0;
+  internal.state = defaultCanvasState();
+}
+
+function createRecordingContext2DClass(tagName) {
+  return class RecordingContext2D {
+    constructor(token, canvas, record, options) {
+      if (token !== CANVAS_TOKEN) throw new window.TypeError('Illegal constructor');
+      contextInternals.set(this, {
+        canvas,
+        record,
+        attributes: normalizeContextAttributes(options),
+        state: defaultCanvasState(),
+        stack: [],
+      });
+    }
+    get [Symbol.toStringTag]() { return tagName; }
+    get canvas() { return contextInternals.get(this).canvas; }
+
+    get fillStyle() { return contextInternals.get(this).state.fillStyle; }
+    set fillStyle(value) {
+      const internal = contextInternals.get(this);
+      if (typeof value === 'string') {
+        if (value.trim()) internal.state.fillStyle = value;
+      } else if (value instanceof RecordingCanvasGradient || value instanceof RecordingCanvasPattern) {
+        internal.state.fillStyle = value;
+      }
+    }
+    get strokeStyle() { return contextInternals.get(this).state.strokeStyle; }
+    set strokeStyle(value) {
+      const internal = contextInternals.get(this);
+      if (typeof value === 'string') {
+        if (value.trim()) internal.state.strokeStyle = value;
+      } else if (value instanceof RecordingCanvasGradient || value instanceof RecordingCanvasPattern) {
+        internal.state.strokeStyle = value;
+      }
+    }
+    get globalAlpha() { return contextInternals.get(this).state.globalAlpha; }
+    set globalAlpha(value) {
+      const n = Number(value);
+      if (Number.isFinite(n) && n >= 0 && n <= 1) contextInternals.get(this).state.globalAlpha = n;
+    }
+    get globalCompositeOperation() { return contextInternals.get(this).state.globalCompositeOperation; }
+    set globalCompositeOperation(value) {
+      const s = String(value);
+      if (CANVAS_COMPOSITE_OPS.has(s)) contextInternals.get(this).state.globalCompositeOperation = s;
+    }
+    get lineWidth() { return contextInternals.get(this).state.lineWidth; }
+    set lineWidth(value) {
+      const n = Number(value);
+      if (Number.isFinite(n) && n > 0) contextInternals.get(this).state.lineWidth = n;
+    }
+    get lineCap() { return contextInternals.get(this).state.lineCap; }
+    set lineCap(value) {
+      const s = String(value);
+      if (CANVAS_LINE_CAPS.has(s)) contextInternals.get(this).state.lineCap = s;
+    }
+    get lineJoin() { return contextInternals.get(this).state.lineJoin; }
+    set lineJoin(value) {
+      const s = String(value);
+      if (CANVAS_LINE_JOINS.has(s)) contextInternals.get(this).state.lineJoin = s;
+    }
+    get miterLimit() { return contextInternals.get(this).state.miterLimit; }
+    set miterLimit(value) {
+      const n = Number(value);
+      if (Number.isFinite(n) && n > 0) contextInternals.get(this).state.miterLimit = n;
+    }
+    get lineDashOffset() { return contextInternals.get(this).state.lineDashOffset; }
+    set lineDashOffset(value) {
+      const n = Number(value);
+      if (Number.isFinite(n)) contextInternals.get(this).state.lineDashOffset = n;
+    }
+    get shadowBlur() { return contextInternals.get(this).state.shadowBlur; }
+    set shadowBlur(value) {
+      const n = Number(value);
+      if (Number.isFinite(n) && n >= 0) contextInternals.get(this).state.shadowBlur = n;
+    }
+    get shadowColor() { return contextInternals.get(this).state.shadowColor; }
+    set shadowColor(value) {
+      const s = String(value ?? '').trim();
+      if (s) contextInternals.get(this).state.shadowColor = s;
+    }
+    get shadowOffsetX() { return contextInternals.get(this).state.shadowOffsetX; }
+    set shadowOffsetX(value) {
+      const n = Number(value);
+      if (Number.isFinite(n)) contextInternals.get(this).state.shadowOffsetX = n;
+    }
+    get shadowOffsetY() { return contextInternals.get(this).state.shadowOffsetY; }
+    set shadowOffsetY(value) {
+      const n = Number(value);
+      if (Number.isFinite(n)) contextInternals.get(this).state.shadowOffsetY = n;
+    }
+    get font() { return contextInternals.get(this).state.font; }
+    set font(value) {
+      const s = String(value ?? '').trim();
+      if (isValidCanvasFont(s)) contextInternals.get(this).state.font = s;
+    }
+    get textAlign() { return contextInternals.get(this).state.textAlign; }
+    set textAlign(value) {
+      const s = String(value);
+      if (CANVAS_TEXT_ALIGNS.has(s)) contextInternals.get(this).state.textAlign = s;
+    }
+    get textBaseline() { return contextInternals.get(this).state.textBaseline; }
+    set textBaseline(value) {
+      const s = String(value);
+      if (CANVAS_TEXT_BASELINES.has(s)) contextInternals.get(this).state.textBaseline = s;
+    }
+    get direction() { return contextInternals.get(this).state.direction; }
+    set direction(value) {
+      const s = String(value);
+      if (CANVAS_DIRECTIONS.has(s)) contextInternals.get(this).state.direction = s;
+    }
+    get letterSpacing() { return contextInternals.get(this).state.letterSpacing; }
+    set letterSpacing(value) {
+      const s = String(value ?? '').trim();
+      if (s) contextInternals.get(this).state.letterSpacing = s;
+    }
+    get wordSpacing() { return contextInternals.get(this).state.wordSpacing; }
+    set wordSpacing(value) {
+      const s = String(value ?? '').trim();
+      if (s) contextInternals.get(this).state.wordSpacing = s;
+    }
+    get fontKerning() { return contextInternals.get(this).state.fontKerning; }
+    set fontKerning(value) {
+      const s = String(value);
+      if (CANVAS_FONT_KERNINGS.has(s)) contextInternals.get(this).state.fontKerning = s;
+    }
+    get fontStretch() { return contextInternals.get(this).state.fontStretch; }
+    set fontStretch(value) {
+      const s = String(value);
+      if (CANVAS_FONT_STRETCHES.has(s)) contextInternals.get(this).state.fontStretch = s;
+    }
+    get fontVariantCaps() { return contextInternals.get(this).state.fontVariantCaps; }
+    set fontVariantCaps(value) {
+      const s = String(value);
+      if (CANVAS_FONT_VARIANT_CAPS.has(s)) contextInternals.get(this).state.fontVariantCaps = s;
+    }
+    get textRendering() { return contextInternals.get(this).state.textRendering; }
+    set textRendering(value) {
+      const s = String(value);
+      if (CANVAS_TEXT_RENDERINGS.has(s)) contextInternals.get(this).state.textRendering = s;
+    }
+    get imageSmoothingEnabled() { return contextInternals.get(this).state.imageSmoothingEnabled; }
+    set imageSmoothingEnabled(value) { contextInternals.get(this).state.imageSmoothingEnabled = Boolean(value); }
+    get imageSmoothingQuality() { return contextInternals.get(this).state.imageSmoothingQuality; }
+    set imageSmoothingQuality(value) {
+      const s = String(value);
+      if (CANVAS_SMOOTHING_QUALITIES.has(s)) contextInternals.get(this).state.imageSmoothingQuality = s;
+    }
+    get filter() { return contextInternals.get(this).state.filter; }
+    set filter(value) {
+      const s = String(value ?? '').trim();
+      if (s) contextInternals.get(this).state.filter = s;
+    }
+
+    save() {
+      const internal = contextInternals.get(this);
+      recordCanvasCall(internal.record, 'state', 'save');
+      if (internal.stack.length < CANVAS_MAX_STATE_STACK) {
+        internal.stack.push(cloneCanvasState(internal.state));
+      }
+    }
+    restore() {
+      const internal = contextInternals.get(this);
+      recordCanvasCall(internal.record, 'state', 'restore');
+      if (internal.stack.length > 0) internal.state = internal.stack.pop();
+    }
+    reset() {
+      const internal = contextInternals.get(this);
+      recordCanvasCall(internal.record, 'state', 'reset');
+      internal.stack.length = 0;
+      internal.state = defaultCanvasState();
+    }
+
+    scale(x, y) {
+      const internal = contextInternals.get(this);
+      recordCanvasCall(internal.record, 'transform', 'scale');
+      const nx = Number(x);
+      const ny = Number(y);
+      if (Number.isFinite(nx) && Number.isFinite(ny)) {
+        internal.state.matrix = multiply2D(internal.state.matrix, [nx, 0, 0, ny, 0, 0]);
+      }
+    }
+    rotate(angle) {
+      const internal = contextInternals.get(this);
+      recordCanvasCall(internal.record, 'transform', 'rotate');
+      const n = Number(angle);
+      if (Number.isFinite(n)) {
+        const cos = Math.cos(n);
+        const sin = Math.sin(n);
+        internal.state.matrix = multiply2D(internal.state.matrix, [cos, sin, -sin, cos, 0, 0]);
+      }
+    }
+    translate(x, y) {
+      const internal = contextInternals.get(this);
+      recordCanvasCall(internal.record, 'transform', 'translate');
+      const nx = Number(x);
+      const ny = Number(y);
+      if (Number.isFinite(nx) && Number.isFinite(ny)) {
+        internal.state.matrix = multiply2D(internal.state.matrix, [1, 0, 0, 1, nx, ny]);
+      }
+    }
+    transform(a, b, c, d, e, f) {
+      const internal = contextInternals.get(this);
+      recordCanvasCall(internal.record, 'transform', 'transform');
+      const vals = [Number(a), Number(b), Number(c), Number(d), Number(e), Number(f)];
+      if (vals.every(Number.isFinite)) {
+        internal.state.matrix = multiply2D(internal.state.matrix, vals);
+      }
+    }
+    setTransform(a, b, c, d, e, f) {
+      const internal = contextInternals.get(this);
+      recordCanvasCall(internal.record, 'transform', 'setTransform');
+      if (arguments.length === 0) {
+        internal.state.matrix = [1, 0, 0, 1, 0, 0];
+        return;
+      }
+      if (arguments.length === 1 && typeof a === 'object' && a !== null) {
+        const vals = normalizeMatrix2D(a);
+        if (vals.every(Number.isFinite)) internal.state.matrix = vals;
+        return;
+      }
+      const vals = [Number(a), Number(b), Number(c), Number(d), Number(e), Number(f)];
+      if (vals.every(Number.isFinite)) internal.state.matrix = vals;
+    }
+    resetTransform() {
+      const internal = contextInternals.get(this);
+      recordCanvasCall(internal.record, 'transform', 'resetTransform');
+      internal.state.matrix = [1, 0, 0, 1, 0, 0];
+    }
+    getTransform() {
+      const internal = contextInternals.get(this);
+      recordCanvasCall(internal.record, 'query', 'getTransform');
+      return new RecordingDOMMatrix(internal.state.matrix);
+    }
+
+    setLineDash(segments) {
+      const internal = contextInternals.get(this);
+      recordCanvasCall(internal.record, 'style', 'setLineDash');
+      if (segments == null || typeof segments[Symbol.iterator] !== 'function') {
+        throw new window.TypeError("Failed to execute 'setLineDash': argument is not iterable.");
+      }
+      const parsed = [];
+      for (const item of segments) {
+        const n = Number(item);
+        if (!Number.isFinite(n) || n < 0) return;
+        parsed.push(n);
+      }
+      internal.state.lineDash = parsed.length % 2 === 1 ? parsed.concat(parsed) : parsed;
+    }
+    getLineDash() {
+      const internal = contextInternals.get(this);
+      recordCanvasCall(internal.record, 'query', 'getLineDash');
+      return [...internal.state.lineDash];
+    }
+
+    clearRect() { recordCanvasCall(contextInternals.get(this).record, 'draw', 'clearRect'); }
+    fillRect() { recordCanvasCall(contextInternals.get(this).record, 'draw', 'fillRect'); }
+    strokeRect() { recordCanvasCall(contextInternals.get(this).record, 'draw', 'strokeRect'); }
+
+    beginPath() { recordCanvasCall(contextInternals.get(this).record, 'path', 'beginPath'); }
+    closePath() { recordCanvasCall(contextInternals.get(this).record, 'path', 'closePath'); }
+    moveTo() { recordCanvasCall(contextInternals.get(this).record, 'path', 'moveTo'); }
+    lineTo() { recordCanvasCall(contextInternals.get(this).record, 'path', 'lineTo'); }
+    bezierCurveTo() { recordCanvasCall(contextInternals.get(this).record, 'path', 'bezierCurveTo'); }
+    quadraticCurveTo() { recordCanvasCall(contextInternals.get(this).record, 'path', 'quadraticCurveTo'); }
+    arc() { recordCanvasCall(contextInternals.get(this).record, 'path', 'arc'); }
+    arcTo() { recordCanvasCall(contextInternals.get(this).record, 'path', 'arcTo'); }
+    ellipse() { recordCanvasCall(contextInternals.get(this).record, 'path', 'ellipse'); }
+    rect() { recordCanvasCall(contextInternals.get(this).record, 'path', 'rect'); }
+    roundRect() { recordCanvasCall(contextInternals.get(this).record, 'path', 'roundRect'); }
+
+    fill() { recordCanvasCall(contextInternals.get(this).record, 'draw', 'fill'); }
+    stroke() { recordCanvasCall(contextInternals.get(this).record, 'draw', 'stroke'); }
+    clip() { recordCanvasCall(contextInternals.get(this).record, 'draw', 'clip'); }
+    isPointInPath() {
+      recordCanvasCall(contextInternals.get(this).record, 'query', 'isPointInPath');
+      return false;
+    }
+    isPointInStroke() {
+      recordCanvasCall(contextInternals.get(this).record, 'query', 'isPointInStroke');
+      return false;
+    }
+    drawFocusIfNeeded() { recordCanvasCall(contextInternals.get(this).record, 'query', 'drawFocusIfNeeded'); }
+    scrollPathIntoView() { recordCanvasCall(contextInternals.get(this).record, 'query', 'scrollPathIntoView'); }
+
+    fillText() { recordCanvasCall(contextInternals.get(this).record, 'text', 'fillText'); }
+    strokeText() { recordCanvasCall(contextInternals.get(this).record, 'text', 'strokeText'); }
+    measureText(text) {
+      const internal = contextInternals.get(this);
+      recordCanvasCall(internal.record, 'text', 'measureText');
+      const fontSize = parseCanvasFontSize(internal.state.font);
+      const letterSpacingPx = fontSize === null ? null : parseCanvasLetterSpacing(internal.state.letterSpacing, fontSize);
+      if (fontSize === null || letterSpacingPx === null) {
+        internal.record.textMetrics.unresolved += 1;
+        if (internal.canvas?.nodeType === 1) {
+          recordMeasurementRead(
+            internal.canvas,
+            'CanvasRenderingContext2D.measureText',
+            { key: xpath(internal.canvas), box: null },
+          );
+        }
+        return new RecordingTextMetrics(CANVAS_TOKEN, NaN, NaN);
+      }
+      const widthValue = deterministicTextWidth(text, fontSize, letterSpacingPx);
+      internal.record.textMetrics.deterministic += 1;
+      if (
+        internal.record.textMetrics.deterministic === 1
+        && internal.canvas?.nodeType === 1
+        && internal.canvas.isConnected
+        && measurementReads.length < 1024
+      ) {
+        measurementReads.push({
+          api: 'CanvasRenderingContext2D.measureText',
+          xpath: xpath(internal.canvas),
+          status: 'deterministic',
+          answer: rectMeasurementAnswer(rectFrom(0, 0, widthValue, fontSize * 1.2)),
+        });
+      }
+      return new RecordingTextMetrics(CANVAS_TOKEN, widthValue, fontSize);
+    }
+
+    createLinearGradient(x0, y0, x1, y1) {
+      const internal = contextInternals.get(this);
+      recordCanvasCall(internal.record, 'style', 'createLinearGradient');
+      if (![x0, y0, x1, y1].map(Number).every(Number.isFinite)) {
+        throw new window.TypeError("Failed to execute 'createLinearGradient': arguments must be finite.");
+      }
+      return new RecordingCanvasGradient(CANVAS_TOKEN, 'linear');
+    }
+    createRadialGradient(x0, y0, r0, x1, y1, r1) {
+      const internal = contextInternals.get(this);
+      recordCanvasCall(internal.record, 'style', 'createRadialGradient');
+      const nums = [x0, y0, r0, x1, y1, r1].map(Number);
+      if (!nums.every(Number.isFinite)) {
+        throw new window.TypeError("Failed to execute 'createRadialGradient': arguments must be finite.");
+      }
+      if (nums[2] < 0 || nums[5] < 0) {
+        throw new window.DOMException('The radius provided is negative.', 'IndexSizeError');
+      }
+      return new RecordingCanvasGradient(CANVAS_TOKEN, 'radial');
+    }
+    createConicGradient(startAngle, x, y) {
+      const internal = contextInternals.get(this);
+      recordCanvasCall(internal.record, 'style', 'createConicGradient');
+      if (![startAngle, x, y].map(Number).every(Number.isFinite)) {
+        throw new window.TypeError("Failed to execute 'createConicGradient': arguments must be finite.");
+      }
+      return new RecordingCanvasGradient(CANVAS_TOKEN, 'conic');
+    }
+    createPattern(image, repetition = 'repeat') {
+      const internal = contextInternals.get(this);
+      recordCanvasCall(internal.record, 'style', 'createPattern');
+      const rep = repetition === null ? 'repeat' : String(repetition);
+      if (!CANVAS_PATTERN_REPETITIONS.has(rep)) {
+        throw new window.DOMException(`The provided repetition '${rep}' is invalid.`, 'SyntaxError');
+      }
+      return image ? new RecordingCanvasPattern(CANVAS_TOKEN) : null;
+    }
+
+    drawImage() { recordCanvasCall(contextInternals.get(this).record, 'image', 'drawImage'); }
+    createImageData(sw, sh) {
+      const internal = contextInternals.get(this);
+      recordCanvasCall(internal.record, 'pixel', 'createImageData');
+      if (sw && typeof sw === 'object' && 'width' in sw && 'height' in sw) {
+        return new RecordingImageData(Math.abs(Math.trunc(Number(sw.width))), Math.abs(Math.trunc(Number(sw.height))));
+      }
+      return new RecordingImageData(Math.abs(Math.trunc(Number(sw))), Math.abs(Math.trunc(Number(sh))));
+    }
+    getImageData(sx, sy, sw, sh, settings) {
+      const internal = contextInternals.get(this);
+      recordCanvasCall(internal.record, 'pixel', 'getImageData');
+      if (![sx, sy, sw, sh].map(Number).every(Number.isFinite)) {
+        throw new window.TypeError("Failed to execute 'getImageData': coordinates must be finite.");
+      }
+      const w = Math.abs(Math.trunc(Number(sw)));
+      const h = Math.abs(Math.trunc(Number(sh)));
+      return new RecordingImageData(w, h, settings);
+    }
+    putImageData() { recordCanvasCall(contextInternals.get(this).record, 'pixel', 'putImageData'); }
+
+    getContextAttributes() {
+      const internal = contextInternals.get(this);
+      recordCanvasCall(internal.record, 'query', 'getContextAttributes');
+      return { ...internal.attributes };
+    }
+    isContextLost() {
+      recordCanvasCall(contextInternals.get(this).record, 'query', 'isContextLost');
+      return false;
+    }
+  };
+}
+
+const CanvasRenderingContext2D = createRecordingContext2DClass('CanvasRenderingContext2D');
+const OffscreenCanvasRenderingContext2D = createRecordingContext2DClass('OffscreenCanvasRenderingContext2D');
+define('CanvasRenderingContext2D', CanvasRenderingContext2D);
+define('OffscreenCanvasRenderingContext2D', OffscreenCanvasRenderingContext2D);
+
+function acquireCanvasContext(canvas, contextId, options, kind, ContextCtor) {
+  const record = ensureCanvasRecord(canvas, kind);
+  const type = String(contextId);
+  if (type === '2d') {
+    if (record.contextType === null) {
+      record.contextType = '2d';
+      record.context2d = new ContextCtor(CANVAS_TOKEN, canvas, record, options);
+    }
+    const supported = record.contextType === '2d';
+    record.contextRequests.push({ type, supported });
+    return supported ? record.context2d : null;
+  }
+  record.contextRequests.push({ type, supported: false });
+  if (!record.unsupportedContextRequests.includes(type)) {
+    record.unsupportedContextRequests.push(type);
+  }
+  return null;
+}
+
+function emptyCanvasDataUrl(canvas, type, record) {
+  const requestedType = type === undefined ? 'image/png' : String(type).trim().toLowerCase();
+  const normalizedType = 'image/png';
+  recordCanvasExport(record, 'toDataURL', normalizedType, requestedType);
+  const w = normalizeCanvasLength(canvas.width, 0);
+  const h = normalizeCanvasLength(canvas.height, 0);
+  if (w === 0 || h === 0) return 'data:,';
+  return `data:${normalizedType};base64,${EMPTY_PNG_BASE64}`;
+}
+
+function emptyCanvasBlob(canvas, type, record, method) {
+  const requestedType = type === undefined ? 'image/png' : String(type).trim().toLowerCase();
+  const normalizedType = 'image/png';
+  recordCanvasExport(record, method, normalizedType, requestedType);
+  const w = normalizeCanvasLength(canvas.width, 0);
+  const h = normalizeCanvasLength(canvas.height, 0);
+  if (w === 0 || h === 0) return null;
+  const BlobCtor = window.Blob ?? globalThis.Blob;
+  return new BlobCtor([EMPTY_PNG_BYTES], { type: normalizedType });
+}
+
 if (window.HTMLCanvasElement) {
-  Object.defineProperty(window.HTMLCanvasElement.prototype, "getContext", {
+  const canvasProto = window.HTMLCanvasElement.prototype;
+  Object.defineProperty(canvasProto, 'getContext', {
     configurable: true,
-    value(kind) { return kind === "2d" ? canvasContextStub(this) : null; },
+    writable: true,
+    value(kind, options) {
+      return acquireCanvasContext(this, kind, options, 'html-canvas', CanvasRenderingContext2D);
+    },
   });
+  Object.defineProperty(canvasProto, 'toDataURL', {
+    configurable: true,
+    writable: true,
+    value(type) {
+      const record = ensureCanvasRecord(this, 'html-canvas');
+      return emptyCanvasDataUrl(this, type, record);
+    },
+  });
+  Object.defineProperty(canvasProto, 'toBlob', {
+    configurable: true,
+    writable: true,
+    value(callback, type) {
+      if (typeof callback !== 'function') {
+        throw new window.TypeError("Failed to execute 'toBlob': callback must be a function.");
+      }
+      const record = ensureCanvasRecord(this, 'html-canvas');
+      const blob = emptyCanvasBlob(this, type, record, 'toBlob');
+      scheduleVirtual(() => callback(blob), 0, [], false);
+    },
+  });
+  for (const dim of ['width', 'height']) {
+    const desc = Object.getOwnPropertyDescriptor(canvasProto, dim);
+    if (desc?.get && desc?.set) {
+      Object.defineProperty(canvasProto, dim, {
+        configurable: true,
+        enumerable: desc.enumerable ?? true,
+        get() { return desc.get.call(this); },
+        set(value) {
+          desc.set.call(this, value);
+          const record = canvasRecords.get(this);
+          if (record?.context2d) resetCanvasContextBitmap(record.context2d);
+        },
+      });
+    }
+  }
 }
+
+const offscreenSizes = new WeakMap();
 if (!window.OffscreenCanvas) {
   define('OffscreenCanvas', class OffscreenCanvas {
-    constructor(width, height) { this.width = width; this.height = height; }
-    getContext(kind) { return kind === "2d" ? canvasContextStub(this) : null; }
+    constructor(w, h) {
+      offscreenSizes.set(this, {
+        width: normalizeCanvasLength(w, 0),
+        height: normalizeCanvasLength(h, 0),
+      });
+    }
+    get [Symbol.toStringTag]() { return 'OffscreenCanvas'; }
+    get width() { return offscreenSizes.get(this).width; }
+    set width(value) {
+      offscreenSizes.get(this).width = normalizeCanvasLength(value, 0);
+      const record = canvasRecords.get(this);
+      if (record?.context2d) resetCanvasContextBitmap(record.context2d);
+    }
+    get height() { return offscreenSizes.get(this).height; }
+    set height(value) {
+      offscreenSizes.get(this).height = normalizeCanvasLength(value, 0);
+      const record = canvasRecords.get(this);
+      if (record?.context2d) resetCanvasContextBitmap(record.context2d);
+    }
+    getContext(kind, options) {
+      return acquireCanvasContext(this, kind, options, 'offscreen-canvas', OffscreenCanvasRenderingContext2D);
+    }
+    convertToBlob(options = {}) {
+      const record = ensureCanvasRecord(this, 'offscreen-canvas');
+      const blob = emptyCanvasBlob(this, options?.type, record, 'convertToBlob');
+      if (!blob) {
+        return window.Promise.reject(
+          new window.DOMException('The canvas width or height is 0.', 'IndexSizeError'),
+        );
+      }
+      return window.Promise.resolve(blob);
+    }
+    transferToImageBitmap() {
+      const record = ensureCanvasRecord(this, 'offscreen-canvas');
+      recordCanvasCall(record, 'image', 'transferToImageBitmap');
+      return { width: this.width, height: this.height, close() {} };
+    }
   });
+}
+
+function serializedCanvasEvidence(element) {
+  const record = canvasRecords.get(element);
+  const w = normalizeCanvasLength(element.width, 300);
+  const h = normalizeCanvasLength(element.height, 150);
+  return {
+    kind: record?.kind ?? 'html-canvas',
+    connected: element.nodeType === 1 ? Boolean(element.isConnected) : false,
+    status: 'unrenderable',
+    reason: 'canvas drawing not rasterized',
+    intrinsicSize: { width: w, height: h },
+    contextType: record?.contextType ?? null,
+    contextRequests: record ? [...record.contextRequests] : [],
+    unsupportedContextRequests: record ? [...record.unsupportedContextRequests] : [],
+    calls: record
+      ? {
+          total: record.callTotal,
+          byKind: sortedCountMap(record.callsByKind),
+          byMethod: sortedCountMap(record.callsByMethod),
+        }
+      : { total: 0, byKind: {}, byMethod: {} },
+    exports: record ? [...record.exports] : [],
+    textMetrics: record
+      ? { ...record.textMetrics }
+      : { deterministic: 0, unresolved: 0 },
+  };
+}
+
+function collectCanvases() {
+  const out = [];
+  const seen = new WeakSet();
+  for (const element of window.document.querySelectorAll('canvas')) {
+    seen.add(element);
+    out.push({
+      xpath: xpath(element),
+      ...serializedCanvasEvidence(element),
+    });
+  }
+  for (const record of trackedCanvases) {
+    if (seen.has(record.canvas)) continue;
+    seen.add(record.canvas);
+    out.push(serializedCanvasEvidence(record.canvas));
+  }
+  return out;
 }
 function pageScrollHeight() {
   let bottom = 0;
@@ -1863,6 +2846,7 @@ function serializeElements() {
       text: nodeText(element),
       xpath: xpath(element),
       image: element.localName === 'img' ? serializedImageEvidence(element) : undefined,
+      canvas: element.localName === 'canvas' ? serializedCanvasEvidence(element) : undefined,
       provenance: provenanceFor(element),
       depth,
     });
@@ -2634,6 +3618,7 @@ const stylesheets = collectStylesheets();
 const images = elements
   .filter((element) => element.tag === 'img' && element.image)
   .map((element) => ({ xpath: element.xpath, ...element.image }));
+const canvases = collectCanvases();
 const result = {
   input: { html: path.resolve(htmlPath), root, projectRoot, baseUrl, isSecureContext: secureContext, width, height, fixedNow, seed, measurementRound: layoutMeasurements.round },
   settledUrl: window.location?.href ?? baseUrl,
@@ -2650,6 +3635,7 @@ const result = {
   html: window.document.documentElement.outerHTML,
   elements,
   images,
+  canvases,
   tree: serializeDocumentTree(),
   stylesheets,
   measurementReads: {

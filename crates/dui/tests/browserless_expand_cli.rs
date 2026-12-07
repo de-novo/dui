@@ -2625,3 +2625,397 @@ root.replaceChildren(gate);
         "{response}"
     );
 }
+
+fn find_expanded_element<'a>(node: &'a Value, id: &str) -> Option<&'a Value> {
+    if node.get("kind").and_then(Value::as_str) == Some("element")
+        && node
+            .get("props")
+            .and_then(|props| props.get("id"))
+            .and_then(|expr| expr.get("value"))
+            .and_then(Value::as_str)
+            == Some(id)
+    {
+        return Some(node);
+    }
+    for key in ["children", "then", "else", "template"] {
+        if let Some(items) = node.get(key).and_then(Value::as_array) {
+            for item in items {
+                if let Some(found) = find_expanded_element(item, id) {
+                    return Some(found);
+                }
+            }
+        }
+    }
+    None
+}
+
+#[test]
+fn canvas_chart_widget_keeps_card_title_legend_and_reports_unrenderable_with_size() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const main = document.createElement('main');
+main.id = 'executed-card';
+main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const card = document.createElement('section');
+card.id = 'chart-card';
+card.style.cssText = 'width: 480px; padding: 16px;';
+main.appendChild(card);
+
+const title = document.createElement('h2');
+title.id = 'chart-title';
+title.textContent = 'Quarterly Throughput';
+card.appendChild(title);
+
+const canvas = document.createElement('canvas');
+canvas.id = 'metrics-canvas';
+canvas.width = 420;
+canvas.height = 180;
+canvas.style.cssText = 'display: block; width: 420px; height: 180px;';
+card.appendChild(canvas);
+
+const legend = document.createElement('ul');
+legend.id = 'chart-legend';
+for (const label of ['Series A', 'Series B']) {
+  const item = document.createElement('li');
+  item.textContent = label;
+  legend.appendChild(item);
+}
+card.appendChild(legend);
+
+const summary = document.createElement('p');
+summary.id = 'canvas-summary';
+card.appendChild(summary);
+document.body.appendChild(main);
+
+const ctx = canvas.getContext('2d', { alpha: true, willReadFrequently: true });
+const unwrapped = ctx && ctx.length ? ctx[0] : ctx;
+const sameContext = unwrapped && unwrapped.canvas === canvas && canvas.getContext('2d') === ctx;
+
+let illegalCtorThrew = false;
+try {
+  new CanvasRenderingContext2D();
+} catch (error) {
+  illegalCtorThrew = error instanceof TypeError;
+}
+
+const initialDefaults = [
+  ctx instanceof CanvasRenderingContext2D,
+  Object.prototype.toString.call(ctx) === '[object CanvasRenderingContext2D]',
+  ctx.length === undefined,
+  sameContext,
+  illegalCtorThrew,
+  ctx.fillStyle === '#000000',
+  ctx.strokeStyle === '#000000',
+  ctx.font === '10px sans-serif',
+  ctx.lineWidth === 1,
+  ctx.globalAlpha === 1,
+  ctx.getContextAttributes().willReadFrequently === true,
+  ctx.isContextLost() === false,
+];
+
+ctx.save();
+ctx.fillStyle = '#2563eb';
+ctx.lineWidth = 3;
+ctx.font = 'bold 14px/1.4 sans-serif';
+ctx.globalAlpha = 0.75;
+ctx.setLineDash([4, 2, 1]);
+ctx.translate(12, 8);
+ctx.scale(2, 2);
+const dashDuring = ctx.getLineDash().join(',');
+const matrixDuring = ctx.getTransform();
+const metrics = ctx.measureText('Q1');
+const gradient = ctx.createLinearGradient(0, 0, 420, 0);
+gradient.addColorStop(0, '#2563eb');
+gradient.addColorStop(1, '#10b981');
+ctx.fillStyle = gradient;
+ctx.clearRect(0, 0, 420, 180);
+ctx.beginPath();
+ctx.moveTo(0, 140);
+ctx.lineTo(420, 140);
+ctx.stroke();
+ctx.fillRect(20, 40, 60, 100);
+ctx.fillText('Q1', 20, 160);
+const pixels = ctx.getImageData(0, 0, 4, 3);
+ctx.restore();
+
+const restoredMatrix = ctx.getTransform();
+const stateChecks = [
+  dashDuring === '4,2,1,4,2,1',
+  matrixDuring.a === 2 && matrixDuring.d === 2 && matrixDuring.e === 12 && matrixDuring.f === 8,
+  Number.isFinite(metrics.width) && metrics.width > 0,
+  pixels.width === 4 && pixels.height === 3 && pixels.data.length === 48 && pixels.data.every((b) => b === 0),
+  ctx.fillStyle === '#000000',
+  ctx.lineWidth === 1,
+  ctx.font === '10px sans-serif',
+  ctx.globalAlpha === 1,
+  ctx.getLineDash().length === 0,
+  restoredMatrix.isIdentity === true,
+];
+
+const dataUrl = canvas.toDataURL('image/png');
+const offscreen = new OffscreenCanvas(120, 60);
+const offCtx = offscreen.getContext('2d');
+offCtx.fillRect(0, 0, 120, 60);
+
+canvas.toBlob(async (blob) => {
+  const offBlob = await offscreen.convertToBlob({ type: 'image/png' });
+  const exportChecks = [
+    dataUrl.startsWith('data:image/png;base64,'),
+    blob instanceof Blob && blob.type === 'image/png' && blob.size > 0,
+    offCtx instanceof OffscreenCanvasRenderingContext2D,
+    offBlob instanceof Blob && offBlob.type === 'image/png' && offBlob.size > 0,
+  ];
+  summary.textContent = `defaults=${initialDefaults.every(Boolean)} state=${stateChecks.every(Boolean)} exports=${exportChecks.every(Boolean)}`;
+}, 'image/png');
+"#,
+    );
+
+    let out = directory.path().join("canvas-card.json");
+    let report_path = directory.path().join("canvas-card-report.json");
+    let (response, stderr) = run_expand(
+        directory.path(),
+        &out,
+        &[
+            "--execute",
+            "--execution-report",
+            report_path.to_str().expect("report path"),
+        ],
+    );
+    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["execution"]["status"], "executed", "{response}");
+
+    let expanded_text = fs::read_to_string(&out).expect("expanded json");
+    assert_eq!(
+        expanded_text_by_id(
+            &expanded_text,
+            "src/routes/login.tsx#LoginCard",
+            "chart-title"
+        )
+        .as_deref(),
+        Some("Quarterly Throughput")
+    );
+    assert_eq!(
+        expanded_text_by_id(
+            &expanded_text,
+            "src/routes/login.tsx#LoginCard",
+            "canvas-summary"
+        )
+        .as_deref(),
+        Some("defaults=true state=true exports=true")
+    );
+    assert!(expanded_text.contains("Series A"), "{expanded_text}");
+    assert!(expanded_text.contains("Series B"), "{expanded_text}");
+
+    let expanded: Value = serde_json::from_str(&expanded_text).expect("expanded json value");
+    let component = expanded["components"]
+        .as_array()
+        .and_then(|items| {
+            items
+                .iter()
+                .find(|entry| entry["id"] == "src/routes/login.tsx#LoginCard")
+        })
+        .expect("LoginCard component");
+    let canvas_node =
+        find_expanded_element(&component["root"], "metrics-canvas").expect("canvas element");
+    assert_eq!(
+        canvas_node["props"]["data-dui-canvas-status"]["value"],
+        "unrenderable"
+    );
+    assert_eq!(
+        canvas_node["props"]["data-dui-canvas-reason"]["value"],
+        "canvas drawing not rasterized"
+    );
+    assert_eq!(
+        canvas_node["props"]["data-dui-canvas-context"]["value"],
+        "2d"
+    );
+    assert_eq!(
+        canvas_node["props"]["data-dui-canvas-width"]["value"],
+        "420"
+    );
+    assert_eq!(
+        canvas_node["props"]["data-dui-canvas-height"]["value"],
+        "180"
+    );
+    let diagnostics = expanded["diagnostics"].as_array().expect("diagnostics");
+    assert!(
+        diagnostics.iter().any(|entry| {
+            entry["code"] == "unrenderable-canvas"
+                && entry["message"].as_str().is_some_and(|message| {
+                    message.contains("unrenderable (canvas drawing not rasterized)")
+                        && message.contains("420x180")
+                })
+        }),
+        "expected unrenderable-canvas diagnostic with laid-out size: {diagnostics:?}"
+    );
+
+    let report: Value =
+        serde_json::from_slice(&fs::read(&report_path).expect("report")).expect("report json");
+    assert_eq!(report["settled"], true);
+    assert_eq!(report["errors"], serde_json::json!([]));
+    let canvases = report["canvases"].as_array().expect("canvases array");
+    assert_eq!(canvases.len(), 2, "{canvases:?}");
+    let dom_canvas = &canvases[0];
+    assert_eq!(dom_canvas["kind"], "html-canvas");
+    assert_eq!(dom_canvas["status"], "unrenderable");
+    assert_eq!(dom_canvas["reason"], "canvas drawing not rasterized");
+    assert_eq!(dom_canvas["laidOutSize"]["width"], 420.0);
+    assert_eq!(dom_canvas["laidOutSize"]["height"], 180.0);
+    assert_eq!(dom_canvas["contextType"], "2d");
+    assert!(
+        dom_canvas["calls"]["total"].as_u64().unwrap_or(0) >= 15,
+        "{dom_canvas}"
+    );
+    assert!(
+        dom_canvas["calls"]["byKind"]["draw"].as_u64().unwrap_or(0) >= 3,
+        "{dom_canvas}"
+    );
+    assert_eq!(dom_canvas["calls"]["byMethod"]["fillRect"], 1);
+    assert_eq!(dom_canvas["calls"]["byMethod"]["save"], 1);
+    assert_eq!(dom_canvas["calls"]["byMethod"]["restore"], 1);
+    assert_eq!(dom_canvas["textMetrics"]["deterministic"], 1);
+    assert_eq!(dom_canvas["textMetrics"]["unresolved"], 0);
+    assert_eq!(
+        dom_canvas["exports"],
+        serde_json::json!([
+            {"method": "toDataURL", "type": "image/png", "empty": true},
+            {"method": "toBlob", "type": "image/png", "empty": true}
+        ])
+    );
+
+    let offscreen_canvas = &canvases[1];
+    assert_eq!(offscreen_canvas["kind"], "offscreen-canvas");
+    assert_eq!(offscreen_canvas["status"], "unrenderable");
+    assert_eq!(offscreen_canvas["calls"]["byMethod"]["fillRect"], 1);
+    assert_eq!(
+        offscreen_canvas["exports"],
+        serde_json::json!([
+            {"method": "convertToBlob", "type": "image/png", "empty": true}
+        ])
+    );
+}
+
+#[test]
+fn canvas_unsupported_webgl_stays_null_and_unresolved_measure_text_is_marked() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const main = document.createElement('main');
+main.id = 'executed-card';
+main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const card = document.createElement('section');
+card.id = 'probe-card';
+main.appendChild(card);
+
+const glCanvas = document.createElement('canvas');
+glCanvas.id = 'gl-canvas';
+glCanvas.width = 320;
+glCanvas.height = 160;
+card.appendChild(glCanvas);
+
+const textCanvas = document.createElement('canvas');
+textCanvas.id = 'text-canvas';
+textCanvas.width = 240;
+textCanvas.height = 80;
+card.appendChild(textCanvas);
+
+const status = document.createElement('p');
+status.id = 'probe-status';
+card.appendChild(status);
+document.body.appendChild(main);
+
+const webgl = glCanvas.getContext('webgl');
+const webgl2 = glCanvas.getContext('webgl2');
+
+const ctx2d = textCanvas.getContext('2d');
+ctx2d.font = 'caption';
+const unresolvedMetrics = ctx2d.measureText('Axis Label');
+
+status.textContent = `gl=${webgl === null} gl2=${webgl2 === null} unresolved=${Number.isNaN(unresolvedMetrics.width)}`;
+"#,
+    );
+
+    let out = directory.path().join("canvas-webgl.json");
+    let report_path = directory.path().join("canvas-webgl-report.json");
+    let (response, stderr) = run_expand(
+        directory.path(),
+        &out,
+        &[
+            "--execute",
+            "--execution-report",
+            report_path.to_str().expect("report path"),
+        ],
+    );
+    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["execution"]["status"], "executed", "{response}");
+
+    let expanded_text = fs::read_to_string(&out).expect("expanded json");
+    assert_eq!(
+        expanded_text_by_id(
+            &expanded_text,
+            "src/routes/login.tsx#LoginCard",
+            "probe-status"
+        )
+        .as_deref(),
+        Some("gl=true gl2=true unresolved=true")
+    );
+
+    let expanded: Value = serde_json::from_str(&expanded_text).expect("expanded json value");
+    let component = expanded["components"]
+        .as_array()
+        .and_then(|items| {
+            items
+                .iter()
+                .find(|entry| entry["id"] == "src/routes/login.tsx#LoginCard")
+        })
+        .expect("LoginCard component");
+    let gl_node = find_expanded_element(&component["root"], "gl-canvas").expect("gl canvas");
+    assert_eq!(
+        gl_node["props"]["data-dui-canvas-status"]["value"],
+        "unrenderable"
+    );
+    assert_eq!(
+        gl_node["props"]["data-dui-canvas-unsupported-contexts"]["value"],
+        "webgl,webgl2"
+    );
+    assert_eq!(gl_node["props"]["data-dui-canvas-width"]["value"], "320");
+    assert_eq!(gl_node["props"]["data-dui-canvas-height"]["value"], "160");
+
+    let text_node = find_expanded_element(&component["root"], "text-canvas").expect("text canvas");
+    assert_eq!(
+        text_node["props"]["data-dui-measurement"]["value"],
+        "unresolved"
+    );
+    assert_eq!(
+        text_node["props"]["data-dui-measurement-reads"]["value"],
+        "CanvasRenderingContext2D.measureText"
+    );
+
+    let report: Value =
+        serde_json::from_slice(&fs::read(&report_path).expect("report")).expect("report json");
+    let canvases = report["canvases"].as_array().expect("canvases");
+    assert_eq!(canvases.len(), 2);
+    assert_eq!(canvases[0]["contextType"], Value::Null);
+    assert_eq!(
+        canvases[0]["unsupportedContextRequests"],
+        serde_json::json!(["webgl", "webgl2"])
+    );
+    assert_eq!(canvases[0]["laidOutSize"]["width"], 320.0);
+    assert_eq!(canvases[0]["laidOutSize"]["height"], 160.0);
+
+    assert_eq!(canvases[1]["contextType"], "2d");
+    assert_eq!(canvases[1]["textMetrics"]["unresolved"], 1);
+    assert_eq!(canvases[1]["textMetrics"]["deterministic"], 0);
+    let reads = report["measurementReads"]["reads"]
+        .as_array()
+        .expect("measurement reads");
+    assert!(
+        reads.iter().any(|entry| {
+            entry["api"] == "CanvasRenderingContext2D.measureText" && entry["status"] == "unknown"
+        }),
+        "expected unresolved measureText read in {reads:?}"
+    );
+}
