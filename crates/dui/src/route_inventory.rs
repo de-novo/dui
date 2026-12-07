@@ -96,6 +96,11 @@ fn extract(project: &Path) -> Result<Option<(SourceModel, Value)>, (u8, Value)> 
         include_str!(concat!(env!("OUT_DIR"), "/route-inventory/inventory.mjs")),
     )
     .map_err(io)?;
+    fs::write(
+        work.path().join("server-contracts.json"),
+        include_str!("../../../rules/server-render.json"),
+    )
+    .map_err(io)?;
 
     let prepared = run_inventory_step(&script, project, work.path(), "prepare")?;
     if prepared["status"] == "unsupported" {
@@ -174,6 +179,100 @@ fn extract(project: &Path) -> Result<Option<(SourceModel, Value)>, (u8, Value)> 
         )
     })?;
     Ok(Some((model, body["discovery"].clone())))
+}
+
+fn execution_object_mut<'a>(
+    inputs: &'a mut Value,
+) -> Option<&'a mut serde_json::Map<String, Value>> {
+    let default_state = inputs
+        .get("defaultState")
+        .and_then(Value::as_str)?
+        .to_owned();
+    let state = inputs
+        .get_mut("states")?
+        .as_object_mut()?
+        .get_mut(&default_state)?
+        .as_object_mut()?;
+    if !state.contains_key("execution") {
+        state.insert("execution".into(), json!({}));
+    }
+    state.get_mut("execution")?.as_object_mut()
+}
+
+fn attach_server_execution_inputs(
+    app: &Path,
+    model: &SourceModel,
+    inputs: &mut Value,
+    discovery: &Value,
+) -> Result<(), (u8, Value)> {
+    let Some(contract) = discovery.get("serverContract").and_then(Value::as_object) else {
+        return Ok(());
+    };
+    let Some(build_output) = contract.get("buildOutput").and_then(Value::as_str) else {
+        return Ok(());
+    };
+    let Some(artifact_root) = contract.get("artifactRoot").and_then(Value::as_str) else {
+        return Ok(());
+    };
+    let entry_path = contract.get("entry").and_then(Value::as_str).unwrap_or("");
+    let server_entry = app.join(entry_path);
+    let client = app.join(artifact_root);
+    let dependency_roots = contract
+        .get("dependencyRoots")
+        .cloned()
+        .unwrap_or_else(|| json!([]));
+    let handler = contract.get("handler").cloned().unwrap_or(Value::Null);
+    let route_matchers = discovery.get("routeMatchers").and_then(Value::as_object);
+    let mut shells = serde_json::Map::new();
+    for screen in &model.screens {
+        let Some(route) = screen.route.as_deref() else {
+            continue;
+        };
+        let mut entry = serde_json::Map::new();
+        if entry_path.is_empty() || !server_entry.is_file() {
+            entry.insert(
+                "reason".into(),
+                json!(format!(
+                    "route {route}: no built server entry was emitted at {entry_path}"
+                )),
+            );
+        } else if !client.is_dir() {
+            entry.insert(
+                "reason".into(),
+                json!(format!(
+                    "route {route}: no browser build output was emitted at {artifact_root}"
+                )),
+            );
+        } else {
+            entry.insert(
+                "reason".into(),
+                json!(format!(
+                    "route {route}: no prerendered HTML document was emitted by the build"
+                )),
+            );
+            entry.insert(
+                "server".into(),
+                json!({
+                    "buildOutput": build_output,
+                    "entry": entry_path,
+                    "dependencyRoots": dependency_roots,
+                    "route": route,
+                    "matcher": route_matchers.and_then(|rows| rows.get(route)).cloned().unwrap_or(Value::Null),
+                    "contract": handler,
+                }),
+            );
+        }
+        shells.insert(route.to_owned(), Value::Object(entry));
+    }
+    let Some(execution) = execution_object_mut(inputs) else {
+        return Err(failure(
+            3,
+            "cannot record server execution evidence in the default sourceInputs state",
+        ));
+    };
+    execution.insert("artifactRoot".into(), json!(artifact_root));
+    execution.insert("routeShells".into(), Value::Object(shells));
+    Ok(())
 }
 
 fn projection(model: &SourceModel, mut discovery: Value) -> (Vec<Value>, Value) {
@@ -263,6 +362,14 @@ pub(crate) fn publish_if_supported(project: &Path) -> Result<Option<Reply>, (u8,
         analysis::store_serialized(&out.join("source-model.json"), &model)?;
         analysis::store(&out.join("graph.json"), &graph)?;
         analysis::store(&out.join("report.json"), &report)?;
+        let mut inputs = crate::source_inputs::configured(&app, &model)?;
+        if let Some(inputs) = inputs.as_mut() {
+            attach_server_execution_inputs(&app, &model, inputs, &discovery)?;
+            crate::source_inputs::store_archive(
+                &out.join(crate::source_inputs::ARCHIVE_FILE),
+                inputs,
+            )?;
+        }
         Ok(report)
     });
     Ok(Some(result))
