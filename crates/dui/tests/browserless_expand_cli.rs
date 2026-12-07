@@ -98,7 +98,7 @@ fn write_html_entry_execution_fixture(root: &Path, script: &str) {
     .expect("built document");
     fs::write(
         project.join("dist/assets/app.css"),
-        ".cascade-target { margin-top: 12px; -webkit-appearance: none; color: rgb(1, 2, 3); }",
+        ".cascade-target { margin-top: 12px; color: rgb(1, 2, 3); }",
     )
     .expect("referenced built stylesheet");
     fs::write(
@@ -1713,13 +1713,6 @@ fn html_entry_execution_uses_only_the_settled_documents_referenced_sheets() {
         padding_top,
         Some(7.0),
         "executed inline style attributes must keep their CSS declarations: {}",
-        serde_json::to_string_pretty(&target).unwrap_or_default()
-    );
-    assert!(
-        style_entries(&target, "appearance")
-            .into_iter()
-            .any(|entry| entry["value"]["kind"] == "keyword" && entry["value"]["value"] == "none"),
-        "-webkit-appearance must cascade as the appearance alias: {}",
         serde_json::to_string_pretty(&target).unwrap_or_default()
     );
 }

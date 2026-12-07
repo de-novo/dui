@@ -297,13 +297,6 @@ fn walk<S: Stylesheet + ?Sized>(
 
 type CollectedDeclaration = ((u32, u32), m::BuiltCssDeclaration);
 
-fn cascade_longhand_name(name: &str) -> &str {
-    match name {
-        "-webkit-appearance" => "appearance",
-        _ => name,
-    }
-}
-
 fn collect_declarations<S: Stylesheet + ?Sized>(
     file: &S,
     block: Ast<'_>,
@@ -358,7 +351,7 @@ fn collect_declarations<S: Stylesheet + ?Sized>(
             let fallback_text = if value.is_empty() { text } else { value };
             let targets: Vec<String> = shorthand_targets(&name)
                 .map(|props| props.iter().map(|p| (*p).to_owned()).collect())
-                .unwrap_or_else(|| vec![cascade_longhand_name(&name).to_owned()]);
+                .unwrap_or_else(|| vec![name.clone()]);
             m::BuiltCssDeclaration {
                 css_property: name,
                 important,
@@ -2664,7 +2657,7 @@ pub fn expand_declaration(
                 value: raw_unresolved(value, reason),
             });
         }
-        _ => longhands.push(longhand(cascade_longhand_name(name), value)),
+        _ => longhands.push(longhand(name, value)),
     }
     if longhands.is_empty() {
         longhands.push(m::BuiltCssLonghand {
@@ -2890,25 +2883,6 @@ mod tests {
                 end: text.len() as u32,
             },
         }
-    }
-
-    #[test]
-    fn webkit_appearance_is_a_legacy_alias_of_appearance() {
-        let declaration = expand_declaration(
-            "-webkit-appearance",
-            "none",
-            false,
-            source("-webkit-appearance: none;"),
-        );
-        assert_eq!(declaration.css_property, "-webkit-appearance");
-        assert_eq!(declaration.longhands.len(), 1);
-        assert_eq!(declaration.longhands[0].css_property, "appearance");
-        assert_eq!(
-            declaration.longhands[0].value,
-            m::StyleValue::Keyword {
-                value: "none".into()
-            }
-        );
     }
 
     #[test]
