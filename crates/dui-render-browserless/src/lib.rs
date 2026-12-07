@@ -595,6 +595,12 @@ exports.handler = async (req, res) => {
       results['builtin:' + name] = `${error.code || 'ERROR'}:${error.message}`;
     }
   }
+  try {
+    new WebSocket('ws://127.0.0.1/');
+    results.websocket = 'unexpected-ok';
+  } catch (error) {
+    results.websocket = `${error.code || 'ERROR'}:${error.message}`;
+  }
   res.statusCode = 200;
   res.end('<!doctype html><html><body><script type="application/json" id="result">' + JSON.stringify(results).replaceAll('<', '\u003c') + '</script></body></html>');
 };
@@ -633,6 +639,11 @@ exports.handler = async (req, res) => {
                 );
             }
         }
+        assert!(
+            html.contains("&quot;websocket&quot;:&quot;ERR_DUI_BLOCKED_NETWORK")
+                || html.contains("\"websocket\":\"ERR_DUI_BLOCKED_NETWORK"),
+            "WebSocket was not blocked: {html}"
+        );
         assert!(
             html.contains("outsideModule")
                 && (html.contains("ERR_ACCESS_DENIED") || html.contains("ERR_DUI_CONFINED_FS")),

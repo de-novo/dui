@@ -157,6 +157,22 @@ if (originalGetBuiltinModule) {
     return originalGetBuiltinModule(request);
   };
 }
+if (typeof globalThis.WebSocket === 'function') {
+  const ConfinedWebSocket = class {
+    constructor() {
+      if (diagnostics.blocked.length < 64) diagnostics.blocked.push({ type: 'network', name: 'WebSocket' });
+      const error = new Error('server-render network access is unavailable in the confined worker: WebSocket');
+      error.code = 'ERR_DUI_BLOCKED_NETWORK';
+      throw error;
+    }
+  };
+  Object.defineProperty(globalThis, 'WebSocket', {
+    configurable: false,
+    enumerable: false,
+    writable: false,
+    value: ConfinedWebSocket,
+  });
+}
 function resourceEntry(urlText, base) {
   const resources = state.environment?.resources ?? state.resources ?? {};
   let absolute;
