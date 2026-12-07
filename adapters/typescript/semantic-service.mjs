@@ -675,22 +675,122 @@ function resolutionPriority(status) {
 }
 
 
-function declarationIsDomLibrary(program, declaration) {
+// Standard platform reads that become session or request facts. A node qualifies only when
+// the checker resolves it to the default-library declaration named here: the owning
+// interface (or global) and the member. The member name narrows which nodes are asked, so
+// checker queries stay proportional to candidate reads instead of every call in the project.
+const PLATFORM_READS = {
+  storage: { owner: "Storage", members: ["getItem"] },
+  cookieStore: { owner: "CookieStore", members: ["get", "getAll"] },
+  documentCookie: { owner: "Document", members: ["cookie"] },
+  fetch: { members: ["fetch"] },
+};
+// Default-library globals whose value is a `Storage`; the checker symbol name selects which.
+const STORAGE_GLOBALS = { localStorage: "localStorage", sessionStorage: "sessionStorage" };
+const COOKIE_STORE_GLOBALS = ["cookieStore"];
+const defaultLibraryCache = new Map();
+
+function declarationIsDefaultLibrary(program, declaration) {
   const path = declaration?.path ?? declaration?.fileName;
-  if (typeof path !== "string" || typeof program?.isSourceFileDefaultLibrary !== "function") {
-    return false;
+  if (typeof path !== "string") return false;
+  if (defaultLibraryCache.has(path)) return defaultLibraryCache.get(path);
+  let isDefault = false;
+  try {
+    const metadata =
+      typeof program?.getSourceFileMetadata === "function"
+        ? program.getSourceFileMetadata(path)
+        : undefined;
+    if (typeof metadata?.isDefaultLibrary === "boolean") {
+      isDefault = metadata.isDefaultLibrary;
+    } else if (typeof program?.isSourceFileDefaultLibrary === "function") {
+      const sourceFile = program.getSourceFile(path);
+      isDefault = Boolean(sourceFile && program.isSourceFileDefaultLibrary(sourceFile));
+    }
+  } catch {
+    isDefault = false;
   }
-  const sourceFile = program.getSourceFile(path);
-  if (!sourceFile || !program.isSourceFileDefaultLibrary(sourceFile)) return false;
-  const fileName = path.replaceAll("\\", "/").split("/").pop().toLowerCase();
-  return fileName.startsWith("lib.dom") && fileName.endsWith(".d.ts");
+  defaultLibraryCache.set(path, isDefault);
+  return isDefault;
 }
 
-function symbolHasDomDeclaration(program, symbol) {
+function symbolIsDefaultLibrary(program, symbol) {
+  if (!symbol) return false;
+  const declarations = symbol.declarations?.length ? symbol.declarations : [symbol.valueDeclaration];
+  return declarations.some((declaration) => declarationIsDefaultLibrary(program, declaration));
+}
+
+function symbolParentName(symbol) {
+  try {
+    return typeof symbol?.getParent === "function" ? symbol.getParent()?.name : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/// True when the checker symbol is `owner.member` declared in the default library.
+function isDefaultLibraryMember(program, symbol, read) {
   return Boolean(
-    symbol?.declarations?.some((declaration) => declarationIsDomLibrary(program, declaration)) ||
-      declarationIsDomLibrary(program, symbol?.valueDeclaration),
+    symbol &&
+      read.members.includes(symbol.name) &&
+      symbolIsDefaultLibrary(program, symbol) &&
+      (read.owner === undefined || symbolParentName(symbol) === read.owner),
   );
+}
+
+function symbolAt(checker, node) {
+  if (!node) return undefined;
+  try {
+    const target = node.kind === SyntaxKind.PropertyAccessExpression ? node.name : node;
+    return checker.getSymbolAtLocation(target) ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function declarationNode(declaration) {
+  try {
+    return typeof declaration?.resolve === "function" ? declaration.resolve() : declaration;
+  } catch {
+    return undefined;
+  }
+}
+
+/// Follow an expression to the default-library global it denotes: the global itself,
+/// `window.x` / `globalThis.x`, or a `const` binding initialized with one of those.
+function defaultLibraryGlobal(program, checker, expression, depth = 0) {
+  if (!expression || depth > 4) return undefined;
+  let node = expression;
+  while (
+    node &&
+    (node.kind === SyntaxKind.ParenthesizedExpression ||
+      node.kind === SyntaxKind.NonNullExpression ||
+      node.kind === SyntaxKind.AsExpression ||
+      node.kind === SyntaxKind.SatisfiesExpression)
+  ) {
+    node = node.expression;
+  }
+  if (node?.kind !== SyntaxKind.Identifier && node?.kind !== SyntaxKind.PropertyAccessExpression) {
+    return undefined;
+  }
+  const symbol = symbolAt(checker, node);
+  if (!symbol) return undefined;
+  if (symbolIsDefaultLibrary(program, symbol)) return symbol.name;
+  if (node.kind !== SyntaxKind.Identifier) return undefined;
+  const declaration = declarationNode(symbol.valueDeclaration);
+  const list = declaration?.parent;
+  const constList =
+    list?.kind === SyntaxKind.VariableDeclarationList &&
+    ast?.NodeFlags?.Const !== undefined &&
+    (list.flags & ast.NodeFlags.Const) !== 0;
+  if (
+    declaration?.kind !== SyntaxKind.VariableDeclaration ||
+    !constList ||
+    declaration.name?.kind !== SyntaxKind.Identifier ||
+    !declaration.initializer
+  ) {
+    return undefined;
+  }
+  return defaultLibraryGlobal(program, checker, declaration.initializer, depth + 1);
 }
 
 function byteRange(data, start, end) {
@@ -880,13 +980,17 @@ function literalMethodForFetch(checker, node) {
   return undefined;
 }
 
-function browserFactsForFile(sf, relativeFile, program, checker, data) {
-  if (!SyntaxKind || typeof checker.getSymbolAtLocation !== "function") {
+function browserFactsForFile(sf, relativeFile, program, checker) {
+  if (!SyntaxKind || typeof checker?.getSymbolAtLocation !== "function") {
     return { sessionReads: [], fetchReads: [] };
   }
   const sessionReads = [];
   const fetchReads = [];
+  // Byte offsets are only computed for files that actually contain a fact; caching a byte map
+  // for every inspected file would hold memory for the whole project.
+  let data;
   const locationFor = (node) => {
+    data ??= { text: sf.text, bytesAt: conversionForText(sf.text) };
     const range = byteRange(data, nodeStart(sf, node), node.end);
     const lc = sf.getLineAndCharacterOfPosition(nodeStart(sf, node));
     return {
@@ -922,35 +1026,34 @@ function browserFactsForFile(sf, relativeFile, program, checker, data) {
       unresolved,
     });
   };
+  const literalKey = (argument) => {
+    const type = argument && checker.getTypeAtLocation(argument);
+    return type?.flags & TypeFlags.StringLiteral ? String(type.value) : undefined;
+  };
+  const calleeName = (callee) =>
+    callee?.kind === SyntaxKind.Identifier
+      ? callee.text
+      : callee?.kind === SyntaxKind.PropertyAccessExpression
+        ? callee.name?.text
+        : undefined;
   const visit = (node) => {
-    if (node.kind === SyntaxKind.CallExpression) {
-      const access = node.expression;
-      if (access?.kind === SyntaxKind.PropertyAccessExpression && node.arguments?.length >= 1) {
-        const receiver = access.expression;
-        const methodSymbol = checker.getSymbolAtLocation(access);
-        const receiverSymbol = checker.getSymbolAtLocation(receiver);
-        const methodName = access.name?.text;
-        const receiverName = receiver?.text;
+    if (node.kind === SyntaxKind.CallExpression && node.arguments?.length >= 1) {
+      const callee = node.expression;
+      const name = calleeName(callee);
+      if (
+        callee?.kind === SyntaxKind.PropertyAccessExpression &&
+        (PLATFORM_READS.storage.members.includes(name) || PLATFORM_READS.cookieStore.members.includes(name))
+      ) {
+        const method = symbolAt(checker, callee);
         let mechanism;
-        if (
-          methodName === "getItem" &&
-          symbolHasDomDeclaration(program, methodSymbol) &&
-          symbolHasDomDeclaration(program, receiverSymbol) &&
-          (receiverName === "localStorage" || receiverName === "sessionStorage")
-        ) {
-          mechanism = receiverName === "localStorage" ? "localStorage" : "sessionStorage";
-        } else if (
-          (methodName === "get" || methodName === "getAll") &&
-          receiverName === "cookieStore" &&
-          symbolHasDomDeclaration(program, methodSymbol) &&
-          symbolHasDomDeclaration(program, receiverSymbol)
-        ) {
-          mechanism = "cookieStore";
+        if (isDefaultLibraryMember(program, method, PLATFORM_READS.storage)) {
+          mechanism = STORAGE_GLOBALS[defaultLibraryGlobal(program, checker, callee.expression)];
+        } else if (isDefaultLibraryMember(program, method, PLATFORM_READS.cookieStore)) {
+          const global = defaultLibraryGlobal(program, checker, callee.expression);
+          if (COOKIE_STORE_GLOBALS.includes(global)) mechanism = "cookieStore";
         }
         if (mechanism) {
-          const argument = node.arguments[0];
-          const argumentType = checker.getTypeAtLocation(argument);
-          const key = argumentType?.flags & TypeFlags.StringLiteral ? String(argumentType.value) : undefined;
+          const key = literalKey(node.arguments[0]);
           pushSessionRead(
             node,
             mechanism,
@@ -960,17 +1063,11 @@ function browserFactsForFile(sf, relativeFile, program, checker, data) {
           );
         }
       }
-
-      const fetchSymbol = checker.getSymbolAtLocation(node.expression);
-      const fetchName = node.expression?.text ?? node.expression?.name?.text;
       if (
-        fetchName === "fetch" &&
-        symbolHasDomDeclaration(program, fetchSymbol) &&
-        node.arguments?.length >= 1
+        PLATFORM_READS.fetch.members.includes(name) &&
+        isDefaultLibraryMember(program, symbolAt(checker, callee), PLATFORM_READS.fetch)
       ) {
-        const argument = node.arguments[0];
-        const argumentType = checker.getTypeAtLocation(argument);
-        const url = argumentType?.flags & TypeFlags.StringLiteral ? String(argumentType.value) : undefined;
+        const url = literalKey(node.arguments[0]);
         const method = literalMethodForFetch(checker, node);
         const responseShape = responseShapeForFetch(checker, node);
         const unresolvedParts = [];
@@ -987,10 +1084,12 @@ function browserFactsForFile(sf, relativeFile, program, checker, data) {
         );
       }
     }
-    if (node.kind === SyntaxKind.PropertyAccessExpression && node.expression?.text === "document" && node.name?.text === "cookie") {
-      const symbol = checker.getSymbolAtLocation(node);
+    if (
+      node.kind === SyntaxKind.PropertyAccessExpression &&
+      PLATFORM_READS.documentCookie.members.includes(node.name?.text)
+    ) {
       const isWrite = node.parent?.kind === SyntaxKind.BinaryExpression && node.parent.left === node;
-      if (!isWrite && symbolHasDomDeclaration(program, symbol)) {
+      if (!isWrite && isDefaultLibraryMember(program, symbolAt(checker, node), PLATFORM_READS.documentCookie)) {
         pushSessionRead(
           node,
           "documentCookie",
@@ -1139,8 +1238,7 @@ function inspectFiles(request) {
       }
     }
 
-    const data = fileData(item.absFile) ?? { text: sf.text, bytesAt: conversionForText(sf.text) };
-    const browserFacts = browserFactsForFile(sf, item.rawFile, fileProject.program, fileProject.checker, data);
+    const browserFacts = browserFactsForFile(sf, item.rawFile, fileProject.program, fileProject.checker);
     results.push({
       inProgram: true,
       syntaxOk,

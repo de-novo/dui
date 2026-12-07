@@ -4879,8 +4879,8 @@ fn extract_in_context_impl<'a>(
             }
             let session_reads = if css {
                 Vec::new()
-            } else if !file.compiler_session_reads.is_empty() {
-                file.compiler_session_reads.clone()
+            } else if let Some(reads) = &file.compiler_session_reads {
+                reads.clone()
             } else {
                 crate::session_reads::extract(file)
             };

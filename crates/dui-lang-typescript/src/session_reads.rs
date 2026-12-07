@@ -2,7 +2,7 @@
 //! tree only; it never executes project code or scans raw text with patterns.
 
 use dui_core::source_model::{Location, Origin, SessionRead, SessionReadMechanism, TypeRef};
-use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 use tree_sitter::Node as Ast;
 
 use crate::syntax::{File, children, field};
@@ -34,9 +34,79 @@ fn member_parts<'a>(file: &File, node: Ast<'a>) -> Option<(Ast<'a>, String)> {
     Some((object, text(file, property).to_owned()))
 }
 
-fn global_storage_object(file: &File, node: Ast<'_>) -> Option<SessionReadMechanism> {
+/// Names a file binds itself (declarations, parameters, imports). A global API name that the
+/// file rebinds is not the platform global, so the syntax fallback never reports it.
+fn collect_bound_names(file: &File, node: Ast<'_>, out: &mut BTreeSet<String>) {
+    fn pattern(file: &File, node: Ast<'_>, out: &mut BTreeSet<String>) {
+        match node.kind() {
+            "identifier" | "shorthand_property_identifier_pattern" => {
+                out.insert(text(file, node).to_owned());
+            }
+            "assignment_pattern" | "object_assignment_pattern" => {
+                if let Some(left) = field(node, "left") {
+                    pattern(file, left, out);
+                }
+            }
+            "pair_pattern" => {
+                if let Some(value) = field(node, "value") {
+                    pattern(file, value, out);
+                }
+            }
+            "object_pattern" | "array_pattern" | "rest_pattern" => {
+                for child in node.named_children(&mut node.walk()) {
+                    pattern(file, child, out);
+                }
+            }
+            _ => {}
+        }
+    }
+    let binding = match node.kind() {
+        "variable_declarator" => field(node, "name"),
+        "required_parameter" | "optional_parameter" => field(node, "pattern"),
+        "arrow_function" => field(node, "parameter"),
+        "catch_clause" => field(node, "parameter"),
+        "function_declaration"
+        | "generator_function_declaration"
+        | "class_declaration"
+        | "abstract_class_declaration" => field(node, "name"),
+        "import_specifier" => field(node, "alias").or_else(|| field(node, "name")),
+        _ => None,
+    };
+    if let Some(binding) = binding {
+        pattern(file, binding, out);
+    }
+    if matches!(node.kind(), "import_clause" | "namespace_import") {
+        for child in node.named_children(&mut node.walk()) {
+            if child.kind() == "identifier" {
+                out.insert(text(file, child).to_owned());
+            }
+        }
+    }
+    for child in children(node) {
+        collect_bound_names(file, child, out);
+    }
+}
+
+/// An identifier that names a platform global only when the file does not bind it.
+fn global_identifier<'a>(
+    file: &'a File,
+    node: Ast<'_>,
+    bound: &BTreeSet<String>,
+) -> Option<&'a str> {
+    if node.kind() != "identifier" {
+        return None;
+    }
+    let name = text(file, node);
+    (!bound.contains(name)).then_some(name)
+}
+
+fn global_storage_object(
+    file: &File,
+    node: Ast<'_>,
+    bound: &BTreeSet<String>,
+) -> Option<SessionReadMechanism> {
     if node.kind() == "identifier" {
-        return match text(file, node) {
+        return match global_identifier(file, node, bound)? {
             "localStorage" => Some(SessionReadMechanism::LocalStorage),
             "sessionStorage" => Some(SessionReadMechanism::SessionStorage),
             "cookieStore" => Some(SessionReadMechanism::CookieStore),
@@ -44,7 +114,7 @@ fn global_storage_object(file: &File, node: Ast<'_>) -> Option<SessionReadMechan
         };
     }
     let (object, property) = member_parts(file, node)?;
-    if object.kind() == "identifier" && text(file, object) == "window" {
+    if global_identifier(file, object, bound) == Some("window") {
         return match property.as_str() {
             "localStorage" => Some(SessionReadMechanism::LocalStorage),
             "sessionStorage" => Some(SessionReadMechanism::SessionStorage),
@@ -53,25 +123,6 @@ fn global_storage_object(file: &File, node: Ast<'_>) -> Option<SessionReadMechan
         };
     }
     None
-}
-
-fn collect_constant_strings(file: &File, node: Ast<'_>, out: &mut BTreeMap<String, String>) {
-    if node.kind() == "variable_declarator"
-        && let (Some(name), Some(value)) = (field(node, "name"), field(node, "value"))
-        && name.kind() == "identifier"
-        && node.parent().is_some_and(|parent| {
-            parent.kind() == "lexical_declaration"
-                && children(parent)
-                    .first()
-                    .is_some_and(|kind| kind.kind() == "const")
-        })
-        && let Some(value) = string_literal(file, value)
-    {
-        out.insert(text(file, name).to_owned(), value);
-    }
-    for child in children(node) {
-        collect_constant_strings(file, child, out);
-    }
 }
 
 fn location(file: &File, node: Ast<'_>) -> Location {
@@ -92,19 +143,14 @@ fn read_id(file: &File, node: Ast<'_>, suffix: usize) -> String {
 /// Extract syntax facts for standard storage APIs. Dynamic keys remain explicit unresolved
 /// facts. Compiler inspection may replace these with checked facts for the same ranges.
 pub(crate) fn extract(file: &File) -> Vec<SessionRead> {
-    let mut constants = BTreeMap::new();
-    collect_constant_strings(file, file.tree.root_node(), &mut constants);
+    let mut bound = BTreeSet::new();
+    collect_bound_names(file, file.tree.root_node(), &mut bound);
     let mut out = Vec::new();
-    fn walk(
-        file: &File,
-        node: Ast<'_>,
-        constants: &BTreeMap<String, String>,
-        out: &mut Vec<SessionRead>,
-    ) {
+    fn walk(file: &File, node: Ast<'_>, bound: &BTreeSet<String>, out: &mut Vec<SessionRead>) {
         if node.kind() == "call_expression"
             && let Some(function) = field(node, "function")
             && let Some((receiver, method)) = member_parts(file, function)
-            && let Some(mechanism) = global_storage_object(file, receiver)
+            && let Some(mechanism) = global_storage_object(file, receiver, bound)
         {
             let valid_method = match mechanism {
                 SessionReadMechanism::LocalStorage | SessionReadMechanism::SessionStorage => {
@@ -140,8 +186,7 @@ pub(crate) fn extract(file: &File) -> Vec<SessionRead> {
         }
         if node.kind() == "member_expression"
             && let Some((object, property)) = member_parts(file, node)
-            && object.kind() == "identifier"
-            && text(file, object) == "document"
+            && global_identifier(file, object, bound) == Some("document")
             && property == "cookie"
         {
             let is_write = node.parent().is_some_and(|parent| {
@@ -165,10 +210,10 @@ pub(crate) fn extract(file: &File) -> Vec<SessionRead> {
             }
         }
         for child in children(node) {
-            walk(file, child, constants, out);
+            walk(file, child, bound, out);
         }
     }
-    walk(file, file.tree.root_node(), &constants, &mut out);
+    walk(file, file.tree.root_node(), &bound, &mut out);
     out.sort_by(|left, right| left.id.cmp(&right.id));
     out.dedup_by(|right, left| left.id == right.id && left.mechanism == right.mechanism);
     out
@@ -206,5 +251,40 @@ mod tests {
                 .iter()
                 .any(|read| read.mechanism == SessionReadMechanism::DocumentCookie)
         );
+    }
+
+    #[test]
+    fn syntax_skips_names_the_file_binds_itself() {
+        let source = r#"
+            import { localStorage as imported } from "./store";
+            import * as sessionStorage from "./session";
+            const window = { localStorage: imported };
+            function read(document: { cookie: string }, cookieStore: Map<string, string>) {
+                return [document.cookie, cookieStore.get("token")];
+            }
+            const { localStorage } = createStores();
+            sessionStorage.getItem("namespace-import");
+            window.localStorage.getItem("local-window");
+            localStorage.getItem("destructured");
+        "#;
+        let mut parser = tree_sitter::Parser::new();
+        let file = parse_file("src/bound.ts", source.into(), &mut parser).expect("parse");
+        assert!(
+            extract(&file).is_empty(),
+            "locally bound names are not platform globals: {:?}",
+            extract(&file)
+        );
+
+        let unbound = r#"
+            function read(store: Storage) {
+                return [localStorage.getItem("global"), store.getItem("param")];
+            }
+        "#;
+        let file = parse_file("src/unbound.ts", unbound.into(), &mut parser).expect("parse");
+        let keys = extract(&file)
+            .into_iter()
+            .filter_map(|read| read.key)
+            .collect::<Vec<_>>();
+        assert_eq!(keys, ["global"]);
     }
 }

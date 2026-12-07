@@ -45,7 +45,9 @@ pub struct File {
     pub(crate) build_time_imports: Vec<crate::css_source::BuildTimeFinding>,
     pub(crate) assignment_cache: RefCell<BTreeMap<String, bool>>,
     pub sha256: String,
-    pub compiler_session_reads: Vec<SessionRead>,
+    /// Storage reads the compiler checked for this file; `None` when the compiler did not
+    /// inspect it, so the syntax fallback applies. An empty list is an authoritative answer.
+    pub compiler_session_reads: Option<Vec<SessionRead>>,
     pub compiler_fetch_reads: Vec<FetchRead>,
 }
 
@@ -1807,7 +1809,7 @@ pub(crate) fn parse_file(path: &str, src: String, parser: &mut Parser) -> Result
         build_time_imports: Vec::new(),
         assignment_cache: RefCell::new(BTreeMap::new()),
         sha256: String::new(),
-        compiler_session_reads: Vec::new(),
+        compiler_session_reads: None,
         compiler_fetch_reads: Vec::new(),
     })
 }
@@ -1903,12 +1905,25 @@ fn apply_syntax_facts(
     parser: &mut Parser,
 ) -> Result<(), String> {
     file.parse_diagnostics.clear();
+    // The compiler service sees absolute paths; model facts are project-relative like every
+    // other location, so the file's own path replaces the service's spelling.
     file.compiler_session_reads = compiler_facts
-        .map(|facts| facts.session_reads.clone())
-        .unwrap_or_default();
+        .filter(|facts| facts.in_program)
+        .map(|facts| {
+            let mut reads = facts.session_reads.clone();
+            for read in &mut reads {
+                read.location.file = file.path.clone();
+                read.id = format!("{}#session-read.{}", file.path, read.location.start);
+            }
+            reads
+        });
     file.compiler_fetch_reads = compiler_facts
         .map(|facts| facts.fetch_reads.clone())
         .unwrap_or_default();
+    for read in &mut file.compiler_fetch_reads {
+        read.location.file = file.path.clone();
+        read.id = format!("{}#fetch-read.{}", file.path, read.location.start);
+    }
     if file.path.ends_with(".css") {
         return Ok(());
     }

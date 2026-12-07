@@ -577,3 +577,75 @@ export async function load(dynamic: string) {
         model.fetch_reads
     );
 }
+
+#[test]
+fn compiler_identifies_storage_reads_by_default_library_symbol_not_identifier_text() {
+    let Some(workspace) = node_and_ts7_available() else {
+        return;
+    };
+    let project = temp_project_in_workspace(&workspace);
+    write_file(
+        project.path(),
+        "tsconfig.json",
+        r#"{"compilerOptions":{"target":"ES2022","lib":["ES2022","DOM"],"module":"ESNext","moduleResolution":"Bundler","strict":true},"include":["src/**/*.tsx"]}"#,
+    );
+    write_file(
+        project.path(),
+        "src/App.tsx",
+        r#"const aliased = localStorage;
+let reassigned = localStorage;
+export function read(localStorage: { getItem(key: string): string | null }, store: Storage) {
+  return [
+    window.localStorage.getItem("through-window"),
+    globalThis.sessionStorage.getItem("through-global"),
+    aliased.getItem("through-const"),
+    reassigned.getItem("through-let"),
+    localStorage.getItem("shadowed-parameter"),
+    store.getItem("unknown-storage"),
+  ];
+}
+"#,
+    );
+
+    let mut oracle = start_oracle(project.path());
+    let model = extract_with_oracle(
+        project.path(),
+        Path::new("src/App.tsx"),
+        Some(oracle.as_mut()),
+    )
+    .expect("extract with compiler");
+    m::validate(&model).expect("valid source model");
+
+    let keyed = |key: &str| {
+        model
+            .session_reads
+            .iter()
+            .find(|read| read.key.as_deref() == Some(key))
+    };
+    for (key, mechanism) in [
+        ("through-window", m::SessionReadMechanism::LocalStorage),
+        ("through-global", m::SessionReadMechanism::SessionStorage),
+        ("through-const", m::SessionReadMechanism::LocalStorage),
+    ] {
+        let read = keyed(key).unwrap_or_else(|| {
+            panic!(
+                "{key} is a checker-resolved storage read: {:?}",
+                model.session_reads
+            )
+        });
+        assert_eq!(read.mechanism, mechanism, "{read:?}");
+        assert_eq!(read.origin, m::Origin::Compiler, "{read:?}");
+        assert_eq!(
+            read.location.file, "src/App.tsx",
+            "project-relative: {read:?}"
+        );
+        assert!(read.id.starts_with("src/App.tsx#session-read."), "{read:?}");
+    }
+    for key in ["through-let", "shadowed-parameter", "unknown-storage"] {
+        assert!(
+            keyed(key).is_none(),
+            "{key} does not resolve to a default-library storage global: {:?}",
+            model.session_reads
+        );
+    }
+}
