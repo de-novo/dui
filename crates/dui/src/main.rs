@@ -625,7 +625,13 @@ fn expand_command_with_os_language(
             "output": out_path,
             "execution": execution_preparation.failure.as_ref().map_or_else(
                 || if execute.enabled { json!({"status":"executed","evidence":execution_preparation.evidence}) } else { json!({"status":"off"}) },
-                |reason| json!({"status":"execution-failed","reason":reason,"fallback":"static-labelled"}),
+                |reason| {
+                    let mut entry = json!({"status":"execution-failed","reason":reason,"fallback":"static-labelled"});
+                    if let Some(evidence) = execution_preparation.evidence.as_ref() {
+                        entry["evidence"] = evidence.clone();
+                    }
+                    entry
+                },
             ),
             "report": expanded_report,
             "materializedImages": {

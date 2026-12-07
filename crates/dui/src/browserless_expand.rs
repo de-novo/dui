@@ -7,7 +7,7 @@
 use crate::failure;
 use dui_core::source_model::{self as sm, Node, SourceModel};
 use dui_layout::{BoxNode, DeterministicTextMeasurer, LayoutInput, layout_model};
-use dui_ports::BrowserlessExecutionJob;
+use dui_ports::{BrowserlessExecutionJob, BrowserlessServerRenderJob};
 use serde_json::{Map, Number, Value, json};
 use sha2::{Digest, Sha256};
 use std::{
@@ -805,7 +805,11 @@ fn relative_source_file(file: &str, project: Option<&Path>) -> String {
     file.to_owned()
 }
 
-fn location_for(provenance: Option<&Map<String, Value>>, project: Option<&Path>) -> Value {
+fn location_for(
+    provenance: Option<&Map<String, Value>>,
+    project: Option<&Path>,
+    model_files: &std::collections::BTreeSet<&str>,
+) -> Value {
     if let Some(original) = provenance
         .and_then(|value| value.get("original"))
         .and_then(Value::as_object)
@@ -815,13 +819,16 @@ fn location_for(provenance: Option<&Map<String, Value>>, project: Option<&Path>)
             original.get("column").and_then(Value::as_u64),
         )
     {
-        return json!({
-            "file": relative_source_file(file, project),
-            "line": line,
-            "column": column,
-            "start": 0,
-            "end": 0,
-        });
+        let candidate = relative_source_file(file, project);
+        if model_files.contains(candidate.as_str()) {
+            return json!({
+                "file": candidate,
+                "line": line,
+                "column": column,
+                "start": 0,
+                "end": 0,
+            });
+        }
     }
     json!({"file":"browserless-dom.json","line":1,"column":1,"start":0,"end":0})
 }
@@ -854,6 +861,7 @@ fn convert_node(
     project: Option<&Path>,
     base_url: &str,
     images: &std::collections::BTreeMap<String, Value>,
+    model_files: &std::collections::BTreeSet<&str>,
 ) -> Option<Value> {
     match node.get("kind").and_then(Value::as_str) {
         Some("text") => {
@@ -869,7 +877,7 @@ fn convert_node(
                 "kind":"text",
                 "id":format!("runtime-dom@{next_id}"),
                 "parts":[literal(Value::String(text.to_owned()))],
-                "location":location_for(None, project),
+                "location":location_for(None, project, model_files),
             }))
         }
         Some("element") => {
@@ -993,7 +1001,9 @@ fn convert_node(
                 .map(|children| {
                     children
                         .iter()
-                        .filter_map(|child| convert_node(child, next_id, project, base_url, images))
+                        .filter_map(|child| {
+                            convert_node(child, next_id, project, base_url, images, model_files)
+                        })
                         .collect::<Vec<_>>()
                 })
                 .unwrap_or_default();
@@ -1005,7 +1015,7 @@ fn convert_node(
                 "propSources":json!([]),
                 "classEvidence":json!(null),
                 "children":children,
-                "location":location_for(provenance, project),
+                "location":location_for(provenance, project, model_files),
             }))
         }
         _ => None,
@@ -1276,13 +1286,27 @@ fn tree_contains_element_tag(node: &Value, expected_tag: &str) -> bool {
         })
 }
 
+fn intrinsic_dom_tag(element: &sm::Element) -> Option<&str> {
+    if element.module.is_some()
+        || element
+            .tag
+            .chars()
+            .next()
+            .is_some_and(|ch| ch.is_ascii_uppercase())
+    {
+        None
+    } else {
+        Some(element.tag.as_str())
+    }
+}
+
 fn component_root_tag<'a>(model: &'a SourceModel, component_id: &str) -> Option<Option<&'a str>> {
     let component = model
         .components
         .iter()
         .find(|entry| entry.id == component_id)?;
     Some(match &component.root {
-        Node::Element(root) => Some(root.tag.as_str()),
+        Node::Element(root) => intrinsic_dom_tag(root),
         _ => None,
     })
 }
@@ -1298,6 +1322,9 @@ fn entry_mount_proof(
     project: Option<&Path>,
     base_url: &str,
 ) -> bool {
+    if !settled_url_matches_route(execution, base_url) {
+        return false;
+    }
     let bound_screens: Vec<&dui_core::source_model::Screen> = url::Url::parse(base_url)
         .map(|url| {
             let path = url.path().trim_end_matches('/');
@@ -1322,12 +1349,15 @@ fn entry_mount_proof(
         .and_then(Value::as_array)
         .is_some_and(|elements| {
             elements.iter().any(|element| {
-                let mounted_into_empty_shell =
-                    element.get("parentWasShell").and_then(Value::as_bool) == Some(true)
-                        && element.get("parentInitiallyEmpty").and_then(Value::as_bool)
-                            == Some(true)
-                        && element.get("presentAtSettle").and_then(Value::as_bool) == Some(true);
-                if !mounted_into_empty_shell {
+                let mounted_into_shell = element.get("parentWasShell").and_then(Value::as_bool)
+                    == Some(true)
+                    && (element.get("parentInitiallyEmpty").and_then(Value::as_bool) == Some(true)
+                        || element
+                            .get("parentInitialMarkupReplaced")
+                            .and_then(Value::as_bool)
+                            == Some(true))
+                    && element.get("presentAtSettle").and_then(Value::as_bool) == Some(true);
+                if !mounted_into_shell {
                     return false;
                 }
                 let mounted_tag = element.get("tag").and_then(Value::as_str);
@@ -1648,7 +1678,7 @@ fn validate_executed_tree(
         ));
     };
     let (root_tag, proof_location) = match &component_model.root {
-        Node::Element(root) => (Some(root.tag.as_str()), &root.location),
+        Node::Element(root) => (intrinsic_dom_tag(root), &root.location),
         _ => (None, &component_model.location),
     };
     let end_line = location_end_line(project, proof_location);
@@ -1914,6 +1944,8 @@ fn model_with_executed_root(
             .is_some_and(|entry| matches!(entry.root, Node::Fragment(_)));
     let mut next_id = 0u64;
     let images = execution_image_evidence(execution);
+    let model_files: std::collections::BTreeSet<&str> =
+        model.files.iter().map(|file| file.path.as_str()).collect();
     let mut root = if fragment_static_root {
         let component_model = model
             .components
@@ -1939,12 +1971,21 @@ fn model_with_executed_root(
                     Some("script" | "template")
                 )
             })
-            .filter_map(|child| convert_node(child, &mut next_id, project, base_url, &images))
+            .filter_map(|child| {
+                convert_node(
+                    child,
+                    &mut next_id,
+                    project,
+                    base_url,
+                    &images,
+                    &model_files,
+                )
+            })
             .collect::<Vec<_>>();
         fragment["children"] = Value::Array(children);
         fragment
     } else {
-        convert_node(tree, &mut next_id, project, base_url, &images)
+        convert_node(tree, &mut next_id, project, base_url, &images, &model_files)
             .ok_or_else(|| "execution output tree is not an element".to_owned())?
     };
     let mut value = serde_json::to_value(model).map_err(|error| error.to_string())?;
@@ -2333,6 +2374,150 @@ fn apply_runtime_stylesheet_cascade(
     }
 }
 
+fn server_document_html(
+    project: &Path,
+    route: &str,
+    server: &Value,
+    inputs: Option<&Value>,
+    state: Option<&str>,
+    timeout: Duration,
+    memory_cap_bytes: u64,
+    cancellation: Option<Arc<AtomicBool>>,
+) -> Result<(tempfile::TempDir, PathBuf, Value), String> {
+    let entry = server.get("entry").and_then(Value::as_str).ok_or_else(|| {
+        format!("execution-input-missing: route {route}: built server entry is not recorded")
+    })?;
+    let server_entry = path_in_project(project, entry);
+    if !server_entry.is_file() {
+        return Err(format!(
+            "execution-input-missing: route {route}: built server entry is missing at {entry}"
+        ));
+    }
+    let build_output = server
+        .get("buildOutput")
+        .and_then(Value::as_str)
+        .unwrap_or(".next");
+    let build_output = path_in_project(project, build_output);
+    let mut read_roots = vec![build_output.clone()];
+    if let Some(values) = server.get("dependencyRoots").and_then(Value::as_array) {
+        for value in values.iter().filter_map(Value::as_str) {
+            read_roots.push(path_in_project(project, value));
+        }
+    }
+    let read_roots: Vec<Value> = read_roots
+        .into_iter()
+        .filter_map(|path| path.canonicalize().ok())
+        .map(|path| json!(path.to_string_lossy()))
+        .collect();
+    let (_selected, environment, execution) = execution_overlay(inputs, state);
+    let mut resources = Map::new();
+    if let Some(values) = environment.get("resources").and_then(Value::as_object) {
+        merge_objects(&mut resources, values);
+    }
+    if let Some(values) = execution.get("resources").and_then(Value::as_object) {
+        merge_objects(&mut resources, values);
+    }
+    let project_root = project
+        .canonicalize()
+        .unwrap_or_else(|_| project.to_path_buf());
+    let mut worker_state = json!({
+        "environment": {"resources": resources},
+        "serverReadRoots": read_roots,
+        "serverRoute": server.get("route").and_then(Value::as_str).unwrap_or(route),
+        "serverRouteMatcher": server.get("matcher").cloned().unwrap_or(Value::Null),
+        "serverWorkingDirectory": project_root.to_string_lossy(),
+    });
+    if let Some(request) = execution.get("request").and_then(Value::as_object) {
+        worker_state["request"] = Value::Object(request.clone());
+    }
+    if let Some(server_request) = execution
+        .get("server")
+        .and_then(Value::as_object)
+        .and_then(|server| server.get("request"))
+        .and_then(Value::as_object)
+    {
+        let target = worker_state
+            .get_mut("request")
+            .and_then(Value::as_object_mut)
+            .expect("request object");
+        merge_objects(target, server_request);
+    }
+    if let Some(provenance) = layered_state(inputs, state).and_then(|(_, entry)| {
+        entry
+            .get("provenance")
+            .and_then(Value::as_object)
+            .and_then(|provenance| provenance.get("request"))
+            .cloned()
+    }) {
+        worker_state["requestProvenance"] = provenance;
+    }
+    let request_url = route.to_owned();
+    let job = BrowserlessServerRenderJob {
+        build_output_root: build_output.canonicalize().unwrap_or(build_output),
+        server_entry,
+        request_url,
+        state: worker_state,
+        timeout,
+        memory_cap_bytes,
+        output_size_cap_bytes: 64 * 1024 * 1024,
+        cancellation,
+    };
+    let mut renderer = dui_render_browserless::BrowserlessRenderer::new();
+    let rendered = dui_ports::Renderer::render_browserless_server(&mut renderer, &job)
+        .map_err(|error| error.to_string())?;
+    let output = rendered.output;
+    if let Some(message) = output
+        .get("error")
+        .and_then(|error| error.get("message"))
+        .and_then(Value::as_str)
+    {
+        let resource = output
+            .get("error")
+            .and_then(|error| error.get("resource"))
+            .and_then(Value::as_str)
+            .map(|resource| format!(" ({resource})"))
+            .unwrap_or_default();
+        return Err(format!(
+            "execution-failed: route {route}: {message}{resource}"
+        ));
+    }
+    if let Some(unresolved) = output
+        .get("diagnostics")
+        .and_then(|diagnostics| diagnostics.get("unresolvedInputs"))
+        .and_then(Value::as_array)
+        .filter(|items| !items.is_empty())
+    {
+        let reason = unresolved
+            .first()
+            .and_then(|item| item.get("reason"))
+            .and_then(Value::as_str)
+            .unwrap_or("unresolved server input");
+        return Err(format!("execution-input-missing: route {route}: {reason}"));
+    }
+    let status = output
+        .get("status")
+        .and_then(Value::as_u64)
+        .unwrap_or_default();
+    if !(200..400).contains(&status) {
+        return Err(format!(
+            "execution-failed: route {route}: built server returned status {status}"
+        ));
+    }
+    let html = output
+        .get("html")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    if html.trim().is_empty() {
+        return Err(format!(
+            "execution-input-missing: route {route}: built server returned no HTML document"
+        ));
+    }
+    let directory = tempfile::tempdir().map_err(|error| error.to_string())?;
+    let path = directory.path().join("index.html");
+    fs::write(&path, html).map_err(|error| error.to_string())?;
+    Ok((directory, path, output))
+}
+
 struct ProbeContext {
     artifact_root: PathBuf,
     html: PathBuf,
@@ -2350,6 +2535,73 @@ struct ProbeContext {
     timeout: Duration,
     memory_cap_bytes: u64,
     cancellation: Option<Arc<AtomicBool>>,
+    _server_html_tempdir: Option<tempfile::TempDir>,
+}
+
+struct ProbeFailure {
+    reason: String,
+    output: Option<Value>,
+    evidence: Option<Value>,
+}
+
+fn structured_runtime_failure(output: &Value) -> Option<(String, Value)> {
+    let failure = output.get("failure").and_then(Value::as_object);
+    let module_error = output.get("moduleError").and_then(Value::as_object);
+    let uncaught = output.get("uncaughtErrors").and_then(Value::as_array);
+    let has_uncaught = uncaught.is_some_and(|items| !items.is_empty());
+    let unsettled = output.get("settled").and_then(Value::as_bool) == Some(false);
+    if failure.is_none() && module_error.is_none() && !has_uncaught && !unsettled {
+        return None;
+    }
+    let code = failure
+        .and_then(|entry| entry.get("code"))
+        .and_then(Value::as_str)
+        .unwrap_or(if module_error.is_some() {
+            "execution-module-error"
+        } else {
+            "execution-runtime-error"
+        });
+    let error = failure
+        .and_then(|entry| entry.get("error"))
+        .filter(|value| !value.is_null())
+        .cloned()
+        .or_else(|| module_error.map(|entry| Value::Object(entry.clone())))
+        .or_else(|| uncaught.and_then(|items| items.first()).cloned())
+        .or_else(|| {
+            output
+                .get("errors")
+                .and_then(Value::as_array)
+                .and_then(|items| items.first())
+                .cloned()
+        })
+        .unwrap_or_else(|| json!({"message": "uncaught runtime error"}));
+    let name = error.get("name").and_then(Value::as_str);
+    let message = error
+        .get("message")
+        .and_then(Value::as_str)
+        .unwrap_or("unknown runtime error");
+    let reason = match name {
+        Some(name) if !name.is_empty() && !message.starts_with(name) => {
+            format!("{code}: {name}: {message}")
+        }
+        _ => format!("{code}: {message}"),
+    };
+    let evidence = json!({
+        "code": code,
+        "error": error,
+        "uncaughtErrors": output.get("uncaughtErrors").cloned().unwrap_or_else(|| json!([])),
+        "missingBrowserApis": output.get("missingBrowserApis").cloned().unwrap_or_else(|| json!([])),
+        "partialDom": {
+            "elementCount": output.get("elements").and_then(Value::as_array).map_or(0, Vec::len),
+            "settled": output.get("settled").and_then(Value::as_bool).unwrap_or(false),
+            "clientMounted": output
+                .get("mount")
+                .and_then(|mount| mount.get("clientMounted"))
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
+        },
+    });
+    Some((reason, evidence))
 }
 
 fn execute_probe(
@@ -2357,7 +2609,7 @@ fn execute_probe(
     model: &SourceModel,
     component: &str,
     measurement_feedback: Option<PathBuf>,
-) -> Result<(Value, SourceModel), String> {
+) -> Result<(Value, SourceModel), ProbeFailure> {
     let job = BrowserlessExecutionJob {
         artifact_root: context.artifact_root.clone(),
         html: context.html.clone(),
@@ -2378,9 +2630,22 @@ fn execute_probe(
         cancellation: context.cancellation.clone(),
     };
     let mut renderer = dui_render_browserless::BrowserlessRenderer::new();
-    let execution = dui_ports::Renderer::execute_browserless(&mut renderer, &job)
-        .map_err(|error| error.to_string())?;
-    validate_executed_tree(
+    let execution =
+        dui_ports::Renderer::execute_browserless(&mut renderer, &job).map_err(|error| {
+            ProbeFailure {
+                reason: error.to_string(),
+                output: None,
+                evidence: None,
+            }
+        })?;
+    if let Some((reason, evidence)) = structured_runtime_failure(&execution.output) {
+        return Err(ProbeFailure {
+            reason,
+            output: Some(execution.output),
+            evidence: Some(evidence),
+        });
+    }
+    if let Err(reason) = validate_executed_tree(
         model,
         component,
         &execution.output,
@@ -2389,16 +2654,30 @@ fn execute_probe(
         context.static_document,
         context.static_document_module_scripts,
         context.route_shell,
-    )?;
-    let mut converted = model_with_executed_root(
+    ) {
+        return Err(ProbeFailure {
+            reason,
+            output: Some(execution.output),
+            evidence: None,
+        });
+    }
+    let mut converted = match model_with_executed_root(
         model,
         component,
         &execution.output,
         Some(&context.project_root),
         &context.base_url,
         context.static_document,
-    )
-    .map_err(|error| format!("execution-output-invalid: {error}"))?;
+    ) {
+        Ok(converted) => converted,
+        Err(error) => {
+            return Err(ProbeFailure {
+                reason: format!("execution-output-invalid: {error}"),
+                output: Some(execution.output),
+                evidence: None,
+            });
+        }
+    };
     apply_runtime_stylesheet_cascade(
         &mut converted,
         &execution.output,
@@ -3462,6 +3741,7 @@ pub fn prepare_model(
     let (_selected, _environment, mut execution) = execution_overlay(inputs, state);
     let archive = model_path.parent().unwrap_or_else(|| Path::new("."));
     let mut route_shell = false;
+    let mut server_evidence = None;
     if let Some(route) = route_for_component(model, component)
         && let Some(shells) = execution.get("routeShells").and_then(Value::as_object)
     {
@@ -3471,19 +3751,25 @@ pub fn prepare_model(
             )));
         };
         if let Some(reason) = entry.get("reason").and_then(Value::as_str) {
-            return Ok(fallback(format!("execution-input-missing: {reason}")));
-        }
-        let html = entry.get("html").and_then(Value::as_str).map(str::to_owned);
-        let root = entry
-            .get("artifactRoot")
-            .and_then(Value::as_str)
-            .map(str::to_owned);
-        route_shell = entry.get("routeShell").and_then(Value::as_bool) == Some(true);
-        if let Some(html) = html {
-            execution.insert("html".into(), json!(html));
-        }
-        if let Some(root) = root {
-            execution.insert("artifactRoot".into(), json!(root));
+            if let Some(server) = entry.get("server") {
+                server_evidence = Some((route.clone(), server.clone()));
+                route_shell = true;
+            } else {
+                return Ok(fallback(format!("execution-input-missing: {reason}")));
+            }
+        } else {
+            let html = entry.get("html").and_then(Value::as_str).map(str::to_owned);
+            let root = entry
+                .get("artifactRoot")
+                .and_then(Value::as_str)
+                .map(str::to_owned);
+            route_shell = entry.get("routeShell").and_then(Value::as_bool) == Some(true);
+            if let Some(html) = html {
+                execution.insert("html".into(), json!(html));
+            }
+            if let Some(root) = root {
+                execution.insert("artifactRoot".into(), json!(root));
+            }
         }
     }
     let Some(artifact) = discover_artifact_root(
@@ -3497,14 +3783,42 @@ pub fn prepare_model(
         ));
     };
     let base_url = execution_base_url(options, &execution, model, component);
-    let Some(html) = discover_html(
-        &project,
-        archive,
-        &artifact,
-        &execution,
-        options.html.as_deref(),
-        &base_url,
-    ) else {
+    let timeout = Duration::from_millis(options.timeout_ms.unwrap_or(10_000).max(1));
+    let memory = options
+        .memory_mebibytes
+        .unwrap_or(512)
+        .clamp(64, 512)
+        .saturating_mul(1024 * 1024);
+    let mut server_html_tempdir = None;
+    let mut server_html = None;
+    if let Some((route, server)) = server_evidence.as_ref() {
+        match server_document_html(
+            &project,
+            route,
+            server,
+            inputs,
+            state,
+            timeout,
+            memory,
+            options.cancellation.clone(),
+        ) {
+            Ok((directory, html, _server_output)) => {
+                server_html_tempdir = Some(directory);
+                server_html = Some(html);
+            }
+            Err(reason) => return Ok(fallback(reason)),
+        }
+    }
+    let Some(html) = server_html.or_else(|| {
+        discover_html(
+            &project,
+            archive,
+            &artifact,
+            &execution,
+            options.html.as_deref(),
+            &base_url,
+        )
+    }) else {
         return Ok(fallback(
             "execution-input-missing: no HTML shell was found in the client build output; server build output was not inspected because execution is client-only".into(),
         ));
@@ -3582,12 +3896,6 @@ pub fn prepare_model(
     {
         environment.insert("language".into(), Value::String(language.to_owned()));
     }
-    let timeout = Duration::from_millis(options.timeout_ms.unwrap_or(10_000).max(1));
-    let memory = options
-        .memory_mebibytes
-        .unwrap_or(512)
-        .clamp(64, 512)
-        .saturating_mul(1024 * 1024);
     let context = ProbeContext {
         artifact_root: artifact,
         html,
@@ -3611,6 +3919,7 @@ pub fn prepare_model(
         timeout,
         memory_cap_bytes: memory,
         cancellation: options.cancellation.clone(),
+        _server_html_tempdir: server_html_tempdir,
     };
     let executed_cache = expand_options
         .and_then(|expand_options| {
@@ -3645,8 +3954,16 @@ pub fn prepare_model(
     let (mut execution_output, mut executed_model) =
         match execute_probe(&context, model, component, None) {
             Ok(success) => success,
-            Err(error) => {
-                return Ok(fallback(error));
+            Err(probe_failure) => {
+                if let Some(output) = probe_failure.output.as_ref() {
+                    write_execution_report(options.report_path.as_deref(), output)?;
+                }
+                return Ok(ExecutionPreparation {
+                    model: model.clone(),
+                    evidence: probe_failure.evidence,
+                    failure: Some(probe_failure.reason),
+                    expanded: None,
+                });
             }
         };
     collect_execution_dependency_files(&execution_output, &mut execution_dependencies);
@@ -3745,8 +4062,16 @@ pub fn prepare_model(
                     execution_output = next_output;
                     executed_model = next_model;
                 }
-                Err(error) => {
-                    return Ok(fallback(error));
+                Err(probe_failure) => {
+                    if let Some(output) = probe_failure.output.as_ref() {
+                        write_execution_report(options.report_path.as_deref(), output)?;
+                    }
+                    return Ok(ExecutionPreparation {
+                        model: model.clone(),
+                        evidence: probe_failure.evidence,
+                        failure: Some(probe_failure.reason),
+                        expanded: None,
+                    });
                 }
             }
         }
@@ -3892,6 +4217,33 @@ mod tests {
                 .as_str()
                 .is_some_and(|message| message.contains("execution-test-failure")
                     && message.contains("static expansion"))
+        );
+    }
+
+    #[test]
+    fn location_for_falls_back_when_source_map_file_is_not_in_model_files() {
+        let model_files = std::collections::BTreeSet::from(["src/App.tsx"]);
+        let in_model = json!({
+            "original": {"file": "/project/src/App.tsx", "line": 12, "column": 4}
+        });
+        let external = json!({
+            "original": {"file": "/project/node_modules/pkg/index.js", "line": 99, "column": 1}
+        });
+        assert_eq!(
+            location_for(
+                in_model.as_object(),
+                Some(Path::new("/project")),
+                &model_files
+            )["file"],
+            "src/App.tsx"
+        );
+        assert_eq!(
+            location_for(
+                external.as_object(),
+                Some(Path::new("/project")),
+                &model_files
+            )["file"],
+            "browserless-dom.json"
         );
     }
 
