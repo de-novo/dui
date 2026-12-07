@@ -4,7 +4,8 @@ use super::execution::ExecutionService;
 use crate::tsx_map;
 use dui_core::source_model::{Node, SourceModel};
 use dui_lang_typescript::{
-    ParseCache, extract_entries_watched_with_oracle, extract_incremental_watched_with_oracle,
+    ParseCache, extract_entries_watched_with_oracle_and_defaults,
+    extract_incremental_watched_with_oracle_and_defaults,
 };
 use serde_json::{Value, json};
 use std::{
@@ -736,8 +737,8 @@ fn extract_current<'a>(
         ));
     }
     let changed_paths = semantic_changed_paths(source_root, changed);
-    let (extracted, stats) = if let [entry] = entries {
-        extract_incremental_watched_with_oracle(
+    let (extracted, stats, default_exports) = if let [entry] = entries {
+        extract_incremental_watched_with_oracle_and_defaults(
             source_root,
             entry,
             cache,
@@ -747,7 +748,7 @@ fn extract_current<'a>(
             dependency_structure_changed,
         )?
     } else {
-        extract_entries_watched_with_oracle(
+        extract_entries_watched_with_oracle_and_defaults(
             source_root,
             entries,
             cache,
@@ -766,7 +767,8 @@ fn extract_current<'a>(
     if routes.is_empty() {
         Ok((extracted, stats))
     } else {
-        crate::nextjs::attach_route_model(project, extracted, &routes).map(|model| (model, stats))
+        crate::nextjs::attach_route_model(project, extracted, &routes, &default_exports)
+            .map(|model| (model, stats))
     }
 }
 

@@ -3865,6 +3865,39 @@
             "type": "string",
             "minLength": 1
           }
+        },
+        "unknownSheets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/builtCssUnknownSheet"
+          }
+        }
+      }
+    },
+    "builtCssUnknownSheet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "position",
+        "reason"
+      ],
+      "properties": {
+        "position": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "href": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reason": {
+          "$ref": "#/$defs/text"
+        },
+        "when": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/builtCssMediaCondition"
+          }
         }
       }
     },

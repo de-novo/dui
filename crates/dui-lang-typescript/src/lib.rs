@@ -9,6 +9,7 @@ mod compiled_display;
 mod css_source;
 mod measurement;
 mod message_namespace;
+mod module_exports;
 mod module_state;
 pub use compiled_display::attach as attach_next_display_styles;
 mod document_mount;
@@ -39,6 +40,7 @@ mod workspace_package;
 mod workspace_scope;
 use dui_core::source_model as m;
 pub use fonts::cached_font_bytes;
+pub use module_exports::{ModuleDefaultExport, ModuleDefaultExports};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
@@ -65,64 +67,6 @@ fn export_text(text: &str) -> &str {
         })
         .unwrap_or(text)
 }
-fn reexported_symbol<'a>(
-    files: &'a Files,
-    file: &'a File,
-    name: &'a str,
-    depth: usize,
-) -> Option<(&'a File, &'a str)> {
-    if depth > 8 {
-        return None;
-    }
-    for statement in children(file.tree.root_node())
-        .into_iter()
-        .filter(|node| node.kind() == "export_statement")
-    {
-        let Some(source) = field(statement, "source") else {
-            continue;
-        };
-        let request = export_text(file.text(source));
-        let Some(module) = file.reexports.get(request) else {
-            continue;
-        };
-        let target = files.get(module)?;
-        let clause = children(statement)
-            .into_iter()
-            .find(|node| node.kind() == "export_clause");
-        if let Some(clause) = clause {
-            for specifier in children(clause) {
-                if specifier.kind() != "export_specifier" {
-                    continue;
-                }
-                let Some(local) = field(specifier, "name") else {
-                    continue;
-                };
-                let exported = field(specifier, "alias")
-                    .map(|alias| export_text(file.text(alias)))
-                    .unwrap_or_else(|| export_text(file.text(local)));
-                if exported == name {
-                    let local = export_text(file.text(local));
-                    if let Some(export) = target.exported(local) {
-                        return Some((target, export));
-                    }
-                    return reexported_symbol(files, target, local, depth + 1);
-                }
-            }
-        } else if name != "default"
-            && statement
-                .children(&mut statement.walk())
-                .any(|node| node.kind() == "*")
-        {
-            if let Some(export) = target.exported(name) {
-                return Some((target, export));
-            }
-            if let Some(found) = reexported_symbol(files, target, name, depth + 1) {
-                return Some(found);
-            }
-        }
-    }
-    None
-}
 fn symbol<'a>(files: &'a Files, file: &'a File, name: &'a str) -> Option<(&'a File, &'a str)> {
     if let Some((module, export)) = file.bindings.get(name) {
         let (module, export) = if files.contains_key(module) {
@@ -134,10 +78,7 @@ fn symbol<'a>(files: &'a Files, file: &'a File, name: &'a str) -> Option<(&'a Fi
                 .unwrap_or((module, export))
         };
         let target = files.get(module)?;
-        if let Some(export) = target.exported(export) {
-            return Some((target, export));
-        }
-        reexported_symbol(files, target, export, 0)
+        module_exports::resolve_export(files, target, export.as_str()).ok()
     } else {
         Some((file, name))
     }
@@ -3183,7 +3124,7 @@ pub fn extract_with_oracle<'a>(
         &[],
         false,
     )
-    .map(|(model, _)| model)
+    .map(|(model, _, _)| model)
 }
 
 pub fn extract_with_css(
@@ -3253,7 +3194,7 @@ pub fn extract_in_context_with_oracle<'a>(
         &[],
         false,
     )
-    .map(|(model, _)| model)
+    .map(|(model, _, _)| model)
 }
 
 fn extract_in_context_input(
@@ -3276,7 +3217,7 @@ fn extract_in_context_input(
         &[],
         false,
     )
-    .map(|(model, _)| model)
+    .map(|(model, _, _)| model)
 }
 
 /// Extract with a caller-owned parse cache. Unchanged files reuse their trees; changed files are
@@ -3300,6 +3241,7 @@ pub fn extract_incremental(
         &[],
         false,
     )
+    .map(|(model, stats, _)| (model, stats))
 }
 
 /// Extract through a watcher that can prove whether module-resolution structure changed.
@@ -3334,6 +3276,32 @@ pub fn extract_incremental_watched_with_oracle<'a>(
     changed_files: &[PathBuf],
     invalidate_all: bool,
 ) -> Result<(m::SourceModel, LoadStats), String> {
+    let built = discover_built_css_for_cache(project, cache);
+    extract_in_context_impl(
+        project,
+        entry,
+        built.as_ref(),
+        None,
+        None,
+        cache,
+        dependency_structure_changed,
+        oracle,
+        changed_files,
+        invalidate_all,
+    )
+    .map(|(model, stats, _)| (model, stats))
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn extract_incremental_watched_with_oracle_and_defaults<'a>(
+    project: &Path,
+    entry: &Path,
+    cache: &mut ParseCache,
+    dependency_structure_changed: bool,
+    oracle: Option<&mut (dyn dui_ports::TypeOracleSession + 'a)>,
+    changed_files: &[PathBuf],
+    invalidate_all: bool,
+) -> Result<(m::SourceModel, LoadStats, ModuleDefaultExports), String> {
     let built = discover_built_css_for_cache(project, cache);
     extract_in_context_impl(
         project,
@@ -4317,6 +4285,7 @@ fn merge_models(target: &mut m::SourceModel, incoming: &m::SourceModel) {
 #[derive(Default)]
 pub struct WatchedEntries {
     models: BTreeMap<PathBuf, m::SourceModel>,
+    default_exports: BTreeMap<PathBuf, ModuleDefaultExports>,
     discard_after_merge: bool,
 }
 
@@ -4364,7 +4333,7 @@ pub fn extract_entries_watched(
 }
 
 #[allow(clippy::too_many_arguments)]
-pub fn extract_entries_watched_with_oracle<'a>(
+pub fn extract_entries_watched_with_oracle_and_defaults<'a>(
     project: &Path,
     entries: &[PathBuf],
     cache: &mut ParseCache,
@@ -4374,7 +4343,7 @@ pub fn extract_entries_watched_with_oracle<'a>(
     mut oracle: Option<&mut (dyn dui_ports::TypeOracleSession + 'a)>,
     changed_files: &[PathBuf],
     invalidate_all: bool,
-) -> Result<(m::SourceModel, LoadStats), String> {
+) -> Result<(m::SourceModel, LoadStats, ModuleDefaultExports), String> {
     if dependency_structure_changed
         || changed.is_empty()
         || changed
@@ -4382,22 +4351,29 @@ pub fn extract_entries_watched_with_oracle<'a>(
             .any(|p| !(p.ends_with(".ts") || p.ends_with(".tsx")))
     {
         previous.models.clear();
+        previous.default_exports.clear();
     } else {
         previous
             .models
             .retain(|_, model| !model.files.iter().any(|file| changed.contains(&file.path)));
+        previous
+            .default_exports
+            .retain(|entry, _| previous.models.contains_key(entry));
     }
     let built = discover_built_css_for_cache(project, cache);
     let mut merged = None;
+    let mut merged_defaults = ModuleDefaultExports::new();
     let mut stats = LoadStats::default();
     let mut synced = false;
     for entry in entries {
         use std::collections::btree_map::Entry;
+        let entry_defaults;
         let model = match previous.models.entry(entry.clone()) {
             Entry::Occupied(slot) => {
                 stats
                     .reused
                     .extend(slot.get().files.iter().map(|file| file.path.clone()));
+                entry_defaults = previous.default_exports.get(entry).cloned();
                 slot.into_mut()
             }
             Entry::Vacant(slot) => {
@@ -4407,7 +4383,7 @@ pub fn extract_entries_watched_with_oracle<'a>(
                 } else {
                     (&[][..], false)
                 };
-                let (model, next) = extract_in_context_impl(
+                let (model, next, defaults) = extract_in_context_impl(
                     project,
                     entry,
                     built.as_ref(),
@@ -4423,15 +4399,21 @@ pub fn extract_entries_watched_with_oracle<'a>(
                 )?;
                 stats.parsed.extend(next.parsed);
                 stats.reused.extend(next.reused);
+                entry_defaults = Some(defaults.clone());
+                previous.default_exports.insert(entry.clone(), defaults);
                 slot.insert(model)
             }
         };
+        if let Some(defaults) = entry_defaults {
+            merged_defaults.extend(defaults);
+        }
         match &mut merged {
             Some(target) => merge_models(target, model),
             None => merged = Some(model.clone()),
         }
         if previous.discard_after_merge {
             previous.models.remove(entry);
+            previous.default_exports.remove(entry);
         }
     }
     let mut merged = merged.ok_or("expected at least one TSX entry")?;
@@ -4447,7 +4429,56 @@ pub fn extract_entries_watched_with_oracle<'a>(
     stats.reused.dedup();
     canonicalize_cascade_candidate_sets(&mut merged);
     validate_or_degrade_components(&mut merged, "invalid merged source model")?;
-    Ok((merged, stats))
+    Ok((merged, stats, merged_defaults))
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn extract_entries_watched_with_oracle<'a>(
+    project: &Path,
+    entries: &[PathBuf],
+    cache: &mut ParseCache,
+    dependency_structure_changed: bool,
+    previous: &mut WatchedEntries,
+    changed: &[String],
+    oracle: Option<&mut (dyn dui_ports::TypeOracleSession + 'a)>,
+    changed_files: &[PathBuf],
+    invalidate_all: bool,
+) -> Result<(m::SourceModel, LoadStats), String> {
+    extract_entries_watched_with_oracle_and_defaults(
+        project,
+        entries,
+        cache,
+        dependency_structure_changed,
+        previous,
+        changed,
+        oracle,
+        changed_files,
+        invalidate_all,
+    )
+    .map(|(model, stats, _)| (model, stats))
+}
+
+pub fn extract_entries_with_oracle_and_defaults<'a>(
+    project: &Path,
+    entries: &[PathBuf],
+    oracle: Option<&mut (dyn dui_ports::TypeOracleSession + 'a)>,
+) -> Result<(m::SourceModel, ModuleDefaultExports), String> {
+    let mut cache = ParseCache::default();
+    extract_entries_watched_with_oracle_and_defaults(
+        project,
+        entries,
+        &mut cache,
+        true,
+        &mut WatchedEntries {
+            discard_after_merge: true,
+            ..Default::default()
+        },
+        &[],
+        oracle,
+        &[],
+        false,
+    )
+    .map(|(model, _, defaults)| (model, defaults))
 }
 
 pub fn extract_entries(project: &Path, entries: &[PathBuf]) -> Result<m::SourceModel, String> {
@@ -4492,6 +4523,28 @@ fn remove_outer_ancestor_incompleteness(node: &mut m::Node) {
     }
 }
 
+fn component_functions_with_defaults<'a>(
+    file: &'a File,
+    extras: &BTreeMap<String, Vec<String>>,
+) -> Vec<(String, Ast<'a>)> {
+    let mut out: Vec<(String, Ast<'a>)> = file
+        .functions()
+        .into_iter()
+        .map(|(name, function)| (name.to_owned(), function))
+        .collect();
+    if let Some(names) = extras.get(&file.path) {
+        for name in names {
+            if out.iter().any(|(known, _)| known == name) {
+                continue;
+            }
+            if let Some(function) = file.component_declaration(name) {
+                out.push((name.clone(), function));
+            }
+        }
+    }
+    out
+}
+
 #[allow(clippy::too_many_arguments)]
 fn extract_in_context_impl<'a>(
     project: &Path,
@@ -4504,7 +4557,7 @@ fn extract_in_context_impl<'a>(
     oracle: Option<&mut (dyn dui_ports::TypeOracleSession + 'a)>,
     changed_files: &[PathBuf],
     invalidate_all: bool,
-) -> Result<(m::SourceModel, LoadStats), String> {
+) -> Result<(m::SourceModel, LoadStats, ModuleDefaultExports), String> {
     if let Some((name, value)) = root_attribute
         && (built_css.is_none()
             || !name.starts_with("data-")
@@ -4549,6 +4602,9 @@ fn extract_in_context_impl<'a>(
         invalidate_all,
     )?;
     log_extract_phase("load_cached", load_cached_start);
+    let default_exports = module_exports::resolve_all_defaults(&files);
+    let default_candidates =
+        module_exports::cross_file_default_candidates(&files, &default_exports);
     let built_sheet_start = Instant::now();
     let theme_classes = style::built::ThemeClasses {
         dark: true,
@@ -4750,10 +4806,16 @@ fn extract_in_context_impl<'a>(
     }
     model.diagnostics.extend(sheet_diagnostics);
     let dependency_closures = dependency_closures(&files);
-    let dependency_hashes: BTreeMap<String, String> = dependency_closures
+    let mut dependency_hashes: BTreeMap<String, String> = dependency_closures
         .iter()
         .map(|(path, closure)| (path.clone(), dependency_content_hash(&files, closure)))
         .collect();
+    for (path, names) in &default_candidates {
+        if let Some(hash) = dependency_hashes.get_mut(path) {
+            hash.push_str(":default-export-candidates:");
+            hash.push_str(&names.join(","));
+        }
+    }
     let mut catalogs = BTreeMap::new();
     for module in files.values().flat_map(|file| file.json_modules.values()) {
         catalogs.insert(&module.path, &module.sha256);
@@ -4847,7 +4909,7 @@ fn extract_in_context_impl<'a>(
                     }
                 }
                 if file.path.ends_with(".tsx") {
-                    for (name, f) in file.functions() {
+                    for (name, f) in component_functions_with_defaults(file, &default_candidates) {
                         let id = format!("{}#{name}", file.path);
                         let mut public_names = BTreeMap::new();
                         let bindings = slots(
@@ -5047,7 +5109,7 @@ fn extract_in_context_impl<'a>(
         let mut saw_screen = false;
         let mut file_reused = 0u64;
         let mut file_fresh = 0u64;
-        for (name, f) in file.functions() {
+        for (name, f) in component_functions_with_defaults(file, &default_candidates) {
             let id = format!("{}#{name}", file.path);
             let reused = cache.rendered.get(&file.path).and_then(|cached| {
                 if !cached.cacheable || cached.fingerprint != fingerprint {
@@ -5228,22 +5290,45 @@ fn extract_in_context_impl<'a>(
             .iter()
             .filter(|c| c.location.file == entry)
             .collect();
-        let default = files[&entry].exported("default");
+        let default_resolution = module_exports::resolve_default_export(&files, &files[&entry]);
+        if let Err(error) = &default_resolution
+            && error.reason != "module does not declare a default export"
+        {
+            model.diagnostics.push(m::Diagnostic {
+                code: "unresolved-default-export".into(),
+                message: format!("{}: {}", entry, error.reason),
+                location: error.location.clone(),
+            });
+        }
+        let default_resolution = default_resolution.ok();
+        let explicit_nonrenderable = default_resolution
+            .as_ref()
+            .is_some_and(|(target, name)| target.renderable_component_declaration(name).is_none());
+        let default = default_resolution.and_then(|(target, name)| {
+            if target.renderable_component_declaration(name).is_none() {
+                return None;
+            }
+            let id = format!("{}#{name}", target.path);
+            model.components.iter().find(|c| c.id == id)
+        });
         let exported: Vec<_> = files[&entry]
             .exported_names()
             .into_iter()
             .filter_map(|exported| candidates.iter().find(|c| c.name == exported).copied())
             .collect();
-        let root = default
-            .and_then(|n| candidates.iter().find(|c| c.name == n).copied())
-            .or(match candidates.as_slice() {
-                [root] => Some(*root),
-                _ => None,
-            })
-            .or(match exported.as_slice() {
-                [root] => Some(*root),
-                _ => None,
-            });
+        let root = if explicit_nonrenderable {
+            None
+        } else {
+            default
+                .or(match candidates.as_slice() {
+                    [root] => Some(*root),
+                    _ => None,
+                })
+                .or(match exported.as_slice() {
+                    [root] => Some(*root),
+                    _ => None,
+                })
+        };
         if let Some(c) = root {
             model.screens.push(m::Screen {
                 route_template: None,
@@ -5477,7 +5562,7 @@ fn extract_in_context_impl<'a>(
     validate_or_degrade_components(&mut model, "invalid source model")?;
     log_extract_phase("validate_model", validate_start);
     log_extract_phase("extract_total", extract_start);
-    Ok((model, stats))
+    Ok((model, stats, default_exports))
 }
 
 fn component_index_from_pointer(pointer: &str) -> Option<usize> {

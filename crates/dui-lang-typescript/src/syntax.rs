@@ -4,8 +4,8 @@ use dui_core::source_model::{
     Location, SessionRead, Slot, Token,
 };
 use dui_ports::{
-    CompilerExternalSymbol, CompilerFileFacts, CompilerFileRequest, CompilerModuleResolution,
-    CompilerTextRange, TypeOracleSession,
+    CompilerDefaultExport, CompilerExternalSymbol, CompilerFileFacts, CompilerFileRequest,
+    CompilerModuleResolution, CompilerTextRange, TypeOracleSession,
 };
 use sha2::{Digest, Sha256};
 use std::{
@@ -43,6 +43,7 @@ pub struct File {
     unresolved_json: bool,
     pub parse_diagnostics: Vec<Diagnostic>,
     pub import_diagnostics: Vec<Diagnostic>,
+    pub(crate) compiler_default_export: Option<CompilerDefaultExportResolution>,
     pub(crate) build_time_at_rules: Vec<crate::css_source::BuildTimeFinding>,
     pub(crate) build_time_imports: Vec<crate::css_source::BuildTimeFinding>,
     pub(crate) assignment_cache: RefCell<BTreeMap<String, bool>>,
@@ -51,6 +52,13 @@ pub struct File {
     /// inspect it, so the syntax fallback applies. An empty list is an authoritative answer.
     pub compiler_session_reads: Option<Vec<SessionRead>>,
     pub compiler_fetch_reads: Vec<FetchRead>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) enum CompilerDefaultExportResolution {
+    Resolved { file: String, name: String },
+    Missing,
+    Unresolved { reason: String },
 }
 
 #[derive(Clone, PartialEq)]
@@ -100,6 +108,81 @@ impl dui_css::Stylesheet for File {
     }
 }
 
+fn expression_proven_nonrenderable(file: &File, node: Ast<'_>, depth: usize) -> bool {
+    if depth > 8 {
+        return false;
+    }
+    let node = unwrap_expr(node);
+    if matches!(
+        node.kind(),
+        "object"
+            | "arrow_function"
+            | "function_expression"
+            | "function_declaration"
+            | "class_declaration"
+            | "new_expression"
+    ) {
+        return true;
+    }
+    match node.kind() {
+        "identifier" => crate::jsx_locals::visible_const(file, node, file.text(node))
+            .and_then(|declarator| field(declarator, "value"))
+            .is_some_and(|value| expression_proven_nonrenderable(file, value, depth + 1)),
+        "array" | "spread_element" => children(node)
+            .into_iter()
+            .any(|child| expression_proven_nonrenderable(file, child, depth + 1)),
+        "ternary_expression" => {
+            field(node, "consequence").is_some_and(|consequence| {
+                expression_proven_nonrenderable(file, consequence, depth + 1)
+            }) && field(node, "alternative").is_some_and(|alternative| {
+                expression_proven_nonrenderable(file, alternative, depth + 1)
+            })
+        }
+        "sequence_expression" => children(node)
+            .last()
+            .is_some_and(|last| expression_proven_nonrenderable(file, *last, depth + 1)),
+        _ => false,
+    }
+}
+
+fn returns_prove_nonrenderable(file: &File, body: Ast<'_>) -> bool {
+    let mut pending = children(body);
+    let mut saw_nonrenderable = false;
+    let mut all_returns_nonrenderable = true;
+    while let Some(node) = pending.pop() {
+        if matches!(
+            node.kind(),
+            "arrow_function" | "function_expression" | "function_declaration" | "class_declaration"
+        ) {
+            continue;
+        }
+        if node.kind() == "return_statement" {
+            if let Some(expression) = first(node) {
+                if expression_proven_nonrenderable(file, expression, 0) {
+                    saw_nonrenderable = true;
+                } else {
+                    all_returns_nonrenderable = false;
+                }
+            } else {
+                all_returns_nonrenderable = false;
+            }
+        }
+        pending.extend(children(node));
+    }
+    saw_nonrenderable && all_returns_nonrenderable
+}
+
+fn function_is_renderable(file: &File, function: Ast<'_>) -> bool {
+    let Some(body) = field(function, "body") else {
+        return true;
+    };
+    if body.kind() == "statement_block" {
+        !returns_prove_nonrenderable(file, body)
+    } else {
+        !expression_proven_nonrenderable(file, body, 0)
+    }
+}
+
 impl File {
     pub fn text(&self, n: Ast<'_>) -> &str {
         &self.src[n.byte_range()]
@@ -139,24 +222,161 @@ impl File {
             })
             .collect()
     }
+    fn declaration_component<'a>(&'a self, n: Ast<'a>) -> Option<Ast<'a>> {
+        match n.kind() {
+            "function_declaration" => Some(n),
+            "class_declaration" => self.class_render(n),
+            "variable_declarator" => self.component_function(field(n, "value")?, 0),
+            _ => None,
+        }
+    }
+
+    /// Local names bound to the module's default export without leaving this module.
+    /// Re-exports are resolved by the module graph resolver; this set only makes the
+    /// declaring file's own default-exported function eligible independent of casing.
+    fn default_local_names(&self) -> BTreeSet<&str> {
+        let mut out = BTreeSet::new();
+        for statement in children(self.tree.root_node())
+            .into_iter()
+            .filter(|node| node.kind() == "export_statement")
+        {
+            let is_default = statement
+                .children(&mut statement.walk())
+                .any(|child| child.kind() == "default");
+            if !is_default {
+                continue;
+            }
+            if let Some(declaration) = field(statement, "declaration") {
+                let declarations = if matches!(
+                    declaration.kind(),
+                    "ambient_declaration" | "lexical_declaration"
+                ) {
+                    children(declaration)
+                } else {
+                    vec![declaration]
+                };
+                out.extend(
+                    declarations
+                        .into_iter()
+                        .filter_map(|d| self.name(d, "name")),
+                );
+                continue;
+            }
+            if field(statement, "source").is_some() {
+                continue;
+            }
+            if let Some(clause) = children(statement)
+                .into_iter()
+                .find(|node| node.kind() == "export_clause")
+            {
+                for specifier in children(clause) {
+                    if specifier.kind() != "export_specifier" {
+                        continue;
+                    }
+                    let Some(local) = field(specifier, "name") else {
+                        continue;
+                    };
+                    let exported = field(specifier, "alias")
+                        .map(|alias| export_text(self.text(alias)))
+                        .unwrap_or_else(|| export_text(self.text(local)));
+                    if exported == "default" {
+                        out.insert(export_text(self.text(local)));
+                    }
+                }
+                continue;
+            }
+            if let Some(value) = field(statement, "value").map(unwrap_expr)
+                && value.kind() == "identifier"
+            {
+                out.insert(self.text(value));
+            }
+        }
+        out
+    }
+
+    /// Component-shaped declarations, regardless of casing or export visibility. Callers
+    /// decide whether a declaration is eligible; this lookup must remain available for a
+    /// lowercase binding proven to be a module default through a re-export chain.
+    pub(crate) fn component_declaration<'a>(&'a self, name: &str) -> Option<Ast<'a>> {
+        if name == crate::module_exports::DEFAULT_COMPONENT_NAME {
+            for statement in children(self.tree.root_node())
+                .into_iter()
+                .filter(|node| node.kind() == "export_statement")
+            {
+                if !statement
+                    .children(&mut statement.walk())
+                    .any(|child| child.kind() == "default")
+                    || field(statement, "source").is_some()
+                {
+                    continue;
+                }
+                let Some(value) = field(statement, "value").map(unwrap_expr) else {
+                    continue;
+                };
+                if value.kind() == "identifier" {
+                    continue;
+                }
+                if let Some(function) = self.component_function(value, 0) {
+                    return Some(function);
+                }
+            }
+        }
+        self.declarations().into_iter().find_map(|n| {
+            (self.name(n, "name") == Some(name)).then(|| self.declaration_component(n))?
+        })
+    }
+
+    pub(crate) fn renderable_component_declaration<'a>(&'a self, name: &str) -> Option<Ast<'a>> {
+        self.component_declaration(name)
+            .filter(|function| function_is_renderable(self, *function))
+    }
+
     pub fn functions(&self) -> Vec<(&str, Ast<'_>)> {
-        self.declarations()
+        let default_names = self.default_local_names();
+        let mut out: Vec<(&str, Ast<'_>)> = self
+            .declarations()
             .into_iter()
             .filter_map(|n| {
                 let name = self.name(n, "name")?;
-                if !name.starts_with(char::is_uppercase) {
+                let uppercase = name.starts_with(char::is_uppercase);
+                let lowercase_default = !uppercase && default_names.contains(name);
+                if !uppercase && !lowercase_default {
                     return None;
                 }
-                let f = match n.kind() {
-                    "function_declaration" => n,
-                    "class_declaration" => self.class_render(n)?,
-
-                    "variable_declarator" => self.component_function(field(n, "value")?, 0)?,
-                    _ => return None,
-                };
+                let f = self.declaration_component(n)?;
+                if lowercase_default && !function_is_renderable(self, f) {
+                    return None;
+                }
                 Some((name, f))
             })
-            .collect()
+            .collect();
+        for statement in children(self.tree.root_node())
+            .into_iter()
+            .filter(|node| node.kind() == "export_statement")
+        {
+            if !statement
+                .children(&mut statement.walk())
+                .any(|child| child.kind() == "default")
+                || field(statement, "source").is_some()
+            {
+                continue;
+            }
+            let Some(value) = field(statement, "value").map(unwrap_expr) else {
+                continue;
+            };
+            if value.kind() == "identifier" {
+                continue;
+            }
+            if let Some(function) = self.component_function(value, 0)
+                && function_is_renderable(self, function)
+                && !out
+                    .iter()
+                    .any(|(name, _)| *name == crate::module_exports::DEFAULT_COMPONENT_NAME)
+            {
+                out.push((crate::module_exports::DEFAULT_COMPONENT_NAME, function));
+            }
+        }
+        out
     }
     /// Transparent component wrappers keep the wrapped function as the source of the declared UI.
     /// Wrapper arguments may be an inline function or a local component alias (`memo(Item)`).
@@ -1808,6 +2028,7 @@ pub(crate) fn parse_file(path: &str, src: String, parser: &mut Parser) -> Result
         unresolved_json: false,
         parse_diagnostics: Vec::new(),
         import_diagnostics: Vec::new(),
+        compiler_default_export: None,
         build_time_at_rules: Vec::new(),
         build_time_imports: Vec::new(),
         assignment_cache: RefCell::new(BTreeMap::new()),
@@ -2138,6 +2359,29 @@ pub fn load_cached_with_oracle<'a>(
     )
 }
 
+fn localized_compiler_default(
+    root: &Path,
+    export: Option<&CompilerDefaultExport>,
+) -> Option<CompilerDefaultExportResolution> {
+    match export? {
+        CompilerDefaultExport::Resolved { path, name, .. } => Some(match relative(root, path) {
+            Some(file) => CompilerDefaultExportResolution::Resolved {
+                file,
+                name: name.clone(),
+            },
+            None => CompilerDefaultExportResolution::Unresolved {
+                reason: "compiler resolved the default export outside the project".into(),
+            },
+        }),
+        CompilerDefaultExport::Missing => Some(CompilerDefaultExportResolution::Missing),
+        CompilerDefaultExport::Unresolved { reason } => {
+            Some(CompilerDefaultExportResolution::Unresolved {
+                reason: reason.clone(),
+            })
+        }
+    }
+}
+
 struct PreparedWaveFile {
     path: String,
     len: u64,
@@ -2398,6 +2642,11 @@ fn load_inner<'a>(
                     || file.json_modules != scan.json_modules
                     || file.build_time_imports != scan.build_time_imports
                     || file.import_diagnostics != scan.diagnostics
+                    || file.compiler_default_export
+                        != localized_compiler_default(
+                            &root,
+                            facts.and_then(|f| f.default_export.as_ref()),
+                        )
                 {
                     let mut updated = (*file).clone();
                     updated.imports = scan.imports;
@@ -2413,6 +2662,10 @@ fn load_inner<'a>(
                     updated.json_modules = scan.json_modules;
                     updated.build_time_imports = scan.build_time_imports;
                     updated.import_diagnostics = scan.diagnostics;
+                    updated.compiler_default_export = localized_compiler_default(
+                        &root,
+                        facts.and_then(|f| f.default_export.as_ref()),
+                    );
                     file = Arc::new(updated);
                 }
             }
