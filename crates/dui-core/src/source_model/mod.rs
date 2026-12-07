@@ -1317,6 +1317,30 @@ pub struct BuiltCssCascade {
     /// Union of every unsupported selector, media or at-rule feature in the table.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub match_limits: Vec<String>,
+    /// Active author stylesheets whose rules could not be read, in document order.
+    /// Each is an unknown cascade participant at its position; see
+    /// [`BuiltCssUnknownSheet`].
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unknown_sheets: Vec<BuiltCssUnknownSheet>,
+}
+
+/// An active author stylesheet whose rules are unknown. Its rules may target any
+/// element and property with any selector specificity, importance and cascade layer,
+/// so no author declaration it could outrank is a proven winner while it applies.
+/// `when` holds standards-level media facts bounding where the sheet applies: the
+/// sheet contributes no rules when any condition is proven false. An empty `when`
+/// means the sheet is unbounded.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BuiltCssUnknownSheet {
+    /// Zero-based position of the owning sheet among the document's sheets.
+    pub position: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub href: Option<String>,
+    /// Why the sheet's rules are unknown.
+    pub reason: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub when: Vec<BuiltCssMediaCondition>,
 }
 
 /// Browser engine whose versioned clean-room support data proved or disproved
