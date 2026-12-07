@@ -1,9 +1,0 @@
-{
-  "name": "default-export-shapes-fixture",
-  "private": true,
-  "dependencies": {
-    "next": "16.4.6",
-    "react": "19.2.8",
-    "react-dom": "19.2.8"
-  }
-}
