@@ -32,6 +32,11 @@ const CONTENT_TYPES: Record<string, string> = {
   ".woff2": "font/woff2",
 };
 
+// The renderer draws the executed tree; it never runs the document's code. Same-origin
+// requests are answered only for passive resource types (CDP `Network.ResourceType`).
+// Scripts, fetch/XHR, sub-documents and every other type are refused.
+const PASSIVE_RESOURCE_TYPES = new Set(["Stylesheet", "Font", "Image", "Media", "Other"]);
+
 export type ExecutedOrigin = {
   documentUrl: URL;
   servedRoot: string;
@@ -81,9 +86,9 @@ function headers(
 }
 
 /**
- * Opens `html` at the executed document's own URL. Same-origin requests are answered from
- * the recorded served root, as the executor answered them; a path outside it or a missing
- * file is a 404 the page marks unresolved. Archived assets come from `MODEL_ASSET_ORIGIN`.
+ * Opens `html` at the executed document's own URL. Same-origin passive resources are
+ * answered from the recorded served root, as the executor answered them; a path outside it
+ * or a missing file is a 404 the page marks unresolved, and scripts are refused. Archived assets come from `MODEL_ASSET_ORIGIN`.
  * Every other request continues unchanged.
  */
 export async function navigateExecuted(
@@ -96,6 +101,7 @@ export async function navigateExecuted(
   const documentHref = new URL(origin.documentUrl.href);
   documentHref.hash = "";
   const assetRoot = realpathSync(assetDirectory);
+  let pageServed = false;
   cdp.on("Fetch.requestPaused", page.sessionId, (event) => {
     const requestId = String(event.requestId);
     const fulfil = (
@@ -120,8 +126,15 @@ export async function navigateExecuted(
     if (url.origin === origin.documentUrl.origin) {
       const request = new URL(url.href);
       request.hash = "";
-      if (event.resourceType === "Document" && request.href === documentHref.href) {
+      if (!pageServed && event.resourceType === "Document" && request.href === documentHref.href) {
+        pageServed = true;
         void fulfil(200, Buffer.from(html), headers("page.html"));
+        return;
+      }
+      if (!PASSIVE_RESOURCE_TYPES.has(String(event.resourceType))) {
+        void cdp
+          .send("Fetch.failRequest", { requestId, errorReason: "BlockedByClient" }, page.sessionId)
+          .catch(() => undefined);
         return;
       }
       const file = fileUnder(origin.servedRoot, url);

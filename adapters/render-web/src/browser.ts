@@ -2183,18 +2183,19 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       return;
     }
     if (resolved.origin !== executedDocument.origin) return;
+    // Only stylesheets change what is drawn. Other same-origin links (icons, preloads) keep
+    // the document's URL and are not loaded or marked.
+    if (!link.relList.contains("stylesheet")) return;
     if (window.location.origin !== executedDocument.origin) {
       unresolved("the executed document origin is not served to this renderer");
       return;
     }
-    if (link.relList.contains("stylesheet")) {
-      resourceLoads.push(
-        new Promise<void>((resolve) => {
-          link.addEventListener("load", () => resolve(), { once: true });
-          link.addEventListener("error", () => resolve(), { once: true });
-        }),
-      );
-    }
+    resourceLoads.push(
+      new Promise<void>((resolve) => {
+        link.addEventListener("load", () => resolve(), { once: true });
+        link.addEventListener("error", () => resolve(), { once: true });
+      }),
+    );
     link.addEventListener(
       "error",
       () =>

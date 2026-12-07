@@ -1862,6 +1862,10 @@ async function main(): Promise<void> {
       '@import "/assets/size.css";\n.executed-target{display:block;background-color:rgb(1, 2, 3)}',
     );
     writeFileSync(join(served, "assets/size.css"), ".executed-target{width:123px;height:45px}");
+    writeFileSync(
+      join(served, "assets/app.js"),
+      "document.documentElement.dataset.appCodeRan = 'yes'; document.body.textContent = '';",
+    );
     const link = (id: string, href: string) => ({
       kind: "element",
       id,
@@ -1890,6 +1894,17 @@ async function main(): Promise<void> {
               link("link-served", "/assets/app.css"),
               link("link-missing", "/assets/missing.css"),
               link("link-invalid", "http://[invalid"),
+              {
+                kind: "element",
+                id: "executed-script",
+                tag: "script",
+                props: {
+                  type: { kind: "literal", value: "module" },
+                  src: { kind: "literal", value: "/assets/app.js" },
+                },
+                children: [],
+                location,
+              },
               {
                 kind: "element",
                 id: "executed-target",
@@ -1949,6 +1964,7 @@ async function main(): Promise<void> {
             invalid: link('link-invalid'),
             documentUnresolved: document.documentElement.dataset.duiUnresolved ?? '',
             documentMarked: document.documentElement.classList.contains('dui-unresolved'),
+            appCodeRan: document.documentElement.dataset.appCodeRan ?? 'no',
           };
         })()`,
       )) as Json;
@@ -1974,6 +1990,7 @@ async function main(): Promise<void> {
     assert.match(String(executed.documentUnresolved), /resource \/assets\/missing\.css: /);
     assert.match(String(executed.documentUnresolved), /resource http:\/\/\[invalid: /);
     assert.equal(executed.documentMarked, true);
+    assert.equal(executed.appCodeRan, "no", "the renderer never runs the document's own scripts");
 
     const unserved = await readExecuted(
       "executed-resources-unserved",
