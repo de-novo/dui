@@ -79,6 +79,22 @@ pub struct CompilerFileRequest {
     pub error_ranges: Vec<(u32, u32)>,
 }
 
+/// Official-compiler resolution of a module's default export. `Missing` means the
+/// compiler proves there is no such export; `Unresolved` carries the compiler-visible reason
+/// family without asking the caller to guess.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum CompilerDefaultExport {
+    Resolved {
+        path: PathBuf,
+        name: String,
+        kind: String,
+    },
+    Missing,
+    Unresolved {
+        reason: String,
+    },
+}
+
 /// Compiler-verified syntax and module-resolution facts for one source file.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct CompilerFileFacts {
@@ -87,6 +103,8 @@ pub struct CompilerFileFacts {
     pub syntax_errors: Vec<CompilerDiagnostic>,
     pub type_only_regions: Vec<CompilerTextRange>,
     pub resolutions: BTreeMap<String, CompilerModuleResolution>,
+    /// Present only when the installed compiler exposes export-alias inspection.
+    pub default_export: Option<CompilerDefaultExport>,
 }
 
 /// A batched compiler-type query session. Implementations live in concrete adapters;

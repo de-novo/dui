@@ -4,8 +4,9 @@
 //! produced by the target project's installed `typescript` 7.x package through
 //! `typescript/unstable/*`; unsupported or failing installations produce no evidence.
 use dui_ports::{
-    CompilerDiagnostic, CompilerFileFacts, CompilerFileRequest, CompilerModuleResolution,
-    CompilerTextRange, Reply, TypeOracle, TypeOracleHealth, TypeOracleSession, failure,
+    CompilerDefaultExport, CompilerDiagnostic, CompilerFileFacts, CompilerFileRequest,
+    CompilerModuleResolution, CompilerTextRange, Reply, TypeOracle, TypeOracleHealth,
+    TypeOracleSession, failure,
 };
 use serde_json::{Value, json};
 use std::{
@@ -411,12 +412,35 @@ fn parse_compiler_file_facts(value: &Value) -> CompilerFileFacts {
             resolutions.insert(specifier.clone(), parsed);
         }
     }
+    let default_export = value.get("defaultExport").and_then(|export| {
+        match export.get("status").and_then(Value::as_str)? {
+            "resolved" => Some(CompilerDefaultExport::Resolved {
+                path: PathBuf::from(export.get("path")?.as_str()?),
+                name: export.get("name")?.as_str()?.to_owned(),
+                kind: export
+                    .get("kind")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default()
+                    .to_owned(),
+            }),
+            "missing" => Some(CompilerDefaultExport::Missing),
+            "unresolved" => Some(CompilerDefaultExport::Unresolved {
+                reason: export
+                    .get("reason")
+                    .and_then(Value::as_str)
+                    .unwrap_or("compiler could not resolve the default export")
+                    .to_owned(),
+            }),
+            _ => None,
+        }
+    });
     CompilerFileFacts {
         in_program,
         syntax_ok,
         syntax_errors,
         type_only_regions,
         resolutions,
+        default_export,
     }
 }
 

@@ -132,6 +132,9 @@ for (const [name, present] of [
   ["Program.getSourceFileNames", typeof programPrototype?.getSourceFileNames === "function"],
   ["Program.getSyntacticDiagnostics", typeof programPrototype?.getSyntacticDiagnostics === "function"],
   ["Checker.getSymbolAtLocation", typeof checkerPrototype?.getSymbolAtLocation === "function"],
+  ["Checker.getAliasedSymbol", typeof checkerPrototype?.getAliasedSymbol === "function"],
+  ["Checker.isUnknownSymbol", typeof checkerPrototype?.isUnknownSymbol === "function"],
+  ["Checker.getExportsOfModule", typeof checkerPrototype?.getExportsOfModule === "function"],
 ]) {
   capability(name, present);
 }
@@ -674,6 +677,55 @@ function resolutionPriority(status) {
   return 1;
 }
 
+function defaultExportResolution(fileProject, sf) {
+  const checker = fileProject?.checker;
+  if (
+    !checker ||
+    typeof checker.getSymbolAtLocation !== "function" ||
+    typeof checker.getExportsOfModule !== "function" ||
+    typeof checker.getAliasedSymbol !== "function" ||
+    typeof checker.isUnknownSymbol !== "function"
+  ) {
+    return undefined;
+  }
+  try {
+    const moduleSymbol = checker.getSymbolAtLocation(sf);
+    if (!moduleSymbol) return undefined;
+    const exported = checker
+      .getExportsOfModule(moduleSymbol)
+      .find((symbol) => symbol.name === "default");
+    if (!exported) return { status: "missing" };
+    let target = exported;
+    if (SymbolFlags && exported.flags & SymbolFlags.Alias) {
+      target = checker.getAliasedSymbol(exported);
+    }
+    if (checker.isUnknownSymbol(target)) {
+      return {
+        status: "unresolved",
+        reason: "the default export alias could not be resolved by the compiler",
+      };
+    }
+    const handle = target.valueDeclaration ?? target.declarations?.[0];
+    if (!handle || typeof handle.path !== "string") {
+      return { status: "unresolved", reason: "the default export has no value declaration" };
+    }
+    const node = typeof handle.resolve === "function" ? handle.resolve(fileProject) : undefined;
+    const declaredName = typeof node?.name?.text === "string" ? node.name.text : undefined;
+    const name = target.name === "default" ? (declaredName ?? "default") : target.name;
+    return {
+      status: "resolved",
+      path: handle.path,
+      name,
+      kind: ast?.SyntaxKind?.[handle.kind] ?? String(handle.kind),
+    };
+  } catch (error) {
+    return {
+      status: "unresolved",
+      reason: `compiler default-export resolution failed: ${String(error)}`,
+    };
+  }
+}
+
 function inspectFiles(request) {
   const open = openProject(
     Array.isArray(request.fileChanges)
@@ -807,12 +859,14 @@ function inspectFiles(request) {
       }
     }
 
+    const defaultExport = defaultExportResolution(fileProject, sf);
     results.push({
       inProgram: true,
       syntaxOk,
       syntaxErrors,
       typeOnlyRegions,
       resolutions,
+      defaultExport,
     });
   }
   return results;
