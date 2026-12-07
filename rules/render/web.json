@@ -3,10 +3,10 @@
   "platform": "web",
   "renderer": {
     "name": "Google Chrome",
-    "version": "158.0.8127.37",
+    "version": "158.0.8127.108",
     "environment": "macOS 26.5.2 arm64; Chrome headless PNG capture at device scale factor 1; fixture font scale 1.5; viewports 390x844 and 1440x920"
   },
-  "sourceModelCommit": "b3e262b8481109503a80f6acb1c3f30cd735879a",
+  "sourceModelCommit": "3196e51e78eb72a7e26c2e68812df016bac42a3a",
   "cells": [
     {
       "cell": "style.display=grid",
@@ -86,6 +86,34 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.display=table-row"
     },
     {
+      "cell": "style.display=table-row-group",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for display",
+      "fixture": "adapters/render-web/fixtures/cells/style.display--table-row-group.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.display=table-row-group"
+    },
+    {
+      "cell": "style.display=table-header-group",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for display",
+      "fixture": "adapters/render-web/fixtures/cells/style.display--table-header-group.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.display=table-header-group"
+    },
+    {
+      "cell": "style.display=table-footer-group",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for display",
+      "fixture": "adapters/render-web/fixtures/cells/style.display--table-footer-group.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.display=table-footer-group"
+    },
+    {
+      "cell": "style.display=table-caption",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for display",
+      "fixture": "adapters/render-web/fixtures/cells/style.display--table-caption.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.display=table-caption"
+    },
+    {
       "cell": "style.display=list-item",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for display",
@@ -141,6 +169,48 @@
       "mapping": "adapter expands the neutral auto-fit minimum or single track to grid-template-columns",
       "fixture": "adapters/render-web/fixtures/cells/style.gridColumnMinimum--length@em.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.gridColumnMinimum=length:em"
+    },
+    {
+      "cell": "style.gridColumnMinimum=length:ch",
+      "status": "supported",
+      "mapping": "adapter expands the neutral auto-fit minimum or single track to grid-template-columns",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridColumnMinimum--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridColumnMinimum=length:ch"
+    },
+    {
+      "cell": "style.gridColumnMinimum=length:ex",
+      "status": "supported",
+      "mapping": "adapter expands the neutral auto-fit minimum or single track to grid-template-columns",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridColumnMinimum--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridColumnMinimum=length:ex"
+    },
+    {
+      "cell": "style.gridColumnMinimum=length:cap",
+      "status": "supported",
+      "mapping": "adapter expands the neutral auto-fit minimum or single track to grid-template-columns",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridColumnMinimum--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridColumnMinimum=length:cap"
+    },
+    {
+      "cell": "style.gridColumnMinimum=length:ic",
+      "status": "supported",
+      "mapping": "adapter expands the neutral auto-fit minimum or single track to grid-template-columns",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridColumnMinimum--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridColumnMinimum=length:ic"
+    },
+    {
+      "cell": "style.gridColumnMinimum=length:lh",
+      "status": "supported",
+      "mapping": "adapter expands the neutral auto-fit minimum or single track to grid-template-columns",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridColumnMinimum--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridColumnMinimum=length:lh"
+    },
+    {
+      "cell": "style.gridColumnMinimum=length:rlh",
+      "status": "supported",
+      "mapping": "adapter expands the neutral auto-fit minimum or single track to grid-template-columns",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridColumnMinimum--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridColumnMinimum=length:rlh"
     },
     {
       "cell": "style.gridColumnMinimum=length:percent",
@@ -400,14 +470,14 @@
     {
       "cell": "style.direction=inherit",
       "status": "supported",
-      "mapping": "adapter maps row/column to flex direction and overlay to a single-cell grid",
+      "mapping": "adapter maps row/column/row-reverse/column-reverse to flex direction and overlay to a single-cell grid",
       "fixture": "adapters/render-web/fixtures/cells/style.direction--inherit.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.direction=inherit"
     },
     {
       "cell": "style.direction=token",
       "status": "supported",
-      "mapping": "adapter maps row/column to flex direction and overlay to a single-cell grid",
+      "mapping": "adapter maps row/column/row-reverse/column-reverse to flex direction and overlay to a single-cell grid",
       "fixture": "adapters/render-web/fixtures/cells/style.direction--token.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.direction=token"
     },
@@ -656,6 +726,48 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.flexBasis=length:em"
     },
     {
+      "cell": "style.flexBasis=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for flexBasis",
+      "fixture": "adapters/render-web/fixtures/cells/style.flexBasis--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.flexBasis=length:ch"
+    },
+    {
+      "cell": "style.flexBasis=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for flexBasis",
+      "fixture": "adapters/render-web/fixtures/cells/style.flexBasis--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.flexBasis=length:ex"
+    },
+    {
+      "cell": "style.flexBasis=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for flexBasis",
+      "fixture": "adapters/render-web/fixtures/cells/style.flexBasis--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.flexBasis=length:cap"
+    },
+    {
+      "cell": "style.flexBasis=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for flexBasis",
+      "fixture": "adapters/render-web/fixtures/cells/style.flexBasis--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.flexBasis=length:ic"
+    },
+    {
+      "cell": "style.flexBasis=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for flexBasis",
+      "fixture": "adapters/render-web/fixtures/cells/style.flexBasis--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.flexBasis=length:lh"
+    },
+    {
+      "cell": "style.flexBasis=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for flexBasis",
+      "fixture": "adapters/render-web/fixtures/cells/style.flexBasis--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.flexBasis=length:rlh"
+    },
+    {
       "cell": "style.flexBasis=length:percent",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for flexBasis",
@@ -839,6 +951,48 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.rowGap=length:em"
     },
     {
+      "cell": "style.rowGap=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for rowGap",
+      "fixture": "adapters/render-web/fixtures/cells/style.rowGap--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.rowGap=length:ch"
+    },
+    {
+      "cell": "style.rowGap=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for rowGap",
+      "fixture": "adapters/render-web/fixtures/cells/style.rowGap--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.rowGap=length:ex"
+    },
+    {
+      "cell": "style.rowGap=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for rowGap",
+      "fixture": "adapters/render-web/fixtures/cells/style.rowGap--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.rowGap=length:cap"
+    },
+    {
+      "cell": "style.rowGap=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for rowGap",
+      "fixture": "adapters/render-web/fixtures/cells/style.rowGap--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.rowGap=length:ic"
+    },
+    {
+      "cell": "style.rowGap=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for rowGap",
+      "fixture": "adapters/render-web/fixtures/cells/style.rowGap--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.rowGap=length:lh"
+    },
+    {
+      "cell": "style.rowGap=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for rowGap",
+      "fixture": "adapters/render-web/fixtures/cells/style.rowGap--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.rowGap=length:rlh"
+    },
+    {
       "cell": "style.rowGap=length:percent",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for rowGap",
@@ -985,6 +1139,48 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for columnGap",
       "fixture": "adapters/render-web/fixtures/cells/style.columnGap--length@em.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.columnGap=length:em"
+    },
+    {
+      "cell": "style.columnGap=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for columnGap",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnGap--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnGap=length:ch"
+    },
+    {
+      "cell": "style.columnGap=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for columnGap",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnGap--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnGap=length:ex"
+    },
+    {
+      "cell": "style.columnGap=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for columnGap",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnGap--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnGap=length:cap"
+    },
+    {
+      "cell": "style.columnGap=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for columnGap",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnGap--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnGap=length:ic"
+    },
+    {
+      "cell": "style.columnGap=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for columnGap",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnGap--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnGap=length:lh"
+    },
+    {
+      "cell": "style.columnGap=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for columnGap",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnGap--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnGap=length:rlh"
     },
     {
       "cell": "style.columnGap=length:percent",
@@ -1135,6 +1331,48 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.gap=length:em"
     },
     {
+      "cell": "style.gap=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gap",
+      "fixture": "adapters/render-web/fixtures/cells/style.gap--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gap=length:ch"
+    },
+    {
+      "cell": "style.gap=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gap",
+      "fixture": "adapters/render-web/fixtures/cells/style.gap--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gap=length:ex"
+    },
+    {
+      "cell": "style.gap=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gap",
+      "fixture": "adapters/render-web/fixtures/cells/style.gap--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gap=length:cap"
+    },
+    {
+      "cell": "style.gap=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gap",
+      "fixture": "adapters/render-web/fixtures/cells/style.gap--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gap=length:ic"
+    },
+    {
+      "cell": "style.gap=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gap",
+      "fixture": "adapters/render-web/fixtures/cells/style.gap--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gap=length:lh"
+    },
+    {
+      "cell": "style.gap=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gap",
+      "fixture": "adapters/render-web/fixtures/cells/style.gap--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gap=length:rlh"
+    },
+    {
       "cell": "style.gap=length:percent",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gap",
@@ -1281,6 +1519,48 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for paddingTop",
       "fixture": "adapters/render-web/fixtures/cells/style.paddingTop--length@em.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.paddingTop=length:em"
+    },
+    {
+      "cell": "style.paddingTop=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for paddingTop",
+      "fixture": "adapters/render-web/fixtures/cells/style.paddingTop--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paddingTop=length:ch"
+    },
+    {
+      "cell": "style.paddingTop=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for paddingTop",
+      "fixture": "adapters/render-web/fixtures/cells/style.paddingTop--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paddingTop=length:ex"
+    },
+    {
+      "cell": "style.paddingTop=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for paddingTop",
+      "fixture": "adapters/render-web/fixtures/cells/style.paddingTop--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paddingTop=length:cap"
+    },
+    {
+      "cell": "style.paddingTop=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for paddingTop",
+      "fixture": "adapters/render-web/fixtures/cells/style.paddingTop--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paddingTop=length:ic"
+    },
+    {
+      "cell": "style.paddingTop=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for paddingTop",
+      "fixture": "adapters/render-web/fixtures/cells/style.paddingTop--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paddingTop=length:lh"
+    },
+    {
+      "cell": "style.paddingTop=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for paddingTop",
+      "fixture": "adapters/render-web/fixtures/cells/style.paddingTop--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paddingTop=length:rlh"
     },
     {
       "cell": "style.paddingTop=length:percent",
@@ -1431,6 +1711,48 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.paddingBottom=length:em"
     },
     {
+      "cell": "style.paddingBottom=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for paddingBottom",
+      "fixture": "adapters/render-web/fixtures/cells/style.paddingBottom--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paddingBottom=length:ch"
+    },
+    {
+      "cell": "style.paddingBottom=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for paddingBottom",
+      "fixture": "adapters/render-web/fixtures/cells/style.paddingBottom--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paddingBottom=length:ex"
+    },
+    {
+      "cell": "style.paddingBottom=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for paddingBottom",
+      "fixture": "adapters/render-web/fixtures/cells/style.paddingBottom--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paddingBottom=length:cap"
+    },
+    {
+      "cell": "style.paddingBottom=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for paddingBottom",
+      "fixture": "adapters/render-web/fixtures/cells/style.paddingBottom--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paddingBottom=length:ic"
+    },
+    {
+      "cell": "style.paddingBottom=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for paddingBottom",
+      "fixture": "adapters/render-web/fixtures/cells/style.paddingBottom--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paddingBottom=length:lh"
+    },
+    {
+      "cell": "style.paddingBottom=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for paddingBottom",
+      "fixture": "adapters/render-web/fixtures/cells/style.paddingBottom--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paddingBottom=length:rlh"
+    },
+    {
       "cell": "style.paddingBottom=length:percent",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for paddingBottom",
@@ -1577,6 +1899,48 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for paddingStart",
       "fixture": "adapters/render-web/fixtures/cells/style.paddingStart--length@em.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.paddingStart=length:em"
+    },
+    {
+      "cell": "style.paddingStart=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for paddingStart",
+      "fixture": "adapters/render-web/fixtures/cells/style.paddingStart--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paddingStart=length:ch"
+    },
+    {
+      "cell": "style.paddingStart=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for paddingStart",
+      "fixture": "adapters/render-web/fixtures/cells/style.paddingStart--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paddingStart=length:ex"
+    },
+    {
+      "cell": "style.paddingStart=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for paddingStart",
+      "fixture": "adapters/render-web/fixtures/cells/style.paddingStart--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paddingStart=length:cap"
+    },
+    {
+      "cell": "style.paddingStart=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for paddingStart",
+      "fixture": "adapters/render-web/fixtures/cells/style.paddingStart--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paddingStart=length:ic"
+    },
+    {
+      "cell": "style.paddingStart=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for paddingStart",
+      "fixture": "adapters/render-web/fixtures/cells/style.paddingStart--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paddingStart=length:lh"
+    },
+    {
+      "cell": "style.paddingStart=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for paddingStart",
+      "fixture": "adapters/render-web/fixtures/cells/style.paddingStart--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paddingStart=length:rlh"
     },
     {
       "cell": "style.paddingStart=length:percent",
@@ -1727,6 +2091,48 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.paddingEnd=length:em"
     },
     {
+      "cell": "style.paddingEnd=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for paddingEnd",
+      "fixture": "adapters/render-web/fixtures/cells/style.paddingEnd--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paddingEnd=length:ch"
+    },
+    {
+      "cell": "style.paddingEnd=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for paddingEnd",
+      "fixture": "adapters/render-web/fixtures/cells/style.paddingEnd--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paddingEnd=length:ex"
+    },
+    {
+      "cell": "style.paddingEnd=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for paddingEnd",
+      "fixture": "adapters/render-web/fixtures/cells/style.paddingEnd--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paddingEnd=length:cap"
+    },
+    {
+      "cell": "style.paddingEnd=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for paddingEnd",
+      "fixture": "adapters/render-web/fixtures/cells/style.paddingEnd--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paddingEnd=length:ic"
+    },
+    {
+      "cell": "style.paddingEnd=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for paddingEnd",
+      "fixture": "adapters/render-web/fixtures/cells/style.paddingEnd--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paddingEnd=length:lh"
+    },
+    {
+      "cell": "style.paddingEnd=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for paddingEnd",
+      "fixture": "adapters/render-web/fixtures/cells/style.paddingEnd--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.paddingEnd=length:rlh"
+    },
+    {
       "cell": "style.paddingEnd=length:percent",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for paddingEnd",
@@ -1873,6 +2279,48 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for marginTop",
       "fixture": "adapters/render-web/fixtures/cells/style.marginTop--length@em.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.marginTop=length:em"
+    },
+    {
+      "cell": "style.marginTop=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for marginTop",
+      "fixture": "adapters/render-web/fixtures/cells/style.marginTop--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.marginTop=length:ch"
+    },
+    {
+      "cell": "style.marginTop=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for marginTop",
+      "fixture": "adapters/render-web/fixtures/cells/style.marginTop--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.marginTop=length:ex"
+    },
+    {
+      "cell": "style.marginTop=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for marginTop",
+      "fixture": "adapters/render-web/fixtures/cells/style.marginTop--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.marginTop=length:cap"
+    },
+    {
+      "cell": "style.marginTop=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for marginTop",
+      "fixture": "adapters/render-web/fixtures/cells/style.marginTop--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.marginTop=length:ic"
+    },
+    {
+      "cell": "style.marginTop=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for marginTop",
+      "fixture": "adapters/render-web/fixtures/cells/style.marginTop--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.marginTop=length:lh"
+    },
+    {
+      "cell": "style.marginTop=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for marginTop",
+      "fixture": "adapters/render-web/fixtures/cells/style.marginTop--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.marginTop=length:rlh"
     },
     {
       "cell": "style.marginTop=length:percent",
@@ -2030,6 +2478,48 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.marginBottom=length:em"
     },
     {
+      "cell": "style.marginBottom=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for marginBottom",
+      "fixture": "adapters/render-web/fixtures/cells/style.marginBottom--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.marginBottom=length:ch"
+    },
+    {
+      "cell": "style.marginBottom=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for marginBottom",
+      "fixture": "adapters/render-web/fixtures/cells/style.marginBottom--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.marginBottom=length:ex"
+    },
+    {
+      "cell": "style.marginBottom=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for marginBottom",
+      "fixture": "adapters/render-web/fixtures/cells/style.marginBottom--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.marginBottom=length:cap"
+    },
+    {
+      "cell": "style.marginBottom=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for marginBottom",
+      "fixture": "adapters/render-web/fixtures/cells/style.marginBottom--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.marginBottom=length:ic"
+    },
+    {
+      "cell": "style.marginBottom=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for marginBottom",
+      "fixture": "adapters/render-web/fixtures/cells/style.marginBottom--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.marginBottom=length:lh"
+    },
+    {
+      "cell": "style.marginBottom=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for marginBottom",
+      "fixture": "adapters/render-web/fixtures/cells/style.marginBottom--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.marginBottom=length:rlh"
+    },
+    {
       "cell": "style.marginBottom=length:percent",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for marginBottom",
@@ -2183,6 +2673,48 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for marginStart",
       "fixture": "adapters/render-web/fixtures/cells/style.marginStart--length@em.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.marginStart=length:em"
+    },
+    {
+      "cell": "style.marginStart=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for marginStart",
+      "fixture": "adapters/render-web/fixtures/cells/style.marginStart--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.marginStart=length:ch"
+    },
+    {
+      "cell": "style.marginStart=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for marginStart",
+      "fixture": "adapters/render-web/fixtures/cells/style.marginStart--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.marginStart=length:ex"
+    },
+    {
+      "cell": "style.marginStart=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for marginStart",
+      "fixture": "adapters/render-web/fixtures/cells/style.marginStart--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.marginStart=length:cap"
+    },
+    {
+      "cell": "style.marginStart=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for marginStart",
+      "fixture": "adapters/render-web/fixtures/cells/style.marginStart--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.marginStart=length:ic"
+    },
+    {
+      "cell": "style.marginStart=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for marginStart",
+      "fixture": "adapters/render-web/fixtures/cells/style.marginStart--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.marginStart=length:lh"
+    },
+    {
+      "cell": "style.marginStart=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for marginStart",
+      "fixture": "adapters/render-web/fixtures/cells/style.marginStart--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.marginStart=length:rlh"
     },
     {
       "cell": "style.marginStart=length:percent",
@@ -2340,6 +2872,48 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.marginEnd=length:em"
     },
     {
+      "cell": "style.marginEnd=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for marginEnd",
+      "fixture": "adapters/render-web/fixtures/cells/style.marginEnd--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.marginEnd=length:ch"
+    },
+    {
+      "cell": "style.marginEnd=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for marginEnd",
+      "fixture": "adapters/render-web/fixtures/cells/style.marginEnd--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.marginEnd=length:ex"
+    },
+    {
+      "cell": "style.marginEnd=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for marginEnd",
+      "fixture": "adapters/render-web/fixtures/cells/style.marginEnd--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.marginEnd=length:cap"
+    },
+    {
+      "cell": "style.marginEnd=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for marginEnd",
+      "fixture": "adapters/render-web/fixtures/cells/style.marginEnd--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.marginEnd=length:ic"
+    },
+    {
+      "cell": "style.marginEnd=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for marginEnd",
+      "fixture": "adapters/render-web/fixtures/cells/style.marginEnd--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.marginEnd=length:lh"
+    },
+    {
+      "cell": "style.marginEnd=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for marginEnd",
+      "fixture": "adapters/render-web/fixtures/cells/style.marginEnd--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.marginEnd=length:rlh"
+    },
+    {
       "cell": "style.marginEnd=length:percent",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for marginEnd",
@@ -2493,6 +3067,48 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for width",
       "fixture": "adapters/render-web/fixtures/cells/style.width--length@em.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.width=length:em"
+    },
+    {
+      "cell": "style.width=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for width",
+      "fixture": "adapters/render-web/fixtures/cells/style.width--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.width=length:ch"
+    },
+    {
+      "cell": "style.width=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for width",
+      "fixture": "adapters/render-web/fixtures/cells/style.width--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.width=length:ex"
+    },
+    {
+      "cell": "style.width=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for width",
+      "fixture": "adapters/render-web/fixtures/cells/style.width--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.width=length:cap"
+    },
+    {
+      "cell": "style.width=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for width",
+      "fixture": "adapters/render-web/fixtures/cells/style.width--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.width=length:ic"
+    },
+    {
+      "cell": "style.width=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for width",
+      "fixture": "adapters/render-web/fixtures/cells/style.width--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.width=length:lh"
+    },
+    {
+      "cell": "style.width=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for width",
+      "fixture": "adapters/render-web/fixtures/cells/style.width--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.width=length:rlh"
     },
     {
       "cell": "style.width=length:percent",
@@ -2664,6 +3280,48 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.height=length:em"
     },
     {
+      "cell": "style.height=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for height",
+      "fixture": "adapters/render-web/fixtures/cells/style.height--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.height=length:ch"
+    },
+    {
+      "cell": "style.height=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for height",
+      "fixture": "adapters/render-web/fixtures/cells/style.height--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.height=length:ex"
+    },
+    {
+      "cell": "style.height=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for height",
+      "fixture": "adapters/render-web/fixtures/cells/style.height--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.height=length:cap"
+    },
+    {
+      "cell": "style.height=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for height",
+      "fixture": "adapters/render-web/fixtures/cells/style.height--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.height=length:ic"
+    },
+    {
+      "cell": "style.height=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for height",
+      "fixture": "adapters/render-web/fixtures/cells/style.height--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.height=length:lh"
+    },
+    {
+      "cell": "style.height=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for height",
+      "fixture": "adapters/render-web/fixtures/cells/style.height--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.height=length:rlh"
+    },
+    {
       "cell": "style.height=length:percent",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for height",
@@ -2831,6 +3489,48 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for minWidth",
       "fixture": "adapters/render-web/fixtures/cells/style.minWidth--length@em.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.minWidth=length:em"
+    },
+    {
+      "cell": "style.minWidth=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for minWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.minWidth--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minWidth=length:ch"
+    },
+    {
+      "cell": "style.minWidth=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for minWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.minWidth--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minWidth=length:ex"
+    },
+    {
+      "cell": "style.minWidth=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for minWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.minWidth--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minWidth=length:cap"
+    },
+    {
+      "cell": "style.minWidth=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for minWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.minWidth--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minWidth=length:ic"
+    },
+    {
+      "cell": "style.minWidth=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for minWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.minWidth--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minWidth=length:lh"
+    },
+    {
+      "cell": "style.minWidth=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for minWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.minWidth--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minWidth=length:rlh"
     },
     {
       "cell": "style.minWidth=length:percent",
@@ -3002,6 +3702,48 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.maxWidth=length:em"
     },
     {
+      "cell": "style.maxWidth=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for maxWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.maxWidth--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxWidth=length:ch"
+    },
+    {
+      "cell": "style.maxWidth=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for maxWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.maxWidth--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxWidth=length:ex"
+    },
+    {
+      "cell": "style.maxWidth=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for maxWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.maxWidth--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxWidth=length:cap"
+    },
+    {
+      "cell": "style.maxWidth=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for maxWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.maxWidth--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxWidth=length:ic"
+    },
+    {
+      "cell": "style.maxWidth=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for maxWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.maxWidth--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxWidth=length:lh"
+    },
+    {
+      "cell": "style.maxWidth=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for maxWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.maxWidth--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxWidth=length:rlh"
+    },
+    {
       "cell": "style.maxWidth=length:percent",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for maxWidth",
@@ -3169,6 +3911,48 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for minHeight",
       "fixture": "adapters/render-web/fixtures/cells/style.minHeight--length@em.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.minHeight=length:em"
+    },
+    {
+      "cell": "style.minHeight=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for minHeight",
+      "fixture": "adapters/render-web/fixtures/cells/style.minHeight--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minHeight=length:ch"
+    },
+    {
+      "cell": "style.minHeight=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for minHeight",
+      "fixture": "adapters/render-web/fixtures/cells/style.minHeight--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minHeight=length:ex"
+    },
+    {
+      "cell": "style.minHeight=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for minHeight",
+      "fixture": "adapters/render-web/fixtures/cells/style.minHeight--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minHeight=length:cap"
+    },
+    {
+      "cell": "style.minHeight=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for minHeight",
+      "fixture": "adapters/render-web/fixtures/cells/style.minHeight--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minHeight=length:ic"
+    },
+    {
+      "cell": "style.minHeight=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for minHeight",
+      "fixture": "adapters/render-web/fixtures/cells/style.minHeight--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minHeight=length:lh"
+    },
+    {
+      "cell": "style.minHeight=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for minHeight",
+      "fixture": "adapters/render-web/fixtures/cells/style.minHeight--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minHeight=length:rlh"
     },
     {
       "cell": "style.minHeight=length:percent",
@@ -3340,6 +4124,48 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.maxHeight=length:em"
     },
     {
+      "cell": "style.maxHeight=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for maxHeight",
+      "fixture": "adapters/render-web/fixtures/cells/style.maxHeight--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxHeight=length:ch"
+    },
+    {
+      "cell": "style.maxHeight=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for maxHeight",
+      "fixture": "adapters/render-web/fixtures/cells/style.maxHeight--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxHeight=length:ex"
+    },
+    {
+      "cell": "style.maxHeight=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for maxHeight",
+      "fixture": "adapters/render-web/fixtures/cells/style.maxHeight--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxHeight=length:cap"
+    },
+    {
+      "cell": "style.maxHeight=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for maxHeight",
+      "fixture": "adapters/render-web/fixtures/cells/style.maxHeight--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxHeight=length:ic"
+    },
+    {
+      "cell": "style.maxHeight=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for maxHeight",
+      "fixture": "adapters/render-web/fixtures/cells/style.maxHeight--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxHeight=length:lh"
+    },
+    {
+      "cell": "style.maxHeight=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for maxHeight",
+      "fixture": "adapters/render-web/fixtures/cells/style.maxHeight--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxHeight=length:rlh"
+    },
+    {
       "cell": "style.maxHeight=length:percent",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for maxHeight",
@@ -3486,6 +4312,42 @@
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.maxHeight--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.maxHeight=unresolved"
+    },
+    {
+      "cell": "style.aspectRatio=number",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for aspectRatio",
+      "fixture": "adapters/render-web/fixtures/cells/style.aspectRatio--number.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.aspectRatio=number"
+    },
+    {
+      "cell": "style.aspectRatio=auto",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for aspectRatio",
+      "fixture": "adapters/render-web/fixtures/cells/style.aspectRatio--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.aspectRatio=auto"
+    },
+    {
+      "cell": "style.aspectRatio=inherit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for aspectRatio",
+      "fixture": "adapters/render-web/fixtures/cells/style.aspectRatio--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.aspectRatio=inherit"
+    },
+    {
+      "cell": "style.aspectRatio=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for aspectRatio",
+      "fixture": "adapters/render-web/fixtures/cells/style.aspectRatio--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.aspectRatio=token"
+    },
+    {
+      "cell": "style.aspectRatio=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.aspectRatio--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.aspectRatio=unresolved"
     },
     {
       "cell": "style.color=color",
@@ -3652,6 +4514,48 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for fontSize",
       "fixture": "adapters/render-web/fixtures/cells/style.fontSize--length@em.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.fontSize=length:em"
+    },
+    {
+      "cell": "style.fontSize=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for fontSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.fontSize--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontSize=length:ch"
+    },
+    {
+      "cell": "style.fontSize=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for fontSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.fontSize--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontSize=length:ex"
+    },
+    {
+      "cell": "style.fontSize=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for fontSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.fontSize--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontSize=length:cap"
+    },
+    {
+      "cell": "style.fontSize=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for fontSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.fontSize--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontSize=length:ic"
+    },
+    {
+      "cell": "style.fontSize=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for fontSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.fontSize--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontSize=length:lh"
+    },
+    {
+      "cell": "style.fontSize=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for fontSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.fontSize--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontSize=length:rlh"
     },
     {
       "cell": "style.fontSize=length:percent",
@@ -3867,6 +4771,48 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.lineHeight=length:em"
     },
     {
+      "cell": "style.lineHeight=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for lineHeight",
+      "fixture": "adapters/render-web/fixtures/cells/style.lineHeight--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineHeight=length:ch"
+    },
+    {
+      "cell": "style.lineHeight=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for lineHeight",
+      "fixture": "adapters/render-web/fixtures/cells/style.lineHeight--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineHeight=length:ex"
+    },
+    {
+      "cell": "style.lineHeight=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for lineHeight",
+      "fixture": "adapters/render-web/fixtures/cells/style.lineHeight--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineHeight=length:cap"
+    },
+    {
+      "cell": "style.lineHeight=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for lineHeight",
+      "fixture": "adapters/render-web/fixtures/cells/style.lineHeight--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineHeight=length:ic"
+    },
+    {
+      "cell": "style.lineHeight=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for lineHeight",
+      "fixture": "adapters/render-web/fixtures/cells/style.lineHeight--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineHeight=length:lh"
+    },
+    {
+      "cell": "style.lineHeight=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for lineHeight",
+      "fixture": "adapters/render-web/fixtures/cells/style.lineHeight--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineHeight=length:rlh"
+    },
+    {
       "cell": "style.lineHeight=length:percent",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for lineHeight",
@@ -3979,6 +4925,13 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.lineHeight=number"
     },
     {
+      "cell": "style.lineHeight=normal",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for lineHeight",
+      "fixture": "adapters/render-web/fixtures/cells/style.lineHeight--normal.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineHeight=normal"
+    },
+    {
       "cell": "style.lineHeight=inherit",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for lineHeight",
@@ -4020,6 +4973,48 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for letterSpacing",
       "fixture": "adapters/render-web/fixtures/cells/style.letterSpacing--length@em.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.letterSpacing=length:em"
+    },
+    {
+      "cell": "style.letterSpacing=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for letterSpacing",
+      "fixture": "adapters/render-web/fixtures/cells/style.letterSpacing--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.letterSpacing=length:ch"
+    },
+    {
+      "cell": "style.letterSpacing=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for letterSpacing",
+      "fixture": "adapters/render-web/fixtures/cells/style.letterSpacing--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.letterSpacing=length:ex"
+    },
+    {
+      "cell": "style.letterSpacing=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for letterSpacing",
+      "fixture": "adapters/render-web/fixtures/cells/style.letterSpacing--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.letterSpacing=length:cap"
+    },
+    {
+      "cell": "style.letterSpacing=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for letterSpacing",
+      "fixture": "adapters/render-web/fixtures/cells/style.letterSpacing--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.letterSpacing=length:ic"
+    },
+    {
+      "cell": "style.letterSpacing=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for letterSpacing",
+      "fixture": "adapters/render-web/fixtures/cells/style.letterSpacing--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.letterSpacing=length:lh"
+    },
+    {
+      "cell": "style.letterSpacing=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for letterSpacing",
+      "fixture": "adapters/render-web/fixtures/cells/style.letterSpacing--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.letterSpacing=length:rlh"
     },
     {
       "cell": "style.letterSpacing=length:percent",
@@ -4125,6 +5120,13 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for letterSpacing",
       "fixture": "adapters/render-web/fixtures/cells/style.letterSpacing--clamp.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.letterSpacing=clamp"
+    },
+    {
+      "cell": "style.letterSpacing=normal",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for letterSpacing",
+      "fixture": "adapters/render-web/fixtures/cells/style.letterSpacing--normal.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.letterSpacing=normal"
     },
     {
       "cell": "style.letterSpacing=inherit",
@@ -4512,6 +5514,48 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.backdropBlur=length:em"
     },
     {
+      "cell": "style.backdropBlur=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for backdropBlur",
+      "fixture": "adapters/render-web/fixtures/cells/style.backdropBlur--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.backdropBlur=length:ch"
+    },
+    {
+      "cell": "style.backdropBlur=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for backdropBlur",
+      "fixture": "adapters/render-web/fixtures/cells/style.backdropBlur--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.backdropBlur=length:ex"
+    },
+    {
+      "cell": "style.backdropBlur=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for backdropBlur",
+      "fixture": "adapters/render-web/fixtures/cells/style.backdropBlur--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.backdropBlur=length:cap"
+    },
+    {
+      "cell": "style.backdropBlur=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for backdropBlur",
+      "fixture": "adapters/render-web/fixtures/cells/style.backdropBlur--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.backdropBlur=length:ic"
+    },
+    {
+      "cell": "style.backdropBlur=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for backdropBlur",
+      "fixture": "adapters/render-web/fixtures/cells/style.backdropBlur--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.backdropBlur=length:lh"
+    },
+    {
+      "cell": "style.backdropBlur=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for backdropBlur",
+      "fixture": "adapters/render-web/fixtures/cells/style.backdropBlur--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.backdropBlur=length:rlh"
+    },
+    {
       "cell": "style.backdropBlur=length:percent",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for backdropBlur",
@@ -4717,6 +5761,48 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.top=length:em"
     },
     {
+      "cell": "style.top=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for top",
+      "fixture": "adapters/render-web/fixtures/cells/style.top--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.top=length:ch"
+    },
+    {
+      "cell": "style.top=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for top",
+      "fixture": "adapters/render-web/fixtures/cells/style.top--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.top=length:ex"
+    },
+    {
+      "cell": "style.top=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for top",
+      "fixture": "adapters/render-web/fixtures/cells/style.top--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.top=length:cap"
+    },
+    {
+      "cell": "style.top=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for top",
+      "fixture": "adapters/render-web/fixtures/cells/style.top--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.top=length:ic"
+    },
+    {
+      "cell": "style.top=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for top",
+      "fixture": "adapters/render-web/fixtures/cells/style.top--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.top=length:lh"
+    },
+    {
+      "cell": "style.top=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for top",
+      "fixture": "adapters/render-web/fixtures/cells/style.top--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.top=length:rlh"
+    },
+    {
       "cell": "style.top=length:percent",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for top",
@@ -4870,6 +5956,48 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for right",
       "fixture": "adapters/render-web/fixtures/cells/style.right--length@em.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.right=length:em"
+    },
+    {
+      "cell": "style.right=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for right",
+      "fixture": "adapters/render-web/fixtures/cells/style.right--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.right=length:ch"
+    },
+    {
+      "cell": "style.right=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for right",
+      "fixture": "adapters/render-web/fixtures/cells/style.right--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.right=length:ex"
+    },
+    {
+      "cell": "style.right=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for right",
+      "fixture": "adapters/render-web/fixtures/cells/style.right--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.right=length:cap"
+    },
+    {
+      "cell": "style.right=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for right",
+      "fixture": "adapters/render-web/fixtures/cells/style.right--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.right=length:ic"
+    },
+    {
+      "cell": "style.right=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for right",
+      "fixture": "adapters/render-web/fixtures/cells/style.right--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.right=length:lh"
+    },
+    {
+      "cell": "style.right=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for right",
+      "fixture": "adapters/render-web/fixtures/cells/style.right--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.right=length:rlh"
     },
     {
       "cell": "style.right=length:percent",
@@ -5027,6 +6155,48 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.bottom=length:em"
     },
     {
+      "cell": "style.bottom=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for bottom",
+      "fixture": "adapters/render-web/fixtures/cells/style.bottom--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.bottom=length:ch"
+    },
+    {
+      "cell": "style.bottom=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for bottom",
+      "fixture": "adapters/render-web/fixtures/cells/style.bottom--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.bottom=length:ex"
+    },
+    {
+      "cell": "style.bottom=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for bottom",
+      "fixture": "adapters/render-web/fixtures/cells/style.bottom--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.bottom=length:cap"
+    },
+    {
+      "cell": "style.bottom=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for bottom",
+      "fixture": "adapters/render-web/fixtures/cells/style.bottom--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.bottom=length:ic"
+    },
+    {
+      "cell": "style.bottom=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for bottom",
+      "fixture": "adapters/render-web/fixtures/cells/style.bottom--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.bottom=length:lh"
+    },
+    {
+      "cell": "style.bottom=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for bottom",
+      "fixture": "adapters/render-web/fixtures/cells/style.bottom--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.bottom=length:rlh"
+    },
+    {
       "cell": "style.bottom=length:percent",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for bottom",
@@ -5180,6 +6350,48 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for left",
       "fixture": "adapters/render-web/fixtures/cells/style.left--length@em.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.left=length:em"
+    },
+    {
+      "cell": "style.left=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for left",
+      "fixture": "adapters/render-web/fixtures/cells/style.left--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.left=length:ch"
+    },
+    {
+      "cell": "style.left=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for left",
+      "fixture": "adapters/render-web/fixtures/cells/style.left--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.left=length:ex"
+    },
+    {
+      "cell": "style.left=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for left",
+      "fixture": "adapters/render-web/fixtures/cells/style.left--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.left=length:cap"
+    },
+    {
+      "cell": "style.left=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for left",
+      "fixture": "adapters/render-web/fixtures/cells/style.left--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.left=length:ic"
+    },
+    {
+      "cell": "style.left=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for left",
+      "fixture": "adapters/render-web/fixtures/cells/style.left--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.left=length:lh"
+    },
+    {
+      "cell": "style.left=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for left",
+      "fixture": "adapters/render-web/fixtures/cells/style.left--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.left=length:rlh"
     },
     {
       "cell": "style.left=length:percent",
@@ -5373,6 +6585,48 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.dotRadius=length:em"
     },
     {
+      "cell": "style.dotRadius=length:ch",
+      "status": "supported",
+      "mapping": "adapter composes the neutral dot pattern as a radial-gradient tile",
+      "fixture": "adapters/render-web/fixtures/cells/style.dotRadius--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.dotRadius=length:ch"
+    },
+    {
+      "cell": "style.dotRadius=length:ex",
+      "status": "supported",
+      "mapping": "adapter composes the neutral dot pattern as a radial-gradient tile",
+      "fixture": "adapters/render-web/fixtures/cells/style.dotRadius--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.dotRadius=length:ex"
+    },
+    {
+      "cell": "style.dotRadius=length:cap",
+      "status": "supported",
+      "mapping": "adapter composes the neutral dot pattern as a radial-gradient tile",
+      "fixture": "adapters/render-web/fixtures/cells/style.dotRadius--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.dotRadius=length:cap"
+    },
+    {
+      "cell": "style.dotRadius=length:ic",
+      "status": "supported",
+      "mapping": "adapter composes the neutral dot pattern as a radial-gradient tile",
+      "fixture": "adapters/render-web/fixtures/cells/style.dotRadius--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.dotRadius=length:ic"
+    },
+    {
+      "cell": "style.dotRadius=length:lh",
+      "status": "supported",
+      "mapping": "adapter composes the neutral dot pattern as a radial-gradient tile",
+      "fixture": "adapters/render-web/fixtures/cells/style.dotRadius--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.dotRadius=length:lh"
+    },
+    {
+      "cell": "style.dotRadius=length:rlh",
+      "status": "supported",
+      "mapping": "adapter composes the neutral dot pattern as a radial-gradient tile",
+      "fixture": "adapters/render-web/fixtures/cells/style.dotRadius--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.dotRadius=length:rlh"
+    },
+    {
       "cell": "style.dotRadius=length:percent",
       "status": "supported",
       "mapping": "adapter composes the neutral dot pattern as a radial-gradient tile",
@@ -5550,6 +6804,48 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.tileWidth=length:em"
     },
     {
+      "cell": "style.tileWidth=length:ch",
+      "status": "supported",
+      "mapping": "adapter composes the neutral dot pattern as a radial-gradient tile",
+      "fixture": "adapters/render-web/fixtures/cells/style.tileWidth--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tileWidth=length:ch"
+    },
+    {
+      "cell": "style.tileWidth=length:ex",
+      "status": "supported",
+      "mapping": "adapter composes the neutral dot pattern as a radial-gradient tile",
+      "fixture": "adapters/render-web/fixtures/cells/style.tileWidth--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tileWidth=length:ex"
+    },
+    {
+      "cell": "style.tileWidth=length:cap",
+      "status": "supported",
+      "mapping": "adapter composes the neutral dot pattern as a radial-gradient tile",
+      "fixture": "adapters/render-web/fixtures/cells/style.tileWidth--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tileWidth=length:cap"
+    },
+    {
+      "cell": "style.tileWidth=length:ic",
+      "status": "supported",
+      "mapping": "adapter composes the neutral dot pattern as a radial-gradient tile",
+      "fixture": "adapters/render-web/fixtures/cells/style.tileWidth--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tileWidth=length:ic"
+    },
+    {
+      "cell": "style.tileWidth=length:lh",
+      "status": "supported",
+      "mapping": "adapter composes the neutral dot pattern as a radial-gradient tile",
+      "fixture": "adapters/render-web/fixtures/cells/style.tileWidth--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tileWidth=length:lh"
+    },
+    {
+      "cell": "style.tileWidth=length:rlh",
+      "status": "supported",
+      "mapping": "adapter composes the neutral dot pattern as a radial-gradient tile",
+      "fixture": "adapters/render-web/fixtures/cells/style.tileWidth--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tileWidth=length:rlh"
+    },
+    {
       "cell": "style.tileWidth=length:percent",
       "status": "supported",
       "mapping": "adapter composes the neutral dot pattern as a radial-gradient tile",
@@ -5696,6 +6992,48 @@
       "mapping": "adapter composes the neutral dot pattern as a radial-gradient tile",
       "fixture": "adapters/render-web/fixtures/cells/style.tileHeight--length@em.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.tileHeight=length:em"
+    },
+    {
+      "cell": "style.tileHeight=length:ch",
+      "status": "supported",
+      "mapping": "adapter composes the neutral dot pattern as a radial-gradient tile",
+      "fixture": "adapters/render-web/fixtures/cells/style.tileHeight--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tileHeight=length:ch"
+    },
+    {
+      "cell": "style.tileHeight=length:ex",
+      "status": "supported",
+      "mapping": "adapter composes the neutral dot pattern as a radial-gradient tile",
+      "fixture": "adapters/render-web/fixtures/cells/style.tileHeight--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tileHeight=length:ex"
+    },
+    {
+      "cell": "style.tileHeight=length:cap",
+      "status": "supported",
+      "mapping": "adapter composes the neutral dot pattern as a radial-gradient tile",
+      "fixture": "adapters/render-web/fixtures/cells/style.tileHeight--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tileHeight=length:cap"
+    },
+    {
+      "cell": "style.tileHeight=length:ic",
+      "status": "supported",
+      "mapping": "adapter composes the neutral dot pattern as a radial-gradient tile",
+      "fixture": "adapters/render-web/fixtures/cells/style.tileHeight--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tileHeight=length:ic"
+    },
+    {
+      "cell": "style.tileHeight=length:lh",
+      "status": "supported",
+      "mapping": "adapter composes the neutral dot pattern as a radial-gradient tile",
+      "fixture": "adapters/render-web/fixtures/cells/style.tileHeight--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tileHeight=length:lh"
+    },
+    {
+      "cell": "style.tileHeight=length:rlh",
+      "status": "supported",
+      "mapping": "adapter composes the neutral dot pattern as a radial-gradient tile",
+      "fixture": "adapters/render-web/fixtures/cells/style.tileHeight--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tileHeight=length:rlh"
     },
     {
       "cell": "style.tileHeight=length:percent",
@@ -5846,6 +7184,48 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.shadowX=length:em"
     },
     {
+      "cell": "style.shadowX=length:ch",
+      "status": "supported",
+      "mapping": "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
+      "fixture": "adapters/render-web/fixtures/cells/style.shadowX--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.shadowX=length:ch"
+    },
+    {
+      "cell": "style.shadowX=length:ex",
+      "status": "supported",
+      "mapping": "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
+      "fixture": "adapters/render-web/fixtures/cells/style.shadowX--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.shadowX=length:ex"
+    },
+    {
+      "cell": "style.shadowX=length:cap",
+      "status": "supported",
+      "mapping": "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
+      "fixture": "adapters/render-web/fixtures/cells/style.shadowX--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.shadowX=length:cap"
+    },
+    {
+      "cell": "style.shadowX=length:ic",
+      "status": "supported",
+      "mapping": "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
+      "fixture": "adapters/render-web/fixtures/cells/style.shadowX--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.shadowX=length:ic"
+    },
+    {
+      "cell": "style.shadowX=length:lh",
+      "status": "supported",
+      "mapping": "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
+      "fixture": "adapters/render-web/fixtures/cells/style.shadowX--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.shadowX=length:lh"
+    },
+    {
+      "cell": "style.shadowX=length:rlh",
+      "status": "supported",
+      "mapping": "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
+      "fixture": "adapters/render-web/fixtures/cells/style.shadowX--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.shadowX=length:rlh"
+    },
+    {
       "cell": "style.shadowX=length:percent",
       "status": "supported",
       "mapping": "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
@@ -5992,6 +7372,48 @@
       "mapping": "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
       "fixture": "adapters/render-web/fixtures/cells/style.shadowY--length@em.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.shadowY=length:em"
+    },
+    {
+      "cell": "style.shadowY=length:ch",
+      "status": "supported",
+      "mapping": "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
+      "fixture": "adapters/render-web/fixtures/cells/style.shadowY--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.shadowY=length:ch"
+    },
+    {
+      "cell": "style.shadowY=length:ex",
+      "status": "supported",
+      "mapping": "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
+      "fixture": "adapters/render-web/fixtures/cells/style.shadowY--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.shadowY=length:ex"
+    },
+    {
+      "cell": "style.shadowY=length:cap",
+      "status": "supported",
+      "mapping": "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
+      "fixture": "adapters/render-web/fixtures/cells/style.shadowY--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.shadowY=length:cap"
+    },
+    {
+      "cell": "style.shadowY=length:ic",
+      "status": "supported",
+      "mapping": "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
+      "fixture": "adapters/render-web/fixtures/cells/style.shadowY--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.shadowY=length:ic"
+    },
+    {
+      "cell": "style.shadowY=length:lh",
+      "status": "supported",
+      "mapping": "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
+      "fixture": "adapters/render-web/fixtures/cells/style.shadowY--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.shadowY=length:lh"
+    },
+    {
+      "cell": "style.shadowY=length:rlh",
+      "status": "supported",
+      "mapping": "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
+      "fixture": "adapters/render-web/fixtures/cells/style.shadowY--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.shadowY=length:rlh"
     },
     {
       "cell": "style.shadowY=length:percent",
@@ -6142,6 +7564,48 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.shadowBlur=length:em"
     },
     {
+      "cell": "style.shadowBlur=length:ch",
+      "status": "supported",
+      "mapping": "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
+      "fixture": "adapters/render-web/fixtures/cells/style.shadowBlur--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.shadowBlur=length:ch"
+    },
+    {
+      "cell": "style.shadowBlur=length:ex",
+      "status": "supported",
+      "mapping": "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
+      "fixture": "adapters/render-web/fixtures/cells/style.shadowBlur--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.shadowBlur=length:ex"
+    },
+    {
+      "cell": "style.shadowBlur=length:cap",
+      "status": "supported",
+      "mapping": "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
+      "fixture": "adapters/render-web/fixtures/cells/style.shadowBlur--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.shadowBlur=length:cap"
+    },
+    {
+      "cell": "style.shadowBlur=length:ic",
+      "status": "supported",
+      "mapping": "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
+      "fixture": "adapters/render-web/fixtures/cells/style.shadowBlur--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.shadowBlur=length:ic"
+    },
+    {
+      "cell": "style.shadowBlur=length:lh",
+      "status": "supported",
+      "mapping": "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
+      "fixture": "adapters/render-web/fixtures/cells/style.shadowBlur--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.shadowBlur=length:lh"
+    },
+    {
+      "cell": "style.shadowBlur=length:rlh",
+      "status": "supported",
+      "mapping": "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
+      "fixture": "adapters/render-web/fixtures/cells/style.shadowBlur--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.shadowBlur=length:rlh"
+    },
+    {
       "cell": "style.shadowBlur=length:percent",
       "status": "supported",
       "mapping": "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
@@ -6288,6 +7752,48 @@
       "mapping": "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
       "fixture": "adapters/render-web/fixtures/cells/style.shadowSpread--length@em.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.shadowSpread=length:em"
+    },
+    {
+      "cell": "style.shadowSpread=length:ch",
+      "status": "supported",
+      "mapping": "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
+      "fixture": "adapters/render-web/fixtures/cells/style.shadowSpread--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.shadowSpread=length:ch"
+    },
+    {
+      "cell": "style.shadowSpread=length:ex",
+      "status": "supported",
+      "mapping": "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
+      "fixture": "adapters/render-web/fixtures/cells/style.shadowSpread--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.shadowSpread=length:ex"
+    },
+    {
+      "cell": "style.shadowSpread=length:cap",
+      "status": "supported",
+      "mapping": "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
+      "fixture": "adapters/render-web/fixtures/cells/style.shadowSpread--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.shadowSpread=length:cap"
+    },
+    {
+      "cell": "style.shadowSpread=length:ic",
+      "status": "supported",
+      "mapping": "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
+      "fixture": "adapters/render-web/fixtures/cells/style.shadowSpread--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.shadowSpread=length:ic"
+    },
+    {
+      "cell": "style.shadowSpread=length:lh",
+      "status": "supported",
+      "mapping": "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
+      "fixture": "adapters/render-web/fixtures/cells/style.shadowSpread--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.shadowSpread=length:lh"
+    },
+    {
+      "cell": "style.shadowSpread=length:rlh",
+      "status": "supported",
+      "mapping": "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
+      "fixture": "adapters/render-web/fixtures/cells/style.shadowSpread--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.shadowSpread=length:rlh"
     },
     {
       "cell": "style.shadowSpread=length:percent",
@@ -6496,6 +8002,48 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderTopLeftRadius=length:em"
     },
     {
+      "cell": "style.borderTopLeftRadius=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderTopLeftRadius",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderTopLeftRadius--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderTopLeftRadius=length:ch"
+    },
+    {
+      "cell": "style.borderTopLeftRadius=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderTopLeftRadius",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderTopLeftRadius--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderTopLeftRadius=length:ex"
+    },
+    {
+      "cell": "style.borderTopLeftRadius=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderTopLeftRadius",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderTopLeftRadius--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderTopLeftRadius=length:cap"
+    },
+    {
+      "cell": "style.borderTopLeftRadius=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderTopLeftRadius",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderTopLeftRadius--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderTopLeftRadius=length:ic"
+    },
+    {
+      "cell": "style.borderTopLeftRadius=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderTopLeftRadius",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderTopLeftRadius--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderTopLeftRadius=length:lh"
+    },
+    {
+      "cell": "style.borderTopLeftRadius=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderTopLeftRadius",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderTopLeftRadius--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderTopLeftRadius=length:rlh"
+    },
+    {
       "cell": "style.borderTopLeftRadius=length:percent",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderTopLeftRadius",
@@ -6642,6 +8190,48 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderTopRightRadius",
       "fixture": "adapters/render-web/fixtures/cells/style.borderTopRightRadius--length@em.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderTopRightRadius=length:em"
+    },
+    {
+      "cell": "style.borderTopRightRadius=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderTopRightRadius",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderTopRightRadius--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderTopRightRadius=length:ch"
+    },
+    {
+      "cell": "style.borderTopRightRadius=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderTopRightRadius",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderTopRightRadius--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderTopRightRadius=length:ex"
+    },
+    {
+      "cell": "style.borderTopRightRadius=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderTopRightRadius",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderTopRightRadius--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderTopRightRadius=length:cap"
+    },
+    {
+      "cell": "style.borderTopRightRadius=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderTopRightRadius",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderTopRightRadius--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderTopRightRadius=length:ic"
+    },
+    {
+      "cell": "style.borderTopRightRadius=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderTopRightRadius",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderTopRightRadius--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderTopRightRadius=length:lh"
+    },
+    {
+      "cell": "style.borderTopRightRadius=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderTopRightRadius",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderTopRightRadius--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderTopRightRadius=length:rlh"
     },
     {
       "cell": "style.borderTopRightRadius=length:percent",
@@ -6792,6 +8382,48 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderBottomRightRadius=length:em"
     },
     {
+      "cell": "style.borderBottomRightRadius=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderBottomRightRadius",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderBottomRightRadius--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderBottomRightRadius=length:ch"
+    },
+    {
+      "cell": "style.borderBottomRightRadius=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderBottomRightRadius",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderBottomRightRadius--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderBottomRightRadius=length:ex"
+    },
+    {
+      "cell": "style.borderBottomRightRadius=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderBottomRightRadius",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderBottomRightRadius--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderBottomRightRadius=length:cap"
+    },
+    {
+      "cell": "style.borderBottomRightRadius=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderBottomRightRadius",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderBottomRightRadius--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderBottomRightRadius=length:ic"
+    },
+    {
+      "cell": "style.borderBottomRightRadius=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderBottomRightRadius",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderBottomRightRadius--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderBottomRightRadius=length:lh"
+    },
+    {
+      "cell": "style.borderBottomRightRadius=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderBottomRightRadius",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderBottomRightRadius--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderBottomRightRadius=length:rlh"
+    },
+    {
       "cell": "style.borderBottomRightRadius=length:percent",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderBottomRightRadius",
@@ -6938,6 +8570,48 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderBottomLeftRadius",
       "fixture": "adapters/render-web/fixtures/cells/style.borderBottomLeftRadius--length@em.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderBottomLeftRadius=length:em"
+    },
+    {
+      "cell": "style.borderBottomLeftRadius=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderBottomLeftRadius",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderBottomLeftRadius--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderBottomLeftRadius=length:ch"
+    },
+    {
+      "cell": "style.borderBottomLeftRadius=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderBottomLeftRadius",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderBottomLeftRadius--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderBottomLeftRadius=length:ex"
+    },
+    {
+      "cell": "style.borderBottomLeftRadius=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderBottomLeftRadius",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderBottomLeftRadius--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderBottomLeftRadius=length:cap"
+    },
+    {
+      "cell": "style.borderBottomLeftRadius=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderBottomLeftRadius",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderBottomLeftRadius--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderBottomLeftRadius=length:ic"
+    },
+    {
+      "cell": "style.borderBottomLeftRadius=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderBottomLeftRadius",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderBottomLeftRadius--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderBottomLeftRadius=length:lh"
+    },
+    {
+      "cell": "style.borderBottomLeftRadius=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderBottomLeftRadius",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderBottomLeftRadius--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderBottomLeftRadius=length:rlh"
     },
     {
       "cell": "style.borderBottomLeftRadius=length:percent",
@@ -7178,6 +8852,48 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderTopWidth",
       "fixture": "adapters/render-web/fixtures/cells/style.borderTopWidth--length@em.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderTopWidth=length:em"
+    },
+    {
+      "cell": "style.borderTopWidth=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderTopWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderTopWidth--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderTopWidth=length:ch"
+    },
+    {
+      "cell": "style.borderTopWidth=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderTopWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderTopWidth--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderTopWidth=length:ex"
+    },
+    {
+      "cell": "style.borderTopWidth=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderTopWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderTopWidth--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderTopWidth=length:cap"
+    },
+    {
+      "cell": "style.borderTopWidth=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderTopWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderTopWidth--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderTopWidth=length:ic"
+    },
+    {
+      "cell": "style.borderTopWidth=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderTopWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderTopWidth--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderTopWidth=length:lh"
+    },
+    {
+      "cell": "style.borderTopWidth=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderTopWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderTopWidth--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderTopWidth=length:rlh"
     },
     {
       "cell": "style.borderTopWidth=length:percent",
@@ -7449,6 +9165,48 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderRightWidth=length:em"
     },
     {
+      "cell": "style.borderRightWidth=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderRightWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderRightWidth--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderRightWidth=length:ch"
+    },
+    {
+      "cell": "style.borderRightWidth=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderRightWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderRightWidth--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderRightWidth=length:ex"
+    },
+    {
+      "cell": "style.borderRightWidth=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderRightWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderRightWidth--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderRightWidth=length:cap"
+    },
+    {
+      "cell": "style.borderRightWidth=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderRightWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderRightWidth--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderRightWidth=length:ic"
+    },
+    {
+      "cell": "style.borderRightWidth=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderRightWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderRightWidth--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderRightWidth=length:lh"
+    },
+    {
+      "cell": "style.borderRightWidth=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderRightWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderRightWidth--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderRightWidth=length:rlh"
+    },
+    {
       "cell": "style.borderRightWidth=length:percent",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderRightWidth",
@@ -7716,6 +9474,48 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderBottomWidth",
       "fixture": "adapters/render-web/fixtures/cells/style.borderBottomWidth--length@em.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderBottomWidth=length:em"
+    },
+    {
+      "cell": "style.borderBottomWidth=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderBottomWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderBottomWidth--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderBottomWidth=length:ch"
+    },
+    {
+      "cell": "style.borderBottomWidth=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderBottomWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderBottomWidth--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderBottomWidth=length:ex"
+    },
+    {
+      "cell": "style.borderBottomWidth=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderBottomWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderBottomWidth--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderBottomWidth=length:cap"
+    },
+    {
+      "cell": "style.borderBottomWidth=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderBottomWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderBottomWidth--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderBottomWidth=length:ic"
+    },
+    {
+      "cell": "style.borderBottomWidth=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderBottomWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderBottomWidth--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderBottomWidth=length:lh"
+    },
+    {
+      "cell": "style.borderBottomWidth=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderBottomWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderBottomWidth--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderBottomWidth=length:rlh"
     },
     {
       "cell": "style.borderBottomWidth=length:percent",
@@ -7987,6 +9787,48 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderLeftWidth=length:em"
     },
     {
+      "cell": "style.borderLeftWidth=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderLeftWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderLeftWidth--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderLeftWidth=length:ch"
+    },
+    {
+      "cell": "style.borderLeftWidth=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderLeftWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderLeftWidth--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderLeftWidth=length:ex"
+    },
+    {
+      "cell": "style.borderLeftWidth=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderLeftWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderLeftWidth--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderLeftWidth=length:cap"
+    },
+    {
+      "cell": "style.borderLeftWidth=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderLeftWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderLeftWidth--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderLeftWidth=length:ic"
+    },
+    {
+      "cell": "style.borderLeftWidth=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderLeftWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderLeftWidth--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderLeftWidth=length:lh"
+    },
+    {
+      "cell": "style.borderLeftWidth=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderLeftWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderLeftWidth--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderLeftWidth=length:rlh"
+    },
+    {
       "cell": "style.borderLeftWidth=length:percent",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderLeftWidth",
@@ -8256,6 +10098,48 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderRadius=length:em"
     },
     {
+      "cell": "style.borderRadius=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderRadius",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderRadius--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderRadius=length:ch"
+    },
+    {
+      "cell": "style.borderRadius=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderRadius",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderRadius--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderRadius=length:ex"
+    },
+    {
+      "cell": "style.borderRadius=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderRadius",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderRadius--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderRadius=length:cap"
+    },
+    {
+      "cell": "style.borderRadius=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderRadius",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderRadius--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderRadius=length:ic"
+    },
+    {
+      "cell": "style.borderRadius=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderRadius",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderRadius--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderRadius=length:lh"
+    },
+    {
+      "cell": "style.borderRadius=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderRadius",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderRadius--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderRadius=length:rlh"
+    },
+    {
       "cell": "style.borderRadius=length:percent",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderRadius",
@@ -8402,6 +10286,48 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderWidth",
       "fixture": "adapters/render-web/fixtures/cells/style.borderWidth--length@em.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderWidth=length:em"
+    },
+    {
+      "cell": "style.borderWidth=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderWidth--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderWidth=length:ch"
+    },
+    {
+      "cell": "style.borderWidth=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderWidth--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderWidth=length:ex"
+    },
+    {
+      "cell": "style.borderWidth=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderWidth--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderWidth=length:cap"
+    },
+    {
+      "cell": "style.borderWidth=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderWidth--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderWidth=length:ic"
+    },
+    {
+      "cell": "style.borderWidth=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderWidth--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderWidth=length:lh"
+    },
+    {
+      "cell": "style.borderWidth=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderWidth--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderWidth=length:rlh"
     },
     {
       "cell": "style.borderWidth=length:percent",
@@ -8625,18 +10551,18 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.writingDirection=unresolved"
     },
     {
-      "cell": "style.boxSizing=content-box",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for boxSizing",
-      "fixture": "adapters/render-web/fixtures/cells/style.boxSizing--content-box.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.boxSizing=content-box"
-    },
-    {
       "cell": "style.boxSizing=border-box",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for boxSizing",
       "fixture": "adapters/render-web/fixtures/cells/style.boxSizing--border-box.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.boxSizing=border-box"
+    },
+    {
+      "cell": "style.boxSizing=content-box",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for boxSizing",
+      "fixture": "adapters/render-web/fixtures/cells/style.boxSizing--content-box.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.boxSizing=content-box"
     },
     {
       "cell": "style.boxSizing=inherit",
@@ -8835,6 +10761,42 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.gridColumnStart=unresolved"
     },
     {
+      "cell": "style.gridColumnEnd=number",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridColumnEnd",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridColumnEnd--number.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridColumnEnd=number"
+    },
+    {
+      "cell": "style.gridColumnEnd=auto",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridColumnEnd",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridColumnEnd--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridColumnEnd=auto"
+    },
+    {
+      "cell": "style.gridColumnEnd=inherit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridColumnEnd",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridColumnEnd--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridColumnEnd=inherit"
+    },
+    {
+      "cell": "style.gridColumnEnd=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridColumnEnd",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridColumnEnd--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridColumnEnd=token"
+    },
+    {
+      "cell": "style.gridColumnEnd=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridColumnEnd--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridColumnEnd=unresolved"
+    },
+    {
       "cell": "style.gridColumnSpan=number",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridColumnSpan",
@@ -8898,6 +10860,42 @@
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.gridRowStart--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.gridRowStart=unresolved"
+    },
+    {
+      "cell": "style.gridRowEnd=number",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridRowEnd",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridRowEnd--number.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridRowEnd=number"
+    },
+    {
+      "cell": "style.gridRowEnd=auto",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridRowEnd",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridRowEnd--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridRowEnd=auto"
+    },
+    {
+      "cell": "style.gridRowEnd=inherit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridRowEnd",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridRowEnd--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridRowEnd=inherit"
+    },
+    {
+      "cell": "style.gridRowEnd=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridRowEnd",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridRowEnd--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridRowEnd=token"
+    },
+    {
+      "cell": "style.gridRowEnd=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridRowEnd--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridRowEnd=unresolved"
     },
     {
       "cell": "style.gridRowSpan=number",
@@ -8996,6 +10994,48 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for transformOriginX",
       "fixture": "adapters/render-web/fixtures/cells/style.transformOriginX--length@em.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginX=length:em"
+    },
+    {
+      "cell": "style.transformOriginX=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for transformOriginX",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginX--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginX=length:ch"
+    },
+    {
+      "cell": "style.transformOriginX=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for transformOriginX",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginX--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginX=length:ex"
+    },
+    {
+      "cell": "style.transformOriginX=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for transformOriginX",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginX--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginX=length:cap"
+    },
+    {
+      "cell": "style.transformOriginX=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for transformOriginX",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginX--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginX=length:ic"
+    },
+    {
+      "cell": "style.transformOriginX=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for transformOriginX",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginX--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginX=length:lh"
+    },
+    {
+      "cell": "style.transformOriginX=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for transformOriginX",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginX--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginX=length:rlh"
     },
     {
       "cell": "style.transformOriginX=length:percent",
@@ -9144,6 +11184,48 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for transformOriginY",
       "fixture": "adapters/render-web/fixtures/cells/style.transformOriginY--length@em.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginY=length:em"
+    },
+    {
+      "cell": "style.transformOriginY=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for transformOriginY",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginY--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginY=length:ch"
+    },
+    {
+      "cell": "style.transformOriginY=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for transformOriginY",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginY--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginY=length:ex"
+    },
+    {
+      "cell": "style.transformOriginY=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for transformOriginY",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginY--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginY=length:cap"
+    },
+    {
+      "cell": "style.transformOriginY=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for transformOriginY",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginY--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginY=length:ic"
+    },
+    {
+      "cell": "style.transformOriginY=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for transformOriginY",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginY--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginY=length:lh"
+    },
+    {
+      "cell": "style.transformOriginY=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for transformOriginY",
+      "fixture": "adapters/render-web/fixtures/cells/style.transformOriginY--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginY=length:rlh"
     },
     {
       "cell": "style.transformOriginY=length:percent",
@@ -9330,6 +11412,48 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.fontOpticalSize=length:em"
     },
     {
+      "cell": "style.fontOpticalSize=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for fontOpticalSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.fontOpticalSize--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontOpticalSize=length:ch"
+    },
+    {
+      "cell": "style.fontOpticalSize=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for fontOpticalSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.fontOpticalSize--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontOpticalSize=length:ex"
+    },
+    {
+      "cell": "style.fontOpticalSize=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for fontOpticalSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.fontOpticalSize--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontOpticalSize=length:cap"
+    },
+    {
+      "cell": "style.fontOpticalSize=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for fontOpticalSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.fontOpticalSize--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontOpticalSize=length:ic"
+    },
+    {
+      "cell": "style.fontOpticalSize=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for fontOpticalSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.fontOpticalSize--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontOpticalSize=length:lh"
+    },
+    {
+      "cell": "style.fontOpticalSize=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for fontOpticalSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.fontOpticalSize--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontOpticalSize=length:rlh"
+    },
+    {
       "cell": "style.fontOpticalSize=length:percent",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for fontOpticalSize",
@@ -9485,6 +11609,48 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.lineSpacing=length:em"
     },
     {
+      "cell": "style.lineSpacing=length:ch",
+      "status": "supported",
+      "mapping": "adapter implements extra line spacing in addition to lineHeight when CSS has no separate property",
+      "fixture": "adapters/render-web/fixtures/cells/style.lineSpacing--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineSpacing=length:ch"
+    },
+    {
+      "cell": "style.lineSpacing=length:ex",
+      "status": "supported",
+      "mapping": "adapter implements extra line spacing in addition to lineHeight when CSS has no separate property",
+      "fixture": "adapters/render-web/fixtures/cells/style.lineSpacing--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineSpacing=length:ex"
+    },
+    {
+      "cell": "style.lineSpacing=length:cap",
+      "status": "supported",
+      "mapping": "adapter implements extra line spacing in addition to lineHeight when CSS has no separate property",
+      "fixture": "adapters/render-web/fixtures/cells/style.lineSpacing--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineSpacing=length:cap"
+    },
+    {
+      "cell": "style.lineSpacing=length:ic",
+      "status": "supported",
+      "mapping": "adapter implements extra line spacing in addition to lineHeight when CSS has no separate property",
+      "fixture": "adapters/render-web/fixtures/cells/style.lineSpacing--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineSpacing=length:ic"
+    },
+    {
+      "cell": "style.lineSpacing=length:lh",
+      "status": "supported",
+      "mapping": "adapter implements extra line spacing in addition to lineHeight when CSS has no separate property",
+      "fixture": "adapters/render-web/fixtures/cells/style.lineSpacing--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineSpacing=length:lh"
+    },
+    {
+      "cell": "style.lineSpacing=length:rlh",
+      "status": "supported",
+      "mapping": "adapter implements extra line spacing in addition to lineHeight when CSS has no separate property",
+      "fixture": "adapters/render-web/fixtures/cells/style.lineSpacing--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineSpacing=length:rlh"
+    },
+    {
       "cell": "style.lineSpacing=length:percent",
       "status": "supported",
       "mapping": "adapter implements extra line spacing in addition to lineHeight when CSS has no separate property",
@@ -9610,6 +11776,386 @@
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.lineSpacing--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.lineSpacing=unresolved"
+    },
+    {
+      "cell": "style.colorScheme=normal",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.colorScheme=light",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.colorScheme=dark",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.colorScheme=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.colorScheme=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.colorScheme=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.colorScheme--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.colorScheme=unresolved"
+    },
+    {
+      "cell": "style.justifyItems=start",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for justifyItems",
+      "fixture": "adapters/render-web/fixtures/cells/style.justifyItems--start.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.justifyItems=start"
+    },
+    {
+      "cell": "style.justifyItems=center",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for justifyItems",
+      "fixture": "adapters/render-web/fixtures/cells/style.justifyItems--center.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.justifyItems=center"
+    },
+    {
+      "cell": "style.justifyItems=end",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for justifyItems",
+      "fixture": "adapters/render-web/fixtures/cells/style.justifyItems--end.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.justifyItems=end"
+    },
+    {
+      "cell": "style.justifyItems=stretch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for justifyItems",
+      "fixture": "adapters/render-web/fixtures/cells/style.justifyItems--stretch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.justifyItems=stretch"
+    },
+    {
+      "cell": "style.justifyItems=baseline",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for justifyItems",
+      "fixture": "adapters/render-web/fixtures/cells/style.justifyItems--baseline.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.justifyItems=baseline"
+    },
+    {
+      "cell": "style.justifyItems=inherit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for justifyItems",
+      "fixture": "adapters/render-web/fixtures/cells/style.justifyItems--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.justifyItems=inherit"
+    },
+    {
+      "cell": "style.justifyItems=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for justifyItems",
+      "fixture": "adapters/render-web/fixtures/cells/style.justifyItems--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.justifyItems=token"
+    },
+    {
+      "cell": "style.justifyItems=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.justifyItems--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.justifyItems=unresolved"
+    },
+    {
+      "cell": "style.justifySelf=auto",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for justifySelf",
+      "fixture": "adapters/render-web/fixtures/cells/style.justifySelf--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.justifySelf=auto"
+    },
+    {
+      "cell": "style.justifySelf=start",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for justifySelf",
+      "fixture": "adapters/render-web/fixtures/cells/style.justifySelf--start.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.justifySelf=start"
+    },
+    {
+      "cell": "style.justifySelf=center",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for justifySelf",
+      "fixture": "adapters/render-web/fixtures/cells/style.justifySelf--center.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.justifySelf=center"
+    },
+    {
+      "cell": "style.justifySelf=end",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for justifySelf",
+      "fixture": "adapters/render-web/fixtures/cells/style.justifySelf--end.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.justifySelf=end"
+    },
+    {
+      "cell": "style.justifySelf=stretch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for justifySelf",
+      "fixture": "adapters/render-web/fixtures/cells/style.justifySelf--stretch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.justifySelf=stretch"
+    },
+    {
+      "cell": "style.justifySelf=baseline",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for justifySelf",
+      "fixture": "adapters/render-web/fixtures/cells/style.justifySelf--baseline.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.justifySelf=baseline"
+    },
+    {
+      "cell": "style.justifySelf=inherit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for justifySelf",
+      "fixture": "adapters/render-web/fixtures/cells/style.justifySelf--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.justifySelf=inherit"
+    },
+    {
+      "cell": "style.justifySelf=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for justifySelf",
+      "fixture": "adapters/render-web/fixtures/cells/style.justifySelf--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.justifySelf=token"
+    },
+    {
+      "cell": "style.justifySelf=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.justifySelf--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.justifySelf=unresolved"
+    },
+    {
+      "cell": "style.alignSelf=auto",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for alignSelf",
+      "fixture": "adapters/render-web/fixtures/cells/style.alignSelf--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.alignSelf=auto"
+    },
+    {
+      "cell": "style.alignSelf=start",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for alignSelf",
+      "fixture": "adapters/render-web/fixtures/cells/style.alignSelf--start.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.alignSelf=start"
+    },
+    {
+      "cell": "style.alignSelf=center",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for alignSelf",
+      "fixture": "adapters/render-web/fixtures/cells/style.alignSelf--center.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.alignSelf=center"
+    },
+    {
+      "cell": "style.alignSelf=end",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for alignSelf",
+      "fixture": "adapters/render-web/fixtures/cells/style.alignSelf--end.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.alignSelf=end"
+    },
+    {
+      "cell": "style.alignSelf=stretch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for alignSelf",
+      "fixture": "adapters/render-web/fixtures/cells/style.alignSelf--stretch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.alignSelf=stretch"
+    },
+    {
+      "cell": "style.alignSelf=baseline",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for alignSelf",
+      "fixture": "adapters/render-web/fixtures/cells/style.alignSelf--baseline.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.alignSelf=baseline"
+    },
+    {
+      "cell": "style.alignSelf=inherit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for alignSelf",
+      "fixture": "adapters/render-web/fixtures/cells/style.alignSelf--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.alignSelf=inherit"
+    },
+    {
+      "cell": "style.alignSelf=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for alignSelf",
+      "fixture": "adapters/render-web/fixtures/cells/style.alignSelf--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.alignSelf=token"
+    },
+    {
+      "cell": "style.alignSelf=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.alignSelf--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.alignSelf=unresolved"
+    },
+    {
+      "cell": "style.alignContent=start",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for alignContent",
+      "fixture": "adapters/render-web/fixtures/cells/style.alignContent--start.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.alignContent=start"
+    },
+    {
+      "cell": "style.alignContent=center",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for alignContent",
+      "fixture": "adapters/render-web/fixtures/cells/style.alignContent--center.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.alignContent=center"
+    },
+    {
+      "cell": "style.alignContent=end",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for alignContent",
+      "fixture": "adapters/render-web/fixtures/cells/style.alignContent--end.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.alignContent=end"
+    },
+    {
+      "cell": "style.alignContent=stretch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for alignContent",
+      "fixture": "adapters/render-web/fixtures/cells/style.alignContent--stretch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.alignContent=stretch"
+    },
+    {
+      "cell": "style.alignContent=baseline",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for alignContent",
+      "fixture": "adapters/render-web/fixtures/cells/style.alignContent--baseline.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.alignContent=baseline"
+    },
+    {
+      "cell": "style.alignContent=spaceBetween",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for alignContent",
+      "fixture": "adapters/render-web/fixtures/cells/style.alignContent--spaceBetween.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.alignContent=spaceBetween"
+    },
+    {
+      "cell": "style.alignContent=spaceAround",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for alignContent",
+      "fixture": "adapters/render-web/fixtures/cells/style.alignContent--spaceAround.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.alignContent=spaceAround"
+    },
+    {
+      "cell": "style.alignContent=spaceEvenly",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for alignContent",
+      "fixture": "adapters/render-web/fixtures/cells/style.alignContent--spaceEvenly.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.alignContent=spaceEvenly"
+    },
+    {
+      "cell": "style.alignContent=inherit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for alignContent",
+      "fixture": "adapters/render-web/fixtures/cells/style.alignContent--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.alignContent=inherit"
+    },
+    {
+      "cell": "style.alignContent=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for alignContent",
+      "fixture": "adapters/render-web/fixtures/cells/style.alignContent--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.alignContent=token"
+    },
+    {
+      "cell": "style.alignContent=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.alignContent--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.alignContent=unresolved"
+    },
+    {
+      "cell": "style.fillLayers=fillLayers",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for fillLayers",
+      "fixture": "adapters/render-web/fixtures/cells/style.fillLayers--fillLayers.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fillLayers=fillLayers"
+    },
+    {
+      "cell": "style.fillLayers=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.fillLayers=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for fillLayers",
+      "fixture": "adapters/render-web/fixtures/cells/style.fillLayers--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fillLayers=token"
+    },
+    {
+      "cell": "style.fillLayers=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.fillLayers--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fillLayers=unresolved"
+    },
+    {
+      "cell": "style.appearance=auto",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for appearance",
+      "fixture": "adapters/render-web/fixtures/cells/style.appearance--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.appearance=auto"
+    },
+    {
+      "cell": "style.appearance=none",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for appearance",
+      "fixture": "adapters/render-web/fixtures/cells/style.appearance--none.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.appearance=none"
+    },
+    {
+      "cell": "style.appearance=textfield",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for appearance",
+      "fixture": "adapters/render-web/fixtures/cells/style.appearance--textfield.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.appearance=textfield"
+    },
+    {
+      "cell": "style.appearance=menulist",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for appearance",
+      "fixture": "adapters/render-web/fixtures/cells/style.appearance--menulist.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.appearance=menulist"
+    },
+    {
+      "cell": "style.appearance=button",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for appearance",
+      "fixture": "adapters/render-web/fixtures/cells/style.appearance--button.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.appearance=button"
+    },
+    {
+      "cell": "style.appearance=inherit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for appearance",
+      "fixture": "adapters/render-web/fixtures/cells/style.appearance--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.appearance=inherit"
+    },
+    {
+      "cell": "style.appearance=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for appearance",
+      "fixture": "adapters/render-web/fixtures/cells/style.appearance--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.appearance=token"
+    },
+    {
+      "cell": "style.appearance=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.appearance--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.appearance=unresolved"
     },
     {
       "cell": "when.minWidth",

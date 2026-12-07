@@ -55,6 +55,7 @@ export class ChromeCdp {
     const profile = mkdtempSync(join(tmpdir(), "dui-render-web-chrome-"));
     const args = [
       "--headless",
+      ...(process.platform === "linux" ? ["--no-sandbox", "--disable-dev-shm-usage"] : []),
       "--remote-debugging-port=0",
       `--user-data-dir=${profile}`,
       "--no-first-run",

@@ -200,6 +200,7 @@ async function checkCell(
       await cdp.navigate(page, pathToFileURL(htmlPath).href);
       const ready = await cdp.evaluate(page, "window.__duiRenderReady === true");
       if (!ready) throw new Error("renderer did not report ready");
+      await cdp.evaluate(page, "window.__duiRenderSettled ?? Promise.resolve(true)", true);
       for (const action of (view.actions ?? []) as Action[]) await performAction(cdp, page, action);
       await performAction(cdp, page, { type: "waitFrame" });
       const png = await cdp.screenshot(page);
