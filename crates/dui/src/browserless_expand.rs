@@ -962,7 +962,11 @@ fn relative_source_file(file: &str, project: Option<&Path>) -> String {
     file.to_owned()
 }
 
-fn location_for(provenance: Option<&Map<String, Value>>, project: Option<&Path>) -> Value {
+fn location_for(
+    provenance: Option<&Map<String, Value>>,
+    project: Option<&Path>,
+    model_files: &std::collections::BTreeSet<&str>,
+) -> Value {
     if let Some(original) = provenance
         .and_then(|value| value.get("original"))
         .and_then(Value::as_object)
@@ -972,13 +976,16 @@ fn location_for(provenance: Option<&Map<String, Value>>, project: Option<&Path>)
             original.get("column").and_then(Value::as_u64),
         )
     {
-        return json!({
-            "file": relative_source_file(file, project),
-            "line": line,
-            "column": column,
-            "start": 0,
-            "end": 0,
-        });
+        let rel = relative_source_file(file, project);
+        if model_files.contains(rel.as_str()) {
+            return json!({
+                "file": rel,
+                "line": line,
+                "column": column,
+                "start": 0,
+                "end": 0,
+            });
+        }
     }
     json!({"file":"browserless-dom.json","line":1,"column":1,"start":0,"end":0})
 }
@@ -1011,6 +1018,7 @@ fn convert_node(
     project: Option<&Path>,
     base_url: &str,
     images: &std::collections::BTreeMap<String, Value>,
+    model_files: &std::collections::BTreeSet<&str>,
 ) -> Option<Value> {
     match node.get("kind").and_then(Value::as_str) {
         Some("text") => {
@@ -1026,7 +1034,7 @@ fn convert_node(
                 "kind":"text",
                 "id":format!("runtime-dom@{next_id}"),
                 "parts":[literal(Value::String(text.to_owned()))],
-                "location":location_for(None, project),
+                "location":location_for(None, project, model_files),
             }))
         }
         Some("element") => {
@@ -1150,7 +1158,9 @@ fn convert_node(
                 .map(|children| {
                     children
                         .iter()
-                        .filter_map(|child| convert_node(child, next_id, project, base_url, images))
+                        .filter_map(|child| {
+                            convert_node(child, next_id, project, base_url, images, model_files)
+                        })
                         .collect::<Vec<_>>()
                 })
                 .unwrap_or_default();
@@ -1162,7 +1172,7 @@ fn convert_node(
                 "propSources":json!([]),
                 "classEvidence":json!(null),
                 "children":children,
-                "location":location_for(provenance, project),
+                "location":location_for(provenance, project, model_files),
             }))
         }
         _ => None,
@@ -1586,6 +1596,180 @@ fn validate_static_document_execution(
     Ok(())
 }
 
+fn normalized_url_path(url: &url::Url) -> &str {
+    let path = url.path().trim_end_matches('/');
+    if path.is_empty() { "/" } else { path }
+}
+
+fn relative_path_under(file: &Path, base: &Path) -> Option<String> {
+    if let Ok(relative) = file.strip_prefix(base) {
+        return Some(
+            relative
+                .to_string_lossy()
+                .replace('\\', "/")
+                .trim_start_matches("./")
+                .trim_start_matches('/')
+                .to_owned(),
+        );
+    }
+    let (Ok(file), Ok(base)) = (fs::canonicalize(file), fs::canonicalize(base)) else {
+        return None;
+    };
+    file.strip_prefix(base).ok().map(|relative| {
+        relative
+            .to_string_lossy()
+            .replace('\\', "/")
+            .trim_start_matches("./")
+            .trim_start_matches('/')
+            .to_owned()
+    })
+}
+
+fn executed_html_matches_document(
+    execution: &Value,
+    location: &dui_core::source_model::Location,
+    project: Option<&Path>,
+) -> bool {
+    let expected = normalized_model_file(&location.file, project);
+    if !expected.ends_with(".html") {
+        return false;
+    }
+    let Some(executed_html) = execution
+        .get("input")
+        .and_then(|input| input.get("html"))
+        .and_then(Value::as_str)
+        .or_else(|| {
+            execution
+                .get("tree")
+                .and_then(|tree| tree.get("provenance"))
+                .and_then(|provenance| provenance.get("detail"))
+                .and_then(Value::as_str)
+        })
+    else {
+        return false;
+    };
+    let html_path = Path::new(executed_html);
+    let actual = execution
+        .get("input")
+        .and_then(|input| input.get("root"))
+        .and_then(Value::as_str)
+        .and_then(|root| relative_path_under(html_path, Path::new(root)))
+        .or_else(|| project.and_then(|project| relative_path_under(html_path, project)));
+    let Some(actual) = actual else {
+        return false;
+    };
+    if actual == expected {
+        return true;
+    }
+    expected != "index.html"
+        && !expected.ends_with("/index.html")
+        && actual == format!("{}/index.html", expected.trim_end_matches(".html"))
+}
+
+fn settled_url_matches_route(execution: &Value, base_url: &str) -> bool {
+    let Ok(base) = url::Url::parse(base_url) else {
+        return false;
+    };
+    let Some(settled) = execution.get("settledUrl").and_then(Value::as_str) else {
+        return true;
+    };
+    let Ok(settled) = url::Url::parse(settled) else {
+        return false;
+    };
+    settled.origin() == base.origin()
+        && normalized_url_path(&settled) == normalized_url_path(&base)
+        && settled.fragment().unwrap_or_default() == base.fragment().unwrap_or_default()
+}
+
+fn document_root_proof(
+    execution: &Value,
+    tree: &Value,
+    model: &SourceModel,
+    component_id: &str,
+    location: &dui_core::source_model::Location,
+    project: Option<&Path>,
+    base_url: &str,
+) -> bool {
+    if !static_document_component(model, component_id) {
+        return false;
+    }
+    let Ok(url) = url::Url::parse(base_url) else {
+        return false;
+    };
+    let path = normalized_url_path(&url);
+    let screen_bound = model.screens.iter().any(|screen| {
+        screen.component == component_id
+            && screen.layout_chain.is_empty()
+            && screen
+                .route
+                .as_deref()
+                .is_some_and(|route| route.trim_end_matches('/') == path || route == path)
+    });
+    if !screen_bound {
+        return false;
+    }
+    let shell_html_root = tree.get("kind").and_then(Value::as_str) == Some("element")
+        && tree.get("tag").and_then(Value::as_str) == Some("html")
+        && tree
+            .get("provenance")
+            .and_then(Value::as_object)
+            .is_some_and(|provenance| {
+                provenance.get("label").and_then(Value::as_str) == Some("html-shell")
+                    && provenance.get("confidence").and_then(Value::as_str) == Some("high")
+            });
+    if !shell_html_root
+        || !executed_html_matches_document(execution, location, project)
+        || !settled_url_matches_route(execution, base_url)
+    {
+        return false;
+    }
+    let Some(mount) = execution.get("mount").and_then(Value::as_object) else {
+        return false;
+    };
+    let executed_module = execution
+        .get("modules")
+        .and_then(Value::as_array)
+        .is_some_and(|modules| !modules.is_empty())
+        || json_u64(mount.get("moduleScriptCount")) > 0;
+    if !executed_module || execution.get("settled").and_then(Value::as_bool) == Some(false) {
+        return false;
+    }
+    let initial_markup_replaced = mount
+        .get("initialShellMarkupReplaced")
+        .and_then(Value::as_bool)
+        == Some(true);
+    let server_markup = mount.get("shellHasServerMarkup").and_then(Value::as_bool) == Some(true)
+        && !initial_markup_replaced;
+    if server_markup {
+        return json_u64(mount.get("inlineScriptDataCount")) > 0;
+    }
+    mount
+        .get("addedElements")
+        .and_then(Value::as_array)
+        .is_some_and(|elements| {
+            elements.iter().any(|element| {
+                let parent_is_body_shell = element
+                    .get("parentXpath")
+                    .and_then(Value::as_str)
+                    .is_some_and(|xpath| {
+                        xpath == "/html[1]/body[1]" || xpath.starts_with("/html[1]/body[1]/")
+                    });
+                let mounted_into_shell = element.get("parentWasShell").and_then(Value::as_bool)
+                    == Some(true)
+                    && element.get("presentAtSettle").and_then(Value::as_bool) == Some(true)
+                    && parent_is_body_shell;
+                let empty_or_replaced =
+                    element.get("parentInitiallyEmpty").and_then(Value::as_bool) == Some(true)
+                        || (initial_markup_replaced
+                            && element
+                                .get("parentInitialMarkupReplaced")
+                                .and_then(Value::as_bool)
+                                != Some(false));
+                mounted_into_shell && empty_or_replaced
+            })
+        })
+}
+
 fn static_document_root_proof(node: &Value, tag: Option<&str>) -> bool {
     node.get("kind").and_then(Value::as_str) == Some("element")
         && tag.is_none_or(|expected| node.get("tag").and_then(Value::as_str) == Some(expected))
@@ -1722,6 +1906,15 @@ fn validate_executed_tree(
         );
     }
     if route_shell_proven
+        || document_root_proof(
+            execution,
+            tree,
+            model,
+            component,
+            proof_location,
+            project,
+            base_url,
+        )
         || execution_tree_has_root_proof(
             tree,
             model,
@@ -2015,6 +2208,8 @@ fn model_with_executed_root(
             .is_some_and(|entry| matches!(entry.root, Node::Fragment(_)));
     let mut next_id = 0u64;
     let images = execution_image_evidence(execution);
+    let model_files: std::collections::BTreeSet<&str> =
+        model.files.iter().map(|file| file.path.as_str()).collect();
     let mut root = if fragment_static_root {
         let component_model = model
             .components
@@ -2040,12 +2235,21 @@ fn model_with_executed_root(
                     Some("script" | "template")
                 )
             })
-            .filter_map(|child| convert_node(child, &mut next_id, project, base_url, &images))
+            .filter_map(|child| {
+                convert_node(
+                    child,
+                    &mut next_id,
+                    project,
+                    base_url,
+                    &images,
+                    &model_files,
+                )
+            })
             .collect::<Vec<_>>();
         fragment["children"] = Value::Array(children);
         fragment
     } else {
-        convert_node(tree, &mut next_id, project, base_url, &images)
+        convert_node(tree, &mut next_id, project, base_url, &images, &model_files)
             .ok_or_else(|| "execution output tree is not an element".to_owned())?
     };
     let mut value = serde_json::to_value(model).map_err(|error| error.to_string())?;

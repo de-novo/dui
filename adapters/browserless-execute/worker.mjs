@@ -2263,6 +2263,18 @@ for (const element of window.document.querySelectorAll('*')) {
   initialContentEmpty.set(element, element.children.length === 0 && (element.textContent ?? '').trim() === '');
 }
 const NON_MARKUP_BODY_TAGS = new Set(['script', 'style', 'template', 'link', 'meta', 'noscript']);
+const initialMeaningfulChildren = new WeakMap();
+const initialMeaningfulChildSet = new WeakSet();
+for (const element of window.document.querySelectorAll('*')) {
+  const children = [...element.childNodes].filter(
+    (child) =>
+      (child.nodeType === 1 && !NON_MARKUP_BODY_TAGS.has(child.localName))
+      || (child.nodeType === 3 && (child.textContent ?? '').trim() !== ''),
+  );
+  initialMeaningfulChildren.set(element, children);
+  for (const child of children) initialMeaningfulChildSet.add(child);
+}
+const removedInitialMeaningfulChildren = new WeakSet();
 function bodyElementCount() {
   return window.document.body?.querySelectorAll('*').length ?? 0;
 }
@@ -2355,7 +2367,15 @@ function recordMountMutations(records) {
     }
     if (record.type !== 'childList') continue;
     for (const node of record.removedNodes) {
-      if (!node || !initialShellMarkupNodes.length) continue;
+      if (!node) continue;
+      if (initialMeaningfulChildSet.has(node)) {
+        removedInitialMeaningfulChildren.add(node);
+      } else if (node.nodeType === 1 && shellElements.has(node)) {
+        for (const descendant of node.querySelectorAll('*')) {
+          if (initialMeaningfulChildSet.has(descendant)) removedInitialMeaningfulChildren.add(descendant);
+        }
+      }
+      if (!initialShellMarkupNodes.length) continue;
       if (initialShellMarkupNodeSet.has(node)) {
         removedInitialShellMarkupNodes.add(node);
       } else if (node.nodeType === 1 && shellElements.has(node)) {
@@ -2371,6 +2391,7 @@ function recordMountMutations(records) {
         const parent = node.parentElement;
         addedBodyElements.push({
           node,
+          parent,
           tag: node.localName,
           xpath: xpath(node),
           parentXpath: parent ? xpath(parent) : null,
@@ -2412,8 +2433,20 @@ function mountEvidence() {
     bodyCharacterDataMutations,
     clientMounted,
     addedElements: addedBodyElements.map((entry) => {
-      const { node, ...publicEntry } = entry;
-      return { ...publicEntry, presentAtSettle: window.document.documentElement.contains(node) };
+      const { node, parent, ...publicEntry } = entry;
+      const initialChildren = parent && shellElements.has(parent)
+        ? (initialMeaningfulChildren.get(parent) ?? [])
+        : [];
+      const parentInitialMarkupReplaced =
+        initialChildren.length > 0
+        && initialChildren.every(
+          (child) => removedInitialMeaningfulChildren.has(child) && !parent.contains(child),
+        );
+      return {
+        ...publicEntry,
+        parentInitialMarkupReplaced,
+        presentAtSettle: window.document.documentElement.contains(node),
+      };
     }),
   };
 }
@@ -2666,6 +2699,7 @@ const pathEvidenceCount =
 const observedRoutingMode = hashEvidenceCount > 0 ? 'hash' : (pathEvidenceCount > 0 ? 'path' : 'unresolved');
 const result = {
   input: { html: path.resolve(htmlPath), root, projectRoot, baseUrl, isSecureContext: secureContext, width, height, fixedNow, seed, measurementRound: layoutMeasurements.round },
+  settledUrl: window.location?.href ?? baseUrl,
   location: {
     href: window.location.href,
     pathname: window.location.pathname,

@@ -2344,6 +2344,292 @@ document.body.appendChild(main);
     }
 }
 
+fn write_document_app_fixture(
+    root: &Path,
+    source_html: &str,
+    built_html: &str,
+    module_script: &str,
+    extra_source_pages: &[(&str, &str)],
+) {
+    let project = root.join("doc-app");
+    fs::create_dir_all(project.join("dist/assets")).expect("dist assets");
+    fs::write(project.join("index.html"), source_html).expect("source index.html");
+    for (name, contents) in extra_source_pages {
+        fs::write(project.join(name), contents).expect("extra source html");
+    }
+    fs::write(project.join("dist/index.html"), built_html).expect("built index.html");
+    fs::write(project.join("dist/assets/index.js"), module_script).expect("built module");
+
+    let model = dui_lang_html::extract(&project, Path::new("index.html")).expect("html model");
+    let model_dir = root.join("doc-model");
+    fs::create_dir_all(&model_dir).expect("model dir");
+    fs::write(
+        model_dir.join("source-model.json"),
+        serde_json::to_vec(&model).expect("model json"),
+    )
+    .expect("source model");
+    fs::write(
+        model_dir.join("snapshot.json"),
+        serde_json::to_vec(&serde_json::json!({"projectRoot": project})).expect("snapshot json"),
+    )
+    .expect("snapshot");
+}
+
+fn run_document_app_expand(
+    root: &Path,
+    component: &str,
+    out: &Path,
+    extra: &[&str],
+) -> (Value, String) {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_dui"));
+    command
+        .arg("expand")
+        .arg(root.join("doc-model/source-model.json"))
+        .arg("--component")
+        .arg(component)
+        .arg("--width")
+        .arg("1440")
+        .arg("--height")
+        .arg("920")
+        .arg("--out")
+        .arg(out)
+        .arg("--execute")
+        .arg("--execute-root")
+        .arg(root.join("doc-app/dist"))
+        .args(extra);
+    let output = command.output().expect("dui expand runs");
+    (
+        serde_json::from_slice(&output.stdout).unwrap_or_else(|_| {
+            serde_json::json!({
+                "status":"not-json",
+                "stderr":String::from_utf8_lossy(&output.stderr)
+            })
+        }),
+        String::from_utf8_lossy(&output.stderr).to_string(),
+    )
+}
+
+#[test]
+fn document_screen_empty_shell_client_mount_is_accepted() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_document_app_fixture(
+        directory.path(),
+        r#"<!doctype html><html lang="en"><head><title>App</title></head><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>"#,
+        r#"<!doctype html><html lang="en"><head><title>App</title><script type="module" src="/assets/index.js"></script></head><body><div id="app"></div></body></html>"#,
+        r#"
+const host = document.getElementById('app');
+const shell = document.createElement('div');
+shell.id = 'mounted-app';
+const heading = document.createElement('h1');
+heading.textContent = 'Mounted document app';
+shell.appendChild(heading);
+host.appendChild(shell);
+"#,
+        &[],
+    );
+    let out = directory.path().join("doc-empty-mount.json");
+    let (response, stderr) =
+        run_document_app_expand(directory.path(), "index.html#document", &out, &[]);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["execution"]["status"], "executed", "{response}");
+    let expanded = fs::read_to_string(&out).expect("expanded json");
+    assert_eq!(
+        expanded_text_by_id(&expanded, "index.html#document", "mounted-app").as_deref(),
+        Some("Mounted document app"),
+        "{expanded}"
+    );
+}
+
+#[test]
+fn document_screen_replaced_placeholder_mount_is_accepted() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_document_app_fixture(
+        directory.path(),
+        r#"<!doctype html><html lang="en"><head><title>App</title></head><body><div id="app"><div class="loading">Booting</div></div><script type="module" src="/src/main.js"></script></body></html>"#,
+        r#"<!doctype html><html lang="en"><head><title>App</title><script type="module" src="/assets/index.js"></script></head><body><div id="app"><div class="loading">Booting</div></div></body></html>"#,
+        r#"
+const host = document.getElementById('app');
+const main = document.createElement('main');
+main.id = 'replaced-app';
+main.textContent = 'Replaced placeholder content';
+host.replaceChildren(main);
+"#,
+        &[],
+    );
+    let out = directory.path().join("doc-replaced-mount.json");
+    let report_path = directory.path().join("doc-replaced-report.json");
+    let (response, stderr) = run_document_app_expand(
+        directory.path(),
+        "index.html#document",
+        &out,
+        &[
+            "--execution-report",
+            report_path.to_str().expect("report path"),
+        ],
+    );
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["execution"]["status"], "executed", "{response}");
+    let expanded = fs::read_to_string(&out).expect("expanded json");
+    assert_eq!(
+        expanded_text_by_id(&expanded, "index.html#document", "replaced-app").as_deref(),
+        Some("Replaced placeholder content"),
+        "{expanded}"
+    );
+    assert!(!expanded.contains("Booting"), "{expanded}");
+    let report = report_json(&report_path);
+    assert_eq!(report["mount"]["initialShellMarkupReplaced"], true);
+    assert_eq!(
+        report["mount"]["addedElements"][0]["parentInitialMarkupReplaced"],
+        true
+    );
+}
+
+#[test]
+fn document_screen_prerendered_hydrated_shell_with_boot_data_is_accepted() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_document_app_fixture(
+        directory.path(),
+        r#"<!doctype html><html lang="en"><head><title>App</title></head><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>"#,
+        r#"<!doctype html><html lang="en"><head><title>App</title><script type="module" src="/assets/index.js"></script></head><body><div id="app"><header>Prerendered</header><main><p id="hydrated-text">Initial</p></main><script type="application/json" id="prerender-data">{"ready":true}</script></div></body></html>"#,
+        r#"
+const target = document.getElementById('hydrated-text');
+if (target && target.firstChild) {
+  target.firstChild.data = 'Hydrated in place';
+}
+"#,
+        &[],
+    );
+    let out = directory.path().join("doc-hydrated.json");
+    let (response, stderr) =
+        run_document_app_expand(directory.path(), "index.html#document", &out, &[]);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["execution"]["status"], "executed", "{response}");
+    let expanded = fs::read_to_string(&out).expect("expanded json");
+    assert_eq!(
+        expanded_text_by_id(&expanded, "index.html#document", "hydrated-text").as_deref(),
+        Some("Hydrated in place"),
+        "{expanded}"
+    );
+}
+
+#[test]
+fn document_screen_mismatched_shell_document_rejects_with_execution_proof_missing() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_document_app_fixture(
+        directory.path(),
+        r#"<!doctype html><html lang="en"><head><title>Home</title></head><body><a href="./about.html">About</a><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>"#,
+        r#"<!doctype html><html lang="en"><head><title>Home</title><script type="module" src="/assets/index.js"></script></head><body><div id="app"></div></body></html>"#,
+        r#"
+const host = document.getElementById('app');
+const div = document.createElement('div');
+div.textContent = 'Home shell content';
+host.appendChild(div);
+"#,
+        &[(
+            "about.html",
+            r#"<!doctype html><html lang="en"><head><title>About</title></head><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>"#,
+        )],
+    );
+    let out = directory.path().join("doc-mismatch.json");
+    let (response, stderr) =
+        run_document_app_expand(directory.path(), "about.html#document", &out, &[]);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(
+        response["execution"]["status"], "execution-failed",
+        "{response}"
+    );
+    assert!(
+        response["execution"]["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("execution-proof-missing")),
+        "{response}"
+    );
+}
+
+#[test]
+fn document_screen_login_gate_redirect_rejects_with_execution_proof_missing() {
+    for (name, script) in [
+        (
+            "history-redirect",
+            r#"
+window.history.replaceState(null, '', '/login');
+const host = document.getElementById('app');
+const form = document.createElement('form');
+form.textContent = 'Sign in';
+host.appendChild(form);
+"#,
+        ),
+        (
+            "hash-redirect",
+            r#"
+window.location.hash = '#/login';
+const host = document.getElementById('app');
+const form = document.createElement('form');
+form.textContent = 'Sign in';
+host.appendChild(form);
+"#,
+        ),
+    ] {
+        let directory = tempfile::tempdir().expect("tempdir");
+        write_document_app_fixture(
+            directory.path(),
+            r#"<!doctype html><html lang="en"><head><title>App</title></head><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>"#,
+            r#"<!doctype html><html lang="en"><head><title>App</title><script type="module" src="/assets/index.js"></script></head><body><div id="app"></div></body></html>"#,
+            script,
+            &[],
+        );
+        let out = directory.path().join(format!("doc-{name}.json"));
+        let (response, stderr) =
+            run_document_app_expand(directory.path(), "index.html#document", &out, &[]);
+        assert_eq!(response["status"], "ok", "{name}: {stderr} {response}");
+        assert_eq!(
+            response["execution"]["status"], "execution-failed",
+            "{name}: {response}"
+        );
+        assert!(
+            response["execution"]["reason"]
+                .as_str()
+                .is_some_and(|reason| reason.contains("execution-proof-missing")),
+            "{name}: {response}"
+        );
+    }
+}
+
+#[test]
+fn non_document_screen_login_gate_placeholder_replacement_rejects_with_execution_proof_missing() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const root = document.getElementById('root');
+const gate = document.createElement('div');
+gate.className = 'auth-gate';
+const form = document.createElement('form');
+form.textContent = 'Sign in required';
+gate.appendChild(form);
+root.replaceChildren(gate);
+"#,
+    );
+    fs::write(
+        directory.path().join("project/dist/index.html"),
+        r#"<!doctype html><html><head><title>fixture</title></head><body><div id="root"><div class="loader">Loading</div></div><script type="module" src="/assets/index.js"></script></body></html>"#,
+    )
+    .expect("shell with loader placeholder");
+    let out = directory.path().join("login-gate-replacement.json");
+    let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(
+        response["execution"]["status"], "execution-failed",
+        "{response}"
+    );
+    assert!(
+        response["execution"]["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("execution-proof-missing")),
+        "{response}"
+    );
+}
+
 fn write_route_inventory_shell_fixture(
     root: &Path,
     angular_json: &str,
