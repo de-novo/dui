@@ -185,6 +185,28 @@ const INHERITED_PROPERTIES = new Set([
   "writingDirection",
 ]);
 
+const FONT_RELATIVE_INHERITED_PROPERTIES = new Set([
+  "fontSize",
+  "lineHeight",
+  "letterSpacing",
+  "tabSize",
+]);
+
+const FONT_RELATIVE_UNITS = new Set(["em", "percent", "ch", "ex", "cap", "ic", "lh", "rlh"]);
+
+function isFontRelativeValue(value: Json | undefined): boolean {
+  if (!value || typeof value !== "object") return false;
+  if (value.kind === "length") return FONT_RELATIVE_UNITS.has(String(value.unit));
+  if (value.kind === "clamp") {
+    return (
+      FONT_RELATIVE_UNITS.has(String(value.min?.unit)) ||
+      FONT_RELATIVE_UNITS.has(String(value.preferred?.unit)) ||
+      FONT_RELATIVE_UNITS.has(String(value.max?.unit))
+    );
+  }
+  return false;
+}
+
 const LENGTH_PROPERTIES = new Set([
   "gridColumnMinimum",
   "flexBasis",
@@ -677,7 +699,12 @@ function resolveStyleValue(
   }
   if (value.kind === "keyword" && value.value === "inherit") {
     const inherited = parentValues[property];
-    if (inherited) return { value: inherited };
+    if (inherited) {
+      if (FONT_RELATIVE_INHERITED_PROPERTIES.has(property) && isFontRelativeValue(inherited)) {
+        return { value };
+      }
+      return { value: inherited };
+    }
     return {
       value,
       unresolved: {
@@ -699,7 +726,12 @@ function computeStyleValues(
 ): { values: StyleValues; unresolved: UnresolvedIssue[] } {
   const values: StyleValues = {};
   for (const property of INHERITED_PROPERTIES) {
-    if (parentValues[property]) values[property] = parentValues[property];
+    const inherited = parentValues[property];
+    if (!inherited) continue;
+    if (FONT_RELATIVE_INHERITED_PROPERTIES.has(property) && isFontRelativeValue(inherited)) {
+      continue;
+    }
+    values[property] = inherited;
   }
   const unresolved: UnresolvedIssue[] = [];
   for (const declaration of node.style ?? []) {

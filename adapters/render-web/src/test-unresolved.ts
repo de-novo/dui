@@ -2013,6 +2013,111 @@ async function main(): Promise<void> {
     assert.match(String(visCheck.unresDataset), /visibility/);
     assert.equal(visCheck.tabSize, "4");
     await cdp.closePage(visPage.page);
+
+    const relativeFontModel: Json = {
+      schemaVersion: 1,
+      extractor: { name: "render-web-test", version: "0" },
+      files: [{ path: "src/Test.tsx", language: "typescript", sha256: "0".repeat(64) }],
+      documentStyle: {
+        rootFontSize: { value: 16, unit: "px" },
+      },
+      components: [
+        {
+          id: "root",
+          name: "root",
+          location,
+          root: {
+            kind: "element",
+            id: "font-root",
+            tag: "main",
+            children: [
+              {
+                kind: "element",
+                id: "em-parent",
+                tag: "div",
+                style: [declaration("fontSize", { kind: "length", value: 2, unit: "em" })],
+                children: [
+                  {
+                    kind: "element",
+                    id: "em-child",
+                    tag: "span",
+                    style: [
+                      declaration("display", { kind: "keyword", value: "inline-block" }),
+                      declaration("marginTop", { kind: "length", value: -0.25, unit: "em" }),
+                    ],
+                    children: [text("em-child-text", "child")],
+                    location,
+                  },
+                  {
+                    kind: "element",
+                    id: "em-inherit-child",
+                    tag: "span",
+                    style: [declaration("fontSize", { kind: "keyword", value: "inherit" })],
+                    children: [text("em-inherit-text", "inherit")],
+                    location,
+                  },
+                ],
+                location,
+              },
+              {
+                kind: "element",
+                id: "lh-parent",
+                tag: "div",
+                style: [
+                  declaration("fontSize", { kind: "length", value: 20, unit: "px" }),
+                  declaration("lineHeight", { kind: "length", value: 1.5, unit: "em" }),
+                ],
+                children: [
+                  {
+                    kind: "element",
+                    id: "lh-child",
+                    tag: "span",
+                    style: [declaration("fontSize", { kind: "length", value: 10, unit: "px" })],
+                    children: [text("lh-child-text", "line")],
+                    location,
+                  },
+                ],
+                location,
+              },
+            ],
+            location,
+          },
+        },
+      ],
+    };
+    const relativeFontPage = await openModel(cdp, scratch, "relative-font", relativeFontModel, {
+      component: "root",
+      unresolvedLabels: false,
+    });
+    const relativeFontMetrics = (await cdp.evaluate(
+      relativeFontPage.page,
+      `(() => {
+        const read = (id) => {
+          const el = document.querySelector('[data-dui-node="' + id + '"]');
+          const cs = el ? getComputedStyle(el) : null;
+          return {
+            fontSize: cs?.fontSize ?? '',
+            marginTop: cs?.marginTop ?? '',
+            lineHeight: cs?.lineHeight ?? '',
+            inlineFontSize: el instanceof HTMLElement ? el.style.fontSize : '',
+          };
+        };
+        return {
+          parent: read('em-parent'),
+          child: read('em-child'),
+          inheritChild: read('em-inherit-child'),
+          lhChild: read('lh-child'),
+        };
+      })()`,
+    )) as Json;
+    assert.equal(relativeFontMetrics.parent.fontSize, "32px");
+    assert.equal(relativeFontMetrics.child.fontSize, "32px");
+    assert.equal(relativeFontMetrics.child.marginTop, "-8px");
+    assert.equal(relativeFontMetrics.child.inlineFontSize, "");
+    assert.equal(relativeFontMetrics.inheritChild.fontSize, "32px");
+    assert.equal(relativeFontMetrics.lhChild.fontSize, "10px");
+    assert.equal(relativeFontMetrics.lhChild.lineHeight, "30px");
+    await cdp.closePage(relativeFontPage.page);
   } finally {
     await cdp.close();
     rmSync(scratch, { recursive: true, force: true });

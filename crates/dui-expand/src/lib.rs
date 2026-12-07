@@ -8177,6 +8177,7 @@ pub fn expand_model(
         model,
         &options.component,
         options.viewport,
+        base_initial_font_size,
         proven_color_scheme,
         &dom_attrs_closed,
         options.settled_execution,
