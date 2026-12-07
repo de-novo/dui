@@ -228,7 +228,7 @@ TypeScript 适配器可以用确定性的示例数据初始化查询槽位。它
 
 | 分组 | 属性 | 值 |
 | --- | --- | --- |
-| Layout | `direction` | `row`、`column`、`overlay` |
+| Layout | `direction` | `row`、`column`、`row-reverse`、`column-reverse`、`overlay` |
 | | `alignItems` | `start`、`center`、`end`、`stretch`、`baseline` |
 | | `justifyContent` | `start`、`center`、`end`、`spaceBetween`、`spaceAround`、`spaceEvenly` |
 | | `wrap` | `wrap`、`nowrap` |
@@ -245,6 +245,8 @@ TypeScript 适配器可以用确定性的示例数据初始化查询槽位。它
 | | `lineHeight` | length 或 number |
 | | `textAlign` | `start`、`center`、`end`、`justify` |
 | Radius and border | `borderRadius`、`borderWidth` | length |
+
+`row-reverse` 和 `column-reverse` 保持 `row`、`column` 的主轴，同时交换主轴起点和终点。平台映射为：Web/CSS 使用 `flex-direction: row-reverse` 或 `column-reverse`；GPUI/Taffy 和共享 dui-layout 使用相应的反向 flex-direction；SwiftUI/AppKit、Compose、GTK 和 WinUI 在布局路径能够表示时，组合反向子节点顺序和反向 start/end 排布，否则通过平台的 unrenderable 标记报告 `direction`。渲染器绝不能把反向方向静默当作 `row` 或 `column`。
 
 `Start` 和 `end` 是书写方向上的起始侧和结束侧。
 
@@ -299,7 +301,7 @@ JSON Schema 检查形状、枚举、模式和必填字段。Rust 读取器（`So
 
 | 模型 | GPUI |
 | --- | --- |
-| `direction` `row`、`column` | `flex_row`、`flex_col` |
+| `direction` `row`、`column`、`row-reverse`、`column-reverse` | `flex_row`、`flex_col` 以及相应的 Taffy 反向方向 |
 | `direction` `overlay` | 子节点以 `absolute` 相互叠放 |
 | `alignItems`、`justifyContent`、`wrap`、`grow` | 同名的 Taffy flexbox 值 |
 | Spacing 和 size 属性 | 同名的 padding、margin、gap 和 size。GPUI 从左到右布局，因此 `start` 和 `end` 对应 left 和 right |

@@ -1123,7 +1123,12 @@ function applyResolvedStyle(
 
   setKeyword("display", "display");
   const direction = keywordCss(values.direction);
-  if (direction === "row" || direction === "column") {
+  if (
+    direction === "row" ||
+    direction === "column" ||
+    direction === "row-reverse" ||
+    direction === "column-reverse"
+  ) {
     if (!values.display) style.display = "flex";
     style.flexDirection = direction;
   } else if (direction === "overlay") {
@@ -1400,27 +1405,9 @@ function placeholder(reason: string, locationText: string, subject = "placeholde
   return element;
 }
 
-const SVG_TAGS = new Set([
-  "svg",
-  "g",
-  "path",
-  "circle",
-  "ellipse",
-  "line",
-  "polygon",
-  "polyline",
-  "rect",
-  "defs",
-  "use",
-  "clipPath",
-  "mask",
-  "linearGradient",
-  "radialGradient",
-  "stop",
-  "pattern",
-  "text",
-  "tspan",
-]);
+const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
+const SVG_HTML_INTEGRATION_POINTS = new Set(["foreignObject", "desc", "title"]);
+type NamespaceContext = "html" | "svg";
 
 const SVG_ATTRIBUTE_NAMES: Record<string, string> = {
   accentHeight: "accent-height",
@@ -1498,11 +1485,16 @@ const SVG_ATTRIBUTE_NAMES: Record<string, string> = {
   xHeight: "x-height",
 };
 
-function createElementForTag(tag: string): HTMLElement {
-  if (SVG_TAGS.has(tag)) {
-    return document.createElementNS("http://www.w3.org/2000/svg", tag) as unknown as HTMLElement;
+function createElementForTag(tag: string, parentNamespace: NamespaceContext): HTMLElement {
+  if (parentNamespace === "svg" || tag === "svg") {
+    return document.createElementNS(SVG_NAMESPACE, tag) as unknown as HTMLElement;
   }
   return document.createElement(tag);
+}
+
+function childNamespaceContext(element: HTMLElement): NamespaceContext {
+  if (element.namespaceURI !== SVG_NAMESPACE) return "html";
+  return SVG_HTML_INTEGRATION_POINTS.has(element.localName) ? "html" : "svg";
 }
 
 function domAttributeName(element: HTMLElement, name: string): string {
@@ -2125,7 +2117,12 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     });
   };
 
-  const renderNode = (node: Json, parentValues: StyleValues, textOnlyHost?: HTMLElement): Node => {
+  const renderNode = (
+    node: Json,
+    parentValues: StyleValues,
+    textOnlyHost?: HTMLElement,
+    parentNamespace: NamespaceContext = "html",
+  ): Node => {
     if (node.kind === "text") {
       const fragment = document.createDocumentFragment();
       let text = "";
@@ -2168,7 +2165,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     if (node.kind === "fragment") {
       const fragment = document.createDocumentFragment();
       for (const child of node.children ?? [])
-        fragment.append(renderNode(child, parentValues, textOnlyHost));
+        fragment.append(renderNode(child, parentValues, textOnlyHost, parentNamespace));
       return fragment;
     }
     const imageNode = node.tag === "img" || node.role === "image";
@@ -2182,7 +2179,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       );
     const element = missingImageBytes
       ? placeholder("image bytes were not materialized", String(node.location?.file ?? ""), "image")
-      : createElementForTag(node.kind === "layer" ? "div" : roleTag(node));
+      : createElementForTag(node.kind === "layer" ? "div" : roleTag(node), parentNamespace);
     element.dataset.duiNode = node.id;
     if (node.id) targets.set(node.id, element);
     applyProps(element, node, scope);
@@ -2218,8 +2215,9 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     element.dataset.duiUnresolved = unresolvedDataset(unresolved);
     element.classList.toggle("dui-unresolved", input.unresolvedLabels && unresolved.length > 0);
     const childTextOnlyHost = textOnlyHost ?? (textOnlyElement(element) ? element : undefined);
+    const childNamespace = childNamespaceContext(element);
     for (const child of node.children ?? [])
-      element.append(renderNode(child, childValues, childTextOnlyHost));
+      element.append(renderNode(child, childValues, childTextOnlyHost, childNamespace));
     if (element instanceof HTMLSelectElement) {
       const value = evaluateExpr(node.props?.value as Json, scope);
       if (typeof value === "string" || typeof value === "number") element.value = String(value);

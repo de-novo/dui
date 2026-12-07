@@ -384,7 +384,8 @@ function tokenFor(value: Json): Json[] {
 
 function mappingFor(property: string): string {
   const custom: Record<string, string> = {
-    direction: "adapter maps row/column to flex direction and overlay to a single-cell grid",
+    direction:
+      "adapter maps row/column/row-reverse/column-reverse to flex direction and overlay to a single-cell grid",
     gridColumnMinimum:
       "adapter expands the neutral auto-fit minimum or single track to grid-template-columns",
     dotRadius: "adapter composes the neutral dot pattern as a radial-gradient tile",

@@ -1657,6 +1657,10 @@ fn apply_values(
             RValue::Keyword(keyword) => match keyword.as_str() {
                 "row" => element.style().flex_direction = Some(FlexDirection::Row),
                 "column" => element.style().flex_direction = Some(FlexDirection::Column),
+                "row-reverse" => element.style().flex_direction = Some(FlexDirection::RowReverse),
+                "column-reverse" => {
+                    element.style().flex_direction = Some(FlexDirection::ColumnReverse);
+                }
                 "overlay" => {
                     element.style().display = Some(Display::Grid);
                 }

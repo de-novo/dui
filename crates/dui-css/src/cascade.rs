@@ -2473,31 +2473,56 @@ pub fn expand_declaration(
             }
         }
         "flex-flow" => {
-            let mut direction = None;
-            let mut wrap = None;
-            for word in css_words(value) {
-                if matches!(word, "row" | "row-reverse" | "column" | "column-reverse") {
-                    direction = Some(word);
-                }
-                if matches!(word, "wrap" | "nowrap" | "wrap-reverse") {
-                    wrap = Some(word);
+            let mut direction: Option<String> = None;
+            let mut wrap: Option<String> = None;
+            let mut valid = true;
+            let words = css_words(value);
+            if words.is_empty() {
+                valid = false;
+            }
+            for word in words {
+                let lower = word.to_ascii_lowercase();
+                match lower.as_str() {
+                    "row" | "row-reverse" | "column" | "column-reverse" => {
+                        if direction.replace(lower).is_some() {
+                            valid = false;
+                            break;
+                        }
+                    }
+                    "wrap" | "nowrap" | "wrap-reverse" => {
+                        if wrap.replace(lower).is_some() {
+                            valid = false;
+                            break;
+                        }
+                    }
+                    _ => {
+                        valid = false;
+                        break;
+                    }
                 }
             }
-            if let Some(v) = direction {
-                longhands.push(longhand("flex-direction", v));
+            if !valid {
+                push_shorthand_failure(
+                    &mut longhands,
+                    &["flex-direction".into(), "flex-wrap".into()],
+                );
             } else {
-                resets.push(m::BuiltCssLonghand {
-                    css_property: "flex-direction".into(),
-                    value: typed_value("flex-direction", "row"),
-                });
-            }
-            if let Some(v) = wrap {
-                longhands.push(longhand("flex-wrap", v));
-            } else {
-                resets.push(m::BuiltCssLonghand {
-                    css_property: "flex-wrap".into(),
-                    value: typed_value("flex-wrap", "nowrap"),
-                });
+                if let Some(v) = direction {
+                    longhands.push(longhand("flex-direction", &v));
+                } else {
+                    resets.push(m::BuiltCssLonghand {
+                        css_property: "flex-direction".into(),
+                        value: typed_value("flex-direction", "row"),
+                    });
+                }
+                if let Some(v) = wrap {
+                    longhands.push(longhand("flex-wrap", &v));
+                } else {
+                    resets.push(m::BuiltCssLonghand {
+                        css_property: "flex-wrap".into(),
+                        value: typed_value("flex-wrap", "nowrap"),
+                    });
+                }
             }
         }
         "place-items" | "place-self" | "place-content" => {
@@ -3502,6 +3527,74 @@ mod tests {
             .find(|r| r.selector == ".also")
             .expect(".also");
         assert!(also.match_limits.is_empty());
+    }
+
+    #[test]
+    fn flex_direction_and_flex_flow_carry_reverse_directions() {
+        let css = concat!(
+            ".col-rev { flex-direction: column-reverse; }\n",
+            ".row-rev { flex-direction: row-reverse; }\n",
+            ".flow-col-rev { flex-flow: column-reverse wrap; }\n",
+            ".flow-row-rev { flex-flow: row-reverse; }\n",
+            ".flow-bad { flex-flow: row column; }\n",
+        );
+        let file =
+            crate::parse_stylesheet("bundle.css", css.into(), &mut tree_sitter::Parser::new())
+                .expect("css parse");
+        let table = parse_file(&file).model;
+        let find_longhand = |selector: &str, prop: &str| {
+            table
+                .rules
+                .iter()
+                .find(|r| r.selector == selector)
+                .and_then(|r| {
+                    r.declarations
+                        .iter()
+                        .flat_map(|d| d.longhands.iter().chain(d.omitted_longhand_resets.iter()))
+                        .find(|l| l.css_property == prop)
+                })
+                .map(|l| l.value.clone())
+        };
+        assert_eq!(
+            find_longhand(".col-rev", "flex-direction"),
+            Some(m::StyleValue::Keyword {
+                value: "column-reverse".into()
+            })
+        );
+        assert_eq!(
+            find_longhand(".row-rev", "flex-direction"),
+            Some(m::StyleValue::Keyword {
+                value: "row-reverse".into()
+            })
+        );
+        assert_eq!(
+            find_longhand(".flow-col-rev", "flex-direction"),
+            Some(m::StyleValue::Keyword {
+                value: "column-reverse".into()
+            })
+        );
+        assert_eq!(
+            find_longhand(".flow-col-rev", "flex-wrap"),
+            Some(m::StyleValue::Keyword {
+                value: "wrap".into()
+            })
+        );
+        assert_eq!(
+            find_longhand(".flow-row-rev", "flex-direction"),
+            Some(m::StyleValue::Keyword {
+                value: "row-reverse".into()
+            })
+        );
+        assert_eq!(
+            find_longhand(".flow-row-rev", "flex-wrap"),
+            Some(m::StyleValue::Keyword {
+                value: "nowrap".into()
+            })
+        );
+        assert!(matches!(
+            find_longhand(".flow-bad", "flex-direction"),
+            Some(m::StyleValue::Unresolved { .. })
+        ));
     }
 
     #[test]

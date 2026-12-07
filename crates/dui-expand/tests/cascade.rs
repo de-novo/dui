@@ -5766,3 +5766,114 @@ fn unproven_prop_with_undefined_placeholder_is_not_treated_as_absent() {
         "an unproven root prop must keep [aria-pressed=true] uncertain: {button:#?}"
     );
 }
+
+#[test]
+fn winning_reverse_flex_directions_from_built_css_are_represented() {
+    let base_col_rev = rule(
+        "r1",
+        ".toolbar",
+        json!({"compounds": [class(&["toolbar"])]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "flex-direction",
+        vec![
+            json!({"cssProperty": "flex-direction", "value": {"kind": "keyword", "value": "column-reverse"}}),
+        ],
+        json!(null),
+    );
+    let mut wide_row = rule(
+        "r2",
+        ".toolbar",
+        json!({"compounds": [class(&["toolbar"])]}),
+        [0, 1, 0],
+        None,
+        2,
+        false,
+        "flex-direction",
+        vec![
+            json!({"cssProperty": "flex-direction", "value": {"kind": "keyword", "value": "row"}}),
+        ],
+        json!(null),
+    );
+    wide_row["when"] =
+        json!([{"query": "(width>=640px)", "minWidth": {"value": 640, "unit": "px"}}]);
+    let flow_row_rev = rule(
+        "r3",
+        ".bar",
+        json!({"compounds": [class(&["bar"])]}),
+        [0, 1, 0],
+        None,
+        3,
+        false,
+        "flex-flow",
+        vec![
+            json!({"cssProperty": "flex-direction", "value": {"kind": "keyword", "value": "row-reverse"}}),
+            json!({"cssProperty": "flex-wrap", "value": {"kind": "keyword", "value": "wrap"}}),
+        ],
+        json!(null),
+    );
+    let toolbar = element("toolbar@0", "div", "toolbar", vec![], vec![]);
+    let bar = element("bar@0", "div", "bar", vec![], vec![]);
+    let root = element("root@0", "main", "", vec![toolbar, bar], vec![]);
+    let source = model_components(
+        vec![json!({"id": "root", "name": "root", "location": location(), "root": root})],
+        vec![base_col_rev, wide_row, flow_row_rev],
+        vec![],
+    );
+
+    let narrow = expand(&source, Some(390.0));
+    let sm::Node::Element(narrow_root) = &narrow.model.components[0].root else {
+        panic!("root");
+    };
+    let sm::Node::Element(narrow_toolbar) = &narrow_root.children[0] else {
+        panic!("toolbar");
+    };
+    let sm::Node::Element(narrow_bar) = &narrow_root.children[1] else {
+        panic!("bar");
+    };
+    let direction_of = |el: &sm::Element| {
+        el.style
+            .iter()
+            .find(|d| d.property == sm::StyleProperty::Direction)
+            .map(|d| d.value.clone())
+    };
+    assert_eq!(
+        direction_of(narrow_toolbar),
+        Some(sm::StyleValue::Keyword {
+            value: "column-reverse".into()
+        })
+    );
+    assert_eq!(
+        direction_of(narrow_bar),
+        Some(sm::StyleValue::Keyword {
+            value: "row-reverse".into()
+        })
+    );
+    assert!(
+        narrow_bar
+            .style
+            .iter()
+            .any(|d| d.property == sm::StyleProperty::Wrap
+                && d.value
+                    == sm::StyleValue::Keyword {
+                        value: "wrap".into()
+                    }),
+        "flex-flow must also emit wrap: {narrow_bar:#?}"
+    );
+
+    let wide = expand(&source, Some(1440.0));
+    let sm::Node::Element(wide_root) = &wide.model.components[0].root else {
+        panic!("root");
+    };
+    let sm::Node::Element(wide_toolbar) = &wide_root.children[0] else {
+        panic!("toolbar");
+    };
+    assert_eq!(
+        direction_of(wide_toolbar),
+        Some(sm::StyleValue::Keyword {
+            value: "row".into()
+        })
+    );
+}
