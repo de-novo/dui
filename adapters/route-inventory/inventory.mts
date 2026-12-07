@@ -29,6 +29,14 @@ const profile = existsSync(configPath) ? JSON.parse(readFileSync(configPath, "ut
 const app = resolve(root, profile.appRoot ?? ".");
 const projectRequire = createRequire(join(app, "package.json"));
 
+function declaredServerContracts() {
+  try {
+    return JSON.parse(readFileSync(join(work, "server-contracts.json"), "utf8"));
+  } catch {
+    return {};
+  }
+}
+
 function sha256bytes(bytes: Buffer) {
   return createHash("sha256").update(bytes).digest("hex");
 }
@@ -212,6 +220,7 @@ function finishPrepare(framework: string, artifactRoot: string, evidence: string
     module: "/probe-entry.js",
     evidence,
     config,
+    serverContract: config.serverContract ?? null,
   };
   writeFileSync(join(work, "prepare.json"), JSON.stringify({ status: "ok", preparation }));
   return preparation;
@@ -248,7 +257,8 @@ function prepareSvelteKit() {
     targetModule = "./target/app.js";
     evidence = ".svelte-kit/generated/build/client/app.js";
   }
-  const config = { framework: "sveltekit", kind, targetModule };
+  const serverContract = declaredServerContracts().sveltekit ?? null;
+  const config = { framework: "sveltekit", kind, targetModule, serverContract };
   return finishPrepare("sveltekit", artifactRoot, evidence, config);
 }
 
@@ -474,10 +484,14 @@ function finalizeSvelteKit(preparation: Any, probe: Any): Extraction {
   if (!rows.length)
     throw new Error(`framework-generated route table in ${preparation.evidence} has no pages`);
   const writer = new ModelWriter();
+  const routeMatchers: Any = {};
   const missing: string[] = [];
   for (const row of rows) {
     const path = sveltePath(String(row.id));
     const dynamic = path.includes("[") || path.includes(":") || path.includes("*");
+    if (row.matcher && typeof row.matcher === "object") {
+      routeMatchers[path] = { ...row.matcher, page: path };
+    }
     const leafSource = Number.isInteger(row.leaf)
       ? svelteSourceForNode(Number(row.leaf))
       : undefined;
@@ -527,6 +541,8 @@ function finalizeSvelteKit(preparation: Any, probe: Any): Extraction {
     kind: "framework-route-inventory",
     evidence: preparation.evidence,
     execution: "confined-browserless-worker",
+    serverContract: preparation.serverContract ?? null,
+    routeMatchers,
     declared: writer.screens.length,
     unresolved: writer.unresolved,
     limitations: [
@@ -843,6 +859,17 @@ async function walkAngular(namespace) {
 function integer(value) {
   return Number.isInteger(value) ? value : undefined;
 }
+function jsonData(value, depth) {
+  if (value === null || typeof value === "string" || typeof value === "number" || typeof value === "boolean") return value;
+  if (!value || typeof value !== "object" || (depth || 0) > 16) return undefined;
+  if (Array.isArray(value)) return value.map((item) => jsonData(item, (depth || 0) + 1));
+  const out = {};
+  for (const [key, item] of Object.entries(value)) {
+    const converted = jsonData(item, (depth || 0) + 1);
+    if (converted !== undefined) out[key] = converted;
+  }
+  return out;
+}
 function walkSvelteKit(namespace) {
   const rows = [];
   if (config.kind === 'server-manifest') {
@@ -854,6 +881,11 @@ function walkSvelteKit(namespace) {
         id: String(route.id),
         leaf: integer(route.page.leaf),
         layouts: (route.page.layouts ?? []).filter((value) => Number.isInteger(value)),
+        matcher: route.pattern instanceof RegExp ? {
+          regex: route.pattern.source,
+          flags: route.pattern.flags,
+          params: jsonData(route.params ?? null) ?? null,
+        } : undefined,
       });
     }
   } else {

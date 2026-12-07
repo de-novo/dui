@@ -338,7 +338,7 @@ A fragment may supply a scoped value through `provides`. A `context` expression 
 
 | Node `kind` | Fields | Meaning |
 | --- | --- | --- |
-| `element` | `tag`, `module`, optional `package`, optional `role`, `props`, `style`, `unresolvedStyle`, `children` | A platform element, or a component from a package (`module`) the model does not describe. Attributes that became style are not repeated in `props` |
+| `element` | `tag`, `module`, optional `package`, optional `role`, optional `roleProvenance`, `props`, `style`, `unresolvedStyle`, `children` | A platform element, or a component from a package (`module`) the model does not describe. Attributes that became style are not repeated in `props` |
 | `layer` | `style`, `from`, `children` | A box that wraps exactly one child. Outer layers apply before inner layers, preserving modifier order such as padding-then-background versus background-then-padding |
 | `instance` | `component`, `props`, `children` | A use of a model component. Prop names match the target's `prop` slots |
 | `text` | `parts` | Text made of literal and bound parts |
@@ -348,7 +348,7 @@ A fragment may supply a scoped value through `provides`. A `context` expression 
 | `invoke` | `callee`, `arguments` | Invokes a render-capable function value. A render-function value expands to its nodes; a bounded pure string or number result is text, and `null`, `undefined` or a Boolean result is empty. Other results stay unresolved |
 | `placeholder` | `reason`, optional `subject` | Source the adapter could not map. `reason` is the full diagnostic; expansion may add `subject`, a short structural label for the unresolved input or expression head |
 
-An element `role` is a platform-neutral kind independent of the source spelling in `tag`: `container`, `text`, `image`, `button`, `textField`, `list`, `listItem`, `scroll` or `link`. The field is optional; absent means no role was declared.
+An element `role` is a platform-neutral kind independent of the source spelling in `tag`: `container`, `text`, `image`, `button`, `textField`, `list`, `listItem`, `scroll`, `link` or `routeOutlet`. The field is optional; absent means no role was declared. Optional `roleProvenance` records how an adapter proved the role (`origin`, plus optional `rule`, `module` and `symbol` identifiers); `roleProvenance` is valid only when `role` is present. A `routeOutlet` element marks where an enclosing layout renders its child route during `layoutChain` composition without coupling the expansion engine to any router package or component name.
 
 `module` names an undescribed package boundary. `package` is different additive provenance: when static data from an installed registry package produced an intrinsic element, it records the exact installed `name@version` that supplied the data. It never means that package code ran.
 

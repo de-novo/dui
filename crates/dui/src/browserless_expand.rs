@@ -1760,6 +1760,7 @@ fn validate_executed_tree(
         .get("tree")
         .ok_or_else(|| "execution output has no settled DOM tree".to_owned())?;
     let route_shell_proven = route_shell
+        && settled_url_matches_route(execution, base_url)
         && execution.get("mount").is_some_and(|mount| {
             mount.get("shellHasServerMarkup").and_then(Value::as_bool) == Some(true)
                 && mount
@@ -2509,6 +2510,7 @@ fn server_document_html(
         "serverReadRoots": read_roots,
         "serverRoute": server.get("route").and_then(Value::as_str).unwrap_or(route),
         "serverRouteMatcher": server.get("matcher").cloned().unwrap_or(Value::Null),
+        "serverContract": server.get("contract").cloned().unwrap_or(Value::Null),
         "serverWorkingDirectory": project_root.to_string_lossy(),
     });
     if let Some(request) = execution.get("request").and_then(Value::as_object) {
@@ -4141,7 +4143,7 @@ pub fn prepare_model(
             Some(module)
         } else if html_has_module_scripts(&html) {
             None
-        } else if shell_classic_scripts {
+        } else if shell_classic_scripts || route_shell {
             None
         } else {
             return Ok(fallback(

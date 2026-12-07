@@ -1,0 +1,38 @@
+{
+  "sveltekit": {
+    "artifactRoot": ".svelte-kit/output/client",
+    "buildOutput": ".svelte-kit/output",
+    "entry": ".svelte-kit/output/server/index.js",
+    "dependencyRoots": [
+      "node_modules"
+    ],
+    "handler": {
+      "export": "create_server",
+      "construct": "factory",
+      "invoke": "respond",
+      "manifest": {
+        "module": ".svelte-kit/output/server/manifest.js",
+        "export": "manifest"
+      },
+      "initialize": true,
+      "assetReader": true,
+      "assetRoots": [
+        "",
+        "client",
+        "server"
+      ]
+    }
+  },
+  "next": {
+    "artifactRoot": ".next/server/app",
+    "buildOutput": ".next",
+    "dependencyRoots": [
+      "node_modules"
+    ],
+    "handler": {
+      "export": "handler",
+      "construct": "direct",
+      "invoke": "node"
+    }
+  }
+}
