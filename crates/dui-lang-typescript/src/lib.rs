@@ -4557,17 +4557,34 @@ fn extract_in_context_impl<'a>(
         dark: true,
         light: true,
     };
+    let mut built_unreadable: Vec<m::UnreadableStylesheet> = Vec::new();
     let built_bundle = if artifact.is_empty() {
         None
+    } else if let Some(input) = built_css {
+        match built_css::concatenate(&files, input) {
+            Ok(bundle) => Some(bundle),
+            Err(reason) => {
+                diagnostics.push(m::Diagnostic {
+                    code: "unparseable-built-css".into(),
+                    message: reason.clone(),
+                    location: None,
+                });
+                for path in input.paths() {
+                    built_unreadable.push(m::UnreadableStylesheet {
+                        href: path.to_string_lossy().replace('\\', "/"),
+                        reason: reason.clone(),
+                    });
+                }
+                None
+            }
+        }
     } else {
-        built_css
-            .map(|input| built_css::concatenate(&files, input))
-            .transpose()?
+        None
     };
     let built_sheet = built_bundle
         .as_ref()
         .zip(built_css)
-        .map(|(bundle, input)| {
+        .and_then(|(bundle, input)| {
             let file = bundle.file.clone();
             let key = built_sheet_key(&file, input, width, root_attribute, theme_classes);
             if let Some(cached) = cache
@@ -4575,9 +4592,9 @@ fn extract_in_context_impl<'a>(
                 .as_ref()
                 .filter(|cached| cached.key == key)
             {
-                return Ok::<Arc<syntax::CachedSheet>, String>(cached.sheet.clone());
+                return Some(cached.sheet.clone());
             }
-            let sheet = syntax::CachedSheetTryBuilder {
+            match (syntax::CachedSheetTryBuilder {
                 file,
                 sheet_builder: |file| {
                     let mut sheet =
@@ -4586,16 +4603,41 @@ fn extract_in_context_impl<'a>(
                     Ok::<_, String>(sheet)
                 },
             }
-            .try_build()
-            .map(std::sync::Arc::new)?;
-            cache.built_sheet = Some(syntax::CachedBuiltSheet {
-                key,
-                sheet: sheet.clone(),
-            });
-            Ok(sheet)
-        })
-        .transpose()?;
+            .try_build())
+            {
+                Ok(sheet) => {
+                    let sheet = std::sync::Arc::new(sheet);
+                    cache.built_sheet = Some(syntax::CachedBuiltSheet {
+                        key,
+                        sheet: sheet.clone(),
+                    });
+                    Some(sheet)
+                }
+                Err(reason) => {
+                    diagnostics.push(m::Diagnostic {
+                        code: "unparseable-built-css".into(),
+                        message: reason.clone(),
+                        location: None,
+                    });
+                    for path in input.paths() {
+                        built_unreadable.push(m::UnreadableStylesheet {
+                            href: path.to_string_lossy().replace('\\', "/"),
+                            reason: reason.clone(),
+                        });
+                    }
+                    None
+                }
+            }
+        });
     let built = built_sheet.as_ref().map(|sheet| sheet.borrow_sheet());
+    if let Some(sheet) = built {
+        for entry in sheet.unparseable_stylesheets() {
+            built_unreadable.push(m::UnreadableStylesheet {
+                href: entry.path.clone(),
+                reason: entry.reason.clone(),
+            });
+        }
+    }
     log_extract_phase("built_sheet_parse", built_sheet_start);
     let source_sheets_start = Instant::now();
     let mut sheet_diagnostics = Vec::new();
@@ -4764,7 +4806,7 @@ fn extract_in_context_impl<'a>(
         };
         let (_, facts) = facts.unwrap_or_else(|| {
             let mut tokens = Vec::new();
-            let mut item_schemas = Vec::new();
+            let mut item_schemas: Vec<m::ItemSchema> = Vec::new();
             let mut file_signatures = Vec::new();
             let mut sample_diagnostics = Vec::new();
             if css {
@@ -4783,13 +4825,25 @@ fn extract_in_context_impl<'a>(
                         field(n, "value").map(unwrap_expr)
                     };
                     if let (Some(name), Some(body)) = (file.name(n, "name"), body) {
-                        item_schemas.push(m::ItemSchema {
-                            id: format!("{}#{name}", file.path),
-                            name: name.into(),
-                            fields: fields(&files, file, body),
-                            origin: m::Origin::Syntax,
-                            location: file.loc(n),
-                        });
+                        let id = format!("{}#{name}", file.path);
+                        let parsed_fields = fields(&files, file, body);
+                        if let Some(existing) =
+                            item_schemas.iter_mut().find(|schema| schema.id == id)
+                        {
+                            for field in parsed_fields {
+                                if !existing.fields.iter().any(|old| old.name == field.name) {
+                                    existing.fields.push(field);
+                                }
+                            }
+                        } else {
+                            item_schemas.push(m::ItemSchema {
+                                id,
+                                name: name.into(),
+                                fields: parsed_fields,
+                                origin: m::Origin::Syntax,
+                                location: file.loc(n),
+                            });
+                        }
                     }
                 }
                 if file.path.ends_with(".tsx") {
@@ -5344,6 +5398,25 @@ fn extract_in_context_impl<'a>(
                             reason: "external stylesheet rules are unavailable without fetching"
                                 .into(),
                         }),
+                    );
+                }
+            }
+        }
+    }
+    if !built_unreadable.is_empty() {
+        let screens: Vec<String> = model
+            .screens
+            .iter()
+            .map(|screen| screen.id.clone())
+            .collect();
+        if !screens.is_empty() {
+            let document = model.document_style.get_or_insert_with(Default::default);
+            for screen in &screens {
+                for entry in &built_unreadable {
+                    document.record_style_evidence(
+                        screen,
+                        Some(m::StyleEvidenceKind::StylesheetLink),
+                        Some(entry.clone()),
                     );
                 }
             }

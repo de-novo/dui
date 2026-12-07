@@ -28,63 +28,162 @@ fn local_asset(root: &Path, path: &Path, limit: u64) -> Option<String> {
 
 pub(crate) fn class_rules(file: &syntax::File) -> Vec<m::ClassDisplay> {
     use super::style::built::{css_ident, width_condition};
-    let mut rules = vec![];
+    enum WorkItem<'tree> {
+        Node(
+            tree_sitter::Node<'tree>,
+            Option<m::Condition>,
+            usize,
+            Option<String>,
+        ),
+        RuleWithStart(
+            tree_sitter::Node<'tree>,
+            usize,
+            Option<m::Condition>,
+            usize,
+            Option<String>,
+        ),
+        RegisterLayers(Option<String>, Vec<String>),
+        EnterLayer(
+            tree_sitter::Node<'tree>,
+            Option<m::Condition>,
+            Option<String>,
+            String,
+        ),
+    }
+    let mut rules: Vec<((bool, usize, usize), m::ClassDisplay)> = vec![];
     // Walk syntax siblings independently. An unsupported CSS value elsewhere in the generated
     // file does not invalidate a complete rule, but never descend through an error or unknown at-rule.
-    let mut work = vec![(file.tree.root_node(), None, usize::MAX)];
-    let mut layers = Vec::new();
-    while let Some((node, when, layer)) = work.pop() {
+    let mut work: Vec<WorkItem<'_>> = vec![WorkItem::Node(
+        file.tree.root_node(),
+        None,
+        usize::MAX,
+        None,
+    )];
+    let mut layer_tree = dui_css::syntax::LayerTree::default();
+    while let Some(item) = work.pop() {
+        let (node, sel_start_override, when, layer, layer_name) = match item {
+            WorkItem::RegisterLayers(parent_layer, names) => {
+                for name in names {
+                    layer_tree.register(parent_layer.as_deref(), &name);
+                }
+                continue;
+            }
+            WorkItem::EnterLayer(block, when, parent_layer, name) => {
+                let (id, full) = layer_tree.register(parent_layer.as_deref(), &name);
+                (block, None, when, id, Some(full))
+            }
+            WorkItem::RuleWithStart(node, start, when, layer, layer_name) => {
+                (node, Some(start), when, layer, layer_name)
+            }
+            WorkItem::Node(node, when, layer, layer_name) => (node, None, when, layer, layer_name),
+        };
         let parts = syntax::children(node);
         match node.kind() {
             "stylesheet" | "block" => {
-                work.extend(parts.into_iter().rev().map(|n| (n, when.clone(), layer)))
+                let mut next = Vec::new();
+                let mut i = 0usize;
+                while i < parts.len() {
+                    if let Some(dotted) =
+                        dui_css::syntax::parse_dotted_layer_at(&file.src, &parts, i)
+                    {
+                        match dotted {
+                            dui_css::syntax::DottedLayer::Statement {
+                                names,
+                                next_index,
+                                trailing_rule,
+                                ..
+                            } => {
+                                next.push(WorkItem::RegisterLayers(layer_name.clone(), names));
+                                if let Some((rule_node, start)) = trailing_rule {
+                                    next.push(WorkItem::RuleWithStart(
+                                        rule_node,
+                                        start,
+                                        when.clone(),
+                                        layer,
+                                        layer_name.clone(),
+                                    ));
+                                }
+                                i = next_index;
+                            }
+                            dui_css::syntax::DottedLayer::Block {
+                                name,
+                                block,
+                                next_index,
+                                ..
+                            } => {
+                                next.push(WorkItem::EnterLayer(
+                                    block,
+                                    when.clone(),
+                                    layer_name.clone(),
+                                    name,
+                                ));
+                                i = next_index;
+                            }
+                        }
+                        continue;
+                    }
+                    next.push(WorkItem::Node(
+                        parts[i],
+                        when.clone(),
+                        layer,
+                        layer_name.clone(),
+                    ));
+                    i += 1;
+                }
+                work.extend(next.into_iter().rev());
             }
             "media_statement" => {
                 if let [query, block] = parts.as_slice()
                     && when.is_none()
                     && let Some(condition) = width_condition(file.text(*query))
                 {
-                    work.push((*block, Some(condition), layer));
+                    work.push(WorkItem::Node(*block, Some(condition), layer, layer_name));
                 }
             }
             "at_rule" => {
                 let raw = file.text(node);
-                let Some(header) = raw
-                    .strip_prefix("@layer ")
-                    .map(|s| s.split([';', '{']).next().unwrap_or("").trim())
+                let Some(rest) = raw
+                    .get(..6)
+                    .filter(|head| head.eq_ignore_ascii_case("@layer"))
+                    .and_then(|_| raw.get(6..))
                 else {
                     continue;
                 };
-                if layer != usize::MAX {
-                    continue;
-                }
-                let mut rank = None;
-                for name in header.split(',').map(str::trim) {
-                    if name.is_empty()
-                        || !name
-                            .bytes()
-                            .all(|c| c.is_ascii_alphanumeric() || c == b'-' || c == b'_')
-                    {
-                        continue;
+                let block = parts.into_iter().find(|n| n.kind() == "block");
+                let header = rest.split([';', '{']).next().unwrap_or("").trim();
+                if let Some(block) = block {
+                    if header.is_empty() {
+                        let (id, full) = layer_tree.register_anonymous(layer_name.as_deref());
+                        work.push(WorkItem::Node(block, when, id, Some(full)));
+                    } else if dui_css::syntax::is_layer_name(header) {
+                        let (id, full) = layer_tree.register(layer_name.as_deref(), header);
+                        work.push(WorkItem::Node(block, when, id, Some(full)));
                     }
-                    let i = layers.iter().position(|v| *v == name).unwrap_or_else(|| {
-                        layers.push(name);
-                        layers.len() - 1
-                    });
-                    rank = Some(i);
-                }
-                if let Some(rank) = rank
-                    && let Some(block) = parts.into_iter().find(|n| n.kind() == "block")
-                {
-                    work.push((block, when, rank));
+                } else {
+                    for name in header.split(',').map(str::trim).filter(|n| !n.is_empty()) {
+                        if dui_css::syntax::is_layer_name(name) {
+                            layer_tree.register(layer_name.as_deref(), name);
+                        }
+                    }
                 }
             }
             "rule_set" => {
-                let [selector, block] = parts.as_slice() else {
+                let Some(block) = parts.iter().copied().find(|n| n.kind() == "block") else {
                     continue;
                 };
+                let selector_text = if let Some(start) = sel_start_override {
+                    if block.start_byte() <= start {
+                        continue;
+                    }
+                    &file.src[start..block.start_byte()]
+                } else {
+                    let [selector, _] = parts.as_slice() else {
+                        continue;
+                    };
+                    file.text(*selector)
+                };
                 // Only exact single-class selectors have interchangeable specificity in this lane.
-                let Some(raw) = file.text(*selector).trim().strip_prefix('.') else {
+                let Some(raw) = selector_text.trim().strip_prefix('.') else {
                     continue;
                 };
                 let Some(class) = css_ident(raw) else {
@@ -98,7 +197,7 @@ pub(crate) fn class_rules(file: &syntax::File) -> Vec<m::ClassDisplay> {
                 {
                     continue;
                 }
-                for d in syntax::children(*block)
+                for d in syntax::children(block)
                     .into_iter()
                     .filter(|n| n.kind() == "declaration" && !n.has_error())
                 {
@@ -129,9 +228,8 @@ pub(crate) fn class_rules(file: &syntax::File) -> Vec<m::ClassDisplay> {
                     ) {
                         continue;
                     }
-                    let rank = if important { usize::MAX - layer } else { layer };
                     rules.push((
-                        (important, rank, d.start_byte()),
+                        (important, layer, d.start_byte()),
                         m::ClassDisplay {
                             class_name: class.clone(),
                             declaration: m::StyleDeclaration {
@@ -155,7 +253,20 @@ pub(crate) fn class_rules(file: &syntax::File) -> Vec<m::ClassDisplay> {
             _ => {}
         }
     }
-    rules.sort_by_key(|(order, _)| *order);
+    let layer_ranks = layer_tree.post_order_ranks();
+    rules.sort_by_key(|((important, layer, start), _)| {
+        let resolved = if *layer == usize::MAX {
+            usize::MAX
+        } else {
+            layer_ranks.get(*layer).copied().unwrap_or(*layer)
+        };
+        let rank = if *important {
+            usize::MAX - resolved
+        } else {
+            resolved
+        };
+        (*important, rank, *start)
+    });
     rules.into_iter().map(|(_, r)| r).collect()
 }
 

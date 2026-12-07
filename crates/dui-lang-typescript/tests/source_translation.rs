@@ -2748,7 +2748,7 @@ fn built_css_skips_remote_imports_and_records_a_diagnostic() {
 }
 
 #[test]
-fn built_css_still_rejects_unbundled_local_imports_and_malformed_constructs() {
+fn built_css_unbundled_local_imports_and_malformed_constructs_degrade_without_aborting() {
     let dir = tempfile::tempdir().expect("temp project");
     fs::create_dir_all(dir.path().join("dist/assets")).expect("assets");
     fs::write(
@@ -2763,13 +2763,32 @@ fn built_css_still_rejects_unbundled_local_imports_and_malformed_constructs() {
         "@import \"./missing.css\";\n@container status (width>=88px){.note{display:block}}.card{color:#123456}",
     )
     .expect("unbundled local css");
-    assert_eq!(
-        extract_with_css(
-            dir.path(),
-            Path::new("App.tsx"),
-            Some(Path::new("dist/assets/bundle.css")),
-        ),
-        Err("Built CSS must include its imports in one bundle".into())
+    let model = extract_with_css(
+        dir.path(),
+        Path::new("App.tsx"),
+        Some(Path::new("dist/assets/bundle.css")),
+    )
+    .expect("unbundled local @import must degrade without aborting");
+    m::validate(&model).expect("valid model");
+    assert!(
+        model
+            .diagnostics
+            .iter()
+            .any(|d| d.code == "unbundled-stylesheet-import"),
+        "expected unbundled-stylesheet-import diagnostic: {:?}",
+        model.diagnostics
+    );
+    let unreadable = &model
+        .document_style
+        .as_ref()
+        .expect("document_style")
+        .style_evidence[0]
+        .unreadable_stylesheets;
+    assert!(
+        unreadable
+            .iter()
+            .any(|s| s.href == "dist/assets/bundle.css"),
+        "expected incomplete style evidence for bundle.css: {unreadable:?}"
     );
 
     fs::write(
@@ -2784,6 +2803,13 @@ fn built_css_still_rejects_unbundled_local_imports_and_malformed_constructs() {
     )
     .expect("removing the leading local @import should recover");
     m::validate(&model).expect("valid model");
+    assert!(
+        model.document_style.as_ref().is_none_or(|doc| doc
+            .style_evidence
+            .iter()
+            .all(|e| e.unreadable_stylesheets.is_empty())),
+        "clean CSS must not carry unreadable stylesheets"
+    );
 
     for bad_css in [
         ".card{color:#123456",
@@ -2798,16 +2824,184 @@ fn built_css_still_rejects_unbundled_local_imports_and_malformed_constructs() {
         ".a:not([class*=\\ h-){height:10px}",
     ] {
         fs::write(&css_path, bad_css).expect("bad css");
-        assert_eq!(
-            extract_with_css(
-                dir.path(),
-                Path::new("App.tsx"),
-                Some(Path::new("dist/assets/bundle.css")),
-            ),
-            Err("Cannot parse built CSS: dist/assets/bundle.css".into()),
-            "expected parse rejection for: {bad_css}"
+        let model = extract_with_css(
+            dir.path(),
+            Path::new("App.tsx"),
+            Some(Path::new("dist/assets/bundle.css")),
+        )
+        .unwrap_or_else(|err| panic!("malformed CSS must not abort map ({bad_css}): {err}"));
+        m::validate(&model).expect("valid model");
+        assert!(
+            model
+                .diagnostics
+                .iter()
+                .any(|d| d.code == "unparseable-built-css"),
+            "expected unparseable-built-css diagnostic for: {bad_css}"
+        );
+        let unreadable = &model
+            .document_style
+            .as_ref()
+            .expect("document_style")
+            .style_evidence[0]
+            .unreadable_stylesheets;
+        assert!(
+            unreadable
+                .iter()
+                .any(|s| s.href == "dist/assets/bundle.css"),
+            "expected incomplete style evidence for {bad_css}: {unreadable:?}"
         );
     }
+}
+
+#[test]
+fn unparseable_rule_in_built_css_maps_with_affected_rule_unknown_and_siblings_intact() {
+    let dir = tempfile::tempdir().expect("temp project");
+    fs::create_dir_all(dir.path().join("dist/assets")).expect("assets");
+    fs::write(
+        dir.path().join("App.tsx"),
+        r#"export default function App() {
+  return (
+    <main>
+      <div className="good">OK</div>
+      <div className="bad">Broken</div>
+    </main>
+  );
+}
+"#,
+    )
+    .expect("entry");
+    fs::write(
+        dir.path().join("dist/assets/bundle.css"),
+        ".good{color:#123456}.bad{color:}",
+    )
+    .expect("css");
+    let model = extract_with_css(
+        dir.path(),
+        Path::new("App.tsx"),
+        Some(Path::new("dist/assets/bundle.css")),
+    )
+    .expect("map must succeed with unparseable rule");
+    m::validate(&model).expect("valid model");
+    let screen = model.screens.first().expect("screen");
+    let expanded = dui_expand::expand_model(
+        &model,
+        &dui_expand::ExpandOptions {
+            component: screen.component.clone(),
+            values: dui_expand::input_values(
+                &serde_json::json!({"states":{"default":{"slots":{}}}}),
+                None,
+            )
+            .expect("inputs"),
+            viewport: Some(dui_expand::Viewport {
+                width: 800.0,
+                height: Some(600.0),
+                initial_font_size: 16.0,
+                color_scheme: None,
+                media: dui_expand::MediaEnvironment::default(),
+            }),
+            root_font_size: None,
+            settled_execution: false,
+        },
+    )
+    .expect("expand screen");
+    let app = expanded
+        .model
+        .components
+        .iter()
+        .find(|c| c.id == screen.component)
+        .expect("component");
+    let m::Node::Element(main) = &app.root else {
+        panic!("expected main element");
+    };
+    let good = main
+        .children
+        .iter()
+        .find_map(|c| match c {
+            m::Node::Element(el)
+                if el
+                    .class_evidence
+                    .as_ref()
+                    .is_some_and(|e| e.classes.iter().any(|c| c.name == "good")) =>
+            {
+                Some(el)
+            }
+            _ => None,
+        })
+        .expect("good div");
+    assert!(
+        good.style.iter().any(|d| {
+            d.property == m::StyleProperty::Color
+                && d.value
+                    == m::StyleValue::Color {
+                        value: "#123456".into(),
+                    }
+        }),
+        "sibling valid rule must still resolve: {:#?}",
+        good.style
+    );
+    let bad = main
+        .children
+        .iter()
+        .find_map(|c| match c {
+            m::Node::Element(el)
+                if el
+                    .class_evidence
+                    .as_ref()
+                    .is_some_and(|e| e.classes.iter().any(|c| c.name == "bad")) =>
+            {
+                Some(el)
+            }
+            _ => None,
+        })
+        .expect("bad div");
+    assert!(
+        bad.style
+            .iter()
+            .filter(|d| d.property == m::StyleProperty::Color)
+            .all(|d| matches!(d.value, m::StyleValue::Unresolved { .. })),
+        "unparseable rule must stay unknown/unresolved: {:#?}",
+        bad.style
+    );
+    let evidence = &expanded
+        .model
+        .document_style
+        .as_ref()
+        .expect("document_style")
+        .style_evidence;
+    assert!(
+        evidence.iter().any(|e| {
+            e.screen == screen.id
+                && e.unreadable_stylesheets
+                    .iter()
+                    .any(|s| s.href == "dist/assets/bundle.css")
+        }),
+        "screen must carry #836 incomplete style evidence marker: {evidence:#?}"
+    );
+}
+
+#[test]
+fn merged_typescript_interfaces_produce_one_item_schema() {
+    let dir = tempfile::tempdir().expect("temp project");
+    fs::write(
+        dir.path().join("model.ts"),
+        "export interface Options { font: string; }\nexport interface Options { font: string; ligatures: boolean; }\n",
+    )
+    .expect("model");
+    fs::write(
+        dir.path().join("App.tsx"),
+        "import type { Options } from './model';\nexport default function App(_props: { opts?: Options }) { return <div>Hi</div>; }\n",
+    )
+    .expect("entry");
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid model");
+    let schemas: Vec<_> = model
+        .item_schemas
+        .iter()
+        .filter(|s| s.id == "model.ts#Options")
+        .collect();
+    assert_eq!(schemas.len(), 1);
+    let field_names: Vec<&str> = schemas[0].fields.iter().map(|f| f.name.as_str()).collect();
+    assert_eq!(field_names, vec!["font", "ligatures"]);
 }
 
 #[test]
