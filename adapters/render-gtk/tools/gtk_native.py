@@ -260,7 +260,9 @@ class Builder:
     def append_children(self,widget,node,style,inherited):
         children=self.ordered_children(node,self.tokens,inherited)
         direction=kw(style,"direction","column")
-        row=direction=="row"
+        row=direction in ("row","row-reverse")
+        reversed_axis=direction in ("row-reverse","column-reverse")
+        if reversed_axis: children.reverse()
         visual=[self.build(ch,inherited,parent_base=self.inline_base(style),is_root=False,parent_row=row) for _o,_i,ch,st in children]
         visual=[c for c in visual if c is not None]
         if isinstance(widget,Gtk.Grid):
@@ -275,6 +277,9 @@ class Builder:
                 else: widget.add_overlay(ch)
             return
         justify=kw(style,"justifyContent","start")
+        if reversed_axis:
+            if justify=="start": justify="end"
+            elif justify=="end": justify="start"
         sequence=[]
         if isinstance(widget,(Gtk.Box,Gtk.FlowBox)) and len(visual)>1 and justify!="start":
             def sp(): return self.spacer(row)

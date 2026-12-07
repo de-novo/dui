@@ -269,6 +269,8 @@ TypeScript 어댑터는 쿼리 슬롯을 결정적인 데이터 샘플로 초기
 
 `direction`은 레이아웃 축(`row`, `column`, `row-reverse`, `column-reverse`, `overlay`)으로 남고 쓰기 방향을 담지 않는다. `fontFamily`는 소스의 대체 목록 텍스트를 유지한다. 앞의 글꼴부터 시도하고 일반 이름은 플랫폼 기본 글꼴을 쓰며 없는 글꼴은 스키마 타입 변경이 아니라 진단 증거다. `order`는 보이는 배치 순서만 바꾸고 읽기 순서는 바꾸지 않는다. `boxShadow`가 있으면 그것이 이기고, 다섯 개의 `shadow*` 속성은 `boxShadow`가 없을 때 한 겹의 그림자를 뜻한다.
 
+`row-reverse`와 `column-reverse`는 `row`, `column`의 주축을 유지하면서 주축 시작과 끝을 바꾼다. 플랫폼 매핑은 다음과 같다. Web/CSS는 `flex-direction: row-reverse` 또는 `column-reverse`를 쓰고, GPUI/Taffy와 공유 dui-layout은 해당 reverse flex-direction을 쓴다. SwiftUI/AppKit, Compose, GTK, WinUI는 레이아웃 경로가 표현할 수 있으면 뒤집힌 자식 순서와 뒤집힌 start/end 배치를 조합하고, 그렇지 않으면 플랫폼 unrenderable 표시로 `direction`을 보고한다. 렌더러는 반대 방향을 조용히 `row`나 `column`으로 취급해서는 안 된다.
+
 `Start`와 `end`는 글 쓰는 방향의 앞쪽과 뒤쪽이다.
 
 | 값 `kind` | 필드 |
@@ -341,7 +343,7 @@ JSON Schema는 모양, enum, 패턴, 필수 필드를 검사한다. Rust 리더(
 
 | 모델 | GPUI |
 | --- | --- |
-| `direction` `row`, `column` | `flex_row`, `flex_col` |
+| `direction` `row`, `column`, `row-reverse`, `column-reverse` | `flex_row`, `flex_col` 및 해당하는 Taffy reverse direction |
 | `direction` `overlay` | 자식을 `absolute`로 겹쳐 배치한다 |
 | `alignItems`, `justifyContent`, `wrap`, `grow` | 같은 이름의 Taffy flexbox 값 |
 | Spacing과 size 속성 | 같은 이름의 padding, margin, gap, size. GPUI는 왼쪽에서 오른쪽으로 배치하므로 `start`와 `end`는 left와 right가 된다 |

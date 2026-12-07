@@ -407,6 +407,8 @@ The additive v1 style vocabulary adds these properties. As with the original voc
 
 `direction` remains the layout axis (`row`, `column`, `row-reverse`, `column-reverse`, `overlay`) and does not carry writing direction. `fontFamily` remains its source fallback-list text: families are tried in order, generic names use the platform default font, and a missing font is diagnostic evidence rather than a schema type change. `order` affects only visible placement, not reading order. When `boxShadow` is present it wins; the five `shadow*` properties describe one shadow only when `boxShadow` is absent.
 
+`row-reverse` and `column-reverse` keep the main axis of `row` and `column` while exchanging main-start and main-end. Platform mapping is: Web/CSS uses `flex-direction: row-reverse` or `column-reverse`; GPUI/Taffy and shared dui-layout use their reverse flex-direction variants; SwiftUI/AppKit, Compose, GTK and WinUI compose reversed child order with reversed start/end packing where their layout path can represent it, and otherwise report `direction` through the platform unrenderable marker. A renderer must never silently treat a reversed direction as `row` or `column`.
+
 Built-CSS `transform-origin` is one authored declaration that feeds both model axes, so the cascade table keeps it atomic until the per-instance winner and custom-property substitution are known. Expansion then projects the one-, two- and three-value grammar in CSS Transforms 1 §6 into `transformOriginX` and `transformOriginY`; a valid non-percentage third length is the z component and is outside the two-dimensional model. Absent axes use the CSS initial center. An invalid or unproven origin remains `unresolved` and is never replaced by center. The web and macOS renderers consume resolved origins and omit the dependent transform when the origin is unresolved; GPUI documents paint transforms as unsupported because it has no public transform API.
 
 `Start` and `end` are the leading and trailing sides in the writing direction.
@@ -539,7 +541,7 @@ A renderer reads `SourceModel` from `dui-core`, which has no I/O and builds for 
 
 | Model | GPUI |
 | --- | --- |
-| `direction` `row`, `column` | `flex_row`, `flex_col` |
+| `direction` `row`, `column`, `row-reverse`, `column-reverse` | `flex_row`, `flex_col`, and the corresponding Taffy reverse directions |
 | `direction` `overlay` | Children positioned `absolute` over each other |
 | `alignItems`, `justifyContent`, `wrap`, `grow` | The Taffy flexbox values of the same names |
 | Spacing and size properties | Padding, margin, gap and size of the same names. `start` and `end` map to left and right, because GPUI lays out left to right |

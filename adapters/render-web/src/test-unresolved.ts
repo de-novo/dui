@@ -305,6 +305,69 @@ function fixtureModel(rootBackground: Json[]): Json {
             },
             {
               kind: "element",
+              id: "svg-namespace-probe",
+              tag: "svg",
+              props: {
+                viewBox: { kind: "literal", value: "0 0 24 24" },
+                width: { kind: "literal", value: 24 },
+                height: { kind: "literal", value: 24 },
+              },
+              children: [
+                {
+                  kind: "element",
+                  id: "svg-symbol-probe",
+                  tag: "symbol",
+                  props: {
+                    id: { kind: "literal", value: "render-web-symbol" },
+                  },
+                  children: [
+                    {
+                      kind: "element",
+                      id: "svg-symbol-path-probe",
+                      tag: "path",
+                      props: {
+                        d: { kind: "literal", value: "M6 9l6 6 6-6" },
+                      },
+                      children: [],
+                      location,
+                    },
+                  ],
+                  location,
+                },
+                {
+                  kind: "element",
+                  id: "svg-use-probe",
+                  tag: "use",
+                  props: {
+                    href: { kind: "literal", value: "#render-web-symbol" },
+                  },
+                  children: [],
+                  location,
+                },
+                {
+                  kind: "element",
+                  id: "svg-foreign-object-probe",
+                  tag: "foreignObject",
+                  props: {
+                    width: { kind: "literal", value: 24 },
+                    height: { kind: "literal", value: 24 },
+                  },
+                  children: [
+                    {
+                      kind: "element",
+                      id: "svg-foreign-html-probe",
+                      tag: "div",
+                      children: [],
+                      location,
+                    },
+                  ],
+                  location,
+                },
+              ],
+              location,
+            },
+            {
+              kind: "element",
               id: "grid-alignment",
               tag: "div",
               style: [
@@ -1260,6 +1323,37 @@ async function main(): Promise<void> {
     assert.equal(svgAttributes.inlineStrokeWidth, "4px");
     assert.equal(svgAttributes.inlineStrokeDasharray, "5px, 4px");
     assert.equal(svgAttributes.inlineOpacity, "0.72");
+
+    const svgNamespaces = (await cdp.evaluate(
+      on.page,
+      `(() => {
+        const node = (id) => document.querySelector('[data-dui-node="' + id + '"]');
+        const use = node('svg-use-probe');
+        const useBox = use?.getBoundingClientRect();
+        return {
+          svg: node('svg-namespace-probe')?.namespaceURI,
+          symbol: node('svg-symbol-probe')?.namespaceURI,
+          path: node('svg-symbol-path-probe')?.namespaceURI,
+          use: use?.namespaceURI,
+          foreignObject: node('svg-foreign-object-probe')?.namespaceURI,
+          foreignHtml: node('svg-foreign-html-probe')?.namespaceURI,
+          useWidth: useBox?.width ?? 0,
+          useHeight: useBox?.height ?? 0,
+        };
+      })()`,
+    )) as Json;
+    assert.equal(svgNamespaces.svg, "http://www.w3.org/2000/svg");
+    assert.equal(svgNamespaces.symbol, "http://www.w3.org/2000/svg");
+    assert.equal(svgNamespaces.path, "http://www.w3.org/2000/svg");
+    assert.equal(svgNamespaces.use, "http://www.w3.org/2000/svg");
+    assert.equal(svgNamespaces.foreignObject, "http://www.w3.org/2000/svg");
+    assert.equal(
+      svgNamespaces.foreignHtml,
+      "http://www.w3.org/1999/xhtml",
+      "foreignObject children are HTML integration content",
+    );
+    assert.ok(svgNamespaces.useWidth > 0, "use of an SVG symbol has a nonzero width");
+    assert.ok(svgNamespaces.useHeight > 0, "use of an SVG symbol has a nonzero height");
 
     const alignment = (await cdp.evaluate(
       on.page,

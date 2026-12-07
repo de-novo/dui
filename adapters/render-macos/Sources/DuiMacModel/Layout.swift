@@ -814,9 +814,19 @@ public final class ModelSceneBuilder {
         free = containerMain - usedMain
 
         let justify = keyword(box.style, "justifyContent", default: "start")
+        let physicalJustify: String
+        if reversed {
+            switch justify {
+            case "start": physicalJustify = "end"
+            case "end": physicalJustify = "start"
+            default: physicalJustify = justify
+            }
+        } else {
+            physicalJustify = justify
+        }
         var mainCursor = 0.0
         var gap = mainGap
-        switch justify {
+        switch physicalJustify {
         case "center": mainCursor = free / 2
         case "end": mainCursor = free
         case "spaceBetween": gap += items.count > 1 ? free / Double(items.count - 1) : 0

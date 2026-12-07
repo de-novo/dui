@@ -6434,4 +6434,77 @@ mod tests {
         assert!((first_box.x - 160.0).abs() < 0.01, "{first_box:?}");
         assert!((second_box.x - 0.0).abs() < 0.01, "{second_box:?}");
     }
+
+    #[test]
+    fn reversed_flex_start_packs_items_from_the_reversed_main_start() {
+        let mut row_first = element("row-first", "div", Vec::new());
+        row_first.style.extend([
+            declaration(sm::StyleProperty::Width, px(40.0)),
+            declaration(sm::StyleProperty::Height, px(20.0)),
+        ]);
+        let mut row_second = element("row-second", "div", Vec::new());
+        row_second.style.extend([
+            declaration(sm::StyleProperty::Width, px(50.0)),
+            declaration(sm::StyleProperty::Height, px(20.0)),
+        ]);
+        let mut row = element(
+            "row",
+            "div",
+            vec![sm::Node::Element(row_first), sm::Node::Element(row_second)],
+        );
+        row.style.extend([
+            declaration(sm::StyleProperty::Display, keyword("flex")),
+            declaration(sm::StyleProperty::Direction, keyword("row-reverse")),
+            declaration(sm::StyleProperty::Width, px(200.0)),
+        ]);
+
+        let mut a = element("col-a", "div", Vec::new());
+        a.style
+            .push(declaration(sm::StyleProperty::Height, px(32.0)));
+        let mut b = element("col-b", "div", Vec::new());
+        b.style
+            .push(declaration(sm::StyleProperty::Height, px(32.0)));
+        let mut column = element(
+            "column",
+            "div",
+            vec![sm::Node::Element(a), sm::Node::Element(b)],
+        );
+        column.style.extend([
+            declaration(sm::StyleProperty::Display, keyword("flex")),
+            declaration(sm::StyleProperty::Direction, keyword("column-reverse")),
+            declaration(sm::StyleProperty::Gap, px(8.0)),
+            declaration(sm::StyleProperty::Width, px(200.0)),
+            declaration(sm::StyleProperty::Height, px(100.0)),
+        ]);
+
+        let root = element(
+            "root",
+            "div",
+            vec![sm::Node::Element(row), sm::Node::Element(column)],
+        );
+        let tree = layout_test_tree(root);
+        let row_box = box_by_id(&tree, "row");
+        let row_first_box = box_by_id(&tree, "row-first");
+        let row_second_box = box_by_id(&tree, "row-second");
+        assert!(
+            (row_first_box.x - row_box.x - 160.0).abs() < 0.01,
+            "first DOM item starts at the right main-start edge: {row_first_box:?}"
+        );
+        assert!(
+            (row_second_box.x - row_box.x - 110.0).abs() < 0.01,
+            "the next item continues toward the left main-end: {row_second_box:?}"
+        );
+
+        let column_box = box_by_id(&tree, "column");
+        let a_box = box_by_id(&tree, "col-a");
+        let b_box = box_by_id(&tree, "col-b");
+        assert!(
+            (a_box.y - column_box.y - 68.0).abs() < 0.01,
+            "first DOM item starts at the bottom main-start edge: {a_box:?}"
+        );
+        assert!(
+            (b_box.y - column_box.y - 28.0).abs() < 0.01,
+            "the next item continues toward the top main-end: {b_box:?}"
+        );
+    }
 }

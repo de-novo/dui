@@ -963,6 +963,8 @@ class ExpandedBuilder:
         children.sort(key=order)
         if kw(values,"writingDirection")=="rtl" and (kw(values,"direction") or "row")=="row" and (kw(values,"display") in ("flex","inline-flex")):
             children.reverse()
+        if kw(values,"direction") in ("row-reverse","column-reverse"):
+            children.reverse()
         return [ch for _i,ch in children]
     def alignment_enum(self,value):
         return {"start":Gtk.Align.START,"center":Gtk.Align.CENTER,"end":Gtk.Align.END,"stretch":Gtk.Align.FILL}.get(value)
@@ -1103,6 +1105,9 @@ class ExpandedBuilder:
             return
         visual=list(children)
         justify=kw(values,"justifyContent","start")
+        if kw(values,"direction") in ("row-reverse","column-reverse"):
+            if justify=="start": justify="end"
+            elif justify=="end": justify="start"
         horizontal=parent_row
         if isinstance(widget,Gtk.Box): visual=self.justified_sequence(visual,horizontal,justify)
         for ch in visual:
