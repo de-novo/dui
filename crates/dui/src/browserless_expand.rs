@@ -3013,15 +3013,9 @@ fn execute_probe_detailed(
     let module_error = execution
         .output
         .get("moduleError")
-        .and_then(|value| value.get("message"))
+        .and_then(|value| value.get("phase"))
         .and_then(Value::as_str)
-        .is_some_and(|message| {
-            message.starts_with("module not found:")
-                || message.contains("ENOENT")
-                || message.contains("ERR_MODULE_NOT_FOUND")
-                || message.contains("Cannot find module")
-                || message.contains("escapes the artifact root")
-        });
+        == Some("module-load");
     if let Some((reason, evidence)) = structured_runtime_failure(&execution.output) {
         return Err(ProbeFailure {
             reason,

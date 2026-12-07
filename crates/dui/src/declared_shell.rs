@@ -1,6 +1,6 @@
-//! Declared client HTML shell discovery from stack build configurations (`stacks.toml`)
-//! or build-tool output manifests. Never walks output trees to guess a shell and never
-//! matches library API names in source text.
+//! Declared client HTML shell discovery from stack build configurations (`stacks.toml`).
+//! Every configuration file name and key comes from that data. Never walks output trees
+//! to guess a shell and never matches library API names in source text.
 
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
@@ -18,7 +18,7 @@ pub(crate) struct ResolvedDeclaredShell {
     pub(crate) report: Value,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Default, Deserialize)]
 pub(crate) struct BuildConfigSpec {
     #[serde(default)]
     pub(crate) stack_id: String,
@@ -62,6 +62,14 @@ pub(crate) struct BuildConfigSpec {
     pub(crate) locales_path: String,
     #[serde(default)]
     pub(crate) localize_path: String,
+    #[serde(default)]
+    pub(crate) source_locale_code_path: String,
+    #[serde(default)]
+    pub(crate) builder_manifest_keys: Vec<String>,
+    #[serde(default)]
+    pub(crate) excluded_project_types: Vec<String>,
+    #[serde(default)]
+    pub(crate) index_output_default: String,
 }
 
 #[derive(Clone, Debug)]
@@ -213,7 +221,11 @@ fn find_package_dir(project: &Path, package_name: &str) -> Option<PathBuf> {
     None
 }
 
-fn read_builder_schema(project: &Path, builder_spec: &str) -> Option<Value> {
+fn read_builder_schema(
+    project: &Path,
+    builder_spec: &str,
+    spec: &BuildConfigSpec,
+) -> Option<Value> {
     let (package_name, builder_name) = builder_spec.split_once(':')?;
     if package_name.is_empty() || builder_name.is_empty() {
         return None;
@@ -221,17 +233,21 @@ fn read_builder_schema(project: &Path, builder_spec: &str) -> Option<Value> {
     let package_dir = find_package_dir(project, package_name)?;
     let pkg: Value =
         serde_json::from_slice(&fs::read(package_dir.join("package.json")).ok()?).ok()?;
-    let manifest_rel = pkg
-        .get("builders")
-        .or_else(|| pkg.get("executors"))
-        .and_then(Value::as_str)?;
+    let manifest_rel = spec
+        .builder_manifest_keys
+        .iter()
+        .find_map(|key| pkg.get(key).and_then(Value::as_str))?;
     let manifest_path = safe_relative_join(&package_dir, manifest_rel)?;
     let manifest: Value = serde_json::from_slice(&fs::read(&manifest_path).ok()?).ok()?;
     let manifest_dir = manifest_path.parent()?;
-    let schema_rel = manifest
-        .get("builders")
-        .or_else(|| manifest.get("executors"))
-        .and_then(|entries| entries.get(builder_name))
+    let schema_rel = spec
+        .builder_manifest_keys
+        .iter()
+        .find_map(|key| {
+            manifest
+                .get(key)
+                .and_then(|entries| entries.get(builder_name))
+        })
         .and_then(|entry| entry.get("schema"))
         .and_then(Value::as_str)?;
     let schema_path = safe_relative_join(manifest_dir, schema_rel)?;
@@ -303,7 +319,26 @@ fn schema_index_output_default(schema: &Value, spec: &BuildConfigSpec) -> Option
 
 enum IndexDeclaration {
     Disabled,
+    Undeclared,
     OutputFile(String),
+}
+
+/// The output file name used when the configuration names no output file: the builder
+/// schema's declared default, else the stack's data default. Neither present means the
+/// shell output is not declared and stays unresolved.
+fn index_output_fallback(schema: Option<&Value>, spec: &BuildConfigSpec) -> IndexDeclaration {
+    schema
+        .and_then(|schema| schema_index_output_default(schema, spec))
+        .or_else(|| Some(spec.index_output_default.clone()).filter(|value| !value.is_empty()))
+        .map_or(IndexDeclaration::Undeclared, IndexDeclaration::OutputFile)
+}
+
+fn input_file_name(input: &str) -> Option<String> {
+    Path::new(input)
+        .file_name()
+        .and_then(|name| name.to_str())
+        .filter(|name| !name.is_empty())
+        .map(str::to_owned)
 }
 
 fn resolve_index_declaration(
@@ -313,14 +348,10 @@ fn resolve_index_declaration(
 ) -> IndexDeclaration {
     match json_at_path(options, &spec.index_path) {
         Some(Value::Bool(false)) => IndexDeclaration::Disabled,
-        Some(Value::String(input)) => {
-            let filename = Path::new(input)
-                .file_name()
-                .and_then(|name| name.to_str())
-                .filter(|name| !name.is_empty())
-                .unwrap_or("index.html");
-            IndexDeclaration::OutputFile(filename.to_owned())
-        }
+        Some(Value::String(input)) => input_file_name(input).map_or_else(
+            || index_output_fallback(schema, spec),
+            IndexDeclaration::OutputFile,
+        ),
         Some(Value::Object(obj)) => {
             if let Some(output) = json_at_path(obj, &spec.index_output_path)
                 .and_then(Value::as_str)
@@ -328,24 +359,16 @@ fn resolve_index_declaration(
             {
                 return IndexDeclaration::OutputFile(output.to_owned());
             }
-            if let Some(input) = json_at_path(obj, &spec.index_input_path).and_then(Value::as_str)
-                && let Some(filename) = Path::new(input)
-                    .file_name()
-                    .and_then(|name| name.to_str())
-                    .filter(|name| !name.is_empty())
+            if let Some(filename) = json_at_path(obj, &spec.index_input_path)
+                .and_then(Value::as_str)
+                .and_then(input_file_name)
             {
-                return IndexDeclaration::OutputFile(filename.to_owned());
+                return IndexDeclaration::OutputFile(filename);
             }
-            let fallback = schema
-                .and_then(|schema| schema_index_output_default(schema, spec))
-                .unwrap_or_else(|| "index.html".to_owned());
-            IndexDeclaration::OutputFile(fallback)
+            index_output_fallback(schema, spec)
         }
         None | Some(Value::Null | Value::Bool(true) | Value::Number(_) | Value::Array(_)) => {
-            let fallback = schema
-                .and_then(|schema| schema_index_output_default(schema, spec))
-                .unwrap_or_else(|| "index.html".to_owned());
-            IndexDeclaration::OutputFile(fallback)
+            index_output_fallback(schema, spec)
         }
     }
 }
@@ -401,8 +424,7 @@ fn declared_locales(
     let i18n = json_at_path(project_entry, &spec.i18n_path).and_then(Value::as_object);
     let source_locale = i18n.and_then(|i18n| match json_at_path(i18n, &spec.source_locale_path) {
         Some(Value::String(code)) if !code.trim().is_empty() => Some(code.trim().to_owned()),
-        Some(Value::Object(obj)) => obj
-            .get("code")
+        Some(Value::Object(obj)) => json_at_path(obj, &spec.source_locale_code_path)
             .and_then(Value::as_str)
             .filter(|code| !code.trim().is_empty())
             .map(|code| code.trim().to_owned()),
@@ -459,6 +481,7 @@ fn collect_build_target_candidates(
     is_root_project: bool,
     out: &mut Vec<DeclaredCandidate>,
     disabled_targets: &mut Vec<String>,
+    undeclared_targets: &mut Vec<String>,
 ) {
     let Some(build) = spec
         .build_target_paths
@@ -472,7 +495,7 @@ fn collect_build_target_candidates(
         .builder_paths
         .iter()
         .find_map(|path| json_at_path(build, path).and_then(Value::as_str));
-    let schema = builder_spec.and_then(|builder| read_builder_schema(project, builder));
+    let schema = builder_spec.and_then(|builder| read_builder_schema(project, builder, spec));
     let Some(client_dir) = resolve_client_output_dir(project, &options, schema.as_ref(), spec)
     else {
         return;
@@ -480,6 +503,10 @@ fn collect_build_target_candidates(
     let index_output = match resolve_index_declaration(&options, schema.as_ref(), spec) {
         IndexDeclaration::Disabled => {
             disabled_targets.push(project_name.to_owned());
+            return;
+        }
+        IndexDeclaration::Undeclared => {
+            undeclared_targets.push(project_name.to_owned());
             return;
         }
         IndexDeclaration::OutputFile(file) => file,
@@ -520,12 +547,15 @@ fn collect_build_target_candidates(
     }
 }
 
-fn stack_config_candidates(
-    project: &Path,
-    specs: &[BuildConfigSpec],
-) -> (Vec<DeclaredCandidate>, Vec<String>) {
-    let mut candidates = Vec::new();
-    let mut disabled = Vec::new();
+#[derive(Default)]
+struct StackConfigCandidates {
+    candidates: Vec<DeclaredCandidate>,
+    disabled: Vec<String>,
+    undeclared: Vec<String>,
+}
+
+fn stack_config_candidates(project: &Path, specs: &[BuildConfigSpec]) -> StackConfigCandidates {
+    let mut found = StackConfigCandidates::default();
     for spec in specs {
         for config_file in &spec.files {
             let path = project.join(config_file);
@@ -549,8 +579,11 @@ fn stack_config_candidates(
                     let Some(entry) = projects.get(name).and_then(Value::as_object) else {
                         continue;
                     };
-                    if json_at_path(entry, &spec.project_type_path).and_then(Value::as_str)
-                        == Some("library")
+                    if json_at_path(entry, &spec.project_type_path)
+                        .and_then(Value::as_str)
+                        .is_some_and(|kind| {
+                            spec.excluded_project_types.iter().any(|item| item == kind)
+                        })
                     {
                         continue;
                     }
@@ -567,8 +600,9 @@ fn stack_config_candidates(
                         entry,
                         default_project == Some(name.as_str()),
                         is_root,
-                        &mut candidates,
-                        &mut disabled,
+                        &mut found.candidates,
+                        &mut found.disabled,
+                        &mut found.undeclared,
                     );
                 }
             } else {
@@ -584,135 +618,20 @@ fn stack_config_candidates(
                     root_obj,
                     true,
                     true,
-                    &mut candidates,
-                    &mut disabled,
+                    &mut found.candidates,
+                    &mut found.disabled,
+                    &mut found.undeclared,
                 );
             }
-            if !candidates.is_empty() || !disabled.is_empty() {
-                return (candidates, disabled);
+            if !found.candidates.is_empty()
+                || !found.disabled.is_empty()
+                || !found.undeclared.is_empty()
+            {
+                return found;
             }
         }
     }
-    (candidates, disabled)
-}
-
-fn output_manifest_candidates(root: &Path) -> Vec<DeclaredCandidate> {
-    let mut candidates = Vec::new();
-    for relative in [
-        ".vite/manifest.json",
-        "manifest.json",
-        "build-manifest.json",
-        "output-manifest.json",
-    ] {
-        let path = root.join(relative);
-        let Ok(bytes) = fs::read(&path) else {
-            continue;
-        };
-        let Ok(parsed) = serde_json::from_slice::<Value>(&bytes) else {
-            continue;
-        };
-        let Some(obj) = parsed.as_object() else {
-            continue;
-        };
-        let default_shell = obj
-            .get("defaultShell")
-            .or_else(|| obj.get("default"))
-            .and_then(Value::as_str);
-        let mut push_html = |label: String, file_rel: &str, is_default: bool| {
-            if !file_rel.ends_with(".html") && !file_rel.ends_with(".htm") {
-                return;
-            }
-            let Some(html) = safe_relative_join(root, file_rel) else {
-                return;
-            };
-            let artifact_root = html
-                .parent()
-                .map(Path::to_path_buf)
-                .unwrap_or_else(|| root.to_path_buf());
-            candidates.push(DeclaredCandidate {
-                source: relative.to_owned(),
-                stack_id: "output-manifest".to_owned(),
-                project_name: label,
-                locale: None,
-                artifact_root,
-                html,
-                is_default_project: is_default,
-                is_root_project: false,
-                is_default_locale: false,
-            });
-        };
-        for key in ["html", "shell", "index"] {
-            if let Some(file_rel) = obj.get(key).and_then(Value::as_str) {
-                push_html(key.to_owned(), file_rel, true);
-            }
-        }
-        if let Some(shells) = obj.get("shells") {
-            match shells {
-                Value::Array(items) => {
-                    for item in items {
-                        if let Some(file_rel) = item.as_str() {
-                            push_html(
-                                file_rel.to_owned(),
-                                file_rel,
-                                default_shell == Some(file_rel),
-                            );
-                        } else if let Some(entry) = item.as_object()
-                            && let Some(file_rel) = entry
-                                .get("html")
-                                .or_else(|| entry.get("file"))
-                                .and_then(Value::as_str)
-                        {
-                            let name = entry
-                                .get("name")
-                                .and_then(Value::as_str)
-                                .unwrap_or(file_rel);
-                            let is_default = entry.get("default").and_then(Value::as_bool)
-                                == Some(true)
-                                || default_shell == Some(name)
-                                || default_shell == Some(file_rel);
-                            push_html(name.to_owned(), file_rel, is_default);
-                        }
-                    }
-                }
-                Value::Object(entries) => {
-                    let mut keys: Vec<&String> = entries.keys().collect();
-                    keys.sort();
-                    for key in keys {
-                        if let Some(file_rel) = entries.get(key).and_then(Value::as_str) {
-                            let is_default = default_shell == Some(key.as_str())
-                                || default_shell == Some(file_rel);
-                            push_html(key.clone(), file_rel, is_default);
-                        }
-                    }
-                }
-                Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
-            }
-        }
-        let mut entry_keys: Vec<&String> = obj.keys().collect();
-        entry_keys.sort();
-        for key in entry_keys {
-            let Some(entry) = obj.get(key).and_then(Value::as_object) else {
-                continue;
-            };
-            let is_entry = entry
-                .get("isEntry")
-                .or_else(|| entry.get("entry"))
-                .and_then(Value::as_bool)
-                == Some(true);
-            if !is_entry {
-                continue;
-            }
-            if let Some(file_rel) = entry.get("file").and_then(Value::as_str) {
-                let is_default =
-                    default_shell == Some(key.as_str()) || default_shell == Some(file_rel);
-                push_html(key.clone(), file_rel, is_default);
-            }
-        }
-        if !candidates.is_empty() {
-            return candidates;
-        }
-    }
-    candidates
+    found
 }
 
 fn select_declared_candidate(
@@ -805,42 +724,26 @@ pub(crate) fn discover_declared_shell_with_specs(
     explicit_root: Option<&Path>,
     specs: &[BuildConfigSpec],
 ) -> Result<Option<ResolvedDeclaredShell>, String> {
-    let (workspace_candidates, disabled_targets) = stack_config_candidates(project, specs);
-    if !workspace_candidates.is_empty() {
-        return select_declared_candidate(project, workspace_candidates, explicit_root).map(Some);
+    let found = stack_config_candidates(project, specs);
+    if !found.candidates.is_empty() {
+        return select_declared_candidate(project, found.candidates, explicit_root).map(Some);
     }
-    if !disabled_targets.is_empty() {
+    if !found.disabled.is_empty() {
         return Err(format!(
             "execution-input-missing: build configuration disables HTML shell generation (index: false) for project(s) {}",
-            disabled_targets.join(", ")
+            found.disabled.join(", ")
         ));
     }
-    if let Some(root) = explicit_root {
-        let manifest_candidates = output_manifest_candidates(root);
-        if !manifest_candidates.is_empty() {
-            return select_declared_candidate(project, manifest_candidates, Some(root)).map(Some);
-        }
-    }
-    for dir in [
-        project.join("dist/client"),
-        project.join("dist"),
-        project.join("build/client"),
-        project.join("build"),
-    ] {
-        if !dir.is_dir() {
-            continue;
-        }
-        let manifest_candidates = output_manifest_candidates(&dir);
-        if !manifest_candidates.is_empty() {
-            return select_declared_candidate(project, manifest_candidates, explicit_root)
-                .map(Some);
-        }
+    if !found.undeclared.is_empty() {
+        return Err(format!(
+            "execution-input-missing: build configuration declares no HTML shell output file and the builder schema declares no default for project(s) {}",
+            found.undeclared.join(", ")
+        ));
     }
     Ok(None)
 }
 
-/// Discover a client HTML shell declared by the stack's build configuration (`stacks.toml`)
-/// or an output manifest.
+/// Discover a client HTML shell declared by the stack's build configuration (`stacks.toml`).
 pub(crate) fn discover_declared_shell(
     project: &Path,
     explicit_root: Option<&Path>,
@@ -910,6 +813,7 @@ mod tests {
             source_locale_path: "defaultLocale".into(),
             locales_path: "locales".into(),
             localize_path: "localize".into(),
+            ..BuildConfigSpec::default()
         };
         let resolved = discover_declared_shell_with_specs(
             project,
@@ -982,39 +886,35 @@ mod tests {
     }
 
     #[test]
-    fn output_manifest_declares_nested_shell_and_default_selection() {
+    fn undeclared_index_output_stays_unresolved_with_reason() {
         let dir = tempfile::tempdir().expect("tempdir");
         let project = dir.path();
-        fs::create_dir_all(project.join("dist/a")).expect("a dir");
-        fs::create_dir_all(project.join("dist/b")).expect("b dir");
+        fs::create_dir_all(project.join("out/web")).expect("web dir");
         fs::write(
-            project.join("dist/a/index.html"),
-            "<!doctype html><html><body>a</body></html>",
+            project.join("out/web/page.html"),
+            "<!doctype html><html><body>stray</body></html>",
         )
-        .expect("a html");
+        .expect("stray html");
         fs::write(
-            project.join("dist/b/app.html"),
-            "<!doctype html><html><body>b</body></html>",
+            project.join("custom-build.json"),
+            r#"{ "tasks": { "compile": { "settings": { "outDir": "out/web" } } } }"#,
         )
-        .expect("b html");
-        fs::write(
-            project.join("dist/output-manifest.json"),
-            r#"{
-  "defaultShell": "secondary",
-  "shells": {
-    "primary": "a/index.html",
-    "secondary": "b/app.html"
-  }
-}"#,
-        )
-        .expect("output-manifest.json");
-
-        let resolved = discover_declared_shell(project, Some(&project.join("dist")))
-            .expect("should resolve")
-            .expect("should find manifest shell");
-        assert_eq!(resolved.report["declaredCount"], 2);
-        assert_eq!(resolved.report["selected"]["project"], "secondary");
-        assert_eq!(resolved.report["selected"]["html"], "dist/b/app.html");
+        .expect("custom-build.json");
+        let spec = BuildConfigSpec {
+            stack_id: "neutral-custom-stack".into(),
+            files: vec!["custom-build.json".into()],
+            build_target_paths: vec!["tasks.compile".into()],
+            options_path: "settings".into(),
+            output_path: "outDir".into(),
+            index_path: "entryHtml".into(),
+            ..BuildConfigSpec::default()
+        };
+        let err = discover_declared_shell_with_specs(project, None, &[spec])
+            .expect_err("an undeclared shell output must not be guessed");
+        assert!(
+            err.contains("execution-input-missing") && err.contains("declares no HTML shell"),
+            "unexpected error: {err}"
+        );
     }
 
     #[test]

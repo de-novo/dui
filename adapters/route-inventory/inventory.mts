@@ -385,7 +385,7 @@ function mergeBuildOptions(base: Record<string, Any>, overlay: Record<string, An
   return merged;
 }
 
-function normalizePolyfills(raw: unknown): string[] {
+function normalizeSetupModules(raw: unknown): string[] {
   if (typeof raw === "string") {
     const trimmed = raw.trim();
     return trimmed ? [trimmed] : [];
@@ -395,7 +395,7 @@ function normalizePolyfills(raw: unknown): string[] {
   for (const entry of raw) {
     if (typeof entry !== "string") continue;
     const trimmed = entry.trim();
-    if (trimmed && !out.includes(trimmed)) out.push(trimmed);
+    if (trimmed && out.indexOf(trimmed) === -1) out.push(trimmed);
   }
   return out;
 }
@@ -413,14 +413,14 @@ function effectiveBuildOptions(
   buildTarget: Record<string, Any>,
   spec: Record<string, Any>,
 ): Record<string, Any> {
-  const optionsKey = String(spec.options_path ?? "options");
-  const defaultConfigKey = String(spec.default_configuration_path ?? "defaultConfiguration");
-  const configurationsKey = String(spec.configurations_path ?? "configurations");
-  const rawOptions = readJsonPath(buildTarget, optionsKey);
+  const optionsKey = String(spec.options_path ?? "");
+  const defaultConfigKey = String(spec.default_configuration_path ?? "");
+  const configurationsKey = String(spec.configurations_path ?? "");
+  const rawOptions = optionsKey ? readJsonPath(buildTarget, optionsKey) : undefined;
   let options: Record<string, Any> = isObject(rawOptions) ? { ...rawOptions } : {};
-  const rawDefault = readJsonPath(buildTarget, defaultConfigKey);
+  const rawDefault = defaultConfigKey ? readJsonPath(buildTarget, defaultConfigKey) : undefined;
   const defaultConfig = typeof rawDefault === "string" ? rawDefault : "";
-  const rawConfigs = readJsonPath(buildTarget, configurationsKey);
+  const rawConfigs = configurationsKey ? readJsonPath(buildTarget, configurationsKey) : undefined;
   const configurations = isObject(rawConfigs) ? rawConfigs : {};
   for (const name of defaultConfig
     .split(",")
@@ -472,6 +472,9 @@ function readDeclaredSetupModules(): {
     const defaultProjectPath = String(spec.default_project_path ?? "");
     const projectTypePath = String(spec.project_type_path ?? "");
     const projectRootPath = String(spec.project_root_path ?? "");
+    const excludedProjectTypes = Array.isArray(spec.excluded_project_types)
+      ? spec.excluded_project_types.filter((item): item is string => typeof item === "string")
+      : [];
 
     for (const configFile of files) {
       const full = join(app, configFile);
@@ -499,7 +502,9 @@ function readDeclaredSetupModules(): {
         for (const name of Object.keys(projectsValue).sort()) {
           const entry = projectsValue[name];
           if (!isObject(entry)) continue;
-          if (projectTypePath && readJsonPath(entry, projectTypePath) === "library") continue;
+          const projectType = projectTypePath ? readJsonPath(entry, projectTypePath) : undefined;
+          if (typeof projectType === "string" && excludedProjectTypes.indexOf(projectType) !== -1)
+            continue;
           const buildTarget = findBuildTarget(entry, targetPaths);
           if (!buildTarget) continue;
           const options = effectiveBuildOptions(buildTarget, spec);
@@ -509,7 +514,7 @@ function readDeclaredSetupModules(): {
             name,
             isDefault: defaultProject === name,
             isRoot: rootValue === "" || rootValue === ".",
-            specifiers: normalizePolyfills(readJsonPath(options, setupPath)),
+            specifiers: normalizeSetupModules(readJsonPath(options, setupPath)),
           });
         }
         if (!candidates.length) continue;
@@ -527,7 +532,7 @@ function readDeclaredSetupModules(): {
         return {
           configFile,
           projectName: typeof parsed.name === "string" ? parsed.name : undefined,
-          specifiers: normalizePolyfills(readJsonPath(options, setupPath)),
+          specifiers: normalizeSetupModules(readJsonPath(options, setupPath)),
         };
       }
     }

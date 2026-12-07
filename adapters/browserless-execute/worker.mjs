@@ -120,6 +120,15 @@ if (window.History?.prototype) {
     };
   }
 }
+// Errors the module loader raises itself because a requested module file cannot be
+// loaded (missing, or outside the artifact root). They carry a structured phase so the
+// host never classifies failures by message text.
+const moduleLoadErrors = new WeakSet();
+function moduleLoadError(message) {
+  const error = new Error(message);
+  moduleLoadErrors.add(error);
+  return error;
+}
 function serializeError(error, extra = {}) {
   const isObject = error !== null && typeof error === 'object';
   const name = isObject && typeof error.name === 'string' && error.name ? error.name : undefined;
@@ -127,6 +136,7 @@ function serializeError(error, extra = {}) {
   const stack = isObject && typeof error.stack === 'string' && error.stack ? error.stack : undefined;
   return {
     ...extra,
+    ...(isObject && moduleLoadErrors.has(error) ? { phase: 'module-load' } : {}),
     ...(name ? { name } : {}),
     message,
     ...(stack ? { stack } : {}),
@@ -2849,8 +2859,8 @@ function instantiateModule(specifier, referrerFile = null) {
   const file = path.normalize(resolved);
   const cached = moduleCache.get(file);
   if (cached) return cached.mod;
-  if (!insideRoot(file)) throw new Error(`module escapes the artifact root: ${file}`);
-  if (!existsSync(file)) throw new Error(`module not found: ${file} (from ${referrerFile ?? 'entry'})`);
+  if (!insideRoot(file)) throw moduleLoadError(`module escapes the artifact root: ${file}`);
+  if (!existsSync(file)) throw moduleLoadError(`module not found: ${file} (from ${referrerFile ?? 'entry'})`);
   if (/\.css($|\?)/.test(file)) {
     const mod = new vm.SourceTextModule('export default {};', { context, identifier: asFileUrl(file) });
     registerModule(file, mod);
