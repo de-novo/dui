@@ -2206,6 +2206,7 @@ fn server_document_html(
         "environment": {"resources": resources},
         "serverReadRoots": read_roots,
         "serverRoute": server.get("route").and_then(Value::as_str).unwrap_or(route),
+        "serverRouteMatcher": server.get("matcher").cloned().unwrap_or(Value::Null),
         "serverWorkingDirectory": project_root.to_string_lossy(),
     });
     if let Some(request) = execution.get("request").and_then(Value::as_object) {

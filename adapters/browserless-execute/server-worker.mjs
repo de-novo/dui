@@ -205,23 +205,18 @@ globalThis.fetch = async function confinedFetch(input, init = {}) {
   throw new TypeError('server-render fetch input is undeclared');
 };
 if (typeof globalThis.AsyncLocalStorage !== 'function') globalThis.AsyncLocalStorage = AsyncLocalStorage;
-function routeMatches(pattern, pathname) {
-  if (!pattern) return true;
-  const clean = (value) => {
-    const text = String(value ?? '').replace(/\/+$/, '') || '/';
-    return text.split('/').filter(Boolean);
-  };
-  const expected = clean(pattern);
-  const actual = clean(pathname);
-  let i = 0;
-  for (; i < expected.length; i += 1) {
-    const part = expected[i];
-    if (part.startsWith('[[...') && part.endsWith(']]')) return true;
-    if (part.startsWith('[...') && part.endsWith(']')) return actual.length > i;
-    if (i >= actual.length) return false;
-    if (!(part.startsWith('[') && part.endsWith(']')) && part !== actual[i]) return false;
+function officialRouteMatch(pathname) {
+  const matcher = state.serverRouteMatcher ?? state.server?.routeMatcher;
+  if (!matcher || typeof matcher.regex !== 'string') {
+    return { missing: true, reason: 'no official built route matcher was recorded for the emitted server entry' };
   }
-  return i === actual.length;
+  let regex;
+  try {
+    regex = new RegExp(matcher.namedRegex ?? matcher.regex);
+  } catch (error) {
+    return { missing: true, reason: `official built route matcher could not be applied: ${error instanceof Error ? error.message : String(error)}` };
+  }
+  return { matches: regex.test(pathname), route: matcher.page ?? state.serverRoute ?? state.server?.route };
 }
 class MemoryRequest extends Readable {
   constructor(url, method, headers) {
@@ -314,8 +309,10 @@ function preparedRequest() {
     for (const item of Array.isArray(value) ? value : [value]) if (item !== null && item !== undefined) url.searchParams.append(name, String(item));
   }
   const routePattern = state.serverRoute ?? state.server?.route;
-  if (!routeMatches(routePattern, url.pathname)) {
-    diagnostics.unresolvedInputs.push({ type: 'route-mismatch', route: routePattern, pathname: url.pathname, reason: 'request URL does not match the emitted server entry route' });
+  const officialMatch = officialRouteMatch(url.pathname);
+  if (!officialMatch.matches) {
+    const reason = officialMatch.reason ?? 'request URL does not match the official built route matcher for the emitted server entry';
+    diagnostics.unresolvedInputs.push({ type: officialMatch.missing ? 'route-matcher-missing' : 'route-mismatch', route: officialMatch.route ?? routePattern, pathname: url.pathname, reason });
     return { mismatch: true, result: { status: 0, headers: {}, html: '', diagnostics, metrics: { wallMs: Math.round(performance.now() - started) } } };
   }
   return { request, headers, url, target: `${url.pathname}${url.search}` };

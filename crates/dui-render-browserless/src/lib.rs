@@ -434,6 +434,12 @@ mod tests {
         let state = serde_json::json!({
             "serverReadRoots": [build.canonicalize().expect("canonical build")],
             "serverRoute": "/users/[id]",
+            "serverRouteMatcher": {
+                "page": "/users/[id]",
+                "regex": "^/users/([^/]+?)(?:/)?$",
+                "namedRegex": "^/users/(?<nxtPid>[^/]+?)(?:/)?$",
+                "routeKeys": {"nxtPid":"nxtPid"}
+            },
             "environment": {"resources": {}}
         });
         (
@@ -673,6 +679,25 @@ exports.handler = async (req, res) => {
         assert_eq!(
             output.output["diagnostics"]["unresolvedInputs"][0]["type"],
             "route-mismatch"
+        );
+        assert_eq!(output.output["html"], "");
+    }
+
+    #[test]
+    fn server_worker_rejects_a_route_without_official_matcher() {
+        let (_directory, mut job) = server_fixture(
+            "exports.handler=(req,res)=>{res.end('<html>wrong</html>')};
+",
+        );
+        job.state["serverRouteMatcher"] = serde_json::Value::Null;
+        let mut renderer = BrowserlessRenderer::new();
+        let output = renderer
+            .render_browserless_server(&job)
+            .expect("server render output");
+        assert_eq!(output.output["status"], 0);
+        assert_eq!(
+            output.output["diagnostics"]["unresolvedInputs"][0]["type"],
+            "route-matcher-missing"
         );
         assert_eq!(output.output["html"], "");
     }
