@@ -517,6 +517,7 @@ struct RouteCandidate {
     component: String,
     location: m::Location,
     depth: usize,
+    template: bool,
 }
 
 struct RouteScan<'a> {
@@ -524,6 +525,7 @@ struct RouteScan<'a> {
     components: &'a BTreeSet<String>,
     candidates: Vec<RouteCandidate>,
     diagnostics: Vec<m::Diagnostic>,
+    scanned_arrays: BTreeSet<(String, usize)>,
 }
 
 fn pair_value<'a>(file: &File, object: Ast<'a>, key: &str) -> Option<Ast<'a>> {
@@ -560,24 +562,95 @@ fn normalize_route(path: &str) -> String {
     normalized
 }
 
-fn is_router_factory(file: &File, call: Ast<'_>) -> bool {
+fn wildcard_route(path: &str) -> bool {
+    path.split('/').any(|part| part.starts_with('*'))
+}
+
+fn parameterized_route(path: &str) -> bool {
+    path.split('/')
+        .any(|part| part.len() > 1 && (part.starts_with(':') || part.starts_with('$')))
+}
+
+fn external_import(files: &Files, file: &File, local: &str) -> bool {
+    let Some((module, _)) = file.bindings.get(local) else {
+        return false;
+    };
+    module.contains("node_modules/") || !files.contains_key(module)
+}
+
+fn external_callee(files: &Files, file: &File, call: Ast<'_>) -> bool {
     let Some(function) = field(call, "function").map(unwrap_static) else {
         return false;
     };
-    if function.kind() != "identifier" {
-        return false;
+    match function.kind() {
+        "identifier" => external_import(files, file, file.text(function)),
+        "member_expression" => field(function, "object")
+            .map(unwrap_static)
+            .is_some_and(|object| {
+                object.kind() == "identifier" && external_import(files, file, file.text(object))
+            }),
+        _ => false,
     }
-    let local = file.text(function);
-    let Some((module, exported)) = file.bindings.get(local) else {
+}
+
+fn external_jsx_tag(files: &Files, file: &File, open: Ast<'_>) -> bool {
+    let Some(name) = field(open, "name") else {
         return false;
     };
-    matches!(
-        module.as_str(),
-        "react-router" | "react-router-dom" | "react-router/dom"
-    ) && matches!(
-        exported.as_str(),
-        "createBrowserRouter" | "createHashRouter" | "createMemoryRouter"
-    )
+    match name.kind() {
+        "identifier" => external_import(files, file, file.text(name)),
+        "member_expression" => field(name, "object")
+            .map(unwrap_static)
+            .is_some_and(|object| {
+                object.kind() == "identifier" && external_import(files, file, file.text(object))
+            }),
+        _ => false,
+    }
+}
+
+fn arrays_in_expression<'a>(
+    files: &'a Files,
+    file: &'a File,
+    node: Ast<'a>,
+    depth: usize,
+    out: &mut Vec<(&'a File, Ast<'a>)>,
+) {
+    if depth > MAX_STATIC_DEPTH {
+        return;
+    }
+    let node = unwrap_static(node);
+    if node.kind() == "array" {
+        out.push((file, node));
+        return;
+    }
+    if node.kind() == "identifier" {
+        if let Some((owner, expression)) =
+            identifier_expression_located(files, file, node, file.text(node), depth + 1)
+        {
+            arrays_in_expression(files, owner, expression, depth + 1, out);
+        }
+        return;
+    }
+    if node.kind() == "object" {
+        for pair in children(node) {
+            if pair.kind() != "pair" {
+                continue;
+            }
+            if let Some(value) = field(pair, "value") {
+                arrays_in_expression(files, file, value, depth + 1, out);
+            }
+        }
+    }
+}
+
+fn expression_arrays<'a>(
+    files: &'a Files,
+    file: &'a File,
+    node: Ast<'a>,
+) -> Vec<(&'a File, Ast<'a>)> {
+    let mut out = Vec::new();
+    arrays_in_expression(files, file, node, 0, &mut out);
+    out
 }
 
 fn array_node<'a>(
@@ -620,9 +693,41 @@ impl<'a> RouteScan<'a> {
             let module = file.dynamic_imports.get(&request)?;
             let target = self.files.get(module)?;
             let exported = target.exported("default")?;
-            let id = format!("{}#{exported}", target.path);
-            self.components.contains(&id).then_some(id)
+            self.component_id(target, exported)
         })
+    }
+
+    fn expression_component(
+        &self,
+        file: &'a File,
+        expression: Ast<'a>,
+        depth: usize,
+    ) -> Option<String> {
+        if depth > MAX_STATIC_DEPTH {
+            return None;
+        }
+        let expression = unwrap_static(expression);
+        if expression.kind() == "identifier" {
+            let name = file.text(expression);
+            if let Some(component) = self.component_id(file, name) {
+                return Some(component);
+            }
+            let (owner, resolved) =
+                identifier_expression_located(self.files, file, expression, name, depth + 1)?;
+            if owner.path == file.path && resolved.id() == expression.id() {
+                return None;
+            }
+            return self
+                .expression_component(owner, resolved, depth + 1)
+                .or_else(|| self.lazy_component(owner, resolved));
+        }
+        if matches!(
+            expression.kind(),
+            "jsx_element" | "jsx_self_closing_element"
+        ) {
+            return self.jsx_component(file, expression);
+        }
+        self.lazy_component(file, expression)
     }
 
     fn jsx_component(&self, file: &'a File, jsx: Ast<'a>) -> Option<String> {
@@ -651,12 +756,52 @@ impl<'a> RouteScan<'a> {
         {
             return Some(component);
         }
-        if let Some(component) = pair_value(file, object, "Component")
-            && unwrap_static(component).kind() == "identifier"
-        {
-            return self.component_id(file, file.text(unwrap_static(component)));
+        for key in ["Component", "component"] {
+            if let Some(component) = pair_value(file, object, key)
+                && let Some(component) = self.expression_component(file, component, 0)
+            {
+                return Some(component);
+            }
         }
         None
+    }
+
+    fn scan_arrays(&mut self, arrays: Vec<(&'a File, Ast<'a>)>) {
+        for (owner, array) in arrays {
+            if self
+                .scanned_arrays
+                .insert((owner.path.clone(), array.start_byte()))
+            {
+                self.visit_array(owner, array, "", 0);
+            }
+        }
+    }
+
+    fn scan_call(&mut self, file: &'a File, call: Ast<'a>) {
+        if !external_callee(self.files, file, call) {
+            return;
+        }
+        let arrays = field(call, "arguments")
+            .map(children)
+            .unwrap_or_default()
+            .into_iter()
+            .flat_map(|argument| expression_arrays(self.files, file, argument))
+            .collect();
+        self.scan_arrays(arrays);
+    }
+
+    fn scan_jsx(&mut self, file: &'a File, jsx: Ast<'a>) {
+        let open = open_tag(jsx);
+        if !external_jsx_tag(self.files, file, open) {
+            return;
+        }
+        let arrays = children(open)
+            .into_iter()
+            .filter(|node| node.kind() == "jsx_attribute")
+            .filter_map(|attribute| children(attribute).get(1).copied())
+            .flat_map(|value| expression_arrays(self.files, file, value))
+            .collect();
+        self.scan_arrays(arrays);
     }
 
     fn visit_array(&mut self, file: &'a File, array: Ast<'a>, parent: &str, depth: usize) {
@@ -685,7 +830,7 @@ impl<'a> RouteScan<'a> {
         let mut base = parent.to_owned();
         let mut declares_screen = false;
         if let Some(path) = path {
-            if path == "*" || path.ends_with("/*") {
+            if wildcard_route(&path) {
                 self.diagnostics.push(m::Diagnostic {
                     code: "unsupported-route".into(),
                     message: "Wildcard routes are not named screens".into(),
@@ -701,6 +846,7 @@ impl<'a> RouteScan<'a> {
         }
         if declares_screen && let Some(component) = self.object_component(file, object) {
             self.candidates.push(RouteCandidate {
+                template: parameterized_route(&base),
                 route: base.clone(),
                 component,
                 location,
@@ -715,6 +861,24 @@ impl<'a> RouteScan<'a> {
     }
 }
 
+fn renders_no_ui(model: &m::SourceModel, component: &str) -> bool {
+    let Some(component) = model
+        .components
+        .iter()
+        .find(|candidate| candidate.id == component)
+    else {
+        return false;
+    };
+    match &component.root {
+        m::Node::Text(text) => text
+            .parts
+            .iter()
+            .all(|part| matches!(part, m::Expr::Literal { value } if value.is_null())),
+        m::Node::Fragment(fragment) => fragment.children.is_empty(),
+        _ => false,
+    }
+}
+
 fn discover_object_routes(files: &Files, model: &mut m::SourceModel) {
     let components: BTreeSet<String> = model
         .components
@@ -726,27 +890,14 @@ fn discover_object_routes(files: &Files, model: &mut m::SourceModel) {
         components: &components,
         candidates: Vec::new(),
         diagnostics: Vec::new(),
+        scanned_arrays: BTreeSet::new(),
     };
     for file in files.values().filter(|file| !file.path.ends_with(".css")) {
-        if ![
-            "createBrowserRouter",
-            "createHashRouter",
-            "createMemoryRouter",
-        ]
-        .iter()
-        .any(|needle| file.src.contains(needle))
-        {
-            continue;
-        }
         for node in descendants(file.tree.root_node()) {
-            if node.kind() != "call_expression" || !is_router_factory(file, node) {
-                continue;
-            }
-            let Some(argument) = field(node, "arguments").and_then(first) else {
-                continue;
-            };
-            if let Some((owner, array)) = array_node(files, file, argument, 0) {
-                scan.visit_array(owner, array, "", 0);
+            match node.kind() {
+                "call_expression" => scan.scan_call(file, node),
+                "jsx_element" | "jsx_self_closing_element" => scan.scan_jsx(file, node),
+                _ => {}
             }
         }
     }
@@ -776,11 +927,22 @@ fn discover_object_routes(files: &Files, model: &mut m::SourceModel) {
                 });
             }
         }
-        if model
-            .screens
-            .iter()
-            .any(|screen| screen.route.as_deref() == Some(route.as_str()))
-        {
+        if renders_no_ui(model, &chosen.component) {
+            scan.diagnostics.push(m::Diagnostic {
+                code: "unresolved-route".into(),
+                message: format!(
+                    "{route}: route component renders no UI; redirect-only or behavior-only routes are not screens"
+                ),
+                location: Some(chosen.location.clone()),
+            });
+            continue;
+        }
+        let id = if chosen.template {
+            format!("route-template:{route}")
+        } else {
+            format!("route:{route}")
+        };
+        if model.screens.iter().any(|screen| screen.id == id) {
             continue;
         }
         let name = chosen
@@ -789,10 +951,10 @@ fn discover_object_routes(files: &Files, model: &mut m::SourceModel) {
             .map(|(_, name)| name)
             .unwrap_or(chosen.component.as_str());
         model.screens.push(m::Screen {
-            route_template: None,
-            id: format!("route:{route}"),
+            route_template: chosen.template.then(|| route.clone()),
+            id,
             name: name.into(),
-            route: Some(route),
+            route: (!chosen.template).then(|| route.clone()),
             component: chosen.component.clone(),
             layout_chain: Vec::new(),
             origin: m::Origin::Syntax,
@@ -1380,6 +1542,7 @@ fn discover_tanstack_routes(files: &Files, model: &mut m::SourceModel) {
         components: &components,
         candidates: Vec::new(),
         diagnostics: Vec::new(),
+        scanned_arrays: BTreeSet::new(),
     };
     let by_local: BTreeMap<_, _> = updates
         .into_iter()
@@ -1613,6 +1776,13 @@ export default HomeRoute;
                 .diagnostics
                 .iter()
                 .any(|diagnostic| diagnostic.code == "unsupported-route")
+        );
+        assert!(
+            model
+                .diagnostics
+                .iter()
+                .any(|diagnostic| diagnostic.code == "unresolved-route"
+                    && diagnostic.message.contains("/null-redirect"))
         );
 
         let navigate: Vec<_> = model
@@ -1906,5 +2076,214 @@ const WildRoute=WildSource.update({getParentRoute:()=>rootRoute,path:'/$'});"#,
         );
         assert_eq!(templates[0].component, "index.tsx#Inventory");
         assert!(templates[0].route.is_none());
+    }
+}
+
+#[cfg(test)]
+mod object_config_tests {
+    use std::{fs, path::Path};
+
+    fn write(root: &Path, path: &str, text: &str) {
+        let file = root.join(path);
+        fs::create_dir_all(file.parent().expect("parent")).expect("mkdir");
+        fs::write(file, text).expect("write");
+    }
+
+    fn routed(model: &dui_core::source_model::SourceModel) -> Vec<(Option<&str>, Option<&str>)> {
+        let mut out: Vec<_> = model
+            .screens
+            .iter()
+            .map(|screen| (screen.route.as_deref(), screen.route_template.as_deref()))
+            .filter(|(route, template)| route.is_some() || template.is_some())
+            .collect();
+        out.sort_unstable();
+        out
+    }
+
+    #[test]
+    fn object_arrays_flowing_to_an_imported_factory_become_screens() {
+        let project = tempfile::tempdir().expect("fixture");
+        let root = project.path();
+        write(
+            root,
+            "src/main.tsx",
+            r#"import { boot } from "./router";
+boot();
+"#,
+        );
+        write(
+            root,
+            "src/router.tsx",
+            r#"import { createRouter } from "router-package";
+import { lazy } from "view-runtime";
+import Home from "./pages/home";
+import Settings from "./pages/settings";
+import GeneralSettings from "./pages/general-settings";
+import Missing from "./pages/missing";
+import Redirective from "./pages/redirective";
+import NullRedirect from "./pages/null-redirect";
+const lazyProject = (load: () => Promise<unknown>) => lazy(load);
+const Details = lazyProject(() => import("./pages/details"));
+export function boot() {
+  return createRouter({
+    routes: [
+      { path: "/", component: Home },
+      { path: "/items/:itemId", component: Details },
+      { path: "/settings", component: Settings, children: [
+        { path: "general", component: GeneralSettings },
+      ] },
+      { path: "/missing", component: Missing },
+      { path: "/redirect", component: Redirective },
+      { path: "/null-redirect", component: NullRedirect },
+      { path: "/*rest", component: Missing },
+    ],
+  });
+}
+"#,
+        );
+        for (path, name) in [
+            ("home", "Home"),
+            ("settings", "Settings"),
+            ("general-settings", "GeneralSettings"),
+            ("missing", "Missing"),
+            ("redirective", "Redirective"),
+        ] {
+            write(
+                root,
+                &format!("src/pages/{path}.tsx"),
+                &format!("export default function {name}() {{ return <main />; }}\n"),
+            );
+        }
+        write(
+            root,
+            "src/pages/null-redirect.tsx",
+            "import { useNavigate, onSettled } from \"runtime-package\";\nexport default function NullRedirect() { const navigate = useNavigate(); onSettled(() => { navigate('/'); }); return null; }\n",
+        );
+        write(
+            root,
+            "src/pages/details.tsx",
+            "import { Details } from \"./details-impl\";\nexport default Details;\n",
+        );
+        write(
+            root,
+            "src/pages/details-impl.tsx",
+            "export function Details() { return <main />; }\n",
+        );
+
+        let model = crate::extract(root, Path::new("src/main.tsx")).expect("extract");
+        assert_eq!(
+            routed(&model),
+            [
+                (None, Some("/items/:itemId")),
+                (Some("/"), None),
+                (Some("/missing"), None),
+                (Some("/redirect"), None),
+                (Some("/settings"), None),
+                (Some("/settings/general"), None),
+            ]
+        );
+        let details = model
+            .screens
+            .iter()
+            .find(|screen| screen.route_template.as_deref() == Some("/items/:itemId"))
+            .expect("details template");
+        assert_eq!(details.component, "src/pages/details-impl.tsx#Details");
+        assert!(
+            model
+                .diagnostics
+                .iter()
+                .any(|diagnostic| diagnostic.code == "unsupported-route")
+        );
+    }
+
+    #[test]
+    fn object_arrays_flowing_to_an_imported_jsx_prop_become_screens() {
+        let project = tempfile::tempdir().expect("fixture");
+        let root = project.path();
+        write(
+            root,
+            "src/main.tsx",
+            r#"import { Router } from "router-package";
+import Home from "./home";
+const routes = [{ path: "/", component: Home }];
+export function App() { return <Router routes={routes} />; }
+"#,
+        );
+        write(
+            root,
+            "src/home.tsx",
+            "export default function Home() { return <main />; }
+",
+        );
+        let model = crate::extract(root, Path::new("src/main.tsx")).expect("extract");
+        assert_eq!(routed(&model), [(Some("/"), None)]);
+    }
+
+    #[test]
+    fn arrays_without_router_flow_do_not_become_screens() {
+        for (name, body) in [
+            (
+                "links",
+                r#"export function App() {
+  const items = [
+    { path: "/", component: Home, icon: "home" },
+    { path: "/settings", component: Settings, icon: "settings" },
+  ];
+  return <nav>{items.map((item) => <a href={item.path}>{item.icon}</a>)}</nav>;
+}
+function Home() { return <main />; }
+function Settings() { return <main />; }
+"#,
+            ),
+            (
+                "local",
+                r#"import Home from "./home";
+const routes = [{ path: "/", component: Home }];
+function useLocal(value: unknown) { return value; }
+useLocal(routes);
+export function App() { return <Home />; }
+"#,
+            ),
+        ] {
+            let project = tempfile::tempdir().expect(name);
+            let root = project.path();
+            write(root, "src/main.tsx", body);
+            write(
+                root,
+                "src/home.tsx",
+                "export default function Home() { return <main />; }\n",
+            );
+            let model = crate::extract(root, Path::new("src/main.tsx")).expect(name);
+            assert_eq!(routed(&model), [], "{name}");
+        }
+    }
+
+    #[test]
+    fn non_literal_paths_do_not_become_screens() {
+        let project = tempfile::tempdir().expect("fixture");
+        let root = project.path();
+        write(
+            root,
+            "src/main.tsx",
+            r#"import { createRouter } from "router-package";
+import Home from "./home";
+declare const runtimePath: string;
+createRouter([{ path: runtimePath, component: Home }]);
+export function App() { return <Home />; }
+"#,
+        );
+        write(
+            root,
+            "src/home.tsx",
+            "export default function Home() { return <main />; }\n",
+        );
+        let model = crate::extract(root, Path::new("src/main.tsx")).expect("extract");
+        assert_eq!(routed(&model), []);
+        assert!(
+            model
+                .diagnostics
+                .iter()
+                .any(|diagnostic| diagnostic.code == "unresolved-route")
+        );
     }
 }
