@@ -1,220 +1,172 @@
-//! Generic authenticated-session evidence for browserless execution.
+//! Generic session evidence for browserless execution.
 //!
-//! This module extracts only source-visible facts: whether a screen is behind a declared
-//! session gate, which standard storage keys a session implementation reads, and which
-//! same-origin response bodies are constrained by types already present in the source model.
-//! It never names or emulates a framework or auth library.
+//! The extraction here is deliberately behavioral and type-directed. It records every
+//! statically resolvable standard storage or cookie key read by project source. It does
+//! not infer meaning from file, function, prop, or key names; the runtime itself decides
+//! whether seeded values alter execution.
 
 use dui_core::source_model::{ItemSchema, SlotKind, SourceModel, TypeRef};
 use regex::Regex;
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
-use std::fs;
-use std::path::Path;
 
 #[derive(Clone, Debug, Default)]
 pub struct DerivedSession {
     pub storage: BTreeMap<String, String>,
     pub session_storage: BTreeMap<String, String>,
+    pub cookies: BTreeMap<String, String>,
     pub provenance: BTreeMap<String, String>,
 }
 
-fn auth_vocabulary(text: &str) -> bool {
-    let lower = text.to_ascii_lowercase();
-    ["auth", "session", "identity", "token", "credential"]
-        .iter()
-        .any(|word| lower.contains(word))
+fn deterministic_mock_value(key: &str) -> String {
+    format!("mock value for {key}")
 }
 
-fn storage_key_reads(text: &str) -> Vec<(&'static str, String)> {
-    let pattern = Regex::new(
-        r#"(?:window\s*\.\s*)?(localStorage|sessionStorage)\s*\.\s*getItem\s*\(\s*["'`]([^"'`]+)["'`]"#,
-    )
-    .expect("storage key extraction pattern");
-    pattern
-        .captures_iter(text)
-        .map(|capture| {
-            (
-                if &capture[1] == "localStorage" {
-                    "localStorage"
-                } else {
-                    "sessionStorage"
-                },
-                capture[2].to_owned(),
-            )
-        })
-        .collect()
+fn scalar_shape_value(shape: &Value) -> Option<Value> {
+    match shape.get("kind").and_then(Value::as_str)? {
+        "literal" => shape.get("value").cloned(),
+        "union" => shape
+            .get("members")?
+            .as_array()?
+            .iter()
+            .filter(|member| {
+                member.get("kind").and_then(Value::as_str) != Some("literal")
+                    || !member.get("value").is_some_and(Value::is_null)
+            })
+            .find_map(scalar_shape_value),
+        "string" => Some(json!("mock value")),
+        "boolean" => Some(json!(true)),
+        "number" => Some(json!(1)),
+        _ => None,
+    }
 }
 
-/// Derive deterministic session storage values from standard Web storage reads in files that
-/// the model records as project source. A file must also contain auth/session vocabulary;
-/// otherwise storage used for preferences or caches is not treated as session material.
-pub fn derive_storage_session(source_root: &Path, model: &SourceModel) -> Option<DerivedSession> {
-    let mut derived = DerivedSession::default();
-    for file in &model.files {
-        if file.path.contains("node_modules/")
-            || !(file.path.ends_with(".ts")
-                || file.path.ends_with(".tsx")
-                || file.path.ends_with(".js")
-                || file.path.ends_with(".jsx")
-                || file.path.ends_with(".mts")
-                || file.path.ends_with(".cts"))
-        {
-            continue;
+fn object_shape_value(shape: &Value, index: usize, depth: usize) -> Option<Value> {
+    if depth > 7 {
+        return None;
+    }
+    match shape.get("kind").and_then(Value::as_str)? {
+        "object" => {
+            let mut object = Map::new();
+            for field in shape.get("fields")?.as_array()? {
+                if field.get("optional").and_then(Value::as_bool) == Some(true) {
+                    continue;
+                }
+                let name = field.get("name")?.as_str()?;
+                object.insert(
+                    name.to_owned(),
+                    object_shape_value(field.get("shape")?, index, depth + 1)?,
+                );
+            }
+            Some(Value::Object(object))
         }
-        let Ok(text) = fs::read_to_string(source_root.join(&file.path)) else {
+        "array" => Some(Value::Array(
+            (0..3)
+                .map(|row| object_shape_value(shape.get("item")?, index + row + 1, depth + 1))
+                .collect::<Option<Vec<_>>>()?,
+        )),
+        "union" => shape
+            .get("members")?
+            .as_array()?
+            .iter()
+            .filter(|member| {
+                member.get("kind").and_then(Value::as_str) != Some("literal")
+                    || !member.get("value").is_some_and(Value::is_null)
+            })
+            .find_map(|member| object_shape_value(member, index, depth + 1)),
+        "literal" => shape.get("value").cloned(),
+        "string" => Some(json!(format!("mock value {index}"))),
+        "boolean" => Some(json!(index % 2 == 0)),
+        "number" => Some(json!(index + 1)),
+        _ => None,
+    }
+}
+
+fn typed_session_value(
+    read: &dui_core::source_model::SessionRead,
+    key: &str,
+) -> (String, &'static str) {
+    if let Some(shape) = &read.consumer_shape {
+        let kind = shape.get("kind").and_then(Value::as_str);
+        if kind == Some("object") || kind == Some("array") {
+            if let Some(value) = object_shape_value(shape, 0, 0) {
+                return (
+                    serde_json::to_string(&value).unwrap_or_else(|_| deterministic_mock_value(key)),
+                    "checker consumer object type",
+                );
+            }
+        }
+        if let Some(value) = scalar_shape_value(shape) {
+            return (
+                value
+                    .as_str()
+                    .map(str::to_owned)
+                    .unwrap_or_else(|| value.to_string()),
+                "checker consumer scalar type",
+            );
+        }
+    }
+    (
+        deterministic_mock_value(key),
+        "standard storage string type",
+    )
+}
+
+/// Derive deterministic session values exclusively from source-model facts reported by the
+/// language adapter. Reads with unresolved keys remain unresolved and are never seeded.
+pub fn derive_storage_session(model: &SourceModel) -> Option<DerivedSession> {
+    let mut derived = DerivedSession::default();
+    let mut seen = BTreeMap::<(String, u32, u8), &dui_core::source_model::SessionRead>::new();
+    for read in &model.session_reads {
+        let key = (
+            read.location.file.clone(),
+            read.location.start,
+            read.mechanism as u8,
+        );
+        seen.entry(key)
+            .and_modify(|existing| {
+                if existing.origin != dui_core::source_model::Origin::Compiler
+                    && read.origin == dui_core::source_model::Origin::Compiler
+                {
+                    *existing = read;
+                }
+            })
+            .or_insert(read);
+    }
+    for read in seen.into_values() {
+        let Some(key) = read
+            .key
+            .as_deref()
+            .filter(|key| !key.is_empty() && key.len() <= 160)
+        else {
             continue;
         };
-        if !auth_vocabulary(&text) {
-            continue;
-        }
-        for (storage, key) in storage_key_reads(&text) {
-            if key.is_empty() || key.len() > 160 {
-                continue;
+        let (value, type_source) = typed_session_value(read, key);
+        let (field, target) = match read.mechanism {
+            dui_core::source_model::SessionReadMechanism::LocalStorage => {
+                ("storage", &mut derived.storage)
             }
-            let value = format!("mock session {key}");
-            let target = if storage == "localStorage" {
-                &mut derived.storage
-            } else {
-                &mut derived.session_storage
-            };
-            target.entry(key.clone()).or_insert(value);
-            derived.provenance.insert(
-                format!("{storage}.{key}"),
-                format!("mock: storage key {key} read in {}", file.path),
-            );
-        }
-    }
-    (!derived.storage.is_empty() || !derived.session_storage.is_empty()).then_some(derived)
-}
-
-fn literal_truthy(value: Option<&Value>) -> bool {
-    match value {
-        Some(Value::Bool(value)) => *value,
-        Some(Value::Null) | None => false,
-        Some(Value::String(value)) => !value.is_empty() && value != "false",
-        Some(_) => true,
-    }
-}
-
-fn auth_requirement_key(key: &str) -> bool {
-    let normalized = key
-        .chars()
-        .filter(|ch| ch.is_ascii_alphanumeric())
-        .flat_map(char::to_lowercase)
-        .collect::<String>();
-    matches!(
-        normalized.as_str(),
-        "auth"
-            | "authenticated"
-            | "requireauth"
-            | "requiresauth"
-            | "requireauthentication"
-            | "requiresauthentication"
-    )
-}
-
-fn session_word(text: &str) -> bool {
-    let lower = text.to_ascii_lowercase();
-    ["auth", "session", "identity", "token", "credential"]
-        .iter()
-        .any(|word| lower.contains(word))
-}
-
-fn scan_gate_node(node: &Value, hits: &mut Vec<String>, depth: usize) {
-    if depth > 80 {
-        return;
-    }
-    if let Some(object) = node.as_object() {
-        if object.get("kind").and_then(Value::as_str) == Some("element")
-            && let Some(props) = object.get("props").and_then(Value::as_object)
-        {
-            for (key, expression) in props {
-                if auth_requirement_key(key) {
-                    let truthy = match expression.get("kind").and_then(Value::as_str) {
-                        Some("literal") => literal_truthy(expression.get("value")),
-                        Some("slot") | Some("opaque") => true,
-                        _ => false,
-                    };
-                    if truthy {
-                        hits.push(format!("declared session requirement {key}"));
-                    }
-                }
+            dui_core::source_model::SessionReadMechanism::SessionStorage => {
+                ("sessionStorage", &mut derived.session_storage)
             }
-        }
-        if object.get("kind").and_then(Value::as_str) == Some("branch")
-            && let Some(condition) = object
-                .get("condition")
-                .or_else(|| object.get("on"))
-                .and_then(Value::as_str)
-            && session_word(condition)
-        {
-            hits.push("session branch condition".into());
-        }
-        for value in object.values() {
-            scan_gate_node(value, hits, depth + 1);
-        }
-    } else if let Some(items) = node.as_array() {
-        for value in items {
-            scan_gate_node(value, hits, depth + 1);
-        }
+            dui_core::source_model::SessionReadMechanism::CookieStore => {
+                ("cookies", &mut derived.cookies)
+            }
+            dui_core::source_model::SessionReadMechanism::DocumentCookie => continue,
+        };
+        target.entry(key.to_owned()).or_insert(value);
+        derived.provenance.insert(
+            format!("{field}.{key}"),
+            format!(
+                "mock: {} for key read at {}:{} ({:?})",
+                type_source, read.location.file, read.location.line, read.origin
+            ),
+        );
     }
-}
-
-fn range_contains(outer_start: u32, outer_end: u32, inner_start: u32, inner_end: u32) -> bool {
-    outer_start <= inner_start && inner_end <= outer_end
-}
-
-fn component_gate_evidence(component: &dui_core::source_model::Component) -> Vec<String> {
-    let mut hits = Vec::new();
-    scan_gate_node(
-        &serde_json::to_value(&component.root).unwrap_or_else(|_| json!({})),
-        &mut hits,
-        0,
-    );
-    for slot in &component.slots {
-        if session_word(&slot.name) || slot.source.as_deref().is_some_and(session_word) {
-            hits.push(format!("session state slot {}", slot.name));
-        }
-    }
-    hits.sort();
-    hits.dedup();
-    hits
-}
-
-/// Return generic source evidence that this component's screen is controlled by a session gate.
-/// The route element is often nested inside an application shell whose component source range
-/// contains the route declaration, so exact layout-chain expansion is not required here.
-pub fn screen_gate_evidence(model: &SourceModel, component_id: &str) -> Option<String> {
-    let screen = model
-        .screens
-        .iter()
-        .find(|screen| screen.component == component_id)?;
-    let mut hits = Vec::new();
-    for component in &model.components {
-        let same_file_container = component.location.file == screen.location.file
-            && range_contains(
-                component.location.start,
-                component.location.end,
-                screen.location.start,
-                screen.location.end,
-            );
-        let in_chain = component.id == component_id || screen.layout_chain.contains(&component.id);
-        if !(same_file_container || in_chain) {
-            continue;
-        }
-        hits.extend(component_gate_evidence(component));
-    }
-    hits.sort();
-    hits.dedup();
-    hits.first().cloned()
-}
-
-pub fn any_gate_evidence(model: &SourceModel) -> bool {
-    model
-        .components
-        .iter()
-        .any(|component| !component_gate_evidence(component).is_empty())
+    (!derived.storage.is_empty()
+        || !derived.session_storage.is_empty()
+        || !derived.cookies.is_empty())
+    .then_some(derived)
 }
 
 fn collect_opaque_texts(value: &Value, output: &mut Vec<String>, depth: usize) {
@@ -380,4 +332,72 @@ pub fn derive_response_mocks(
     unresolved.sort();
     unresolved.dedup();
     (resources, provenance, unresolved)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use dui_core::source_model::SourceModel;
+
+    fn model(session_reads: Value) -> SourceModel {
+        serde_json::from_value(json!({
+            "schemaVersion": 1,
+            "extractor": {"name":"test","version":"0"},
+            "files": [],
+            "sessionReads": session_reads,
+        }))
+        .unwrap_or_else(|error| panic!("valid test model: {error}"))
+    }
+
+    fn read(key: Value, shape: Value, origin: &str) -> Value {
+        json!({
+            "id":"src/a.ts#session-read.10",
+            "mechanism":"localStorage",
+            "key":key,
+            "consumerType":{"kind":"unknown"},
+            "consumerShape":shape,
+            "origin":origin,
+            "location":{"file":"src/a.ts","line":1,"column":1,"start":10,"end":40},
+        })
+    }
+
+    #[test]
+    fn typed_compiler_shape_generates_json_session_value_with_provenance() {
+        let shape = json!({"kind":"object","fields":[
+            {"name":"id","shape":{"kind":"string"}},
+            {"name":"roles","shape":{"kind":"array","item":{"kind":"string"}}}
+        ]});
+        let model = model(json!([read(json!("session"), shape, "compiler")]));
+        let derived = derive_storage_session(&model).expect("session derives");
+        let value: Value = serde_json::from_str(&derived.storage["session"]).expect("json value");
+        assert_eq!(value["id"], "mock value 0");
+        assert_eq!(value["roles"].as_array().map(Vec::len), Some(3));
+        assert!(
+            derived.provenance["storage.session"].starts_with("mock: checker consumer object type")
+        );
+    }
+
+    #[test]
+    fn dynamic_keys_stay_unseeded_and_compiler_facts_win() {
+        let dynamic = json!({
+            "id":"src/a.ts#session-read.20",
+            "mechanism":"localStorage",
+            "consumerType":{"kind":"unknown"},
+            "origin":"compiler",
+            "location":{"file":"src/a.ts","line":2,"column":1,"start":20,"end":50},
+            "unresolved":"dynamic key"
+        });
+        assert!(derive_storage_session(&model(json!([dynamic]))).is_none());
+
+        let weak = read(json!("same"), json!({"kind":"string"}), "syntax");
+        let mut strong = read(
+            json!("same"),
+            json!({"kind":"literal","value":"typed"}),
+            "compiler",
+        );
+        strong["id"] = json!("src/a.ts#session-read.10.compiler");
+        let model = model(json!([weak, strong]));
+        let derived = derive_storage_session(&model).expect("session derives");
+        assert_eq!(derived.storage["same"], "typed");
+    }
 }

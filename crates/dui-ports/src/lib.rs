@@ -80,8 +80,9 @@ pub struct CompilerFileRequest {
 }
 
 /// Compiler-verified syntax and module-resolution facts for one source file.
-#[derive(Clone, Debug, Default, Eq, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct CompilerFileFacts {
+    pub session_reads: Vec<dui_core::source_model::SessionRead>,
     pub in_program: bool,
     pub syntax_ok: bool,
     pub syntax_errors: Vec<CompilerDiagnostic>,

@@ -1264,6 +1264,7 @@ mod tests {
             built_css_cascade: None,
             motion: vec![],
             item_schemas: vec![],
+            session_reads: vec![],
             tokens: vec![],
             edges: vec![],
             diagnostics: vec![],

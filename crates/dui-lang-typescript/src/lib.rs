@@ -30,6 +30,7 @@ mod root_classes;
 mod routes;
 pub mod semantic_oracle;
 pub mod semantic_overlay;
+mod session_reads;
 mod static_selection;
 mod style;
 mod syntax;
@@ -4731,6 +4732,7 @@ fn extract_in_context_impl<'a>(
         built_css_cascade: built.map(|sheet| sheet.cascade_model()),
         motion: vec![],
         item_schemas: vec![],
+        session_reads: vec![],
         tokens: vec![],
         edges: vec![],
         diagnostics,
@@ -4874,11 +4876,19 @@ fn extract_in_context_impl<'a>(
                     }
                 }
             }
+            let session_reads = if css {
+                Vec::new()
+            } else if !file.compiler_session_reads.is_empty() {
+                file.compiler_session_reads.clone()
+            } else {
+                crate::session_reads::extract(file)
+            };
             let facts = Arc::new(syntax::FileFacts {
                 tokens,
                 item_schemas,
                 signatures: file_signatures,
                 sample_diagnostics,
+                session_reads,
             });
             cache
                 .facts
@@ -4892,6 +4902,9 @@ fn extract_in_context_impl<'a>(
         model
             .item_schemas
             .extend(facts.item_schemas.iter().cloned());
+        model
+            .session_reads
+            .extend(facts.session_reads.iter().cloned());
         for signature in &facts.signatures {
             let mut public = signature.bindings.clone();
             if !signature.public_names.is_empty() {

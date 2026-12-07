@@ -98,6 +98,12 @@
     },
     "environment": {
       "$ref": "#/$defs/expansionEnvironment"
+    },
+    "sessionReads": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/sessionRead"
+      }
     }
   },
   "$defs": {
@@ -2321,9 +2327,21 @@
       "type": "object",
       "additionalProperties": false,
       "anyOf": [
-        {"required": ["href"]},
-        {"required": ["file"]},
-        {"required": ["cascadeFile"]}
+        {
+          "required": [
+            "href"
+          ]
+        },
+        {
+          "required": [
+            "file"
+          ]
+        },
+        {
+          "required": [
+            "cascadeFile"
+          ]
+        }
       ],
       "properties": {
         "href": {
@@ -4656,6 +4674,48 @@
           }
         }
       ]
+    },
+    "sessionReadMechanism": {
+      "enum": [
+        "localStorage",
+        "sessionStorage",
+        "cookieStore",
+        "documentCookie"
+      ]
+    },
+    "sessionRead": {
+      "type": "object",
+      "required": [
+        "id",
+        "mechanism",
+        "consumerType",
+        "origin",
+        "location"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "mechanism": {
+          "$ref": "#/$defs/sessionReadMechanism"
+        },
+        "key": {
+          "type": "string"
+        },
+        "consumerType": {
+          "$ref": "#/$defs/type"
+        },
+        "origin": {
+          "$ref": "#/$defs/origin"
+        },
+        "location": {
+          "$ref": "#/$defs/location"
+        },
+        "unresolved": {
+          "type": "string"
+        }
+      }
     }
   }
 }

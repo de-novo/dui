@@ -132,6 +132,111 @@ fn project_root_near_model(model_path: &Path) -> Option<PathBuf> {
     (!root.is_empty()).then(|| PathBuf::from(root))
 }
 
+fn project_app_root_near_model(model_path: &Path, project_root: &Path) -> PathBuf {
+    let app = model_path
+        .parent()
+        .and_then(|dir| fs::read(dir.join("snapshot.json")).ok())
+        .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
+        .and_then(|snapshot| {
+            snapshot
+                .get("app")
+                .and_then(Value::as_str)
+                .map(str::to_owned)
+        });
+    app.filter(|app| {
+        !app.is_empty() && !app.starts_with('/') && !app.split('/').any(|part| part == "..")
+    })
+    .map(|app| project_root.join(app))
+    .unwrap_or_else(|| project_root.to_path_buf())
+}
+
+fn manifest_execution_material(app_root: &Path) -> Option<(String, Map<String, Value>, Value)> {
+    let manifest_path = app_root.join("dui.json");
+    let manifest: Value = serde_json::from_slice(&fs::read(manifest_path).ok()?).ok()?;
+    let mut execution = Map::new();
+    let mut provenance = Map::new();
+    let mut insert_string_map = |field: &str, values: Option<&Value>| {
+        let Some(values) = values.and_then(Value::as_object) else {
+            return;
+        };
+        let mut clean = Map::new();
+        let mut keys = Vec::new();
+        for (key, raw) in values {
+            let Some(raw) = raw.as_str() else {
+                continue;
+            };
+            let Some(value) =
+                dui_core::auth::resolve_env_value(raw, |name| std::env::var(name).ok())
+            else {
+                continue;
+            };
+            clean.insert(key.clone(), json!(value));
+            keys.push(key.clone());
+        }
+        if !clean.is_empty() {
+            execution.insert(field.into(), Value::Object(clean));
+            provenance.insert(field.into(), json!({"declared":"dui.json","keys":keys}));
+        }
+    };
+    insert_string_map("storage", manifest.get("localStorage"));
+    insert_string_map("sessionStorage", manifest.get("sessionStorage"));
+    insert_string_map("cookies", manifest.get("cookies"));
+    if let Some(storage_state) = manifest.get("storageState").and_then(Value::as_str) {
+        let path = path_in_project(app_root, storage_state);
+        if let Ok(bytes) = fs::read(&path)
+            && let Ok(raw) = serde_json::from_slice::<Value>(&bytes)
+        {
+            let bundle = dui_core::auth::parse_storage_state_json(&raw);
+            for (field, values) in [
+                ("cookies", bundle.cookies),
+                ("storage", bundle.local_storage),
+                ("sessionStorage", bundle.session_storage),
+            ] {
+                if values.is_empty() {
+                    continue;
+                }
+                let keys = values.keys().cloned().collect::<Vec<_>>();
+                let target = execution
+                    .entry(field)
+                    .or_insert_with(|| json!({}))
+                    .as_object_mut()
+                    .expect("manifest session object");
+                for (key, value) in values {
+                    target.insert(key, json!(value));
+                }
+                provenance.insert(
+                    field.into(),
+                    json!({"declared":"dui.json storageState","keys":keys}),
+                );
+            }
+        }
+    }
+    if let Some(responses) = manifest.get("mockResponses").and_then(Value::as_object) {
+        let mut resources = Map::new();
+        for (path, body) in responses {
+            resources.insert(
+                path.clone(),
+                json!({"body":body,"contentType":"application/json"}),
+            );
+        }
+        if !resources.is_empty() {
+            let keys = resources.keys().cloned().collect::<Vec<_>>();
+            execution.insert("resources".into(), Value::Object(resources));
+            provenance.insert(
+                "resources".into(),
+                json!({"declared":"dui.json mockResponses","keys":keys}),
+            );
+        }
+    }
+    (!execution.is_empty()).then(|| {
+        (
+            "declared:dui.json".into(),
+            execution,
+            Value::Object(provenance),
+        )
+    })
+}
+
 fn has_artifact_evidence(root: &Path) -> bool {
     for directory in [root.join("assets"), root.to_path_buf()] {
         let Ok(entries) = fs::read_dir(directory) else {
@@ -1314,6 +1419,33 @@ fn component_root_tag<'a>(model: &'a SourceModel, component_id: &str) -> Option<
     })
 }
 
+fn normalized_route_path(path: &str) -> String {
+    let path = path.trim_end_matches('/');
+    if path.is_empty() {
+        "/".into()
+    } else {
+        path.into()
+    }
+}
+
+fn effective_executed_route_path(execution: &Value) -> Option<String> {
+    let href = execution
+        .get("location")
+        .and_then(|location| location.get("href"))
+        .and_then(Value::as_str)
+        .or_else(|| execution.get("settledUrl").and_then(Value::as_str))?;
+    let url = url::Url::parse(href).ok()?;
+    if let Some(fragment_route) = url.fragment().filter(|fragment| fragment.starts_with('/')) {
+        return Some(normalized_route_path(fragment_route));
+    }
+    Some(normalized_route_path(url.path()))
+}
+
+fn requested_route_path(base_url: &str) -> Option<String> {
+    let url = url::Url::parse(base_url).ok()?;
+    Some(normalized_route_path(url.path()))
+}
+
 fn entry_mount_proof(
     execution: &Value,
     tree: &Value,
@@ -1325,6 +1457,11 @@ fn entry_mount_proof(
     project: Option<&Path>,
     base_url: &str,
 ) -> bool {
+    if effective_executed_route_path(execution).zip(requested_route_path(base_url)) != None
+        && effective_executed_route_path(execution) != requested_route_path(base_url)
+    {
+        return false;
+    }
     let bound_screens: Vec<&dui_core::source_model::Screen> = url::Url::parse(base_url)
         .map(|url| {
             let path = url.path().trim_end_matches('/');
@@ -1349,12 +1486,16 @@ fn entry_mount_proof(
         .and_then(Value::as_array)
         .is_some_and(|elements| {
             elements.iter().any(|element| {
-                let mounted_into_empty_shell =
+                let mounted_into_proven_shell =
                     element.get("parentWasShell").and_then(Value::as_bool) == Some(true)
-                        && element.get("parentInitiallyEmpty").and_then(Value::as_bool)
+                        && element.get("presentAtSettle").and_then(Value::as_bool) == Some(true)
+                        && (element.get("parentInitiallyEmpty").and_then(Value::as_bool)
                             == Some(true)
-                        && element.get("presentAtSettle").and_then(Value::as_bool) == Some(true);
-                if !mounted_into_empty_shell {
+                            || element
+                                .get("parentInitialMarkupReplaced")
+                                .and_then(Value::as_bool)
+                                == Some(true));
+                if !mounted_into_proven_shell {
                     return false;
                 }
                 let mounted_tag = element.get("tag").and_then(Value::as_str);
@@ -1739,6 +1880,40 @@ fn copy_static_document_evidence(
     }
 }
 
+fn normalize_runtime_locations(
+    value: &mut Value,
+    model_files: &std::collections::BTreeSet<&str>,
+    depth: usize,
+) {
+    if depth > 96 {
+        return;
+    }
+    match value {
+        Value::Object(object) => {
+            if let Some(location) = object.get_mut("location")
+                && let Some(location_object) = location.as_object_mut()
+            {
+                let valid = location_object
+                    .get("file")
+                    .and_then(Value::as_str)
+                    .is_some_and(|file| model_files.contains(file));
+                if !valid {
+                    *location = json!({"file":"browserless-dom.json","line":1,"column":1,"start":0,"end":0});
+                }
+            }
+            for child in object.values_mut() {
+                normalize_runtime_locations(child, model_files, depth + 1);
+            }
+        }
+        Value::Array(items) => {
+            for child in items {
+                normalize_runtime_locations(child, model_files, depth + 1);
+            }
+        }
+        _ => {}
+    }
+}
+
 fn model_with_executed_root(
     model: &SourceModel,
     component: &str,
@@ -1791,6 +1966,12 @@ fn model_with_executed_root(
         convert_node(tree, &mut next_id, project, base_url, &images)
             .ok_or_else(|| "execution output tree is not an element".to_owned())?
     };
+    let model_files = model
+        .files
+        .iter()
+        .map(|file| file.path.as_str())
+        .collect::<std::collections::BTreeSet<_>>();
+    normalize_runtime_locations(&mut root, &model_files, 0);
     let mut value = serde_json::to_value(model).map_err(|error| error.to_string())?;
     let components = value
         .get_mut("components")
@@ -1865,6 +2046,37 @@ fn empty_runtime_cascade() -> sm::BuiltCssCascade {
     }
 }
 
+fn rewrite_runtime_file_urls(css: &str, artifact_root: &Path) -> String {
+    let mut out = String::with_capacity(css.len());
+    let mut rest = css;
+    while let Some(index) = rest.find("file://") {
+        out.push_str(&rest[..index]);
+        let after = &rest[index..];
+        let end = after
+            .find(|ch| matches!(ch, '"' | '\'' | ')' | ' ' | '\t' | '\n' | '\r'))
+            .unwrap_or(after.len());
+        let raw = &after[..end];
+        let replacement = raw
+            .strip_prefix("file://")
+            .and_then(|path| {
+                url::Url::parse(raw)
+                    .ok()
+                    .map(|url| url.path().to_owned())
+                    .or(Some(path.to_owned()))
+            })
+            .and_then(|path| {
+                let path = Path::new(&path);
+                path.strip_prefix(artifact_root)
+                    .ok()
+                    .map(|relative| format!("/{}", relative.to_string_lossy().replace('\\', "/")))
+            });
+        out.push_str(replacement.as_deref().unwrap_or(raw));
+        rest = &after[end..];
+    }
+    out.push_str(rest);
+    out
+}
+
 fn runtime_sheet_css(css: &str, media: &str) -> String {
     let media = media.trim();
     if media.is_empty() || media.eq_ignore_ascii_case("all") {
@@ -1880,6 +2092,7 @@ fn runtime_sheet_css(css: &str, media: &str) -> String {
 fn runtime_stylesheet_cascade(
     execution: &Value,
     include_initial_sheets: bool,
+    artifact_root: &Path,
 ) -> Option<sm::BuiltCssCascade> {
     let sheets = execution.get("stylesheets")?.as_array()?;
     let runtime_sheet = |sheet: &Value| {
@@ -1926,7 +2139,10 @@ fn runtime_stylesheet_cascade(
             .get("media")
             .and_then(Value::as_str)
             .unwrap_or_default();
-        owned.push((path, runtime_sheet_css(css, media)));
+        owned.push((
+            path,
+            runtime_sheet_css(&rewrite_runtime_file_urls(css, artifact_root), media),
+        ));
     }
     let mut table = if owned.is_empty() {
         empty_runtime_cascade()
@@ -2143,9 +2359,11 @@ fn apply_runtime_stylesheet_cascade(
     execution: &Value,
     project_root: &Path,
     html: &Path,
+    artifact_root: &Path,
 ) {
     record_initial_stylesheet_evidence(model, execution, project_root, html);
-    let Some(table) = runtime_stylesheet_cascade(execution, model.built_css_cascade.is_some())
+    let Some(table) =
+        runtime_stylesheet_cascade(execution, model.built_css_cascade.is_some(), artifact_root)
     else {
         return;
     };
@@ -2172,6 +2390,7 @@ struct ProbeContext {
     html: PathBuf,
     module: Option<String>,
     project_root: PathBuf,
+    app_root: PathBuf,
     base_url: String,
     width: u32,
     height: u32,
@@ -2255,6 +2474,7 @@ fn execute_probe_assess(
         &execution.output,
         &context.project_root,
         &context.html,
+        &context.artifact_root,
     );
     Ok(ProbeAssessment::Accepted(execution.output, converted))
 }
@@ -2306,6 +2526,58 @@ fn executed_tree_has_content(output: &Value) -> bool {
         })
 }
 
+fn nested_derived_provenance(
+    storage: &std::collections::BTreeMap<String, String>,
+    resources: &std::collections::BTreeMap<String, String>,
+) -> Value {
+    let mut out = Map::new();
+    for (compound, text) in storage {
+        let Some((field, key)) = compound.split_once('.') else {
+            continue;
+        };
+        out.entry(field)
+            .or_insert_with(|| json!({}))
+            .as_object_mut()
+            .expect("nested execution provenance")
+            .insert(key.to_owned(), json!(text));
+    }
+    if !resources.is_empty() {
+        out.insert(
+            "resources".into(),
+            Value::Object(
+                resources
+                    .iter()
+                    .map(|(key, value)| (key.clone(), json!(value)))
+                    .collect(),
+            ),
+        );
+    }
+    Value::Object(out)
+}
+
+fn mocked_execution_values(material: &Map<String, Value>, provenance: &Value) -> Vec<Value> {
+    let mut out = Vec::new();
+    for field in ["storage", "sessionStorage", "cookies", "resources"] {
+        let Some(values) = material.get(field).and_then(Value::as_object) else {
+            continue;
+        };
+        for (key, value) in values {
+            let provenance_text = provenance
+                .get(field)
+                .and_then(|group| group.get(key))
+                .and_then(Value::as_str);
+            if provenance_text.is_some_and(|text| text.starts_with("mock:")) {
+                out.push(json!({
+                    "expression": format!("execution.{field}.{key}"),
+                    "value": value,
+                    "provenance": provenance_text,
+                }));
+            }
+        }
+    }
+    out
+}
+
 fn session_execution_materials_for(
     inputs: Option<&Value>,
     model: &SourceModel,
@@ -2326,7 +2598,7 @@ fn session_execution_materials_for(
             else {
                 continue;
             };
-            if ["storage", "sessionStorage", "cookies"]
+            if ["storage", "sessionStorage", "cookies", "resources"]
                 .iter()
                 .any(|field| {
                     execution
@@ -2345,42 +2617,68 @@ fn session_execution_materials_for(
             }
         }
     }
-    if out.is_empty()
-        && let Some(derived) = session_state::derive_storage_session(&context.project_root, model)
-    {
+    if let Some(manifest) = manifest_execution_material(&context.app_root) {
+        out.push(manifest);
+    }
+
+    let (derived_resources, derived_resource_provenance, _) =
+        session_state::derive_response_mocks(model);
+    let derived_storage = session_state::derive_storage_session(model);
+    if !derived_resources.is_empty() {
+        for (_, execution, provenance) in &mut out {
+            let resources = execution
+                .entry("resources")
+                .or_insert_with(|| json!({}))
+                .as_object_mut()
+                .expect("session resources object");
+            for (path, resource) in &derived_resources {
+                resources
+                    .entry(path.clone())
+                    .or_insert_with(|| resource.clone());
+            }
+            let resource_provenance = provenance
+                .as_object_mut()
+                .expect("session provenance object")
+                .entry("resources")
+                .or_insert_with(|| json!({}));
+            if let Some(target) = resource_provenance.as_object_mut() {
+                for (path, text) in &derived_resource_provenance {
+                    target.entry(path.clone()).or_insert_with(|| json!(text));
+                }
+            }
+        }
+    }
+    if let Some(derived) = derived_storage {
+        let crate::session_state::DerivedSession {
+            storage: derived_local_storage,
+            session_storage: derived_session_storage,
+            cookies: derived_cookies,
+            provenance: derived_provenance,
+        } = derived;
+        let provenance =
+            nested_derived_provenance(&derived_provenance, &derived_resource_provenance);
         let mut execution = Map::new();
-        execution.insert(
-            "storage".into(),
-            Value::Object(
-                derived
-                    .storage
-                    .into_iter()
-                    .map(|(k, v)| (k, json!(v)))
-                    .collect(),
-            ),
-        );
-        execution.insert(
-            "sessionStorage".into(),
-            Value::Object(
-                derived
-                    .session_storage
-                    .into_iter()
-                    .map(|(k, v)| (k, json!(v)))
-                    .collect(),
-            ),
-        );
-        let (resources, resource_provenance, _) = session_state::derive_response_mocks(model);
-        if !resources.is_empty() {
+        for (field, values) in [
+            ("storage", derived_local_storage),
+            ("sessionStorage", derived_session_storage),
+            ("cookies", derived_cookies),
+        ] {
+            if !values.is_empty() {
+                execution.insert(
+                    field.into(),
+                    Value::Object(values.into_iter().map(|(k, v)| (k, json!(v))).collect()),
+                );
+            }
+        }
+        if !derived_resources.is_empty() {
             execution.insert(
                 "resources".into(),
-                Value::Object(resources.into_iter().collect()),
+                Value::Object(derived_resources.into_iter().collect()),
             );
         }
-        out.push((
-            "mock:authenticated-session".into(),
-            execution,
-            json!({"derivedStorage":derived.provenance,"resources":resource_provenance}),
-        ));
+        if !execution.is_empty() {
+            out.push(("mock:authenticated-session".into(), execution, provenance));
+        }
     }
     out
 }
@@ -2403,16 +2701,6 @@ fn context_with_execution(context: &ProbeContext, material: &Map<String, Value>)
     next
 }
 
-fn requested_path(base_url: &str) -> Option<String> {
-    let url = url::Url::parse(base_url).ok()?;
-    let path = url.path().trim_end_matches('/');
-    Some(if path.is_empty() {
-        "/".to_owned()
-    } else {
-        path.into()
-    })
-}
-
 fn session_retry(
     context: &ProbeContext,
     model: &SourceModel,
@@ -2424,15 +2712,10 @@ fn session_retry(
     if !reason.starts_with("execution-proof-missing") || !executed_tree_has_content(output) {
         return Err(reason.to_owned());
     }
-    let Some(gate) = session_state::screen_gate_evidence(model, component) else {
-        return Err(format!(
-            "{reason}; authenticated-session-unresolved: source model shows no session gate evidence"
-        ));
-    };
     let candidates = session_execution_materials_for(inputs, model, context);
     if candidates.is_empty() {
         return Err(format!(
-            "{reason}; authenticated-session-unresolved: no declared or derivable session material for {gate}"
+            "{reason}; authenticated-session-unresolved: no declared or derivable storage, cookie, or typed response material"
         ));
     }
     let mut unresolved = Vec::new();
@@ -2440,19 +2723,8 @@ fn session_retry(
         let candidate_context = context_with_execution(context, &material);
         match execute_probe_assess(&candidate_context, model, component, None) {
             Ok(ProbeAssessment::Accepted(mut accepted, converted)) => {
-                let requested = requested_path(&context.base_url);
-                let observed: Option<String> = accepted
-                    .get("location")
-                    .and_then(|value| value.get("pathname"))
-                    .and_then(Value::as_str)
-                    .map(|path| {
-                        let path = path.trim_end_matches('/');
-                        if path.is_empty() {
-                            "/".into()
-                        } else {
-                            path.to_owned()
-                        }
-                    });
+                let requested = requested_route_path(&context.base_url);
+                let observed: Option<String> = effective_executed_route_path(&accepted);
                 if let (Some(requested), Some(observed)) = (requested, observed)
                     && requested != observed
                 {
@@ -2470,12 +2742,14 @@ fn session_retry(
                         .unwrap_or_default();
                     key_names.insert(field.into(), json!(keys));
                 }
+                let mocked_values = mocked_execution_values(&material, &provenance);
                 let evidence = json!({
                     "state": name,
                     "source": if name.starts_with("mock:") { "derived" } else { "declared" },
-                    "gate": gate,
+                    "gate": "behavioral: default execution failed requested-route proof",
                     "keys": key_names,
                     "provenance": provenance,
+                    "mockValues": mocked_values,
                 });
                 accepted["authenticatedSession"] = evidence.clone();
                 if let Some(metrics) = accepted.get_mut("metrics").and_then(Value::as_object_mut) {
@@ -3698,6 +3972,7 @@ pub fn prepare_model(
         html,
         module,
         project_root: project.clone(),
+        app_root: project_app_root_near_model(model_path, &project),
         base_url: base_url.clone(),
         width: width.unwrap_or(1440.0).round().max(1.0) as u32,
         height: height.unwrap_or(920.0).round().max(1.0) as u32,
@@ -3924,8 +4199,34 @@ pub fn label_success(expanded_model: &mut Value, evidence: Option<&Value>) {
     {
         expanded_model["diagnostics"] = json!([]);
     }
-    let _ = evidence;
-    let detail = "execution completed with deterministic runtime inputs";
+    let session = evidence.and_then(|evidence| evidence.get("authenticatedSession"));
+    let detail = if session.is_some() {
+        "execution completed with deterministic runtime inputs and authenticated-session material; mocked values carry mock provenance"
+    } else {
+        "execution completed with deterministic runtime inputs"
+    };
+    if let Some(mock_values) = session
+        .and_then(|session| session.get("mockValues"))
+        .and_then(Value::as_array)
+        && !mock_values.is_empty()
+    {
+        if !expanded_model
+            .get("mockValues")
+            .is_some_and(Value::is_array)
+        {
+            expanded_model["mockValues"] = json!([]);
+        }
+        if let Some(target) = expanded_model
+            .get_mut("mockValues")
+            .and_then(Value::as_array_mut)
+        {
+            for value in mock_values {
+                if !target.iter().any(|existing| existing == value) {
+                    target.push(value.clone());
+                }
+            }
+        }
+    }
     if let Some(diagnostics) = expanded_model
         .get_mut("diagnostics")
         .and_then(Value::as_array_mut)

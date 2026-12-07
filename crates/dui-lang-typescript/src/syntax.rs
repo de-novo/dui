@@ -1,7 +1,7 @@
 //! Source ranges, declarations and local module imports. No project code is executed.
 use dui_core::source_model::{
-    BuiltCssCandidateSet, Component, Diagnostic, DocumentStyle, Edge, ItemSchema, Location, Slot,
-    Token,
+    BuiltCssCandidateSet, Component, Diagnostic, DocumentStyle, Edge, ItemSchema, Location,
+    SessionRead, Slot, Token,
 };
 use dui_ports::{
     CompilerFileFacts, CompilerFileRequest, CompilerModuleResolution, CompilerTextRange,
@@ -45,6 +45,7 @@ pub struct File {
     pub(crate) build_time_imports: Vec<crate::css_source::BuildTimeFinding>,
     pub(crate) assignment_cache: RefCell<BTreeMap<String, bool>>,
     pub sha256: String,
+    pub compiler_session_reads: Vec<SessionRead>,
 }
 
 #[derive(Clone, PartialEq)]
@@ -1805,6 +1806,7 @@ pub(crate) fn parse_file(path: &str, src: String, parser: &mut Parser) -> Result
         build_time_imports: Vec::new(),
         assignment_cache: RefCell::new(BTreeMap::new()),
         sha256: String::new(),
+        compiler_session_reads: Vec::new(),
     })
 }
 
@@ -1899,6 +1901,9 @@ fn apply_syntax_facts(
     parser: &mut Parser,
 ) -> Result<(), String> {
     file.parse_diagnostics.clear();
+    file.compiler_session_reads = compiler_facts
+        .map(|facts| facts.session_reads.clone())
+        .unwrap_or_default();
     if file.path.ends_with(".css") {
         return Ok(());
     }
@@ -2042,6 +2047,7 @@ pub(crate) struct FileFacts {
     pub tokens: Vec<Token>,
     pub item_schemas: Vec<ItemSchema>,
     pub signatures: Vec<ComponentSignature>,
+    pub session_reads: Vec<SessionRead>,
 }
 
 #[derive(Default)]

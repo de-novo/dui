@@ -411,7 +411,15 @@ fn parse_compiler_file_facts(value: &Value) -> CompilerFileFacts {
             resolutions.insert(specifier.clone(), parsed);
         }
     }
+    let session_reads = value
+        .get("sessionReads")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|row| serde_json::from_value(row.clone()).ok())
+        .collect();
     CompilerFileFacts {
+        session_reads,
         in_program,
         syntax_ok,
         syntax_errors,

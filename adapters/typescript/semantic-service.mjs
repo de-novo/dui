@@ -674,6 +674,144 @@ function resolutionPriority(status) {
   return 1;
 }
 
+
+function declarationIsDomLibrary(declaration) {
+  const path = String(declaration?.path ?? declaration?.fileName ?? "").replaceAll("\\", "/").toLowerCase();
+  return /\/lib(?:\.[\w.-]+)?\.d\.ts$/.test(path) && path.includes("/lib.dom");
+}
+
+function symbolHasDomDeclaration(symbol) {
+  return Boolean(symbol?.declarations?.some(declarationIsDomLibrary) || declarationIsDomLibrary(symbol?.valueDeclaration));
+}
+
+function byteRange(data, start, end) {
+  return {
+    start: data.bytesAt[clampPosition(start, data.text.length)],
+    end: data.bytesAt[clampPosition(end, data.text.length)],
+  };
+}
+
+function meaningfulConsumerShape(checker, type, at) {
+  if (!type || type.isErrorType?.()) return { kind: "unknown" };
+  const text = checker.typeToString(type);
+  if (["any", "unknown", "undefined", "void"].includes(text)) return { kind: "unknown", text };
+  return describeType(checker, type, 0, at, new Set());
+}
+
+function consumerShapeForRead(checker, readCall) {
+  const parent = readCall.parent;
+  if (parent?.kind === SyntaxKind.BinaryExpression) {
+    const other = parent.left === readCall ? parent.right : parent.left;
+    const literalType = other && checker.getTypeAtLocation(other);
+    if (literalType?.flags & (TypeFlags.StringLiteral | TypeFlags.NumberLiteral | TypeFlags.BooleanLiteral)) {
+      return describeType(checker, literalType, 0, other, new Set());
+    }
+  }
+  let node = readCall.parent;
+  let depth = 0;
+  while (node && depth < 8) {
+    if (
+      node.kind === SyntaxKind.AsExpression ||
+      node.kind === SyntaxKind.TypeAssertionExpression ||
+      node.kind === SyntaxKind.SatisfiesExpression
+    ) {
+      return meaningfulConsumerShape(checker, checker.getTypeAtLocation(node), node);
+    }
+    if (node.kind === SyntaxKind.VariableDeclaration && node.type) {
+      return meaningfulConsumerShape(checker, checker.getTypeFromTypeNode(node.type), node);
+    }
+    if (node.kind === SyntaxKind.ReturnStatement) {
+      let fn = node.parent;
+      while (fn && ![SyntaxKind.FunctionDeclaration, SyntaxKind.ArrowFunction, SyntaxKind.FunctionExpression, SyntaxKind.MethodDeclaration].includes(fn.kind)) fn = fn.parent;
+      if (fn?.type) return meaningfulConsumerShape(checker, checker.getTypeFromTypeNode(fn.type), fn);
+    }
+    node = node.parent;
+    depth += 1;
+  }
+  return { kind: "string" };
+}
+
+function sessionReadsForFile(sf, relativeFile, checker, data) {
+  if (!SyntaxKind || typeof checker.getSymbolAtLocation !== "function") return [];
+  const reads = [];
+  const pushRead = (node, mechanism, key, unresolved, consumerShape) => {
+    const range = byteRange(data, nodeStart(sf, node), node.end);
+    const lc = sf.getLineAndCharacterOfPosition(nodeStart(sf, node));
+    reads.push({
+      id: `${relativeFile}#session-read.${range.start}`,
+      mechanism,
+      key: key ?? undefined,
+      consumerType: { kind: "unknown" },
+      consumerShape,
+      origin: "compiler",
+      location: {
+        file: relativeFile,
+        line: lc.line + 1,
+        column: lc.character + 1,
+        start: range.start,
+        end: range.end,
+      },
+      unresolved,
+    });
+  };
+  const visit = (node) => {
+    if (node.kind === SyntaxKind.CallExpression) {
+      const access = node.expression;
+      if (access?.kind === SyntaxKind.PropertyAccessExpression && node.arguments?.length >= 1) {
+        const receiver = access.expression;
+        const methodSymbol = checker.getSymbolAtLocation(access);
+        const receiverSymbol = checker.getSymbolAtLocation(receiver);
+        const methodName = access.name?.text;
+        const receiverName = receiver?.text;
+        let mechanism;
+        if (
+          methodName === "getItem" &&
+          symbolHasDomDeclaration(methodSymbol) &&
+          symbolHasDomDeclaration(receiverSymbol) &&
+          (receiverName === "localStorage" || receiverName === "sessionStorage")
+        ) {
+          mechanism = receiverName === "localStorage" ? "localStorage" : "sessionStorage";
+        } else if (
+          (methodName === "get" || methodName === "getAll") &&
+          receiverName === "cookieStore" &&
+          symbolHasDomDeclaration(methodSymbol) &&
+          symbolHasDomDeclaration(receiverSymbol)
+        ) {
+          mechanism = "cookieStore";
+        }
+        if (mechanism) {
+          const argument = node.arguments[0];
+          const argumentType = checker.getTypeAtLocation(argument);
+          const key = argumentType?.flags & TypeFlags.StringLiteral ? String(argumentType.value) : undefined;
+          pushRead(
+            node,
+            mechanism,
+            key,
+            key === undefined ? "storage or cookie key is dynamic or not a checker string literal" : undefined,
+            consumerShapeForRead(checker, node),
+          );
+        }
+      }
+    }
+    if (node.kind === SyntaxKind.PropertyAccessExpression && node.expression?.text === "document" && node.name?.text === "cookie") {
+      const symbol = checker.getSymbolAtLocation(node);
+      const isWrite = node.parent?.kind === SyntaxKind.BinaryExpression && node.parent.left === node;
+      if (!isWrite && symbolHasDomDeclaration(symbol)) {
+        pushRead(
+          node,
+          "documentCookie",
+          undefined,
+          "document.cookie exposes an aggregate string; no key is statically proven",
+          { kind: "string" },
+        );
+      }
+    }
+    if (typeof node.forEachChild === "function") node.forEachChild(visit);
+  };
+  visit(sf);
+  return reads;
+}
+
 function inspectFiles(request) {
   const open = openProject(
     Array.isArray(request.fileChanges)
@@ -807,12 +945,15 @@ function inspectFiles(request) {
       }
     }
 
+    const data = fileData(item.absFile) ?? { text: sf.text, bytesAt: conversionForText(sf.text) };
+    const sessionReads = sessionReadsForFile(sf, item.rawFile, fileProject.checker, data);
     results.push({
       inProgram: true,
       syntaxOk,
       syntaxErrors,
       typeOnlyRegions,
       resolutions,
+      sessionReads,
     });
   }
   return results;

@@ -2153,17 +2153,16 @@ fn with_generated_default(configured: Option<Value>, generated: Option<Value>) -
 /// Read, normalize, and validate the project-supplied source renderer inputs for one
 /// extraction. A malformed or unmatched input is a CLI error rather than a silent placeholder
 /// because the value was explicit reviewer evidence.
-fn add_authenticated_session_state(inputs: &mut Value, source_root: &Path, model: &SourceModel) {
+fn add_authenticated_session_state(inputs: &mut Value, _source_root: &Path, model: &SourceModel) {
     const STATE: &str = "mock:authenticated-session";
     if inputs
         .get("states")
         .and_then(Value::as_object)
         .is_some_and(|states| states.contains_key(STATE))
-        || !session_state::any_gate_evidence(model)
     {
         return;
     }
-    let Some(storage) = session_state::derive_storage_session(source_root, model) else {
+    let Some(storage) = session_state::derive_storage_session(model) else {
         return;
     };
     let (resources, resource_provenance, _) = session_state::derive_response_mocks(model);
@@ -2192,6 +2191,18 @@ fn add_authenticated_session_state(inputs: &mut Value, source_root: &Path, model
             ),
         );
     }
+    if !storage.cookies.is_empty() {
+        execution.insert(
+            "cookies".into(),
+            Value::Object(
+                storage
+                    .cookies
+                    .iter()
+                    .map(|(key, value)| (key.clone(), json!(value)))
+                    .collect(),
+            ),
+        );
+    }
     if !resources.is_empty() {
         execution.insert(
             "resources".into(),
@@ -2206,14 +2217,17 @@ fn add_authenticated_session_state(inputs: &mut Value, source_root: &Path, model
     let mut provenance_execution = Map::new();
     let mut storage_provenance = Map::new();
     let mut session_provenance = Map::new();
+    let mut cookie_provenance = Map::new();
     for (compound, provenance) in storage.provenance {
         let Some((field, key)) = compound.split_once('.') else {
             continue;
         };
-        if field == "localStorage" {
+        if field == "storage" {
             storage_provenance.insert(key.into(), json!(provenance));
-        } else {
+        } else if field == "sessionStorage" {
             session_provenance.insert(key.into(), json!(provenance));
+        } else if field == "cookies" {
+            cookie_provenance.insert(key.into(), json!(provenance));
         }
     }
     if !storage_provenance.is_empty() {
@@ -2221,6 +2235,9 @@ fn add_authenticated_session_state(inputs: &mut Value, source_root: &Path, model
     }
     if !session_provenance.is_empty() {
         provenance_execution.insert("sessionStorage".into(), Value::Object(session_provenance));
+    }
+    if !cookie_provenance.is_empty() {
+        provenance_execution.insert("cookies".into(), Value::Object(cookie_provenance));
     }
     if !resource_provenance.is_empty() {
         provenance_execution.insert(
