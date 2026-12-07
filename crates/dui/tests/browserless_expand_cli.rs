@@ -3596,6 +3596,127 @@ root.appendChild(login);
 }
 
 #[test]
+fn hash_routed_app_rejects_path_form_request_and_requires_hash_url() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let project = dir.path().join("project");
+    fs::create_dir_all(project.join("dist/assets")).expect("assets dir");
+    fs::create_dir_all(project.join("src")).expect("src dir");
+    fs::write(
+        project.join("src/segments.tsx"),
+        "export function SegmentsPage() { return <div>Segments</div>; }\n",
+    )
+    .expect("segments.tsx");
+    fs::write(
+        project.join("dist/index.html"),
+        r#"<!doctype html><html><head><title>App</title></head><body><div id="root"></div><script type="module" src="/assets/index.js"></script></body></html>"#,
+    )
+    .expect("index.html");
+    fs::write(
+        project.join("dist/assets/index.js"),
+        r#"
+window.addEventListener('hashchange', () => {});
+const root = document.getElementById('root');
+const view = document.createElement('div');
+view.id = 'active-view';
+view.textContent = window.location.hash === '#/segments' ? 'Segments View' : 'Default Dashboard';
+root.appendChild(view);
+"#,
+    )
+    .expect("index.js");
+
+    let model_dir = dir.path().join("model");
+    fs::create_dir_all(&model_dir).expect("model dir");
+    let loc = serde_json::json!({"file": "src/segments.tsx", "line": 1, "column": 1, "start": 0, "end": 60});
+    let model = serde_json::json!({
+        "schemaVersion": 1,
+        "extractor": {"name": "dui-lang-typescript", "version": "1"},
+        "files": [{
+            "path": "src/segments.tsx",
+            "language": "typescript",
+            "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+            "imports": []
+        }],
+        "screens": [{
+            "id": "route:/segments",
+            "name": "Segments",
+            "route": "/segments",
+            "component": "src/segments.tsx#SegmentsPage",
+            "origin": "syntax",
+            "location": loc
+        }],
+        "components": [{
+            "id": "src/segments.tsx#SegmentsPage",
+            "name": "SegmentsPage",
+            "location": loc,
+            "slots": [],
+            "root": {
+                "kind": "element",
+                "id": "src/segments.tsx#SegmentsPage@0",
+                "tag": "div",
+                "props": {},
+                "propSources": [],
+                "classEvidence": null,
+                "children": [],
+                "location": loc
+            }
+        }],
+        "diagnostics": []
+    });
+    fs::write(
+        model_dir.join("source-model.json"),
+        serde_json::to_vec_pretty(&model).expect("model json"),
+    )
+    .expect("source-model.json");
+    fs::write(
+        model_dir.join("snapshot.json"),
+        serde_json::to_vec(&serde_json::json!({"projectRoot": project})).expect("snapshot"),
+    )
+    .expect("snapshot.json");
+
+    let path_out = dir.path().join("path-form.json");
+    let (path_res, path_err) = run_expand_component(
+        &model_dir.join("source-model.json"),
+        "src/segments.tsx#SegmentsPage",
+        &path_out,
+        &[
+            "--execute",
+            "--execute-base-url",
+            "https://dui.local/segments",
+        ],
+    );
+    assert_eq!(path_res["status"], "ok", "{path_err} {path_res}");
+    assert_eq!(
+        path_res["execution"]["status"], "execution-failed",
+        "path-form URL on a hash-routed app must not be accepted: {path_res}"
+    );
+    assert!(
+        path_res["execution"]["reason"]
+            .as_str()
+            .is_some_and(|r| r.contains("execution-route-mismatch")),
+        "unexpected reason: {}",
+        path_res["execution"]["reason"]
+    );
+
+    let hash_out = dir.path().join("hash-form.json");
+    let (hash_res, hash_err) = run_expand_component(
+        &model_dir.join("source-model.json"),
+        "src/segments.tsx#SegmentsPage",
+        &hash_out,
+        &["--execute"],
+    );
+    assert_eq!(hash_res["status"], "ok", "{hash_err} {hash_res}");
+    assert_eq!(
+        hash_res["execution"]["status"], "executed",
+        "auto hash-URL retry should execute the requested route: {hash_res}"
+    );
+    let expanded = fs::read_to_string(&hash_out).expect("expanded");
+    assert_eq!(
+        expanded_text_by_id(&expanded, "src/segments.tsx#SegmentsPage", "active-view").as_deref(),
+        Some("Segments View")
+    );
+}
+
+#[test]
 fn uncaught_render_errors_return_structured_failure_with_partial_dom_and_static_fallback() {
     let cases = [
         (

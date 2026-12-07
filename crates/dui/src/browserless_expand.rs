@@ -1664,6 +1664,14 @@ fn settled_url_matches_route(execution: &Value, base_url: &str) -> bool {
     let Ok(settled) = url::Url::parse(settled) else {
         return false;
     };
+    if observed_routing_mode_from_output(execution) == Some("hash") {
+        let base_has_hash_route = base
+            .fragment()
+            .is_some_and(|fragment| fragment.starts_with('/'));
+        if !base_has_hash_route && normalized_url_path(&base) != "/" {
+            return false;
+        }
+    }
     settled.origin() == base.origin()
         && normalized_url_path(&settled) == normalized_url_path(&base)
         && settled.fragment().unwrap_or_default() == base.fragment().unwrap_or_default()
