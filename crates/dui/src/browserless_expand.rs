@@ -1465,8 +1465,13 @@ fn validate_executed_tree(
             .get("mount")
             .and_then(Value::as_object)
             .ok_or_else(|| "execution-output-invalid: missing client mount evidence".to_owned())?;
-        let server_markup =
-            mount.get("shellHasServerMarkup").and_then(Value::as_bool) == Some(true);
+        let initial_markup_replaced = mount
+            .get("initialShellMarkupReplaced")
+            .and_then(Value::as_bool)
+            == Some(true);
+        let server_markup = mount.get("shellHasServerMarkup").and_then(Value::as_bool)
+            == Some(true)
+            && !initial_markup_replaced;
         if server_markup && mount.get("inlineScriptDataCount").and_then(Value::as_u64) == Some(0) {
             return Err(
                 "execution-input-missing: the server-rendered shell has no serialized boot-data contract"
@@ -1494,11 +1499,13 @@ fn validate_executed_tree(
         .get("tree")
         .ok_or_else(|| "execution output has no settled DOM tree".to_owned())?;
     let route_shell_proven = route_shell
-        && execution
-            .get("mount")
-            .and_then(|mount| mount.get("shellHasServerMarkup"))
-            .and_then(Value::as_bool)
-            == Some(true)
+        && execution.get("mount").is_some_and(|mount| {
+            mount.get("shellHasServerMarkup").and_then(Value::as_bool) == Some(true)
+                && mount
+                    .get("initialShellMarkupReplaced")
+                    .and_then(Value::as_bool)
+                    != Some(true)
+        })
         && url::Url::parse(base_url).is_ok_and(|url| {
             let path = url.path().trim_end_matches('/');
             let path = if path.is_empty() { "/" } else { path };
