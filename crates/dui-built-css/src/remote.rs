@@ -200,8 +200,24 @@ fn blobs_size(root: &Path) -> u64 {
         .unwrap_or(0)
 }
 
+/// Whether two responses for one URL are the same response: same body, final URL, status and
+/// the headers dui records. Only the fetch time may differ.
+fn same_response(left: &RemoteResource, right: &RemoteResource) -> bool {
+    left.url == right.url
+        && left.sha256 == right.sha256
+        && left.final_url == right.final_url
+        && left.status == right.status
+        && left.content_type == right.content_type
+        && left.access_control_allow_origin == right.access_control_allow_origin
+}
+
 /// Store a response and its provenance. The blob is content-addressed; the entry names it.
-pub fn store(root: &Path, resource: &RemoteResource) -> Result<(), String> {
+///
+/// The first stored entry for a URL wins while the response stays the same: a later or
+/// concurrent fetch of the same response keeps that entry, so every run that saw these bytes
+/// reports the same provenance. A different response replaces the entry, and the new hash
+/// shows in the evidence. Returns the entry the cache now holds for this response.
+pub fn store(root: &Path, resource: &RemoteResource) -> Result<RemoteResource, String> {
     if sha256_hex(&resource.bytes) != resource.sha256 {
         return Err("resource bytes do not match their sha256".into());
     }
@@ -239,7 +255,22 @@ pub fn store(root: &Path, resource: &RemoteResource) -> Result<(), String> {
         serde_json::to_vec_pretty(&entry).map_err(|error| error.to_string())?,
     )
     .map_err(|error| error.to_string())?;
-    fs::rename(&temporary, &path).map_err(|error| error.to_string())
+    // A hard link creates the entry only if none exists yet, atomically.
+    if fs::hard_link(&temporary, &path).is_ok() {
+        let _ = fs::remove_file(&temporary);
+        return Ok(resource.clone());
+    }
+    if let Some(existing) =
+        cached(root, &resource.url).filter(|existing| same_response(existing, resource))
+    {
+        let _ = fs::remove_file(&temporary);
+        return Ok(RemoteResource {
+            replayed: resource.replayed,
+            ..existing
+        });
+    }
+    fs::rename(&temporary, &path).map_err(|error| error.to_string())?;
+    Ok(resource.clone())
 }
 
 /// Whether an address is publicly routable. Private, loopback, link-local, documentation,
@@ -445,7 +476,9 @@ pub fn fetch(raw_url: &str, max_bytes: u64) -> Result<RemoteResource, String> {
     let resource = fetch_network(&url, max_bytes)?;
     if let Some(root) = root.as_deref() {
         // A cache that cannot be written loses reproducibility, not this run's content.
-        let _ = store(root, &resource);
+        if let Ok(kept) = store(root, &resource) {
+            return Ok(kept);
+        }
     }
     Ok(resource)
 }
@@ -490,6 +523,33 @@ mod tests {
             cached(dir.path(), url).is_none(),
             "a tampered blob is a miss"
         );
+    }
+
+    #[test]
+    fn the_first_entry_for_an_unchanged_response_keeps_its_provenance() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let url = "https://fonts.example.test/font.woff2";
+        let first = resource(url, b"wOF2 same body");
+        let mut again = resource(url, b"wOF2 same body");
+        again.fetched_at = "2026-12-08T00:00:01Z".into();
+        assert_eq!(
+            store(dir.path(), &first).expect("store").fetched_at,
+            first.fetched_at
+        );
+        let kept = store(dir.path(), &again).expect("store again");
+        assert_eq!(kept.fetched_at, first.fetched_at);
+        assert!(!kept.replayed);
+        let hit = cached(dir.path(), url).expect("replayed");
+        assert_eq!(hit.fetched_at, first.fetched_at);
+        let mut changed = resource(url, b"wOF2 new body");
+        changed.fetched_at = "2026-12-08T00:00:02Z".into();
+        assert_eq!(
+            store(dir.path(), &changed).expect("store changed").sha256,
+            changed.sha256
+        );
+        let hit = cached(dir.path(), url).expect("replayed");
+        assert_eq!(hit.sha256, changed.sha256);
+        assert_eq!(hit.fetched_at, changed.fetched_at);
     }
 
     #[test]
