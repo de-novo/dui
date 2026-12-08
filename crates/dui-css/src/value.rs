@@ -1234,6 +1234,36 @@ pub fn transform_value(raw: &str, parse_length: impl Fn(&str) -> Option<m::Lengt
                     rotate: m::RotateDegrees { degrees },
                 })
             }
+            // CSS Transforms 1 §10.1: a zero-angle skew is the identity transform
+            // function. The model has no skew operation, so only this exactly
+            // representable identity form may be dropped; non-zero skews stay unsupported.
+            ("skew", [x]) | ("skew", [x, _]) if args.len() <= 2 => {
+                let zero = |text: &str| {
+                    text.strip_suffix("deg")
+                        .unwrap_or(text)
+                        .trim()
+                        .parse::<f64>()
+                        .ok()
+                        .is_some_and(|value| value == 0.0)
+                };
+                if !zero(x) || (args.len() == 2 && !zero(args[1])) {
+                    return None;
+                }
+                continue;
+            }
+            ("skewX", [x]) | ("skewY", [x]) => {
+                let zero = x
+                    .strip_suffix("deg")
+                    .unwrap_or(x)
+                    .trim()
+                    .parse::<f64>()
+                    .ok()
+                    .is_some_and(|value| value == 0.0);
+                if !zero {
+                    return None;
+                }
+                continue;
+            }
             _ => return None,
         };
         operations.push(operation);

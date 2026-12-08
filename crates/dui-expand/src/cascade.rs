@@ -7533,6 +7533,135 @@ fn css_wide_keyword_value(text: &str) -> Option<sm::StyleValue> {
     })
 }
 
+fn css_wide_keyword_name(value: &sm::StyleValue) -> Option<&str> {
+    let sm::StyleValue::Keyword { value } = value else {
+        return None;
+    };
+    matches!(
+        value.as_str(),
+        "initial" | "inherit" | "unset" | "revert" | "revert-layer"
+    )
+    .then_some(value.as_str())
+}
+
+fn property_inherits(property: sm::StyleProperty) -> bool {
+    INHERITED_PROPERTIES.contains(&property)
+}
+
+fn initial_model_value(
+    property: sm::StyleProperty,
+    viewport: Option<Viewport>,
+) -> Option<sm::StyleValue> {
+    use sm::StyleProperty as P;
+    if property_inherits(property) {
+        if property == P::FontSize {
+            return Some(sm::StyleValue::Length {
+                value: viewport
+                    .map(|viewport| viewport.initial_font_size)
+                    .unwrap_or(16.0),
+                unit: sm::LengthUnit::Px,
+            });
+        }
+        return inherited_property_css(property).and_then(initial_inherited_value);
+    }
+    let keyword = |value: &str| {
+        Some(sm::StyleValue::Keyword {
+            value: value.into(),
+        })
+    };
+    let number = |value: f64| Some(sm::StyleValue::Number { value });
+    match property {
+        P::Width | P::Height | P::FlexBasis => keyword("auto"),
+        P::Display => keyword("inline"),
+        P::Position => keyword("static"),
+        P::Top | P::Right | P::Bottom | P::Left | P::ZIndex => keyword("auto"),
+        P::OverflowX | P::OverflowY => keyword("visible"),
+        P::Float | P::Clear => keyword("none"),
+        P::Direction => keyword("row"),
+        P::Wrap => keyword("nowrap"),
+        P::AspectRatio => keyword("auto"),
+        P::BorderCollapse => keyword("separate"),
+        P::Order => number(0.0),
+        P::Grow => number(0.0),
+        P::Shrink | P::Opacity => number(1.0),
+        _ => None,
+    }
+}
+
+fn resolve_css_wide_keyword(
+    decision: Decision,
+    property: sm::StyleProperty,
+    viewport: Option<Viewport>,
+) -> Decision {
+    let Decision::Winner {
+        value,
+        from,
+        rule_id,
+        declaration_css_property,
+    } = decision
+    else {
+        return decision;
+    };
+    let Some(keyword) = css_wide_keyword_name(&value) else {
+        return Decision::Winner {
+            value,
+            from,
+            rule_id,
+            declaration_css_property,
+        };
+    };
+    let initial = match keyword {
+        "initial" => true,
+        "unset" => !property_inherits(property),
+        _ => false,
+    };
+    if initial {
+        if let Some(value) = initial_model_value(property, viewport) {
+            return Decision::Winner {
+                value,
+                from,
+                rule_id,
+                declaration_css_property,
+            };
+        }
+        let reason = format!(
+            "CSS-wide keyword {keyword} requires an initial value that is not representable for the model property"
+        );
+        return Decision::Unresolved {
+            reason: reason.clone(),
+            reasons: vec![reason],
+            winner_from: Some(from),
+        };
+    }
+    if keyword == "unset" {
+        // CSS Cascade 5 §4.3: `unset` on an inherited property is exactly `inherit`.
+        // The later parent-computed-value pass already proves explicit inheritance.
+        return Decision::Winner {
+            value: sm::StyleValue::Keyword {
+                value: "inherit".into(),
+            },
+            from,
+            rule_id,
+            declaration_css_property,
+        };
+    }
+    if matches!(keyword, "revert" | "revert-layer") {
+        let reason =
+            format!("CSS-wide keyword {keyword} requires a proven rolled-back cascade value");
+        return Decision::Unresolved {
+            reason: reason.clone(),
+            reasons: vec![reason],
+            winner_from: Some(from),
+        };
+    }
+    Decision::Winner {
+        value,
+        from,
+        rule_id,
+        declaration_css_property,
+    }
+}
+
 fn project_shared_css_declaration(
     decision: Decision,
     property: sm::StyleProperty,
@@ -7555,6 +7684,15 @@ fn project_shared_css_declaration(
             rule_id,
             declaration_css_property,
         };
+    }
+    // `gridColumnMinimum` is the model's auto-fit track minimum projection, not a
+    // second computed value of `grid-template-columns`. CSS Grid 2 §7.2 explicit
+    // track lists (including expanded fixed-count repeat/minmax tracks) fully
+    // populate `gridTemplateColumns`; they have no auto-fit minimum to project.
+    if property == sm::StyleProperty::GridColumnMinimum
+        && matches!(value, sm::StyleValue::Tracks { .. })
+    {
+        return Decision::Absent;
     }
     let Some(raw) = style_value_css_text(&value) else {
         return Decision::Winner {
@@ -8367,6 +8505,7 @@ fn decide_declaration_uncached(
         }
         other => other,
     };
+    let decision = resolve_css_wide_keyword(decision, property, viewport);
     let intermediate_match_parent = property == sm::StyleProperty::TextAlign
         && matches!(
             &decision,
