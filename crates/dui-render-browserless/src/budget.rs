@@ -23,11 +23,14 @@ use std::{
     time::{Duration, Instant},
 };
 
+#[cfg(target_os = "macos")]
+use std::{mem::MaybeUninit, sync::OnceLock};
+
 /// Wall-clock backstop as a multiple of the CPU budget.
 pub const WALL_BACKSTOP_FACTOR: u32 = 6;
 /// How often process usage is sampled. Exit is still polled every [`EXIT_POLL`]. Linux reads
-/// `/proc` directly; elsewhere each sample spawns `ps`, so it samples less often to keep the
-/// sampler's own cost small next to the work it bounds.
+/// `/proc` directly and macOS uses `proc_pid_rusage`; the remaining platforms spawn `ps`, so
+/// they sample less often to keep the sampler's own cost small next to the work it bounds.
 #[cfg(target_os = "linux")]
 const SAMPLE_EVERY: Duration = Duration::from_millis(25);
 #[cfg(not(target_os = "linux"))]
@@ -158,15 +161,32 @@ pub fn wait_within(
     let mut usage = Usage::default();
     let mut sampled_at: Option<Instant> = None;
     loop {
-        if child.try_wait()?.is_some() {
-            return Ok(Ok(usage));
+        // On Linux and macOS an exited child stays readable as a zombie until it is reaped.
+        // Detect that state without calling `try_wait`: the final sample is the only exact
+        // sample, and reaping the child first destroys it. Other platforms keep the older
+        // best-effort behaviour: the last periodic sample can miss the child's final slice.
+        match exited_before_reap(pid) {
+            Some(true) => {
+                if let Some(sample) = tree_usage(pid) {
+                    merge_sample(&mut usage, sample);
+                }
+                if child.try_wait()?.is_some() {
+                    return Ok(Ok(usage));
+                }
+            }
+            Some(false) => {}
+            None => {
+                if child.try_wait()?.is_some() {
+                    return Ok(Ok(usage));
+                }
+            }
         }
         let hit = if cancellation.is_some_and(|flag| flag.load(Ordering::Relaxed)) {
             Some(LimitHit::Cancelled)
         } else {
             if sampled_at.is_none_or(|at| at.elapsed() >= SAMPLE_EVERY) {
                 if let Some(sample) = tree_usage(pid) {
-                    usage = sample;
+                    merge_sample(&mut usage, sample);
                 }
                 sampled_at = Some(Instant::now());
             }
@@ -178,6 +198,16 @@ pub fn wait_within(
             return Ok(Err(hit));
         }
         thread::sleep(EXIT_POLL);
+    }
+}
+
+/// CPU usage is cumulative work already done, so it never moves backwards. Keeping the
+/// maximum also protects the total from process-table implementations that report a zombie
+/// with zero CPU after its task has exited. RSS is a current value, not a cumulative one.
+fn merge_sample(usage: &mut Usage, sample: Usage) {
+    usage.cpu = usage.cpu.max(sample.cpu);
+    if sample.rss.is_some() {
+        usage.rss = sample.rss;
     }
 }
 
@@ -249,9 +279,41 @@ pub fn tree_usage(pid: u32) -> Option<Usage> {
 
 /// Usage of the process tree rooted at `pid` (CPU of the tree, RSS of `pid`), or `None` when
 /// it cannot be read.
-#[cfg(not(target_os = "linux"))]
+#[cfg(target_os = "macos")]
+pub fn tree_usage(pid: u32) -> Option<Usage> {
+    macos_tree_usage(pid)
+}
+
+/// Usage of the process tree rooted at `pid` (CPU of the tree, RSS of `pid`), or `None` when
+/// it cannot be read.
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
 pub fn tree_usage(pid: u32) -> Option<Usage> {
     sum_tree(&process_table()?, pid)
+}
+
+/// Whether `pid` has exited but still exists as its parent's unreaped zombie. `None` means
+/// this platform or process does not expose that state.
+#[cfg(target_os = "linux")]
+fn exited_before_reap(pid: u32) -> Option<bool> {
+    let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
+    let close = stat.rfind(')')?;
+    let state = stat[close + 1..].split_whitespace().next()?;
+    Some(matches!(state, "Z" | "X" | "x"))
+}
+
+/// Whether `pid` has exited but still exists as its parent's unreaped zombie. `None` means
+/// this platform or process does not expose that state.
+#[cfg(target_os = "macos")]
+fn exited_before_reap(pid: u32) -> Option<bool> {
+    let info = macos_rusage(pid)?;
+    Some(info.ri_proc_exit_abstime != 0)
+}
+
+/// Whether `pid` has exited but still exists as its parent's unreaped zombie. `None` means
+/// this platform or process does not expose that state.
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+fn exited_before_reap(_pid: u32) -> Option<bool> {
+    None
 }
 
 /// Parse one `/proc/<pid>/stat` line: pid, ppid and utime + stime + cutime + cstime. The
@@ -345,6 +407,132 @@ fn root_rss(pid: u32) -> Option<u64> {
     Some(kb.saturating_mul(1024))
 }
 
+/// macOS process-tree usage. `proc_pid_rusage` is exact for a live process and for a zombie,
+/// and its child counters include the descendants that child has reaped. Adding that value for
+/// every live or zombie member therefore counts finished descendants exactly once: a zombie is
+/// still in the tree itself; after it is reaped it is gone and its time is in its parent's
+/// child counters. Descendants that outlive the root are reparented before the root becomes a
+/// zombie, so no platform interface can attribute their final slice back to the root; periodic
+/// samples keep the cumulative total already observed instead of lowering it.
+#[cfg(target_os = "macos")]
+fn macos_tree_usage(root: u32) -> Option<Usage> {
+    let mut members = vec![root];
+    let mut cursor = 0;
+    while cursor < members.len() {
+        let parent = members[cursor];
+        cursor += 1;
+        let Some(children) = macos_child_pids(parent) else {
+            continue;
+        };
+        for child in children {
+            if child != parent && !members.contains(&child) {
+                members.push(child);
+            }
+        }
+    }
+
+    let mut cpu = Duration::ZERO;
+    let mut rss = None;
+    for member in members {
+        let Some(info) = macos_rusage(member) else {
+            if member == root {
+                return None;
+            }
+            continue;
+        };
+        cpu = cpu.saturating_add(macos_cpu(&info)?);
+        if member == root {
+            rss = Some(info.ri_resident_size);
+        }
+    }
+    Some(Usage { cpu, rss })
+}
+
+#[cfg(target_os = "macos")]
+fn macos_cpu(info: &libc::rusage_info_v4) -> Option<Duration> {
+    let ticks = u128::from(info.ri_user_time)
+        + u128::from(info.ri_system_time)
+        + u128::from(info.ri_child_user_time)
+        + u128::from(info.ri_child_system_time);
+    mach_duration(ticks)
+}
+
+/// Convert Mach absolute-time units to nanoseconds with the machine's timebase.
+#[cfg(target_os = "macos")]
+fn mach_duration(ticks: u128) -> Option<Duration> {
+    let (numer, denom) = mach_timebase()?;
+    let nanos = ticks.saturating_mul(u128::from(numer)) / u128::from(denom);
+    Some(Duration::from_nanos(nanos.min(u128::from(u64::MAX)) as u64))
+}
+
+#[cfg(target_os = "macos")]
+#[allow(deprecated)]
+fn mach_timebase() -> Option<(u32, u32)> {
+    static TIMEBASE: OnceLock<Option<(u32, u32)>> = OnceLock::new();
+    *TIMEBASE.get_or_init(|| {
+        let mut info = MaybeUninit::<libc::mach_timebase_info>::uninit();
+        // SAFETY: `info` is valid writable memory for the output structure.
+        let status = unsafe { libc::mach_timebase_info(info.as_mut_ptr()) };
+        if status != 0 {
+            None
+        } else {
+            // SAFETY: a successful call initializes the whole output structure.
+            let info = unsafe { info.assume_init() };
+            (info.denom != 0).then_some((info.numer, info.denom))
+        }
+    })
+}
+
+#[cfg(target_os = "macos")]
+fn macos_rusage(pid: u32) -> Option<libc::rusage_info_v4> {
+    let mut info = MaybeUninit::<libc::rusage_info_v4>::uninit();
+    // SAFETY: `info` is valid writable memory for a version-4 rusage structure. The libc type
+    // alias models the C API's opaque pointer type, so the struct pointer is cast accordingly.
+    let status = unsafe {
+        libc::proc_pid_rusage(
+            pid as i32,
+            libc::RUSAGE_INFO_V4,
+            info.as_mut_ptr() as *mut libc::rusage_info_t,
+        )
+    };
+    if status != 0 {
+        return None;
+    }
+    // SAFETY: a successful `proc_pid_rusage` call initializes the whole requested structure.
+    Some(unsafe { info.assume_init() })
+}
+
+#[cfg(target_os = "macos")]
+fn macos_child_pids(parent: u32) -> Option<Vec<u32>> {
+    let mut capacity = 16usize;
+    loop {
+        let mut buffer = vec![0i32; capacity];
+        let bytes = capacity.checked_mul(std::mem::size_of::<i32>())?;
+        let bytes = i32::try_from(bytes).ok()?;
+        // SAFETY: `buffer` is valid writable memory for `bytes` bytes.
+        let count =
+            unsafe { libc::proc_listchildpids(parent as i32, buffer.as_mut_ptr().cast(), bytes) };
+        if count < 0 {
+            return None;
+        }
+        let count = count as usize;
+        if count < capacity {
+            buffer.truncate(count);
+            return Some(
+                buffer
+                    .into_iter()
+                    .filter_map(|pid| u32::try_from(pid).ok())
+                    .filter(|pid| *pid != 0)
+                    .collect(),
+            );
+        }
+        capacity = capacity.checked_mul(2)?;
+        if capacity > 1_048_576 {
+            return None;
+        }
+    }
+}
+
 /// Parse a `ps` `time` column: `[[dd-]hh:]mm:ss[.cc]`.
 pub fn parse_ps_time(text: &str) -> Option<Duration> {
     let (days, rest) = match text.split_once('-') {
@@ -358,7 +546,7 @@ pub fn parse_ps_time(text: &str) -> Option<Duration> {
     Some(Duration::from_secs(days * 86_400) + Duration::from_secs_f64(seconds.max(0.0)))
 }
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
 fn process_table() -> Option<Vec<ProcessRow>> {
     let output = std::process::Command::new("ps")
         .args(["-A", "-o", "pid=,ppid=,time=,rss="])
@@ -505,6 +693,9 @@ mod tests {
 
     #[test]
     fn a_child_that_finishes_inside_its_budget_reports_its_usage() {
+        // Several Linux clock ticks of shell work (about 110 ms on the CI VM). Linux cannot
+        // report a shorter exact total: `/proc` CPU counters are tick integers. macOS exposes
+        // nanosecond-scale accounting. Either way the final zombie sample must not be lost.
         let mut child = shell("i=0; while [ $i -lt 200000 ]; do i=$((i+1)); done; sleep 0.2");
         let usage = wait_within(
             &mut child,
@@ -520,6 +711,37 @@ mod tests {
                 .expect("status")
                 .is_some_and(|s| s.success())
         );
+    }
+
+    #[test]
+    fn cpu_usage_does_not_move_backwards_between_samples() {
+        let mut usage = Usage {
+            cpu: Duration::from_millis(90),
+            rss: Some(1024),
+        };
+        merge_sample(
+            &mut usage,
+            Usage {
+                cpu: Duration::ZERO,
+                rss: None,
+            },
+        );
+        assert_eq!(usage.cpu, Duration::from_millis(90));
+        assert_eq!(usage.rss, Some(1024));
+    }
+
+    #[test]
+    fn a_finished_tree_includes_a_reaped_child() {
+        let mut child =
+            shell("sh -c 'i=0; while [ $i -lt 100000 ]; do i=$((i+1)); done'; sleep 0.2");
+        let usage = wait_within(
+            &mut child,
+            ProcessBudget::cpu(Duration::from_secs(30)),
+            None,
+        )
+        .expect("wait")
+        .expect("finished");
+        assert!(usage.cpu > Duration::ZERO, "{usage:?}");
     }
 
     #[test]
