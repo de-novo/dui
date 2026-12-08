@@ -3350,7 +3350,9 @@ impl<'a> Builder<'a> {
             collapse_leaf_white_space(&text, &text_style.white_space, preserve_boundary_space);
         if display == "block"
             && !self.child_item_context.last().copied().unwrap_or(false)
-            && !style.values.contains_key(&sm::StyleProperty::Width)
+            && style.values.get(&sm::StyleProperty::Width).is_none_or(
+                |value| matches!(value, sm::StyleValue::Keyword { value } if value == "auto"),
+            )
             && !matches!(tag.as_deref(), Some("canvas"))
             && physical_float_side(style).is_none()
         {
@@ -7058,9 +7060,10 @@ mod tests {
 
     #[test]
     fn floats_place_left_and_right_and_count_toward_root_bfc_height() {
-        // Chrome reference geometry at a 500px containing block (CSS 2.1 §9.5.1 and
-        // §10.6.7): the left float's border box is (0,0,100,80), the right float's is
-        // (410,0,90,50), and the root's automatic height grows to 80px.
+        // Chrome-measured reference geometry at a 500px containing block (CSS 2.1 §9.5.1):
+        // the left float's border box is (0,0,100,80) and the right float's is
+        // (410,0,90,50). When the floats are direct children of the document root,
+        // Chrome measures the root element height as 80px (§10.6.7).
         let following = element(
             "following",
             "div",
@@ -7089,6 +7092,35 @@ mod tests {
         );
         assert_eq!((following.x, following.y), (0.0, 0.0));
         assert_eq!(tree.root.height, 80.0);
+    }
+
+    #[test]
+    fn logical_float_values_resolve_through_writing_direction() {
+        let ltr_root = element(
+            "root",
+            "div",
+            vec![sm::Node::Element(sized_float(
+                "inline-end-ltr",
+                "inline-end",
+                90.0,
+                50.0,
+            ))],
+        );
+        assert_eq!(
+            box_by_id(&layout_test_tree(ltr_root), "inline-end-ltr").x,
+            410.0
+        );
+
+        let mut rtl_float = sized_float("inline-start-rtl", "inline-start", 90.0, 50.0);
+        rtl_float.style.push(declaration(
+            sm::StyleProperty::WritingDirection,
+            keyword("rtl"),
+        ));
+        let rtl_root = element("root", "div", vec![sm::Node::Element(rtl_float)]);
+        assert_eq!(
+            box_by_id(&layout_test_tree(rtl_root), "inline-start-rtl").x,
+            410.0
+        );
     }
 
     #[test]
@@ -7133,9 +7165,10 @@ mod tests {
     #[test]
     fn auto_width_float_leaf_shrinks_below_the_containing_block_width() {
         let mut float_box = element("float-leaf", "div", vec![text("float-leaf-text", "aa")]);
-        float_box
-            .style
-            .push(declaration(sm::StyleProperty::Float, keyword("left")));
+        float_box.style.extend([
+            declaration(sm::StyleProperty::Float, keyword("left")),
+            declaration(sm::StyleProperty::Width, keyword("auto")),
+        ]);
         let root = element("root", "div", vec![sm::Node::Element(float_box)]);
         let tree = layout_test_tree(root);
         let width = box_by_id(&tree, "float-leaf").width;
@@ -7168,9 +7201,9 @@ mod tests {
 
     #[test]
     fn line_boxes_shorten_beside_floats_and_resume_below_them() {
-        // Chrome reference behavior at 500px width (CSS 2.1 §9.5): line boxes overlapping
-        // the 100x24 float start at x=100; once their vertical position is below the float
-        // they start again at x=0 with the full line-box width.
+        // Chrome-measured reference behavior at 500px width with 10px/12px sans-serif text
+        // (CSS 2.1 §9.5): the first two line rectangles start at x=100 and y=0/12 beside
+        // the 100x24 float; the next starts at x=0,y=24 below it.
         let mut float_box = sized_float("float-left", "left", 100.0, 24.0);
         float_box
             .style
