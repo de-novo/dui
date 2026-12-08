@@ -1214,6 +1214,10 @@ function normalizeRoutePath(value) {
 }
 function joinRoutePath(parent, child) {
   if (typeof child !== 'string' || child.length === 0) return normalizeRoutePath(parent || '/');
+  if (child === '*' || child === '/*') {
+    const base = normalizeRoutePath(parent || '/');
+    return normalizeRoutePath(base === '/' ? '/*' : `${base}/*`);
+  }
   if (child.startsWith('/')) return normalizeRoutePath(child);
   const base = normalizeRoutePath(parent || '/');
   return normalizeRoutePath(base === '/' ? `/${child}` : `${base}/${child}`);
@@ -1423,7 +1427,7 @@ function driveRouteExploration() {
     internal.visitedRoutes.add(currentRoutePath());
   }
   const pending = internal.candidates.filter((candidate) => !internal.visitedRoutes.has(candidate.path));
-  pending.sort((a, b) => (a.parameterized - b.parameterized) || (a.path.split('/').length - b.path.split('/').length) || a.path.localeCompare(b.path));
+  pending.sort((a, b) => (b.wildcard - a.wildcard) || (a.parameterized - b.parameterized) || (a.path.split('/').length - b.path.split('/').length) || a.path.localeCompare(b.path));
   const next = pending[0];
   if (!next) return null;
   if (internal.navigations.length >= MAX_ROUTE_NAVIGATIONS) {
