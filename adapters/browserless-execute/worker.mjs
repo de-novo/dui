@@ -4764,7 +4764,7 @@ try {
   timerDrain = await drainVirtualTimers(512);
   await new Promise((resolve) => queueMicrotask(resolve));
   viewportScrollThrough = await scrollViewportThrough();
-  for (let round = 0; round < 3; round += 1) {
+  for (let round = 0; round < 2; round += 1) {
     await new Promise((resolve) => setTimeout(resolve, 0));
     timerDrain = await drainVirtualTimers(512);
     await new Promise((resolve) => queueMicrotask(resolve));

@@ -1157,7 +1157,7 @@ const internal = {
   renderAttempts: [],
 };
 const MAX_DECLARATIVE_CAPTURES = 96;
-const MAX_ROUTE_NAVIGATIONS = 24;
+const MAX_ROUTE_NAVIGATIONS = 10;
 const MOCK_PARAMETER_VALUE = 'mock';
 const MOCK_PARAMETER_PROVENANCE = 'mock: deterministic route-template parameter value';
 const probe = { status: 'running' };
