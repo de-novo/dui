@@ -1751,7 +1751,6 @@ function writeRouterFacade(file, original, domOriginal) {
 import * as RouterReact from 'react';
 import { captureFactory, captureRoutes, noteRouterMode, registerLibraryComponent } from ${JSON.stringify(runtime)};
 export * from ${JSON.stringify(originalModule)};
-${domOriginal && domOriginal !== original ? `export { HydratedRouter, RouterProvider } from ${JSON.stringify(bundleSpecifier(domOriginal))};` : ''}
 const RouteNestingContext = RouterReact.createContext({ depth: 0, base: null });
 if (ns.Navigate) registerLibraryComponent('Navigate', ns.Navigate);
 if (ns.Route) registerLibraryComponent('Route', ns.Route);
@@ -1815,12 +1814,23 @@ export default defaultExport;
   fs.writeFileSync(file, source);
 }
 const facades = {};
+function packageDirectory(file) {
+  let current = path.dirname(file);
+  while (current !== path.dirname(current)) {
+    if (fs.existsSync(path.join(current, 'package.json'))) return current;
+    current = path.dirname(current);
+  }
+  return null;
+}
+function addFacade(spec, file, original) {
+  facades[spec] = file;
+}
 {
   const original = resolvePackage('react-router');
   if (original) {
     const file = path.join(scratch, 'facade-router.mjs');
     writeRouterFacade(file, original, resolvePackage('react-router/dom'));
-    for (const spec of ['react-router', 'react-router-dom', 'react-router/dom']) facades[spec] = file;
+    for (const spec of ['react-router', 'react-router-dom']) addFacade(spec, file, original);
   }
 }
 {
@@ -1828,10 +1838,10 @@ const facades = {};
   if (original) {
     const file = path.join(scratch, 'facade-react.mjs');
     writeReactFacade(file, original);
-    facades.react = file;
+    addFacade('react', file, original);
   }
   const domClient = resolvePackage('react-dom/client');
-  if (domClient) facades['react-dom/client'] = domClient;
+  if (domClient) addFacade('react-dom/client', domClient, domClient);
 }
 function invokeStatements() {
   const lines = [];
@@ -1923,15 +1933,6 @@ function projectInputFiles() {
   }
   return [...files.values()].sort((a, b) => a.relative.localeCompare(b.relative));
 }
-function escapeRegExp(text) {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-function facadeAliases() {
-  return Object.entries(facades).map(([spec, file]) => ({
-    find: new RegExp(`^${escapeRegExp(spec)}$`),
-    replacement: bundleSpecifier(file),
-  }));
-}
 async function buildWithVite(viteEntry, registrations) {
   const vite = await import(moduleSpecifier(viteEntry));
   fs.rmSync(outdir, { recursive: true, force: true });
@@ -1941,8 +1942,9 @@ async function buildWithVite(viteEntry, registrations) {
   const facadePlugin = {
     name: 'dui-route-probe-facades',
     enforce: 'pre',
-    resolveId(id) {
-      return Object.prototype.hasOwnProperty.call(facades, id) ? { id: facades[id], moduleSideEffects: true } : null;
+    resolveId(id, importer) {
+      const facade = facades[id];
+      return facade ? { id: facade, moduleSideEffects: true } : null;
     },
   };
   await vite.build({
@@ -1953,7 +1955,10 @@ async function buildWithVite(viteEntry, registrations) {
     logLevel: 'silent',
     plugins: [facadePlugin],
     resolve: {
-      alias: facadeAliases(),
+      alias: Object.entries(facades).map(([spec, file]) => ({
+        find: new RegExp(`^${spec.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`),
+        replacement: bundleSpecifier(file),
+      })),
     },
     define: {
       'process.env.NODE_ENV': '"production"',
