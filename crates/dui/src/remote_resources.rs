@@ -286,7 +286,7 @@ pub fn read_document_resources(
         return out;
     };
     let mut queue = VecDeque::<(url::Url, usize)>::new();
-    let mut enqueue_imports = |sheet_url: &url::Url, css: &str, queue: &mut VecDeque<_>| {
+    let enqueue_imports = |sheet_url: &url::Url, css: &str, queue: &mut VecDeque<_>| {
         for import in sheet_references(sheet_url, css).0 {
             if cross_origin(&import, &base) {
                 queue.push_back((import, 1));
