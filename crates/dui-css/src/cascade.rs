@@ -67,6 +67,10 @@ impl WalkState<'_> {
             .iter()
             .any(|(err_start, err_end)| *err_start >= start && *err_end <= end)
     }
+
+    fn into_progress(self) -> (LayerTree, usize, u32) {
+        (self.layers, self.serial, self.order)
+    }
 }
 
 /// One independently parsed stylesheet in document order. Order metadata is cascade evidence
@@ -197,7 +201,8 @@ fn parse_file_impl<S: Stylesheet + ?Sized>(file: &S, sheet_starts: Vec<usize>) -
         out: &mut out,
     };
     walk(file, root, &Context::default(), &mut state);
-    finish_cascade_table(out, state.layers, &[], &[])
+    let progress = state.into_progress();
+    finish_cascade_table(out, progress.0, &[], &[])
 }
 
 /// Parse independent sheets as one document-ordered cascade without letting a parse error,
@@ -234,15 +239,10 @@ pub fn parse_independent_files<S: Stylesheet + ?Sized>(
             out: &mut out,
         };
         walk(file, root, &Context::default(), &mut state);
-        let WalkState {
-            layers: next_layers,
-            serial: next_serial,
-            order: next_order,
-            ..
-        } = state;
-        layers = next_layers;
-        serial = next_serial;
-        order = next_order;
+        let progress = state.into_progress();
+        layers = progress.0;
+        serial = progress.1;
+        order = progress.2;
         rule_ranges.push((
             rules_start,
             out.model.rules.len(),
