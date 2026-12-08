@@ -199,6 +199,12 @@ export type Model = {
       observed?: string[];
       unreadableStylesheets?: { href: string; reason: string }[];
     }[];
+    stylesheetContainers?: {
+      stylesheet: string;
+      stylesheetSha256: string;
+      artifact: string;
+      artifactSha256: string;
+    }[];
     fontFaces?: {
       id: string;
       family: string;

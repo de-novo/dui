@@ -121,7 +121,8 @@ fn an_unterminated_first_file_does_not_hide_second_file_rules() {
     assert_eq!(
         color(&model).value,
         V::Color {
-            value: "#0000ff".into()
+            value: "#0000ff".into(),
+            css: None,
         },
         "the second stylesheet's rule must still win in document order"
     );
@@ -640,5 +641,105 @@ fn one_unparseable_built_stylesheet_marks_only_that_sheet_incomplete_and_keeps_o
                     .any(|s| s.href == "dist/assets/base.css")
         }),
         "only broken.css should be marked incomplete: {evidence:#?}"
+    );
+}
+
+#[test]
+fn exact_concatenation_links_constituent_font_evidence_to_the_loaded_artifact() {
+    let dir = tempfile::tempdir().expect("temp");
+    let font_face =
+        "@font-face{font-family:Contained Proof;src:url(font.woff2) format(\"woff2\")}\n";
+    let plain = ".card{color:#0000ff}\n";
+    write(dir.path(), "dist/assets/part-one.css", font_face);
+    write(dir.path(), "dist/assets/part-two.css", plain);
+    write(
+        dir.path(),
+        "dist/assets/bundle.css",
+        &format!("{font_face}{plain}"),
+    );
+    write(dir.path(), "dist/assets/font.woff2", "wOF2fixture");
+    write(
+        dir.path(),
+        "dist/index.html",
+        r#"<!doctype html><html><head><link rel="stylesheet" href="/assets/bundle.css"></head><body></body></html>"#,
+    );
+
+    let model = extract_fixture(dir.path());
+    let document = model.document_style.as_ref().expect("document style");
+    assert_eq!(document.stylesheet_containers.len(), 2);
+    let proof = document
+        .stylesheet_containers
+        .iter()
+        .find(|proof| proof.stylesheet == "dist/assets/part-one.css")
+        .expect("part-one containment proof");
+    assert_eq!(proof.artifact, "dist/assets/bundle.css");
+    assert_eq!(proof.artifact_sha256.len(), 64);
+    assert_eq!(proof.stylesheet_sha256.len(), 64);
+    assert_eq!(document.font_faces.len(), 1, "{:#?}", document.font_faces);
+    let face = &document.font_faces[0];
+    assert_eq!(face.stylesheet.as_deref(), Some("dist/assets/part-one.css"));
+    assert_eq!(
+        face.screen_evidence
+            .as_ref()
+            .map(|evidence| &evidence.status),
+        Some(&m::FontFaceScreenApplicability::Applies),
+        "the linked combined artifact represents its proven constituent"
+    );
+    assert!(
+        document
+            .font_faces
+            .iter()
+            .all(|face| face.stylesheet.as_deref() != Some("dist/assets/bundle.css")),
+        "the redundant combined artifact must not duplicate constituent font faces"
+    );
+}
+
+#[test]
+fn initial_local_sheets_do_not_consume_the_imported_sheet_bound() {
+    let dir = tempfile::tempdir().expect("temp");
+    for index in 0..17 {
+        write(
+            dir.path(),
+            &format!("dist/assets/sheet-{index}.css"),
+            &format!(".card{{margin:{index}px}}\n"),
+        );
+    }
+    write(
+        dir.path(),
+        "dist/index.html",
+        r#"<!doctype html><html><head></head><body></body></html>"#,
+    );
+    let model = extract_fixture(dir.path());
+    assert!(
+        !model.diagnostics.iter().any(|diagnostic| diagnostic
+            .message
+            .contains("stylesheet import bound exceeded")),
+        "initial local sheets must not hit the imported-sheet bound: {:?}",
+        model.diagnostics
+    );
+}
+
+#[test]
+fn imported_sheets_still_have_a_bound() {
+    let dir = tempfile::tempdir().expect("temp");
+    let imports = (0..17)
+        .map(|index| format!("@import \"../../src/imports/sheet-{index}.css\";"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    write(dir.path(), "dist/assets/root.css", &imports);
+    for index in 0..17 {
+        write(
+            dir.path(),
+            &format!("src/imports/sheet-{index}.css"),
+            ".card{color:#0000ff}\n",
+        );
+    }
+    let model = extract_fixture(dir.path());
+    assert!(
+        model.diagnostics.iter().any(|diagnostic| diagnostic
+            .message
+            .contains("stylesheet import bound exceeded")),
+        "the seventeenth imported sheet must remain bounded: {:?}",
+        model.diagnostics
     );
 }

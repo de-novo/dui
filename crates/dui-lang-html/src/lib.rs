@@ -1496,6 +1496,7 @@ fn document_style(
             external_stylesheets: vec![],
             style_evidence: vec![],
             font_faces: vec![],
+            stylesheet_containers: vec![],
             mount_ancestors,
         })
     }
@@ -1854,6 +1855,7 @@ pub fn extract_with_assets_in_root_entries<P: AsRef<Path>>(
             external_stylesheets: vec![],
             style_evidence: vec![],
             font_faces: vec![],
+            stylesheet_containers: vec![],
             mount_ancestors: vec![],
         });
         document.font_faces = font_intake.faces;
@@ -2227,6 +2229,32 @@ html, body { background: #112233; color: #abcdef; font-family: "Fixture Sans", s
         );
         let again = extract(dir.path(), Path::new("index.html")).expect("fresh");
         assert_eq!(model, again);
+    }
+
+    #[test]
+    fn initial_linked_stylesheets_do_not_consume_the_imported_sheet_bound() {
+        let dir = tempfile::tempdir().expect("temp");
+        let mut head = String::new();
+        for index in 0..33 {
+            let name = format!("sheet-{index}.css");
+            fs::write(dir.path().join(&name), ".card{color:#0000ff}").expect("css");
+            head.push_str(&format!(r#"<link rel="stylesheet" href="./{name}">"#));
+        }
+        fs::write(
+            dir.path().join("index.html"),
+            format!(
+                r#"<!doctype html><html><head>{head}</head><body><main class="card">Mark</main></body></html>"#
+            ),
+        )
+        .expect("html");
+        let model = extract(dir.path(), Path::new("index.html")).expect("extract");
+        assert!(
+            !model.diagnostics.iter().any(|diagnostic| diagnostic
+                .message
+                .contains("stylesheet nesting exceeds the bounded font scan")),
+            "initial linked sheets must not hit the imported-sheet bound: {:?}",
+            model.diagnostics
+        );
     }
 
     #[test]

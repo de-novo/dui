@@ -5,7 +5,7 @@
 use sha2::{Digest, Sha256};
 use std::{collections::BTreeMap, path::Path, sync::Arc};
 
-pub(crate) use dui_built_css::{BuiltCssInput, discover};
+pub(crate) use dui_built_css::{BuiltCssInput, BuiltCssStylesheetContainer, discover};
 
 #[derive(Clone)]
 pub(crate) struct BuiltCssFile {

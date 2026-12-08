@@ -1030,6 +1030,22 @@ pub struct Placeholder {
     pub location: Location,
 }
 
+/// Exact byte-concatenation evidence for one retained stylesheet. `stylesheet` is a
+/// constituent artifact; `artifact` is the combined artifact whose exact bytes contain it.
+/// This is build-output provenance only: it does not itself say the combined artifact applies.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct StylesheetContainerProof {
+    /// Project-relative retained constituent stylesheet.
+    pub stylesheet: String,
+    /// Lowercase hex SHA-256 of the exact constituent bytes.
+    pub stylesheet_sha256: String,
+    /// Project-relative combined artifact containing the constituent.
+    pub artifact: String,
+    /// Lowercase hex SHA-256 of the exact combined artifact bytes.
+    pub artifact_sha256: String,
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct DocumentStyle {
@@ -1065,6 +1081,11 @@ pub struct DocumentStyle {
     /// content-addressed archive assets; the renderer never fetches a remote font itself.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub font_faces: Vec<FontFace>,
+    /// Exact byte-concatenation proofs from build output, keyed by the retained constituent
+    /// stylesheet they describe. A consumer may treat the constituent as represented when the
+    /// combined artifact itself is the loaded sheet.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub stylesheet_containers: Vec<StylesheetContainerProof>,
     /// Static mount ancestor chain from the entry HTML document, ordered outermost-first
     /// from `html` through the element passed to the UI root mount. Absent means the chain
     /// is unproven; present entries are facts of the parsed document, with `closed`
@@ -1142,6 +1163,7 @@ impl DocumentStyle {
             && self.external_stylesheets.is_empty()
             && self.style_evidence.is_empty()
             && self.font_faces.is_empty()
+            && self.stylesheet_containers.is_empty()
             && self.mount_ancestors.is_empty()
     }
 

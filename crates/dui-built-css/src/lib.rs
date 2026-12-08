@@ -23,7 +23,20 @@ pub struct OrderedBuiltCss {
 #[derive(Clone, Debug)]
 pub struct BuiltCssInput {
     pub files: Vec<OrderedBuiltCss>,
+    /// Exact byte-concatenation evidence for retained constituent stylesheets. Each row names
+    /// the combined build artifact whose bytes contain the constituent at a proven position.
+    pub stylesheet_containers: Vec<BuiltCssStylesheetContainer>,
     pub diagnostics: Vec<m::Diagnostic>,
+}
+
+/// Exact byte-concatenation evidence between two build artifacts. `stylesheet` is the retained
+/// constituent; `artifact` is the combined artifact. Hashes are of the exact artifact bytes on disk.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct BuiltCssStylesheetContainer {
+    pub stylesheet: PathBuf,
+    pub stylesheet_sha256: String,
+    pub artifact: PathBuf,
+    pub artifact_sha256: String,
 }
 
 impl BuiltCssInput {
@@ -34,6 +47,7 @@ impl BuiltCssInput {
                 order_group: 0,
                 order_tied: false,
             }],
+            stylesheet_containers: vec![],
             diagnostics: vec![],
         }
     }
@@ -381,7 +395,7 @@ fn without_source_map_comment(bytes: &[u8]) -> &[u8] {
 /// by two or more smaller artifacts, keep the smaller artifacts and use their positions inside the
 /// combined artifact as the cascade order. The combined artifact itself is redundant output: using
 /// both it and its constituents would count the same rules twice.
-fn concatenation_proof(contents: &[Vec<u8>]) -> (Vec<bool>, Vec<Vec<usize>>) {
+fn concatenation_proof(contents: &[Vec<u8>]) -> (Vec<bool>, Vec<(usize, Vec<usize>)>) {
     let mut redundant = vec![false; contents.len()];
     let mut chains = Vec::new();
     for (combined_index, combined) in contents.iter().enumerate() {
@@ -414,7 +428,7 @@ fn concatenation_proof(contents: &[Vec<u8>]) -> (Vec<bool>, Vec<Vec<usize>>) {
         let unique = chain.iter().copied().collect::<BTreeSet<_>>().len();
         if offset == combined.len() && chain.len() >= 2 && unique == chain.len() {
             redundant[combined_index] = true;
-            chains.push(chain);
+            chains.push((combined_index, chain));
         }
     }
     (redundant, chains)
@@ -443,7 +457,7 @@ pub fn discover(project: &Path) -> Option<BuiltCssInput> {
     let (redundant, concatenation_chains) = concatenation_proof(&contents);
     let concatenated: BTreeSet<usize> = concatenation_chains
         .iter()
-        .flat_map(|chain| chain.iter().copied())
+        .flat_map(|(_, chain)| chain.iter().copied())
         .collect();
     let mut original_to_retained = BTreeMap::new();
     let mut relative = Vec::new();
@@ -456,8 +470,44 @@ pub fn discover(project: &Path) -> Option<BuiltCssInput> {
         original_to_retained.insert(index, relative.len());
         relative.push(path.strip_prefix(project).ok()?.to_path_buf());
     }
+    let mut stylesheet_containers = Vec::new();
+    for (combined_index, chain) in &concatenation_chains {
+        let Some(artifact) = candidates
+            .get(*combined_index)
+            .and_then(|path| path.strip_prefix(project).ok())
+        else {
+            continue;
+        };
+        let Ok(artifact_bytes) = fs::read(project.join(artifact)) else {
+            continue;
+        };
+        let artifact_sha256 = format!("{:x}", Sha256::digest(&artifact_bytes));
+        for constituent_index in chain.iter().copied().collect::<BTreeSet<_>>() {
+            let Some(retained) = original_to_retained.get(&constituent_index).copied() else {
+                continue;
+            };
+            let stylesheet = &relative[retained];
+            let Ok(stylesheet_bytes) = fs::read(project.join(stylesheet)) else {
+                continue;
+            };
+            stylesheet_containers.push(BuiltCssStylesheetContainer {
+                stylesheet: stylesheet.clone(),
+                stylesheet_sha256: format!("{:x}", Sha256::digest(&stylesheet_bytes)),
+                artifact: artifact.to_path_buf(),
+                artifact_sha256: artifact_sha256.clone(),
+            });
+        }
+    }
+    stylesheet_containers.sort_by(|a, b| {
+        a.stylesheet
+            .cmp(&b.stylesheet)
+            .then_with(|| a.artifact.cmp(&b.artifact))
+    });
+    stylesheet_containers.dedup_by(|a, b| a.stylesheet == b.stylesheet && a.artifact == b.artifact);
+
     if let [only] = relative.as_slice() {
         let mut input = BuiltCssInput::single(only);
+        input.stylesheet_containers = stylesheet_containers;
         input.diagnostics.push(m::Diagnostic {
             code: "built-css-files".into(),
             message: only.display().to_string(),
@@ -492,7 +542,7 @@ pub fn discover(project: &Path) -> Option<BuiltCssInput> {
         .find(|path| path.is_file())
         .and_then(|path| path.strip_prefix(project).ok().map(|p| p.to_path_buf()));
     let mut edges = BTreeSet::new();
-    for chain in &concatenation_chains {
+    for (_, chain) in &concatenation_chains {
         let retained: Vec<usize> = chain
             .iter()
             .filter_map(|index| original_to_retained.get(index).copied())
@@ -746,7 +796,11 @@ pub fn discover(project: &Path) -> Option<BuiltCssInput> {
             });
         }
     }
-    Some(BuiltCssInput { files, diagnostics })
+    Some(BuiltCssInput {
+        files,
+        stylesheet_containers,
+        diagnostics,
+    })
 }
 
 /// Cascade evidence extracted from the stylesheet files a project build emitted.

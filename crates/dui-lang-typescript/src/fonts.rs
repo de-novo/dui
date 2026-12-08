@@ -981,6 +981,45 @@ fn import_urls(sheet: &CssSheet) -> Vec<String> {
     out
 }
 
+fn project_sheet_path(path: &Path) -> String {
+    path.to_string_lossy().replace('\\', "/")
+}
+
+fn evidence_for_stylesheet(
+    path: &str,
+    resources: &DocumentResources,
+    containers: &[dui_built_css::BuiltCssStylesheetContainer],
+) -> Option<m::FontFaceScreenEvidence> {
+    if let Some(evidence) = resources.stylesheet_evidence.get(path) {
+        return Some(evidence.clone());
+    }
+    let mut matches = Vec::new();
+    for proof in containers {
+        if project_sheet_path(&proof.stylesheet) != path {
+            continue;
+        }
+        let artifact = project_sheet_path(&proof.artifact);
+        if let Some(evidence) = resources.stylesheet_evidence.get(&artifact)
+            && !matches.iter().any(|existing| existing == evidence)
+        {
+            matches.push(evidence.clone());
+        }
+    }
+    match matches.as_slice() {
+        [] => None,
+        [evidence] => Some(evidence.clone()),
+        _ => Some(m::FontFaceScreenEvidence {
+            status: m::FontFaceScreenApplicability::Unknown,
+            media: None,
+            owner_has_event_handler: None,
+            reason: Some(
+                "proven stylesheet containers have conflicting screen applicability evidence"
+                    .to_owned(),
+            ),
+        }),
+    }
+}
+
 #[derive(Clone)]
 pub(crate) struct FontIntake {
     pub faces: Vec<m::FontFace>,
@@ -1000,8 +1039,9 @@ fn intake_sheet(
     seen_sheets: &mut BTreeSet<String>,
     font_cache: &mut BTreeMap<String, Option<m::FontSource>>,
     total_bytes: &mut u64,
+    bounded_sheets: &mut usize,
 ) {
-    if depth > 4 || seen_sheets.len() >= MAX_REMOTE_SHEETS {
+    if depth > 4 || *bounded_sheets > MAX_REMOTE_SHEETS {
         font_diagnostic(
             diagnostics,
             &sheet.location(sheet.tree.root_node()),
@@ -1143,6 +1183,7 @@ fn intake_sheet(
             if !seen_sheets.insert(key.clone()) {
                 continue;
             }
+            *bounded_sheets += 1;
             match fetch_public(&url, MAX_CSS_BYTES) {
                 Ok(resource) => match String::from_utf8(resource.bytes) {
                     Ok(src) => match CssSheet::parse(
@@ -1163,6 +1204,7 @@ fn intake_sheet(
                             seen_sheets,
                             font_cache,
                             total_bytes,
+                            bounded_sheets,
                         ),
                         Err(reason) => font_diagnostic(
                             diagnostics,
@@ -1211,6 +1253,7 @@ fn intake_sheet(
             if !seen_sheets.insert(path.clone()) {
                 continue;
             }
+            *bounded_sheets += 1;
             let full = project.join(&path);
             let Ok(full) = full.canonicalize() else {
                 font_diagnostic(
@@ -1252,6 +1295,7 @@ fn intake_sheet(
                             seen_sheets,
                             font_cache,
                             total_bytes,
+                            bounded_sheets,
                         ),
                         Err(reason) => font_diagnostic(
                             diagnostics,
@@ -1281,6 +1325,7 @@ pub(crate) fn font_faces(
     files: &BTreeMap<String, std::sync::Arc<File>>,
     artifact: &[String],
     resources: &DocumentResources,
+    containers: &[dui_built_css::BuiltCssStylesheetContainer],
     diagnostics: &mut Vec<m::Diagnostic>,
 ) -> FontIntake {
     let Ok(project_root) = project.canonicalize() else {
@@ -1305,11 +1350,17 @@ pub(crate) fn font_faces(
     }
     initial.sort();
     initial.dedup();
+    let container_artifacts: BTreeSet<String> = containers
+        .iter()
+        .map(|proof| project_sheet_path(&proof.artifact))
+        .collect();
+    initial.retain(|path| !container_artifacts.contains(path));
     let mut faces = Vec::new();
     let mut extra_files = Vec::new();
     let mut font_cache = BTreeMap::new();
     let mut total_bytes = 0u64;
     let mut seen_sheets = BTreeSet::new();
+    let mut bounded_sheets = 0usize;
     for path in initial {
         if !seen_sheets.insert(path.clone()) {
             continue;
@@ -1363,13 +1414,14 @@ pub(crate) fn font_faces(
             &project_root,
             &sheet,
             0,
-            resources.stylesheet_evidence.get(&path).cloned(),
+            evidence_for_stylesheet(&path, resources, containers),
             diagnostics,
             &mut faces,
             &mut extra_files,
             &mut seen_sheets,
             &mut font_cache,
             &mut total_bytes,
+            &mut bounded_sheets,
         );
     }
     for url in &resources.external_stylesheets {
@@ -1384,6 +1436,7 @@ pub(crate) fn font_faces(
         if !seen_sheets.insert(parsed.to_string()) {
             continue;
         }
+        bounded_sheets += 1;
         match fetch_public(&parsed, MAX_CSS_BYTES) {
             Ok(resource) => match String::from_utf8(resource.bytes) {
                 Ok(src) => match CssSheet::parse(
@@ -1404,6 +1457,7 @@ pub(crate) fn font_faces(
                         &mut seen_sheets,
                         &mut font_cache,
                         &mut total_bytes,
+                        &mut bounded_sheets,
                     ),
                     Err(reason) => font_diagnostic(
                         diagnostics,

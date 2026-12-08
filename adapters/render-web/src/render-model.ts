@@ -90,6 +90,9 @@ async function main(): Promise<void> {
             height: rect.height,
             visible: rect.width > 0 && rect.height > 0 && computed.display !== "none" && computed.visibility !== "hidden",
             unresolved: element.getAttribute("data-dui-unresolved") || "",
+            ...(element.getAttribute("data-dui-font-evidence")
+              ? { fontEvidence: element.getAttribute("data-dui-font-evidence") }
+              : {}),
             ...(element.getAttribute("data-dui-style-animation") ? { styleAnimation: element.getAttribute("data-dui-style-animation") } : {}),
             background: {
               image: computed.backgroundImage,

@@ -2367,6 +2367,12 @@
             "$ref": "#/$defs/fontFace"
           }
         },
+        "stylesheetContainers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/stylesheetContainerProof"
+          }
+        },
         "displayClasses": {
           "type": "object",
           "additionalProperties": {
@@ -2544,6 +2550,34 @@
         },
         "location": {
           "$ref": "#/$defs/location"
+        }
+      }
+    },
+    "stylesheetContainerProof": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stylesheet",
+        "stylesheetSha256",
+        "artifact",
+        "artifactSha256"
+      ],
+      "properties": {
+        "stylesheet": {
+          "type": "string",
+          "minLength": 1
+        },
+        "stylesheetSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "artifact": {
+          "type": "string",
+          "minLength": 1
+        },
+        "artifactSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
         }
       }
     },

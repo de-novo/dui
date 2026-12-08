@@ -17,6 +17,7 @@ type UnresolvedIssue = {
   property?: string;
   text: string;
   reason: string;
+  fontEvidence?: "unknown";
 };
 
 type ExpressionProblem = {
@@ -864,11 +865,24 @@ function addUnprovenFontFamilyEvidence(
   if (!used.length) return;
   const reason = `font face screen applicability is unknown for ${used.join(", ")}`;
   if (!unresolved.some((issue) => issue.property === "fontFamily" && issue.reason === reason))
-    unresolved.push({ property: "fontFamily", text: String(values.fontFamily.value), reason });
+    unresolved.push({
+      property: "fontFamily",
+      text: String(values.fontFamily.value),
+      reason,
+      fontEvidence: "unknown",
+    });
 }
 
 function unresolvedDataset(unresolved: UnresolvedIssue[]): string {
   return [...new Set(unresolved.map((issue) => issue.property ?? "unmappedStyle"))].join(" ");
+}
+
+function setFontEvidenceDataset(element: HTMLElement, unresolved: UnresolvedIssue[]): void {
+  if (unresolved.some((issue) => issue.fontEvidence === "unknown")) {
+    element.dataset.duiFontEvidence = "unknown";
+  } else {
+    delete element.dataset.duiFontEvidence;
+  }
 }
 
 function transformPercentAxes(value: Json | undefined): { x: boolean; y: boolean } {
@@ -2310,6 +2324,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       const unresolved = elementUnresolvedIssues(entry.node, computed.unresolved);
       const hasUnresolvedVisibility = unresolved.some((issue) => issue.property === "visibility");
       entry.element.dataset.duiUnresolved = unresolvedDataset(unresolved);
+      setFontEvidenceDataset(entry.element, unresolved);
       entry.element.classList.toggle(
         "dui-unresolved",
         (input.unresolvedLabels && unresolved.length > 0) || hasUnresolvedVisibility,
@@ -2554,6 +2569,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     applyInlineStyleProp(element, node, scope);
     applyImageFallbackDimensions(renderedEntry);
     element.dataset.duiUnresolved = unresolvedDataset(unresolved);
+    setFontEvidenceDataset(element, unresolved);
     element.classList.toggle(
       "dui-unresolved",
       (input.unresolvedLabels && unresolved.length > 0) || hasUnresolvedVisibility,

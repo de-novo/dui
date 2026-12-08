@@ -3589,6 +3589,13 @@ fn annotate_screen_font_face_evidence(
                         .stylesheet_sha256
                         .as_ref()
                         .is_some_and(|sha| hashes.contains(sha))
+                    || face.stylesheet.as_ref().is_some_and(|stylesheet| {
+                        document.stylesheet_containers.iter().any(|proof| {
+                            proof.stylesheet == *stylesheet
+                                && (identities.contains(&proof.artifact)
+                                    || hashes.contains(&proof.artifact_sha256))
+                        })
+                    })
             })
             .map(|(state, media, _, _)| (*state, media.clone()))
             .collect();
@@ -7404,5 +7411,75 @@ mod tests {
         let html = "<!doctype html><html><head><script type=\"module\" src=\"/a.js\"></script></head><body><div class=\"unclosed";
         let err = html_script_start_tags(html).expect_err("truncated HTML must fail");
         assert_eq!(err, "cannot parse HTML document completely");
+    }
+
+    #[test]
+    fn a_proven_constituent_is_represented_by_its_exact_executed_container() {
+        let directory = tempfile::tempdir().expect("tempdir");
+        let project = directory.path();
+        std::fs::create_dir_all(project.join("dist")).expect("dist");
+        std::fs::write(project.join("dist/index.html"), "<!doctype html>").expect("html");
+        let part = "@font-face{font-family:Contained;src:url(face.woff2)}\n";
+        let rest = ".x{color:red}\n";
+        let combined = format!("{part}{rest}");
+        let part_sha = sha256_hex(part.as_bytes());
+        let combined_sha = sha256_hex(combined.as_bytes());
+        let mut model: SourceModel = serde_json::from_value(json!({
+            "schemaVersion":1,
+            "extractor":{"name":"test","version":"0"},
+            "files":[{"path":"src/test.tsx","language":"typescript","sha256":"0000000000000000000000000000000000000000000000000000000000000000"}],
+            "screens":[{"id":"route:/","name":"home","route":"/","component":"root","origin":"syntax",
+                "location":{"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1}}],
+            "components":[{
+                "id":"root","name":"root",
+                "location":{"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1},
+                "root":{"kind":"text","id":"root@0","parts":[{"kind":"literal","value":"test"}],"location":{"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1}}
+            }],
+            "documentStyle":{
+                "stylesheetContainers":[{
+                    "stylesheet":"dist/assets/part.css",
+                    "stylesheetSha256":part_sha,
+                    "artifact":"dist/assets/combined.css",
+                    "artifactSha256":combined_sha
+                }],
+                "fontFaces":[{
+                    "id":"dist/assets/part.css#font-face-0",
+                    "family":"Contained",
+                    "stylesheet":"dist/assets/part.css",
+                    "sources":[{"kind":"external","url":"https://fonts.example.test/contained.woff2"}],
+                    "origin":"syntax",
+                    "location":{"file":"dist/assets/part.css","line":1,"column":1,"start":0,"end":10}
+                }]
+            }
+        }))
+        .expect("valid test source model");
+        let execution = json!({
+            "stylesheets":[{
+                "kind":"link","status":"readable","initial":true,"media":"",
+                "href":"/assets/combined.css","resolvedHref":"https://dui.local/assets/combined.css",
+                "cssText":combined
+            }]
+        });
+        apply_runtime_stylesheet_cascade(
+            &mut model,
+            &execution,
+            project,
+            &project.join("dist/index.html"),
+            &Map::new(),
+            1440.0,
+            Some(920.0),
+        );
+        let face = &model
+            .document_style
+            .as_ref()
+            .expect("document style")
+            .font_faces[0];
+        assert_eq!(
+            face.screen_evidence
+                .as_ref()
+                .map(|evidence| &evidence.status),
+            Some(&sm::FontFaceScreenApplicability::Applies),
+            "exact container bytes represent the proven constituent"
+        );
     }
 }

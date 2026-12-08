@@ -2022,6 +2022,7 @@ impl<'a> Sheet<'a> {
             external_stylesheets: vec![],
             style_evidence: vec![],
             font_faces: vec![],
+            stylesheet_containers: vec![],
             mount_ancestors: vec![],
         })
     }

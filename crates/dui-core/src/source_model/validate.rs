@@ -240,6 +240,7 @@ impl<'a> Check<'a> {
                 && document.color_scheme.is_none()
                 && document.external_stylesheets.is_empty()
                 && document.font_faces.is_empty()
+                && document.stylesheet_containers.is_empty()
                 && document.display_classes.is_empty()
                 && document.mount_ancestors.is_empty()
                 && document.style_evidence.is_empty()
@@ -381,6 +382,38 @@ impl<'a> Check<'a> {
             self.sorted("/documentStyle/fontFaces", &document.font_faces, |face| {
                 &face.id
             });
+            self.sorted(
+                "/documentStyle/stylesheetContainers",
+                &document.stylesheet_containers,
+                |proof| proof.stylesheet.as_str(),
+            );
+            for (index, proof) in document.stylesheet_containers.iter().enumerate() {
+                let pointer = format!("/documentStyle/stylesheetContainers/{index}");
+                if !is_relative_path(&proof.stylesheet) {
+                    self.error(
+                        format!("{pointer}/stylesheet"),
+                        "must be a project-relative path",
+                    );
+                }
+                if !is_relative_path(&proof.artifact) {
+                    self.error(
+                        format!("{pointer}/artifact"),
+                        "must be a project-relative path",
+                    );
+                }
+                if !is_sha256(&proof.stylesheet_sha256) {
+                    self.error(
+                        format!("{pointer}/stylesheetSha256"),
+                        "must be lowercase hex SHA-256",
+                    );
+                }
+                if !is_sha256(&proof.artifact_sha256) {
+                    self.error(
+                        format!("{pointer}/artifactSha256"),
+                        "must be lowercase hex SHA-256",
+                    );
+                }
+            }
             for (index, face) in document.font_faces.iter().enumerate() {
                 let pointer = format!("/documentStyle/fontFaces/{index}");
                 self.non_empty(format!("{pointer}/id"), &face.id);

@@ -93,7 +93,7 @@ struct ScanContext<'a> {
     site_root: &'a Path,
     site_prefix: &'a str,
     seen_sheets: BTreeSet<String>,
-    sheets: usize,
+    imported_sheets: usize,
     total_font_bytes: u64,
 }
 
@@ -107,8 +107,9 @@ impl ScanContext<'_> {
         bytes_hash: String,
         depth: usize,
         evidence: Option<m::FontFaceScreenEvidence>,
+        counts_toward_import_bound: bool,
     ) {
-        if depth > MAX_DEPTH || self.sheets >= MAX_SHEETS {
+        if depth > MAX_DEPTH {
             intake.diagnostics.push(diagnostic(
                 None,
                 format!("{project_path}: stylesheet nesting exceeds the bounded font scan"),
@@ -118,7 +119,16 @@ impl ScanContext<'_> {
         if !self.seen_sheets.insert(site_path.to_owned()) {
             return;
         }
-        self.sheets += 1;
+        if counts_toward_import_bound {
+            self.imported_sheets += 1;
+            if self.imported_sheets > MAX_SHEETS {
+                intake.diagnostics.push(diagnostic(
+                    None,
+                    format!("{project_path}: stylesheet nesting exceeds the bounded font scan"),
+                ));
+                return;
+            }
+        }
         self.scan_one_text(
             intake,
             site_path,
@@ -209,6 +219,7 @@ impl ScanContext<'_> {
                         sha256(&bytes),
                         depth + 1,
                         imported_evidence(&evidence),
+                        true,
                     ),
                     Err(_) => intake.diagnostics.push(diagnostic(
                         Some(import.location.clone()),
@@ -375,7 +386,7 @@ pub(crate) fn intake(site_root: &Path, site_prefix: &str, dom: &Dom) -> FontInta
         site_root,
         site_prefix,
         seen_sheets: BTreeSet::new(),
-        sheets: 0,
+        imported_sheets: 0,
         total_font_bytes: 0,
     };
     for node in &dom.nodes {
@@ -422,6 +433,7 @@ pub(crate) fn intake(site_root: &Path, site_prefix: &str, dom: &Dom) -> FontInta
                             sha256(&bytes),
                             0,
                             Some(owner_evidence(node)),
+                            false,
                         ),
                         Err(_) => out.diagnostics.push(diagnostic(
                             Some(node.location.clone()),

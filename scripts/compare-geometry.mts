@@ -411,10 +411,7 @@ function main(): void {
         continue;
       }
       const actual = boxById.get(String(element.id));
-      const unresolvedProperties = String(actual?.unresolved ?? "")
-        .split(/\s+/)
-        .filter(Boolean);
-      if (unresolvedProperties.includes("fontFamily")) {
+      if (actual?.fontEvidence === "unknown") {
         rows.push({
           nodeId: element.id,
           tag: element.tag,
