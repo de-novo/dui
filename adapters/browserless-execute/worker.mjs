@@ -57,6 +57,10 @@ function insideRoot(file, base = rootReal) {
   return real === base || real.startsWith(base + path.sep);
 }
 
+// jsdom can ask for a subresource while the JSDOM constructor is still returning, before
+// this module's `window` binding is initialized. Resource resolution therefore uses this
+// earlier var binding, assigned right after construction, and falls back to the input base URL.
+var windowForResources;
 // jsdom fetches linked stylesheets (and their imports) through this interceptor, but it
 // does not check the response's MIME type. The stylesheet decision is made here, the way
 // a browser makes it, so a refused sheet never enters jsdom's CSSOM and its owner fires
@@ -100,9 +104,106 @@ const dom = new JSDOM(html, {
   resources: { interceptors: [localResourceInterceptor] },
 });
 const { window } = dom;
+windowForResources = window;
 const context = dom.getInternalVMContext();
-const missingBrowserApis = [];
 const errors = [];
+
+// Errors the module loader raises itself because a requested module file cannot be
+// loaded (missing, or outside the artifact root). They carry a structured phase so the
+// host never classifies failures by message text.
+const moduleLoadErrors = new WeakSet();
+function moduleLoadError(message) {
+  const error = new Error(message);
+  moduleLoadErrors.add(error);
+  return error;
+}
+
+// Event handler content attributes are input JavaScript, so the confined worker compiles
+// and runs them instead of treating their effects as unknown. jsdom parses the attributes
+// but, under `runScripts: "outside-only"`, never turns them into IDL event handlers. The
+// compilation below follows the HTML handler shape: one `event` argument, the element as
+// `this`, and the document/element scope chain. Compilation and execution stay inside the
+// same vm context as every other document script.
+const eventHandlerAttributes = new WeakMap();
+function eventHandlerRecord(element) {
+  let record = eventHandlerAttributes.get(element);
+  if (!record) {
+    record = new Map();
+    eventHandlerAttributes.set(element, record);
+  }
+  return record;
+}
+function compileEventHandlerAttribute(element, attributeName) {
+  if (!element || element.nodeType !== 1) return;
+  const name = String(attributeName).toLowerCase();
+  if (!name.startsWith('on') || name.length <= 2) return;
+  const source = element.getAttribute(name);
+  if (source === null) return;
+  const record = eventHandlerRecord(element);
+  const prior = record.get(name);
+  if (prior?.source === source) return;
+  const filename = `${path.resolve(htmlPath)}#${name}`;
+  try {
+    // HTML's event-handler scope chain includes the document and the target element.
+    // `with` is required for that platform semantic; this is input execution, not a model.
+    const handler = vm.runInContext(
+      `(function(event){with(document){with(this){\n${source}\n}}})`,
+      context,
+      { filename },
+    );
+    element[name] = handler;
+    record.set(name, { source, status: 'compiled' });
+  } catch (error) {
+    element[name] = null;
+    record.set(name, { source, status: 'compile-error' });
+    errors.push(serializeError(error, { type: 'event-handler-compile-error', attribute: name }));
+  }
+}
+function compileEventHandlerAttributes(element) {
+  if (!element?.attributes) return;
+  for (const attribute of element.attributes) compileEventHandlerAttribute(element, attribute.name);
+}
+function compileEventHandlerTree(rootNode) {
+  if (!rootNode || rootNode.nodeType !== 1) return;
+  compileEventHandlerAttributes(rootNode);
+  if (rootNode.querySelectorAll) {
+    for (const element of rootNode.querySelectorAll('*')) compileEventHandlerAttributes(element);
+  }
+}
+for (const element of window.document.querySelectorAll('*')) compileEventHandlerAttributes(element);
+if (window.Element?.prototype) {
+  const originalSetAttribute = window.Element.prototype.setAttribute;
+  window.Element.prototype.setAttribute = function setAttribute(name, value) {
+    const result = originalSetAttribute.call(this, name, value);
+    compileEventHandlerAttribute(this, name);
+    return result;
+  };
+  const originalRemoveAttribute = window.Element.prototype.removeAttribute;
+  window.Element.prototype.removeAttribute = function removeAttribute(name) {
+    const result = originalRemoveAttribute.call(this, name);
+    const key = String(name).toLowerCase();
+    if (key.startsWith('on')) {
+      eventHandlerRecord(this).delete(key);
+      try { this[key] = null; } catch { /* readonly platform objects keep their own behaviour */ }
+    }
+    return result;
+  };
+}
+if (window.EventTarget?.prototype?.dispatchEvent) {
+  const originalDispatchEvent = window.EventTarget.prototype.dispatchEvent;
+  window.EventTarget.prototype.dispatchEvent = function dispatchEvent(event) {
+    if (this?.nodeType === 1 && event?.type) compileEventHandlerAttribute(this, `on${event.type}`);
+    return originalDispatchEvent.call(this, event);
+  };
+}
+const eventHandlerObserver = new window.MutationObserver((records) => {
+  for (const record of records) {
+    for (const node of record.addedNodes) compileEventHandlerTree(node);
+  }
+});
+eventHandlerObserver.observe(window.document, { childList: true, subtree: true });
+
+const missingBrowserApis = [];
 const uncaughtErrors = [];
 const network = { answered: [], pending: [], failed: [] };
 const clipboard = { writes: [], reads: [] };
@@ -168,15 +269,6 @@ if (window.History?.prototype) {
       return original.apply(this, arguments);
     };
   }
-}
-// Errors the module loader raises itself because a requested module file cannot be
-// loaded (missing, or outside the artifact root). They carry a structured phase so the
-// host never classifies failures by message text.
-const moduleLoadErrors = new WeakSet();
-function moduleLoadError(message) {
-  const error = new Error(message);
-  moduleLoadErrors.add(error);
-  return error;
 }
 function serializeError(error, extra = {}) {
   const isObject = error !== null && typeof error === 'object';
@@ -3168,7 +3260,7 @@ function remoteStylesheetDecision(entry, href) {
 }
 function resolveLocal(urlText) {
   let url;
-  const documentBase = typeof window !== 'undefined' && window.document?.baseURI ? window.document.baseURI : baseUrl;
+  const documentBase = windowForResources?.document?.baseURI || baseUrl;
   try { url = new URL(urlText, documentBase); } catch { return null; }
   if (url.protocol === "file:") {
     try {
@@ -4328,9 +4420,6 @@ function collectStylesheets() {
       initialText: initialEvidence?.textContent,
       sourceStartByte: initialEvidence?.sourceStartByte,
       sourceEndByte: initialEvidence?.sourceEndByte,
-      // The executor does not run event handler content attributes. A browser runs the
-      // owner's `onload`/`onerror` when the sheet loads or fails, which may change it.
-      unexecutedEventHandler: node.hasAttribute('onload') || node.hasAttribute('onerror'),
       ...evidence,
     });
   });

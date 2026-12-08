@@ -58,7 +58,7 @@ fn is_zero(value: &u64) -> bool {
 type CascadeDecisionItem = (usize, sm::StyleProperty, String, Decision);
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
-enum Tri {
+pub(crate) enum Tri {
     No,
     Maybe,
     Yes,
@@ -2839,7 +2839,7 @@ fn width_query_state(
     Some(state)
 }
 
-fn media_state(
+pub(crate) fn media_state(
     condition: &sm::BuiltCssMediaCondition,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,

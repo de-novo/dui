@@ -48,6 +48,28 @@ pub struct Viewport {
     pub media: MediaEnvironment,
 }
 
+/// Tri-state result of evaluating one media condition against a viewport.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum MediaQueryMatch {
+    DoesNotMatch,
+    Unknown,
+    Matches,
+}
+
+/// Evaluate the media-condition facts extracted by `dui-css`. Unsupported or missing
+/// environment input stays unknown; it is never rounded to a match or a non-match.
+pub fn media_query_match(
+    condition: &sm::BuiltCssMediaCondition,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> MediaQueryMatch {
+    match cascade::media_state(condition, viewport, color_scheme).0 {
+        cascade::Tri::No => MediaQueryMatch::DoesNotMatch,
+        cascade::Tri::Maybe => MediaQueryMatch::Unknown,
+        cascade::Tri::Yes => MediaQueryMatch::Matches,
+    }
+}
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ResourceAvailability {
     Loaded,

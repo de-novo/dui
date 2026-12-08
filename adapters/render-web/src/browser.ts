@@ -2064,6 +2064,11 @@ function archivedFontSources(face: Json, input: Required<RenderInput>): string[]
 }
 
 function installDocumentFontFaces(model: Json, input: Required<RenderInput>): Promise<void> {
+  // `documentStyle.fontFaces` is extraction evidence, not by itself proof that the owning
+  // sheet applies to this medium. Browserless expansion removes every face whose settled
+  // sheet load/media is unknown or non-screen, so an executed model's remaining faces are
+  // proven screen evidence. A static model carries no such proof; do not force-load it.
+  if (!model.executedDocument) return Promise.resolve();
   const loads: Promise<unknown>[] = [];
   for (const face of model.documentStyle?.fontFaces ?? []) {
     const family = typeof face.family === "string" ? face.family : "";

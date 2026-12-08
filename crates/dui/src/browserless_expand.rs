@@ -2976,12 +2976,6 @@ fn runtime_stylesheet_cascade(
             None
         };
         let css_has_import = import_gap.is_some();
-        // The executor does not run event handler content attributes. A sheet whose owner
-        // carries one (for example `onload` that rewrites `media`) may end in another state
-        // in a browser, so its rules are known but where they apply is not.
-        let unexecuted_handler = readable
-            && sheet.get("unexecutedEventHandler").and_then(Value::as_bool) == Some(true)
-            && css.is_some_and(|css| runtime_sheet_has_cascade_rules(&path, css));
         let media = sheet
             .get("media")
             .and_then(Value::as_str)
@@ -2998,18 +2992,14 @@ fn runtime_stylesheet_cascade(
             Some(reason.to_owned())
         } else if let Some(gap) = import_gap {
             Some(gap)
-        } else if unexecuted_handler {
-            Some("the sheet's owner element has an event handler attribute the executor does not run, so the sheet's settled media and state are unproven".to_owned())
         } else if css.is_none() {
             Some("the sheet's rules could not be read".to_owned())
         } else {
             None
         };
         if let Some(reason) = unknown_reason {
-            let load_pending = (kind == "link" && !readable)
-                || unsupported_reason.is_some()
-                || css_has_import
-                || unexecuted_handler;
+            let load_pending =
+                (kind == "link" && !readable) || unsupported_reason.is_some() || css_has_import;
             let href = sheet
                 .get("resolvedHref")
                 .and_then(Value::as_str)
@@ -3023,7 +3013,7 @@ fn runtime_stylesheet_cascade(
                 when: unknown_sheet_media_bound(media, load_pending),
             });
         }
-        if !readable || unexecuted_handler {
+        if !readable {
             continue;
         }
         let Some(css) = css else {
@@ -3350,12 +3340,276 @@ fn supersede_static_readable_stylesheets(model: &mut SourceModel) {
     }
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum FontMediaState {
+    No,
+    Unknown,
+    Yes,
+}
+
+impl FontMediaState {
+    fn or(self, other: Self) -> Self {
+        match (self, other) {
+            (Self::Yes, _) | (_, Self::Yes) => Self::Yes,
+            (Self::No, Self::No) => Self::No,
+            _ => Self::Unknown,
+        }
+    }
+    fn not(self) -> Self {
+        match self {
+            Self::Yes => Self::No,
+            Self::No => Self::Yes,
+            Self::Unknown => Self::Unknown,
+        }
+    }
+}
+
+fn media_list_parts(input: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    let mut start = 0usize;
+    let mut depth = 0usize;
+    let mut quote = None;
+    for (index, byte) in input.bytes().enumerate() {
+        if let Some(mark) = quote {
+            if byte == mark {
+                quote = None;
+            }
+            continue;
+        }
+        match byte {
+            b'"' | b'\'' => quote = Some(byte),
+            b'(' => depth += 1,
+            b')' => depth = depth.saturating_sub(1),
+            b',' if depth == 0 => {
+                out.push(&input[start..index]);
+                start = index + 1;
+            }
+            _ => {}
+        }
+    }
+    out.push(&input[start..]);
+    out
+}
+
+/// Evaluate the settled `media` attribute for the screen medium. This is deliberately
+/// tri-state: unsupported query logic stays unknown instead of guessing either branch.
+fn media_screen_state(
+    media: Option<&str>,
+    viewport_width: f64,
+    viewport_height: Option<f64>,
+) -> FontMediaState {
+    let Some(media) = media else {
+        return FontMediaState::Yes;
+    };
+    if media.trim().is_empty() {
+        return FontMediaState::Yes;
+    }
+    let mut state = FontMediaState::No;
+    for part in media_list_parts(media) {
+        let mut query = part.trim().to_ascii_lowercase();
+        if query.is_empty() {
+            state = state.or(FontMediaState::Unknown);
+            continue;
+        }
+        let mut negate = false;
+        if let Some(rest) = query.strip_prefix("not ") {
+            negate = true;
+            query = rest.trim().to_owned();
+        }
+        if let Some(rest) = query.strip_prefix("only ") {
+            query = rest.trim().to_owned();
+        }
+        let (medium, features) = if query.starts_with('(') {
+            ("all", query.as_str())
+        } else {
+            match query.split_once(char::is_whitespace) {
+                Some((medium, rest)) => (medium, rest.trim()),
+                None => (query.as_str(), ""),
+            }
+        };
+        let mut item = if medium == "print"
+            || (medium != "screen" && medium != "all" && !medium.starts_with('('))
+        {
+            // A sheet for another medium never applies to the screen medium.
+            FontMediaState::No
+        } else {
+            let features = features
+                .strip_prefix("and")
+                .map(str::trim)
+                .unwrap_or(features);
+            if features.is_empty() {
+                FontMediaState::Yes
+            } else {
+                let viewport = dui_expand::Viewport {
+                    width: viewport_width,
+                    height: viewport_height,
+                    initial_font_size: 16.0,
+                    color_scheme: None,
+                    media: dui_expand::MediaEnvironment::default(),
+                };
+                match dui_expand::media_query_match(
+                    &dui_css::cascade::media_condition(features),
+                    Some(viewport),
+                    None,
+                ) {
+                    dui_expand::MediaQueryMatch::DoesNotMatch => FontMediaState::No,
+                    dui_expand::MediaQueryMatch::Unknown => FontMediaState::Unknown,
+                    dui_expand::MediaQueryMatch::Matches => FontMediaState::Yes,
+                }
+            }
+        };
+        if negate {
+            item = item.not();
+        }
+        state = state.or(item);
+        if state == FontMediaState::Yes {
+            break;
+        }
+    }
+    state
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum FontSheetApplicability {
+    Applies,
+    DoesNotApply,
+    Unknown,
+}
+
+fn font_sheet_applicability(
+    sheet: &Value,
+    viewport_width: f64,
+    viewport_height: Option<f64>,
+) -> FontSheetApplicability {
+    if sheet.get("disabled").and_then(Value::as_bool) == Some(true)
+        || sheet.get("status").and_then(Value::as_str) == Some("failed")
+    {
+        return FontSheetApplicability::DoesNotApply;
+    }
+    if sheet.get("status").and_then(Value::as_str) != Some("readable") {
+        return FontSheetApplicability::Unknown;
+    }
+    match media_screen_state(
+        sheet.get("media").and_then(Value::as_str),
+        viewport_width,
+        viewport_height,
+    ) {
+        FontMediaState::Yes => FontSheetApplicability::Applies,
+        FontMediaState::No => FontSheetApplicability::DoesNotApply,
+        FontMediaState::Unknown => FontSheetApplicability::Unknown,
+    }
+}
+
+fn stylesheet_identity_candidates(sheet: &Value, project_root: &Path) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    for key in ["finalUrl", "resolvedHref", "href"] {
+        if let Some(value) = sheet.get(key).and_then(Value::as_str)
+            && !value.is_empty()
+        {
+            out.insert(value.to_owned());
+        }
+    }
+    if let Some(file) = sheet.get("file").and_then(Value::as_str)
+        && !file.is_empty()
+    {
+        out.insert(file.to_owned());
+        let path = Path::new(file);
+        if let Ok(relative) = path.strip_prefix(project_root) {
+            out.insert(relative.to_string_lossy().replace('\\', "/"));
+        } else if path.is_relative() {
+            out.insert(path.to_string_lossy().replace('\\', "/"));
+        }
+    }
+    out
+}
+
+/// Remove font faces the executed document did not prove applicable to the screen medium.
+/// Their bytes remain archive evidence, but neither the renderer nor measurement may load
+/// a face merely because extraction saw its declaration. A matched non-applicable sheet is
+/// known not to use the face; an unreadable or unmatched sheet keeps the face unproven.
+fn filter_unproven_screen_font_faces(
+    model: &mut SourceModel,
+    execution: &Value,
+    project_root: &Path,
+    viewport_width: f64,
+    viewport_height: Option<f64>,
+) {
+    let Some(sheets) = execution.get("stylesheets").and_then(Value::as_array) else {
+        return;
+    };
+    let evidence: Vec<(FontSheetApplicability, BTreeSet<String>, BTreeSet<String>)> = sheets
+        .iter()
+        .map(|sheet| {
+            let mut hashes = BTreeSet::new();
+            for key in ["sheetSha256", "cssSha256", "sha256"] {
+                if let Some(value) = sheet.get(key).and_then(Value::as_str) {
+                    hashes.insert(value.to_owned());
+                }
+            }
+            (
+                font_sheet_applicability(sheet, viewport_width, viewport_height),
+                stylesheet_identity_candidates(sheet, project_root),
+                hashes,
+            )
+        })
+        .collect();
+    let Some(document) = model.document_style.as_mut() else {
+        return;
+    };
+    let mut removed = Vec::new();
+    document.font_faces.retain(|face| {
+        let matches: Vec<FontSheetApplicability> = evidence
+            .iter()
+            .filter(|(_, identities, hashes)| {
+                face.stylesheet
+                    .as_ref()
+                    .is_some_and(|stylesheet| identities.contains(stylesheet))
+                    || face
+                        .stylesheet_sha256
+                        .as_ref()
+                        .is_some_and(|sha| hashes.contains(sha))
+            })
+            .map(|(state, _, _)| *state)
+            .collect();
+        let keep = matches
+            .iter()
+            .any(|state| *state == FontSheetApplicability::Applies);
+        if !keep {
+            let reason = if matches.is_empty() {
+                "its sheet is not represented in the executed document".to_owned()
+            } else if matches
+                .iter()
+                .all(|state| *state == FontSheetApplicability::DoesNotApply)
+            {
+                "its settled sheet does not apply to the screen medium".to_owned()
+            } else {
+                "its sheet's settled screen applicability is unknown".to_owned()
+            };
+            removed.push(format!("{} ({})", face.family, reason));
+        }
+        keep
+    });
+    if !removed.is_empty() {
+        model.diagnostics.push(sm::Diagnostic {
+            code: "screen-font-evidence-unproven".into(),
+            message: format!(
+                "{} font face(s) were not used as screen font evidence: {}",
+                removed.len(),
+                removed.join("; ")
+            ),
+            location: None,
+        });
+    }
+}
+
 fn apply_runtime_stylesheet_cascade(
     model: &mut SourceModel,
     execution: &Value,
     project_root: &Path,
     html: &Path,
     remote: &Map<String, Value>,
+    viewport_width: f64,
+    viewport_height: Option<f64>,
 ) {
     let Some(table) = runtime_stylesheet_cascade(execution, remote) else {
         record_initial_stylesheet_evidence(model, execution, project_root, html);
@@ -3368,6 +3622,13 @@ fn apply_runtime_stylesheet_cascade(
     supersede_static_readable_stylesheets(model);
     record_initial_stylesheet_evidence(model, execution, project_root, html);
     record_failed_stylesheet_loads(model, execution);
+    filter_unproven_screen_font_faces(
+        model,
+        execution,
+        project_root,
+        viewport_width,
+        viewport_height,
+    );
     append_runtime_stylesheet_files(model, execution);
     let unknown = table.unknown_sheets.len();
     let unbounded = table
@@ -3796,6 +4057,8 @@ fn execute_probe_detailed(
         &context.project_root,
         &context.html,
         remote,
+        f64::from(context.width),
+        Some(f64::from(context.height)),
     );
     converted.executed_document =
         executed_document(&execution.output, &context.base_url, &context.artifact_root).map(
@@ -6604,6 +6867,8 @@ mod tests {
             project,
             &project.join("dist/index.html"),
             &Map::new(),
+            1440.0,
+            Some(920.0),
         );
         let document = model.document_style.as_ref().expect("document style");
         assert!(document.external_stylesheets.is_empty());
@@ -6661,6 +6926,8 @@ mod tests {
             project,
             &project.join("dist/index.html"),
             &Map::new(),
+            1440.0,
+            Some(920.0),
         );
         let document = model.document_style.as_ref().expect("document style");
         let evidence = &document.style_evidence[0];
@@ -6790,13 +7057,103 @@ mod tests {
     }
 
     #[test]
-    fn a_sheet_whose_owner_has_an_unexecuted_event_handler_is_unknown_only_with_rules() {
+    fn screen_font_evidence_follows_settled_media_and_load_outcome() {
+        let cases = [
+            (
+                "a print sheet whose executed load handler made it screen-applicable",
+                "readable",
+                "",
+                true,
+            ),
+            (
+                "a print-only sheet with no handler",
+                "readable",
+                "print",
+                false,
+            ),
+            (
+                "a sheet whose load outcome is unknown",
+                "unreadable",
+                "",
+                false,
+            ),
+        ];
+        for (label, status, media, keep) in cases {
+            let directory = tempfile::tempdir().expect("tempdir");
+            let project = directory.path();
+            std::fs::create_dir_all(project.join("dist")).expect("dist");
+            std::fs::write(project.join("dist/index.html"), "<!doctype html>").expect("html");
+            let remote = "https://styles.example.invalid/face.css";
+            let mut model: SourceModel = serde_json::from_value(json!({
+                "schemaVersion":1,
+                "extractor":{"name":"test","version":"0"},
+                "files":[{"path":"src/test.tsx","language":"typescript","sha256":"0000000000000000000000000000000000000000000000000000000000000000"}],
+                "screens":[{"id":"route:/","name":"home","route":"/","component":"root","origin":"syntax",
+                    "location":{"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1}}],
+                "components":[{
+                    "id":"root","name":"root",
+                    "location":{"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1},
+                    "root":{"kind":"text","id":"root@0","parts":[{"kind":"literal","value":"test"}],"location":{"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1}}
+                }],
+                "documentStyle":{"fontFaces":[{
+                    "id":format!("{remote}#font-face-0"),
+                    "family":"Evidence Face",
+                    "stylesheet":remote,
+                    "sources":[{"kind":"external","url":"https://styles.example.invalid/face.woff2"}],
+                    "origin":"syntax",
+                    "location":{"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1}
+                }]}
+            }))
+            .expect("valid test source model");
+            let execution = json!({
+                "stylesheets":[{
+                    "kind":"link","status":status,"initial":true,"media":media,
+                    "href":remote,"resolvedHref":remote,
+                    "reason":"offline: the remote resource cache has no copy",
+                    "cssText":"@font-face{font-family:Evidence Face;src:url(face.woff2)}"
+                }]
+            });
+            apply_runtime_stylesheet_cascade(
+                &mut model,
+                &execution,
+                project,
+                &project.join("dist/index.html"),
+                &Map::new(),
+                1440.0,
+                Some(920.0),
+            );
+            let faces = &model
+                .document_style
+                .as_ref()
+                .expect("document style")
+                .font_faces;
+            assert_eq!(faces.len(), usize::from(keep), "{label}");
+            if !keep {
+                assert!(
+                    model
+                        .diagnostics
+                        .iter()
+                        .any(|diagnostic| diagnostic.code == "screen-font-evidence-unproven"),
+                    "{label}: missing diagnostic"
+                );
+            }
+            let table = model.built_css_cascade.as_ref().expect("runtime cascade");
+            if status == "unreadable" {
+                assert_eq!(table.unknown_sheets.len(), 1, "{label}");
+            } else {
+                assert!(table.unknown_sheets.is_empty(), "{label}");
+            }
+        }
+    }
+
+    #[test]
+    fn settled_media_from_executed_sheet_events_is_a_fact_not_an_unknown() {
         let execution = json!({
             "stylesheets": [
-                {"kind":"link","status":"readable","media":"print","unexecutedEventHandler":true,
+                {"kind":"link","status":"readable","media":"",
                  "href":"https://fonts.example.invalid/f.css",
                  "cssText":"@font-face{font-family:A;src:url(a.woff2)}"},
-                {"kind":"link","status":"readable","media":"print","unexecutedEventHandler":true,
+                {"kind":"link","status":"readable","media":"print",
                  "href":"https://cdn.example.invalid/r.css",
                  "cssText":".x{color:red}"},
                 {"kind":"style","status":"readable","cssText":".y{color:blue}"}
@@ -6805,16 +7162,15 @@ mod tests {
         let Some(table) = runtime_stylesheet_cascade(&execution, &Map::new()) else {
             panic!("sheets create the execution cascade")
         };
-        // The font-only sheet changes no cell wherever it applies; the sheet with rules may
-        // apply under another media in a browser, so it is an unbounded unknown sheet.
-        let unknown: Vec<_> = table
-            .unknown_sheets
-            .iter()
-            .map(|sheet| (sheet.position, sheet.when.len()))
-            .collect();
-        assert_eq!(unknown, vec![(1, 0)]);
-        assert!(table.unknown_sheets[0].reason.contains("event handler"));
-        assert_eq!(table.rules.len(), 1);
+        // The first link's handler ran in the worker and removed `media`; the second stayed
+        // print-only. Neither fact is an unknown sheet. The cascade still contains the
+        // print-bound rule so media evaluation can answer no without guessing.
+        assert!(
+            table.unknown_sheets.is_empty(),
+            "{:?}",
+            table.unknown_sheets
+        );
+        assert_eq!(table.rules.len(), 2);
     }
 
     #[test]
