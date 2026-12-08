@@ -15,12 +15,55 @@ pub const CSS_PROPERTY_EFFECTS_JSON: &str = include_str!("../rules/css-property-
 pub struct PropertyEffect {
     pub affects_paint: bool,
     pub affects_layout: bool,
+    /// Whether some value of the property can make the element the containing block of
+    /// absolutely positioned descendants (CSS Positioned Layout 3 §2.1), and therefore the
+    /// `offsetParent` of positioned and static descendants (CSSOM View §7). Entries default
+    /// to `false`; the table flags the properties that can, and properties absent from the
+    /// table default conservatively to `true`.
+    pub contains_positioned: bool,
+    /// Whether the property only applies to scroll containers (CSS Overflow 3 §3), so its
+    /// layout effect is limited to elements whose `overflow` makes them one. Entries
+    /// default to `false`, as do properties absent from the table.
+    pub scroll_container_only: bool,
+    /// The rendering condition the property's layout effect needs, when the spec limits
+    /// it to one. `None` (the default, and the value for properties absent from the
+    /// table) means the effect is unconditional.
+    pub layout_depends_on: Option<LayoutCondition>,
+}
+
+/// A rendering condition a property's layout effect depends on (the table's
+/// `layoutDependsOn` value).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum LayoutCondition {
+    /// `classic-scrollbars`: the property sizes scrollbars or their gutter, which take
+    /// space only for classic scrollbars; overlay scrollbars take none.
+    ClassicScrollbars,
+    /// `text-inflation`: the property only adjusts the user agent's automatic text size
+    /// adjustment (text inflation).
+    TextInflation,
+    /// `font-shaping`: the property only selects glyphs or font variations, so its layout
+    /// effect is limited to the advances of the element's text.
+    FontShaping,
+}
+
+impl LayoutCondition {
+    fn parse(value: &str) -> Option<Self> {
+        match value {
+            "classic-scrollbars" => Some(Self::ClassicScrollbars),
+            "text-inflation" => Some(Self::TextInflation),
+            "font-shaping" => Some(Self::FontShaping),
+            _ => None,
+        }
+    }
 }
 
 impl PropertyEffect {
     pub const CONSERVATIVE: Self = Self {
         affects_paint: true,
         affects_layout: true,
+        contains_positioned: true,
+        scroll_container_only: false,
+        layout_depends_on: None,
     };
 
     pub fn degrades(self) -> bool {
@@ -34,6 +77,9 @@ fn parse_effects(text: &str) -> BTreeMap<String, PropertyEffect> {
     let mut current_property: Option<String> = None;
     let mut current_paint: Option<bool> = None;
     let mut current_layout: Option<bool> = None;
+    let mut current_contains: Option<bool> = None;
+    let mut current_scroll_only: Option<bool> = None;
+    let mut current_condition: Option<LayoutCondition> = None;
 
     for raw_line in text.lines() {
         let line = raw_line.trim();
@@ -54,6 +100,9 @@ fn parse_effects(text: &str) -> BTreeMap<String, PropertyEffect> {
                 current_property = Some(name.to_ascii_lowercase());
                 current_paint = None;
                 current_layout = None;
+                current_contains = None;
+                current_scroll_only = None;
+                current_condition = None;
             }
             continue;
         }
@@ -64,11 +113,17 @@ fn parse_effects(text: &str) -> BTreeMap<String, PropertyEffect> {
                     PropertyEffect {
                         affects_paint: current_paint.unwrap_or(true),
                         affects_layout: current_layout.unwrap_or(true),
+                        contains_positioned: current_contains.unwrap_or(false),
+                        scroll_container_only: current_scroll_only.unwrap_or(false),
+                        layout_depends_on: current_condition,
                     },
                 );
             }
             current_paint = None;
             current_layout = None;
+            current_contains = None;
+            current_scroll_only = None;
+            current_condition = None;
             continue;
         }
         let cleaned = line.trim_end_matches(',');
@@ -87,6 +142,23 @@ fn parse_effects(text: &str) -> BTreeMap<String, PropertyEffect> {
                     } else if value == "false" {
                         current_layout = Some(false);
                     }
+                }
+                "containsPositioned" => {
+                    if value == "true" {
+                        current_contains = Some(true);
+                    } else if value == "false" {
+                        current_contains = Some(false);
+                    }
+                }
+                "scrollContainerOnly" => {
+                    if value == "true" {
+                        current_scroll_only = Some(true);
+                    } else if value == "false" {
+                        current_scroll_only = Some(false);
+                    }
+                }
+                "layoutDependsOn" => {
+                    current_condition = LayoutCondition::parse(value.trim_matches('"'));
                 }
                 _ => {}
             }
@@ -137,15 +209,66 @@ mod tests {
                 !spec.trim().is_empty(),
                 "property {name} must carry a CSS spec citation"
             );
+            let contains = match entry.get("containsPositioned") {
+                Some(value) => value.as_bool().expect("containsPositioned boolean"),
+                None => false,
+            };
+            let scroll_only = match entry.get("scrollContainerOnly") {
+                Some(value) => value.as_bool().expect("scrollContainerOnly boolean"),
+                None => false,
+            };
+            let condition = entry.get("layoutDependsOn").map(|value| {
+                let text = value.as_str().expect("layoutDependsOn string");
+                let condition = LayoutCondition::parse(text)
+                    .unwrap_or_else(|| panic!("unknown layoutDependsOn {text} for {name}"));
+                assert!(layout, "{name}: layoutDependsOn needs affectsLayout");
+                condition
+            });
             let actual = classify(name);
             assert_eq!(
                 actual,
                 PropertyEffect {
                     affects_paint: paint,
                     affects_layout: layout,
+                    contains_positioned: contains,
+                    scroll_container_only: scroll_only,
+                    layout_depends_on: condition,
                 },
                 "parser mismatch for {name}"
             );
+        }
+    }
+
+    #[test]
+    fn scroll_container_properties_are_scoped_and_others_are_not() {
+        for property in ["scrollbar-width", "scrollbar-gutter"] {
+            let effect = classify(property);
+            assert!(
+                effect.affects_layout && effect.scroll_container_only,
+                "{property}"
+            );
+        }
+        for property in ["width", "unknown-future-prop", "backdrop-filter"] {
+            assert!(!classify(property).scroll_container_only, "{property}");
+        }
+        assert!(classify("-webkit-backdrop-filter").contains_positioned);
+    }
+
+    #[test]
+    fn conditional_layout_effects_name_their_condition() {
+        for (property, condition) in [
+            ("scrollbar-width", LayoutCondition::ClassicScrollbars),
+            ("scrollbar-gutter", LayoutCondition::ClassicScrollbars),
+            ("-webkit-text-size-adjust", LayoutCondition::TextInflation),
+            ("font-feature-settings", LayoutCondition::FontShaping),
+            ("font-variant-numeric", LayoutCondition::FontShaping),
+        ] {
+            let effect = classify(property);
+            assert!(effect.affects_layout, "{property}");
+            assert_eq!(effect.layout_depends_on, Some(condition), "{property}");
+        }
+        for property in ["width", "unknown-future-prop", "zoom"] {
+            assert_eq!(classify(property).layout_depends_on, None, "{property}");
         }
     }
 
@@ -177,5 +300,25 @@ mod tests {
                 "{property} must default conservatively to degrading paint and layout"
             );
         }
+    }
+
+    #[test]
+    fn paint_only_properties_keep_degrading_without_affecting_layout() {
+        for property in [
+            "outline-color",
+            "text-overflow",
+            "fill",
+            "text-decoration-color",
+        ] {
+            let effect = classify(property);
+            assert!(effect.affects_paint && !effect.affects_layout, "{property}");
+            assert!(
+                effect.degrades() && !effect.contains_positioned,
+                "{property}"
+            );
+        }
+        assert!(classify("will-change").contains_positioned);
+        assert!(!classify("cursor").contains_positioned);
+        assert!(classify("filter").contains_positioned);
     }
 }
