@@ -6462,6 +6462,54 @@ fn visibility_is_inherited_and_child_visible_overrides_hidden_ancestor() {
 }
 
 #[test]
+fn stylesheet_aspect_ratio_is_modeled_not_unmodeled() {
+    let sheet =
+        dui_css::StylesheetFile::parse("styles/app.css", ".frame { aspect-ratio:16/9; }".into())
+            .expect("parse stylesheet");
+    let cascade = dui_css::parse_file(&sheet).model;
+    let frame = element("frame@0", "div", "frame", vec![], vec![]);
+    let root = element("root@0", "main", "", vec![frame], vec![]);
+    let mut source = model_components(
+        vec![json!({"id": "root", "name": "root", "location": location(), "root": root})],
+        vec![],
+        vec![],
+    );
+    source.files.push(sm::SourceFile {
+        path: "styles/app.css".into(),
+        language: sm::Language::Css,
+        sha256: "0".repeat(64),
+        imports: vec![],
+    });
+    source.files.sort_by(|a, b| a.path.cmp(&b.path));
+    source.built_css_cascade = Some(cascade);
+
+    let expanded = expand(&source, Some(1440.0));
+    let sm::Node::Element(exp_root) = &expanded.model.components[0].root else {
+        panic!("root");
+    };
+    let sm::Node::Element(exp_frame) = &exp_root.children[0] else {
+        panic!("frame");
+    };
+    let ratio = exp_frame
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::AspectRatio)
+        .map(|declaration| declaration.value.clone());
+    assert!(
+        matches!(ratio, Some(sm::StyleValue::Number { value }) if (value - 16.0 / 9.0).abs() < 1e-9),
+        "stylesheet aspect-ratio must reach the model: {exp_frame:#?}"
+    );
+    assert!(
+        exp_frame
+            .unmodeled_style
+            .iter()
+            .all(|entry| entry.css_property != "aspect-ratio")
+            && exp_frame.unresolved_style.is_empty(),
+        "a modeled property must not be recorded as unmodeled: {exp_frame:#?}"
+    );
+}
+
+#[test]
 fn unmodeled_winning_property_records_and_degrades_while_interaction_only_does_not() {
     let sheet = dui_css::StylesheetFile::parse(
         "styles/app.css",
