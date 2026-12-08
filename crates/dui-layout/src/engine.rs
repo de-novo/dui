@@ -154,6 +154,16 @@ struct LeafContext {
 }
 
 #[derive(Clone, Debug)]
+struct InlineSubtree {
+    element: sm::Element,
+    inherited: ComputedStyle,
+    env: LayoutEnvironment,
+    content_box: bool,
+    out_of_flow: Vec<sm::Node>,
+    root: Option<Box<BoxNode>>,
+}
+
+#[derive(Clone, Debug)]
 struct InlineItem {
     id: String,
     tag: Option<String>,
@@ -168,6 +178,9 @@ struct InlineItem {
     vertical_extras: f64,
     intrinsic: Option<(f64, f64)>,
     replaced: Option<ReplacedInline>,
+    border_box_width: Option<f64>,
+    border_box_height: Option<f64>,
+    subtree: Option<InlineSubtree>,
     style: TextStyle,
 }
 
@@ -275,6 +288,7 @@ struct Builder<'a> {
     child_item_context: Vec<bool>,
     root_line_height: Option<f64>,
     root_element_seen: bool,
+    inline_facts: LayoutFacts,
 }
 
 fn keyword(
@@ -2481,6 +2495,106 @@ fn inline_box_extras(
     )
 }
 
+fn shallow_element(element: &sm::Element) -> sm::Element {
+    sm::Element {
+        prop_sources: element.prop_sources.clone(),
+        id: element.id.clone(),
+        tag: element.tag.clone(),
+        role: element.role,
+        role_provenance: element.role_provenance.clone(),
+        module: element.module.clone(),
+        package: element.package.clone(),
+        props: element.props.clone(),
+        class_evidence: element.class_evidence.clone(),
+        style: element.style.clone(),
+        unresolved_style: element.unresolved_style.clone(),
+        unmodeled_style: element.unmodeled_style.clone(),
+        children: Vec::new(),
+        location: element.location.clone(),
+    }
+}
+
+fn non_percent_style_length_px(
+    value: Option<&sm::StyleValue>,
+    env: LayoutEnvironment,
+    font_size: f64,
+) -> Option<f64> {
+    let px = match value? {
+        sm::StyleValue::Length {
+            unit: sm::LengthUnit::Percent,
+            ..
+        } => return None,
+        sm::StyleValue::Length { .. } => value_length_px(value?, env, font_size, 0.0)?,
+        sm::StyleValue::Clamp {
+            min,
+            preferred,
+            max,
+        } => {
+            if [min, preferred, max]
+                .iter()
+                .any(|length| length.unit == sm::LengthUnit::Percent)
+            {
+                return None;
+            }
+            value_length_px(value?, env, font_size, 0.0)?
+        }
+        sm::StyleValue::Token { resolved, .. } => {
+            non_percent_style_length_px(resolved.as_deref(), env, font_size)?
+        }
+        sm::StyleValue::Number { value } if *value == 0.0 => 0.0,
+        _ => return None,
+    };
+    (px.is_finite() && px >= 0.0).then_some(px)
+}
+
+fn proven_non_auto_inset(
+    values: &BTreeMap<sm::StyleProperty, sm::StyleValue>,
+    property: sm::StyleProperty,
+) -> bool {
+    match values.get(&property) {
+        Some(sm::StyleValue::Length { .. }) | Some(sm::StyleValue::Clamp { .. }) => true,
+        Some(sm::StyleValue::Number { value }) => *value == 0.0,
+        Some(sm::StyleValue::Token {
+            resolved: Some(resolved),
+            ..
+        }) => match resolved.as_ref() {
+            sm::StyleValue::Length { .. } | sm::StyleValue::Clamp { .. } => true,
+            sm::StyleValue::Number { value } => *value == 0.0,
+            _ => false,
+        },
+        _ => false,
+    }
+}
+
+fn atomic_inline_border_sizes(
+    style: &ComputedStyle,
+    env: LayoutEnvironment,
+    font_size: f64,
+    horizontal_extras: f64,
+    vertical_extras: f64,
+) -> (Option<f64>, Option<f64>, bool) {
+    let content_box = keyword(&style.values, sm::StyleProperty::BoxSizing) != Some("border-box");
+    let width =
+        non_percent_style_length_px(style.values.get(&sm::StyleProperty::Width), env, font_size)
+            .map(|width| {
+                if content_box {
+                    width + horizontal_extras
+                } else {
+                    width
+                }
+            });
+    let height =
+        non_percent_style_length_px(style.values.get(&sm::StyleProperty::Height), env, font_size)
+            .map(|height| {
+                if content_box {
+                    height + vertical_extras
+                } else {
+                    height
+                }
+            });
+    (width, height, content_box)
+}
+
 /// Append an inline-level replaced element as one atomic inline box (U+FFFC stands for
 /// the object in the line-breaking text). A size that cannot be proven stays a zero box
 /// marked unresolved; it is never silently dropped.
@@ -2546,6 +2660,9 @@ fn append_replaced(
         vertical_extras: vertical_start + vertical_end,
         intrinsic: Some(replaced.map_or((0.0, 0.0), |replaced| (replaced.width, replaced.height))),
         replaced,
+        border_box_width: None,
+        border_box_height: None,
+        subtree: None,
         style: item_text_style.clone(),
     });
     chars.push(InlineChar {
@@ -2651,6 +2768,7 @@ fn inline_content_for_parts(
         items: &mut Vec<InlineItem>,
         chars: &mut Vec<InlineChar>,
         containing_item: Option<usize>,
+        direct_child_of_item: bool,
         measurer: &mut dyn TextMeasurer,
     ) {
         for node in nodes {
@@ -2692,6 +2810,39 @@ fn inline_content_for_parts(
                 }
                 sm::Node::Element(element) => {
                     let style = compute_style(&element.style, inherited, env);
+                    let position = keyword(&style.values, sm::StyleProperty::Position);
+                    if containing_item.is_some() && matches!(position, Some("absolute" | "fixed")) {
+                        if position == Some("absolute") && direct_child_of_item {
+                            if let Some(container) = containing_item {
+                                let container_positioned = items[container]
+                                    .position
+                                    .as_deref()
+                                    .is_some_and(|position| position != "static");
+                                let horizontal_inset_proven =
+                                    proven_non_auto_inset(&style.values, sm::StyleProperty::Left)
+                                        || proven_non_auto_inset(
+                                            &style.values,
+                                            sm::StyleProperty::Right,
+                                        );
+                                let vertical_inset_proven =
+                                    proven_non_auto_inset(&style.values, sm::StyleProperty::Top)
+                                        || proven_non_auto_inset(
+                                            &style.values,
+                                            sm::StyleProperty::Bottom,
+                                        );
+                                if items[container].atomic
+                                    && container_positioned
+                                    && horizontal_inset_proven
+                                    && vertical_inset_proven
+                                {
+                                    if let Some(subtree) = items[container].subtree.as_mut() {
+                                        subtree.out_of_flow.push(node.clone());
+                                    }
+                                }
+                            }
+                        }
+                        continue;
+                    }
                     if physical_float_side(&style).is_some()
                         && let Some(container) = containing_item
                     {
@@ -2701,6 +2852,7 @@ fn inline_content_for_parts(
                         append_replaced(element, &style, env, items, chars, containing_item);
                         continue;
                     }
+                    let creates_item = containing_item.is_none();
                     let item = containing_item.or_else(|| {
                         let display = keyword(&style.values, sm::StyleProperty::Display)
                             .unwrap_or_else(|| default_display(&element.tag));
@@ -2781,6 +2933,15 @@ fn inline_content_for_parts(
                         let atomic =
                             matches!(display, "inline-block" | "inline-flex" | "inline-grid")
                                 || element.tag.eq_ignore_ascii_case("select");
+                        let horizontal_extras = horizontal_start + horizontal_end;
+                        let (border_box_width, border_box_height, content_box) =
+                            atomic_inline_border_sizes(
+                                &style,
+                                env,
+                                font_size,
+                                horizontal_extras,
+                                vertical_extras,
+                            );
                         let mut unresolved = style.unresolved.clone();
                         if physical_float_side(&style).is_some() {
                             push_float_inside_inline_unknown(&mut unresolved);
@@ -2800,6 +2961,16 @@ fn inline_content_for_parts(
                             vertical_extras,
                             intrinsic,
                             replaced: None,
+                            border_box_width,
+                            border_box_height,
+                            subtree: atomic.then_some(InlineSubtree {
+                                element: shallow_element(element),
+                                inherited: inherited.clone(),
+                                env,
+                                content_box,
+                                out_of_flow: Vec::new(),
+                                root: None,
+                            }),
                             style: item_text_style.clone(),
                         });
                         Some(items.len() - 1)
@@ -2814,7 +2985,16 @@ fn inline_content_for_parts(
                             });
                         }
                     } else {
-                        append_chars(&element.children, &style, env, items, chars, item, measurer);
+                        append_chars(
+                            &element.children,
+                            &style,
+                            env,
+                            items,
+                            chars,
+                            item,
+                            creates_item,
+                            measurer,
+                        );
                     }
                 }
                 sm::Node::Fragment(fragment) => append_chars(
@@ -2824,6 +3004,7 @@ fn inline_content_for_parts(
                     items,
                     chars,
                     containing_item,
+                    direct_child_of_item,
                     measurer,
                 ),
                 _ => {}
@@ -2943,6 +3124,7 @@ fn inline_content_for_parts(
             &mut items,
             &mut chars,
             None,
+            false,
             measurer,
         );
     }
@@ -3029,10 +3211,11 @@ fn inline_content_for_parts(
             }
             let mut token = measured_token(&normalized[index..end], measurer, false);
             let item = &items[item_index];
-            let outer_height = item
-                .intrinsic
-                .map(|(_, height)| height + item.vertical_extras)
-                .unwrap_or(token.line_height + item.vertical_extras);
+            let outer_height = item.border_box_height.unwrap_or_else(|| {
+                item.intrinsic
+                    .map(|(_, height)| height + item.vertical_extras)
+                    .unwrap_or(token.line_height + item.vertical_extras)
+            });
             let (atomic_layout_ascent, atomic_layout_descent) = if item.intrinsic.is_some() {
                 (outer_height, 0.0)
             } else {
@@ -3148,7 +3331,9 @@ fn inline_content_for_parts(
                     style: item_style,
                 });
             }
-            token.width = token.segments.iter().map(|segment| segment.width).sum();
+            token.width = item
+                .border_box_width
+                .unwrap_or_else(|| token.segments.iter().map(|segment| segment.width).sum());
             token.line_height = token.line_height.max(outer_height);
             tokens.push(token);
             index = end;
@@ -4712,6 +4897,49 @@ fn inline_item_bounds(
     no_wrap: bool,
     floats: &[FloatRect],
 ) -> Vec<Option<(f64, f64, f64, f64)>> {
+    inline_item_bounds_impl(
+        tokens,
+        None,
+        item_count,
+        width,
+        container_line_height,
+        align,
+        no_wrap,
+        floats,
+    )
+}
+
+fn inline_item_bounds_with_items(
+    tokens: &[InlineToken],
+    items: &[InlineItem],
+    width: f64,
+    container_line_height: f64,
+    align: Option<&str>,
+    no_wrap: bool,
+    floats: &[FloatRect],
+) -> Vec<Option<(f64, f64, f64, f64)>> {
+    inline_item_bounds_impl(
+        tokens,
+        Some(items),
+        items.len(),
+        width,
+        container_line_height,
+        align,
+        no_wrap,
+        floats,
+    )
+}
+
+fn inline_item_bounds_impl(
+    tokens: &[InlineToken],
+    items: Option<&[InlineItem]>,
+    item_count: usize,
+    width: f64,
+    container_line_height: f64,
+    align: Option<&str>,
+    no_wrap: bool,
+    floats: &[FloatRect],
+) -> Vec<Option<(f64, f64, f64, f64)>> {
     let tokens = fit_replaced_tokens(tokens, Some(width));
     let tokens = tokens.as_ref();
     let lines = layout_inline_tokens(tokens, Some(width), no_wrap, container_line_height, floats);
@@ -4757,17 +4985,28 @@ fn inline_item_bounds(
                         } else {
                             line_y + (line.line_height - segment.height).max(0.0) / 2.0
                         };
-                        let right = segment_x + segment.width;
                         let bottom = segment_y + segment.height;
-                        bounds[item] = Some(match bounds[item] {
-                            Some((x, y, old_right, old_bottom)) => (
-                                x.min(segment_x),
-                                y.min(segment_y),
-                                old_right.max(right),
-                                old_bottom.max(bottom),
-                            ),
-                            None => (segment_x, segment_y, right, bottom),
-                        });
+                        if let Some(fixed_width) = items.and_then(|items| {
+                            items[item].border_box_width.filter(|_| items[item].atomic)
+                        }) {
+                            bounds[item] = Some(match bounds[item] {
+                                Some((x, y, right, old_bottom)) => {
+                                    (x, y.min(segment_y), right, old_bottom.max(bottom))
+                                }
+                                None => (segment_x, segment_y, segment_x + fixed_width, bottom),
+                            });
+                        } else {
+                            let right = segment_x + segment.width;
+                            bounds[item] = Some(match bounds[item] {
+                                Some((x, y, old_right, old_bottom)) => (
+                                    x.min(segment_x),
+                                    y.min(segment_y),
+                                    old_right.max(right),
+                                    old_bottom.max(bottom),
+                                ),
+                                None => (segment_x, segment_y, right, bottom),
+                            });
+                        }
                     }
                     segment_x += segment.width;
                 }
@@ -4863,6 +5102,23 @@ fn inline_text_fragments(
         merged.push(fragment);
     }
     merged
+}
+
+fn translate_box_node(node: &BoxNode, dx: f64, dy: f64) -> BoxNode {
+    let mut out = node.clone();
+    out.x += dx;
+    out.y += dy;
+    for fragment in &mut out.text_lines {
+        fragment.x += dx;
+        fragment.y += dy;
+        fragment.baseline += dy;
+    }
+    out.children = out
+        .children
+        .iter()
+        .map(|child| translate_box_node(child, dx, dy))
+        .collect();
+    out
 }
 
 fn append_child_box(
@@ -5003,9 +5259,9 @@ fn absolute_box(
             })
             .collect();
         if !record.inline_items.is_empty() {
-            let bounds = inline_item_bounds(
+            let bounds = inline_item_bounds_with_items(
                 &record.inline_tokens,
-                record.inline_items.len(),
+                &record.inline_items,
                 content_width,
                 container_line_height,
                 record.inline_align.as_deref(),
@@ -5016,12 +5272,14 @@ fn absolute_box(
             );
             for (index, item) in record.inline_items.iter().enumerate() {
                 if let Some((left, top, right, bottom)) = bounds.get(index).copied().flatten() {
-                    out.children.push(BoxNode {
+                    let x = content_x + left;
+                    let y = content_y + top;
+                    let mut item_box = BoxNode {
                         id: item.id.clone(),
                         kind: "element".to_owned(),
                         tag: item.tag.clone(),
-                        x: content_x + left,
-                        y: content_y + top,
+                        x,
+                        y,
                         width: right - left,
                         height: bottom - top,
                         border: EdgeSizes::default(),
@@ -5029,7 +5287,15 @@ fn absolute_box(
                         unresolved: item.unresolved.clone(),
                         text_lines: Vec::new(),
                         children: Vec::new(),
-                    });
+                    };
+                    if let Some(subtree) = &item.subtree
+                        && let Some(root) = &subtree.root
+                    {
+                        for child in &root.children {
+                            item_box.children.push(translate_box_node(child, x, y));
+                        }
+                    }
+                    out.children.push(item_box);
                 }
             }
         }
@@ -5917,6 +6183,192 @@ fn update_float_line_contexts(
     Ok(updated_ids)
 }
 
+fn inline_layout_declaration(
+    property: sm::StyleProperty,
+    value: sm::StyleValue,
+    location: &sm::Location,
+) -> sm::StyleDeclaration {
+    sm::StyleDeclaration {
+        property,
+        value,
+        when: None,
+        provenance: None,
+        cascade: None,
+        from: sm::StyleSource {
+            syntax: sm::StyleSyntax::Inline,
+            text: String::new(),
+            location: location.clone(),
+        },
+    }
+}
+
+fn inline_subtree_model(
+    mut element: sm::Element,
+    inherited: &ComputedStyle,
+    width: f64,
+    height: f64,
+) -> sm::SourceModel {
+    let location = element.location.clone();
+    let mut style: Vec<sm::StyleDeclaration> = inherited
+        .values
+        .iter()
+        .filter(|(property, _)| crate::style::inherited(**property))
+        .map(|(property, value)| inline_layout_declaration(*property, value.clone(), &location))
+        .collect();
+    style.extend(element.style);
+    style.push(inline_layout_declaration(
+        sm::StyleProperty::Width,
+        sm::StyleValue::Length {
+            value: width,
+            unit: sm::LengthUnit::Px,
+        },
+        &location,
+    ));
+    style.push(inline_layout_declaration(
+        sm::StyleProperty::Height,
+        sm::StyleValue::Length {
+            value: height,
+            unit: sm::LengthUnit::Px,
+        },
+        &location,
+    ));
+    element.style = style;
+    sm::SourceModel {
+        schema_version: sm::SCHEMA_VERSION,
+        extractor: sm::Extractor {
+            name: "layout-inline-subtree".to_owned(),
+            version: "0".to_owned(),
+        },
+        files: Vec::new(),
+        screens: Vec::new(),
+        components: vec![sm::Component {
+            id: "inline-subtree".to_owned(),
+            name: "Inline subtree".to_owned(),
+            location,
+            slots: Vec::new(),
+            root: sm::Node::Element(element),
+        }],
+        document_style: None,
+        built_css_cascade: None,
+        motion: Vec::new(),
+        item_schemas: Vec::new(),
+        session_reads: Vec::new(),
+        fetch_reads: Vec::new(),
+        tokens: Vec::new(),
+        edges: Vec::new(),
+        diagnostics: Vec::new(),
+        mock_values: Vec::new(),
+        viewport_values: Vec::new(),
+        environment: None,
+        executed_document: None,
+    }
+}
+
+fn prepare_inline_out_of_flow(builder: &mut Builder<'_>) -> Result<(), LayoutError> {
+    struct Job {
+        record_index: usize,
+        item_index: usize,
+        model: sm::SourceModel,
+        input: LayoutInput,
+    }
+    let mut jobs = Vec::new();
+    for (record_index, record) in builder.records.iter().enumerate() {
+        if !record.inline_items.iter().any(|item| {
+            item.subtree
+                .as_ref()
+                .is_some_and(|subtree| !subtree.out_of_flow.is_empty())
+        }) {
+            continue;
+        }
+        let layout = builder
+            .tree
+            .layout(record.taffy)
+            .map_err(|error| LayoutError(error.to_string()))?;
+        let border_left = f64::from(layout.border.left);
+        let padding_left = f64::from(layout.padding.left);
+        let content_width = (f64::from(layout.size.width)
+            - border_left
+            - f64::from(layout.border.right)
+            - padding_left
+            - f64::from(layout.padding.right))
+        .max(0.0);
+        let container_line_height = record
+            .inline_tokens
+            .iter()
+            .map(|token| token.line_height)
+            .fold(0.0f64, f64::max);
+        let bounds = inline_item_bounds_with_items(
+            &record.inline_tokens,
+            &record.inline_items,
+            content_width,
+            container_line_height,
+            record.inline_align.as_deref(),
+            record.inline_no_wrap,
+            builder
+                .tree
+                .get_node_context(record.taffy)
+                .map(|context| context.float_rects.as_slice())
+                .unwrap_or(&[]),
+        );
+        for (item_index, item) in record.inline_items.iter().enumerate() {
+            let Some(subtree) = item.subtree.as_ref() else {
+                continue;
+            };
+            if subtree.out_of_flow.is_empty() {
+                continue;
+            }
+            let Some((left, top, right, bottom)) = bounds.get(item_index).copied().flatten() else {
+                continue;
+            };
+            let border_width = (right - left).max(0.0);
+            let border_height = (bottom - top).max(0.0);
+            let horizontal_extras = item.horizontal_start + item.horizontal_end;
+            let vertical_extras = item.vertical_start + item.vertical_end;
+            let width = if subtree.content_box {
+                (border_width - horizontal_extras).max(0.0)
+            } else {
+                border_width
+            };
+            let height = if subtree.content_box {
+                (border_height - vertical_extras).max(0.0)
+            } else {
+                border_height
+            };
+            let mut element = subtree.element.clone();
+            element.children = subtree.out_of_flow.clone();
+            let model = inline_subtree_model(element, &subtree.inherited, width, height);
+            let input = LayoutInput {
+                component: "inline-subtree".to_owned(),
+                width: subtree.env.width,
+                height: subtree.env.height,
+                root_font_size: Some(subtree.env.root_font_size),
+                font_scale: Some(subtree.env.font_scale),
+                color_scheme: Some(if subtree.env.dark { "dark" } else { "light" }.to_owned()),
+            };
+            jobs.push(Job {
+                record_index,
+                item_index,
+                model,
+                input,
+            });
+        }
+    }
+    for job in jobs {
+        let (tree, facts) =
+            layout_model_with_facts(&job.model, &job.input, &mut *builder.measurer)?;
+        if let Some(item) = builder
+            .records
+            .get_mut(job.record_index)
+            .and_then(|record| record.inline_items.get_mut(job.item_index))
+            && let Some(subtree) = item.subtree.as_mut()
+        {
+            subtree.root = Some(Box::new(tree.root));
+        }
+        builder.inline_facts.extend(facts);
+    }
+    Ok(())
+}
+
 pub fn layout_model(
     model: &sm::SourceModel,
     input: &LayoutInput,
@@ -5991,6 +6443,7 @@ pub fn layout_model_with_facts(
         child_item_context: Vec::new(),
         root_line_height: None,
         root_element_seen: false,
+        inline_facts: LayoutFacts::new(),
     };
     builder.tree.disable_rounding();
     let roots = builder.build_node(&component.root, &document_values, None);
@@ -6056,6 +6509,7 @@ pub fn layout_model_with_facts(
             }
         }
     }
+    prepare_inline_out_of_flow(&mut builder)?;
     let mut root_box = absolute_root_box(&builder, root)?;
     apply_svg_geometry(&mut root_box, &component.root);
     let facts = layout_facts(&builder);
@@ -6073,7 +6527,7 @@ pub fn layout_model_with_facts(
 }
 
 fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
-    let mut facts = LayoutFacts::new();
+    let mut facts = builder.inline_facts.clone();
     for record in &builder.records {
         let margin = builder
             .tree
@@ -8621,5 +9075,39 @@ mod tests {
             assert!((image_box.height - 50.0).abs() < 0.01, "{image_box:?}");
             assert!(image_box.unresolved.is_empty(), "{image_box:?}");
         }
+    }
+    #[test]
+    fn absolutely_positioned_flex_child_inside_inline_flex_button_has_a_box() {
+        let mut badge = element("badge", "span", vec![text("badge-text", "2")]);
+        badge.style = vec![
+            declaration(sm::StyleProperty::Display, keyword("flex")),
+            declaration(sm::StyleProperty::Position, keyword("absolute")),
+            declaration(sm::StyleProperty::Width, px(20.0)),
+            declaration(sm::StyleProperty::Height, px(20.0)),
+            declaration(sm::StyleProperty::Top, px(-4.0)),
+            declaration(sm::StyleProperty::Right, px(-4.0)),
+        ];
+        let mut button = element(
+            "button",
+            "button",
+            vec![text("button-text", "Open"), sm::Node::Element(badge)],
+        );
+        button.style = vec![
+            declaration(sm::StyleProperty::Display, keyword("inline-flex")),
+            declaration(sm::StyleProperty::Position, keyword("relative")),
+            declaration(sm::StyleProperty::Width, px(40.0)),
+            declaration(sm::StyleProperty::Height, px(24.0)),
+            declaration(sm::StyleProperty::PaddingStart, px(5.0)),
+            declaration(sm::StyleProperty::PaddingEnd, px(5.0)),
+            declaration(sm::StyleProperty::PaddingTop, px(3.0)),
+            declaration(sm::StyleProperty::PaddingBottom, px(3.0)),
+        ];
+        let root = element("root", "div", vec![sm::Node::Element(button)]);
+        let tree = layout_test_tree(root);
+        let badge_box = box_by_id(&tree, "badge");
+        assert_eq!(badge_box.width, 20.0, "{badge_box:?}");
+        assert_eq!(badge_box.height, 20.0, "{badge_box:?}");
+        assert_eq!(badge_box.x, 34.0, "{badge_box:?}");
+        assert_eq!(badge_box.y, -4.0, "{badge_box:?}");
     }
 }
