@@ -13,13 +13,15 @@ use serde_json::Value;
 use std::{
     error::Error,
     fmt, fs,
-    io::ErrorKind,
+    io::{ErrorKind, Read as _},
     path::PathBuf,
     process::{Child, Command, Output, Stdio},
-    sync::{Arc, atomic::Ordering},
+    sync::Arc,
     thread,
-    time::{Duration, Instant},
+    time::Duration,
 };
+
+pub mod budget;
 
 const WORKER: &str = include_str!(concat!(env!("OUT_DIR"), "/browserless-worker.js"));
 const SERVER_WORKER: &str = include_str!(concat!(env!("OUT_DIR"), "/browserless-server-worker.js"));
@@ -65,31 +67,6 @@ impl BrowserlessRenderer {
     }
 }
 
-#[cfg(target_os = "linux")]
-fn rss_bytes(pid: u32) -> Option<u64> {
-    let status = fs::read_to_string(format!("/proc/{pid}/status")).ok()?;
-    let line = status.lines().find(|line| line.starts_with("VmRSS:"))?;
-    let kb = line.split_whitespace().nth(1)?.parse::<u64>().ok()?;
-    Some(kb.saturating_mul(1024))
-}
-
-#[cfg(not(target_os = "linux"))]
-fn rss_bytes(pid: u32) -> Option<u64> {
-    let output = Command::new("ps")
-        .args(["-o", "rss=", "-p"])
-        .arg(pid.to_string())
-        .output()
-        .ok()?;
-    if !output.status.success() {
-        return None;
-    }
-    let kb = String::from_utf8_lossy(&output.stdout)
-        .trim()
-        .parse::<u64>()
-        .ok()?;
-    Some(kb.saturating_mul(1024))
-}
-
 fn resolve_program(program: &std::path::Path) -> PathBuf {
     if program.is_absolute() || program.components().count() > 1 {
         return program.to_path_buf();
@@ -119,36 +96,48 @@ fn posix_locale(language: &str) -> String {
     locale
 }
 
+/// Wait for `child` inside its CPU work budget and memory cap, draining its pipes while it
+/// runs so a chatty worker never blocks on a full pipe. Returns the output and the CPU time
+/// the process tree used.
 fn run_bounded_process(
     mut child: Child,
     timeout: Duration,
     memory_cap_bytes: u64,
     cancellation: Option<&Arc<std::sync::atomic::AtomicBool>>,
-) -> Result<Output, Box<dyn Error>> {
-    let started = Instant::now();
-    let mut killed_reason = None;
-    loop {
-        if child.try_wait()?.is_some() {
-            break;
-        }
-        let pid = child.id();
-        let cancelled = cancellation
-            .is_some_and(|flag| flag.load(Ordering::Relaxed))
-            .then(|| "execution-cancelled: stale hot-reload generation".to_owned());
-        if let Some(reason) = cancelled
-            .or_else(|| terminated_reason(started, timeout, rss_bytes(pid), memory_cap_bytes))
-        {
-            let _ = child.kill();
-            killed_reason = Some(reason);
-            break;
-        }
-        thread::sleep(Duration::from_millis(5));
+) -> Result<(Output, Duration), Box<dyn Error>> {
+    let drain = |pipe: Option<Box<dyn std::io::Read + Send>>| {
+        thread::spawn(move || {
+            let mut bytes = Vec::new();
+            if let Some(mut pipe) = pipe {
+                let _ = pipe.read_to_end(&mut bytes);
+            }
+            bytes
+        })
+    };
+    let stdout = drain(
+        child
+            .stdout
+            .take()
+            .map(|pipe| Box::new(pipe) as Box<dyn std::io::Read + Send>),
+    );
+    let stderr = drain(
+        child
+            .stderr
+            .take()
+            .map(|pipe| Box::new(pipe) as Box<dyn std::io::Read + Send>),
+    );
+    let budget = budget::ProcessBudget::cpu(timeout).with_memory_cap(memory_cap_bytes);
+    let waited = budget::wait_within(&mut child, budget, cancellation)?;
+    let status = child.wait()?;
+    let output = Output {
+        status,
+        stdout: stdout.join().unwrap_or_default(),
+        stderr: stderr.join().unwrap_or_default(),
+    };
+    match waited {
+        Ok(usage) => Ok((output, usage.cpu)),
+        Err(hit) => Err(execution_error(hit.to_string())),
     }
-    let output = child.wait_with_output()?;
-    if let Some(reason) = killed_reason {
-        return Err(execution_error(reason));
-    }
-    Ok(output)
 }
 
 fn permission_path(path: &std::path::Path) -> PathBuf {
@@ -162,24 +151,15 @@ fn permission_path(path: &std::path::Path) -> PathBuf {
     })
 }
 
-fn terminated_reason(
-    started: Instant,
-    timeout: Duration,
-    rss: Option<u64>,
-    memory_cap_bytes: u64,
-) -> Option<String> {
-    if started.elapsed() > timeout {
-        return Some(format!("timeout-exceeded after {} ms", timeout.as_millis()));
+/// Record the worker's CPU time next to its own wall-clock metrics, so a run shows how much of
+/// its work budget it used.
+fn record_cpu(value: &mut Value, cpu: Duration) {
+    if let Some(metrics) = value.get_mut("metrics").and_then(Value::as_object_mut) {
+        metrics.insert(
+            "cpuMs".into(),
+            Value::from(u64::try_from(cpu.as_millis()).unwrap_or(u64::MAX)),
+        );
     }
-    if let Some(rss) = rss
-        && rss > memory_cap_bytes
-    {
-        return Some(format!(
-            "memory-cap-exceeded: rss {} bytes exceeds {} bytes",
-            rss, memory_cap_bytes
-        ));
-    }
-    None
 }
 
 impl Renderer for BrowserlessRenderer {
@@ -274,7 +254,7 @@ impl Renderer for BrowserlessRenderer {
             command.env("LC_ALL", &locale).env("LANG", locale);
         }
         let child = command.spawn()?;
-        let output = run_bounded_process(
+        let (output, cpu) = run_bounded_process(
             child,
             job.timeout,
             job.memory_cap_bytes,
@@ -302,7 +282,8 @@ impl Renderer for BrowserlessRenderer {
             )));
         }
         let bytes = fs::read(&output_path)?;
-        let value: Value = serde_json::from_slice(&bytes)?;
+        let mut value: Value = serde_json::from_slice(&bytes)?;
+        record_cpu(&mut value, cpu);
         Ok(BrowserlessExecutionOutput {
             output: value,
             stderr: stderr.to_string(),
@@ -367,7 +348,7 @@ impl Renderer for BrowserlessRenderer {
             .env("HOME", directory.path())
             .env("NODE_ENV", "production");
         let child = command.spawn()?;
-        let output = run_bounded_process(
+        let (output, _cpu) = run_bounded_process(
             child,
             job.timeout,
             job.memory_cap_bytes,

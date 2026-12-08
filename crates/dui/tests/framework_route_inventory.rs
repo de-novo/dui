@@ -248,7 +248,53 @@ fn failure_reason(project: &Path) -> String {
     );
     let body: Value = serde_json::from_slice(&output.stdout).expect("error report json");
     assert_eq!(body["status"], "error");
+    assert!(body.get("resourceLimit").is_none(), "{body}");
     body["reason"].as_str().expect("error reason").to_owned()
+}
+
+#[test]
+fn route_evaluation_past_its_work_budget_fails_with_a_labelled_resource_limit() {
+    let fixture_parent =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/framework-route-inventory-tests");
+    fs::create_dir_all(&fixture_parent).expect("fixture parent");
+    let fixture = tempfile::Builder::new()
+        .prefix("budget-")
+        .tempdir_in(fixture_parent)
+        .expect("fixture directory");
+    let project = fixture.path().join("project");
+    let src = project.join("src/app");
+    fs::create_dir_all(&src).expect("project src");
+    fs::write(
+        project.join("package.json"),
+        r#"{"private":true,"type":"module","dependencies":{"@angular/router":"0.0.0"}}"#,
+    )
+    .expect("package.json");
+    fs::write(
+        src.join("app.config.ts"),
+        r#"import { routes } from "./app.routes";
+declare function provideRouter(input: unknown): unknown;
+export const appConfig = { providers: [provideRouter(routes)] };
+"#,
+    )
+    .expect("app.config.ts");
+    fs::write(
+        src.join("app.routes.ts"),
+        "while (true) {}\nexport const routes = [];\n",
+    )
+    .expect("app.routes.ts");
+    let home = tempfile::tempdir().expect("temp home");
+    let output = map_project(&project, home.path());
+    assert_eq!(output.status.code(), Some(3));
+    let body: Value = serde_json::from_slice(&output.stdout).expect("error report json");
+    assert_eq!(body["status"], "error");
+    // The map failed because the step spent its work budget, not because the project has no
+    // routes: the body says so, so a gate reports it as infrastructure.
+    assert_eq!(body["resourceLimit"], "cpu-time", "{body}");
+    assert!(
+        body["reason"].as_str().is_some_and(|reason| reason
+            .starts_with("framework route inventory execution failed: timeout-exceeded: cpu time")),
+        "{body}"
+    );
 }
 
 #[test]
