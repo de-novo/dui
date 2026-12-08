@@ -2598,8 +2598,7 @@ function styleAnimationIssue(animation: CSSAnimation, reason: string): StyleAnim
  * Only `CSSTransition` and `CSSAnimation` instances are touched: dui's own motion records are
  * plain `Animation`s from `element.animate()` and keep their fixture-controlled time.
  * An infinite CSS animation has no end state; it is held at its start time and reported
- * unresolved, never sampled at whatever time the capture happens to land on. Animations on a
- * scroll or view timeline follow the capture's scroll position and are left as they are.
+ * unresolved, never sampled at whatever time the capture happens to land on.
  */
 async function settleStyleAnimations(): Promise<StyleAnimationReport> {
   const report: StyleAnimationReport = {
@@ -2626,13 +2625,6 @@ async function settleStyleAnimations(): Promise<StyleAnimationReport> {
         } catch {
           held.add(animation);
         }
-        continue;
-      }
-      // A scroll- or view-driven animation takes its progress from a scroll position, which
-      // the capture sets as the reference capture does; it has no time to settle, and a
-      // progress-based animation rejects an absolute `currentTime`.
-      if (!(animation.timeline instanceof DocumentTimeline)) {
-        held.add(animation);
         continue;
       }
       const end = animation.effect?.getComputedTiming().endTime;
