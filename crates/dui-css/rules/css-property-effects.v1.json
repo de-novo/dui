@@ -449,6 +449,7 @@
     "will-change": {
       "affectsPaint": false,
       "affectsLayout": false,
+      "containsPositioned": true,
       "category": "hint",
       "spec": "CSS Will Change Module Level 1 §2 (will-change): optimization hint advising the user agent about expected future changes; does not itself alter static layout or paint."
     },
@@ -487,6 +488,229 @@
       "affectsLayout": false,
       "category": "non-chromium-prefix",
       "spec": "Legacy IE/Edge proprietary property (-ms-overflow-style): controls legacy scrollbar autohiding; ignored by Chromium and standard CSS layout."
+    },
+    "outline": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Basic User Interface Module Level 4 §4.1 (outline shorthand): outlines are drawn outside the border edge, do not take up space and do not change the position or size of any box."
+    },
+    "outline-color": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Basic User Interface Module Level 4 §4.4 (outline-color): selects the outline color; outlines do not take up space or affect layout."
+    },
+    "outline-style": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Basic User Interface Module Level 4 §4.3 (outline-style): selects the outline line style; outlines do not take up space or affect layout."
+    },
+    "outline-width": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Basic User Interface Module Level 4 §4.2 (outline-width): sets the outline thickness; outlines do not take up space or affect layout."
+    },
+    "outline-offset": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Basic User Interface Module Level 4 §4.5 (outline-offset): offsets the outline from the border edge; outlines do not take up space or affect layout."
+    },
+    "text-overflow": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Overflow Module Level 4 §text-overflow: changes how overflowing inline content is rendered (clipped or ellipsis) without changing layout or the scrollable overflow."
+    },
+    "text-decoration": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Text Decoration Module Level 3 §2 (text-decoration shorthand): line decorations are painted over or under text and do not affect layout."
+    },
+    "-webkit-text-decoration": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Text Decoration Module Level 3 §2 (prefixed text-decoration shorthand): line decorations are painted and do not affect layout."
+    },
+    "text-decoration-color": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Text Decoration Module Level 3 §2.3 (text-decoration-color): sets the decoration color; does not affect layout."
+    },
+    "text-decoration-style": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Text Decoration Module Level 3 §2.4 (text-decoration-style): sets the decoration line style; does not affect layout."
+    },
+    "text-decoration-thickness": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Text Decoration Module Level 4 §2.5 (text-decoration-thickness): sets the painted decoration thickness; decorations do not affect line box layout."
+    },
+    "text-underline-offset": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Text Decoration Module Level 4 §2.6 (text-underline-offset): moves the painted underline; does not affect layout."
+    },
+    "text-shadow": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Text Decoration Module Level 3 §4 (text-shadow): text shadows are painted and do not affect layout."
+    },
+    "fill": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "SVG 2 §13.2 (fill): paints the interior of SVG shapes and text; does not change any CSS box."
+    },
+    "stroke": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "SVG 2 §13.5 (stroke): paints along the outline of SVG shapes; does not change any CSS box."
+    },
+    "stroke-width": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "SVG 2 §13.5.4 (stroke-width): sets the painted stroke thickness of SVG shapes; does not change any CSS box."
+    },
+    "-webkit-font-smoothing": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "Non-standard WebKit property (-webkit-font-smoothing): selects glyph anti-aliasing on macOS; does not change glyph advances or layout."
+    },
+    "-moz-osx-font-smoothing": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "Non-standard Gecko property (-moz-osx-font-smoothing): selects glyph anti-aliasing on macOS; does not change glyph advances or layout."
+    },
+    "scrollbar-color": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Scrollbars Styling Module Level 1 §2 (scrollbar-color): sets the colors of the scrollbar thumb and track; does not change scrollbar size or any box."
+    },
+    "-moz-appearance": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "non-chromium-prefix",
+      "spec": "CSS Basic User Interface Module Level 4 §7.2 (prefixed appearance): Gecko-only prefixed alias for appearance; ignored by Chromium while standard appearance is modeled directly."
+    },
+    "-o-object-fit": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "non-chromium-prefix",
+      "spec": "CSS Images Module Level 3 §5.5 (prefixed object-fit): Presto-only prefixed alias for object-fit; ignored by Chromium."
+    },
+    "-o-tab-size": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "non-chromium-prefix",
+      "spec": "CSS Text Module Level 3 §4.2 (prefixed tab-size): Presto-only prefixed alias for tab-size; ignored by Chromium while standard tab-size is modeled directly."
+    },
+    "backdrop-filter": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "containsPositioned": true,
+      "category": "paint",
+      "spec": "Filter Effects Module Level 2 §3 (backdrop-filter): filters the backdrop behind the element; a value other than none creates a stacking context and a containing block for absolute and fixed position descendants, and does not change the element's own box."
+    },
+    "-webkit-backdrop-filter": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "containsPositioned": true,
+      "category": "paint",
+      "spec": "Filter Effects Module Level 2 §3 (prefixed backdrop-filter): Chromium alias of backdrop-filter; a value other than none creates a containing block for absolute and fixed position descendants, and does not change the element's own box."
+    },
+    "object-fit": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Images Module Level 3 §5.5 (object-fit): how a replaced element's content is fitted into the box established by its used width and height; the box itself is unchanged."
+    },
+    "object-position": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Images Module Level 3 §5.6 (object-position): alignment of a replaced element's content inside its box; the box itself is unchanged."
+    },
+    "scrollbar-width": {
+      "affectsPaint": true,
+      "affectsLayout": true,
+      "scrollContainerOnly": true,
+      "layoutDependsOn": "classic-scrollbars",
+      "category": "scrollbar",
+      "spec": "CSS Scrollbars Styling Module Level 1 §3 (scrollbar-width): applies to scroll containers and sets the thickness of their scrollbars, which can change the scrollbar gutter; it has no effect on elements that are not scroll containers. CSS Overflow Module Level 3 (scrollbar gutter definition): only classic scrollbars are placed in the scrollbar gutter and take space; overlay scrollbars take none, so the thickness changes no layout with them."
+    },
+    "scrollbar-gutter": {
+      "affectsPaint": false,
+      "affectsLayout": true,
+      "scrollContainerOnly": true,
+      "layoutDependsOn": "classic-scrollbars",
+      "category": "scrollbar",
+      "spec": "CSS Overflow Module Level 3 §5.1 (scrollbar-gutter): applies to scroll containers and reserves space for the scrollbar gutter; it has no effect on elements that are not scroll containers. The scrollbar gutter definition in the same module: the gutter is the space classic scrollbars occupy; overlay scrollbars are not placed in a gutter and reserve no space."
+    },
+    "text-size-adjust": {
+      "affectsPaint": true,
+      "affectsLayout": true,
+      "layoutDependsOn": "text-inflation",
+      "category": "text-inflation",
+      "spec": "CSS Mobile Text Size Adjustment Module Level 1 (text-size-adjust): controls the automatic text size adjustment (text inflation) a user agent may apply; it changes text size only where the user agent performs that adjustment."
+    },
+    "-webkit-text-size-adjust": {
+      "affectsPaint": true,
+      "affectsLayout": true,
+      "layoutDependsOn": "text-inflation",
+      "category": "text-inflation",
+      "spec": "CSS Mobile Text Size Adjustment Module Level 1 (prefixed text-size-adjust): controls the automatic text size adjustment (text inflation) a user agent may apply; it changes text size only where the user agent performs that adjustment."
+    },
+    "font-feature-settings": {
+      "affectsPaint": true,
+      "affectsLayout": true,
+      "layoutDependsOn": "font-shaping",
+      "category": "font-shaping",
+      "spec": "CSS Fonts Module Level 4 (font-feature-settings): low-level control of OpenType font features, which select and position glyphs; its layout effect is limited to the advances of the element's text."
+    },
+    "font-variation-settings": {
+      "affectsPaint": true,
+      "affectsLayout": true,
+      "layoutDependsOn": "font-shaping",
+      "category": "font-shaping",
+      "spec": "CSS Fonts Module Level 4 (font-variation-settings): low-level control of variable font axis values, which change glyph outlines and metrics; its layout effect is limited to the advances of the element's text."
+    },
+    "font-variant-numeric": {
+      "affectsPaint": true,
+      "affectsLayout": true,
+      "layoutDependsOn": "font-shaping",
+      "category": "font-shaping",
+      "spec": "CSS Fonts Module Level 4 (font-variant-numeric): selects alternate glyphs for numbers, fractions and ordinal markers; its layout effect is limited to the advances of the element's text."
+    },
+    "font-variant-ligatures": {
+      "affectsPaint": true,
+      "affectsLayout": true,
+      "layoutDependsOn": "font-shaping",
+      "category": "font-shaping",
+      "spec": "CSS Fonts Module Level 4 (font-variant-ligatures): enables or disables ligature and contextual glyph substitution; its layout effect is limited to the advances of the element's text."
+    },
+    "font-kerning": {
+      "affectsPaint": true,
+      "affectsLayout": true,
+      "layoutDependsOn": "font-shaping",
+      "category": "font-shaping",
+      "spec": "CSS Fonts Module Level 4 (font-kerning): controls the use of the font's kerning information, which adjusts the spacing between glyphs; its layout effect is limited to the advances of the element's text."
     }
   }
 }
