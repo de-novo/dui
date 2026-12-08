@@ -1733,17 +1733,11 @@ function applyProps(element: HTMLElement, node: Json, scope: RenderScope): void 
     if (typeof asset === "string" && asset && scope.input.assetBaseUrl) {
       element.src = new URL(asset, scope.input.assetBaseUrl).href;
     }
-    const intrinsicWidth = evaluateExpr(node.props?.intrinsicWidth as Json, scope);
-    const intrinsicHeight = evaluateExpr(node.props?.intrinsicHeight as Json, scope);
-    if (
-      typeof intrinsicWidth === "number" &&
-      typeof intrinsicHeight === "number" &&
-      intrinsicWidth > 0 &&
-      intrinsicHeight > 0
-    ) {
-      if (!element.getAttribute("width")) element.width = intrinsicWidth;
-      if (!element.getAttribute("height")) element.height = intrinsicHeight;
-    }
+    // `intrinsicWidth` / `intrinsicHeight` describe the bytes, not the author's markup. They
+    // are never written as `width` / `height` attributes: those are presentational size hints
+    // (HTML "dimension attributes"), so an image the stylesheet stretches to `width: 100%`
+    // would keep its natural pixel height instead of its aspect ratio. Loaded bytes give the
+    // browser the same natural size; an image without bytes uses them for its placeholder.
     if (!element.getAttribute("alt")) element.alt = "";
   }
   if (element instanceof HTMLAnchorElement && !element.getAttribute("href")) element.href = "#";

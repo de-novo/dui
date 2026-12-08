@@ -2345,6 +2345,76 @@ async function main(): Promise<void> {
     assert.equal(lazyResult.visibleLoaded, 1, JSON.stringify(lazyResult));
     await cdp.closePage(lazyPage.page);
 
+    // Known intrinsic dimensions are facts about the bytes, not author size attributes. An
+    // image the stylesheet stretches to its container keeps its aspect ratio, as in a browser.
+    const fluidModel: Json = {
+      schemaVersion: 1,
+      extractor: { name: "render-web-test", version: "0" },
+      files: [{ path: "src/Test.tsx", language: "typescript", sha256: "0".repeat(64) }],
+      components: [
+        {
+          id: "root",
+          name: "root",
+          location,
+          root: {
+            kind: "element",
+            id: "fluid-root",
+            tag: "main",
+            style: [
+              declaration("display", { kind: "keyword", value: "block" }),
+              declaration("width", { kind: "length", unit: "px", value: 200 }),
+            ],
+            children: [
+              {
+                kind: "element",
+                id: "fluid-image",
+                tag: "img",
+                props: {
+                  assetSrc: { kind: "literal", value: lazyAsset },
+                  alt: { kind: "literal", value: "" },
+                  intrinsicWidth: { kind: "literal", value: 1 },
+                  intrinsicHeight: { kind: "literal", value: 1 },
+                },
+                style: [
+                  declaration("display", { kind: "keyword", value: "block" }),
+                  declaration("width", { kind: "length", unit: "percent", value: 100 }),
+                ],
+                children: [],
+                location,
+              },
+            ],
+            location,
+          },
+        },
+      ],
+    };
+    const fluidPage = await openModel(cdp, scratch, "fluid-image", fluidModel, {
+      component: "root",
+      unresolvedLabels: false,
+      assetBaseUrl: pathToFileURL(`${scratch}/`).href,
+    });
+    await cdp.evaluate(fluidPage.page, "window.__duiRenderSettled", true);
+    const fluid = (await cdp.evaluate(
+      fluidPage.page,
+      `(() => {
+        const image = document.querySelector('[data-dui-node="fluid-image"]');
+        const box = image?.getBoundingClientRect();
+        return {
+          tag: image?.tagName ?? 'missing',
+          width: box?.width ?? 0,
+          height: box?.height ?? 0,
+          widthAttribute: image?.getAttribute('width') ?? null,
+          heightAttribute: image?.getAttribute('height') ?? null,
+        };
+      })()`,
+    )) as Json;
+    assert.equal(fluid.tag, "IMG", JSON.stringify(fluid));
+    assert.equal(fluid.width, 200, JSON.stringify(fluid));
+    assert.equal(fluid.height, 200, JSON.stringify(fluid));
+    assert.equal(fluid.widthAttribute, null, JSON.stringify(fluid));
+    assert.equal(fluid.heightAttribute, null, JSON.stringify(fluid));
+    await cdp.closePage(fluidPage.page);
+
     const visibilityModel: Json = {
       schemaVersion: 1,
       extractor: { name: "render-web-test", version: "0" },
