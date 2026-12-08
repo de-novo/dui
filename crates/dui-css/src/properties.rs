@@ -58,6 +58,8 @@ pub const DIRECT: &[(&str, P)] = &[
     ("border-bottom-right-radius", P::BorderBottomRightRadius),
     ("border-bottom-left-radius", P::BorderBottomLeftRadius),
     ("display", P::Display),
+    ("float", P::Float),
+    ("clear", P::Clear),
     ("grid-template-columns", P::GridColumnMinimum),
     ("grid-template-rows", P::GridTemplateRows),
     ("grid-column-start", P::GridColumnStart),
@@ -370,5 +372,11 @@ mod tests {
         assert_eq!(affected("row-gap"), vec![P::RowGap]);
         assert_eq!(affected("column-gap"), vec![P::ColumnGap]);
         assert_eq!(affected("gap"), vec![P::Gap, P::RowGap, P::ColumnGap]);
+    }
+
+    #[test]
+    fn float_and_clear_are_modeled_direct_properties() {
+        assert_eq!(affected("float"), vec![P::Float]);
+        assert_eq!(affected("clear"), vec![P::Clear]);
     }
 }
