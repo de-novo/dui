@@ -1277,11 +1277,165 @@ pub enum FontFaceScreenApplicability {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct FontFaceScreenEvidence {
     pub status: FontFaceScreenApplicability,
-    /// Settled owner media when execution recorded one.
+    /// Settled owner media when execution recorded one, or the static owner media otherwise.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub media: Option<String>,
+    /// Whether the owning HTML style/link element carries an event-handler content attribute.
+    /// Static extraction records this machine-readable fact so expansion does not infer it from
+    /// a human-facing reason string. Execution-derived evidence may omit it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner_has_event_handler: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum StaticFontMediaState {
+    Yes,
+    No,
+    Environment,
+}
+
+impl StaticFontMediaState {
+    fn or(self, other: Self) -> Self {
+        match (self, other) {
+            (Self::Yes, _) | (_, Self::Yes) => Self::Yes,
+            (Self::Environment, _) | (_, Self::Environment) => Self::Environment,
+            _ => Self::No,
+        }
+    }
+
+    fn not(self) -> Self {
+        match self {
+            Self::Yes => Self::No,
+            Self::No => Self::Yes,
+            Self::Environment => Self::Environment,
+        }
+    }
+}
+
+fn media_list_parts(input: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    let mut start = 0usize;
+    let mut depth = 0usize;
+    let mut quote = None;
+    for (index, byte) in input.bytes().enumerate() {
+        match byte {
+            b'\\' if quote.is_some() => {}
+            b'"' | b'\'' => {
+                if quote == Some(byte) {
+                    quote = None;
+                } else if quote.is_none() {
+                    quote = Some(byte);
+                }
+            }
+            b'(' if quote.is_none() => depth += 1,
+            b')' if quote.is_none() => depth = depth.saturating_sub(1),
+            b',' if quote.is_none() && depth == 0 => {
+                out.push(&input[start..index]);
+                start = index + 1;
+            }
+            _ => {}
+        }
+    }
+    out.push(&input[start..]);
+    out
+}
+
+fn static_font_media_query_state(query: &str) -> StaticFontMediaState {
+    let mut query = query.trim().to_ascii_lowercase();
+    if query.is_empty() {
+        return StaticFontMediaState::Environment;
+    }
+    let mut negate = false;
+    if let Some(rest) = query.strip_prefix("not ") {
+        negate = true;
+        query = rest.trim().to_owned();
+    }
+    if let Some(rest) = query.strip_prefix("only ") {
+        query = rest.trim().to_owned();
+    }
+    let (medium, features) = if query.starts_with('(') {
+        ("all", query.as_str())
+    } else {
+        match query.split_once(char::is_whitespace) {
+            Some((medium, rest)) => (medium, rest.trim()),
+            None => (query.as_str(), ""),
+        }
+    };
+    let state = if features.is_empty() {
+        if medium == "screen" || medium == "all" {
+            StaticFontMediaState::Yes
+        } else {
+            // Print, speech, and media types outside the screen medium do not apply to it.
+            StaticFontMediaState::No
+        }
+    } else {
+        StaticFontMediaState::Environment
+    };
+    if negate { state.not() } else { state }
+}
+
+fn static_font_media_state(media: Option<&str>) -> StaticFontMediaState {
+    let Some(media) = media else {
+        return StaticFontMediaState::Yes;
+    };
+    if media.trim().is_empty() {
+        return StaticFontMediaState::Yes;
+    }
+    let mut state = StaticFontMediaState::No;
+    for part in media_list_parts(media) {
+        state = state.or(static_font_media_query_state(part));
+        if state == StaticFontMediaState::Yes {
+            break;
+        }
+    }
+    state
+}
+
+/// Screen applicability provable from the static owner of a stylesheet, before any execution.
+/// Event-handler content attributes can rewrite owner state only at runtime, so they make the
+/// answer unknown. A feature-bearing media query is also unknown here; expansion may refine it
+/// against the target viewport, while a handler-gated sheet must remain unknown statically.
+pub fn static_font_sheet_screen_evidence(
+    media: Option<&str>,
+    owner_has_event_handler: bool,
+) -> FontFaceScreenEvidence {
+    let media = media.map(str::to_owned);
+    if owner_has_event_handler {
+        return FontFaceScreenEvidence {
+            status: FontFaceScreenApplicability::Unknown,
+            media,
+            owner_has_event_handler: Some(true),
+            reason: Some(
+                "the stylesheet owner has an event handler whose effect requires execution"
+                    .to_owned(),
+            ),
+        };
+    }
+    match static_font_media_state(media.as_deref()) {
+        StaticFontMediaState::Yes => FontFaceScreenEvidence {
+            status: FontFaceScreenApplicability::Applies,
+            media,
+            owner_has_event_handler: Some(false),
+            reason: None,
+        },
+        StaticFontMediaState::No => FontFaceScreenEvidence {
+            status: FontFaceScreenApplicability::DoesNotApply,
+            media,
+            owner_has_event_handler: Some(false),
+            reason: Some("the stylesheet media does not apply to the screen medium".to_owned()),
+        },
+        StaticFontMediaState::Environment => FontFaceScreenEvidence {
+            status: FontFaceScreenApplicability::Unknown,
+            media,
+            owner_has_event_handler: Some(false),
+            reason: Some(
+                "the stylesheet media query requires the target viewport or unsupported media features"
+                    .to_owned(),
+            ),
+        },
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

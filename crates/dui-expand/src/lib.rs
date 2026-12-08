@@ -71,6 +71,157 @@ pub fn media_query_match(
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum StaticMediaState {
+    No,
+    Unknown,
+    Yes,
+}
+
+impl StaticMediaState {
+    fn or(self, other: Self) -> Self {
+        match (self, other) {
+            (Self::Yes, _) | (_, Self::Yes) => Self::Yes,
+            (Self::No, Self::No) => Self::No,
+            _ => Self::Unknown,
+        }
+    }
+    fn not(self) -> Self {
+        match self {
+            Self::Yes => Self::No,
+            Self::No => Self::Yes,
+            Self::Unknown => Self::Unknown,
+        }
+    }
+}
+
+fn static_media_list_parts(input: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    let mut start = 0usize;
+    let mut depth = 0usize;
+    let mut quote = None;
+    for (index, byte) in input.bytes().enumerate() {
+        if let Some(mark) = quote {
+            if byte == mark {
+                quote = None;
+            }
+            continue;
+        }
+        match byte {
+            b'"' | b'\'' => quote = Some(byte),
+            b'(' => depth += 1,
+            b')' => depth = depth.saturating_sub(1),
+            b',' if depth == 0 => {
+                out.push(&input[start..index]);
+                start = index + 1;
+            }
+            _ => {}
+        }
+    }
+    out.push(&input[start..]);
+    out
+}
+
+/// Evaluate stylesheet-owner media against the target screen. Unsupported query logic stays
+/// unknown; absence of a viewport likewise cannot prove a feature-bearing query.
+fn static_media_screen_state(media: Option<&str>, viewport: Option<Viewport>) -> StaticMediaState {
+    let Some(media) = media else {
+        return StaticMediaState::Yes;
+    };
+    if media.trim().is_empty() {
+        return StaticMediaState::Yes;
+    }
+    let mut state = StaticMediaState::No;
+    for part in static_media_list_parts(media) {
+        let mut query = part.trim().to_ascii_lowercase();
+        if query.is_empty() {
+            state = state.or(StaticMediaState::Unknown);
+            continue;
+        }
+        let mut negate = false;
+        if let Some(rest) = query.strip_prefix("not ") {
+            negate = true;
+            query = rest.trim().to_owned();
+        }
+        if let Some(rest) = query.strip_prefix("only ") {
+            query = rest.trim().to_owned();
+        }
+        let (medium, features) = if query.starts_with('(') {
+            ("all", query.as_str())
+        } else {
+            match query.split_once(char::is_whitespace) {
+                Some((medium, rest)) => (medium, rest.trim()),
+                None => (query.as_str(), ""),
+            }
+        };
+        let mut item = if medium == "print"
+            || (medium != "screen" && medium != "all" && !medium.starts_with('('))
+        {
+            StaticMediaState::No
+        } else {
+            let features = features
+                .strip_prefix("and")
+                .map(str::trim)
+                .unwrap_or(features);
+            if features.is_empty() {
+                StaticMediaState::Yes
+            } else {
+                match viewport {
+                    Some(viewport) => match media_query_match(
+                        &dui_css::cascade::media_condition(features),
+                        Some(viewport),
+                        None,
+                    ) {
+                        MediaQueryMatch::DoesNotMatch => StaticMediaState::No,
+                        MediaQueryMatch::Unknown => StaticMediaState::Unknown,
+                        MediaQueryMatch::Matches => StaticMediaState::Yes,
+                    },
+                    None => StaticMediaState::Unknown,
+                }
+            }
+        };
+        if negate {
+            item = item.not();
+        }
+        state = state.or(item);
+        if state == StaticMediaState::Yes {
+            break;
+        }
+    }
+    state
+}
+
+/// Refine media-query-only static evidence against the expansion viewport. Handler-gated owners
+/// stay unknown until execution; execution-derived evidence (which omits the owner-handler fact)
+/// is already settled and is not rewritten here.
+fn refine_static_font_screen_evidence(
+    document: &mut sm::DocumentStyle,
+    viewport: Option<Viewport>,
+) {
+    for face in &mut document.font_faces {
+        let Some(evidence) = face.screen_evidence.as_mut() else {
+            continue;
+        };
+        if evidence.status != sm::FontFaceScreenApplicability::Unknown
+            || evidence.owner_has_event_handler != Some(false)
+        {
+            continue;
+        }
+        match static_media_screen_state(evidence.media.as_deref(), viewport) {
+            StaticMediaState::Yes => {
+                evidence.status = sm::FontFaceScreenApplicability::Applies;
+                evidence.reason = None;
+            }
+            StaticMediaState::No => {
+                evidence.status = sm::FontFaceScreenApplicability::DoesNotApply;
+                evidence.reason =
+                    Some("the stylesheet media does not apply to the target screen".to_owned());
+            }
+            StaticMediaState::Unknown => {}
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ResourceAvailability {
     Loaded,
     Failed,
@@ -8220,6 +8371,7 @@ pub fn expand_model(
         screen.layout_chain.clear();
     }
     if let Some(document_style) = &mut output.document_style {
+        refine_static_font_screen_evidence(document_style, options.viewport);
         document_style
             .display_classes
             .retain(|component, _| component == "*" || component == &options.component);
@@ -11807,6 +11959,75 @@ mod tests {
         assert!(
             find_element(root, "section").is_none(),
             "leaf must not be composed into an unmarked element"
+        );
+    }
+    #[test]
+    fn static_font_media_unknown_refines_by_viewport_but_handler_stays_unknown() {
+        let face = |handler| sm::FontFace {
+            id: "sheet.css#font-face-0".into(),
+            family: "Evidence".into(),
+            style: None,
+            weight: None,
+            stretch: None,
+            display: None,
+            unicode_range: None,
+            stylesheet: Some("sheet.css".into()),
+            stylesheet_sha256: Some("0".repeat(64)),
+            screen_evidence: Some(sm::FontFaceScreenEvidence {
+                status: sm::FontFaceScreenApplicability::Unknown,
+                media: Some("screen and (min-width: 300px)".into()),
+                owner_has_event_handler: Some(handler),
+                reason: Some("media query requires the target viewport".into()),
+            }),
+            sources: vec![sm::FontSource::External {
+                url: "https://fonts.example.test/evidence.woff2".into(),
+                format: Some("woff2".into()),
+                asset: None,
+                sha256: None,
+                bytes: None,
+                retrieved_url: None,
+                license: None,
+            }],
+            origin: sm::Origin::Syntax,
+            location: sm::Location {
+                file: "sheet.css".into(),
+                line: 1,
+                column: 1,
+                start: 0,
+                end: 1,
+            },
+        };
+        let viewport = Some(Viewport {
+            width: 390.0,
+            height: Some(844.0),
+            initial_font_size: 16.0,
+            color_scheme: None,
+            media: MediaEnvironment::default(),
+        });
+        let mut document = sm::DocumentStyle {
+            font_faces: vec![face(false)],
+            ..Default::default()
+        };
+        refine_static_font_screen_evidence(&mut document, viewport);
+        assert_eq!(
+            document.font_faces[0]
+                .screen_evidence
+                .as_ref()
+                .map(|e| e.status),
+            Some(sm::FontFaceScreenApplicability::Applies)
+        );
+
+        let mut document = sm::DocumentStyle {
+            font_faces: vec![face(true)],
+            ..Default::default()
+        };
+        refine_static_font_screen_evidence(&mut document, viewport);
+        assert_eq!(
+            document.font_faces[0]
+                .screen_evidence
+                .as_ref()
+                .map(|e| e.status),
+            Some(sm::FontFaceScreenApplicability::Unknown)
         );
     }
 }

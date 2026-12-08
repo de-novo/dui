@@ -24,6 +24,7 @@ pub(crate) struct DocumentResources {
     pub external_stylesheets: Vec<String>,
     pub stylesheet_links: BTreeMap<String, m::Location>,
     pub local_stylesheets: Vec<(String, m::Location)>,
+    pub stylesheet_evidence: BTreeMap<String, m::FontFaceScreenEvidence>,
     pub failed_stylesheets: Vec<(String, m::Location, String)>,
     pub unreadable_stylesheets: Vec<(String, m::Location, String)>,
     pub html_file: Option<m::SourceFile>,
@@ -57,6 +58,65 @@ pub(crate) fn attr_value<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
         return raw.split_ascii_whitespace().next();
     }
     None
+}
+
+fn tag_has_event_handler(tag: &str) -> bool {
+    let bytes = tag.as_bytes();
+    let mut quote = None;
+    let mut boundary = true;
+    let mut index = 0;
+    while index < bytes.len() {
+        let byte = bytes[index];
+        match byte {
+            b'"' | b'\'' => {
+                if quote == Some(byte) {
+                    quote = None;
+                } else if quote.is_none() {
+                    quote = Some(byte);
+                }
+                boundary = false;
+            }
+            b' ' | b'\t' | b'\n' | b'\r' | 0x0c if quote.is_none() => boundary = true,
+            b'o' | b'O'
+                if quote.is_none()
+                    && boundary
+                    && matches!(bytes.get(index + 1), Some(b'n' | b'N')) =>
+            {
+                // HTML event-handler content attributes use `on*` names. The tokenizer
+                // boundary keeps `data-on*` and quoted text from matching.
+                return true;
+            }
+            _ if quote.is_none()
+                && (byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b':')) =>
+            {
+                boundary = false;
+            }
+            _ => boundary = false,
+        }
+        index += 1;
+    }
+    false
+}
+
+fn stylesheet_evidence(tag: &str) -> m::FontFaceScreenEvidence {
+    m::static_font_sheet_screen_evidence(attr_value(tag, "media"), tag_has_event_handler(tag))
+}
+
+fn imported_evidence(
+    parent: &Option<m::FontFaceScreenEvidence>,
+) -> Option<m::FontFaceScreenEvidence> {
+    let parent = parent.as_ref()?;
+    match parent.status {
+        m::FontFaceScreenApplicability::DoesNotApply | m::FontFaceScreenApplicability::Unknown => {
+            Some(parent.clone())
+        }
+        m::FontFaceScreenApplicability::Applies => Some(m::FontFaceScreenEvidence {
+            status: m::FontFaceScreenApplicability::Unknown,
+            media: None,
+            owner_has_event_handler: Some(false),
+            reason: Some("the stylesheet import's media applicability is unproven".to_owned()),
+        }),
+    }
 }
 
 pub(crate) fn line_column(src: &str, byte: usize) -> (u32, u32) {
@@ -96,6 +156,7 @@ pub(crate) fn document_resources(project: &Path, artifact: Option<&Path>) -> Doc
         external_stylesheets: vec![],
         stylesheet_links: BTreeMap::new(),
         local_stylesheets: vec![],
+        stylesheet_evidence: BTreeMap::new(),
         failed_stylesheets: vec![],
         unreadable_stylesheets: vec![],
         html_file: None,
@@ -130,6 +191,7 @@ pub(crate) fn document_resources(project: &Path, artifact: Option<&Path>) -> Doc
                 && !href.is_empty()
             {
                 let location = html_location(&html_path, &src, start, close + 1);
+                let evidence = stylesheet_evidence(tag);
                 if href.starts_with("https://")
                     || href.starts_with("http://")
                     || href.starts_with("//")
@@ -141,6 +203,8 @@ pub(crate) fn document_resources(project: &Path, artifact: Option<&Path>) -> Doc
                     };
                     if !out.external_stylesheets.iter().any(|v| v == &absolute) {
                         out.external_stylesheets.push(absolute.clone());
+                        out.stylesheet_evidence
+                            .insert(absolute.clone(), evidence.clone());
                         out.stylesheet_links.insert(absolute, location);
                     }
                 } else if let Some(path) = normalize_local_path(&html_path, href) {
@@ -151,6 +215,8 @@ pub(crate) fn document_resources(project: &Path, artifact: Option<&Path>) -> Doc
                         Some(document_mode),
                     ) {
                         StylesheetResponseDecision::Accepted { .. } => {
+                            out.stylesheet_evidence
+                                .insert(path.clone(), evidence.clone());
                             out.local_stylesheets.push((path, location));
                         }
                         StylesheetResponseDecision::Refused { reason, .. } => {
@@ -958,6 +1024,7 @@ fn intake_sheet(
     project_root: &Path,
     sheet: &CssSheet,
     depth: usize,
+    evidence: Option<m::FontFaceScreenEvidence>,
     diagnostics: &mut Vec<m::Diagnostic>,
     faces: &mut Vec<m::FontFace>,
     extra_files: &mut Vec<m::SourceFile>,
@@ -1076,7 +1143,7 @@ fn intake_sheet(
                 unicode_range: descriptors.get("unicode-range").cloned(),
                 stylesheet: Some(sheet.id.clone()),
                 stylesheet_sha256: sheet.sha256.clone(),
-                screen_evidence: None,
+                screen_evidence: evidence.clone(),
                 sources,
                 origin: m::Origin::Syntax,
                 location,
@@ -1120,6 +1187,7 @@ fn intake_sheet(
                             project_root,
                             &imported,
                             depth + 1,
+                            imported_evidence(&evidence),
                             diagnostics,
                             faces,
                             extra_files,
@@ -1208,6 +1276,7 @@ fn intake_sheet(
                             project_root,
                             &imported,
                             depth + 1,
+                            imported_evidence(&evidence),
                             diagnostics,
                             faces,
                             extra_files,
@@ -1325,6 +1394,7 @@ pub(crate) fn font_faces(
             &project_root,
             &sheet,
             0,
+            resources.stylesheet_evidence.get(&path).cloned(),
             diagnostics,
             &mut faces,
             &mut extra_files,
@@ -1358,6 +1428,7 @@ pub(crate) fn font_faces(
                         &project_root,
                         &sheet,
                         0,
+                        resources.stylesheet_evidence.get(url).cloned(),
                         diagnostics,
                         &mut faces,
                         &mut extra_files,

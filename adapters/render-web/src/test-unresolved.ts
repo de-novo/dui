@@ -2499,6 +2499,19 @@ async function main(): Promise<void> {
                 children: [text("font-evidence-unknown-text", "unknown")],
                 location,
               },
+              {
+                kind: "element",
+                id: "font-evidence-absent",
+                tag: "div",
+                style: [
+                  declaration("fontFamily", {
+                    kind: "keyword",
+                    value: '"Evidence Absent", monospace',
+                  }),
+                ],
+                children: [text("font-evidence-absent-text", "absent")],
+                location,
+              },
             ],
             location,
           },
@@ -2516,16 +2529,19 @@ async function main(): Promise<void> {
       `(() => {
         const applied = document.querySelector('[data-dui-node="font-evidence-applied"]');
         const unknown = document.querySelector('[data-dui-node="font-evidence-unknown"]');
+        const absent = document.querySelector('[data-dui-node="font-evidence-absent"]');
         return {
           fonts: Array.from(document.fonts).map((face) => face.family).sort(),
           appliedData: applied instanceof HTMLElement ? applied.dataset.duiUnresolved ?? '' : 'missing',
           unknownData: unknown instanceof HTMLElement ? unknown.dataset.duiUnresolved ?? '' : 'missing',
+          absentData: absent instanceof HTMLElement ? absent.dataset.duiUnresolved ?? '' : 'missing',
         };
       })()`,
     )) as Json;
     assert.deepEqual(fontEvidence.fonts, ['"Evidence Applied"'], JSON.stringify(fontEvidence));
     assert.equal(fontEvidence.appliedData, "", JSON.stringify(fontEvidence));
     assert.match(String(fontEvidence.unknownData), /fontFamily/, JSON.stringify(fontEvidence));
+    assert.match(String(fontEvidence.absentData), /fontFamily/, JSON.stringify(fontEvidence));
     await cdp.closePage(fontPage.page);
 
     const visibilityModel: Json = {

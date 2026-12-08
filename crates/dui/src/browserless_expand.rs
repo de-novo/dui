@@ -3592,6 +3592,12 @@ fn annotate_screen_font_face_evidence(
             })
             .map(|(state, media, _, _)| (*state, media.clone()))
             .collect();
+        if matches.is_empty() && face.screen_evidence.is_some() {
+            // Static extraction may already prove the owner (for example an unconditional
+            // inline stylesheet). An executed document that does not represent that proof
+            // cannot revoke it; it can only strengthen an unknown face below.
+            continue;
+        }
         let applicable = matches
             .iter()
             .find(|(state, _)| *state == FontSheetApplicability::Applies);
@@ -3627,6 +3633,7 @@ fn annotate_screen_font_face_evidence(
         face.screen_evidence = Some(sm::FontFaceScreenEvidence {
             status,
             media,
+            owner_has_event_handler: None,
             reason,
         });
     }

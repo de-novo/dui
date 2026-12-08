@@ -63,6 +63,32 @@ fn extension(path: &str) -> Option<&'static str> {
     )
 }
 
+fn owner_evidence(node: &super::DomNode) -> m::FontFaceScreenEvidence {
+    let media = node.attrs.get("media").and_then(Value::as_str);
+    let handler = node
+        .attrs
+        .keys()
+        .any(|name| name.len() > 2 && name.starts_with("on"));
+    m::static_font_sheet_screen_evidence(media, handler)
+}
+
+fn imported_evidence(
+    parent: &Option<m::FontFaceScreenEvidence>,
+) -> Option<m::FontFaceScreenEvidence> {
+    let parent = parent.as_ref()?;
+    match parent.status {
+        m::FontFaceScreenApplicability::DoesNotApply | m::FontFaceScreenApplicability::Unknown => {
+            Some(parent.clone())
+        }
+        m::FontFaceScreenApplicability::Applies => Some(m::FontFaceScreenEvidence {
+            status: m::FontFaceScreenApplicability::Unknown,
+            media: None,
+            owner_has_event_handler: Some(false),
+            reason: Some("the stylesheet import's media applicability is unproven".to_owned()),
+        }),
+    }
+}
+
 struct ScanContext<'a> {
     site_root: &'a Path,
     site_prefix: &'a str,
@@ -80,6 +106,7 @@ impl ScanContext<'_> {
         src: String,
         bytes_hash: String,
         depth: usize,
+        evidence: Option<m::FontFaceScreenEvidence>,
     ) {
         if depth > MAX_DEPTH || self.sheets >= MAX_SHEETS {
             intake.diagnostics.push(diagnostic(
@@ -92,7 +119,15 @@ impl ScanContext<'_> {
             return;
         }
         self.sheets += 1;
-        self.scan_one_text(intake, site_path, project_path, src, bytes_hash, depth);
+        self.scan_one_text(
+            intake,
+            site_path,
+            project_path,
+            src,
+            bytes_hash,
+            depth,
+            evidence,
+        );
     }
 
     fn scan_one_text(
@@ -103,6 +138,7 @@ impl ScanContext<'_> {
         src: String,
         bytes_hash: String,
         depth: usize,
+        evidence: Option<m::FontFaceScreenEvidence>,
     ) {
         let file = match dui_css::StylesheetFile::parse(project_path.to_owned(), src) {
             Ok(file) => file,
@@ -172,6 +208,7 @@ impl ScanContext<'_> {
                         import_src,
                         sha256(&bytes),
                         depth + 1,
+                        imported_evidence(&evidence),
                     ),
                     Err(_) => intake.diagnostics.push(diagnostic(
                         Some(import.location.clone()),
@@ -185,7 +222,14 @@ impl ScanContext<'_> {
             }
         }
         for face in scan.faces {
-            self.face(intake, base_site_path, project_path, &bytes_hash, face);
+            self.face(
+                intake,
+                base_site_path,
+                project_path,
+                &bytes_hash,
+                face,
+                &evidence,
+            );
         }
     }
 
@@ -196,6 +240,7 @@ impl ScanContext<'_> {
         project_path: &str,
         bytes_hash: &str,
         face: dui_css::fonts::FontFaceRule,
+        evidence: &Option<m::FontFaceScreenEvidence>,
     ) {
         let Some(family) = face.descriptors.get("font-family").map(|raw| unquote(raw)) else {
             intake.diagnostics.push(diagnostic(
@@ -314,7 +359,7 @@ impl ScanContext<'_> {
             unicode_range: face.descriptors.get("unicode-range").cloned(),
             stylesheet: Some(project_path.to_owned()),
             stylesheet_sha256: Some(bytes_hash.to_owned()),
-            screen_evidence: None,
+            screen_evidence: evidence.clone(),
             sources,
             origin: m::Origin::Syntax,
             location: face.location,
@@ -376,6 +421,7 @@ pub(crate) fn intake(site_root: &Path, site_prefix: &str, dom: &Dom) -> FontInta
                             src,
                             sha256(&bytes),
                             0,
+                            Some(owner_evidence(node)),
                         ),
                         Err(_) => out.diagnostics.push(diagnostic(
                             Some(node.location.clone()),
@@ -403,6 +449,7 @@ pub(crate) fn intake(site_root: &Path, site_prefix: &str, dom: &Dom) -> FontInta
                     src,
                     sha256(dom.src[start..end].as_bytes()),
                     0,
+                    Some(owner_evidence(node)),
                 );
             }
             _ => {}

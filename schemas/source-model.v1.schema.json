@@ -2617,6 +2617,9 @@
             "media": {
               "type": "string"
             },
+            "ownerHasEventHandler": {
+              "type": "boolean"
+            },
             "reason": {
               "$ref": "#/$defs/text"
             }

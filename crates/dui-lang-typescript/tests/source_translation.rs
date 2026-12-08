@@ -243,6 +243,11 @@ html{font-family:var(--demo-font,'Demo Sans',sans-serif)}"#,
     )
     .expect("built css");
     fs::write(
+        dir.path().join("dist/index.html"),
+        r#"<!doctype html><html><head><link rel="stylesheet" href="/assets/index.css"></head><body><div id="root"></div></body></html>"#,
+    )
+    .expect("built html");
+    fs::write(
         dir.path().join("App.tsx"),
         r#"export default function App() { return <main>Hello</main>; }
 "#,
@@ -255,6 +260,13 @@ html{font-family:var(--demo-font,'Demo Sans',sans-serif)}"#,
     assert_eq!(face.family, "Demo Sans");
     assert_eq!(face.weight.as_deref(), Some("400 900"));
     assert_eq!(face.display.as_deref(), Some("swap"));
+    assert_eq!(
+        face.screen_evidence
+            .as_ref()
+            .map(|evidence| evidence.status),
+        Some(m::FontFaceScreenApplicability::Applies),
+        "an unconditional entry stylesheet is screen evidence: {face:#?}"
+    );
     let root_family = document
         .root
         .as_ref()
