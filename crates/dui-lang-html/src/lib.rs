@@ -1365,7 +1365,7 @@ fn build_shared_cascade(
         }
         let mut table = empty_static_cascade();
         table.unknown_sheets = unknown_sheets;
-        let candidate_set_id = dui_css::intern_candidate_set(&mut table, Vec::new());
+        let candidate_set_id = String::new();
         return Some(SharedCascade {
             table,
             candidate_set_id,
@@ -1389,7 +1389,7 @@ fn build_shared_cascade(
             reason: "the document's static stylesheets could not be combined".into(),
             when: Vec::new(),
         });
-        let candidate_set_id = dui_css::intern_candidate_set(&mut table, Vec::new());
+        let candidate_set_id = String::new();
         return Some(SharedCascade {
             table,
             candidate_set_id,
@@ -1406,7 +1406,7 @@ fn build_shared_cascade(
             reason: "the document's static stylesheets could not be parsed".into(),
             when: Vec::new(),
         });
-        let candidate_set_id = dui_css::intern_candidate_set(&mut table, Vec::new());
+        let candidate_set_id = String::new();
         return Some(SharedCascade {
             table,
             candidate_set_id,
@@ -1421,7 +1421,11 @@ fn build_shared_cascade(
         .iter()
         .map(|rule| rule.id.clone())
         .collect();
-    let candidate_set_id = dui_css::intern_candidate_set(&mut cascade.model, rule_ids);
+    let candidate_set_id = if rule_ids.is_empty() {
+        String::new()
+    } else {
+        dui_css::intern_candidate_set(&mut cascade.model, rule_ids)
+    };
     Some(SharedCascade {
         table: cascade.model,
         candidate_set_id,
