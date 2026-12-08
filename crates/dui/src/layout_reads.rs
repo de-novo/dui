@@ -861,17 +861,25 @@ impl<'a> Context<'a> {
                 .any(|child| self.text_subtree_line_overflows(child))
     }
 
+    fn text_subtree_allows_wrap(&self, id: &str) -> bool {
+        (self.elements.get(id).is_some_and(|entry| entry.has_text) && self.wrapping_allows_wrap(id))
+            || self
+                .element_children(id)
+                .iter()
+                .any(|child| self.text_subtree_allows_wrap(child))
+    }
+
     /// `overflow-wrap: break-word` only adds breaks when an otherwise unbreakable piece
     /// overflows its line, and unlike `anywhere` those extra opportunities are excluded
     /// from min-content sizing (CSS Text 3 §5.4). The laid-out line fragments carry the
     /// measured advances. When the element's own text subtree has no line overflow and
     /// wrapping is enabled, the extra opportunities cannot change this layout.
     fn overflow_wrap_has_no_layout_effect(&self, id: &str) -> bool {
-        if !self.subtree_has_text(id) || !self.wrapping_allows_wrap(id) {
+        if !self.subtree_has_text(id) {
             return true;
         }
         self.computed_overflow_wrap(id).as_deref() == Some("break-word")
-            && !self.text_subtree_line_overflows(id)
+            && (!self.text_subtree_allows_wrap(id) || !self.text_subtree_line_overflows(id))
     }
 
     fn unmodeled_no_effect_properties(&mut self, id: &str) -> std::collections::BTreeSet<String> {
