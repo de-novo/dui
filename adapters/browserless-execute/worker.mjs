@@ -4817,13 +4817,39 @@ try {
   timerDrain = await drainVirtualTimers(512);
   await new Promise((resolve) => queueMicrotask(resolve));
   viewportScrollThrough = await scrollViewportThrough();
-  for (let round = 0; round < 3; round += 1) {
+  for (let round = 0; round < 2; round += 1) {
     await new Promise((resolve) => setTimeout(resolve, 0));
     timerDrain = await drainVirtualTimers(512);
     await new Promise((resolve) => queueMicrotask(resolve));
   }
 } catch (error) {
   recordUncaughtError('settle-error', error);
+}
+
+try {
+  const probeTarget = probeGlobalName ? window[probeGlobalName] : null;
+  const drive = probeTarget?.__duiProbeInternalDrive;
+  if (typeof drive === 'function') {
+    for (let step = 0; step < 128; step += 1) {
+      let action = null;
+      try {
+        action = drive();
+      } catch (error) {
+        recordUncaughtError('route-probe-drive-error', error);
+        break;
+      }
+      if (!action) break;
+      for (let round = 0; round < 3; round += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        timerDrain = await drainVirtualTimers(512);
+        await new Promise((resolve) => queueMicrotask(resolve));
+      }
+    }
+  }
+  const finalize = probeTarget?.__duiProbeInternalFinalize;
+  if (typeof finalize === 'function') finalize();
+} catch (error) {
+  recordUncaughtError('route-probe-finalize-error', error);
 }
 
 

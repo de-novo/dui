@@ -2728,14 +2728,34 @@ fn layout_read_taint_diagnostic(taint: &LayoutReadTaint) -> Value {
     })
 }
 
+fn deterministic_template_route_input(template: &str) -> Option<String> {
+    let mut changed = false;
+    let mut parts = Vec::new();
+    for part in template.split('/') {
+        if part.is_empty() {
+            continue;
+        }
+        if part.starts_with('*') {
+            return None;
+        }
+        if part.len() > 1 && (part.starts_with(':') || part.starts_with('$')) {
+            changed = true;
+            parts.push("mock");
+        } else {
+            parts.push(part);
+        }
+    }
+    changed.then(|| format!("/{}", parts.join("/")))
+}
+
 fn execution_base_url(
     options: &ExecuteOptions,
     execution: &Map<String, Value>,
     model: &SourceModel,
     component: &str,
-) -> Result<String, String> {
+) -> Result<(String, bool), String> {
     if let Some(url) = &options.base_url {
-        return Ok(absolute_base_url(url));
+        return Ok((absolute_base_url(url), false));
     }
     let explicit_hash = execution.get("routingMode").and_then(Value::as_str) == Some("hash");
     if let Some(url) = execution.get("url").and_then(Value::as_str) {
@@ -2744,22 +2764,25 @@ fn execution_base_url(
             && !url.starts_with("http://")
             && !url.starts_with("https://")
         {
-            return Ok(absolute_route_url(url, true));
+            return Ok((absolute_route_url(url, true), false));
         }
-        return Ok(absolute_base_url(url));
+        return Ok((absolute_base_url(url), false));
     }
     if let Some(route) = options.route.as_deref() {
-        return Ok(absolute_route_url(route, explicit_hash));
+        return Ok((absolute_route_url(route, explicit_hash), false));
     }
     if let Some(route) = concrete_route_for_component(model, component) {
-        return Ok(absolute_route_url(&route, explicit_hash));
+        return Ok((absolute_route_url(&route, explicit_hash), false));
     }
     if let Some(template) = route_template_for_component(model, component) {
+        if let Some(route) = deterministic_template_route_input(&template) {
+            return Ok((absolute_route_url(&route, explicit_hash), true));
+        }
         return Err(format!(
             "execution-input-missing: route template {template} requires concrete route inputs in the selected state"
         ));
     }
-    Ok("https://dui.local/".to_owned())
+    Ok(("https://dui.local/".to_owned(), false))
 }
 
 const LAYOUT_BRIDGE_MAX_ROUNDS: u32 = 4;
@@ -3361,6 +3384,7 @@ struct ProbeContext {
 }
 
 fn state_input_provenance(
+    mock_route_input: bool,
     inputs: Option<&Value>,
     explicit_state: Option<&str>,
     execution_overlay: &Map<String, Value>,
@@ -3398,7 +3422,8 @@ fn state_input_provenance(
                     })
             })
         });
-    if has_mock_resources
+    if mock_route_input
+        || has_mock_resources
         || has_mock_storage
         || has_slots
         || has_boot_data
@@ -5633,10 +5658,11 @@ pub fn prepare_model(
             }
         }
     }
-    let base_url = match execution_base_url(options, &execution, model, component) {
-        Ok(url) => url,
-        Err(reason) => return Ok(fallback(reason)),
-    };
+    let (base_url, mock_route_input) =
+        match execution_base_url(options, &execution, model, component) {
+            Ok(result) => result,
+            Err(reason) => return Ok(fallback(reason)),
+        };
     let timeout = Duration::from_millis(options.timeout_ms.unwrap_or(10_000).max(1));
     let memory = options
         .memory_mebibytes
@@ -5804,7 +5830,8 @@ pub fn prepare_model(
         }
     };
     let (_state_name, mut worker_state) = worker_state(inputs, state);
-    let input_provenance = state_input_provenance(inputs, state, &execution, &worker_state);
+    let input_provenance =
+        state_input_provenance(mock_route_input, inputs, state, &execution, &worker_state);
     if let Some(language) = options.language.as_deref()
         && let Some(environment) = worker_state
             .get_mut("environment")
