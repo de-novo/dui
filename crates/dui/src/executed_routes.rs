@@ -568,7 +568,10 @@ fn analyze_element(
             .map(str::to_owned);
         return Ok((None, Vec::new(), Some(target.unwrap_or_default())));
     }
-    let own = component_use(&type_ref, model, project_root)?;
+    let (own, own_error) = match component_use(&type_ref, model, project_root) {
+        Ok(own) => (own, None),
+        Err(error) => (None, Some(error)),
+    };
     let children = element
         .get("children")
         .and_then(Value::as_array)
@@ -601,6 +604,9 @@ fn analyze_element(
         return Ok((child, wrappers, redirect));
     }
     if let Some(error) = child_errors.into_iter().next() {
+        return Err(error);
+    }
+    if let Some(error) = own_error {
         return Err(error);
     }
     Ok((own, Vec::new(), None))
