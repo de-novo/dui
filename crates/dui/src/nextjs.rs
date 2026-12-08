@@ -287,11 +287,10 @@ pub(crate) fn attach_route_model(
             origin: sm::Origin::Syntax,
             location: page_location,
         });
-        let evidence: Vec<_> = prior_style_evidence
-            .iter()
-            .filter(|evidence| chain.iter().any(|component| component == &evidence.screen))
-            .cloned()
-            .collect();
+        // The extracted document evidence is global to the generated documents; the pre-composition
+        // screen id is only the carrier required by the schema. Route composition replaces those
+        // component screens, so reunite the deduplicated document evidence with every composed route.
+        let evidence = prior_style_evidence.clone();
         if !evidence.is_empty() {
             copy_screen_style_evidence(
                 model
