@@ -42,6 +42,9 @@ if (!htmlPath) {
 const started = performance.now();
 const html = readFileSync(htmlPath, 'utf8');
 const state = statePath ? JSON.parse(readFileSync(statePath, 'utf8')) : {};
+// Remote stylesheets the shell read before execution (#935), keyed by absolute URL. This
+// process never uses the network: a remote URL is answered only from this input.
+const remoteResources = state.environment?.remoteResources ?? {};
 const rootReal = realpathSync(root);
 
 function insideRoot(file, base = rootReal) {
@@ -78,6 +81,14 @@ const localResourceInterceptor = requestInterceptor(async (request, { element } 
   const declared = resourceEntry(request.url);
   if (declared && typeof declared === 'object' && typeof declared.body === 'string') {
     return new Response(declared.body, { status: 200 });
+  }
+  const remote = stylesheetFetchOwner(element) ? remoteResourceEntry(request.url) : undefined;
+  if (remote) {
+    const decision = remoteStylesheetDecision(remote, request.url);
+    if (decision.outcome === 'accepted') {
+      return new Response(remote.body, { status: 200, headers: { 'content-type': decision.contentType } });
+    }
+    if (decision.outcome === 'refused') throw new Error(decision.reason);
   }
   return new Response(null, { status: 404 });
 });
@@ -2931,6 +2942,32 @@ function stylesheetResponseDecision(file, href, document) {
     reason: `stylesheet ${href} is served as ${type}, not text/css; a ${mode} document refuses it, so it contributes no rules and its link fires error`,
   };
 }
+// The remote stylesheet input for a URL (fragment removed), or undefined.
+function remoteResourceEntry(urlText) {
+  let href;
+  try {
+    const url = new URL(urlText, baseUrl);
+    url.hash = '';
+    href = url.href;
+  } catch {
+    return undefined;
+  }
+  return Object.prototype.hasOwnProperty.call(remoteResources, href) ? remoteResources[href] : undefined;
+}
+// HTML "process the linked resource" for a remote stylesheet. Every remote response is
+// cross-origin, so the quirks-mode exception never applies: only text/css is a stylesheet.
+function remoteStylesheetDecision(entry, href) {
+  if (entry?.status !== 'fetched') {
+    return { outcome: 'unavailable', reason: `remote stylesheet ${href} was not read: ${entry?.reason ?? 'no copy'}` };
+  }
+  const type = typeof entry.contentType === 'string' ? entry.contentType : null;
+  if (type !== null && mimeEssence(type) === 'text/css') return { outcome: 'accepted', contentType: type };
+  return {
+    outcome: 'refused',
+    contentType: type ?? undefined,
+    reason: `remote stylesheet ${href} is served as ${type ?? 'no content type'}, not text/css; a browser refuses a cross-origin stylesheet that is not text/css, so it contributes no rules and its link fires error`,
+  };
+}
 function resolveLocal(urlText) {
   let url;
   try { url = new URL(urlText, baseUrl); } catch { return null; }
@@ -3945,10 +3982,9 @@ function cssomStylesheetText(sheet) {
   if (!rules) return { status: 'unreadable', reason: 'cssRules is null' };
   try {
     const parts = [...rules].map((rule) => rule.cssText);
-    const unsupported = [...rules].some((rule) => rule.type === 3)
-      ? '@import in a runtime stylesheet cannot be resolved by the browserless cascade'
-      : undefined;
-    return { status: 'readable', cssText: parts.join('\n'), ruleCount: parts.length, unsupportedReason: unsupported };
+    // `@import` rules stay in the serialized text; expansion resolves them against the
+    // remote stylesheet input or keeps the sheet unknown.
+    return { status: 'readable', cssText: parts.join('\n'), ruleCount: parts.length };
   } catch (error) {
     return { status: 'unreadable', reason: `cssRules could not be serialized: ${error instanceof Error ? error.message : String(error)}` };
   }
@@ -3987,6 +4023,32 @@ function linkedStylesheetEvidence(node, sheet) {
   if (declared !== null) return { status: 'readable', source: 'declared-resource', cssText: declared };
   const exact = resourceEntry(href) ?? resourceEntry(new URL(href, baseUrl).href);
   if (exact === 'failed') return { status: 'failed', source: 'declared-resource', reason: 'declared stylesheet resource failed' };
+  const remote = href ? remoteResourceEntry(href) : undefined;
+  if (remote) {
+    const absolute = new URL(href, baseUrl).href;
+    const decision = remoteStylesheetDecision(remote, absolute);
+    if (decision.outcome === 'accepted') {
+      return {
+        status: 'readable', source: 'remote-resource', contentType: decision.contentType,
+        finalUrl: remote.finalUrl, sha256: remote.sha256, cssText: remote.body,
+      };
+    }
+    if (decision.outcome === 'refused') {
+      return { status: 'failed', source: 'remote-resource', contentType: decision.contentType, reason: decision.reason };
+    }
+    return { status: 'unreadable', source: 'remote-resource', reason: decision.reason };
+  }
+  let remoteHref = false;
+  try {
+    const url = new URL(href, baseUrl);
+    remoteHref = (url.protocol === 'http:' || url.protocol === 'https:') && url.origin !== new URL(baseUrl).origin;
+  } catch { /* an invalid href is reported below */ }
+  if (remoteHref) {
+    return {
+      status: 'unreadable', source: sheet ? 'cssom' : 'unavailable-resource',
+      reason: 'remote stylesheet link was not read: dui reads the remote stylesheets that the initial document links or imports',
+    };
+  }
   return {
     status: 'unreadable', source: sheet ? 'cssom' : 'unavailable-resource',
     reason: 'stylesheet link does not resolve to a readable local artifact or declared resource',
@@ -4022,6 +4084,9 @@ function collectStylesheets() {
       initialText: initialEvidence?.textContent,
       sourceStartByte: initialEvidence?.sourceStartByte,
       sourceEndByte: initialEvidence?.sourceEndByte,
+      // The executor does not run event handler content attributes. A browser runs the
+      // owner's `onload`/`onerror` when the sheet loads or fails, which may change it.
+      unexecutedEventHandler: node.hasAttribute('onload') || node.hasAttribute('onerror'),
       ...evidence,
     });
   });

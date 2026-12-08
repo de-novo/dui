@@ -324,25 +324,25 @@ fn cached_public_remote_fonts_are_materialized_without_network() {
     let cache = tempfile::tempdir().expect("font cache");
     // SAFETY: this test process never restores or mutates the variable concurrently; the
     // extraction tests either have no remote font or tolerate a cache miss.
-    unsafe { std::env::set_var("DUI_FONT_CACHE", cache.path()) };
+    unsafe { std::env::set_var("DUI_REMOTE_CACHE", cache.path()) };
     let url = "https://fonts.example.test/demo.woff2";
     let font = [b"wOF2".as_slice(), &[9u8; 256]].concat();
     let sha256 = format!("{:x}", Sha256::digest(&font));
-    fs::create_dir_all(cache.path().join("blobs")).expect("blob dir");
-    fs::create_dir_all(cache.path().join("index")).expect("index dir");
-    fs::write(cache.path().join("blobs").join(&sha256), &font).expect("blob");
-    let key = format!(
-        "{:x}",
-        Sha256::digest(format!("font-fetch-v1\n{url}").as_bytes())
-    );
-    fs::write(
-        cache.path().join("index").join(format!("{key}.json")),
-        format!(
-            r#"{{"version":1,"url":"{url}","finalUrl":"{url}","sha256":"{sha256}","bytes":{}}}"#,
-            font.len()
-        ),
+    dui_built_css::remote::store(
+        cache.path(),
+        &dui_built_css::remote::RemoteResource {
+            url: url.to_owned(),
+            final_url: url.to_owned(),
+            status: 200,
+            content_type: Some("font/woff2".into()),
+            access_control_allow_origin: Some("*".into()),
+            sha256: sha256.clone(),
+            bytes: font.clone(),
+            fetched_at: "2026-12-08T00:00:00Z".into(),
+            replayed: false,
+        },
     )
-    .expect("cache metadata");
+    .expect("cache entry");
     fs::create_dir_all(dir.path().join("dist/assets")).expect("assets");
     fs::write(
         dir.path().join("dist/assets/index.css"),

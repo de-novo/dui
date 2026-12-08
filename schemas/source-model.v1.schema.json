@@ -130,6 +130,61 @@
         "servedRoot": {
           "type": "string",
           "pattern": "^file:///.*/$"
+        },
+        "remoteResources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/remoteResource"
+          }
+        }
+      }
+    },
+    "remoteResource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "url",
+        "finalUrl",
+        "kind",
+        "sha256",
+        "bytes",
+        "fetchedAt",
+        "asset"
+      ],
+      "properties": {
+        "url": {
+          "type": "string",
+          "pattern": "^https?://"
+        },
+        "finalUrl": {
+          "$ref": "#/$defs/text"
+        },
+        "kind": {
+          "enum": [
+            "stylesheet",
+            "font"
+          ]
+        },
+        "contentType": {
+          "type": "string"
+        },
+        "accessControlAllowOrigin": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fetchedAt": {
+          "$ref": "#/$defs/text"
+        },
+        "asset": {
+          "type": "string",
+          "pattern": "^remote-[0-9a-f]{64}$"
         }
       }
     },

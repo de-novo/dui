@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -2265,6 +2266,8 @@ async function main(): Promise<void> {
               link("link-served", "/assets/app.css"),
               link("link-missing", "/assets/missing.css"),
               link("link-invalid", "http://[invalid"),
+              link("link-remote", "https://styles.example.test/remote.css#frag"),
+              link("link-remote-absent", "https://styles.example.test/absent.css"),
               {
                 kind: "element",
                 id: "executed-script",
@@ -2332,6 +2335,9 @@ async function main(): Promise<void> {
             background: getComputedStyle(target).backgroundColor,
             served: link('link-served'),
             missing: link('link-missing'),
+            remote: link('link-remote'),
+            remoteAbsent: link('link-remote-absent'),
+            textIndent: getComputedStyle(target).textIndent,
             invalid: link('link-invalid'),
             documentUnresolved: document.documentElement.dataset.duiUnresolved ?? '',
             documentMarked: document.documentElement.classList.contains('dui-unresolved'),
@@ -2342,9 +2348,26 @@ async function main(): Promise<void> {
       await cdp.closePage(page);
       return result;
     };
+    // A remote stylesheet loads only from the copy dui recorded for its URL (#935); one
+    // without a copy is refused and marked, never fetched from the network.
+    const remoteCss = ".executed-target{text-indent:7px}";
+    const remoteSha = createHash("sha256").update(remoteCss).digest("hex");
+    writeFileSync(join(scratch, `remote-${remoteSha}`), remoteCss);
     const record = {
       url: "https://dui.local/nested/route",
       servedRoot: pathToFileURL(`${served}/`).href,
+      remoteResources: [
+        {
+          url: "https://styles.example.test/remote.css",
+          finalUrl: "https://styles.example.test/remote.css",
+          kind: "stylesheet",
+          contentType: "text/css; charset=utf-8",
+          sha256: remoteSha,
+          bytes: remoteCss.length,
+          fetchedAt: "2026-12-08T00:00:00Z",
+          asset: `remote-${remoteSha}`,
+        },
+      ],
     };
     const executed = await readExecuted("executed-resources", executedModel(record), true);
     assert.equal(executed.location, record.url, JSON.stringify(executed));
@@ -2360,6 +2383,10 @@ async function main(): Promise<void> {
     assert.equal(executed.invalid.executedHref, "http://[invalid");
     assert.match(String(executed.documentUnresolved), /resource \/assets\/missing\.css: /);
     assert.match(String(executed.documentUnresolved), /resource http:\/\/\[invalid: /);
+    assert.equal(executed.remote.resource, null, JSON.stringify(executed));
+    assert.equal(executed.textIndent, "7px", "the recorded remote copy is applied");
+    assert.equal(executed.remoteAbsent.resource, "unresolved", JSON.stringify(executed));
+    assert.match(String(executed.remoteAbsent.reason), /no recorded copy of this remote stylesheet/);
     assert.equal(executed.documentMarked, true);
     assert.equal(executed.appCodeRan, "no", "the renderer never runs the document's own scripts");
 
@@ -2372,6 +2399,9 @@ async function main(): Promise<void> {
     assert.equal(unserved.served.href, null);
     assert.match(String(unserved.served.reason), /origin is not served to this renderer/);
     assert.notEqual(unserved.width, 123, "an unserved sheet is not applied from a guessed path");
+    assert.equal(unserved.remote.resource, "unresolved", JSON.stringify(unserved));
+    assert.match(String(unserved.remote.reason), /only from recorded copies/);
+    assert.notEqual(unserved.textIndent, "7px", "an unserved remote sheet is not fetched");
 
     const malformed = await readExecuted(
       "executed-resources-malformed",

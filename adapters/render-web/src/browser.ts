@@ -2303,12 +2303,18 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       unresolved("href is not a valid URL");
       return;
     }
-    if (resolved.origin !== executedDocument.origin) return;
-    // Only stylesheets change what is drawn. Other same-origin links (icons, preloads) keep
-    // the document's URL and are not loaded or marked.
+    // Only stylesheets change what is drawn. Other links (icons, preloads) keep the
+    // document's URL and are not loaded or marked.
     if (!link.relList.contains("stylesheet")) return;
+    const remote = resolved.origin !== executedDocument.origin;
+    // A remote stylesheet loads only from the copy dui recorded for it, which the renderer
+    // answers when it serves the executed document's origin (#935). It is never fetched.
     if (window.location.origin !== executedDocument.origin) {
-      unresolved("the executed document origin is not served to this renderer");
+      unresolved(
+        remote
+          ? "remote stylesheets load only from recorded copies, which this renderer does not serve"
+          : "the executed document origin is not served to this renderer",
+      );
       return;
     }
     resourceLoads.push(
@@ -2323,7 +2329,9 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
         markResourceUnresolved(
           link,
           href,
-          "the served file could not be loaded",
+          remote
+            ? "no recorded copy of this remote stylesheet could be loaded"
+            : "the served file could not be loaded",
           input.unresolvedLabels,
         ),
       { once: true },

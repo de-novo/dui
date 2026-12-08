@@ -2393,25 +2393,90 @@ fn runtime_sheet_css(css: &str, media: &str) -> String {
     }
 }
 
-/// Build the author cascade observed by the settled execution. The probe output is the
-/// ordering evidence: document owner nodes first, then adopted sheets. Every sheet is
-/// parsed through the same concatenated built-CSS path instead of being simulated.
-fn runtime_stylesheet_remote_import(url: &str) -> bool {
-    url.get(..5)
-        .is_some_and(|scheme| scheme.eq_ignore_ascii_case("http:"))
-        || url
-            .get(..6)
-            .is_some_and(|scheme| scheme.eq_ignore_ascii_case("https:"))
-}
-
-fn runtime_sheet_has_unresolved_import(path: &str, css: &str) -> bool {
+/// Whether a sheet's rules can change any cascade decision: style rules, layer order,
+/// registered custom properties, keyframes, or a feature the parser could not model. A sheet
+/// of only `@font-face` (and `@charset`) rules changes which fonts exist, not any cell.
+fn runtime_sheet_has_cascade_rules(path: &str, css: &str) -> bool {
     let Ok(file) = dui_css::StylesheetFile::parse(path, css.to_owned()) else {
         return true;
     };
-    dui_css::fonts::scan_fonts(&file)
-        .imports
-        .iter()
-        .any(|import| !runtime_stylesheet_remote_import(&import.url))
+    let table = dui_css::parse_file(&file).model;
+    !(table.rules.is_empty()
+        && table.layers.is_empty()
+        && table.registered_properties.is_empty()
+        && table.keyframes.is_empty()
+        && table.match_limits.is_empty())
+}
+
+const RUNTIME_IMPORT_DEPTH: usize = 4;
+
+/// Why the `@import` closure of a readable sheet is not represented exactly, if it is not.
+/// A remote import is resolved against the sheet's URL and read from the remote resources
+/// the shell passed to the executor (#935). A browser refuses a cross-origin response that is
+/// not `text/css`, so such an import contributes no rules. A fetched import whose rules could
+/// change a cell is not placed in the runtime table yet, so the sheet stays unknown; any
+/// other import that was not read is unknown too.
+fn runtime_sheet_import_gap(
+    sheet_url: Option<&url::Url>,
+    path: &str,
+    css: &str,
+    remote: &Map<String, Value>,
+    depth: usize,
+) -> Option<String> {
+    let Ok(file) = dui_css::StylesheetFile::parse(path, css.to_owned()) else {
+        return Some("the sheet could not be parsed for @import rules".to_owned());
+    };
+    for import in dui_css::fonts::scan_fonts(&file).imports {
+        let absolute = match sheet_url {
+            Some(base) => base.join(&import.url).ok(),
+            None => url::Url::parse(&import.url).ok(),
+        }
+        .filter(|url| matches!(url.scheme(), "http" | "https"))
+        .map(|mut url| {
+            url.set_fragment(None);
+            url
+        });
+        let entry = absolute
+            .as_ref()
+            .and_then(|url| remote.get(url.as_str()))
+            .and_then(Value::as_object);
+        let (Some(url), Some(entry)) = (absolute.as_ref(), entry) else {
+            return Some("an @import in the sheet is not resolved".to_owned());
+        };
+        if entry.get("status").and_then(Value::as_str) != Some("fetched") {
+            let reason = entry
+                .get("reason")
+                .and_then(Value::as_str)
+                .unwrap_or("it could not be read");
+            return Some(format!("remote @import {url} was not read: {reason}"));
+        }
+        let content_type = entry.get("contentType").and_then(Value::as_str);
+        if content_type.map(dui_built_css::remote::mime_essence).as_deref() != Some("text/css") {
+            // A browser refuses it: no rules.
+            continue;
+        }
+        let body = entry.get("body").and_then(Value::as_str).unwrap_or_default();
+        let import_path = format!("{path}#import-{depth}");
+        if runtime_sheet_has_cascade_rules(&import_path, body) {
+            return Some(format!(
+                "remote @import {url} has rules that the browserless cascade does not place"
+            ));
+        }
+        if depth >= RUNTIME_IMPORT_DEPTH {
+            return Some(format!("remote @import {url} exceeds the import depth bound"));
+        }
+        let final_url = entry
+            .get("finalUrl")
+            .and_then(Value::as_str)
+            .and_then(|text| url::Url::parse(text).ok())
+            .unwrap_or_else(|| url.clone());
+        if let Some(gap) =
+            runtime_sheet_import_gap(Some(&final_url), &import_path, body, remote, depth + 1)
+        {
+            return Some(gap);
+        }
+    }
+    None
 }
 
 /// The standards-level bound on where an unknown sheet applies. The `media` value
@@ -2427,7 +2492,14 @@ fn unknown_sheet_media_bound(media: &str, load_pending: bool) -> Vec<sm::BuiltCs
     vec![dui_css::cascade::media_condition(media)]
 }
 
-fn runtime_stylesheet_cascade(execution: &Value) -> Option<sm::BuiltCssCascade> {
+/// Build the author cascade observed by the settled execution. The probe output is the
+/// ordering evidence: document owner nodes first, then adopted sheets. Every sheet is
+/// parsed through the same concatenated built-CSS path instead of being simulated.
+/// `remote` is the remote stylesheet input the shell gave the executor.
+fn runtime_stylesheet_cascade(
+    execution: &Value,
+    remote: &Map<String, Value>,
+) -> Option<sm::BuiltCssCascade> {
     let sheets = execution.get("stylesheets")?.as_array()?;
     let mut owned = Vec::<(String, String)>::new();
     let mut unknown_sheets = Vec::<sm::BuiltCssUnknownSheet>::new();
@@ -2458,7 +2530,26 @@ fn runtime_stylesheet_cascade(execution: &Value) -> Option<sm::BuiltCssCascade> 
             serialized_css
         };
         let path = format!("browserless-runtime-stylesheet/{position:04}-{kind}.css");
-        let css_has_import = css.is_some_and(|css| runtime_sheet_has_unresolved_import(&path, css));
+        // Relative URLs in a sheet resolve against the sheet's own URL (its final URL after
+        // redirects for a remote sheet), and against the document for a `<style>` element.
+        let sheet_url = sheet
+            .get("finalUrl")
+            .or_else(|| sheet.get("resolvedHref"))
+            .or_else(|| execution.get("settledUrl"))
+            .and_then(Value::as_str)
+            .and_then(|text| url::Url::parse(text).ok());
+        let import_gap = if readable {
+            css.and_then(|css| runtime_sheet_import_gap(sheet_url.as_ref(), &path, css, remote, 0))
+        } else {
+            None
+        };
+        let css_has_import = import_gap.is_some();
+        // The executor does not run event handler content attributes. A sheet whose owner
+        // carries one (for example `onload` that rewrites `media`) may end in another state
+        // in a browser, so its rules are known but where they apply is not.
+        let unexecuted_handler = readable
+            && sheet.get("unexecutedEventHandler").and_then(Value::as_bool) == Some(true)
+            && css.is_some_and(|css| runtime_sheet_has_cascade_rules(&path, css));
         let media = sheet
             .get("media")
             .and_then(Value::as_str)
@@ -2473,16 +2564,20 @@ fn runtime_stylesheet_cascade(execution: &Value) -> Option<sm::BuiltCssCascade> 
             )
         } else if let Some(reason) = unsupported_reason {
             Some(reason.to_owned())
-        } else if css_has_import {
-            Some("an @import in the sheet is not resolved".to_owned())
+        } else if let Some(gap) = import_gap {
+            Some(gap)
+        } else if unexecuted_handler {
+            Some("the sheet's owner element has an event handler attribute the executor does not run, so the sheet's settled media and state are unproven".to_owned())
         } else if css.is_none() {
             Some("the sheet's rules could not be read".to_owned())
         } else {
             None
         };
         if let Some(reason) = unknown_reason {
-            let load_pending =
-                (kind == "link" && !readable) || unsupported_reason.is_some() || css_has_import;
+            let load_pending = (kind == "link" && !readable)
+                || unsupported_reason.is_some()
+                || css_has_import
+                || unexecuted_handler;
             let href = sheet
                 .get("resolvedHref")
                 .and_then(Value::as_str)
@@ -2496,7 +2591,7 @@ fn runtime_stylesheet_cascade(execution: &Value) -> Option<sm::BuiltCssCascade> 
                 when: unknown_sheet_media_bound(media, load_pending),
             });
         }
-        if !readable {
+        if !readable || unexecuted_handler {
             continue;
         }
         let Some(css) = css else {
@@ -2758,8 +2853,9 @@ fn apply_runtime_stylesheet_cascade(
     execution: &Value,
     project_root: &Path,
     html: &Path,
+    remote: &Map<String, Value>,
 ) {
-    let Some(table) = runtime_stylesheet_cascade(execution) else {
+    let Some(table) = runtime_stylesheet_cascade(execution, remote) else {
         record_initial_stylesheet_evidence(model, execution, project_root, html);
         record_failed_stylesheet_loads(model, execution);
         return;
@@ -2954,6 +3050,10 @@ struct ProbeContext {
     memory_cap_bytes: u64,
     cancellation: Option<Arc<AtomicBool>>,
     _server_html_tempdir: Option<Arc<tempfile::TempDir>>,
+    /// Provenance of the remote stylesheets and fonts read for this document (#935).
+    remote_records: Arc<[sm::RemoteResource]>,
+    /// `url: reason` for each remote resource that could not be read.
+    remote_unavailable: Arc<[String]>,
 }
 
 struct ProbeFailure {
@@ -3114,14 +3214,35 @@ fn execute_probe(
             });
         }
     };
+    let empty_remote = Map::new();
+    let remote = context.state["environment"]["remoteResources"]
+        .as_object()
+        .unwrap_or(&empty_remote);
     apply_runtime_stylesheet_cascade(
         &mut converted,
         &execution.output,
         &context.project_root,
         &context.html,
+        remote,
     );
     converted.executed_document =
-        executed_document(&execution.output, &context.base_url, &context.artifact_root);
+        executed_document(&execution.output, &context.base_url, &context.artifact_root).map(
+            |mut document| {
+                document.remote_resources = context.remote_records.to_vec();
+                document
+            },
+        );
+    for unavailable in context.remote_unavailable.iter() {
+        if !converted.diagnostics.iter().any(|diagnostic| {
+            diagnostic.code == "remote-resource-unavailable" && &diagnostic.message == unavailable
+        }) {
+            converted.diagnostics.push(sm::Diagnostic {
+                code: "remote-resource-unavailable".into(),
+                message: unavailable.clone(),
+                location: None,
+            });
+        }
+    }
     Ok((execution.output, converted))
 }
 
@@ -3147,6 +3268,7 @@ fn executed_document(
     Some(sm::ExecutedDocument {
         url: url.to_string(),
         served_root: served_root.to_string(),
+        remote_resources: Vec::new(),
     })
 }
 
@@ -5272,6 +5394,20 @@ pub fn prepare_model(
         }
     };
     let (_state_name, mut worker_state) = worker_state(inputs, state);
+    // Remote stylesheets the initial document loads are read here, in the shell, before the
+    // confined executor runs (#935). Their bodies are executor input, so they are part of
+    // the worker state and therefore of the executed-expansion cache key.
+    let remote = crate::remote_resources::read_document_resources(&html, &artifact, &base_url);
+    if !remote.worker.is_empty()
+        && let Some(environment) = worker_state
+            .get_mut("environment")
+            .and_then(Value::as_object_mut)
+    {
+        environment.insert(
+            "remoteResources".into(),
+            Value::Object(remote.worker.clone()),
+        );
+    }
     if let Some(language) = options.language.as_deref()
         && let Some(environment) = worker_state
             .get_mut("environment")
@@ -5304,6 +5440,8 @@ pub fn prepare_model(
         memory_cap_bytes: memory,
         cancellation: options.cancellation.clone(),
         _server_html_tempdir: server_html_tempdir.map(Arc::new),
+        remote_records: remote.records.into(),
+        remote_unavailable: remote.unavailable.into(),
     };
     let mut executed_cache = expand_options
         .and_then(|expand_options| {
@@ -5594,7 +5732,7 @@ mod tests {
                 "initialText":".x { font-size:   12px; }"
             }]
         });
-        let Some(table) = runtime_stylesheet_cascade(&execution) else {
+        let Some(table) = runtime_stylesheet_cascade(&execution, &Map::new()) else {
             panic!("initial sheet creates the execution cascade")
         };
         assert_eq!(table.rules.len(), 1);
@@ -5646,6 +5784,7 @@ mod tests {
             &execution,
             project,
             &project.join("dist/index.html"),
+            &Map::new(),
         );
         let document = model.document_style.as_ref().expect("document style");
         let evidence = &document.style_evidence[0];
@@ -5700,7 +5839,7 @@ mod tests {
                  "cssText":".y { color: blue; }"}
             ]
         });
-        let Some(table) = runtime_stylesheet_cascade(&execution) else {
+        let Some(table) = runtime_stylesheet_cascade(&execution, &Map::new()) else {
             panic!("sheets create the execution cascade")
         };
         // Readable rules still enter the table, including the readable part of a sheet
@@ -5722,19 +5861,78 @@ mod tests {
     }
 
     #[test]
-    fn stylesheet_import_evidence_distinguishes_remote_and_unresolved_local_imports() {
-        assert!(!runtime_sheet_has_unresolved_import(
-            "sheet.css",
-            "@import \"https://fonts.example.invalid/fonts.css\";.x{color:red}"
-        ));
-        assert!(runtime_sheet_has_unresolved_import(
-            "sheet.css",
-            "@import \"./missing.css\";.x{color:red}"
-        ));
-        assert!(!runtime_sheet_has_unresolved_import(
-            "sheet.css",
-            "/* @import is not a statement here */.x{color:red}"
-        ));
+    fn stylesheet_imports_resolve_through_the_remote_resources_the_executor_received() {
+        let sheet = url::Url::parse("https://dui.local/assets/app.css").expect("sheet url");
+        let remote = json!({
+            "https://fonts.example.invalid/fonts.css": {
+                "status": "fetched", "contentType": "text/css; charset=utf-8",
+                "finalUrl": "https://fonts.example.invalid/v2/fonts.css",
+                "body": "@import \"nested.css\";@font-face{font-family:A;src:url(a.woff2)}"
+            },
+            "https://fonts.example.invalid/v2/nested.css": {
+                "status": "fetched", "contentType": "text/css",
+                "body": "@font-face{font-family:B;src:url(b.woff2)}"
+            },
+            "https://cdn.example.invalid/rules.css": {
+                "status": "fetched", "contentType": "text/css", "body": ".x{color:red}"
+            },
+            "https://cdn.example.invalid/image.css": {
+                "status": "fetched", "contentType": "image/png", "body": ""
+            },
+            "https://cdn.example.invalid/offline.css": {
+                "status": "unavailable", "reason": "offline: the remote resource cache has no copy"
+            }
+        });
+        let remote = remote.as_object().expect("remote map");
+        let gap = |css: &str| runtime_sheet_import_gap(Some(&sheet), "sheet.css", css, remote, 0);
+        // A fetched font-only import (and its own import, resolved against its final URL)
+        // contributes no cascade rule.
+        assert_eq!(
+            gap("@import \"https://fonts.example.invalid/fonts.css\";.x{color:red}"),
+            None
+        );
+        // A browser refuses a cross-origin non-CSS response: no rules.
+        assert_eq!(gap("@import url(https://cdn.example.invalid/image.css);"), None);
+        assert!(
+            gap("@import \"https://cdn.example.invalid/rules.css\";")
+                .is_some_and(|reason| reason.contains("does not place"))
+        );
+        assert!(
+            gap("@import \"https://cdn.example.invalid/offline.css\";")
+                .is_some_and(|reason| reason.contains("offline"))
+        );
+        // Unread imports, remote or local, stay unresolved.
+        assert!(gap("@import \"https://elsewhere.example.invalid/x.css\";").is_some());
+        assert!(gap("@import \"./missing.css\";.x{color:red}").is_some());
+        assert_eq!(gap("/* @import is not a statement here */.x{color:red}"), None);
+    }
+
+    #[test]
+    fn a_sheet_whose_owner_has_an_unexecuted_event_handler_is_unknown_only_with_rules() {
+        let execution = json!({
+            "stylesheets": [
+                {"kind":"link","status":"readable","media":"print","unexecutedEventHandler":true,
+                 "href":"https://fonts.example.invalid/f.css",
+                 "cssText":"@font-face{font-family:A;src:url(a.woff2)}"},
+                {"kind":"link","status":"readable","media":"print","unexecutedEventHandler":true,
+                 "href":"https://cdn.example.invalid/r.css",
+                 "cssText":".x{color:red}"},
+                {"kind":"style","status":"readable","cssText":".y{color:blue}"}
+            ]
+        });
+        let Some(table) = runtime_stylesheet_cascade(&execution, &Map::new()) else {
+            panic!("sheets create the execution cascade")
+        };
+        // The font-only sheet changes no cell wherever it applies; the sheet with rules may
+        // apply under another media in a browser, so it is an unbounded unknown sheet.
+        let unknown: Vec<_> = table
+            .unknown_sheets
+            .iter()
+            .map(|sheet| (sheet.position, sheet.when.len()))
+            .collect();
+        assert_eq!(unknown, vec![(1, 0)]);
+        assert!(table.unknown_sheets[0].reason.contains("event handler"));
+        assert_eq!(table.rules.len(), 1);
     }
 
     #[test]

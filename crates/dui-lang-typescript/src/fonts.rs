@@ -3,15 +3,14 @@
 //! The default renderer is offline. Remote bytes are resolved only while the source model is
 //! extracted, content-hashed, and copied into the same run archive as first-class evidence.
 use crate::syntax::{File, children};
+use dui_built_css::remote;
 use dui_core::source_model as m;
 use sha2::{Digest, Sha256};
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
     io::Read,
-    net::ToSocketAddrs,
     path::{Path, PathBuf},
-    time::Duration,
 };
 use tree_sitter::{Node as Ast, Parser};
 
@@ -19,8 +18,6 @@ const MAX_FONT_BYTES: u64 = 4 * 1024 * 1024;
 const MAX_TOTAL_FONT_BYTES: u64 = 12 * 1024 * 1024;
 const MAX_CSS_BYTES: u64 = 1024 * 1024;
 const MAX_REMOTE_SHEETS: usize = 16;
-const MAX_CACHE_BYTES: u64 = 64 * 1024 * 1024;
-const FONT_UA: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
 #[derive(Clone)]
 pub(crate) struct DocumentResources {
@@ -269,116 +266,14 @@ fn font_diagnostic(
     });
 }
 
-fn font_cache_root() -> Option<PathBuf> {
-    if let Some(path) = std::env::var_os("DUI_FONT_CACHE") {
-        return (!path.is_empty()).then_some(PathBuf::from(path));
-    }
-    if let Some(home) = std::env::var_os("HOME").filter(|v| !v.is_empty()) {
-        return Some(PathBuf::from(home).join(".dui/font-cache"));
-    }
-    std::env::var_os("USERPROFILE")
-        .filter(|v| !v.is_empty())
-        .map(|home| PathBuf::from(home).join(".dui/font-cache"))
-}
-
-fn cache_key(url: &str) -> String {
-    format!(
-        "{:x}",
-        Sha256::digest(format!("font-fetch-v1\n{url}").as_bytes())
-    )
-}
-
-fn cache_size(root: &Path) -> u64 {
-    let blobs = root.join("blobs");
-    let Ok(entries) = fs::read_dir(blobs) else {
-        return 0;
-    };
-    entries
-        .flatten()
-        .filter_map(|entry| entry.metadata().ok())
-        .filter(|meta| meta.is_file())
-        .map(|meta| meta.len())
-        .sum()
-}
-
 struct CachedResource {
     bytes: Vec<u8>,
     sha256: String,
     final_url: String,
 }
 
-fn cached_resource(root: &Path, url: &str) -> Option<CachedResource> {
-    let key = cache_key(url);
-    let meta_path = root.join("index").join(format!("{key}.json"));
-    let meta = fs::read_to_string(meta_path).ok()?;
-    let meta: serde_json::Value = serde_json::from_str(&meta).ok()?;
-    let sha256 = meta["sha256"].as_str()?.to_owned();
-    let final_url = meta["finalUrl"].as_str().unwrap_or(url).to_owned();
-    let bytes = fs::read(root.join("blobs").join(&sha256)).ok()?;
-    if format!("{:x}", Sha256::digest(&bytes)) != sha256 {
-        return None;
-    }
-    Some(CachedResource {
-        bytes,
-        sha256,
-        final_url,
-    })
-}
-
-fn store_cached_resource(root: &Path, url: &str, resource: &CachedResource) -> Result<(), String> {
-    fs::create_dir_all(root.join("blobs"))
-        .and_then(|_| fs::create_dir_all(root.join("index")))
-        .map_err(|e| e.to_string())?;
-    let len = resource.bytes.len() as u64;
-    if cache_size(root) + len > MAX_CACHE_BYTES {
-        return Err("bounded dui font cache is full".into());
-    }
-    let blob = root.join("blobs").join(&resource.sha256);
-    if !blob.exists() {
-        let tmp = root.join("blobs").join(format!(".{}-tmp", resource.sha256));
-        fs::write(&tmp, &resource.bytes).map_err(|e| e.to_string())?;
-        fs::rename(&tmp, &blob).map_err(|e| e.to_string())?;
-    }
-    let key = cache_key(url);
-    let meta = serde_json::json!({
-        "version": 1,
-        "url": url,
-        "finalUrl": resource.final_url,
-        "sha256": resource.sha256,
-        "bytes": resource.bytes.len(),
-    });
-    fs::write(
-        root.join("index").join(format!("{key}.json")),
-        serde_json::to_vec(&meta).map_err(|e| e.to_string())?,
-    )
-    .map_err(|e| e.to_string())
-}
-
 fn public_ip(ip: std::net::IpAddr) -> bool {
-    match ip {
-        std::net::IpAddr::V4(ip) => {
-            let o = ip.octets();
-            !(o[0] == 0
-                || o[0] == 10
-                || o[0] == 127
-                || (o[0] == 169 && o[1] == 254)
-                || (o[0] == 172 && (16..=31).contains(&o[1]))
-                || (o[0] == 192 && o[1] == 168)
-                || (o[0] == 192 && o[1] == 0)
-                || (o[0] == 198 && (o[1] == 51 || o[1] == 18))
-                || (o[0] == 203 && o[1] == 0 && o[2] == 113)
-                || o[0] >= 224)
-        }
-        std::net::IpAddr::V6(ip) => {
-            let s = ip.segments();
-            !(ip.is_loopback()
-                || ip.is_unspecified()
-                || ip.is_multicast()
-                || (s[0] & 0xfe00) == 0xfc00
-                || (s[0] & 0xffc0) == 0xfe80
-                || (s[0] == 0x2001 && s[1] == 0x0db8))
-        }
-    }
+    remote::public_ip(ip)
 }
 
 /// Small RFC 3986 resolver for the HTTPS font URLs accepted by intake. It deliberately rejects
@@ -621,90 +516,18 @@ fn public_https_url(raw: &str, base: Option<&Url>) -> Result<Url, String> {
     Ok(url)
 }
 
-fn check_public_dns(url: &Url) -> Result<(), String> {
-    let Some(host) = url.host_str() else {
-        return Err("font URL has no host".into());
-    };
-    if host.parse::<std::net::IpAddr>().is_ok() {
-        return Ok(());
-    }
-    let port = url.port_or_known_default().unwrap_or(443);
-    let addresses: Vec<_> = (host, port)
-        .to_socket_addrs()
-        .map_err(|e| format!("public font host cannot be resolved: {e}"))?
-        .collect();
-    if addresses.is_empty() || addresses.iter().any(|addr| !public_ip(addr.ip())) {
-        return Err("font host does not resolve only to public addresses".into());
-    }
-    Ok(())
-}
-
+/// Fetch through the shared bounded remote-resource intake: the same request policy, cache,
+/// provenance and offline replay as every other remote stylesheet or font dui reads.
 fn fetch_public(url: &Url, max_bytes: u64) -> Result<CachedResource, String> {
-    let url_text = url.to_string();
-    if let Some(root) = font_cache_root()
-        && let Some(hit) = cached_resource(&root, &url_text)
-    {
-        return Ok(hit);
+    let resource = remote::fetch(url.as_str(), max_bytes)?;
+    if resource.bytes.is_empty() {
+        return Err("remote resource is empty".into());
     }
-    check_public_dns(url)?;
-    let config = ureq::Agent::config_builder()
-        .tls_config(
-            ureq::tls::TlsConfig::builder()
-                .provider(ureq::tls::TlsProvider::NativeTls)
-                .root_certs(ureq::tls::RootCerts::PlatformVerifier)
-                .build(),
-        )
-        .https_only(true)
-        .max_redirects(0)
-        .timeout_global(Some(Duration::from_secs(12)))
-        .user_agent(FONT_UA)
-        .accept_encoding("")
-        .proxy(None)
-        .build();
-    let agent: ureq::Agent = config.into();
-    let mut current = url.clone();
-    for redirects in 0..=3 {
-        let mut response = agent
-            .get(current.as_str())
-            .call()
-            .map_err(|e| format!("{}: {e}", current.as_str()))?;
-        let status = response.status().as_u16();
-        if (300..400).contains(&status) {
-            if redirects == 3 {
-                return Err("font resource redirects exceed the bound".into());
-            }
-            let location = response
-                .headers()
-                .get("location")
-                .and_then(|v| v.to_str().ok())
-                .ok_or("font redirect has no location")?;
-            current = public_https_url(location, Some(&current))?;
-            check_public_dns(&current)?;
-            continue;
-        }
-        if !(200..300).contains(&status) {
-            return Err(format!("font resource returned HTTP {status}"));
-        }
-        let bytes = response
-            .body_mut()
-            .with_config()
-            .limit(max_bytes)
-            .read_to_vec()
-            .map_err(|e| format!("bounded font download failed: {e}"))?;
-        if bytes.is_empty() || bytes.len() as u64 > max_bytes {
-            return Err("font resource exceeds its byte bound".into());
-        }
-        let resource = CachedResource {
-            sha256: format!("{:x}", Sha256::digest(&bytes)),
-            bytes,
-            final_url: current.to_string(),
-        };
-        if let Some(root) = font_cache_root() {
-            store_cached_resource(&root, &url_text, &resource)?;
-        }
-        return Ok(resource);
-    }
-    Err("font resource redirects exceed the bound".into())
+    Ok(CachedResource {
+        sha256: resource.sha256,
+        bytes: resource.bytes,
+        final_url: resource.final_url,
+    })
 }
 
 fn normalize_text(raw: &str) -> Option<String> {
@@ -1552,20 +1375,5 @@ pub(crate) fn font_faces(
 /// Read one materialized cached font by digest for archive publication. The caller still
 /// re-validates the bytes against the source-model metadata before writing them.
 pub fn cached_font_bytes(sha256: &str) -> Result<Option<Vec<u8>>, String> {
-    if sha256.len() != 64
-        || !sha256
-            .bytes()
-            .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
-    {
-        return Err("invalid font sha256".into());
-    }
-    let Some(root) = font_cache_root() else {
-        return Ok(None);
-    };
-    match fs::read(root.join("blobs").join(sha256)) {
-        Ok(bytes) if format!("{:x}", Sha256::digest(&bytes)) == sha256 => Ok(Some(bytes)),
-        Ok(_) => Err("cached font bytes do not match their content address".into()),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(e) => Err(e.to_string()),
-    }
+    remote::cached_blob(sha256)
 }

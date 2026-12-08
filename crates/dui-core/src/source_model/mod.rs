@@ -97,6 +97,39 @@ pub struct SourceModel {
 pub struct ExecutedDocument {
     pub url: String,
     pub served_root: String,
+    /// Remote stylesheets and font files the executed document loads, as dui read them.
+    /// A renderer answers these URLs from the recorded copies, never from the network;
+    /// any other remote stylesheet or font stays unloaded and visibly unresolved.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub remote_resources: Vec<RemoteResource>,
+}
+
+/// What a remote resource is to the document that loads it.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum RemoteResourceKind {
+    Stylesheet,
+    Font,
+}
+
+/// One remote response with its provenance. `sha256` addresses the exact bytes dui read;
+/// `asset` names the content-addressed copy published beside the model
+/// (`remote-<sha256>`). `fetchedAt` is the time of the network fetch that produced the
+/// cached copy, so replaying the cache reproduces the same record.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct RemoteResource {
+    pub url: String,
+    pub final_url: String,
+    pub kind: RemoteResourceKind,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub content_type: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub access_control_allow_origin: Option<String>,
+    pub sha256: String,
+    pub bytes: u64,
+    pub fetched_at: String,
+    pub asset: String,
 }
 
 /// One JSON input value whose provenance is a type-derived mock.

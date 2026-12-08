@@ -392,6 +392,21 @@ Principle:
 1. Cells that can't be rendered are never hidden. They show on the canvas as a separate status, **unrenderable (reason)**, distinct from `unverified`.
 2. Each platform documents the render environment it requires (e.g. a Mac runner with Xcode for Apple platforms).
 
+## Remote stylesheets and fonts (decided 2026-12-08)
+
+A browser loads the stylesheets and font files a page links from other hosts, for example a web-font stylesheet. A UI tool has to read them too, so dui reads the same remote stylesheets and font files **on the default path**, not behind an opt-in ([#935](https://github.com/de-novo/dui/issues/935)).
+
+| Rule | Details |
+|---|---|
+| Where | Only in the imperative shell (`dui-built-css::remote`, used by the CLI and the web language adapters). `dui-core` stays pure: no I/O, clock or randomness. The confined executor and the renderers never use the network; they receive the bytes as data |
+| What | HTTP(S) `GET` only, for resources the built or executed document references as a stylesheet, an `@import` or an `@font-face` source. One fixed request shape: a browser user agent, no cookies, no credentials, no proxy, at most three redirects, public hosts only, per-resource size bounds and a time bound |
+| Cache | Content-addressed under `~/.dui/cache/remote-resources/v1` (or `$DUI_REMOTE_CACHE`). Each entry records the URL, final URL, status, content type, `Access-Control-Allow-Origin`, `sha256` and fetch time. A later run replays the entry instead of the network, so the run is reproducible; a changed upstream body shows up as a different hash once the entry is removed. Failures are never cached |
+| Offline or failure | The cache is replayed. With no entry, the sheet stays unread with its reason (the unknown-sheet model of [#930](https://github.com/de-novo/dui/pull/930)); content is never guessed. The global `--offline` flag replays the cache only |
+| Content type | As in a browser: a cross-origin response that is not `text/css` is refused as a stylesheet and contributes no rules |
+| Rendering | The renderer answers the document's remote stylesheet and font requests from the recorded copies beside the model, with their recorded headers. A remote stylesheet or font without a copy is refused and marked unresolved, never loaded from the network |
+
+No browser is launched for this, and no heavy renderer is added ([Never](../../AGENTS.md#never)).
+
 ## Tech stack (decided 2026-11-19)
 
 **Rust core from day one**: one binary with no Node or Python runtime of its own. The CLI, the MCP server, the analyzer, and the deterministic combination rules all live in Rust. This replaces earlier mentions of Vite / Babel / SWC, MSW, Playwright, ts-morph, and Graphify as an engine. Versions and licenses were checked on 2026-11-19 (crates.io, npm, GitHub).

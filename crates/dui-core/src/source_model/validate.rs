@@ -146,6 +146,28 @@ impl<'a> Check<'a> {
         self.sorted("/tokens", &model.tokens, |token| &token.id);
         self.sorted("/edges", &model.edges, |edge| &edge.id);
         self.sorted("/motion", &model.motion, |motion| &motion.id);
+        if let Some(document) = model.executed_document.as_ref() {
+            self.sorted(
+                "/executedDocument/remoteResources",
+                &document.remote_resources,
+                |resource| &resource.url,
+            );
+            for (index, resource) in document.remote_resources.iter().enumerate() {
+                let pointer = format!("/executedDocument/remoteResources/{index}");
+                if !(resource.url.starts_with("https://") || resource.url.starts_with("http://"))
+                {
+                    self.error(format!("{pointer}/url"), "must be an HTTP(S) URL");
+                }
+                self.non_empty(format!("{pointer}/finalUrl"), &resource.final_url);
+                self.non_empty(format!("{pointer}/fetchedAt"), &resource.fetched_at);
+                if !is_sha256(&resource.sha256) {
+                    self.error(format!("{pointer}/sha256"), "must be lowercase hex SHA-256");
+                }
+                if resource.asset != format!("remote-{}", resource.sha256) {
+                    self.error(format!("{pointer}/asset"), "must be remote-<sha256>");
+                }
+            }
+        }
 
         for (index, file) in model.files.iter().enumerate() {
             let pointer = format!("/files/{index}");
