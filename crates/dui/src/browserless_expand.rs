@@ -4952,9 +4952,13 @@ fn measurement_feedback(
         .iter()
         .find(|candidate| candidate.id == component)
     {
-        Some(component_model) => {
-            crate::layout_reads::measurement_boxes(&component_model.root, &tree, &facts, &visuals)
-        }
+        Some(component_model) => crate::layout_reads::measurement_boxes(
+            &component_model.root,
+            &tree,
+            &facts,
+            &visuals,
+            model.built_css_cascade.as_ref(),
+        ),
         None => (Map::new(), Vec::new()),
     };
     let mut canvas_sizes = std::collections::BTreeMap::new();

@@ -836,6 +836,83 @@ tab.textContent = 'Executed static document';"#,
 }
 
 #[test]
+fn static_block_image_in_inline_content_lazy_loads_after_measurement_feedback() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    let project = directory.path().join("lazy-static-project");
+    fs::create_dir_all(&project).expect("static project");
+    fs::write(project.join("photo.png"), base64_png()).expect("image fixture");
+    fs::write(
+        project.join("index.html"),
+        r#"<!doctype html><html lang="en"><head><title>Lazy static fixture</title></head><body><main><p><img src="/photo.png" width="100" height="50" loading="lazy" style="display:block"></p></main></body></html>"#,
+    )
+    .expect("static document");
+    let model = dui_lang_html::extract(&project, Path::new("index.html")).expect("html model");
+    let model_dir = directory.path().join("lazy-static-model");
+    fs::create_dir_all(&model_dir).expect("model dir");
+    fs::write(
+        model_dir.join("source-model.json"),
+        serde_json::to_vec(&model).expect("model json"),
+    )
+    .expect("source model");
+    fs::write(
+        model_dir.join("snapshot.json"),
+        serde_json::to_vec(&serde_json::json!({"projectRoot": project})).expect("snapshot json"),
+    )
+    .expect("snapshot");
+    fs::write(
+        directory.path().join("lazy-static-inputs.json"),
+        serde_json::to_vec(&serde_json::json!({
+            "version": 1,
+            "defaultState": "default",
+            "states": {"default": {"slots": {}, "expressions": {}}}
+        }))
+        .expect("inputs json"),
+    )
+    .expect("inputs");
+    let out = directory.path().join("lazy-static-executed.json");
+    let mut command = Command::new(env!("CARGO_BIN_EXE_dui"));
+    command
+        .arg("expand")
+        .arg(model_dir.join("source-model.json"))
+        .arg("--component")
+        .arg("index.html#document")
+        .arg("--inputs")
+        .arg(directory.path().join("lazy-static-inputs.json"))
+        .arg("--width")
+        .arg("390")
+        .arg("--height")
+        .arg("844")
+        .arg("--out")
+        .arg(&out)
+        .arg("--execute");
+    let output = command.output().expect("dui expand runs");
+    let response: Value = serde_json::from_slice(&output.stdout).expect("expand json");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let root = expanded_root(&out, "index.html#document");
+    let image = find_element_by_tag(&root, "img").expect("expanded lazy image");
+    let prop = |name: &str| {
+        image
+            .get("props")
+            .and_then(|props| props.get(name))
+            .and_then(|value| value.get("value"))
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned()
+    };
+    assert_eq!(prop("data-dui-image-status"), "loaded", "{image}");
+    assert_eq!(
+        prop("data-dui-lazy-intersection"),
+        "intersecting",
+        "{image}"
+    );
+}
+
+#[test]
 fn static_shaped_document_with_a_hydration_entry_still_requires_boot_data() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_static_fixture(
@@ -1686,6 +1763,152 @@ if (top === top) probe.setAttribute('data-top', String(probe.offsetTop));
     let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
     let probe = find_element_by_class(&root, "probe").expect("probe");
     assert_eq!(probe["props"]["data-top"]["value"], "0", "{probe}");
+}
+
+/// Dependency-scoped taint: a later in-flow block sibling cannot move an earlier block.
+/// The list and overflow-wrap declarations before the probe are independently proven
+/// inapplicable here (`list-style:none` creates no marker, and every measured word fits).
+#[test]
+fn later_block_unknown_and_proven_inapplicable_properties_do_not_taint_earlier_reads() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const style = document.createElement('style');
+style.textContent = 'ul { list-style: none; margin: 0; padding: 0; } a { overflow-wrap: break-word; } .probe { width: 20px; height: 6px; } .unknown { width: 30px; height: 8px; zoom: 2; }';
+document.head.appendChild(style);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const list = document.createElement('ul');
+const item = document.createElement('li');
+const link = document.createElement('a');
+link.href = '#';
+link.textContent = 'short link';
+item.appendChild(link);
+list.appendChild(item);
+const probe = document.createElement('div');
+probe.className = 'probe';
+const unknown = document.createElement('div');
+unknown.className = 'unknown';
+root.append(list, probe, unknown);
+document.body.appendChild(root);
+const top = probe.getBoundingClientRect().top;
+if (top === top) probe.setAttribute('data-top', String(top));
+"#,
+    );
+    let out = directory.path().join("dependency-scoped.json");
+    let report = directory.path().join("dependency-scoped-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["execution"]["status"], "executed");
+    let report = report_json(&report);
+    assert_eq!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{}",
+        report["measurementReads"]
+    );
+    assert!(
+        response["execution"]["verification"].is_null(),
+        "{response}"
+    );
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let probe = find_element_by_class(&root, "probe").expect("probe");
+    assert!(
+        probe["props"]["data-top"]["value"].as_str().is_some(),
+        "{probe}"
+    );
+}
+
+/// Flex items are interdependent in both directions: even a later item's unknown size can
+/// change the container's sizing and distribution of an earlier item.
+#[test]
+fn later_flex_item_unknown_still_taints_an_earlier_item_read() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const style = document.createElement('style');
+style.textContent = '.frame { display: flex; } .probe { width: 20px; height: 6px; } .unknown { width: 30px; height: 8px; zoom: 2; }';
+document.head.appendChild(style);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const frame = document.createElement('div');
+frame.className = 'frame';
+const probe = document.createElement('div');
+probe.className = 'probe';
+const unknown = document.createElement('div');
+unknown.className = 'unknown';
+frame.append(probe, unknown);
+root.appendChild(frame);
+document.body.appendChild(root);
+if (probe.getBoundingClientRect().left === probe.getBoundingClientRect().left) {
+  probe.setAttribute('data-left', String(probe.getBoundingClientRect().left));
+}
+"#,
+    );
+    let out = directory.path().join("flex-tainted.json");
+    let report = directory.path().join("flex-tainted-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    let report = report_json(&report);
+    assert!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"]
+            .as_u64()
+            .is_some_and(|count| count >= 1),
+        "{}",
+        report["measurementReads"]
+    );
+    assert_eq!(
+        response["execution"]["verification"]["reason"], "layout-read-unknown",
+        "{response}"
+    );
+    let expanded = fs::read_to_string(&out).expect("expanded output");
+    assert!(!expanded.contains("data-left"), "{expanded}");
+}
+
+/// Only the proven no-marker case is excluded. A list that can generate a marker remains
+/// layout unknown until marker layout is modeled.
+#[test]
+fn non_none_list_marker_remains_a_layout_unknown() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const style = document.createElement('style');
+style.textContent = 'ul { list-style: disc; margin: 0; padding-left: 20px; } .probe { width: 20px; height: 6px; }';
+document.head.appendChild(style);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const list = document.createElement('ul');
+const item = document.createElement('li');
+item.textContent = 'item';
+list.appendChild(item);
+const probe = document.createElement('div');
+probe.className = 'probe';
+root.append(list, probe);
+document.body.appendChild(root);
+const top = probe.getBoundingClientRect().top;
+if (top === top) probe.setAttribute('data-top', String(top));
+"#,
+    );
+    let out = directory.path().join("marker-unknown.json");
+    let report = directory.path().join("marker-unknown-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    let report = report_json(&report);
+    assert!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"]
+            .as_u64()
+            .is_some_and(|count| count >= 1),
+        "{}",
+        report["measurementReads"]
+    );
+    assert_eq!(
+        response["execution"]["verification"]["reason"], "layout-read-unknown",
+        "{response}"
+    );
+    let expanded = fs::read_to_string(&out).expect("expanded output");
+    assert!(!expanded.contains("data-top"), "{expanded}");
 }
 
 #[test]

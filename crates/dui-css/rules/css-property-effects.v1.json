@@ -757,6 +757,24 @@
       "containsPositioned": true,
       "category": "transform",
       "spec": "CSS Transforms Module Level 2 (translate): applies a transform after layout; transforms affect painting and the visual overflow area, not the layout size or position of the box."
+    },
+    "list-style-position": {
+      "affectsPaint": true,
+      "affectsLayout": true,
+      "category": "list",
+      "spec": "CSS Lists Module Level 3 §3.2 (list-style-position): positions the list item marker box inside or outside the list item, affecting layout when a marker box exists."
+    },
+    "list-style-image": {
+      "affectsPaint": true,
+      "affectsLayout": true,
+      "category": "list",
+      "spec": "CSS Lists Module Level 3 §3.4 (list-style-image): selects image marker contents, whose marker box participates in layout."
+    },
+    "word-wrap": {
+      "affectsPaint": false,
+      "affectsLayout": true,
+      "category": "text-layout",
+      "spec": "CSS Text Module Level 3 §5.4 (word-wrap): legacy alias of overflow-wrap; controls emergency wrapping of otherwise unbreakable content."
     }
   }
 }
