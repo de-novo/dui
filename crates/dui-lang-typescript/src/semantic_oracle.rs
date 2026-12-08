@@ -654,33 +654,100 @@ setInterval(()=>{},1000);
         if !node_available() {
             return;
         }
-        let script = r#"console.log(JSON.stringify({status:"ready",protocol:1,memoryBytes:1}));
-(await import("node:readline")).createInterface({input:process.stdin}).on("line",(line)=>{
-  const request=JSON.parse(line);
-  const send=()=>console.log(JSON.stringify({id:request.id,status:"ok",inputTypes:[],memoryBytes:1}));
-  if(request.id===1) setTimeout(send,150);
-  else setTimeout(send,150);
+        let script = r#"import { appendFileSync, existsSync, writeFileSync, writeSync } from "node:fs";
+import readline from "node:readline";
+
+const eventsPath = __EVENTS_PATH__;
+const releasePath = __RELEASE_PATH__;
+const warmupSentPath = __WARMUP_SENT_PATH__;
+const event = (name) => appendFileSync(eventsPath, name + "\n");
+const send = (value) => writeSync(1, JSON.stringify(value) + "\n");
+send({ status: "ready", protocol: 1, memoryBytes: 1 });
+
+const pending = [];
+let busy = false;
+function processNext() {
+  if (busy || pending.length === 0) return;
+  const request = pending.shift();
+  if (request.op === "close") process.exit(0);
+  busy = true;
+  if (request.op === "query" && Array.isArray(request.queries) && request.queries.length === 0) {
+    event("warmup-received");
+    let polls = 0;
+    const timer = setInterval(() => {
+      polls += 1;
+      const released = existsSync(releasePath);
+      if (!released && polls < 2000) return;
+      clearInterval(timer);
+      if (!released) event("warmup-release-missing");
+      writeFileSync(warmupSentPath, "sent");
+      send({ id: request.id, status: "ok", inputTypes: [], memoryBytes: 1 });
+      event("warmup-sent");
+      busy = false;
+      processNext();
+    }, 5);
+    return;
+  }
+  event("query-received");
+  send({
+    id: request.id,
+    status: "ok",
+    inputTypes: [{ id: "probe", type: "after-warmup" }],
+    memoryBytes: 1,
+  });
+  busy = false;
+  processNext();
+}
+
+readline.createInterface({ input: process.stdin, terminal: false }).on("line", (line) => {
+  if (!line.trim()) return;
+  pending.push(JSON.parse(line));
+  processNext();
 });
 "#;
-        let (project, _) = fixture(script);
-        let started = Instant::now();
-        let mut service =
-            start_test_service(project.path(), script, Duration::from_millis(500), u64::MAX)
-                .expect("ready fake service");
+        let (project, home) = fixture(script);
+        let events_path = home.path().join("events.log");
+        let release_path = home.path().join("release-warmup");
+        let warmup_sent_path = home.path().join("warmup-sent");
+        let script = script
+            .replace(
+                "__EVENTS_PATH__",
+                &json!(events_path.to_string_lossy()).to_string(),
+            )
+            .replace(
+                "__RELEASE_PATH__",
+                &json!(release_path.to_string_lossy()).to_string(),
+            )
+            .replace(
+                "__WARMUP_SENT_PATH__",
+                &json!(warmup_sent_path.to_string_lossy()).to_string(),
+            );
+        let mut service = start_test_service(
+            project.path(),
+            &script,
+            Duration::from_millis(500),
+            u64::MAX,
+        )
+        .expect("ready fake service");
         assert!(
-            started.elapsed() < Duration::from_millis(100),
-            "warmup must not block startup: {:?}",
-            started.elapsed()
+            !warmup_sent_path.exists(),
+            "startup returned before warmup completed"
         );
-        let query_started = Instant::now();
+        std::fs::write(&release_path, "release").expect("warmup release");
         let result = service
-            .query_types(&[], &[], false)
+            .query_types(
+                &[json!({"id":"probe","file":"index.ts","start":0,"end":1})],
+                &[],
+                false,
+            )
             .expect("ordered warm and caller query responses");
-        assert_eq!(result["inputTypes"], json!([]));
+        assert_eq!(result["inputTypes"][0]["type"], json!("after-warmup"));
+
+        let events = std::fs::read_to_string(&events_path).expect("event log contents");
+        let order = events.lines().collect::<Vec<_>>();
         assert!(
-            query_started.elapsed() >= Duration::from_millis(100),
-            "caller query must preserve the warm project's response order: {:?}",
-            query_started.elapsed()
+            order.starts_with(&["warmup-received", "warmup-sent", "query-received"]),
+            "the first caller query is processed after warmup: {order:?}"
         );
     }
 
