@@ -91,6 +91,8 @@ pub struct NodeLayoutFacts {
     pub display: Option<String>,
     /// Computed `position` keyword; `None` when no declaration set it.
     pub position: Option<String>,
+    /// Computed physical float side (`left` or `right`); `None` when the box does not float.
+    pub float: Option<String>,
     /// Computed `overflow-x` keyword; `None` when no declaration set it.
     pub overflow_x: Option<String>,
     /// Computed `overflow-y` keyword; `None` when no declaration set it.
@@ -127,11 +129,21 @@ impl std::error::Error for LayoutError {}
 pub trait LayoutMeasurer: TextMeasurer {}
 impl<T: TextMeasurer> LayoutMeasurer for T {}
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct FloatRect {
+    top: f64,
+    bottom: f64,
+    left: f64,
+    right: f64,
+    left_float: bool,
+}
+
 #[derive(Clone, Debug)]
 struct LeafContext {
     text: String,
     style: TextStyle,
     intrinsic: Option<(f64, f64)>,
+    float_rects: Vec<FloatRect>,
     no_wrap: bool,
     measure_insets: Size<f64>,
     inline_tokens: Vec<InlineToken>,
@@ -229,6 +241,7 @@ struct Record {
     font: FontUnitMetrics,
     positioned: bool,
     position: Option<String>,
+    float: Option<String>,
     transformed: bool,
     display: Option<String>,
     overflow_x: Option<String>,
@@ -1597,6 +1610,18 @@ fn grid_item_placement(
     }
 }
 
+fn physical_float_side(style: &ComputedStyle) -> Option<String> {
+    let value = keyword(&style.values, sm::StyleProperty::Float)?;
+    let rtl = keyword(&style.values, sm::StyleProperty::WritingDirection) == Some("rtl");
+    match value {
+        "left" => Some("left".to_owned()),
+        "right" => Some("right".to_owned()),
+        "inline-start" => Some(if rtl { "right" } else { "left" }.to_owned()),
+        "inline-end" => Some(if rtl { "left" } else { "right" }.to_owned()),
+        _ => None,
+    }
+}
+
 fn taffy_style(style: &ComputedStyle, env: LayoutEnvironment, tag: &str, leaf: bool) -> Style {
     let mut out = Style {
         box_sizing: if keyword(&style.values, sm::StyleProperty::BoxSizing) == Some("border-box") {
@@ -1939,6 +1964,27 @@ fn taffy_style(style: &ComputedStyle, env: LayoutEnvironment, tag: &str, leaf: b
     if let Some(value) = length_auto(env, font_size, style.values.get(&sm::StyleProperty::Left)) {
         out.inset.left = value;
     }
+
+    let rtl = out.direction == Direction::Rtl;
+    out.float = match keyword(&style.values, sm::StyleProperty::Float) {
+        Some("left") => taffy::Float::Left,
+        Some("right") => taffy::Float::Right,
+        Some("inline-start") if rtl => taffy::Float::Right,
+        Some("inline-start") => taffy::Float::Left,
+        Some("inline-end") if rtl => taffy::Float::Left,
+        Some("inline-end") => taffy::Float::Right,
+        _ => taffy::Float::None,
+    };
+    out.clear = match keyword(&style.values, sm::StyleProperty::Clear) {
+        Some("left") => taffy::Clear::Left,
+        Some("right") => taffy::Clear::Right,
+        Some("both") => taffy::Clear::Both,
+        Some("inline-start") if rtl => taffy::Clear::Right,
+        Some("inline-start") => taffy::Clear::Left,
+        Some("inline-end") if rtl => taffy::Clear::Left,
+        Some("inline-end") => taffy::Clear::Right,
+        _ => taffy::Clear::None,
+    };
 
     out.overflow.x = match keyword(&style.values, sm::StyleProperty::OverflowX) {
         Some("hidden") => Overflow::Hidden,
@@ -3299,6 +3345,7 @@ impl<'a> Builder<'a> {
             && !self.child_item_context.last().copied().unwrap_or(false)
             && !style.values.contains_key(&sm::StyleProperty::Width)
             && !matches!(tag.as_deref(), Some("canvas"))
+            && physical_float_side(style).is_none()
         {
             taffy_style.size.width = Dimension::percent(1.0);
         }
@@ -3345,6 +3392,7 @@ impl<'a> Builder<'a> {
             text,
             style: text_style,
             intrinsic,
+            float_rects: Vec::new(),
             no_wrap,
             measure_insets,
             inline_tokens: inline_tokens.clone(),
@@ -3388,6 +3436,7 @@ impl<'a> Builder<'a> {
                 None | Some("static")
             ),
             position: keyword(&style.values, sm::StyleProperty::Position).map(str::to_owned),
+            float: physical_float_side(&style),
             transformed: matches!(
                 style.values.get(&sm::StyleProperty::Transform),
                 Some(sm::StyleValue::Transforms { operations }) if !operations.is_empty()
@@ -3592,6 +3641,7 @@ impl<'a> Builder<'a> {
             font: self.env.font,
             positioned: false,
             position: None,
+            float: None,
             transformed: false,
             display: None,
             overflow_x: None,
@@ -3656,6 +3706,7 @@ impl<'a> Builder<'a> {
             font: self.env.font,
             positioned: false,
             position: None,
+            float: None,
             transformed: false,
             display: None,
             overflow_x: None,
@@ -4038,6 +4089,7 @@ impl<'a> Builder<'a> {
                 None | Some("static")
             ),
             position: keyword(&style.values, sm::StyleProperty::Position).map(str::to_owned),
+            float: physical_float_side(&style),
             transformed: matches!(
                 style.values.get(&sm::StyleProperty::Transform),
                 Some(sm::StyleValue::Transforms { operations }) if !operations.is_empty()
@@ -4081,8 +4133,34 @@ struct InlineLineEntry {
 #[derive(Clone, Debug)]
 struct InlineLine {
     entries: Vec<InlineLineEntry>,
+    x: f64,
+    available_width: f64,
     width: f64,
     line_height: f64,
+}
+
+fn line_slot(floats: &[FloatRect], content_width: f64, top: f64, height: f64) -> (f64, f64) {
+    if floats.is_empty() || !content_width.is_finite() {
+        return (0.0, content_width);
+    }
+    let bottom = top + height.max(0.0);
+    let mut left_edge: f64 = 0.0;
+    let mut right_edge = content_width;
+    for float in floats {
+        let overlaps = float.top < bottom && float.bottom > top;
+        if !overlaps {
+            continue;
+        }
+        if float.right <= 0.0 || float.left >= content_width {
+            continue;
+        }
+        if float.left_float {
+            left_edge = left_edge.max(float.right);
+        } else {
+            right_edge = right_edge.min(float.left);
+        }
+    }
+    (left_edge, (right_edge - left_edge).max(0.0))
 }
 
 fn inline_entries_line_height(
@@ -4110,24 +4188,33 @@ fn inline_entries_line_height(
     }
 }
 
+#[allow(unused_assignments)]
 fn layout_inline_tokens(
     tokens: &[InlineToken],
     width_limit: Option<f64>,
     no_wrap: bool,
     fallback_line_height: f64,
+    floats: &[FloatRect],
 ) -> Vec<InlineLine> {
     if tokens.is_empty() {
         return Vec::new();
     }
     let unlimited = no_wrap || width_limit.is_none_or(|width| !width.is_finite());
-    let limit = width_limit.unwrap_or(f64::INFINITY);
+    let content_width = width_limit.unwrap_or(f64::INFINITY);
     let mut lines: Vec<InlineLine> = Vec::new();
     let mut entries: Vec<InlineLineEntry> = Vec::new();
     let mut line_width = 0.0;
     let mut line_height = fallback_line_height;
+    let mut line_y = 0.0;
+    let (mut line_x, mut limit) = if unlimited {
+        (0.0, f64::INFINITY)
+    } else {
+        line_slot(floats, content_width, line_y, fallback_line_height)
+    };
     let mut pending_space = 0.0;
     let mut pending_space_token = None::<usize>;
 
+    #[allow(clippy::too_many_arguments)]
     fn finish_line(
         lines: &mut Vec<InlineLine>,
         entries: &mut Vec<InlineLineEntry>,
@@ -4135,22 +4222,29 @@ fn layout_inline_tokens(
         line_height: &mut f64,
         fallback_line_height: f64,
         tokens: &[InlineToken],
+        line_x: f64,
+        limit: f64,
+        line_y: &mut f64,
     ) {
         if !entries.is_empty() {
             let metrics_line_height =
                 inline_entries_line_height(entries, tokens, fallback_line_height);
+            let height = (*line_height).max(metrics_line_height);
             lines.push(InlineLine {
                 entries: std::mem::take(entries),
+                x: line_x,
+                available_width: limit,
                 width: *width,
-                line_height: (*line_height).max(metrics_line_height),
+                line_height: height,
             });
+            *line_y += height;
         }
         *width = 0.0;
         *line_height = fallback_line_height;
     }
 
-    for (index, token) in tokens.iter().enumerate() {
-        if token.hard_break {
+    macro_rules! close_line {
+        () => {{
             finish_line(
                 &mut lines,
                 &mut entries,
@@ -4158,7 +4252,19 @@ fn layout_inline_tokens(
                 &mut line_height,
                 fallback_line_height,
                 tokens,
+                line_x,
+                limit,
+                &mut line_y,
             );
+            if !unlimited {
+                (line_x, limit) = line_slot(floats, content_width, line_y, fallback_line_height);
+            }
+        }};
+    }
+
+    for (index, token) in tokens.iter().enumerate() {
+        if token.hard_break {
+            close_line!();
             pending_space = 0.0;
             pending_space_token = None;
             continue;
@@ -4187,17 +4293,10 @@ fn layout_inline_tokens(
             pending_space
         };
         if !entries.is_empty()
-            && limit > 0.0
+            && limit >= 0.0
             && line_width + space_before + token.width > limit + 0.01
         {
-            finish_line(
-                &mut lines,
-                &mut entries,
-                &mut line_width,
-                &mut line_height,
-                fallback_line_height,
-                tokens,
-            );
+            close_line!();
             pending_space = 0.0;
             pending_space_token = None;
             space_before = 0.0;
@@ -4218,14 +4317,7 @@ fn layout_inline_tokens(
         line_width += token.width;
         line_height = line_height.max(token.line_height);
     }
-    finish_line(
-        &mut lines,
-        &mut entries,
-        &mut line_width,
-        &mut line_height,
-        fallback_line_height,
-        tokens,
-    );
+    close_line!();
     lines
 }
 
@@ -4235,6 +4327,7 @@ fn measure_inline_tokens(
     min_content: bool,
     no_wrap: bool,
     fallback_line_height: f64,
+    floats: &[FloatRect],
 ) -> (f64, f64) {
     if tokens.is_empty() {
         return (0.0, 0.0);
@@ -4248,10 +4341,10 @@ fn measure_inline_tokens(
             .filter(|token| !token.space || token.preserved_space)
             .map(|token| token.width)
             .fold(0.0f64, f64::max);
-        return measure_inline_tokens(tokens, Some(width), false, false, fallback_line_height);
+        return measure_inline_tokens(tokens, Some(width), false, false, fallback_line_height, &[]);
     }
     let tokens = fit_replaced_tokens(tokens, width_limit);
-    let lines = layout_inline_tokens(&tokens, width_limit, no_wrap, fallback_line_height);
+    let lines = layout_inline_tokens(&tokens, width_limit, no_wrap, fallback_line_height, floats);
     let width = lines.iter().map(|line| line.width).fold(0.0f64, f64::max);
     let height = lines.iter().map(|line| line.line_height).sum();
     (width, height)
@@ -4264,11 +4357,11 @@ fn inline_item_bounds(
     container_line_height: f64,
     align: Option<&str>,
     no_wrap: bool,
+    floats: &[FloatRect],
 ) -> Vec<Option<(f64, f64, f64, f64)>> {
     let tokens = fit_replaced_tokens(tokens, Some(width));
     let tokens = tokens.as_ref();
-    let lines = layout_inline_tokens(tokens, Some(width), no_wrap, container_line_height);
-    let width_limit = width.max(0.0);
+    let lines = layout_inline_tokens(tokens, Some(width), no_wrap, container_line_height, floats);
     let mut bounds = vec![None::<(f64, f64, f64, f64)>; item_count];
     let mut line_y = 0.0;
     for line in &lines {
@@ -4285,12 +4378,18 @@ fn inline_item_bounds(
             });
         let line_baseline =
             line_y + (line.line_height - line_ascent - line_descent).max(0.0) / 2.0 + line_ascent;
-        let mut cursor = match align {
-            Some("center") => (width_limit - line.width) / 2.0,
-            Some("right") | Some("end") => width_limit - line.width,
-            _ => 0.0,
-        }
-        .max(0.0);
+        let available_width = if line.available_width.is_finite() {
+            line.available_width
+        } else {
+            width.max(0.0)
+        };
+        let mut cursor = line.x
+            + match align {
+                Some("center") => (available_width - line.width) / 2.0,
+                Some("right") | Some("end") => available_width - line.width,
+                _ => 0.0,
+            }
+            .max(0.0);
         for entry in &line.entries {
             if let Some(token_index) = entry.token {
                 let token = &tokens[token_index];
@@ -4333,20 +4432,26 @@ fn inline_text_fragments(
     container_line_height: f64,
     align: Option<&str>,
     no_wrap: bool,
+    floats: &[FloatRect],
 ) -> Vec<TextLineFragment> {
     let tokens = fit_replaced_tokens(tokens, Some(width));
     let tokens = tokens.as_ref();
-    let lines = layout_inline_tokens(tokens, Some(width), no_wrap, container_line_height);
-    let width_limit = width.max(0.0);
+    let lines = layout_inline_tokens(tokens, Some(width), no_wrap, container_line_height, floats);
     let mut fragments = Vec::new();
     let mut line_y = 0.0;
     for (line_index, line) in lines.iter().enumerate() {
-        let mut cursor = match align {
-            Some("center") => (width_limit - line.width) / 2.0,
-            Some("right") | Some("end") => width_limit - line.width,
-            _ => 0.0,
-        }
-        .max(0.0);
+        let available_width = if line.available_width.is_finite() {
+            line.available_width
+        } else {
+            width.max(0.0)
+        };
+        let mut cursor = line.x
+            + match align {
+                Some("center") => (available_width - line.width) / 2.0,
+                Some("right") | Some("end") => available_width - line.width,
+                _ => 0.0,
+            }
+            .max(0.0);
         let line_fragment_start = fragments.len();
         for entry in &line.entries {
             if let Some(token_index) = entry.token {
@@ -4523,6 +4628,9 @@ fn absolute_box(
             container_line_height,
             record.inline_align.as_deref(),
             record.inline_no_wrap,
+            tree.get_node_context(record.taffy)
+                .map(|context| context.float_rects.as_slice())
+                .unwrap_or(&[]),
         );
         let text_height = text_lines
             .iter()
@@ -4551,6 +4659,9 @@ fn absolute_box(
                 container_line_height,
                 record.inline_align.as_deref(),
                 record.inline_no_wrap,
+                tree.get_node_context(record.taffy)
+                    .map(|context| context.float_rects.as_slice())
+                    .unwrap_or(&[]),
             );
             for (index, item) in record.inline_items.iter().enumerate() {
                 if let Some((left, top, right, bottom)) = bounds.get(index).copied().flatten() {
@@ -4704,6 +4815,7 @@ fn compute_tree_layout(
                             min_content,
                             context.no_wrap,
                             fallback_line_height,
+                            &context.float_rects,
                         );
                         TextMeasure {
                             width,
@@ -5237,6 +5349,181 @@ fn resolve_absolute_percentage_calcs(
     Ok(true)
 }
 
+fn absolute_root_box(builder: &Builder<'_>, root: NodeId) -> Result<BoxNode, LayoutError> {
+    let mut by_id = BTreeMap::new();
+    let mut children: BTreeMap<u64, Vec<NodeId>> = BTreeMap::new();
+    for record in &builder.records {
+        by_id.insert(u64::from(record.taffy), record);
+        if let Some(parent) = record.parent {
+            children
+                .entry(u64::from(parent))
+                .or_default()
+                .push(record.taffy);
+        }
+    }
+    let Some(root_record) = by_id.get(&u64::from(root)).copied() else {
+        return Err(LayoutError("root layout record missing".to_owned()));
+    };
+    Ok(absolute_box(
+        &by_id,
+        &builder.tree,
+        root_record,
+        0.0,
+        0.0,
+        &children,
+    ))
+}
+
+#[derive(Clone, Copy)]
+struct BoxGeometry<'a> {
+    node: &'a BoxNode,
+    participating_bfc: &'a str,
+    establishes_bfc: bool,
+}
+
+fn box_establishes_bfc(node: &BoxNode, facts: &LayoutFacts, root: bool) -> bool {
+    if root {
+        return true;
+    }
+    let Some(fact) = facts.get(&node.id) else {
+        return false;
+    };
+    fact.float.is_some()
+        || matches!(fact.position.as_deref(), Some("absolute" | "fixed"))
+        || matches!(
+            fact.display.as_deref(),
+            Some(
+                "flow-root"
+                    | "inline-block"
+                    | "table-cell"
+                    | "table-caption"
+                    | "flex"
+                    | "inline-flex"
+                    | "grid"
+                    | "inline-grid"
+            )
+        )
+        || fact
+            .overflow_x
+            .as_deref()
+            .is_some_and(|value| value != "visible")
+        || fact
+            .overflow_y
+            .as_deref()
+            .is_some_and(|value| value != "visible")
+}
+
+fn collect_box_geometry<'a>(
+    node: &'a BoxNode,
+    facts: &LayoutFacts,
+    participating_bfc: &'a str,
+    root: bool,
+    out: &mut Vec<BoxGeometry<'a>>,
+) {
+    let establishes = box_establishes_bfc(node, facts, root);
+    out.push(BoxGeometry {
+        node,
+        participating_bfc,
+        establishes_bfc: establishes,
+    });
+    let child_bfc = if establishes {
+        node.id.as_str()
+    } else {
+        participating_bfc
+    };
+    for child in &node.children {
+        collect_box_geometry(child, facts, child_bfc, false, out);
+    }
+}
+
+/// Margin-box rectangles of floats, translated into each inline container's content
+/// coordinate system. Only floats participating in the same block formatting context
+/// shorten that container's line boxes (CSS 2.1 §9.4.2, §9.5 and §10.6.7).
+fn float_line_constraints(
+    root_box: &BoxNode,
+    facts: &LayoutFacts,
+) -> BTreeMap<String, Vec<FloatRect>> {
+    let mut geometry = Vec::new();
+    collect_box_geometry(root_box, facts, root_box.id.as_str(), true, &mut geometry);
+    let floats: Vec<_> = geometry
+        .iter()
+        .filter_map(|entry| {
+            let fact = facts.get(&entry.node.id)?;
+            let side = fact.float.as_deref()?;
+            Some((
+                entry.participating_bfc,
+                entry.node,
+                fact.margin,
+                side == "left",
+            ))
+        })
+        .collect();
+    let mut out = BTreeMap::<String, Vec<FloatRect>>::new();
+    for target in &geometry {
+        let target_bfc = if target.establishes_bfc {
+            target.node.id.as_str()
+        } else {
+            target.participating_bfc
+        };
+        let content_x = target.node.x + target.node.border.left + target.node.padding.left;
+        let content_y = target.node.y + target.node.border.top + target.node.padding.top;
+        let rects: Vec<FloatRect> = floats
+            .iter()
+            .filter(|(float_bfc, float_node, _, _)| {
+                *float_bfc == target_bfc && float_node.id != target.node.id
+            })
+            .map(|(_, float_node, margin, left_float)| FloatRect {
+                top: float_node.y - margin.top - content_y,
+                bottom: float_node.y + float_node.height + margin.bottom - content_y,
+                left: float_node.x - margin.left - content_x,
+                right: float_node.x + float_node.width + margin.right - content_x,
+                left_float: *left_float,
+            })
+            .collect();
+        if !rects.is_empty() {
+            out.insert(target.node.id.clone(), rects);
+        }
+    }
+    out
+}
+
+fn update_float_line_contexts(
+    builder: &mut Builder<'_>,
+    constraints: &BTreeMap<String, Vec<FloatRect>>,
+) -> Result<bool, LayoutError> {
+    let mut updates = Vec::new();
+    for record in &builder.records {
+        if record.inline_tokens.is_empty() {
+            continue;
+        }
+        let rects = constraints
+            .get(&record.model_id)
+            .cloned()
+            .unwrap_or_default();
+        let current = builder
+            .tree
+            .get_node_context(record.taffy)
+            .map(|context| context.float_rects.as_slice())
+            .unwrap_or(&[]);
+        if current != rects.as_slice() {
+            updates.push((record.taffy, rects));
+        }
+    }
+    if updates.is_empty() {
+        return Ok(false);
+    }
+    for (node, rects) in updates {
+        if let Some(context) = builder.tree.get_node_context_mut(node) {
+            context.float_rects = rects;
+        }
+        builder
+            .tree
+            .mark_dirty(node)
+            .map_err(|error| LayoutError(error.to_string()))?;
+    }
+    Ok(true)
+}
+
 pub fn layout_model(
     model: &sm::SourceModel,
     input: &LayoutInput,
@@ -5350,21 +5637,16 @@ pub fn layout_model_with_facts(
     )? {
         compute_tree_layout(&mut builder.tree, root, available, builder.measurer)?;
     }
-    let mut by_id = BTreeMap::new();
-    let mut children: BTreeMap<u64, Vec<NodeId>> = BTreeMap::new();
-    for record in &builder.records {
-        by_id.insert(u64::from(record.taffy), record);
-        if let Some(parent) = record.parent {
-            children
-                .entry(u64::from(parent))
-                .or_default()
-                .push(record.taffy);
+    for _ in 0..4 {
+        let preliminary = absolute_root_box(&builder, root)?;
+        let preliminary_facts = layout_facts(&builder);
+        let constraints = float_line_constraints(&preliminary, &preliminary_facts);
+        if !update_float_line_contexts(&mut builder, &constraints)? {
+            break;
         }
+        compute_tree_layout(&mut builder.tree, root, available, builder.measurer)?;
     }
-    let Some(root_record) = by_id.get(&u64::from(root)).copied() else {
-        return Err(LayoutError("root layout record missing".to_owned()));
-    };
-    let mut root_box = absolute_box(&by_id, &builder.tree, root_record, 0.0, 0.0, &children);
+    let mut root_box = absolute_root_box(&builder, root)?;
     apply_svg_geometry(&mut root_box, &component.root);
     let facts = layout_facts(&builder);
     Ok((
@@ -5398,6 +5680,7 @@ fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
             .or_insert_with(|| NodeLayoutFacts {
                 display: record.display.clone(),
                 position: record.position.clone(),
+                float: record.float.clone(),
                 overflow_x: record.overflow_x.clone(),
                 overflow_y: record.overflow_y.clone(),
                 moved: record.transformed
@@ -5412,6 +5695,7 @@ fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
                 .or_insert_with(|| NodeLayoutFacts {
                     display: Some(item.display.clone()),
                     position: item.position.clone(),
+                    float: None,
                     overflow_x: None,
                     overflow_y: None,
                     moved: false,
@@ -5894,7 +6178,7 @@ mod tests {
             token(Some(0), 4.0, true),
             token(Some(2), 10.0, false),
         ];
-        let bounds = inline_item_bounds(&tokens, 3, 200.0, 12.0, None, false);
+        let bounds = inline_item_bounds(&tokens, 3, 200.0, 12.0, None, false, &[]);
         let (x, _, right, _) = bounds[0].expect("separator bounds");
         assert_eq!(right - x, 13.0);
     }
@@ -5917,7 +6201,7 @@ mod tests {
             token(None, 5.0, true),
             token(Some(0), 30.0, false),
         ];
-        let (width, height) = measure_inline_tokens(&tokens, Some(35.0), false, false, 12.0);
+        let (width, height) = measure_inline_tokens(&tokens, Some(35.0), false, false, 12.0, &[]);
         assert_eq!(width, 30.0);
         assert_eq!(height, 24.0);
     }
@@ -6268,7 +6552,7 @@ mod tests {
         let nodes = vec![text("plain", "plain"), sm::Node::Element(mono)];
         let mut measurer = BrowserRoundedMetricsMeasurer;
         let (_, tokens) = inline_content_for(&nodes, &inherited, env, &mut measurer);
-        let (_, height) = measure_inline_tokens(&tokens, None, false, false, 20.925);
+        let (_, height) = measure_inline_tokens(&tokens, None, false, false, 20.925, &[]);
         assert!(
             (height - 20.925).abs() < 0.001,
             "raw fractional metrics would expand this mixed-font line to 21.275px; got {height}"
@@ -6347,7 +6631,7 @@ mod tests {
         let nodes = vec![text("cjk", "한"), text("latin", ".")];
         let mut measurer = FallbackAwareMetricsMeasurer;
         let (_, tokens) = inline_content_for(&nodes, &inherited, env, &mut measurer);
-        let (_, height) = measure_inline_tokens(&tokens, None, false, false, 16.25);
+        let (_, height) = measure_inline_tokens(&tokens, None, false, false, 16.25, &[]);
         assert!(
             (height - 16.25).abs() < 0.001,
             "mixing first-font ascent with fallback descent would expand the line to 17.25px; got {height}"
@@ -6381,7 +6665,8 @@ mod tests {
         let mut measurer = FallbackAwareMetricsMeasurer;
         let (_, tokens) = inline_content_for(&nodes, &inherited, env, &mut measurer);
         let fallback_line_height = 11.375 * 1.2;
-        let (_, height) = measure_inline_tokens(&tokens, None, false, false, fallback_line_height);
+        let (_, height) =
+            measure_inline_tokens(&tokens, None, false, false, fallback_line_height, &[]);
         let expected = FallbackAwareMetricsMeasurer::PRIMARY_ASCENT
             + FallbackAwareMetricsMeasurer::FALLBACK_DESCENT;
         assert!(
@@ -6754,6 +7039,149 @@ mod tests {
         assert_eq!(widths, vec![70.0, 180.0]);
     }
 
+    fn sized_float(id: &str, side: &str, width: f64, height: f64) -> sm::Element {
+        let mut float_box = element(id, "div", vec![text(&format!("{id}-text"), "F")]);
+        float_box.style.extend([
+            declaration(sm::StyleProperty::Float, keyword(side)),
+            declaration(sm::StyleProperty::Width, px(width)),
+            declaration(sm::StyleProperty::Height, px(height)),
+        ]);
+        float_box
+    }
+
+    #[test]
+    fn floats_place_left_and_right_and_count_toward_root_bfc_height() {
+        // Chrome reference geometry at a 500px containing block (CSS 2.1 §9.5.1 and
+        // §10.6.7): the left float's border box is (0,0,100,80), the right float's is
+        // (410,0,90,50), and the root's automatic height grows to 80px.
+        let following = element(
+            "following",
+            "div",
+            vec![text("following-text", "following")],
+        );
+        let root = element(
+            "root",
+            "div",
+            vec![
+                sm::Node::Element(sized_float("float-left", "left", 100.0, 80.0)),
+                sm::Node::Element(sized_float("float-right", "right", 90.0, 50.0)),
+                sm::Node::Element(following),
+            ],
+        );
+        let tree = layout_test_tree(root);
+        let left = box_by_id(&tree, "float-left");
+        let right = box_by_id(&tree, "float-right");
+        let following = box_by_id(&tree, "following");
+        assert_eq!(
+            (left.x, left.y, left.width, left.height),
+            (0.0, 0.0, 100.0, 80.0)
+        );
+        assert_eq!(
+            (right.x, right.y, right.width, right.height),
+            (410.0, 0.0, 90.0, 50.0)
+        );
+        assert_eq!((following.x, following.y), (0.0, 0.0));
+        assert_eq!(tree.root.height, 80.0);
+    }
+
+    #[test]
+    fn clear_left_moves_a_block_below_the_left_float() {
+        // Chrome reference geometry (CSS 2.1 §9.5.2): with a 100x80 left float, the
+        // clearing block's top border edge starts at y=80 rather than y=0.
+        let mut clearing = element("clearing", "div", vec![text("clearing-text", "clear")]);
+        clearing
+            .style
+            .push(declaration(sm::StyleProperty::Clear, keyword("left")));
+        let root = element(
+            "root",
+            "div",
+            vec![
+                sm::Node::Element(sized_float("float-left", "left", 100.0, 80.0)),
+                sm::Node::Element(clearing),
+            ],
+        );
+        let tree = layout_test_tree(root);
+        assert_eq!(box_by_id(&tree, "clearing").y, 80.0);
+    }
+
+    #[test]
+    fn auto_width_float_shrinks_to_fit_its_contents() {
+        // Chrome reference geometry (CSS 2.1 §10.3.5): this float's preferred width is
+        // its 120px child and the 500px available width is larger, so its used width is 120px.
+        let mut child = element("float-child", "div", vec![]);
+        child.style.extend([
+            declaration(sm::StyleProperty::Width, px(120.0)),
+            declaration(sm::StyleProperty::Height, px(20.0)),
+        ]);
+        let mut float_box = element("float", "div", vec![sm::Node::Element(child)]);
+        float_box
+            .style
+            .push(declaration(sm::StyleProperty::Float, keyword("left")));
+        let root = element("root", "div", vec![sm::Node::Element(float_box)]);
+        let tree = layout_test_tree(root);
+        let float_box = box_by_id(&tree, "float");
+        assert_eq!((float_box.width, float_box.height), (120.0, 20.0));
+    }
+
+    #[test]
+    fn overflow_hidden_bfc_height_includes_float_descendants() {
+        // Chrome reference geometry (CSS 2.1 §10.6.7): an overflow:hidden BFC root whose
+        // only child is a 100x80 float has automatic height 80px.
+        let mut bfc = element(
+            "bfc",
+            "div",
+            vec![sm::Node::Element(sized_float(
+                "float-left",
+                "left",
+                100.0,
+                80.0,
+            ))],
+        );
+        bfc.style
+            .push(declaration(sm::StyleProperty::OverflowX, keyword("hidden")));
+        let root = element("root", "div", vec![sm::Node::Element(bfc)]);
+        let tree = layout_test_tree(root);
+        assert_eq!(box_by_id(&tree, "bfc").height, 80.0);
+    }
+
+    #[test]
+    fn line_boxes_shorten_beside_floats_and_resume_below_them() {
+        // Chrome reference behavior at 500px width (CSS 2.1 §9.5): line boxes overlapping
+        // the 100x24 float start at x=100; once their vertical position is below the float
+        // they start again at x=0 with the full line-box width.
+        let mut float_box = sized_float("float-left", "left", 100.0, 24.0);
+        float_box
+            .style
+            .push(declaration(sm::StyleProperty::FontSize, px(10.0)));
+        let mut paragraph = element(
+            "paragraph",
+            "div",
+            vec![text(
+                "paragraph-text",
+                "aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa",
+            )],
+        );
+        paragraph.style.extend([
+            declaration(sm::StyleProperty::FontSize, px(10.0)),
+            declaration(sm::StyleProperty::LineHeight, px(12.0)),
+        ]);
+        let root = element(
+            "root",
+            "div",
+            vec![sm::Node::Element(float_box), sm::Node::Element(paragraph)],
+        );
+        let tree = layout_test_tree(root);
+        let paragraph = box_by_id(&tree, "paragraph");
+        assert!(paragraph.text_lines.len() > 2, "{paragraph:#?}");
+        assert_eq!(paragraph.text_lines[0].x, 100.0);
+        let below = paragraph
+            .text_lines
+            .iter()
+            .find(|line| line.y >= 24.0)
+            .expect("a line below the float");
+        assert_eq!(below.x, 0.0);
+    }
+
     #[test]
     fn hard_break_tokens_start_new_inline_lines() {
         let mut newline = token(None, 0.0, true);
@@ -6763,7 +7191,7 @@ mod tests {
             newline,
             token(Some(1), 10.0, false),
         ];
-        let bounds = inline_item_bounds(&tokens, 2, 200.0, 12.0, None, false);
+        let bounds = inline_item_bounds(&tokens, 2, 200.0, 12.0, None, false, &[]);
         let first_y = bounds[0].expect("first").1;
         let second_y = bounds[1].expect("second").1;
         assert_eq!(second_y - first_y, 12.0);

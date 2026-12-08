@@ -1710,6 +1710,8 @@ pub struct UnmodeledStyle {
 pub enum StyleProperty {
     // Layout
     Display,
+    Float,
+    Clear,
     GridColumnMinimum,
     Order,
     OverflowX,
@@ -2231,6 +2233,8 @@ impl ReaderCapabilities {
             ReaderFeature::StyleProperty(StyleProperty::FillLayers),
             ReaderFeature::StyleProperty(StyleProperty::Visibility),
             ReaderFeature::StyleProperty(StyleProperty::TabSize),
+            ReaderFeature::StyleProperty(StyleProperty::Float),
+            ReaderFeature::StyleProperty(StyleProperty::Clear),
             ReaderFeature::SpLength,
             ReaderFeature::FontRelativeLength,
             ReaderFeature::TracksValue,

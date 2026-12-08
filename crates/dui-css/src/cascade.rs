@@ -2761,6 +2761,8 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::Left => "left",
         P::ZIndex => "z-index",
         P::Display => "display",
+        P::Float => "float",
+        P::Clear => "clear",
         P::OverflowX => "overflow-x",
         P::OverflowY => "overflow-y",
         P::Gap => "gap",
