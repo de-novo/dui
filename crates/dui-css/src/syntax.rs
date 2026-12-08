@@ -105,6 +105,46 @@ pub fn is_css_ident_with_escapes(s: &str) -> bool {
     true
 }
 
+/// Decode CSS escape sequences in an identifier or other token text.
+pub fn unescape_css(raw: &str) -> String {
+    let mut out = String::new();
+    let mut chars = raw.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c != '\\' {
+            out.push(c);
+            continue;
+        }
+        let mut hex = String::new();
+        while hex.len() < 6 && chars.peek().is_some_and(|next| next.is_ascii_hexdigit()) {
+            if let Some(next) = chars.next() {
+                hex.push(next);
+            }
+        }
+        if hex.is_empty() {
+            if let Some(next) = chars.next()
+                && !matches!(next, '\n' | '\r' | '\x0c')
+            {
+                out.push(next);
+            }
+            continue;
+        }
+        if let Ok(code) = u32::from_str_radix(&hex, 16)
+            && let Some(decoded) = char::from_u32(if code == 0 { 0xfffd } else { code })
+        {
+            out.push(decoded);
+        }
+        if chars.peek() == Some(&'\r') {
+            chars.next();
+            if chars.peek() == Some(&'\n') {
+                chars.next();
+            }
+        } else if chars.peek().is_some_and(|next| next.is_whitespace()) {
+            chars.next();
+        }
+    }
+    out
+}
+
 /// Whether `s` is a valid CSS `<dashed-ident>` containing at least one CSS escape sequence.
 pub fn is_escaped_dashed_ident(s: &str) -> bool {
     s.starts_with("--") && s.contains('\\') && is_css_ident_with_escapes(s)

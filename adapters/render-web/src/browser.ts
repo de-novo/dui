@@ -1095,6 +1095,7 @@ function sizeCss(value: Json | undefined, input: Required<RenderInput>): string 
   if (keyword === "auto") return "auto";
   if (keyword === "fill") return "100%";
   if (keyword === "fit") return "fit-content";
+  if (keyword === "none") return "none";
   return scalarCss(value, input);
 }
 

@@ -1892,6 +1892,9 @@ pub struct StyleDeclaration {
 pub enum StyleDeclarationProvenance {
     /// The value was evaluated exactly from the expansion viewport and proven root font size.
     Viewport,
+    /// The value was evaluated exactly from the modeled CSS environment. When viewport
+    /// units also take part, this variant still records that environment substitution was required.
+    Environment,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]

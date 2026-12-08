@@ -1,6 +1,7 @@
 //! Exact evaluation of viewport-dependent CSS lengths at the expansion viewport.
 
 use crate::Viewport;
+use crate::environment::EnvironmentSubstitution;
 use dui_core::source_model as sm;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -315,8 +316,16 @@ fn declaration_value_text(text: &str) -> &str {
         .unwrap_or(value)
 }
 
-fn parse_math_length(text: &str, viewport: Viewport) -> Option<(f64, bool)> {
-    let tokens = tokenize(declaration_value_text(text), viewport)?;
+fn parse_math_length(text: &str, viewport: Viewport) -> Option<(f64, bool, bool)> {
+    let (substituted, used_environment) =
+        match crate::environment::substitute_environment_variables(declaration_value_text(text)) {
+            EnvironmentSubstitution::Value {
+                text,
+                used_environment,
+            } => (text, used_environment),
+            EnvironmentSubstitution::Invalid | EnvironmentSubstitution::Unknown => return None,
+        };
+    let tokens = tokenize(&substituted, viewport)?;
     let mut parser = Parser {
         tokens: &tokens,
         at: 0,
@@ -326,12 +335,14 @@ fn parse_math_length(text: &str, viewport: Viewport) -> Option<(f64, bool)> {
         return None;
     }
     match value {
-        Number::Length { px, viewport } if px.is_finite() => Some((canonical_px(px), viewport)),
+        Number::Length { px, viewport } if px.is_finite() => {
+            Some((canonical_px(px), viewport, used_environment))
+        }
         _ => None,
     }
 }
 
-fn length_px(length: &sm::Length, viewport: Viewport) -> Option<(f64, bool)> {
+fn length_px(length: &sm::Length, viewport: Viewport) -> Option<(f64, bool, bool)> {
     let (scale, viewport_unit) = unit_scale(
         match length.unit {
             sm::LengthUnit::Px => "px",
@@ -350,10 +361,10 @@ fn length_px(length: &sm::Length, viewport: Viewport) -> Option<(f64, bool)> {
         },
         viewport,
     )?;
-    Some((canonical_px(length.value * scale), viewport_unit))
+    Some((canonical_px(length.value * scale), viewport_unit, false))
 }
 
-fn typed_length_px(value: &sm::StyleValue, viewport: Viewport) -> Option<(f64, bool)> {
+fn typed_length_px(value: &sm::StyleValue, viewport: Viewport) -> Option<(f64, bool, bool)> {
     match value {
         sm::StyleValue::Length { value, unit } => length_px(
             &sm::Length {
@@ -367,12 +378,13 @@ fn typed_length_px(value: &sm::StyleValue, viewport: Viewport) -> Option<(f64, b
             preferred,
             max,
         } => {
-            let (min, min_viewport) = length_px(min, viewport)?;
-            let (preferred, preferred_viewport) = length_px(preferred, viewport)?;
-            let (max, max_viewport) = length_px(max, viewport)?;
+            let (min, min_viewport, _) = length_px(min, viewport)?;
+            let (preferred, preferred_viewport, _) = length_px(preferred, viewport)?;
+            let (max, max_viewport, _) = length_px(max, viewport)?;
             Some((
                 preferred.clamp(min, max),
                 min_viewport || preferred_viewport || max_viewport,
+                false,
             ))
         }
         _ => None,
@@ -393,10 +405,10 @@ fn resolve_declaration(declaration: &mut sm::StyleDeclaration, viewport: Viewpor
             .or_else(|| parse_math_length(&declaration.from.text, viewport)),
         _ => None,
     };
-    let Some((px, viewport_dependent)) = resolved else {
+    let Some((px, viewport_dependent, environment_dependent)) = resolved else {
         return false;
     };
-    if !viewport_dependent {
+    if !viewport_dependent && !environment_dependent {
         return false;
     }
     let replacement = sm::StyleValue::Length {
@@ -407,7 +419,11 @@ fn resolve_declaration(declaration: &mut sm::StyleDeclaration, viewport: Viewpor
         return false;
     }
     declaration.value = replacement;
-    declaration.provenance = Some(sm::StyleDeclarationProvenance::Viewport);
+    declaration.provenance = Some(if environment_dependent {
+        sm::StyleDeclarationProvenance::Environment
+    } else {
+        sm::StyleDeclarationProvenance::Viewport
+    });
     declaration.cascade = None;
     true
 }
@@ -523,7 +539,7 @@ mod tests {
     };
 
     fn px(text: &str) -> Option<f64> {
-        parse_math_length(text, VIEWPORT).map(|(px, _)| px)
+        parse_math_length(text, VIEWPORT).map(|(px, _, _)| px)
     }
 
     #[test]
@@ -550,6 +566,24 @@ mod tests {
     }
 
     #[test]
+    fn environment_lengths_and_math_evaluate_exactly() {
+        assert_eq!(px("env(safe-area-inset-top, 8px)"), Some(0.0));
+        assert_eq!(px("env(project-safe-pad, 8px)"), Some(8.0));
+        assert_eq!(px("env(project-safe-pad)"), None);
+        assert_eq!(px("env(keyboard-inset-height, 7px)"), Some(0.0));
+        assert_eq!(px("env(keyboard-inset-height)"), Some(0.0));
+        assert_eq!(px("calc(8px + env(safe-area-inset-top))"), Some(8.0));
+        assert_eq!(
+            px("max(1rem, env(safe-area-inset-bottom, 0px))"),
+            Some(13.0)
+        );
+        assert_eq!(
+            parse_math_length("env(safe-area-inset-top)", VIEWPORT),
+            Some((0.0, false, true))
+        );
+    }
+
+    #[test]
     fn missing_height_keeps_height_units_unresolved() {
         let viewport = Viewport {
             height: None,
@@ -557,7 +591,7 @@ mod tests {
         };
         assert_eq!(parse_math_length("100vh", viewport), None);
         assert_eq!(
-            parse_math_length("50vw", viewport).map(|(px, _)| px),
+            parse_math_length("50vw", viewport).map(|(px, _, _)| px),
             Some(720.0)
         );
         assert_eq!(parse_math_length("10vmin", viewport), None);

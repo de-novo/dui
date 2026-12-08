@@ -8,6 +8,7 @@
 
 mod cascade;
 mod class_expr;
+mod environment;
 mod viewport;
 
 use dui_core::source_model as sm;
