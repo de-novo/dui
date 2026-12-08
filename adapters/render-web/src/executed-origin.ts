@@ -177,12 +177,17 @@ export async function navigateExecuted(
     }
     if (url.origin !== MODEL_ASSET_ORIGIN && REMOTE_COPY_TYPES.has(String(event.resourceType))) {
       const copy = origin.remoteResources.get(withoutHash(url));
-      const file = copy ? fileUnder(assetRoot, new URL(`/${copy.asset}`, MODEL_ASSET_ORIGIN)) : undefined;
+      const file = copy
+        ? fileUnder(assetRoot, new URL(`/${copy.asset}`, MODEL_ASSET_ORIGIN))
+        : undefined;
       if (copy && file) {
         const recorded: { name: string; value: string }[] = [];
         if (copy.contentType) recorded.push({ name: "Content-Type", value: copy.contentType });
         if (copy.accessControlAllowOrigin)
-          recorded.push({ name: "Access-Control-Allow-Origin", value: copy.accessControlAllowOrigin });
+          recorded.push({
+            name: "Access-Control-Allow-Origin",
+            value: copy.accessControlAllowOrigin,
+          });
         void fulfil(200, readFileSync(file), recorded);
       } else {
         void cdp

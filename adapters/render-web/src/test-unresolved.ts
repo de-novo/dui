@@ -2538,7 +2538,10 @@ async function main(): Promise<void> {
     assert.equal(executed.remote.resource, null, JSON.stringify(executed));
     assert.equal(executed.textIndent, "7px", "the recorded remote copy is applied");
     assert.equal(executed.remoteAbsent.resource, "unresolved", JSON.stringify(executed));
-    assert.match(String(executed.remoteAbsent.reason), /no recorded copy of this remote stylesheet/);
+    assert.match(
+      String(executed.remoteAbsent.reason),
+      /no recorded copy of this remote stylesheet/,
+    );
     assert.equal(executed.documentMarked, true);
     assert.equal(executed.appCodeRan, "no", "the renderer never runs the document's own scripts");
 
