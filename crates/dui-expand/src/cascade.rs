@@ -9648,6 +9648,8 @@ fn inherited_context(
     color_scheme: Option<sm::ColorScheme>,
 ) -> (InheritedContext, InheritedFontContext) {
     let mut context = BTreeMap::new();
+    let root_default_font_size =
+        initial_root_font_size(source_model, viewport, base_initial_font_size);
     // An applicable unknown author sheet may declare any inherited property on any
     // ancestor, so the initial value seeded at the root is not proven while one applies.
     let unknown_sheets_apply = !applicable_unknown_sheets(table, viewport, color_scheme).is_empty();
@@ -9656,25 +9658,32 @@ fn inherited_context(
         // ancestor declaration may supply them, so an unproven chain stays absent.
         if let Some(css_property) = inherited_property_css(property)
             && !matches!(css_property, "visibility" | "tab-size")
-            && let Some(value) = initial_inherited_value(css_property)
         {
-            let value = if unknown_sheets_apply {
-                sm::StyleValue::Unresolved {
-                    text: format!("{css_property}: initial"),
-                    reason: UNREADABLE_STYLESHEET_REASON.into(),
-                    refinement: None,
-                }
+            let initial = if property == sm::StyleProperty::FontSize {
+                Some(sm::StyleValue::Length {
+                    value: root_default_font_size,
+                    unit: sm::LengthUnit::Px,
+                })
             } else {
-                value
+                initial_inherited_value(css_property)
             };
-            context.insert(
-                property,
-                (value, inherited_initial_source(css_property, tree)),
-            );
+            if let Some(value) = initial {
+                let value = if unknown_sheets_apply {
+                    sm::StyleValue::Unresolved {
+                        text: format!("{css_property}: initial"),
+                        reason: UNREADABLE_STYLESHEET_REASON.into(),
+                        refinement: None,
+                    }
+                } else {
+                    value
+                };
+                context.insert(
+                    property,
+                    (value, inherited_initial_source(css_property, tree)),
+                );
+            }
         }
     }
-    let root_default_font_size =
-        initial_root_font_size(source_model, viewport, base_initial_font_size);
     let mut font_context = InheritedFontContext {
         base_initial_font_size,
         root_font_size: Some(root_default_font_size),
