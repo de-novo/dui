@@ -211,6 +211,10 @@ pub(crate) fn document_resources(
         unreadable_stylesheets: vec![],
         html_file: None,
     };
+    let generated_html: BTreeSet<String> = discovered_html
+        .iter()
+        .map(|path| path.to_string_lossy().replace('\\', "/"))
+        .collect();
     for (html_path, full) in document_html(project, artifact, discovered_html) {
         let Ok(src) = fs::read_to_string(&full) else {
             continue;
@@ -282,10 +286,14 @@ pub(crate) fn document_resources(
                 ) {
                     StylesheetResponseDecision::Accepted { .. } => {
                         merge_stylesheet_evidence(&mut out.stylesheet_evidence, &path, &evidence);
-                        if !out
-                            .local_stylesheets
-                            .iter()
-                            .any(|(known, _)| known == &path)
+                        // Generated build artifacts prove which sheet the document applies, but they
+                        // are not independent source owners. Compiler output is matched back to its
+                        // source font rule by exact rule/asset evidence instead of duplicating the face.
+                        if !generated_html.contains(&html_path)
+                            && !out
+                                .local_stylesheets
+                                .iter()
+                                .any(|(known, _)| known == &path)
                         {
                             out.local_stylesheets.push((path, location));
                         }

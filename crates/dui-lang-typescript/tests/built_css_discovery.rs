@@ -826,6 +826,15 @@ fn generated_nested_html_links_mounted_font_output_to_constituent_evidence() {
         Some(&m::FontFaceScreenApplicability::Applies),
         "the generated document's mounted artifact reproduces the face and asset: {face:#?}"
     );
+    assert_eq!(
+        document.font_faces.len(),
+        1,
+        "the mounted compiler artifact is evidence for the source face, not another owner"
+    );
+    assert!(
+        document.style_evidence.is_empty(),
+        "unrepresented compiler output must not become static cascade evidence"
+    );
 }
 
 #[test]
