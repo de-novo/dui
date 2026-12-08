@@ -4459,7 +4459,7 @@ mod tests {
 
     #[test]
     fn unknown_property_names_drop_at_parse_time_while_valid_names_remain() {
-        let css = ".x{\\77 idth:40px;webkit-user-select:none;-moz-user-select:none;definitely-unknown-dui-property:1;-webkit-user-select:none;--fixture-custom:1;accent-color:red}";
+        let css = ".x{WIDTH:40px;webkit-user-select:none;-moz-user-select:none;definitely-unknown-dui-property:1;-webkit-user-select:none;--fixture-custom:1;accent-color:red}";
         let file =
             crate::parse_stylesheet("bundle.css", css.into(), &mut tree_sitter::Parser::new())
                 .expect("css parse");
