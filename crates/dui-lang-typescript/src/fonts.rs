@@ -100,21 +100,9 @@ fn document_html(
     artifact: Option<&Path>,
     discovered: &[PathBuf],
 ) -> Vec<(String, PathBuf)> {
+    // Keep the long-standing entry-document lane authoritative when it exists. Nested generated
+    // documents are additional evidence only for build outputs that have no such entry document.
     let mut out = Vec::new();
-    let mut seen = BTreeSet::new();
-    for path in discovered {
-        let full = project.join(path);
-        if !full.is_file() {
-            continue;
-        }
-        let text = path.to_string_lossy().replace('\\', "/");
-        if seen.insert(text.clone()) {
-            out.push((text, full));
-        }
-    }
-    if !out.is_empty() {
-        return out;
-    }
     if artifact.is_some_and(|artifact| artifact.starts_with("dist/")) {
         let path = project.join("dist/index.html");
         if path.is_file() {
@@ -125,6 +113,20 @@ fn document_html(
         let path = project.join("index.html");
         if path.is_file() {
             out.push(("index.html".into(), path));
+        }
+    }
+    if !out.is_empty() {
+        return out;
+    }
+    let mut seen = BTreeSet::new();
+    for path in discovered {
+        let full = project.join(path);
+        if !full.is_file() {
+            continue;
+        }
+        let text = path.to_string_lossy().replace('\\', "/");
+        if seen.insert(text.clone()) {
+            out.push((text, full));
         }
     }
     out
@@ -211,10 +213,17 @@ pub(crate) fn document_resources(
         unreadable_stylesheets: vec![],
         html_file: None,
     };
-    let generated_html: BTreeSet<String> = discovered_html
-        .iter()
-        .map(|path| path.to_string_lossy().replace('\\', "/"))
-        .collect();
+    let has_entry_document = (artifact.is_some_and(|artifact| artifact.starts_with("dist/"))
+        && project.join("dist/index.html").is_file())
+        || project.join("index.html").is_file();
+    let generated_html: BTreeSet<String> = if has_entry_document {
+        BTreeSet::new()
+    } else {
+        discovered_html
+            .iter()
+            .map(|path| path.to_string_lossy().replace('\\', "/"))
+            .collect()
+    };
     for (html_path, full) in document_html(project, artifact, discovered_html) {
         let Ok(src) = fs::read_to_string(&full) else {
             continue;
