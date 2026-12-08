@@ -5974,6 +5974,7 @@ pub fn prepare_model(
                 "measurementReads": reads,
                 "knownBoxes": feedback.get("counts").and_then(|counts| counts.get("known")).cloned().unwrap_or(json!(0)),
                 "unresolvedMeasurements": feedback.get("counts").and_then(|counts| counts.get("unresolved")).cloned().unwrap_or(json!(0)),
+                "unresolvedMeasurementEvidence": feedback.get("unresolved").cloned().unwrap_or_else(|| json!([])),
                 "fixedPoint": fixed_point,
             }));
             final_expanded = Some(expanded);
