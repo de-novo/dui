@@ -212,7 +212,7 @@ exit 1
   const viewer = await startViewer([], "viewer-home");
   try {
     const component = encodeURIComponent("src/Orders.tsx#Orders");
-    const query = `execute=1&revision=0&component=${component}&width=390&height=844`;
+    const query = `execute=1&component=${component}&width=390&height=844`;
     let execution: {
       status?: string;
       result?: string;
