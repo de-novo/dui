@@ -1549,7 +1549,7 @@ fn unknown_box_taints_its_layout_scope_but_not_outside_an_out_of_flow_subtree() 
         format!(
             r#"
 const style = document.createElement('style');
-style.textContent = '.frame {{ position: relative; }} .unknown {{ width: 40px; height: 10px; zoom: 2; }} .layer {{ position: absolute; top: 0; left: 0; width: 30px; height: 30px; }} .probe {{ width: 20px; height: 6px; }}';
+style.textContent = '.frame {{ position: relative; }} .unknown {{ width: 40px; height: 10px; zoom: 2; }} .layer {{ position: absolute; top: 0; left: 0; width: 30px; height: 30px; }} .probe {{ width: 20px; height: 6px; }} .plain {{ font-feature-settings: "tnum"; transform: translateX(var(--missing-shift)); }}';
 document.head.appendChild(style);
 const root = document.createElement('main');
 root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
@@ -1590,8 +1590,10 @@ if (top === top) probe.setAttribute('data-top', String(probe.offsetTop));
     let expanded = fs::read_to_string(&out).expect("expanded output");
     assert!(!expanded.contains("data-top"), "{expanded}");
 
-    // Only the absolutely positioned layer holds the unknown: the probe is answered, and
-    // its offsetTop is what Chrome reports (the empty sibling above it has no height).
+    // Only the absolutely positioned layer holds a layout unknown: the probe is answered,
+    // and its offsetTop is what Chrome reports (the empty sibling above it has no height).
+    // The sibling's font-feature-settings only changes text advances, and its unresolved
+    // transform only moves its own subtree, so neither taints the probe.
     let directory = tempfile::tempdir().expect("tempdir");
     write_fixture(directory.path(), &script("plain"));
     let out = directory.path().join("isolated.json");

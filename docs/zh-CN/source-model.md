@@ -27,7 +27,7 @@
 
 > 也未同步 `--execute` 的 4 轮 dui-layout 测量桥、未知测量 `NaN`/unresolved 证据与执行轮次证据。
 > 也未同步布局读取污染规则：执行在 settle 前把非有限布局答案（`NaN`）交给应用代码时，`measurementReads.nonFiniteAnswers` 计数，整个屏幕标为 `unverified (layout-read-unknown)`，保留观察到的样式照常绘制并加整屏标记，审计与几何比较排除该屏幕的所有行，另计 `unverifiedLayoutReadUnknown`。
-> 也未同步测量桥的已证明盒规则（#943）：仅绘制类值未解析不再使盒变为未证明；属性表标记为 `scrollContainerOnly` 的属性（如 `scrollbar-width`）仅在元素可能成为滚动容器时计入；`display: none` 返回零值；`offsetLeft`/`offsetTop` 依据已证明的 `offsetParent` 求值；`scrollWidth`/`scrollHeight` 仅在子树全部已证明且不含文本时求值；整数度量按 Chrome 像素对齐；`ResizeObserver` 内容矩形原点为内边距偏移；布局范围内任一其他盒未知时，该范围（最近的 absolute/fixed 定位祖先或自身的子树，没有则为整个文档）内的所有盒均为未证明。
+> 也未同步测量桥的已证明盒规则（#943）：仅绘制类值未解析不再使盒变为未证明；属性表标记为 `scrollContainerOnly` 的属性（如 `scrollbar-width`）仅在元素可能成为滚动容器时计入；`display: none` 返回零值；`offsetLeft`/`offsetTop` 依据已证明的 `offsetParent` 求值；`scrollWidth`/`scrollHeight` 仅在子树全部已证明且不含文本时求值；整数度量按 Chrome 像素对齐；`ResizeObserver` 内容矩形原点为内边距偏移；布局范围内任一其他盒未知时，该范围（最近的 absolute/fixed 定位祖先或自身的子树，没有则为整个文档）内的所有盒均为未证明（仅变换未知的元素只影响自身子树；属于祖先内联内容的元素仅在自身声明含几何未解析值时才影响范围）；属性表 `layoutDependsOn` 条件（`classic-scrollbars`、`text-inflation`、`font-shaping`）由测量桥排除，不计入。
 
 > 也未同步 Next.js App Router 预渲染构建 HTML 作为执行 shell、逐路由 `routeShells` 证据与动态路由回退原因。
 

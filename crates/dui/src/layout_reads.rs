@@ -96,13 +96,24 @@ struct Context<'a> {
 }
 
 /// A proof from the element and its ancestors alone, before other boxes of the same
-/// layout are considered. `source` says the unknown is the element's own (its geometry
-/// or its presence in the layout), so it taints its layout scope; an unknown inherited
-/// from an ancestor, or SVG content, does not add a new one.
+/// layout are considered. `taints` says which boxes the element's own unknown (its
+/// geometry or its presence in the layout) can change; an unknown inherited from an
+/// ancestor, or SVG content, adds none.
 #[derive(Clone, Debug)]
 struct LocalProof {
     proof: Proof,
-    source: bool,
+    taints: Taint,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Taint {
+    None,
+    /// The unknown can move or size other boxes of the element's layout scope.
+    LayoutScope,
+    /// The unknown only changes where the element and its descendants are drawn (an
+    /// unresolved transform): transforms do not affect layout (CSS Transforms 1 §3), so
+    /// no box outside the subtree moves.
+    Subtree,
 }
 
 fn literal_text(parts: &[sm::Expr]) -> Option<String> {
@@ -181,31 +192,45 @@ fn collect_boxes<'a>(node: &'a BoxNode, out: &mut BTreeMap<String, &'a BoxNode>)
     }
 }
 
-/// Unresolved style evidence on the element itself that can change geometry.
+/// Unresolved style evidence on the element itself that can change geometry, each with
+/// the modeled property it names (`None` for unmodeled properties and other evidence).
 /// `scroll_container` says whether the element may be a scroll container; properties that
 /// only apply to scroll containers cannot change the geometry of other elements.
-fn own_geometry_unknown(
+///
+/// A property whose layout effect the spec table limits to a rendering condition
+/// (`layoutDependsOn`) does not count when the layout bridge rules that condition out:
+/// `dui-layout` lays out with zero-thickness (overlay) scrollbars and performs no text
+/// inflation, as the reference engine does, and it measures text advances with an
+/// approximate measurer that applies no font features at all, so font-shaping properties
+/// change nothing it computes beyond that stated approximation.
+fn own_geometry_unknowns(
     element: &sm::Element,
     node: Option<&BoxNode>,
     scroll_container: bool,
-) -> Option<String> {
-    if let Some(node) = node
-        && let Some(entry) = node.unresolved.iter().find(|entry| {
-            dui_layout::unresolved_entry_property(entry)
-                .is_none_or(dui_layout::property_affects_geometry)
-        })
-    {
-        return Some(entry.clone());
+) -> Vec<(Option<sm::StyleProperty>, String)> {
+    let mut out = Vec::new();
+    if let Some(node) = node {
+        for entry in &node.unresolved {
+            let property = dui_layout::unresolved_entry_property(entry);
+            if property.is_none_or(dui_layout::property_affects_geometry) {
+                out.push((property, entry.clone()));
+            }
+        }
     }
     let affects_layout = |css_property: &str| {
         let effect = dui_css::property_effects::classify(css_property);
-        effect.affects_layout && (scroll_container || !effect.scroll_container_only)
+        effect.affects_layout
+            && (scroll_container || !effect.scroll_container_only)
+            && effect.layout_depends_on.is_none()
     };
     for unmodeled in &element.unmodeled_style {
         if affects_layout(&unmodeled.css_property) {
-            return Some(format!(
-                "unmodeled property {} may affect layout",
-                unmodeled.css_property
+            out.push((
+                None,
+                format!(
+                    "unmodeled property {} may affect layout",
+                    unmodeled.css_property
+                ),
             ));
         }
     }
@@ -217,10 +242,48 @@ fn own_geometry_unknown(
                 && !affects_layout(&unmodeled.css_property)
         });
         if !paint_only {
-            return Some(unresolved.reason.clone());
+            out.push((None, unresolved.reason.clone()));
         }
     }
-    None
+    out
+}
+
+/// An element `dui-layout` did not lay out as a box of its own although its parent is
+/// laid out: it is part of an ancestor's inline content (text with nested inline
+/// elements, or a form control's options), which the ancestor's box measures as a whole.
+/// It changes other boxes only through that measurement, so it taints its layout scope
+/// when its own declarations hold a geometry unknown. Table columns are the exception:
+/// `dui-layout` drops them although their widths can size the table.
+fn folded(element: &sm::Element, proof: Proof) -> LocalProof {
+    let column = ["col", "colgroup"]
+        .iter()
+        .any(|tag| element.tag.eq_ignore_ascii_case(tag));
+    let unknown = column
+        || !own_geometry_unknowns(element, None, true).is_empty()
+        || element.style.iter().any(|declaration| {
+            dui_layout::property_affects_geometry(declaration.property)
+                && value_unresolved(&declaration.value)
+        });
+    LocalProof {
+        proof,
+        taints: if unknown {
+            Taint::LayoutScope
+        } else {
+            Taint::None
+        },
+    }
+}
+
+/// Whether a declared value is unknown in the model (unresolved, or a token without a
+/// resolved value).
+fn value_unresolved(value: &sm::StyleValue) -> bool {
+    match value {
+        sm::StyleValue::Unresolved { refinement, .. } => {
+            refinement.as_deref().is_none_or(value_unresolved)
+        }
+        sm::StyleValue::Token { resolved, .. } => resolved.as_deref().is_none_or(value_unresolved),
+        _ => false,
+    }
 }
 
 fn display_unresolved(node: Option<&BoxNode>) -> bool {
@@ -308,15 +371,16 @@ impl<'a> Context<'a> {
         let ids = self.elements.keys().cloned().collect::<Vec<_>>();
         for id in ids {
             let local = self.local_proof(&id);
-            if !local.source {
-                continue;
-            }
             let reason = match local.proof {
                 Proof::Unproven(reason) => reason,
                 Proof::NoBox => "display: contents children are not laid out".to_owned(),
                 Proof::Hidden | Proof::Proven => continue,
             };
-            let scope = self.layout_scope(&id);
+            let scope = match local.taints {
+                Taint::None => continue,
+                Taint::LayoutScope => self.layout_scope(&id),
+                Taint::Subtree => id.clone(),
+            };
             self.tainted_scopes.entry(scope).or_insert(reason);
         }
     }
@@ -333,11 +397,11 @@ impl<'a> Context<'a> {
     fn compute_local_proof(&mut self, id: &str) -> LocalProof {
         let own = |proof: Proof| LocalProof {
             proof,
-            source: true,
+            taints: Taint::LayoutScope,
         };
         let inherited = |proof: Proof| LocalProof {
             proof,
-            source: false,
+            taints: Taint::None,
         };
         let Some(entry) = self.elements.get(id) else {
             return inherited(Proof::Unproven(
@@ -364,7 +428,10 @@ impl<'a> Context<'a> {
                 ));
             }
             if self.fact(&parent).is_none() && self.boxes.get(&parent).is_none() {
-                return inherited(Proof::Unproven("an ancestor was not laid out".to_owned()));
+                return folded(
+                    element,
+                    Proof::Unproven("an ancestor was not laid out".to_owned()),
+                );
             }
         }
         if inside_svg {
@@ -380,7 +447,7 @@ impl<'a> Context<'a> {
             Some("contents") => {
                 return LocalProof {
                     proof: Proof::NoBox,
-                    source: true,
+                    taints: Taint::LayoutScope,
                 };
             }
             Some("table-column" | "table-column-group") => {
@@ -389,16 +456,42 @@ impl<'a> Context<'a> {
                 ));
             }
             Some(_) => {}
-            None => return own(Proof::Unproven("element was not laid out".to_owned())),
+            None => {
+                return folded(
+                    element,
+                    Proof::Unproven("element was not laid out".to_owned()),
+                );
+            }
         }
         let Some(node) = node else {
-            return own(Proof::Unproven("element was not laid out".to_owned()));
+            return folded(
+                element,
+                Proof::Unproven("element was not laid out".to_owned()),
+            );
         };
         if !finite(node) {
             return own(Proof::Unproven("box is not finite".to_owned()));
         }
-        if let Some(reason) = own_geometry_unknown(element, Some(node), self.may_scroll(id)) {
-            return own(Proof::Unproven(reason));
+        let unknowns = own_geometry_unknowns(element, Some(node), self.may_scroll(id));
+        if let Some((_, reason)) = unknowns.first() {
+            let visual_only = unknowns.iter().all(|(property, _)| {
+                matches!(
+                    property,
+                    Some(
+                        sm::StyleProperty::Transform
+                            | sm::StyleProperty::TransformOriginX
+                            | sm::StyleProperty::TransformOriginY
+                    )
+                )
+            });
+            return LocalProof {
+                proof: Proof::Unproven(reason.clone()),
+                taints: if visual_only {
+                    Taint::Subtree
+                } else {
+                    Taint::LayoutScope
+                },
+            };
         }
         inherited(Proof::Proven)
     }
