@@ -363,6 +363,7 @@ name = "dui-render-browserless"
 version = "0.2.0"
 dependencies = [
  "dui-ports",
+ "libc",
  "serde_json",
  "tempfile",
 ]

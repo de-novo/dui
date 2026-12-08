@@ -107,6 +107,7 @@ pub mod locale;
 pub mod model;
 pub mod nextjs;
 pub mod screen_assertion;
+pub mod served_content;
 pub mod settle;
 pub mod source_model;
 pub mod storage;

@@ -63,11 +63,30 @@ impl HtmlNode {
     }
 }
 
+/// The document mode selected by the HTML parser's initial insertion mode.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum HtmlDocumentMode {
+    NoQuirks,
+    LimitedQuirks,
+    Quirks,
+}
+
+impl HtmlDocumentMode {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::NoQuirks => "no-quirks",
+            Self::LimitedQuirks => "limited-quirks",
+            Self::Quirks => "quirks",
+        }
+    }
+}
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct HtmlDocument {
     pub nodes: Vec<HtmlNode>,
     pub parse_errors: bool,
     pub first_error_byte: Option<usize>,
+    pub document_mode: HtmlDocumentMode,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -234,6 +253,267 @@ struct Parser<'a> {
     stack: Vec<StackEntry>,
     parse_errors: bool,
     first_error_byte: Option<usize>,
+}
+
+#[derive(Clone, Debug, Default)]
+struct DoctypeToken {
+    name: Option<String>,
+    public_id: Option<String>,
+    system_id: Option<String>,
+    force_quirks: bool,
+}
+
+fn ascii_eq(left: &str, right: &str) -> bool {
+    left.as_bytes().eq_ignore_ascii_case(right.as_bytes())
+}
+
+fn ascii_starts_with(value: &str, prefix: &str) -> bool {
+    value.len() >= prefix.len()
+        && value
+            .as_bytes()
+            .get(..prefix.len())
+            .is_some_and(|head| head.eq_ignore_ascii_case(prefix.as_bytes()))
+}
+
+const QUIRKS_PUBLIC_EXACT: &[&str] = &[
+    "-//W3O//DTD W3 HTML Strict 3.0//EN//",
+    "-/W3C/DTD HTML 4.0 Transitional/EN",
+    "HTML",
+];
+const QUIRKS_SYSTEM_EXACT: &str = "http://www.ibm.com/data/dtd/v11/ibmxhtml1-transitional.dtd";
+const QUIRKS_PUBLIC_PREFIXES: &[&str] = &[
+    "+//Silmaril//dtd html Pro v0r11 19970101//",
+    "-//AS//DTD HTML 3.0 asWedit + extensions//",
+    "-//AdvaSoft Ltd//DTD HTML 3.0 asWedit + extensions//",
+    "-//IETF//DTD HTML 2.0 Level 1//",
+    "-//IETF//DTD HTML 2.0 Level 2//",
+    "-//IETF//DTD HTML 2.0 Strict Level 1//",
+    "-//IETF//DTD HTML 2.0 Strict Level 2//",
+    "-//IETF//DTD HTML 2.0 Strict//",
+    "-//IETF//DTD HTML 2.0//",
+    "-//IETF//DTD HTML 2.1E//",
+    "-//IETF//DTD HTML 3.0//",
+    "-//IETF//DTD HTML 3.2 Final//",
+    "-//IETF//DTD HTML 3.2//",
+    "-//IETF//DTD HTML 3//",
+    "-//IETF//DTD HTML Level 0//",
+    "-//IETF//DTD HTML Level 1//",
+    "-//IETF//DTD HTML Level 2//",
+    "-//IETF//DTD HTML Level 3//",
+    "-//IETF//DTD HTML Strict Level 0//",
+    "-//IETF//DTD HTML Strict Level 1//",
+    "-//IETF//DTD HTML Strict Level 2//",
+    "-//IETF//DTD HTML Strict Level 3//",
+    "-//IETF//DTD HTML Strict//",
+    "-//IETF//DTD HTML//",
+    "-//Metrius//DTD Metrius Presentational//",
+    "-//Microsoft//DTD Internet Explorer 2.0 HTML Strict//",
+    "-//Microsoft//DTD Internet Explorer 2.0 HTML//",
+    "-//Microsoft//DTD Internet Explorer 2.0 Tables//",
+    "-//Microsoft//DTD Internet Explorer 3.0 HTML Strict//",
+    "-//Microsoft//DTD Internet Explorer 3.0 HTML//",
+    "-//Microsoft//DTD Internet Explorer 3.0 Tables//",
+    "-//Netscape Comm. Corp.//DTD HTML//",
+    "-//Netscape Comm. Corp.//DTD Strict HTML//",
+    "-//O'Reilly and Associates//DTD HTML 2.0//",
+    "-//O'Reilly and Associates//DTD HTML Extended 1.0//",
+    "-//O'Reilly and Associates//DTD HTML Extended Relaxed 1.0//",
+    "-//SQ//DTD HTML 2.0 HoTMetaL + extensions//",
+    "-//SoftQuad Software//DTD HoTMetaL PRO 6.0::19990601::extensions to HTML 4.0//",
+    "-//SoftQuad//DTD HoTMetaL PRO 4.0::19971010::extensions to HTML 4.0//",
+    "-//Spyglass//DTD HTML 2.0 Extended//",
+    "-//Sun Microsystems Corp.//DTD HotJava HTML//",
+    "-//Sun Microsystems Corp.//DTD HotJava Strict HTML//",
+    "-//W3C//DTD HTML 3 1995-03-24//",
+    "-//W3C//DTD HTML 3.2 Draft//",
+    "-//W3C//DTD HTML 3.2 Final//",
+    "-//W3C//DTD HTML 3.2//",
+    "-//W3C//DTD HTML 3.2S Draft//",
+    "-//W3C//DTD HTML 4.0 Frameset//",
+    "-//W3C//DTD HTML 4.0 Transitional//",
+    "-//W3C//DTD HTML Experimental 19960712//",
+    "-//W3C//DTD HTML Experimental 970421//",
+    "-//W3C//DTD W3 HTML//",
+    "-//W3O//DTD W3 HTML 3.0//",
+    "-//WebTechs//DTD Mozilla HTML 2.0//",
+    "-//WebTechs//DTD Mozilla HTML//",
+];
+const HTML401_PUBLIC_PREFIXES: &[&str] = &[
+    "-//W3C//DTD HTML 4.01 Frameset//",
+    "-//W3C//DTD HTML 4.01 Transitional//",
+];
+const LIMITED_QUIRKS_PUBLIC_PREFIXES: &[&str] = &[
+    "-//W3C//DTD XHTML 1.0 Frameset//",
+    "-//W3C//DTD XHTML 1.0 Transitional//",
+];
+
+fn doctype_mode(token: &DoctypeToken) -> HtmlDocumentMode {
+    let public = token.public_id.as_deref().unwrap_or_default();
+    let system = token.system_id.as_deref();
+    let system_missing_or_empty = system.is_none_or(|value| value.is_empty());
+    let quirks = token.force_quirks
+        || token.name.as_deref() != Some("html")
+        || QUIRKS_PUBLIC_EXACT
+            .iter()
+            .any(|exact| ascii_eq(public, exact))
+        || system.is_some_and(|value| ascii_eq(value, QUIRKS_SYSTEM_EXACT))
+        || QUIRKS_PUBLIC_PREFIXES
+            .iter()
+            .any(|prefix| ascii_starts_with(public, prefix))
+        || (system_missing_or_empty
+            && HTML401_PUBLIC_PREFIXES
+                .iter()
+                .any(|prefix| ascii_starts_with(public, prefix)));
+    if quirks {
+        return HtmlDocumentMode::Quirks;
+    }
+    let limited = LIMITED_QUIRKS_PUBLIC_PREFIXES
+        .iter()
+        .any(|prefix| ascii_starts_with(public, prefix))
+        || (!system_missing_or_empty
+            && HTML401_PUBLIC_PREFIXES
+                .iter()
+                .any(|prefix| ascii_starts_with(public, prefix)));
+    if limited {
+        HtmlDocumentMode::LimitedQuirks
+    } else {
+        HtmlDocumentMode::NoQuirks
+    }
+}
+
+fn skip_ascii_whitespace(bytes: &[u8], mut pos: usize) -> usize {
+    while pos < bytes.len() && is_html_whitespace(bytes[pos]) {
+        pos += 1;
+    }
+    pos
+}
+
+fn consume_ascii_case_insensitive(bytes: &[u8], pos: usize, text: &[u8]) -> Option<usize> {
+    bytes
+        .get(pos..pos + text.len())
+        .filter(|part| part.eq_ignore_ascii_case(text))
+        .map(|_| pos + text.len())
+}
+
+fn consume_quoted(bytes: &[u8], mut pos: usize) -> Option<(String, usize)> {
+    pos = skip_ascii_whitespace(bytes, pos);
+    let quote = *bytes.get(pos)?;
+    if !matches!(quote, b'"' | b'\'') {
+        return None;
+    }
+    pos += 1;
+    let start = pos;
+    while pos < bytes.len() && bytes[pos] != quote {
+        pos += 1;
+    }
+    if pos >= bytes.len() {
+        return None;
+    }
+    let value = String::from_utf8_lossy(&bytes[start..pos]).into_owned();
+    Some((value, pos + 1))
+}
+
+/// Lex the parts of a DOCTYPE token needed by the initial insertion mode. Malformed or
+/// truncated tokens force quirks; the exact parse-error recovery details that do not affect
+/// the mode stay with the tree builder's ordinary recovery evidence.
+fn lex_doctype(bytes: &[u8], start: usize) -> DoctypeToken {
+    let mut token = DoctypeToken::default();
+    let mut pos = start + "<!doctype".len();
+    if pos >= bytes.len() {
+        token.force_quirks = true;
+        return token;
+    }
+    pos = skip_ascii_whitespace(bytes, pos);
+    if bytes.get(pos) == Some(&b'>') {
+        token.force_quirks = true;
+        return token;
+    }
+    let name_start = pos;
+    while pos < bytes.len() && !is_html_whitespace(bytes[pos]) && bytes[pos] != b'>' {
+        pos += 1;
+    }
+    if pos == name_start {
+        token.force_quirks = true;
+        return token;
+    }
+    token.name = Some(String::from_utf8_lossy(&bytes[name_start..pos]).to_ascii_lowercase());
+    pos = skip_ascii_whitespace(bytes, pos);
+    if pos >= bytes.len() {
+        token.force_quirks = true;
+        return token;
+    }
+    if bytes[pos] == b'>' {
+        return token;
+    }
+    if let Some(next) = consume_ascii_case_insensitive(bytes, pos, b"public") {
+        pos = skip_ascii_whitespace(bytes, next);
+        let Some((public, after_public)) = consume_quoted(bytes, pos) else {
+            token.force_quirks = true;
+            return token;
+        };
+        token.public_id = Some(public);
+        pos = skip_ascii_whitespace(bytes, after_public);
+        if pos < bytes.len() && bytes[pos] != b'>' {
+            if let Some((system, after_system)) = consume_quoted(bytes, pos) {
+                token.system_id = Some(system);
+                pos = after_system;
+            } else {
+                token.force_quirks = true;
+                return token;
+            }
+        }
+    } else if let Some(next) = consume_ascii_case_insensitive(bytes, pos, b"system") {
+        pos = skip_ascii_whitespace(bytes, next);
+        let Some((system, after_system)) = consume_quoted(bytes, pos) else {
+            token.force_quirks = true;
+            return token;
+        };
+        token.system_id = Some(system);
+        pos = after_system;
+    } else {
+        token.force_quirks = true;
+        return token;
+    }
+    pos = skip_ascii_whitespace(bytes, pos);
+    if pos >= bytes.len() {
+        token.force_quirks = true;
+    }
+    token
+}
+
+fn skip_comment_prefix(bytes: &[u8], mut pos: usize) -> Option<usize> {
+    if bytes.get(pos..pos + 4) != Some(b"<!--") {
+        return None;
+    }
+    pos += 4;
+    while pos + 2 < bytes.len() {
+        if bytes.get(pos..pos + 3) == Some(b"-->") {
+            return Some(pos + 3);
+        }
+        pos += 1;
+    }
+    None
+}
+
+/// The document mode chosen before the first element. Whitespace and comments may precede
+/// the DOCTYPE; any other initial token selects quirks when no conforming DOCTYPE came first.
+fn document_mode_for_source(src: &str) -> HtmlDocumentMode {
+    let bytes = src.as_bytes();
+    let mut pos = 0usize;
+    loop {
+        pos = skip_ascii_whitespace(bytes, pos);
+        if pos >= bytes.len() {
+            return HtmlDocumentMode::Quirks;
+        }
+        if let Some(next) = skip_comment_prefix(bytes, pos) {
+            pos = next;
+            continue;
+        }
+        if starts_with_ignore_ascii_case(bytes, pos, b"<!doctype") {
+            return doctype_mode(&lex_doctype(bytes, pos));
+        }
+        return HtmlDocumentMode::Quirks;
+    }
 }
 
 impl<'a> Parser<'a> {
@@ -858,13 +1138,16 @@ impl<'a> Parser<'a> {
             nodes: self.nodes,
             parse_errors: self.parse_errors,
             first_error_byte: self.first_error_byte,
+            document_mode: HtmlDocumentMode::NoQuirks,
         }
     }
 }
 
 /// Parse an HTML document according to the HTML Standard tokenization and tree rules.
 pub fn parse(src: &str) -> HtmlDocument {
-    Parser::new(src).run()
+    let mut document = Parser::new(src).run();
+    document.document_mode = document_mode_for_source(src);
+    document
 }
 
 #[cfg(test)]
@@ -969,6 +1252,31 @@ mod tests {
         let unclosed_style = "<!doctype html><html><head><style>body { color: red; ";
         let doc4 = parse(unclosed_style);
         assert!(doc4.parse_errors);
+    }
+
+    #[test]
+    fn doctype_selects_the_document_mode() {
+        assert_eq!(
+            parse("<!doctype html><p>x</p>").document_mode,
+            HtmlDocumentMode::NoQuirks
+        );
+        assert_eq!(parse("<p>x</p>").document_mode, HtmlDocumentMode::Quirks);
+        assert_eq!(
+            parse("<!--x--><!DOCTYPE HTML><p>x</p>").document_mode,
+            HtmlDocumentMode::NoQuirks
+        );
+        assert_eq!(
+            parse(r#"<!doctype html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"><p>x</p>"#)
+                .document_mode,
+            HtmlDocumentMode::Quirks
+        );
+        assert_eq!(
+            parse(
+                r#"<!doctype html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd"><p>x</p>"#
+            )
+            .document_mode,
+            HtmlDocumentMode::LimitedQuirks
+        );
     }
 
     #[test]

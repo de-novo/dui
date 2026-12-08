@@ -11,6 +11,7 @@
 > 또한 화면 범위 `documentStyle.styleEvidence`, 누락된 스타일 증거의 userAgent unresolved 강등, 초기 읽을 수 없는 스타일시트의 incomplete 표시 규칙은 아직 동기화되지 않았습니다.
 > 또한 스타일시트별 readableStylesheets/cascadeFile 정확 일치 규칙과, 읽은 스타일시트가 누락될 때 author winner·상속 값·user-agent 값을 모두 `style evidence missing`으로 강등하는 규칙은 아직 동기화되지 않았습니다.
 > 또한 SvelteKit 생성 라우트 매니페스트와 Angular 실행 라우트 설정의 프레임워크 라우트 인벤토리 추출, `svelte` 파일 언어 값, 그리고 이 컴포넌트가 당분간 플레이스홀더로 남는다는 설명은 아직 동기화되지 않았습니다.
+> 또한 정적 추출의 served content type/compat-mode 스타일시트 거부, 규칙 없는 스타일시트의 `cascadeFile` 표현, 초기 unreadable sheet의 positioned `unknownSheets` 모델은 아직 동기화되지 않았습니다.
 > 또한 불완전 HTML 문서(`incomplete-document`), 미증명 첫 방문 스크립트(`unproven-script`), 비인라인 규칙 없는 클래스 속성을 `style evidence missing`으로 강등하는 규칙은 아직 동기화되지 않았습니다.
 > 또한 실행기가 `rules/served-content-types.v1.json` 콘텐츠 타입과 문서 모드로 CSS가 아닌 스타일시트를 거부하는 규칙(`stylesheet-load-failed`)과 `cascadeFile`로 증명되는 스타일시트 표현 규칙은 아직 동기화되지 않았습니다.
 > 또한 문서 수준 화면(`<page>.html#document`)의 문서 루트 실행 증명과 `settledUrl` 경로/해시 리다이렉트 가드 규칙은 아직 동기화되지 않았습니다.
