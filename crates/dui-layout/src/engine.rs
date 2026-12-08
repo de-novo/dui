@@ -5438,16 +5438,31 @@ struct BoxGeometry<'a> {
     node: &'a BoxNode,
     participating_bfc: &'a str,
     establishes_bfc: bool,
+    float_applies: bool,
 }
 
-fn box_establishes_bfc(node: &BoxNode, facts: &LayoutFacts, root: bool) -> bool {
+fn float_applies(fact: &NodeLayoutFacts, parent_display: Option<&str>) -> bool {
+    fact.float.is_some()
+        && !matches!(fact.position.as_deref(), Some("absolute" | "fixed"))
+        && !matches!(
+            parent_display,
+            Some("flex" | "inline-flex" | "grid" | "inline-grid")
+        )
+}
+
+fn box_establishes_bfc(
+    node: &BoxNode,
+    facts: &LayoutFacts,
+    root: bool,
+    parent_display: Option<&str>,
+) -> bool {
     if root {
         return true;
     }
     let Some(fact) = facts.get(&node.id) else {
         return false;
     };
-    fact.float.is_some()
+    float_applies(fact, parent_display)
         || matches!(fact.position.as_deref(), Some("absolute" | "fixed"))
         || matches!(
             fact.display.as_deref(),
@@ -5474,24 +5489,30 @@ fn box_establishes_bfc(node: &BoxNode, facts: &LayoutFacts, root: bool) -> bool 
 
 fn collect_box_geometry<'a>(
     node: &'a BoxNode,
-    facts: &LayoutFacts,
+    facts: &'a LayoutFacts,
     participating_bfc: &'a str,
     root: bool,
+    parent_display: Option<&'a str>,
     out: &mut Vec<BoxGeometry<'a>>,
 ) {
-    let establishes = box_establishes_bfc(node, facts, root);
+    let establishes = box_establishes_bfc(node, facts, root, parent_display);
+    let float_applies = facts
+        .get(&node.id)
+        .is_some_and(|fact| float_applies(fact, parent_display));
     out.push(BoxGeometry {
         node,
         participating_bfc,
         establishes_bfc: establishes,
+        float_applies,
     });
     let child_bfc = if establishes {
         node.id.as_str()
     } else {
         participating_bfc
     };
+    let display = facts.get(&node.id).and_then(|fact| fact.display.as_deref());
     for child in &node.children {
-        collect_box_geometry(child, facts, child_bfc, false, out);
+        collect_box_geometry(child, facts, child_bfc, false, display, out);
     }
 }
 
@@ -5503,10 +5524,20 @@ fn float_line_constraints(
     facts: &LayoutFacts,
 ) -> BTreeMap<String, Vec<FloatRect>> {
     let mut geometry = Vec::new();
-    collect_box_geometry(root_box, facts, root_box.id.as_str(), true, &mut geometry);
+    collect_box_geometry(
+        root_box,
+        facts,
+        root_box.id.as_str(),
+        true,
+        None,
+        &mut geometry,
+    );
     let floats: Vec<_> = geometry
         .iter()
         .filter_map(|entry| {
+            if !entry.float_applies {
+                return None;
+            }
             let fact = facts.get(&entry.node.id)?;
             let side = fact.float.as_deref()?;
             Some((
@@ -7171,6 +7202,27 @@ mod tests {
             box_by_id(&layout_test_tree(rtl_root), "inline-start-rtl").x,
             410.0
         );
+    }
+
+    #[test]
+    fn absolute_positioned_elements_do_not_float_or_shorten_lines() {
+        let mut absolute = sized_float("absolute-float", "left", 100.0, 80.0);
+        absolute.style.push(declaration(
+            sm::StyleProperty::Position,
+            keyword("absolute"),
+        ));
+        let mut paragraph = element("paragraph", "div", vec![text("paragraph-text", "aa")]);
+        paragraph.style.extend([
+            declaration(sm::StyleProperty::FontSize, px(10.0)),
+            declaration(sm::StyleProperty::LineHeight, px(12.0)),
+        ]);
+        let root = element(
+            "root",
+            "div",
+            vec![sm::Node::Element(absolute), sm::Node::Element(paragraph)],
+        );
+        let tree = layout_test_tree(root);
+        assert_eq!(box_by_id(&tree, "paragraph").text_lines[0].x, 0.0);
     }
 
     #[test]
