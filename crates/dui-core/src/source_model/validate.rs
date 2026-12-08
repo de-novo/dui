@@ -411,6 +411,16 @@ impl<'a> Check<'a> {
                         "remote stylesheet provenance must include its content hash",
                     );
                 }
+                if let Some(evidence) = &face.screen_evidence {
+                    if let Some(reason) = &evidence.reason
+                        && reason.trim().is_empty()
+                    {
+                        self.error(
+                            format!("{pointer}/screenEvidence/reason"),
+                            "must not be empty",
+                        );
+                    }
+                }
                 if face.sources.is_empty() {
                     self.error(format!("{pointer}/sources"), "must not be empty");
                 }

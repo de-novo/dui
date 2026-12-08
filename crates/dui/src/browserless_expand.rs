@@ -3501,6 +3501,9 @@ fn font_sheet_applicability(
 }
 
 fn stylesheet_identity_candidates(sheet: &Value, project_root: &Path) -> BTreeSet<String> {
+    let canonical_project_root = project_root
+        .canonicalize()
+        .unwrap_or_else(|_| project_root.to_path_buf());
     let mut out = BTreeSet::new();
     for key in ["finalUrl", "resolvedHref", "href"] {
         if let Some(value) = sheet.get(key).and_then(Value::as_str)
@@ -3514,7 +3517,9 @@ fn stylesheet_identity_candidates(sheet: &Value, project_root: &Path) -> BTreeSe
     {
         out.insert(file.to_owned());
         let path = Path::new(file);
-        if let Ok(relative) = path.strip_prefix(project_root) {
+        if let Ok(relative) = path.strip_prefix(&canonical_project_root) {
+            out.insert(relative.to_string_lossy().replace('\\', "/"));
+        } else if let Ok(relative) = path.strip_prefix(project_root) {
             out.insert(relative.to_string_lossy().replace('\\', "/"));
         } else if path.is_relative() {
             out.insert(path.to_string_lossy().replace('\\', "/"));
@@ -3523,11 +3528,11 @@ fn stylesheet_identity_candidates(sheet: &Value, project_root: &Path) -> BTreeSe
     out
 }
 
-/// Remove font faces the executed document did not prove applicable to the screen medium.
-/// Their bytes remain archive evidence, but neither the renderer nor measurement may load
-/// a face merely because extraction saw its declaration. A matched non-applicable sheet is
-/// known not to use the face; an unreadable or unmatched sheet keeps the face unproven.
-fn filter_unproven_screen_font_faces(
+/// Annotate every extracted font face with the executed sheet evidence that determines
+/// whether it is screen font evidence. The declaration itself stays in the model even when
+/// it does not apply or its applicability is unknown; renderers and measurement use it only
+/// when the status is `applies`.
+fn annotate_screen_font_face_evidence(
     model: &mut SourceModel,
     execution: &Value,
     project_root: &Path,
@@ -3537,7 +3542,12 @@ fn filter_unproven_screen_font_faces(
     let Some(sheets) = execution.get("stylesheets").and_then(Value::as_array) else {
         return;
     };
-    let evidence: Vec<(FontSheetApplicability, BTreeSet<String>, BTreeSet<String>)> = sheets
+    let evidence: Vec<(
+        FontSheetApplicability,
+        Option<String>,
+        BTreeSet<String>,
+        BTreeSet<String>,
+    )> = sheets
         .iter()
         .map(|sheet| {
             let mut hashes = BTreeSet::new();
@@ -3548,6 +3558,10 @@ fn filter_unproven_screen_font_faces(
             }
             (
                 font_sheet_applicability(sheet, viewport_width, viewport_height),
+                sheet
+                    .get("media")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned),
                 stylesheet_identity_candidates(sheet, project_root),
                 hashes,
             )
@@ -3556,11 +3570,11 @@ fn filter_unproven_screen_font_faces(
     let Some(document) = model.document_style.as_mut() else {
         return;
     };
-    let mut removed = Vec::new();
-    document.font_faces.retain(|face| {
-        let matches: Vec<FontSheetApplicability> = evidence
+    let mut unknown = Vec::new();
+    for face in &mut document.font_faces {
+        let matches: Vec<(FontSheetApplicability, Option<String>)> = evidence
             .iter()
-            .filter(|(_, identities, hashes)| {
+            .filter(|(_, _, identities, hashes)| {
                 face.stylesheet
                     .as_ref()
                     .is_some_and(|stylesheet| identities.contains(stylesheet))
@@ -3569,33 +3583,53 @@ fn filter_unproven_screen_font_faces(
                         .as_ref()
                         .is_some_and(|sha| hashes.contains(sha))
             })
-            .map(|(state, _, _)| *state)
+            .map(|(state, media, _, _)| (*state, media.clone()))
             .collect();
-        let keep = matches
+        let applicable = matches
             .iter()
-            .any(|state| *state == FontSheetApplicability::Applies);
-        if !keep {
+            .find(|(state, _)| *state == FontSheetApplicability::Applies);
+        let (status, media, reason) = if let Some((_, media)) = applicable {
+            (
+                sm::FontFaceScreenApplicability::Applies,
+                media.clone(),
+                None,
+            )
+        } else if !matches.is_empty()
+            && matches
+                .iter()
+                .all(|(state, _)| *state == FontSheetApplicability::DoesNotApply)
+        {
+            (
+                sm::FontFaceScreenApplicability::DoesNotApply,
+                matches.first().and_then(|(_, media)| media.clone()),
+                Some("the settled sheet does not apply to the screen medium".to_owned()),
+            )
+        } else {
             let reason = if matches.is_empty() {
                 "its sheet is not represented in the executed document".to_owned()
-            } else if matches
-                .iter()
-                .all(|state| *state == FontSheetApplicability::DoesNotApply)
-            {
-                "its settled sheet does not apply to the screen medium".to_owned()
             } else {
                 "its sheet's settled screen applicability is unknown".to_owned()
             };
-            removed.push(format!("{} ({})", face.family, reason));
-        }
-        keep
-    });
-    if !removed.is_empty() {
+            unknown.push(format!("{} ({reason})", face.family));
+            (
+                sm::FontFaceScreenApplicability::Unknown,
+                matches.first().and_then(|(_, media)| media.clone()),
+                Some(reason),
+            )
+        };
+        face.screen_evidence = Some(sm::FontFaceScreenEvidence {
+            status,
+            media,
+            reason,
+        });
+    }
+    if !unknown.is_empty() {
         model.diagnostics.push(sm::Diagnostic {
-            code: "screen-font-evidence-unproven".into(),
+            code: "screen-font-evidence-unknown".into(),
             message: format!(
-                "{} font face(s) were not used as screen font evidence: {}",
-                removed.len(),
-                removed.join("; ")
+                "{} font face(s) have unknown screen applicability: {}",
+                unknown.len(),
+                unknown.join("; ")
             ),
             location: None,
         });
@@ -3622,7 +3656,7 @@ fn apply_runtime_stylesheet_cascade(
     supersede_static_readable_stylesheets(model);
     record_initial_stylesheet_evidence(model, execution, project_root, html);
     record_failed_stylesheet_loads(model, execution);
-    filter_unproven_screen_font_faces(
+    annotate_screen_font_face_evidence(
         model,
         execution,
         project_root,
@@ -7063,22 +7097,22 @@ mod tests {
                 "a print sheet whose executed load handler made it screen-applicable",
                 "readable",
                 "",
-                true,
+                sm::FontFaceScreenApplicability::Applies,
             ),
             (
                 "a print-only sheet with no handler",
                 "readable",
                 "print",
-                false,
+                sm::FontFaceScreenApplicability::DoesNotApply,
             ),
             (
                 "a sheet whose load outcome is unknown",
                 "unreadable",
                 "",
-                false,
+                sm::FontFaceScreenApplicability::Unknown,
             ),
         ];
-        for (label, status, media, keep) in cases {
+        for (label, status, media, applicability) in cases {
             let directory = tempfile::tempdir().expect("tempdir");
             let project = directory.path();
             std::fs::create_dir_all(project.join("dist")).expect("dist");
@@ -7127,16 +7161,23 @@ mod tests {
                 .as_ref()
                 .expect("document style")
                 .font_faces;
-            assert_eq!(faces.len(), usize::from(keep), "{label}");
-            if !keep {
-                assert!(
-                    model
-                        .diagnostics
-                        .iter()
-                        .any(|diagnostic| diagnostic.code == "screen-font-evidence-unproven"),
-                    "{label}: missing diagnostic"
-                );
-            }
+            assert_eq!(faces.len(), 1, "{label}: the font fact stays in the model");
+            assert_eq!(
+                faces[0]
+                    .screen_evidence
+                    .as_ref()
+                    .map(|evidence| evidence.status),
+                Some(applicability),
+                "{label}"
+            );
+            assert_eq!(
+                model
+                    .diagnostics
+                    .iter()
+                    .any(|diagnostic| diagnostic.code == "screen-font-evidence-unknown"),
+                applicability == sm::FontFaceScreenApplicability::Unknown,
+                "{label}: diagnostic state"
+            );
             let table = model.built_css_cascade.as_ref().expect("runtime cascade");
             if status == "unreadable" {
                 assert_eq!(table.unknown_sheets.len(), 1, "{label}");

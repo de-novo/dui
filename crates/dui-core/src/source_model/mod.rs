@@ -1261,6 +1261,29 @@ pub struct ClassDisplay {
     pub declaration: StyleDeclaration,
 }
 
+/// Whether the sheet owning a font face was proven applicable to the screen medium.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum FontFaceScreenApplicability {
+    Applies,
+    DoesNotApply,
+    Unknown,
+}
+
+/// Execution-derived screen applicability evidence for one font face. Extraction keeps the
+/// font-face fact even when this evidence is absent or unknown; consumers must not install
+/// or measure the face unless the status is `applies`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FontFaceScreenEvidence {
+    pub status: FontFaceScreenApplicability,
+    /// Settled owner media when execution recorded one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub media: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct FontFace {
@@ -1282,6 +1305,10 @@ pub struct FontFace {
     /// Lowercase hex SHA-256 of the stylesheet bytes used for a remote face.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stylesheet_sha256: Option<String>,
+    /// Screen applicability established by executing the owning sheet's load outcome.
+    /// Absence means no such proof exists; it is not permission to use the face.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub screen_evidence: Option<FontFaceScreenEvidence>,
     pub sources: Vec<FontSource>,
     pub origin: Origin,
     pub location: Location,

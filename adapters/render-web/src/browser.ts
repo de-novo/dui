@@ -796,6 +796,77 @@ function computeStyleValues(
   return { values, unresolved };
 }
 
+function cssFontFamilyNames(raw: string): string[] {
+  const parts: string[] = [];
+  let current = "";
+  let quote: string | undefined;
+  let escaped = false;
+  const push = () => {
+    let part = current.trim();
+    if (
+      part.length >= 2 &&
+      ((part.startsWith('"') && part.endsWith('"')) || (part.startsWith("'") && part.endsWith("'")))
+    )
+      part = part.slice(1, -1);
+    part = part.replace(/\\(["'\\])/g, "$1").trim();
+    if (part) parts.push(part.toLowerCase());
+    current = "";
+  };
+  for (const character of raw) {
+    if (escaped) {
+      current += character;
+      escaped = false;
+      continue;
+    }
+    if (character === "\\") {
+      current += character;
+      escaped = true;
+      continue;
+    }
+    if (quote) {
+      current += character;
+      if (character === quote) quote = undefined;
+      continue;
+    }
+    if (character === '"' || character === "'") {
+      quote = character;
+      current += character;
+    } else if (character === ",") push();
+    else current += character;
+  }
+  push();
+  return parts;
+}
+
+function unprovenScreenFontFamilies(model: Json): Set<string> {
+  const families = new Set<string>();
+  for (const face of model.documentStyle?.fontFaces ?? []) {
+    if (typeof face.family !== "string" || !face.family) continue;
+    if (
+      face.screenEvidence?.status === "applies" ||
+      face.screenEvidence?.status === "does-not-apply"
+    )
+      continue;
+    families.add(face.family.toLowerCase());
+  }
+  return families;
+}
+
+function addUnprovenFontFamilyEvidence(
+  values: StyleValues,
+  unresolved: UnresolvedIssue[],
+  unprovenFamilies: Set<string>,
+): void {
+  if (!unprovenFamilies.size || values.fontFamily?.kind !== "keyword") return;
+  const used = cssFontFamilyNames(String(values.fontFamily.value)).filter((family) =>
+    unprovenFamilies.has(family),
+  );
+  if (!used.length) return;
+  const reason = `font face screen applicability is unknown for ${used.join(", ")}`;
+  if (!unresolved.some((issue) => issue.property === "fontFamily" && issue.reason === reason))
+    unresolved.push({ property: "fontFamily", text: String(values.fontFamily.value), reason });
+}
+
 function unresolvedDataset(unresolved: UnresolvedIssue[]): string {
   return [...new Set(unresolved.map((issue) => issue.property ?? "unmappedStyle"))].join(" ");
 }
@@ -2064,13 +2135,12 @@ function archivedFontSources(face: Json, input: Required<RenderInput>): string[]
 }
 
 function installDocumentFontFaces(model: Json, input: Required<RenderInput>): Promise<void> {
-  // `documentStyle.fontFaces` is extraction evidence, not by itself proof that the owning
-  // sheet applies to this medium. Browserless expansion removes every face whose settled
-  // sheet load/media is unknown or non-screen, so an executed model's remaining faces are
-  // proven screen evidence. A static model carries no such proof; do not force-load it.
-  if (!model.executedDocument) return Promise.resolve();
+  // A font-face declaration is not by itself proof that its sheet applies to this medium.
+  // Only faces execution proved screen-applicable may be installed; unknown and absent
+  // evidence stays unused rather than being force-loaded.
   const loads: Promise<unknown>[] = [];
   for (const face of model.documentStyle?.fontFaces ?? []) {
+    if (face.screenEvidence?.status !== "applies") continue;
     const family = typeof face.family === "string" ? face.family : "";
     const source = archivedFontSources(face, input).join(", ");
     if (!family || !source) continue;
@@ -2183,6 +2253,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
   ensureRendererCss();
   ensureBuiltCustomPropertyCss(model);
   const input = normalizeInput(rawInput);
+  const unprovenFonts = unprovenScreenFontFamilies(model);
   const fontsSettled = installDocumentFontFaces(model, input);
   applyDocumentRootFontSize(model, input);
   applyDocumentColorScheme(model, input);
@@ -2234,6 +2305,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
         tokens,
         customProperties,
       );
+      addUnprovenFontFamilyEvidence(computed.values, computed.unresolved, unprovenFonts);
       containUncertainPercentTransform(computed.values, computed.unresolved);
       const unresolved = elementUnresolvedIssues(entry.node, computed.unresolved);
       const hasUnresolvedVisibility = unresolved.some((issue) => issue.property === "visibility");
@@ -2459,6 +2531,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       tokens,
       customProperties,
     );
+    addUnprovenFontFamilyEvidence(computed.values, computed.unresolved, unprovenFonts);
     containUncertainPercentTransform(computed.values, computed.unresolved);
     const unresolved = elementUnresolvedIssues(node, computed.unresolved);
     const hasUnresolvedVisibility = unresolved.some((issue) => issue.property === "visibility");

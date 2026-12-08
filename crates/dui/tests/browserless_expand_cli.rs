@@ -481,7 +481,7 @@ fn evidenced_static_html_fragment_executes_document_module_scripts() {
     model["components"][0]["root"] = serde_json::json!({
         "kind": "fragment",
         "id": "src/routes/login.tsx#LoginCard#root",
-        "location": {"file":"dist/index.html","line":1,"column":1,"start":0,"end":1},
+        "location": {"file":"src/routes/login.tsx","line":1,"column":1,"start":0,"end":1},
         "children": [root]
     });
     fs::write(&model_path, serde_json::to_vec(&model).expect("model json")).expect("write model");
@@ -6746,6 +6746,105 @@ fn diagnostics_with_code(model: &Value, code: &str) -> Vec<String> {
         .filter(|diagnostic| diagnostic["code"] == code)
         .filter_map(|diagnostic| diagnostic["message"].as_str().map(str::to_owned))
         .collect()
+}
+
+fn insert_fixture_font_faces(root: &Path) {
+    let model_path = root.join("model/source-model.json");
+    let mut model: Value =
+        serde_json::from_slice(&fs::read(&model_path).expect("source model")).expect("model json");
+    let location =
+        serde_json::json!({"file":"src/routes/login.tsx","line":1,"column":1,"start":0,"end":1});
+    let face = |family: &str, stylesheet: &str, stylesheet_sha256: Option<&str>| {
+        serde_json::json!({
+            "id": format!("{stylesheet}#font-face-0"),
+            "family": family,
+            "stylesheet": stylesheet,
+            "stylesheetSha256": stylesheet_sha256,
+            "sources": [{
+                "kind":"external",
+                "url": format!("https://fonts.example.test/{}.woff2", family.replace(' ', "-")),
+                "format":"woff2"
+            }],
+            "origin":"syntax",
+            "location": location,
+        })
+    };
+    model["documentStyle"] = serde_json::json!({
+        "fontFaces": [
+            face("Screen Evidence", "dist/assets/print-load.css", None),
+            face("Print Only Evidence", "dist/assets/print-plain.css", None),
+            face(
+                "Unknown Sheet Evidence",
+                "https://styles.example.invalid/unknown.css",
+                Some("1".repeat(64).as_str()),
+            ),
+        ]
+    });
+    fs::write(model_path, serde_json::to_vec(&model).expect("model json"))
+        .expect("source model with font faces");
+}
+
+#[test]
+fn stylesheet_load_outcomes_determine_screen_font_evidence() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_remote_stylesheet_fixture(directory.path());
+    insert_fixture_font_faces(directory.path());
+    fs::write(
+        directory.path().join("project/dist/assets/print-load.css"),
+        "@font-face{font-family:Screen Evidence;src:url(https://fonts.example.test/screen.woff2)}",
+    )
+    .expect("print load sheet");
+    fs::write(
+        directory.path().join("project/dist/assets/print-plain.css"),
+        "@font-face{font-family:Print Only Evidence;src:url(https://fonts.example.test/print.woff2)}",
+    )
+    .expect("print plain sheet");
+    insert_head_fixture_markup(
+        directory.path(),
+        r#"<link rel="stylesheet" href="/assets/print-load.css" media="print" onload="this.onload=null;this.removeAttribute('media')"><link rel="stylesheet" href="/assets/print-plain.css" media="print"><link rel="stylesheet" href="https://styles.example.invalid/unknown.css">"#,
+    );
+    let cache = directory.path().join("empty-remote-cache");
+    fs::create_dir_all(cache.join("entries")).expect("cache entries");
+    fs::create_dir_all(cache.join("blobs")).expect("cache blobs");
+    let out = directory.path().join("out/font-evidence.json");
+    let (response, stderr) = run_expand_offline(directory.path(), &out, &cache, &[]);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    let model: Value =
+        serde_json::from_slice(&fs::read(&out).expect("expanded output")).expect("expanded json");
+    let faces = model["documentStyle"]["fontFaces"]
+        .as_array()
+        .expect("font faces");
+    let status = |family: &str| {
+        faces
+            .iter()
+            .find(|face| face["family"] == family)
+            .map(|face| {
+                face["screenEvidence"]["status"]
+                    .as_str()
+                    .unwrap_or_default()
+                    .to_owned()
+            })
+    };
+    assert_eq!(
+        status("Screen Evidence"),
+        Some("applies".to_owned()),
+        "{faces:?}"
+    );
+    assert_eq!(
+        status("Print Only Evidence"),
+        Some("does-not-apply".to_owned()),
+        "{faces:?}"
+    );
+    assert_eq!(
+        status("Unknown Sheet Evidence"),
+        Some("unknown".to_owned()),
+        "{faces:?}"
+    );
+    assert!(
+        !diagnostics_with_code(&model, "screen-font-evidence-unknown").is_empty(),
+        "unknown evidence is diagnosed: {}",
+        model["diagnostics"]
+    );
 }
 
 #[test]

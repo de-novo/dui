@@ -2598,6 +2598,29 @@
         },
         "location": {
           "$ref": "#/$defs/location"
+        },
+        "screenEvidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status"
+          ],
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "applies",
+                "does-not-apply",
+                "unknown"
+              ]
+            },
+            "media": {
+              "type": "string"
+            },
+            "reason": {
+              "$ref": "#/$defs/text"
+            }
+          }
         }
       }
     },

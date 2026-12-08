@@ -21,6 +21,7 @@
 > 也未同步布局桥按节点身份（`measurementReads.lookups` 中的读取时/稳定 xpath）而非读取时 xpath 回答测量读取的规则及其不动点条件。
 > 也未同步近似渲染器将 `unrenderable` 画布绘制为其自身盒尺寸的带标签占位符的规则。
 > 也未同步非 sRGB 插值空间中已证明颜色的 `StyleValue::Color.css` 精确 CSS computed-value 序列化及 sRGB fallback 规则。
+> 也未同步样式表 load/error 内容属性处理器执行、字体 `screenEvidence` 屏幕适用性证据及未知字体依赖文本保持未解析的规则。
 [English](../en/source-model.md) | 简体中文 | [한국어](../ko/source-model.md)
 
 > 本文是[英文原文](../en/source-model.md)的简体中文翻译；也未同步分层背景填充 `fillLayers` 和有界纯表达式 `function`/`call`/`builtin`，以及静态资源 `staticAsset`、文件后盾状态和渲染作用域对象字面量。如有出入，以英文为准，以及 `@de-novo/canvas` 2D 相机适配规则；也未同步一次性静态 JSON 读取的 settled firstVisit 数据、静态 meta 证据、`number.toFixed` 与纯函数标量 invoke 结果；也未同步资源元素 load/error Promise 链经回调 prop/ref 触发父级 setState 的受控 settled firstVisit 证明。 也未同步已安装包 JavaScript 模块解析、选择性再导出跟随、通用 createElement/jsx 元素构造与包组件有界展开。也未同步静态 HTML 文档脚本执行与免 boot-data 分类。

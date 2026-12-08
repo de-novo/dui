@@ -1076,6 +1076,7 @@ fn intake_sheet(
                 unicode_range: descriptors.get("unicode-range").cloned(),
                 stylesheet: Some(sheet.id.clone()),
                 stylesheet_sha256: sheet.sha256.clone(),
+                screen_evidence: None,
                 sources,
                 origin: m::Origin::Syntax,
                 location,

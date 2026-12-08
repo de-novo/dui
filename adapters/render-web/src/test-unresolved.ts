@@ -2424,6 +2424,110 @@ async function main(): Promise<void> {
     assert.equal(fluid.heightAttribute, null, JSON.stringify(fluid));
     await cdp.closePage(fluidPage.page);
 
+    // Font-face declarations are evidence, not permission to use a font. Only a face whose
+    // owning sheet execution proved screen-applicable is installed; an unknown face marks text
+    // that depends on it unresolved instead of letting a fallback measurement look intentional.
+    const sha = "0".repeat(64);
+    const fontSource = (asset: string) => ({
+      kind: "asset",
+      path: asset,
+      asset,
+      sha256: sha,
+      bytes: 1,
+      format: "woff2",
+    });
+    const fontFace = (family: string, evidence?: Json) => ({
+      id: `face-${family}`,
+      family,
+      ...(evidence ? { screenEvidence: evidence } : {}),
+      sources: [fontSource(`${family.replaceAll(" ", "-")}.woff2`)],
+      origin: "syntax",
+      location,
+    });
+    const fontEvidenceModel: Json = {
+      schemaVersion: 1,
+      extractor: { name: "render-web-test", version: "0" },
+      files: [{ path: "src/Test.tsx", language: "typescript", sha256: sha }],
+      documentStyle: {
+        fontFaces: [
+          fontFace("Evidence Applied", { status: "applies", media: "" }),
+          fontFace("Evidence Print", {
+            status: "does-not-apply",
+            media: "print",
+            reason: "the settled sheet does not apply to the screen medium",
+          }),
+          fontFace("Evidence Unknown", {
+            status: "unknown",
+            reason: "its sheet's settled screen applicability is unknown",
+          }),
+          fontFace("Evidence Absent"),
+        ],
+      },
+      components: [
+        {
+          id: "root",
+          name: "root",
+          location,
+          root: {
+            kind: "element",
+            id: "font-evidence-root",
+            tag: "main",
+            children: [
+              {
+                kind: "element",
+                id: "font-evidence-applied",
+                tag: "div",
+                style: [
+                  declaration("fontFamily", {
+                    kind: "keyword",
+                    value: '"Evidence Applied", monospace',
+                  }),
+                ],
+                children: [text("font-evidence-applied-text", "applied")],
+                location,
+              },
+              {
+                kind: "element",
+                id: "font-evidence-unknown",
+                tag: "div",
+                style: [
+                  declaration("fontFamily", {
+                    kind: "keyword",
+                    value: '"Evidence Unknown", monospace',
+                  }),
+                ],
+                children: [text("font-evidence-unknown-text", "unknown")],
+                location,
+              },
+            ],
+            location,
+          },
+        },
+      ],
+    };
+    const fontPage = await openModel(cdp, scratch, "font-evidence", fontEvidenceModel, {
+      component: "root",
+      unresolvedLabels: false,
+      assetBaseUrl: pathToFileURL(`${scratch}/`).href,
+    });
+    await cdp.evaluate(fontPage.page, "window.__duiRenderSettled", true);
+    const fontEvidence = (await cdp.evaluate(
+      fontPage.page,
+      `(() => {
+        const applied = document.querySelector('[data-dui-node="font-evidence-applied"]');
+        const unknown = document.querySelector('[data-dui-node="font-evidence-unknown"]');
+        return {
+          fonts: Array.from(document.fonts).map((face) => face.family).sort(),
+          appliedData: applied instanceof HTMLElement ? applied.dataset.duiUnresolved ?? '' : 'missing',
+          unknownData: unknown instanceof HTMLElement ? unknown.dataset.duiUnresolved ?? '' : 'missing',
+        };
+      })()`,
+    )) as Json;
+    assert.deepEqual(fontEvidence.fonts, ['"Evidence Applied"'], JSON.stringify(fontEvidence));
+    assert.equal(fontEvidence.appliedData, "", JSON.stringify(fontEvidence));
+    assert.match(String(fontEvidence.unknownData), /fontFamily/, JSON.stringify(fontEvidence));
+    await cdp.closePage(fontPage.page);
+
     const visibilityModel: Json = {
       schemaVersion: 1,
       extractor: { name: "render-web-test", version: "0" },

@@ -313,6 +313,7 @@ impl ScanContext<'_> {
             unicode_range: face.descriptors.get("unicode-range").cloned(),
             stylesheet: Some(project_path.to_owned()),
             stylesheet_sha256: None,
+            screen_evidence: None,
             sources,
             origin: m::Origin::Syntax,
             location: face.location,
