@@ -2120,6 +2120,9 @@ pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
         if !executed_routes.parameter_inputs.is_empty() {
             projection.discovery["routeParameterInputs"] = json!(executed_routes.parameter_inputs);
         }
+        if !executed_routes.capture_summaries.is_empty() {
+            projection.discovery["routeCaptures"] = json!(executed_routes.capture_summaries);
+        }
         if !executed_routes.session_input_provenance.is_empty() {
             projection.discovery["mockSessionInputProvenance"] = json!(
                 executed_routes

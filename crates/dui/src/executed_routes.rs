@@ -43,6 +43,7 @@ pub(crate) struct ExecutedRouteReport {
     pub unresolved: usize,
     pub redirects: usize,
     pub parameter_inputs: Vec<Value>,
+    pub capture_summaries: Vec<Value>,
     pub session_input_provenance: Vec<(String, String)>,
 }
 
@@ -806,7 +807,7 @@ fn visit_route(
         unresolved.push("route path is not a string in the executed route object".into());
     }
     if path.as_deref().is_some_and(wildcard_route) {
-        if nested_runtime_capture && own_component.is_some() && executed_base.ends_with("/*") {
+        if nested_runtime_capture && executed_base.ends_with("/*") {
             base = normalize_route(executed_base.trim_end_matches("/*"));
         } else {
             return VisitResult {
@@ -1096,6 +1097,41 @@ pub(crate) fn apply(
                             .iter()
                             .filter(|navigation| navigation.get("parameterValue").is_some())
                             .cloned()
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                report.capture_summaries = probe
+                    .pointer("/result/captures")
+                    .and_then(Value::as_array)
+                    .map(|captures| {
+                        captures
+                            .iter()
+                            .map(|capture| {
+                                let mut paths = Vec::new();
+                                fn scan(route: &Value, paths: &mut Vec<String>) {
+                                    if let Some(path) = route.get("path").and_then(Value::as_str) {
+                                        paths.push(path.to_owned());
+                                    }
+                                    if let Some(children) = route.get("children").and_then(Value::as_array) {
+                                        for child in children {
+                                            scan(child, paths);
+                                        }
+                                    }
+                                }
+                                for route in capture
+                                    .get("routes")
+                                    .and_then(Value::as_array)
+                                    .cloned()
+                                    .unwrap_or_default()
+                                {
+                                    scan(&route, &mut paths);
+                                }
+                                json!({
+                                    "factory":capture.get("factory").cloned().unwrap_or(Value::Null),
+                                    "base":capture.get("base").cloned().unwrap_or(Value::Null),
+                                    "paths":paths,
+                                })
+                            })
                             .collect()
                     })
                     .unwrap_or_default();
