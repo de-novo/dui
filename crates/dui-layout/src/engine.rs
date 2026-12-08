@@ -5580,7 +5580,7 @@ fn float_line_constraints(
 fn update_float_line_contexts(
     builder: &mut Builder<'_>,
     constraints: &BTreeMap<String, Vec<FloatRect>>,
-) -> Result<bool, LayoutError> {
+) -> Result<Vec<String>, LayoutError> {
     let mut updates = Vec::new();
     for record in &builder.records {
         if record.inline_tokens.is_empty() {
@@ -5596,13 +5596,14 @@ fn update_float_line_contexts(
             .map(|context| context.float_rects.as_slice())
             .unwrap_or(&[]);
         if current != rects.as_slice() {
-            updates.push((record.taffy, rects));
+            updates.push((record.taffy, record.model_id.clone(), rects));
         }
     }
-    if updates.is_empty() {
-        return Ok(false);
-    }
-    for (node, rects) in updates {
+    let updated_ids = updates
+        .iter()
+        .map(|(_, model_id, _)| model_id.clone())
+        .collect::<Vec<_>>();
+    for (node, _, rects) in updates {
         if let Some(context) = builder.tree.get_node_context_mut(node) {
             context.float_rects = rects;
         }
@@ -5611,7 +5612,7 @@ fn update_float_line_contexts(
             .mark_dirty(node)
             .map_err(|error| LayoutError(error.to_string()))?;
     }
-    Ok(true)
+    Ok(updated_ids)
 }
 
 pub fn layout_model(
@@ -5727,14 +5728,31 @@ pub fn layout_model_with_facts(
     )? {
         compute_tree_layout(&mut builder.tree, root, available, builder.measurer)?;
     }
-    for _ in 0..4 {
+    let mut unconverged_float_lines = Vec::new();
+    for pass in 0..8 {
         let preliminary = absolute_root_box(&builder, root)?;
         let preliminary_facts = layout_facts(&builder);
         let constraints = float_line_constraints(&preliminary, &preliminary_facts);
-        if !update_float_line_contexts(&mut builder, &constraints)? {
+        let updated = update_float_line_contexts(&mut builder, &constraints)?;
+        if updated.is_empty() {
+            unconverged_float_lines.clear();
             break;
         }
         compute_tree_layout(&mut builder.tree, root, available, builder.measurer)?;
+        unconverged_float_lines = if pass == 7 { updated } else { Vec::new() };
+    }
+    if !unconverged_float_lines.is_empty() {
+        for record in &mut builder.records {
+            if unconverged_float_lines
+                .iter()
+                .any(|id| id == &record.model_id)
+            {
+                let reason = "float: line-box constraints did not converge".to_owned();
+                if !record.unresolved.contains(&reason) {
+                    record.unresolved.push(reason);
+                }
+            }
+        }
     }
     let mut root_box = absolute_root_box(&builder, root)?;
     apply_svg_geometry(&mut root_box, &component.root);
