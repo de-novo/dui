@@ -3712,6 +3712,7 @@ enum Decision {
     Unresolved {
         reason: String,
         reasons: Vec<String>,
+        winner_from: Option<sm::StyleSource>,
     },
 }
 
@@ -3929,6 +3930,7 @@ fn decide_simple_uncached(
                 reasons: vec![format!(
                     "candidate rule {rule_id} is missing from the cascade table"
                 )],
+                winner_from: None,
             };
         };
         let rule = &table.rules[rule_index];
@@ -4011,6 +4013,7 @@ fn decide_simple_uncached(
             return Decision::Unresolved {
                 reason: reason.clone(),
                 reasons: vec![reason],
+                winner_from: None,
             };
         }
         if challenging
@@ -4038,6 +4041,7 @@ fn decide_simple_uncached(
         return Decision::Unresolved {
             reason: reasons[0].clone(),
             reasons,
+            winner_from: None,
         };
     }
     Decision::Absent
@@ -4107,6 +4111,7 @@ fn unknown_sheet_unresolved(sheets: &[&sm::BuiltCssUnknownSheet]) -> Decision {
     Decision::Unresolved {
         reason: UNREADABLE_STYLESHEET_REASON.into(),
         reasons,
+        winner_from: None,
     }
 }
 
@@ -4780,6 +4785,7 @@ fn decide_custom_local(
                 reasons: vec![format!(
                     "candidate rule {rule_id} is missing from the cascade table"
                 )],
+                winner_from: None,
             };
         };
         let rule = &table.rules[rule_index];
@@ -6540,7 +6546,11 @@ fn inferred_reference(
 }
 
 fn unresolved_decision(reason: String, reasons: Vec<String>) -> Decision {
-    Decision::Unresolved { reason, reasons }
+    Decision::Unresolved {
+        reason,
+        reasons,
+        winner_from: None,
+    }
 }
 
 fn current_color_value(
@@ -6716,6 +6726,7 @@ fn resolve_current_color(
                     Decision::Unresolved {
                         reason: reason.clone(),
                         reasons: vec![reason],
+                        winner_from: None,
                     }
                 }
             } else {
@@ -7000,6 +7011,7 @@ fn resolve_text_decoration_inherit(
         Decision::Unresolved {
             reason: reason.clone(),
             reasons: vec![reason],
+            winner_from: None,
         }
     }
 }
@@ -7667,6 +7679,7 @@ fn compose_translate_decision(transform: Decision, translate: Decision) -> Decis
             Decision::Unresolved {
                 reason: reason.clone(),
                 reasons: vec![reason],
+                winner_from: None,
             }
         }
     }
@@ -8301,13 +8314,17 @@ fn decide_declaration_uncached(
                 ..
             } if value.eq_ignore_ascii_case("match-parent")
         );
-    if let Decision::Winner { value, .. } = &decision
+    if let Decision::Winner { value, from, .. } = &decision
         && !accepts_style_value(property, value)
         && !intermediate_match_parent
     {
         let reason =
             "the winning built-CSS value is not representable for the model property".to_owned();
-        return unresolved_decision(reason.clone(), vec![reason]);
+        return Decision::Unresolved {
+            reason: reason.clone(),
+            reasons: vec![reason],
+            winner_from: Some(from.clone()),
+        };
     }
     decision
 }
@@ -8418,7 +8435,9 @@ fn collect_decisions(
                         counts.1 += 1;
                         ("absent".to_owned(), None, Vec::new())
                     }
-                    Decision::Unresolved { reason, reasons } => {
+                    Decision::Unresolved {
+                        reason, reasons, ..
+                    } => {
                         counts.2 += 1;
                         *residue.entry(reason.clone()).or_insert(0) += 1;
                         ("unresolved".to_owned(), None, reasons.clone())
@@ -8501,7 +8520,9 @@ fn collect_decisions(
                             decision,
                         ));
                     }
-                    Decision::Unresolved { reason, reasons } => {
+                    Decision::Unresolved {
+                        reason, reasons, ..
+                    } => {
                         let inferred_constituent_limit = matches!(
                             reason.as_str(),
                             "constituent longhands do not all have proven cascade values"
@@ -8995,43 +9016,42 @@ fn apply_decisions(node: &mut sm::Node, decisions: &BTreeMap<String, Vec<Cascade
                                 removals.insert(*index);
                             }
                         }
-                        Decision::Unresolved { reason, .. } => {
+                        Decision::Unresolved {
+                            reason,
+                            winner_from,
+                            ..
+                        } => {
                             // Once a declaration has been selected for cascade re-proof,
                             // an unresolved outcome means the extracted value was only a
                             // hypothesis. Keeping the old concrete value would turn that
                             // hypothesis into a false fact.
-                            let completion_inference_limitation = matches!(
-                                reason.as_str(),
-                                "the winning built-CSS value is not representable for the model property"
-                            );
-                            // An inherited property cannot be left out: its gap would be
-                            // filled by the parent's value, turning the unproven winner
-                            // into a concrete one.
-                            if *index == usize::MAX
-                                && completion_inference_limitation
-                                && inherited_property_css(*property).is_none()
-                            {
-                                continue;
-                            }
                             if *index == usize::MAX {
-                                additions.push(sm::StyleDeclaration {
-                                    property: *property,
-                                    value: sm::StyleValue::Unresolved {
-                                        text: format!(
+                                let (text, from) = if let Some(winner_from) = winner_from {
+                                    (winner_from.text.clone(), winner_from.clone())
+                                } else {
+                                    (
+                                        format!(
                                             "{}: unproven cascade winner",
                                             declaration_css_property
                                         ),
+                                        sm::StyleSource {
+                                            syntax: sm::StyleSyntax::Stylesheet,
+                                            text: declaration_css_property.clone(),
+                                            location: element.location.clone(),
+                                        },
+                                    )
+                                };
+                                additions.push(sm::StyleDeclaration {
+                                    property: *property,
+                                    value: sm::StyleValue::Unresolved {
+                                        text,
                                         reason: reason.clone(),
                                         refinement: None,
                                     },
                                     when: None,
                                     provenance: None,
                                     cascade: None,
-                                    from: sm::StyleSource {
-                                        syntax: sm::StyleSyntax::Stylesheet,
-                                        text: declaration_css_property.clone(),
-                                        location: element.location.clone(),
-                                    },
+                                    from,
                                 });
                             } else if let Some(declaration) = element.style.get(*index) {
                                 replacements.insert(
@@ -11141,7 +11161,10 @@ fn degrade_element_attached_declarations(
             {
                 continue;
             }
-            let Decision::Unresolved { reason, reasons } = unknown_sheet_unresolved(sheets) else {
+            let Decision::Unresolved {
+                reason, reasons, ..
+            } = unknown_sheet_unresolved(sheets)
+            else {
                 continue;
             };
             declaration.value = sm::StyleValue::Unresolved {
