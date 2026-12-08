@@ -12,3 +12,4 @@ tree-sitter.workspace = true
 tree-sitter-css.workspace = true
 
 [dev-dependencies]
+serde_json.workspace = true
