@@ -2083,7 +2083,8 @@ pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
     let mut model = model;
     let oracle = apply_semantic_overlay_with_service(semantic_service, &source_root, &mut model);
     let executed_routes_started = std::time::Instant::now();
-    let executed_routes = crate::executed_routes::apply(&project_dir, &source_root, &mut model);
+    let executed_routes =
+        crate::executed_routes::apply(&project_dir, &source_root, entry, &mut model);
     log_map_timing(json!({
         "kind":"map-executed-routes",
         "executedRoutesMs":executed_routes_started.elapsed().as_secs_f64()*1000.0,
@@ -2116,6 +2117,18 @@ pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
             "reason":executed_routes.reason,
             "resourceLimit":executed_routes.reason.as_deref().and_then(dui_render_browserless::budget::resource_limit_of),
         });
+        if !executed_routes.parameter_inputs.is_empty() {
+            projection.discovery["routeParameterInputs"] = json!(executed_routes.parameter_inputs);
+        }
+        if !executed_routes.session_input_provenance.is_empty() {
+            projection.discovery["mockSessionInputProvenance"] = json!(
+                executed_routes
+                    .session_input_provenance
+                    .iter()
+                    .map(|(key, value)| json!({"input":key,"provenance":value}))
+                    .collect::<Vec<_>>()
+            );
+        }
     }
     let mut graph = json!({"nodes":projection.nodes,"edges":projection.edges,"cells":[],"overview":[],"screenDiscovery":projection.discovery,
          "sourceModel":"source-model.json","sourceEntry":source_entry});
