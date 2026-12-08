@@ -5405,6 +5405,15 @@ mod tests {
             ".icon{background-image:url(./icon-b.svg)}",
             ".icon{background-image:url(../icon-c.svg) !important}",
             ".icon{background-image:url( ../icon-d.svg )}",
+            // CSS Syntax Level 3: `;` is an ordinary code point inside an unquoted url-token,
+            // so a browser reads this declaration as valid.
+            ".icon{background-image:url(../media/icon-a.svg;)}",
+            // Token-level valid; only the value or descriptor grammar is wrong, which the
+            // syntax pass does not judge (the quoted forms behave the same).
+            "@font-face{src:url(\"../media/font.woff2\")bogus(\"woff2\")}",
+            "@font-face{src:url(../media/font.woff2)bogus(\"woff2\")}",
+            ".a{background-image:url(\"../media/icon.svg\") color:red}",
+            ".a{background-image:url(../media/icon.svg) color:red}",
         ]);
         assert_parse_error(&[
             ".icon{background-image:url(../media/icon-a.svg}",
@@ -5413,15 +5422,12 @@ mod tests {
             "@font-face{src:url(../media/font.woff2)format(\"woff2\";font-weight:400}",
             ".icon{background-image:url(../media/icon-a.svg))}",
             ".icon{background-image:url(../media/icon-a.svg);)}",
-            ".icon{background-image:url(../media/icon-a.svg;)}",
             ".icon{background-image:url (../media/icon-a.svg)}",
             ".a{color:red)format(\"woff2\")}",
             ".a{color:red;)}",
             ".a{color:foo(../media/icon.svg)}",
             ".a{background-image:url(\"../media/icon.svg\"}",
             ".a{background-image:url(\"../media/icon.svg\") )}",
-            "@font-face{src:url(../media/font.woff2)bogus(\"woff2\")}",
-            ".a{background-image:url(../media/icon.svg) color:red}",
         ]);
     }
 

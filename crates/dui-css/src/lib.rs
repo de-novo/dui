@@ -30,5 +30,5 @@ pub use combine::{
     finish_concatenated_cascade, line_starts, remap_location, segment_for,
 };
 pub use declaration::declaration;
-pub use source::{Stylesheet, StylesheetFile, children, parse_stylesheet};
+pub use source::{Stylesheet, StylesheetFile, children, parse_stylesheet, parser_input};
 pub use supports::{SupportFact, evaluate_supports};

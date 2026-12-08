@@ -2888,6 +2888,8 @@ fn runtime_stylesheet_cascade(
 ) -> Option<sm::BuiltCssCascade> {
     let sheets = execution.get("stylesheets")?.as_array()?;
     let mut owned = Vec::<(String, String)>::new();
+    // Per entry of `owned`: the sheet position, its URL and its settled media.
+    let mut owned_sheets = Vec::<(u32, Option<String>, String)>::new();
     let mut unknown_sheets = Vec::<sm::BuiltCssUnknownSheet>::new();
     for (position, sheet) in sheets.iter().enumerate() {
         if sheet.get("disabled").and_then(Value::as_bool) == Some(true) {
@@ -2984,6 +2986,13 @@ fn runtime_stylesheet_cascade(
             continue;
         };
         owned.push((path, runtime_sheet_css(css, media)));
+        let href = sheet
+            .get("resolvedHref")
+            .and_then(Value::as_str)
+            .or_else(|| sheet.get("href").and_then(Value::as_str))
+            .filter(|href| !href.is_empty())
+            .map(str::to_owned);
+        owned_sheets.push((position as u32, href, media.to_owned()));
     }
     let whole_document_unreadable = |reason: &str| {
         let mut table = empty_runtime_cascade();
@@ -3020,14 +3029,64 @@ fn runtime_stylesheet_cascade(
         };
         // Recoverable syntax errors are handled per rule by the same parser the map path
         // uses for build CSS; they do not make the whole document unreadable.
+        // A browser parses every sheet on its own. A top-level node that runs across a sheet
+        // boundary in the concatenated parse means the rules after it were not read the way
+        // the browser reads them, so every sheet it spans is unknown.
+        for index in sheets_spanned_by_parse_errors(&file, &combined.segments) {
+            let Some((position, href, media)) = owned_sheets.get(index) else {
+                continue;
+            };
+            unknown_sheets.push(sm::BuiltCssUnknownSheet {
+                position: *position,
+                href: href.clone(),
+                reason: "css-parse: a syntax error, unclosed block or unterminated comment runs across this sheet's boundary, so its rules were not read as a browser reads them".to_owned(),
+                when: unknown_sheet_media_bound(media, false),
+            });
+        }
         let mut parsed = dui_css::parse_file(&file);
         dui_css::finish_concatenated_cascade(&mut parsed, &combined.segments, &combined.line_maps);
         let mut table = parsed.model;
         table.candidate_sets.clear();
         table
     };
+    unknown_sheets.sort_by_key(|sheet| sheet.position);
+    unknown_sheets.dedup_by_key(|sheet| sheet.position);
     table.unknown_sheets = unknown_sheets;
     Some(table)
+}
+
+/// Indexes of the concatenated segments whose parse is not their own. A browser parses each
+/// sheet on its own, so in a faithful concatenated parse every top-level node lies inside one
+/// segment. A node that runs across a boundary (a syntax error the parser could not recover
+/// from, an unclosed block or an unterminated comment) has taken text of the next sheet, so
+/// every segment it spans is reported.
+fn sheets_spanned_by_parse_errors(
+    file: &dui_css::StylesheetFile,
+    segments: &[dui_css::BuiltCssSegment],
+) -> BTreeSet<usize> {
+    let mut out = BTreeSet::new();
+    if segments.len() < 2 {
+        return out;
+    }
+    let segment_at = |byte: usize| {
+        segments
+            .iter()
+            .position(|segment| (byte as u32) < segment.end)
+            .unwrap_or(segments.len() - 1)
+    };
+    let root = file.tree.root_node();
+    let mut cursor = root.walk();
+    for node in root.children(&mut cursor) {
+        if node.end_byte() <= node.start_byte() {
+            continue;
+        }
+        let first = segment_at(node.start_byte());
+        let last = segment_at(node.end_byte() - 1);
+        if first != last {
+            out.extend(first..=last);
+        }
+    }
+    out
 }
 
 fn append_runtime_stylesheet_files(model: &mut SourceModel, execution: &Value) {
@@ -6405,6 +6464,67 @@ mod tests {
             selected_route_for_component(&model, "home.ts#Home", None),
             Ok(Some("/home".to_owned()))
         );
+    }
+
+    #[test]
+    fn a_bracketed_unquoted_font_url_does_not_hide_later_sheets() {
+        let execution = json!({
+            "stylesheets":[
+                {"kind":"style","status":"readable",
+                 "cssText":"@font-face{src:url(/f/G[wght].ttf) format('truetype');font-family:G}"},
+                {"kind":"style","status":"readable","cssText":".a{text-align:center}"}
+            ]
+        });
+        let Some(table) = runtime_stylesheet_cascade(&execution, &Map::new()) else {
+            panic!("sheets create the execution cascade")
+        };
+        assert!(
+            table.unknown_sheets.is_empty(),
+            "{:?}",
+            table.unknown_sheets
+        );
+        assert_eq!(table.rules.len(), 1);
+        assert_eq!(table.rules[0].selector, ".a");
+        assert!(table.rules[0].match_limits.is_empty());
+        assert_eq!(
+            table.rules[0].declarations[0].from.location.file,
+            "browserless-runtime-stylesheet/0001-style.css"
+        );
+    }
+
+    #[test]
+    fn a_parse_that_runs_across_a_sheet_boundary_makes_those_sheets_unknown() {
+        for first in [".a{color:red", "/* open", "@media print{.a{color:red}"] {
+            let execution = json!({
+                "stylesheets":[
+                    {"kind":"style","status":"readable","cssText":first},
+                    {"kind":"link","status":"readable","href":"/b.css","cssText":".b{text-align:center}"},
+                    {"kind":"style","status":"readable","cssText":".c{color:blue}"}
+                ]
+            });
+            let Some(table) = runtime_stylesheet_cascade(&execution, &Map::new()) else {
+                panic!("sheets create the execution cascade")
+            };
+            let positions: Vec<_> = table.unknown_sheets.iter().map(|s| s.position).collect();
+            assert!(positions.starts_with(&[0, 1]), "{first}: {positions:?}");
+            assert!(
+                table
+                    .unknown_sheets
+                    .iter()
+                    .all(|s| s.reason.starts_with("css-parse:")),
+                "{first}"
+            );
+        }
+        let balanced = json!({
+            "stylesheets":[
+                {"kind":"style","status":"readable","cssText":".a{color:red}"},
+                {"kind":"style","status":"readable","cssText":".b{text-align:center}"}
+            ]
+        });
+        let Some(table) = runtime_stylesheet_cascade(&balanced, &Map::new()) else {
+            panic!("sheets create the execution cascade")
+        };
+        assert!(table.unknown_sheets.is_empty());
     }
 
     #[test]

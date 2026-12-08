@@ -2010,9 +2010,14 @@ pub(crate) fn parse_file(path: &str, src: String, parser: &mut Parser) -> Result
     parser
         .set_language(&parser_language_for(path))
         .map_err(|e| e.to_string())?;
-    let tree = parser
-        .parse(src.as_bytes(), None)
-        .ok_or("parse interrupted")?;
+    // CSS is parsed from the url-token-masked view (`dui_css::parser_input`); node byte
+    // ranges, and so all text reads, still refer to `src`.
+    let tree = if path.ends_with(".css") {
+        parser.parse(dui_css::parser_input(&src).as_bytes(), None)
+    } else {
+        parser.parse(src.as_bytes(), None)
+    }
+    .ok_or("parse interrupted")?;
     Ok(File {
         path: path.into(),
         src,

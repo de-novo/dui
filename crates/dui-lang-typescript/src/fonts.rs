@@ -865,7 +865,7 @@ impl CssSheet {
             .set_language(&tree_sitter_css::LANGUAGE.into())
             .map_err(|e| e.to_string())?;
         let tree = parser
-            .parse(src.as_bytes(), None)
+            .parse(dui_css::parser_input(&src).as_bytes(), None)
             .ok_or("parse interrupted")?;
         let sha256 = base_url
             .as_ref()
