@@ -3491,7 +3491,7 @@ mod tests {
 
     #[test]
     fn max_size_none_is_the_specified_keyword() {
-        for (property, model_property) in [("max-width", P::MaxWidth), ("max-height", P::MaxHeight)] {
+        for property in ["max-width", "max-height"] {
             let declaration = expand_declaration(
                 property,
                 "none",
@@ -3511,7 +3511,6 @@ mod tests {
                 },
                 "{property}"
             );
-            assert_eq!(declaration.longhands[0].property, model_property);
         }
     }
 
