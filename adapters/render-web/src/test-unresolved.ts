@@ -870,6 +870,11 @@ function styleAnimationSettleTest(): void {
         ".moving-finite{display:block;height:20px;width:20px;animation:grow 600s linear forwards}",
         "@keyframes pulse{from{width:30px}to{width:90px}}",
         ".moving-infinite{display:block;height:20px;width:30px;animation:pulse 1s linear infinite}",
+        // A scroll-driven animation has no clock; it follows the capture's scroll position.
+        "@keyframes slide{from{width:40px}to{width:160px}}",
+        ".moving-scroll{display:block;height:20px;width:10px;animation:slide linear both;",
+        "animation-timeline:scroll(root)}",
+        ".tall{display:block;height:3000px}",
         ".dui-motion{display:block;height:20px}",
       ].join("\n"),
     );
@@ -913,6 +918,8 @@ function styleAnimationSettleTest(): void {
               element("moving-finite", "moving-finite"),
               element("moving-infinite", "moving-infinite"),
               element("dui-motion", "dui-motion"),
+              element("moving-scroll", "moving-scroll"),
+              element("tall", "tall"),
             ],
             location,
           },
@@ -989,6 +996,9 @@ function styleAnimationSettleTest(): void {
       },
     ]);
     assert.equal(first.report.styleAnimations.running, 0, JSON.stringify(first.report));
+    const scroll = boxes.get("moving-scroll");
+    assert.equal(scroll?.width, 40, "a scroll-driven animation shows its state at scroll 0");
+    assert.notEqual(scroll?.styleAnimation, "unresolved", JSON.stringify(scroll));
     assert.equal(
       boxes.get("dui-motion")?.width,
       40,
