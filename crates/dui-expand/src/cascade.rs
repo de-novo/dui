@@ -11993,6 +11993,53 @@ mod cascade_determinism_tests {
     }
 
     #[test]
+    fn built_css_float_and_clear_reach_the_expanded_style() {
+        let mut value = serde_json::to_value(expansion_model(0)).expect("model json");
+        let declarations = value["builtCssCascade"]["rules"][0]["declarations"]
+            .as_array_mut()
+            .expect("rule declarations");
+        for (css_property, keyword_value) in [("float", "left"), ("clear", "both")] {
+            declarations.push(json!({
+                "cssProperty": css_property,
+                "important": false,
+                "longhands": [{
+                    "cssProperty": css_property,
+                    "value": {"kind":"keyword","value":keyword_value}
+                }],
+                "from": {"syntax":"stylesheet","text":format!("{css_property}:{keyword_value}"),"location":location()}
+            }));
+        }
+        let model: sm::SourceModel = serde_json::from_value(value).expect("float source model");
+        let expanded = crate::expand_model(
+            &model,
+            &crate::ExpandOptions {
+                component: "root".into(),
+                values: crate::InputValues::default(),
+                viewport: None,
+                root_font_size: None,
+                settled_execution: false,
+            },
+        )
+        .expect("expansion");
+        let sm::Node::Element(root) = &expanded.model.components[0].root else {
+            panic!("element root");
+        };
+        for (property, expected) in [
+            (sm::StyleProperty::Float, "left"),
+            (sm::StyleProperty::Clear, "both"),
+        ] {
+            assert!(
+                root.style.iter().any(|declaration| {
+                    declaration.property == property
+                        && matches!(&declaration.value, sm::StyleValue::Keyword { value } if value == expected)
+                }),
+                "missing {property:?}: {:?}",
+                root.style
+            );
+        }
+    }
+
+    #[test]
     fn identity_interns_reset_without_reusing_ids() {
         let mut table_ids = BTreeSet::new();
         let mut candidate_ids = BTreeSet::new();
