@@ -160,7 +160,13 @@ fn collect_boxes<'a>(node: &'a BoxNode, out: &mut BTreeMap<String, &'a BoxNode>)
 }
 
 /// Unresolved style evidence on the element itself that can change geometry.
-fn own_geometry_unknown(element: &sm::Element, node: Option<&BoxNode>) -> Option<String> {
+/// `scroll_container` says whether the element may be a scroll container; properties that
+/// only apply to scroll containers cannot change the geometry of other elements.
+fn own_geometry_unknown(
+    element: &sm::Element,
+    node: Option<&BoxNode>,
+    scroll_container: bool,
+) -> Option<String> {
     if let Some(node) = node
         && let Some(entry) = node.unresolved.iter().find(|entry| {
             dui_layout::unresolved_entry_property(entry)
@@ -169,8 +175,12 @@ fn own_geometry_unknown(element: &sm::Element, node: Option<&BoxNode>) -> Option
     {
         return Some(entry.clone());
     }
+    let affects_layout = |css_property: &str| {
+        let effect = dui_css::property_effects::classify(css_property);
+        effect.affects_layout && (scroll_container || !effect.scroll_container_only)
+    };
     for unmodeled in &element.unmodeled_style {
-        if dui_css::property_effects::classify(&unmodeled.css_property).affects_layout {
+        if affects_layout(&unmodeled.css_property) {
             return Some(format!(
                 "unmodeled property {} may affect layout",
                 unmodeled.css_property
@@ -182,7 +192,7 @@ fn own_geometry_unknown(element: &sm::Element, node: Option<&BoxNode>) -> Option
             unmodeled.syntax == unresolved.syntax
                 && unmodeled.text == unresolved.text
                 && unmodeled.location == unresolved.location
-                && !dui_css::property_effects::classify(&unmodeled.css_property).affects_layout
+                && !affects_layout(&unmodeled.css_property)
         });
         if !paint_only {
             return Some(unresolved.reason.clone());
@@ -264,7 +274,7 @@ impl<'a> Context<'a> {
         if !finite(node) {
             return Proof::Unproven("box is not finite".to_owned());
         }
-        if let Some(reason) = own_geometry_unknown(element, Some(node)) {
+        if let Some(reason) = own_geometry_unknown(element, Some(node), self.may_scroll(id)) {
             return Proof::Unproven(reason);
         }
         Proof::Proven
@@ -344,12 +354,14 @@ impl<'a> Context<'a> {
         }
         let offset_parent = loop {
             let ancestor_box = self.proven_box(&ancestor)?;
-            if self.may_contain_positioned(&ancestor) {
-                return None;
-            }
             let ancestor_tag = self.tag(&ancestor);
+            // A positioned ancestor is the offset parent whatever else it is; a static one
+            // that may contain positioned descendants by other means could be too.
             if self.position(&ancestor) != "static" {
                 break (ancestor_box, false);
+            }
+            if self.may_contain_positioned(&ancestor) {
+                return None;
             }
             if ancestor_tag.eq_ignore_ascii_case("body") {
                 break (ancestor_box, true);
@@ -388,6 +400,17 @@ impl<'a> Context<'a> {
             fact.and_then(|fact| fact.overflow_y.as_deref())
                 .unwrap_or("visible"),
         )
+    }
+
+    /// Whether the element may be a scroll container (CSS Overflow 3 §3): `overflow` other
+    /// than `visible` or `clip` on either axis, or no layout facts to tell.
+    fn may_scroll(&self, id: &str) -> bool {
+        let Some(fact) = self.fact(id) else {
+            return true;
+        };
+        [fact.overflow_x.as_deref(), fact.overflow_y.as_deref()]
+            .into_iter()
+            .any(|value| !matches!(value, None | Some("visible" | "clip")))
     }
 
     /// Whether the element clips its descendants' overflow; `None` when `clip` makes the

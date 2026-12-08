@@ -1440,7 +1440,7 @@ fn proven_overflow_branch_matches_the_reference_engine() {
         directory.path(),
         r#"
 const style = document.createElement('style');
-style.textContent = '.frame { position: relative; padding-left: 5px; border-color: var(--missing-border); color: var(--missing-fg); } .clip { width: 40px; height: 10px; overflow: hidden; margin-left: 7px; border-left: 2px solid; border-color: var(--missing-border); } .wide { width: 120px; height: 10px; } .status { height: 4px; } .gone { display: none; width: 50px; height: 5px; }';
+style.textContent = '.frame { position: relative; padding-left: 5px; scrollbar-width: thin; -webkit-backdrop-filter: blur(var(--missing-blur)); border-color: var(--missing-border); color: var(--missing-fg); } .clip { width: 40px; height: 10px; overflow: hidden; margin-left: 7px; border-left: 2px solid; border-color: var(--missing-border); } .wide { width: 120px; height: 10px; } .status { height: 4px; } .gone { display: none; width: 50px; height: 5px; }';
 document.head.appendChild(style);
 const root = document.createElement('main');
 root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');

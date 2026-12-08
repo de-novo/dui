@@ -21,6 +21,10 @@ pub struct PropertyEffect {
     /// to `false`; the table flags the properties that can, and properties absent from the
     /// table default conservatively to `true`.
     pub contains_positioned: bool,
+    /// Whether the property only applies to scroll containers (CSS Overflow 3 §3), so its
+    /// layout effect is limited to elements whose `overflow` makes them one. Entries
+    /// default to `false`, as do properties absent from the table.
+    pub scroll_container_only: bool,
 }
 
 impl PropertyEffect {
@@ -28,6 +32,7 @@ impl PropertyEffect {
         affects_paint: true,
         affects_layout: true,
         contains_positioned: true,
+        scroll_container_only: false,
     };
 
     pub fn degrades(self) -> bool {
@@ -42,6 +47,7 @@ fn parse_effects(text: &str) -> BTreeMap<String, PropertyEffect> {
     let mut current_paint: Option<bool> = None;
     let mut current_layout: Option<bool> = None;
     let mut current_contains: Option<bool> = None;
+    let mut current_scroll_only: Option<bool> = None;
 
     for raw_line in text.lines() {
         let line = raw_line.trim();
@@ -63,6 +69,7 @@ fn parse_effects(text: &str) -> BTreeMap<String, PropertyEffect> {
                 current_paint = None;
                 current_layout = None;
                 current_contains = None;
+                current_scroll_only = None;
             }
             continue;
         }
@@ -74,12 +81,14 @@ fn parse_effects(text: &str) -> BTreeMap<String, PropertyEffect> {
                         affects_paint: current_paint.unwrap_or(true),
                         affects_layout: current_layout.unwrap_or(true),
                         contains_positioned: current_contains.unwrap_or(false),
+                        scroll_container_only: current_scroll_only.unwrap_or(false),
                     },
                 );
             }
             current_paint = None;
             current_layout = None;
             current_contains = None;
+            current_scroll_only = None;
             continue;
         }
         let cleaned = line.trim_end_matches(',');
@@ -104,6 +113,13 @@ fn parse_effects(text: &str) -> BTreeMap<String, PropertyEffect> {
                         current_contains = Some(true);
                     } else if value == "false" {
                         current_contains = Some(false);
+                    }
+                }
+                "scrollContainerOnly" => {
+                    if value == "true" {
+                        current_scroll_only = Some(true);
+                    } else if value == "false" {
+                        current_scroll_only = Some(false);
                     }
                 }
                 _ => {}
@@ -159,6 +175,10 @@ mod tests {
                 Some(value) => value.as_bool().expect("containsPositioned boolean"),
                 None => false,
             };
+            let scroll_only = match entry.get("scrollContainerOnly") {
+                Some(value) => value.as_bool().expect("scrollContainerOnly boolean"),
+                None => false,
+            };
             let actual = classify(name);
             assert_eq!(
                 actual,
@@ -166,10 +186,26 @@ mod tests {
                     affects_paint: paint,
                     affects_layout: layout,
                     contains_positioned: contains,
+                    scroll_container_only: scroll_only,
                 },
                 "parser mismatch for {name}"
             );
         }
+    }
+
+    #[test]
+    fn scroll_container_properties_are_scoped_and_others_are_not() {
+        for property in ["scrollbar-width", "scrollbar-gutter"] {
+            let effect = classify(property);
+            assert!(
+                effect.affects_layout && effect.scroll_container_only,
+                "{property}"
+            );
+        }
+        for property in ["width", "unknown-future-prop", "backdrop-filter"] {
+            assert!(!classify(property).scroll_container_only, "{property}");
+        }
+        assert!(classify("-webkit-backdrop-filter").contains_positioned);
     }
 
     #[test]
