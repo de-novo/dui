@@ -449,6 +449,7 @@
     "will-change": {
       "affectsPaint": false,
       "affectsLayout": false,
+      "containsPositioned": true,
       "category": "hint",
       "spec": "CSS Will Change Module Level 1 §2 (will-change): optimization hint advising the user agent about expected future changes; does not itself alter static layout or paint."
     },
@@ -487,6 +488,114 @@
       "affectsLayout": false,
       "category": "non-chromium-prefix",
       "spec": "Legacy IE/Edge proprietary property (-ms-overflow-style): controls legacy scrollbar autohiding; ignored by Chromium and standard CSS layout."
+    },
+    "outline": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Basic User Interface Module Level 4 §4.1 (outline shorthand): outlines are drawn outside the border edge, do not take up space and do not change the position or size of any box."
+    },
+    "outline-color": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Basic User Interface Module Level 4 §4.4 (outline-color): selects the outline color; outlines do not take up space or affect layout."
+    },
+    "outline-style": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Basic User Interface Module Level 4 §4.3 (outline-style): selects the outline line style; outlines do not take up space or affect layout."
+    },
+    "outline-width": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Basic User Interface Module Level 4 §4.2 (outline-width): sets the outline thickness; outlines do not take up space or affect layout."
+    },
+    "outline-offset": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Basic User Interface Module Level 4 §4.5 (outline-offset): offsets the outline from the border edge; outlines do not take up space or affect layout."
+    },
+    "text-overflow": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Overflow Module Level 4 §text-overflow: changes how overflowing inline content is rendered (clipped or ellipsis) without changing layout or the scrollable overflow."
+    },
+    "text-decoration": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Text Decoration Module Level 3 §2 (text-decoration shorthand): line decorations are painted over or under text and do not affect layout."
+    },
+    "-webkit-text-decoration": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Text Decoration Module Level 3 §2 (prefixed text-decoration shorthand): line decorations are painted and do not affect layout."
+    },
+    "text-decoration-color": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Text Decoration Module Level 3 §2.3 (text-decoration-color): sets the decoration color; does not affect layout."
+    },
+    "text-decoration-style": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Text Decoration Module Level 3 §2.4 (text-decoration-style): sets the decoration line style; does not affect layout."
+    },
+    "text-decoration-thickness": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Text Decoration Module Level 4 §2.5 (text-decoration-thickness): sets the painted decoration thickness; decorations do not affect line box layout."
+    },
+    "text-underline-offset": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Text Decoration Module Level 4 §2.6 (text-underline-offset): moves the painted underline; does not affect layout."
+    },
+    "text-shadow": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Text Decoration Module Level 3 §4 (text-shadow): text shadows are painted and do not affect layout."
+    },
+    "fill": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "SVG 2 §13.2 (fill): paints the interior of SVG shapes and text; does not change any CSS box."
+    },
+    "stroke": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "SVG 2 §13.5 (stroke): paints along the outline of SVG shapes; does not change any CSS box."
+    },
+    "stroke-width": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "SVG 2 §13.5.4 (stroke-width): sets the painted stroke thickness of SVG shapes; does not change any CSS box."
+    },
+    "-webkit-font-smoothing": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "Non-standard WebKit property (-webkit-font-smoothing): selects glyph anti-aliasing on macOS; does not change glyph advances or layout."
+    },
+    "-moz-osx-font-smoothing": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "Non-standard Gecko property (-moz-osx-font-smoothing): selects glyph anti-aliasing on macOS; does not change glyph advances or layout."
     }
   }
 }

@@ -1,0 +1,688 @@
+//! Layout answers for DOM measurement reads during browserless execution (#943).
+//!
+//! The browserless worker hands application code layout values (`getBoundingClientRect`,
+//! `client*`, `offset*`, `scroll*`, `ResizeObserver` entries) taken from the previous
+//! round's `dui-layout` boxes. This module decides, per settled element, which of those
+//! values `dui-layout` proves, and leaves everything else out so the worker answers `NaN`
+//! and the screen stays `unverified (layout-read-unknown)`.
+//!
+//! A box is proven when `dui-layout` laid the element out with finite geometry and no
+//! value that can move or size a box is unknown on it:
+//! - no unresolved geometry-affecting style value (paint-only values such as colors,
+//!   shadows or radii do not count, see [`dui_layout::property_affects_geometry`]);
+//! - no unmodeled CSS property that the spec-derived property table says can affect
+//!   layout, and no other unresolved style evidence;
+//! - the element is not inside SVG content (SVG shapes have no CSS box);
+//! - no ancestor has an unknown `display`, or a `display` that `dui-layout` does not lay
+//!   out the children of (`contents`).
+//!
+//! An element (or one of its ancestors) whose `display: none` is proven has no box, so it
+//! answers zeros as Chrome does. Values derived from a proven box carry further proof
+//! requirements: `offsetLeft`/`offsetTop` need a proven `offsetParent`, and `scrollWidth`/
+//! `scrollHeight` need every box of the subtree proven and no text in it, because text
+//! advances come from an approximate measurer and decide exactly the overflow such reads
+//! test.
+
+use dui_core::source_model as sm;
+use dui_layout::{BoxNode, BoxTree, LayoutFacts, NodeLayoutFacts};
+use serde_json::{Map, Value, json};
+use std::collections::BTreeMap;
+
+/// A visual (transformed) rectangle in page coordinates.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct VisualRect {
+    pub(crate) x: f64,
+    pub(crate) y: f64,
+    pub(crate) width: f64,
+    pub(crate) height: f64,
+}
+
+const EPSILON: f64 = 1e-3;
+
+/// Chrome's `LayoutUnit::Round`: halves round toward positive infinity.
+fn round_half_up(value: f64) -> f64 {
+    (value + 0.5).floor()
+}
+
+/// Pixel-snap a size at a location the way integer DOM metrics are reported: the snapped
+/// far edge minus the snapped near edge.
+fn snap(size: f64, location: f64) -> f64 {
+    round_half_up(location + size) - round_half_up(location)
+}
+
+fn finite(node: &BoxNode) -> bool {
+    [node.x, node.y, node.width, node.height]
+        .iter()
+        .all(|value| value.is_finite())
+}
+
+#[derive(Clone, Debug, PartialEq)]
+enum Proof {
+    /// `display: none` is proven on the element or an ancestor; Chrome reports no box.
+    Hidden,
+    /// The element has no box of its own (`display: contents`); its children are laid
+    /// out by Chrome but not by `dui-layout`.
+    NoBox,
+    Proven,
+    Unproven(String),
+}
+
+struct ElementEntry<'a> {
+    element: &'a sm::Element,
+    parent: Option<String>,
+    xpath: Option<String>,
+    inside_svg: bool,
+    has_text: bool,
+}
+
+struct Context<'a> {
+    elements: BTreeMap<String, ElementEntry<'a>>,
+    children: BTreeMap<String, Vec<String>>,
+    boxes: BTreeMap<String, &'a BoxNode>,
+    facts: &'a LayoutFacts,
+    proofs: BTreeMap<String, Proof>,
+}
+
+fn literal_text(parts: &[sm::Expr]) -> Option<String> {
+    let mut out = String::new();
+    for part in parts {
+        let sm::Expr::Literal { value } = part else {
+            return None;
+        };
+        match value {
+            Value::String(text) => out.push_str(text),
+            Value::Number(number) => out.push_str(&number.to_string()),
+            Value::Bool(flag) => out.push_str(&flag.to_string()),
+            Value::Null | Value::Array(_) | Value::Object(_) => return None,
+        }
+    }
+    Some(out)
+}
+
+fn collect_elements<'a>(
+    node: &'a sm::Node,
+    parent: Option<&str>,
+    inside_svg: bool,
+    ctx: &mut Context<'a>,
+) {
+    if let sm::Node::Element(element) = node {
+        {
+            let xpath = element
+                .props
+                .get("data-dui-execution-xpath")
+                .and_then(|expr| {
+                    if let sm::Expr::Literal { value } = expr {
+                        value.as_str().map(str::to_owned)
+                    } else {
+                        None
+                    }
+                });
+            let has_text = node.children().iter().any(|child| {
+                if let sm::Node::Text(text) = child {
+                    literal_text(&text.parts).is_none_or(|content| !content.trim().is_empty())
+                } else {
+                    false
+                }
+            });
+            ctx.elements.insert(
+                element.id.clone(),
+                ElementEntry {
+                    element,
+                    parent: parent.map(str::to_owned),
+                    xpath,
+                    inside_svg,
+                    has_text,
+                },
+            );
+            if let Some(parent) = parent {
+                ctx.children
+                    .entry(parent.to_owned())
+                    .or_default()
+                    .push(element.id.clone());
+            }
+            let child_inside_svg = inside_svg || element.tag.eq_ignore_ascii_case("svg");
+            for child in node.children() {
+                collect_elements(child, Some(&element.id), child_inside_svg, ctx);
+            }
+        }
+    } else {
+        for child in node.children() {
+            collect_elements(child, parent, inside_svg, ctx);
+        }
+    }
+}
+
+fn collect_boxes<'a>(node: &'a BoxNode, out: &mut BTreeMap<String, &'a BoxNode>) {
+    out.entry(node.id.clone()).or_insert(node);
+    for child in &node.children {
+        collect_boxes(child, out);
+    }
+}
+
+/// Unresolved style evidence on the element itself that can change geometry.
+fn own_geometry_unknown(element: &sm::Element, node: Option<&BoxNode>) -> Option<String> {
+    if let Some(node) = node
+        && let Some(entry) = node.unresolved.iter().find(|entry| {
+            dui_layout::unresolved_entry_property(entry)
+                .is_none_or(dui_layout::property_affects_geometry)
+        })
+    {
+        return Some(entry.clone());
+    }
+    for unmodeled in &element.unmodeled_style {
+        if dui_css::property_effects::classify(&unmodeled.css_property).affects_layout {
+            return Some(format!(
+                "unmodeled property {} may affect layout",
+                unmodeled.css_property
+            ));
+        }
+    }
+    for unresolved in &element.unresolved_style {
+        let paint_only = element.unmodeled_style.iter().any(|unmodeled| {
+            unmodeled.syntax == unresolved.syntax
+                && unmodeled.text == unresolved.text
+                && unmodeled.location == unresolved.location
+                && !dui_css::property_effects::classify(&unmodeled.css_property).affects_layout
+        });
+        if !paint_only {
+            return Some(unresolved.reason.clone());
+        }
+    }
+    None
+}
+
+fn display_unresolved(node: Option<&BoxNode>) -> bool {
+    node.is_some_and(|node| {
+        node.unresolved.iter().any(|entry| {
+            dui_layout::unresolved_entry_property(entry)
+                .is_none_or(|property| property == sm::StyleProperty::Display)
+        })
+    })
+}
+
+impl<'a> Context<'a> {
+    fn fact(&self, id: &str) -> Option<&'a NodeLayoutFacts> {
+        self.facts.get(id)
+    }
+
+    fn display(&self, id: &str) -> Option<&'a str> {
+        self.fact(id).and_then(|fact| fact.display.as_deref())
+    }
+
+    fn proof(&mut self, id: &str) -> Proof {
+        if let Some(proof) = self.proofs.get(id) {
+            return proof.clone();
+        }
+        let proof = self.compute_proof(id);
+        self.proofs.insert(id.to_owned(), proof.clone());
+        proof
+    }
+
+    fn compute_proof(&mut self, id: &str) -> Proof {
+        let Some(entry) = self.elements.get(id) else {
+            return Proof::Unproven("element is not in the settled model".to_owned());
+        };
+        let element = entry.element;
+        let parent = entry.parent.clone();
+        let inside_svg = entry.inside_svg;
+        let node = self.boxes.get(id).copied();
+        if let Some(parent) = parent {
+            match self.proof(&parent) {
+                Proof::Hidden => return Proof::Hidden,
+                Proof::NoBox => {
+                    return Proof::Unproven(
+                        "an ancestor's children are not laid out (display: contents)".to_owned(),
+                    );
+                }
+                Proof::Unproven(_) | Proof::Proven => {}
+            }
+            if display_unresolved(self.boxes.get(&parent).copied()) {
+                return Proof::Unproven("an ancestor's display is unresolved".to_owned());
+            }
+            if self.fact(&parent).is_none() && self.boxes.get(&parent).is_none() {
+                return Proof::Unproven("an ancestor was not laid out".to_owned());
+            }
+        }
+        if inside_svg {
+            return Proof::Unproven("SVG content has no CSS box".to_owned());
+        }
+        if display_unresolved(node) {
+            return Proof::Unproven("display is unresolved".to_owned());
+        }
+        match self.display(id) {
+            Some("none") => return Proof::Hidden,
+            Some("contents") => return Proof::NoBox,
+            Some("table-column" | "table-column-group") => {
+                return Proof::Unproven("table column boxes are not laid out".to_owned());
+            }
+            Some(_) => {}
+            None => return Proof::Unproven("element was not laid out".to_owned()),
+        }
+        let Some(node) = node else {
+            return Proof::Unproven("element was not laid out".to_owned());
+        };
+        if !finite(node) {
+            return Proof::Unproven("box is not finite".to_owned());
+        }
+        if let Some(reason) = own_geometry_unknown(element, Some(node)) {
+            return Proof::Unproven(reason);
+        }
+        Proof::Proven
+    }
+
+    fn proven_box(&mut self, id: &str) -> Option<&'a BoxNode> {
+        (self.proof(id) == Proof::Proven)
+            .then(|| self.boxes.get(id).copied())
+            .flatten()
+    }
+
+    fn position(&self, id: &str) -> &'a str {
+        self.fact(id)
+            .and_then(|fact| fact.position.as_deref())
+            .unwrap_or("static")
+    }
+
+    fn tag(&self, id: &str) -> &'a str {
+        self.elements
+            .get(id)
+            .map(|entry| entry.element.tag.as_str())
+            .unwrap_or("")
+    }
+
+    /// The element may be the containing block of positioned descendants for a reason the
+    /// box tree does not show (a transform, a backdrop filter, or an unmodeled property the
+    /// spec table cannot rule out), so it could be the `offsetParent` in Chrome.
+    fn may_contain_positioned(&self, id: &str) -> bool {
+        let Some(entry) = self.elements.get(id) else {
+            return true;
+        };
+        self.fact(id).is_none_or(|fact| fact.moved)
+            || entry.element.style.iter().any(|declaration| {
+                matches!(
+                    declaration.property,
+                    sm::StyleProperty::Transform | sm::StyleProperty::BackdropBlur
+                )
+            })
+            || entry.element.unmodeled_style.iter().any(|unmodeled| {
+                dui_css::property_effects::classify(&unmodeled.css_property).contains_positioned
+            })
+    }
+
+    /// `offsetLeft`/`offsetTop` (CSSOM View §7) when the offset parent and both boxes are
+    /// proven; `None` otherwise.
+    fn offset_position(&mut self, id: &str, node: &BoxNode) -> Option<(f64, f64)> {
+        let tag = self.tag(id);
+        if tag.eq_ignore_ascii_case("body") {
+            return Some((0.0, 0.0));
+        }
+        if self.fact(id).is_none_or(|fact| fact.moved) {
+            return None;
+        }
+        let parent = self.elements.get(id).and_then(|entry| entry.parent.clone());
+        let Some(mut ancestor) = parent else {
+            // The root element has no offset parent: its position relative to the initial
+            // containing block.
+            return Some((round_half_up(node.x), round_half_up(node.y)));
+        };
+        let own_position = self.position(id);
+        if own_position == "fixed" {
+            // No offset parent unless an ancestor contains fixed descendants.
+            loop {
+                self.proven_box(&ancestor)?;
+                if self.may_contain_positioned(&ancestor) {
+                    return None;
+                }
+                match self
+                    .elements
+                    .get(&ancestor)
+                    .and_then(|entry| entry.parent.clone())
+                {
+                    Some(next) => ancestor = next,
+                    None => return Some((round_half_up(node.x), round_half_up(node.y))),
+                }
+            }
+        }
+        let offset_parent = loop {
+            let ancestor_box = self.proven_box(&ancestor)?;
+            if self.may_contain_positioned(&ancestor) {
+                return None;
+            }
+            let ancestor_tag = self.tag(&ancestor);
+            if self.position(&ancestor) != "static" {
+                break (ancestor_box, false);
+            }
+            if ancestor_tag.eq_ignore_ascii_case("body") {
+                break (ancestor_box, true);
+            }
+            if own_position == "static"
+                && ["td", "th", "table"]
+                    .iter()
+                    .any(|candidate| ancestor_tag.eq_ignore_ascii_case(candidate))
+            {
+                break (ancestor_box, false);
+            }
+            ancestor = self
+                .elements
+                .get(&ancestor)
+                .and_then(|entry| entry.parent.clone())?;
+        };
+        let (parent_box, static_body) = offset_parent;
+        let origin_x = parent_box.x + parent_box.border.left;
+        let origin_y = parent_box.y + parent_box.border.top;
+        // A static body offset parent is measured from the initial containing block in
+        // engines; answer only when that agrees with its padding edge.
+        if static_body && (origin_x.abs() > EPSILON || origin_y.abs() > EPSILON) {
+            return None;
+        }
+        Some((
+            round_half_up(node.x - origin_x),
+            round_half_up(node.y - origin_y),
+        ))
+    }
+
+    fn overflow_values(&self, id: &str) -> (&'a str, &'a str) {
+        let fact = self.fact(id);
+        (
+            fact.and_then(|fact| fact.overflow_x.as_deref())
+                .unwrap_or("visible"),
+            fact.and_then(|fact| fact.overflow_y.as_deref())
+                .unwrap_or("visible"),
+        )
+    }
+
+    /// Whether the element clips its descendants' overflow; `None` when `clip` makes the
+    /// answer axis-dependent.
+    fn clips(&self, id: &str) -> Option<bool> {
+        let (x, y) = self.overflow_values(id);
+        if x == "clip" || y == "clip" {
+            return None;
+        }
+        Some(x != "visible" || y != "visible")
+    }
+
+    fn element_children(&self, id: &str) -> Vec<String> {
+        self.children.get(id).cloned().unwrap_or_default()
+    }
+
+    /// Collect the far edges of every descendant border box that contributes to the
+    /// scrollable overflow of `id`. Returns `None` when a contribution is unproven.
+    fn overflow_extent(
+        &mut self,
+        id: &str,
+        contained_absolute: bool,
+        right: &mut f64,
+        bottom: &mut f64,
+        recurse: bool,
+    ) -> Option<()> {
+        for child in self.element_children(id) {
+            let proof = self.proof(&child);
+            match proof {
+                Proof::Hidden => continue,
+                Proof::NoBox | Proof::Unproven(_) => return None,
+                Proof::Proven => {}
+            }
+            let entry = self.elements.get(&child)?;
+            if entry.has_text
+                || ["input", "textarea", "select"]
+                    .iter()
+                    .any(|tag| entry.element.tag.eq_ignore_ascii_case(tag))
+            {
+                return None;
+            }
+            let fact = self.fact(&child)?;
+            if fact.moved || fact.inline_item.is_some() {
+                return None;
+            }
+            let position = self.position(&child);
+            if position == "fixed" || (position == "absolute" && !contained_absolute) {
+                return None;
+            }
+            let node = self.boxes.get(&child).copied()?;
+            let clips = self.clips(&child)?;
+            if recurse {
+                *right = right.max(node.x + node.width);
+                *bottom = bottom.max(node.y + node.height);
+            }
+            let contains = contained_absolute || position != "static";
+            self.overflow_extent(&child, contains, right, bottom, recurse && !clips)?;
+        }
+        Some(())
+    }
+
+    /// `scrollWidth`/`scrollHeight` (CSSOM View §4) from a fully proven, text-free subtree.
+    fn scroll_size(&mut self, id: &str, node: &BoxNode) -> Option<(f64, f64)> {
+        let entry = self.elements.get(id)?;
+        let tag = entry.element.tag.as_str();
+        if entry.parent.is_none()
+            || tag.eq_ignore_ascii_case("body")
+            || entry.has_text
+            || ["input", "textarea", "select"]
+                .iter()
+                .any(|candidate| tag.eq_ignore_ascii_case(candidate))
+        {
+            return None;
+        }
+        let fact = self.fact(id)?;
+        if fact.inline_item.is_some() || fact.moved {
+            return None;
+        }
+        let clips = self.clips(id)?;
+        let padding_left = node.x + node.border.left;
+        let padding_top = node.y + node.border.top;
+        let client_width = (node.width - node.border.left - node.border.right).max(0.0);
+        let client_height = (node.height - node.border.top - node.border.bottom).max(0.0);
+        let mut right = padding_left + client_width;
+        let mut bottom = padding_top + client_height;
+        let contained = self.position(id) != "static";
+        self.overflow_extent(id, contained, &mut right, &mut bottom, true)?;
+        if clips {
+            // A scroll container's scrollable overflow also covers its in-flow children's
+            // margin boxes plus its end padding. Answer only when that cannot add to the
+            // border-box extent.
+            let content_right = padding_left + client_width - node.padding.right;
+            let content_bottom = padding_top + client_height - node.padding.bottom;
+            for child in self.element_children(id) {
+                if self.proof(&child) == Proof::Hidden {
+                    continue;
+                }
+                let child_fact = self.fact(&child)?;
+                if matches!(self.position(&child), "absolute" | "fixed") {
+                    continue;
+                }
+                let child_box = self.boxes.get(&child).copied()?;
+                let margin_right = child_box.x + child_box.width + child_fact.margin.right;
+                let margin_bottom = child_box.y + child_box.height + child_fact.margin.bottom;
+                if margin_right > content_right + EPSILON
+                    && (node.padding.right > EPSILON || child_fact.margin.right.abs() > EPSILON)
+                {
+                    return None;
+                }
+                if margin_bottom > content_bottom + EPSILON
+                    && (node.padding.bottom > EPSILON || child_fact.margin.bottom.abs() > EPSILON)
+                {
+                    return None;
+                }
+            }
+        }
+        let scroll_width = (right - padding_left).max(client_width);
+        let scroll_height = (bottom - padding_top).max(client_height);
+        Some((
+            snap(scroll_width, padding_left),
+            snap(scroll_height, padding_top),
+        ))
+    }
+}
+
+fn hidden_box_json() -> Value {
+    json!({
+        "hidden": true,
+        "x": 0.0, "y": 0.0, "width": 0.0, "height": 0.0,
+        "offsetWidth": 0.0, "offsetHeight": 0.0,
+        "offsetLeft": 0.0, "offsetTop": 0.0,
+        "clientWidth": 0.0, "clientHeight": 0.0, "clientLeft": 0.0, "clientTop": 0.0,
+        "scrollWidth": 0.0, "scrollHeight": 0.0,
+        "resize": {"contentWidth": 0.0, "contentHeight": 0.0, "paddingLeft": 0.0, "paddingTop": 0.0,
+                   "borderWidth": 0.0, "borderHeight": 0.0},
+    })
+}
+
+fn proven_box_json(
+    ctx: &mut Context<'_>,
+    id: &str,
+    node: &BoxNode,
+    visual: Option<VisualRect>,
+) -> Value {
+    let inline_item = ctx.fact(id).and_then(|fact| fact.inline_item);
+    let mut out = Map::new();
+    fn put(out: &mut Map<String, Value>, key: &str, value: f64) {
+        out.insert(key.to_owned(), json!(value));
+    }
+    put(&mut out, "x", node.x);
+    put(&mut out, "y", node.y);
+    put(&mut out, "width", node.width);
+    put(&mut out, "height", node.height);
+    put(&mut out, "offsetWidth", snap(node.width, node.x));
+    put(&mut out, "offsetHeight", snap(node.height, node.y));
+    let client_width = (node.width - node.border.left - node.border.right).max(0.0);
+    let client_height = (node.height - node.border.top - node.border.bottom).max(0.0);
+    let content_width = (client_width - node.padding.left - node.padding.right).max(0.0);
+    let content_height = (client_height - node.padding.top - node.padding.bottom).max(0.0);
+    match inline_item {
+        // A non-atomic inline box has no client area and no scrolling area (CSSOM View §4),
+        // and a ResizeObserver reports zero sizes for it.
+        Some(false) => {
+            for key in [
+                "clientWidth",
+                "clientHeight",
+                "clientLeft",
+                "clientTop",
+                "scrollWidth",
+                "scrollHeight",
+            ] {
+                put(&mut out, key, 0.0);
+            }
+            out.insert("inline".to_owned(), json!(true));
+            out.insert(
+                "resize".to_owned(),
+                json!({"contentWidth": 0.0, "contentHeight": 0.0, "paddingLeft": 0.0,
+                       "paddingTop": 0.0, "borderWidth": 0.0, "borderHeight": 0.0}),
+            );
+        }
+        // An atomic inline box's padding and border are not in the box tree.
+        Some(true) => {}
+        None => {
+            put(
+                &mut out,
+                "clientWidth",
+                snap(client_width, node.x + node.border.left),
+            );
+            put(
+                &mut out,
+                "clientHeight",
+                snap(client_height, node.y + node.border.top),
+            );
+            put(&mut out, "clientLeft", round_half_up(node.border.left));
+            put(&mut out, "clientTop", round_half_up(node.border.top));
+            out.insert(
+                "resize".to_owned(),
+                json!({
+                    "contentWidth": content_width,
+                    "contentHeight": content_height,
+                    "paddingLeft": node.padding.left,
+                    "paddingTop": node.padding.top,
+                    "borderWidth": node.width,
+                    "borderHeight": node.height,
+                }),
+            );
+            if let Some((width, height)) = ctx.scroll_size(id, node) {
+                put(&mut out, "scrollWidth", width);
+                put(&mut out, "scrollHeight", height);
+            }
+        }
+    }
+    if let Some((left, top)) = ctx.offset_position(id, node) {
+        out.insert("offsetLeft".to_owned(), json!(left));
+        out.insert("offsetTop".to_owned(), json!(top));
+    }
+    out.insert(
+        "visualStatus".to_owned(),
+        json!(if visual.is_some() {
+            "known"
+        } else {
+            "unresolved"
+        }),
+    );
+    out.insert("visualX".to_owned(), json!(visual.map(|rect| rect.x)));
+    out.insert("visualY".to_owned(), json!(visual.map(|rect| rect.y)));
+    out.insert(
+        "visualWidth".to_owned(),
+        json!(visual.map(|rect| rect.width)),
+    );
+    out.insert(
+        "visualHeight".to_owned(),
+        json!(visual.map(|rect| rect.height)),
+    );
+    Value::Object(out)
+}
+
+/// Measurement boxes keyed by settled xpath for every element whose layout answers are
+/// proven (or proven hidden), plus the unproven elements with their reason.
+pub(crate) fn measurement_boxes(
+    component_root: &sm::Node,
+    tree: &BoxTree,
+    facts: &LayoutFacts,
+    visuals: &BTreeMap<String, Option<VisualRect>>,
+) -> (Map<String, Value>, Vec<Value>) {
+    let mut ctx = Context {
+        elements: BTreeMap::new(),
+        children: BTreeMap::new(),
+        boxes: BTreeMap::new(),
+        facts,
+        proofs: BTreeMap::new(),
+    };
+    collect_elements(component_root, None, false, &mut ctx);
+    collect_boxes(&tree.root, &mut ctx.boxes);
+    let ids = ctx
+        .elements
+        .iter()
+        .filter_map(|(id, entry)| entry.xpath.clone().map(|xpath| (id.clone(), xpath)))
+        .collect::<Vec<_>>();
+    let mut boxes = Map::new();
+    let mut unresolved = Vec::new();
+    for (id, xpath) in ids {
+        if boxes.contains_key(&xpath) {
+            continue;
+        }
+        match ctx.proof(&id) {
+            Proof::Hidden | Proof::NoBox => {
+                boxes.insert(xpath, hidden_box_json());
+            }
+            Proof::Proven => {
+                let Some(node) = ctx.boxes.get(&id).copied() else {
+                    continue;
+                };
+                let visual = visuals.get(&id).copied().flatten();
+                let value = proven_box_json(&mut ctx, &id, node, visual);
+                boxes.insert(xpath, value);
+            }
+            Proof::Unproven(reason) => {
+                unresolved.push(json!({"xpath": xpath, "reasons": [reason]}));
+            }
+        }
+    }
+    (boxes, unresolved)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn snapping_matches_integer_dom_metrics() {
+        assert_eq!(snap(100.0, 0.0), 100.0);
+        assert_eq!(snap(100.4, 0.3), 101.0);
+        assert_eq!(snap(99.5, 0.0), 100.0);
+        assert_eq!(round_half_up(2.5), 3.0);
+        assert_eq!(round_half_up(-2.5), -2.0);
+    }
+}

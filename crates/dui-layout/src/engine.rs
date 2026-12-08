@@ -80,6 +80,33 @@ pub struct BoxTree {
     pub root: BoxNode,
 }
 
+/// Layout facts of one laid-out node that the box tree does not carry, keyed by the model
+/// node id (`BoxNode::id`). Callers that answer DOM measurement reads use them to decide
+/// which reads a box can prove (offset parents, scroll extents, inline boxes).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NodeLayoutFacts {
+    /// Computed `display` keyword, or the element's default display when no declaration
+    /// set one. `None` for nodes without an element (text, anonymous table boxes).
+    pub display: Option<String>,
+    /// Computed `position` keyword; `None` when no declaration set it.
+    pub position: Option<String>,
+    /// Computed `overflow-x` keyword; `None` when no declaration set it.
+    pub overflow_x: Option<String>,
+    /// Computed `overflow-y` keyword; `None` when no declaration set it.
+    pub overflow_y: Option<String>,
+    /// A transform or translate moved the box away from its layout position.
+    pub moved: bool,
+    /// Resolved margins.
+    pub margin: EdgeSizes,
+    /// `Some(atomic)` when the box is an item of an inline formatting context; `false`
+    /// marks a non-atomic inline box, which has no padding or border in the box tree.
+    pub inline_item: Option<bool>,
+}
+
+/// Facts for every laid-out node of one layout, keyed by model node id.
+pub type LayoutFacts = BTreeMap<String, NodeLayoutFacts>;
+
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Size2 {
@@ -116,6 +143,8 @@ struct InlineItem {
     tag: Option<String>,
     unresolved: Vec<String>,
     atomic: bool,
+    display: String,
+    position: Option<String>,
     horizontal_start: f64,
     horizontal_end: f64,
     vertical_start: f64,
@@ -178,6 +207,9 @@ struct Record {
     positioned: bool,
     position: Option<String>,
     transformed: bool,
+    display: Option<String>,
+    overflow_x: Option<String>,
+    overflow_y: Option<String>,
 }
 
 struct Builder<'a> {
@@ -2094,6 +2126,9 @@ fn inline_content_for(
                             tag: Some(element.tag.clone()),
                             unresolved: style.unresolved.clone(),
                             atomic,
+                            display: display.to_owned(),
+                            position: keyword(&style.values, sm::StyleProperty::Position)
+                                .map(str::to_owned),
                             horizontal_start,
                             horizontal_end,
                             vertical_start,
@@ -2864,6 +2899,9 @@ impl<'a> Builder<'a> {
         {
             self.table_roles.insert(u64::from(node), role);
         }
+        let leaf_display = keyword(&style.values, sm::StyleProperty::Display)
+            .map(str::to_owned)
+            .or_else(|| tag.as_deref().map(|tag| default_display(tag).to_owned()));
         self.records.push(Record {
             model_id: id,
             kind,
@@ -2893,6 +2931,9 @@ impl<'a> Builder<'a> {
                 style.values.get(&sm::StyleProperty::Transform),
                 Some(sm::StyleValue::Transforms { operations }) if !operations.is_empty()
             ),
+            display: leaf_display,
+            overflow_x: keyword(&style.values, sm::StyleProperty::OverflowX).map(str::to_owned),
+            overflow_y: keyword(&style.values, sm::StyleProperty::OverflowY).map(str::to_owned),
         });
         node
     }
@@ -3091,6 +3132,9 @@ impl<'a> Builder<'a> {
             positioned: false,
             position: None,
             transformed: false,
+            display: None,
+            overflow_x: None,
+            overflow_y: None,
         });
         if use_outer_table && let Some(table_context) = self.table_columns.as_mut() {
             table_context.rows.push(node);
@@ -3152,6 +3196,9 @@ impl<'a> Builder<'a> {
             positioned: false,
             position: None,
             transformed: false,
+            display: None,
+            overflow_x: None,
+            overflow_y: None,
         });
         self.tables.push(TableLayoutPlan {
             table,
@@ -3496,6 +3543,13 @@ impl<'a> Builder<'a> {
                 style.values.get(&sm::StyleProperty::Transform),
                 Some(sm::StyleValue::Transforms { operations }) if !operations.is_empty()
             ),
+            display: Some(
+                keyword(&style.values, sm::StyleProperty::Display)
+                    .unwrap_or_else(|| default_display(&element.tag))
+                    .to_owned(),
+            ),
+            overflow_x: keyword(&style.values, sm::StyleProperty::OverflowX).map(str::to_owned),
+            overflow_y: keyword(&style.values, sm::StyleProperty::OverflowY).map(str::to_owned),
         });
         if role == Some(TableRole::Row)
             && let Some(table_context) = self.table_columns.as_mut()
@@ -4651,6 +4705,15 @@ pub fn layout_model(
     input: &LayoutInput,
     measurer: &mut dyn TextMeasurer,
 ) -> Result<BoxTree, LayoutError> {
+    layout_model_with_facts(model, input, measurer).map(|(tree, _)| tree)
+}
+
+/// [`layout_model`] plus the per-node [`LayoutFacts`] of the same layout.
+pub fn layout_model_with_facts(
+    model: &sm::SourceModel,
+    input: &LayoutInput,
+    measurer: &mut dyn TextMeasurer,
+) -> Result<(BoxTree, LayoutFacts), LayoutError> {
     let component = model
         .components
         .iter()
@@ -4766,14 +4829,61 @@ pub fn layout_model(
     };
     let mut root_box = absolute_box(&by_id, &builder.tree, root_record, 0.0, 0.0, &children);
     apply_svg_geometry(&mut root_box, &component.root);
-    Ok(BoxTree {
-        component: input.component.clone(),
-        viewport: Size2 {
-            width: input.width,
-            height: input.height,
+    let facts = layout_facts(&builder);
+    Ok((
+        BoxTree {
+            component: input.component.clone(),
+            viewport: Size2 {
+                width: input.width,
+                height: input.height,
+            },
+            root: root_box,
         },
-        root: root_box,
-    })
+        facts,
+    ))
+}
+
+fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
+    let mut facts = LayoutFacts::new();
+    for record in &builder.records {
+        let margin = builder
+            .tree
+            .layout(record.taffy)
+            .map(|layout| EdgeSizes {
+                left: f64::from(layout.margin.left),
+                top: f64::from(layout.margin.top),
+                right: f64::from(layout.margin.right),
+                bottom: f64::from(layout.margin.bottom),
+            })
+            .unwrap_or_default();
+        facts
+            .entry(record.model_id.clone())
+            .or_insert_with(|| NodeLayoutFacts {
+                display: record.display.clone(),
+                position: record.position.clone(),
+                overflow_x: record.overflow_x.clone(),
+                overflow_y: record.overflow_y.clone(),
+                moved: record.transformed
+                    || record.translate_x.is_some()
+                    || record.translate_y.is_some(),
+                margin,
+                inline_item: None,
+            });
+        for item in &record.inline_items {
+            facts
+                .entry(item.id.clone())
+                .or_insert_with(|| NodeLayoutFacts {
+                    display: Some(item.display.clone()),
+                    position: item.position.clone(),
+                    overflow_x: None,
+                    overflow_y: None,
+                    moved: false,
+                    margin: EdgeSizes::default(),
+                    inline_item: Some(item.atomic),
+                });
+        }
+    }
+    facts
 }
 
 #[cfg(test)]

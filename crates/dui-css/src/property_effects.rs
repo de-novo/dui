@@ -15,12 +15,19 @@ pub const CSS_PROPERTY_EFFECTS_JSON: &str = include_str!("../rules/css-property-
 pub struct PropertyEffect {
     pub affects_paint: bool,
     pub affects_layout: bool,
+    /// Whether some value of the property can make the element the containing block of
+    /// absolutely positioned descendants (CSS Positioned Layout 3 §2.1), and therefore the
+    /// `offsetParent` of positioned and static descendants (CSSOM View §7). Entries default
+    /// to `false`; the table flags the properties that can, and properties absent from the
+    /// table default conservatively to `true`.
+    pub contains_positioned: bool,
 }
 
 impl PropertyEffect {
     pub const CONSERVATIVE: Self = Self {
         affects_paint: true,
         affects_layout: true,
+        contains_positioned: true,
     };
 
     pub fn degrades(self) -> bool {
@@ -34,6 +41,7 @@ fn parse_effects(text: &str) -> BTreeMap<String, PropertyEffect> {
     let mut current_property: Option<String> = None;
     let mut current_paint: Option<bool> = None;
     let mut current_layout: Option<bool> = None;
+    let mut current_contains: Option<bool> = None;
 
     for raw_line in text.lines() {
         let line = raw_line.trim();
@@ -54,6 +62,7 @@ fn parse_effects(text: &str) -> BTreeMap<String, PropertyEffect> {
                 current_property = Some(name.to_ascii_lowercase());
                 current_paint = None;
                 current_layout = None;
+                current_contains = None;
             }
             continue;
         }
@@ -64,11 +73,13 @@ fn parse_effects(text: &str) -> BTreeMap<String, PropertyEffect> {
                     PropertyEffect {
                         affects_paint: current_paint.unwrap_or(true),
                         affects_layout: current_layout.unwrap_or(true),
+                        contains_positioned: current_contains.unwrap_or(false),
                     },
                 );
             }
             current_paint = None;
             current_layout = None;
+            current_contains = None;
             continue;
         }
         let cleaned = line.trim_end_matches(',');
@@ -86,6 +97,13 @@ fn parse_effects(text: &str) -> BTreeMap<String, PropertyEffect> {
                         current_layout = Some(true);
                     } else if value == "false" {
                         current_layout = Some(false);
+                    }
+                }
+                "containsPositioned" => {
+                    if value == "true" {
+                        current_contains = Some(true);
+                    } else if value == "false" {
+                        current_contains = Some(false);
                     }
                 }
                 _ => {}
@@ -137,12 +155,17 @@ mod tests {
                 !spec.trim().is_empty(),
                 "property {name} must carry a CSS spec citation"
             );
+            let contains = match entry.get("containsPositioned") {
+                Some(value) => value.as_bool().expect("containsPositioned boolean"),
+                None => false,
+            };
             let actual = classify(name);
             assert_eq!(
                 actual,
                 PropertyEffect {
                     affects_paint: paint,
                     affects_layout: layout,
+                    contains_positioned: contains,
                 },
                 "parser mismatch for {name}"
             );
@@ -177,5 +200,25 @@ mod tests {
                 "{property} must default conservatively to degrading paint and layout"
             );
         }
+    }
+
+    #[test]
+    fn paint_only_properties_keep_degrading_without_affecting_layout() {
+        for property in [
+            "outline-color",
+            "text-overflow",
+            "fill",
+            "text-decoration-color",
+        ] {
+            let effect = classify(property);
+            assert!(effect.affects_paint && !effect.affects_layout, "{property}");
+            assert!(
+                effect.degrades() && !effect.contains_positioned,
+                "{property}"
+            );
+        }
+        assert!(classify("will-change").contains_positioned);
+        assert!(!classify("cursor").contains_positioned);
+        assert!(classify("filter").contains_positioned);
     }
 }

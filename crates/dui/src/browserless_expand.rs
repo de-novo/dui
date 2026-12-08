@@ -6,7 +6,7 @@
 
 use crate::{failure, session_state};
 use dui_core::source_model::{self as sm, Node, SourceModel};
-use dui_layout::{BoxNode, DeterministicTextMeasurer, LayoutInput, layout_model};
+use dui_layout::{BoxNode, DeterministicTextMeasurer, LayoutInput, layout_model_with_facts};
 use dui_ports::{BrowserlessExecutionJob, BrowserlessServerRenderJob};
 use serde_json::{Map, Number, Value, json};
 use sha2::{Digest, Sha256};
@@ -4327,68 +4327,6 @@ fn collect_visual_rects(
     }
 }
 
-fn measurement_box_json(node: &BoxNode, visual: Option<VisualRect>) -> Value {
-    let border = json!({
-        "left": node.border.left,
-        "top": node.border.top,
-        "right": node.border.right,
-        "bottom": node.border.bottom,
-    });
-    let padding = json!({
-        "left": node.padding.left,
-        "top": node.padding.top,
-        "right": node.padding.right,
-        "bottom": node.padding.bottom,
-    });
-    let client_width = (node.width - node.border.left - node.border.right).max(0.0);
-    let client_height = (node.height - node.border.top - node.border.bottom).max(0.0);
-    let content_width = (client_width - node.padding.left - node.padding.right).max(0.0);
-    let content_height = (client_height - node.padding.top - node.padding.bottom).max(0.0);
-    json!({
-        "x": node.x,
-        "y": node.y,
-        "width": node.width,
-        "height": node.height,
-        "clientWidth": client_width,
-        "clientHeight": client_height,
-        "contentX": node.x + node.border.left + node.padding.left,
-        "contentY": node.y + node.border.top + node.padding.top,
-        "contentWidth": content_width,
-        "contentHeight": content_height,
-        "border": border,
-        "padding": padding,
-        "visualStatus": if visual.is_some() { "known" } else { "unresolved" },
-        "visualX": visual.map(|rect| rect.x),
-        "visualY": visual.map(|rect| rect.y),
-        "visualWidth": visual.map(|rect| rect.width),
-        "visualHeight": visual.map(|rect| rect.height),
-    })
-}
-
-fn collect_measurement_boxes(
-    node: &BoxNode,
-    xpaths: &std::collections::BTreeMap<String, String>,
-    visuals: &std::collections::BTreeMap<String, Option<VisualRect>>,
-    boxes: &mut Map<String, Value>,
-    unresolved: &mut Vec<Value>,
-) {
-    if let Some(xpath) = xpaths.get(&node.id) {
-        if node.unresolved.is_empty() && finite_box(node) {
-            boxes.entry(xpath.clone()).or_insert_with(|| {
-                measurement_box_json(node, visuals.get(&node.id).copied().flatten())
-            });
-        } else {
-            unresolved.push(json!({
-                "xpath": xpath,
-                "reasons": node.unresolved,
-            }));
-        }
-    }
-    for child in &node.children {
-        collect_measurement_boxes(child, xpaths, visuals, boxes, unresolved);
-    }
-}
-
 /// Layout feedback answers what a browser measures once the document settles, and
 /// that includes images that have finished loading. Expansion itself stays I/O-free,
 /// so the composition root stamps validated intrinsic dimensions into a measurement
@@ -4573,7 +4511,7 @@ fn measurement_feedback(
         color_scheme: None,
     };
     let mut measurer = DeterministicTextMeasurer::default();
-    let tree = layout_model(model, &input, &mut measurer)
+    let (tree, facts) = layout_model_with_facts(model, &input, &mut measurer)
         .map_err(|error| format!("layout-unavailable: {error}"))?;
     let mut xpaths = std::collections::BTreeMap::new();
     if let Some(component_model) = model
@@ -4601,9 +4539,30 @@ fn measurement_feedback(
         root_font_size.unwrap_or(16.0),
         &mut visuals,
     );
-    let mut boxes = Map::new();
-    let mut unresolved = Vec::new();
-    collect_measurement_boxes(&tree.root, &xpaths, &visuals, &mut boxes, &mut unresolved);
+    let visuals = visuals
+        .into_iter()
+        .map(|(id, rect)| {
+            (
+                id,
+                rect.map(|rect| crate::layout_reads::VisualRect {
+                    x: rect.x,
+                    y: rect.y,
+                    width: rect.width,
+                    height: rect.height,
+                }),
+            )
+        })
+        .collect();
+    let (boxes, mut unresolved) = match model
+        .components
+        .iter()
+        .find(|candidate| candidate.id == component)
+    {
+        Some(component_model) => {
+            crate::layout_reads::measurement_boxes(&component_model.root, &tree, &facts, &visuals)
+        }
+        None => (Map::new(), Vec::new()),
+    };
     let mut canvas_sizes = std::collections::BTreeMap::new();
     collect_canvas_laid_out_sizes(&tree.root, &xpaths, &mut canvas_sizes);
     let known = boxes.len();
@@ -4611,7 +4570,7 @@ fn measurement_feedback(
     unresolved.truncate(256);
     Ok((
         json!({
-            "version": 1,
+            "version": 2,
             "viewport": {"width": width, "height": height},
             "boxes": boxes,
             "unresolved": unresolved,

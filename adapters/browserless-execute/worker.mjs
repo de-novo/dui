@@ -781,7 +781,15 @@ function transformNeedsVisualRect(element) {
   return false;
 }
 function measuredRect(element, api) {
-  const found = measurementBoxFor(element);
+  return measuredRectFrom(element, api, measurementBoxFor(element));
+}
+function measuredRectFrom(element, api, found) {
+  if (found.box?.hidden) {
+    // display: none (proven): Chrome reports an empty rectangle at the origin.
+    const rect = rectObject(0, 0, 0, 0);
+    recordMeasurementRead(element, api, found, rectMeasurementAnswer(rect));
+    return rect;
+  }
   const useVisual = found.box && transformNeedsVisualRect(element);
   const box = useVisual && found.box.visualStatus === 'unresolved' ? null : found.box;
   if (!box) {
@@ -799,12 +807,38 @@ function measuredRect(element, api) {
   recordMeasurementRead(element, api, { ...found, box }, rectMeasurementAnswer(rect));
   return rect;
 }
-function measuredNumber(element, api, pick) {
+// Integer DOM metrics come precomputed with each proven box (pixel-snapped as Chrome
+// reports them). A metric the box does not carry is unproven and answers NaN.
+function measuredNumber(element, api) {
   const found = measurementBoxFor(element);
-  const value = found.box ? pick(found.box) : NaN;
-  recordMeasurementRead(element, api, found, roundedMeasurement(value));
+  let value = found.box ? found.box[api] : undefined;
+  // The root element's client area is the viewport in standards mode; the reference
+  // engine runs without scrollbars, so it equals the window's inner size.
+  if (element === window.document.documentElement && window.document.compatMode === 'CSS1Compat') {
+    if (api === 'clientWidth') value = width;
+    if (api === 'clientHeight') value = height;
+  }
+  if (typeof value !== 'number' || !Number.isFinite(value)) value = NaN;
+  const known = Number.isFinite(value) ? found : { ...found, box: null };
+  recordMeasurementRead(element, api, known, roundedMeasurement(value));
   if (!Number.isFinite(value)) noteNonFiniteLayoutAnswer(element, api);
   return value;
+}
+// A box without layout (display: none) has no client rects. A non-atomic inline box can
+// wrap across lines, and the box tree keeps only its bounding rectangle, so its per-line
+// rects are unknown.
+function measuredClientRects(element) {
+  const found = measurementBoxFor(element);
+  if (found.box?.hidden) {
+    recordMeasurementRead(element, 'getClientRects', found, undefined);
+    return [];
+  }
+  if (found.box?.inline) {
+    recordMeasurementRead(element, 'getClientRects', { ...found, box: null });
+    noteNonFiniteLayoutAnswer(element, 'getClientRects');
+    return [unknownRect()];
+  }
+  return [measuredRectFrom(element, 'getClientRects', found)];
 }
 function installMeasurementBridge() {
   const prototypes = [
@@ -822,33 +856,19 @@ function installMeasurementBridge() {
     Object.defineProperty(prototype, 'getClientRects', {
       configurable: true,
       writable: true,
-      value() { return [measuredRect(this, 'getClientRects')]; },
+      value() { return measuredClientRects(this); },
     });
   }
-  const numberProperties = {
-    clientWidth: (box) => box.clientWidth ?? box.width,
-    clientHeight: (box) => box.clientHeight ?? box.height,
-    clientLeft: (box) => box.border?.left ?? 0,
-    clientTop: (box) => box.border?.top ?? 0,
-    offsetWidth: (box) => box.width,
-    offsetHeight: (box) => box.height,
-  };
+  const numberProperties = [
+    'clientWidth', 'clientHeight', 'clientLeft', 'clientTop',
+    'offsetWidth', 'offsetHeight', 'offsetLeft', 'offsetTop',
+    'scrollWidth', 'scrollHeight',
+  ];
   for (const prototype of prototypes) {
-    for (const [name, pick] of Object.entries(numberProperties)) {
+    for (const name of numberProperties) {
       Object.defineProperty(prototype, name, {
         configurable: true,
-        get() { return measuredNumber(this, name, pick); },
-      });
-    }
-    for (const name of ['offsetLeft', 'offsetTop', 'scrollWidth', 'scrollHeight']) {
-      Object.defineProperty(prototype, name, {
-        configurable: true,
-        get() {
-          const found = measurementBoxFor(this);
-          recordMeasurementRead(this, name, { ...found, box: null });
-          noteNonFiniteLayoutAnswer(this, name);
-          return NaN;
-        },
+        get() { return measuredNumber(this, name); },
       });
     }
   }
@@ -872,26 +892,29 @@ function installMeasurementBridge() {
     deliver(element) {
       if (!this.observed.has(element)) return;
       const found = measurementBoxFor(element);
-      const box = found.box;
-      const contentRect = box
-        ? rectObject(
-            box.contentX ?? box.x,
-            box.contentY ?? box.y,
-            box.contentWidth ?? box.width,
-            box.contentHeight ?? box.height,
-          )
+      // ResizeObserver (§3.4): the content rect's origin is the padding offset, its size
+      // the content box; inline boxes report zero sizes. Without proven sizes it is NaN.
+      const resize = found.box?.resize;
+      const known = resize && ['contentWidth', 'contentHeight', 'paddingLeft', 'paddingTop', 'borderWidth', 'borderHeight']
+        .every((key) => Number.isFinite(resize[key]));
+      const contentRect = known
+        ? rectObject(resize.paddingLeft, resize.paddingTop, resize.contentWidth, resize.contentHeight)
         : unknownRect();
-      recordMeasurementRead(element, 'ResizeObserver', found, rectMeasurementAnswer(contentRect));
-      if (!box) noteNonFiniteLayoutAnswer(element, 'ResizeObserver');
-      const borderBoxSize = [{ inlineSize: box?.width ?? NaN, blockSize: box?.height ?? NaN }];
+      recordMeasurementRead(element, 'ResizeObserver', known ? found : { ...found, box: null }, rectMeasurementAnswer(contentRect));
+      if (!known) noteNonFiniteLayoutAnswer(element, 'ResizeObserver');
+      const borderBoxSize = [{ inlineSize: known ? resize.borderWidth : NaN, blockSize: known ? resize.borderHeight : NaN }];
       const contentBoxSize = [{ inlineSize: contentRect.width, blockSize: contentRect.height }];
+      const devicePixelContentBoxSize = [{
+        inlineSize: Math.round(contentRect.width * (window.devicePixelRatio || 1)),
+        blockSize: Math.round(contentRect.height * (window.devicePixelRatio || 1)),
+      }];
       try {
         this.callback([{
           target: element,
           contentRect,
           borderBoxSize,
           contentBoxSize,
-          devicePixelContentBoxSize: contentBoxSize,
+          devicePixelContentBoxSize,
         }], this);
       } catch (error) {
         errors.push(serializeError(error, { type: 'resize-observer-error' }));
@@ -904,6 +927,10 @@ installMeasurementBridge();
 
 function intersectionRectFor(element, api) {
   const found = measurementBoxFor(element);
+  if (found.box?.hidden) {
+    recordMeasurementRead(element, api, { ...found, box: null });
+    return null;
+  }
   const useVisual = found.box && transformNeedsVisualRect(element);
   const box = useVisual && found.box.visualStatus === 'unresolved' ? null : found.box;
   if (!box) {

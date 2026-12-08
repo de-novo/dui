@@ -27,6 +27,7 @@
 
 > 또한 `--execute`의 4라운드 dui-layout 측정 브리지, 알 수 없는 측정 `NaN`/unresolved 증거와 실행 라운드 증거는 아직 동기화되지 않았습니다.
 > 또한 레이아웃 읽기 오염 규칙(실행이 settle 전에 비유한 레이아웃 답(`NaN`)을 앱 코드에 넘기면 `measurementReads.nonFiniteAnswers`에 세고, 화면 전체를 `unverified (layout-read-unknown)`으로 표시하며, 관찰된 스타일은 그대로 그리고 화면 전체 표시를 더하고, 감사와 지오메트리 비교에서는 그 화면의 모든 행을 제외해 `unverifiedLayoutReadUnknown`으로 따로 센다)은 아직 동기화되지 않았습니다.
+> 또한 측정 브리지의 증명된 박스 규칙(#943: 페인트 전용 값이 미해결이어도 박스는 증명된 상태로 남고, `display: none`은 0을 답하며, `offsetLeft`/`offsetTop`은 증명된 `offsetParent` 기준으로, `scrollWidth`/`scrollHeight`는 하위 트리가 모두 증명되고 텍스트가 없을 때만 답하고, 정수 측정값은 Chrome처럼 픽셀 스냅하며, `ResizeObserver` 콘텐츠 사각형 원점은 패딩 오프셋)은 아직 동기화되지 않았습니다.
 
 > 또한 Next.js App Router의 미리 렌더링된 빌드 HTML을 실행 셸로 사용하는 규칙, 경로별 `routeShells` 증거와 동적 경로 폴백 이유는 아직 동기화되지 않았습니다.
 
