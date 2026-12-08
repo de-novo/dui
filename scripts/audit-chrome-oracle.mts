@@ -729,6 +729,13 @@ function chromeComparable(
   if (expectedColor && actualColor) return rgbDistance(expectedColor, actualColor) <= 2.5;
   const shadow = boxShadowComparable(expected, actual);
   if (shadow !== null) return shadow;
+  // Chromium serializes a computed letter-spacing of zero as `normal`, whether the
+  // declaration was `normal`, `0` or `0px`, so a zero model length matches it and any
+  // other length does not.
+  if (property === "letterSpacing" && actual === "normal") {
+    const zero = /^(-?[\d.]+)px$/.exec(expected);
+    if (zero) return parseFloat(zero[1]) === 0;
+  }
   const number = /^(-?[\d.]+)px$/.exec(expected);
   if (number && /^(-?[\d.]+)px$/.test(actual)) {
     return Math.abs(parseFloat(number[1]) - parseFloat(actual)) <= 0.51;

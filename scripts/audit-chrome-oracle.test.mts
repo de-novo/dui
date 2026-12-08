@@ -489,6 +489,91 @@ test("font-family comparison normalizes Chromium aliases and serialization", () 
   }
 });
 
+test("letter-spacing comparison reads Chromium's zero serialization as normal", () => {
+  const stage = mkdtempSync(join(tmpdir(), "dui-audit-letter-spacing-"));
+  try {
+    const modelPath = join(stage, "model.json");
+    const chromePath = join(stage, "chrome.json");
+    const outPath = join(stage, "audit.json");
+    const spaced = (px: number) => ({
+      kind: "element",
+      tag: "div",
+      style: [{ property: "letterSpacing", value: { kind: "length", value: px, unit: "px" } }],
+      props: {},
+      children: [{ kind: "text", parts: [{ kind: "literal", value: "x" }] }],
+    });
+    writeFileSync(
+      modelPath,
+      JSON.stringify({
+        documentStyle: { rootFontSize: { unit: "px", value: 16 } },
+        components: [
+          {
+            id: "test#Root",
+            root: {
+              kind: "element",
+              tag: "body",
+              style: [],
+              props: {},
+              children: [spaced(0), spaced(1)],
+            },
+          },
+        ],
+      }),
+    );
+    const div = (index: number, nth: number) => ({
+      index,
+      tag: "div",
+      xpath: `/html[1]/body[1]/div[${nth}]`,
+      rendered: true,
+      text: { own: "x", inner: "x" },
+      computed: { letterSpacing: "normal" },
+    });
+    writeFileSync(
+      chromePath,
+      JSON.stringify({
+        viewport: { width: 1440, height: 900 },
+        elements: [
+          { index: 0, tag: "html", xpath: "/html[1]", rendered: true, text: {} },
+          {
+            index: 1,
+            tag: "body",
+            xpath: "/html[1]/body[1]",
+            rendered: true,
+            text: {},
+            computed: {},
+          },
+          div(2, 1),
+          div(3, 2),
+        ],
+      }),
+    );
+    const script = resolve(import.meta.dirname, "audit-chrome-oracle.mts");
+    const result = spawnSync(
+      process.execPath,
+      [
+        script,
+        "--model",
+        modelPath,
+        "--component",
+        "test#Root",
+        "--chrome",
+        chromePath,
+        "--out",
+        outPath,
+      ],
+      { encoding: "utf8" },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    const report = JSON.parse(readFileSync(outPath, "utf8"));
+    const outcomes = report.rows
+      .filter((row: Record<string, unknown>) => row.property === "letterSpacing")
+      .map((row: Record<string, unknown>) => `${row.comparedValue}:${row.outcome}`);
+    assert.deepEqual(outcomes, ["0px:match", "1px:wrong"]);
+  } finally {
+    rmSync(stage, { recursive: true, force: true });
+  }
+});
+
 test("audit counts Chrome-hidden element painted visible by dui as wrong", () => {
   const stage = mkdtempSync(join(tmpdir(), "dui-audit-visibility-wrong-"));
   try {
