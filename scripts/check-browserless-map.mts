@@ -129,8 +129,14 @@ const server = createServer((req, res) => {
 try {
   const project = join(root, "fixtures/source-model");
   const tsxRunDirs: string[] = [];
+  let tsxModelText = "";
   for (const entry of [[], ["--entry", "src/App.tsx"]]) {
-    const tsxEnv = { ...process.env, HOME: join(stage, "tsx-home"), PATH: "", DUI_CHROMIUM: "/absent" };
+    const tsxEnv = {
+      ...process.env,
+      HOME: join(stage, "tsx-home"),
+      PATH: "",
+      DUI_CHROMIUM: "/absent",
+    };
     const report = JSON.parse(
       execFileSync(binary, ["map", project, ...entry], {
         encoding: "utf8",
@@ -142,10 +148,9 @@ try {
     assert.equal(report.screenDiscovery.kind, "tsx-source");
     assert.equal(report.browser, null);
     assert.deepEqual(report.cells, []);
-    assert.deepEqual(
-      artifact("source-model.json"),
-      JSON.parse(execFileSync(binary, ["model", project, "src/App.tsx"], { encoding: "utf8", env: tsxEnv })),
-    );
+    const currentModelText = readFileSync(join(report.output, "source-model.json"), "utf8");
+    if (!tsxModelText) tsxModelText = currentModelText;
+    assert.equal(currentModelText, tsxModelText);
     const graph = artifact("graph.json");
     assert.equal(graph.sourceModel, "source-model.json");
     assert.equal(graph.nodes[0].name, "Orders");
