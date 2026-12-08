@@ -1506,6 +1506,188 @@ fn finite_layout_reads_leave_the_settled_document_untainted() {
     assert_eq!(padding, Some(12.0), "{cell}");
 }
 
+/// Neutral fixture for #943: a clipping container measures `offsetWidth < scrollWidth` and
+/// branches. Its overflow comes from a box, so the layout bridge proves every value the
+/// branch reads; paint-only values the cascade cannot resolve (custom-property colors) do not
+/// make a box unproven. The values are what Chrome reports for the same markup.
+#[test]
+fn proven_overflow_branch_matches_the_reference_engine() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const style = document.createElement('style');
+style.textContent = '.frame { position: relative; padding-left: 5px; scrollbar-width: thin; -webkit-backdrop-filter: blur(var(--missing-blur)); border-color: var(--missing-border); color: var(--missing-fg); } .clip { width: 40px; height: 10px; overflow: hidden; margin-left: 7px; border-left: 2px solid; border-color: var(--missing-border); } .wide { width: 120px; height: 10px; } .status { height: 4px; } .gone { display: none; width: 50px; height: 5px; }';
+document.head.appendChild(style);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+root.className = 'frame';
+const status = document.createElement('p');
+status.className = 'status';
+const clip = document.createElement('div');
+clip.className = 'clip';
+const wide = document.createElement('div');
+wide.className = 'wide';
+clip.appendChild(wide);
+const gone = document.createElement('section');
+gone.className = 'gone';
+root.append(status, clip, gone);
+document.body.appendChild(root);
+clip.setAttribute('data-metrics', [clip.offsetWidth, clip.clientWidth, clip.scrollWidth, clip.offsetLeft, clip.clientLeft, status.getBoundingClientRect().height].join(','));
+gone.setAttribute('data-metrics', [gone.getBoundingClientRect().width, gone.offsetWidth, gone.getClientRects().length].join(','));
+if (clip.offsetWidth < clip.scrollWidth) status.setAttribute('data-overflow', 'yes');
+new ResizeObserver((entries) => {
+  const rect = entries[0].contentRect;
+  root.setAttribute('data-content-origin', [rect.x, rect.y].join(','));
+}).observe(root);
+"#,
+    );
+    let out = directory.path().join("proven-overflow.json");
+    let report = directory.path().join("proven-overflow-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["execution"]["status"], "executed");
+    let report = report_json(&report);
+    assert_eq!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{}",
+        report["measurementReads"]
+    );
+    assert!(
+        response["execution"]["verification"].is_null(),
+        "{response}"
+    );
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let clip = find_element_by_class(&root, "clip").expect("clip");
+    // offsetWidth 40 + 2px border, clientWidth 40, scrollWidth from the 120px child,
+    // offsetLeft from the positioned frame's padding edge (5px padding + 7px margin).
+    assert_eq!(
+        clip["props"]["data-metrics"]["value"], "42,40,120,12,2,4",
+        "{clip}"
+    );
+    let gone = find_element_by_class(&root, "gone").expect("hidden section");
+    assert_eq!(gone["props"]["data-metrics"]["value"], "0,0,0", "{gone}");
+    let status = find_element_by_class(&root, "status").expect("status");
+    assert_eq!(status["props"]["data-overflow"]["value"], "yes", "{status}");
+    let frame = find_element_by_class(&root, "frame").expect("frame");
+    assert_eq!(
+        frame["props"]["data-content-origin"]["value"], "5,0",
+        "{frame}"
+    );
+}
+
+/// The same branch on a box whose geometry the layout cannot prove (an unmodeled property
+/// that can change layout) still answers NaN and leaves the screen unverified.
+#[test]
+fn unprovable_box_stays_nan_and_the_screen_unverified() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const style = document.createElement('style');
+style.textContent = '.clip { width: 40px; height: 10px; overflow: hidden; zoom: 2; } .wide { width: 120px; height: 10px; }';
+document.head.appendChild(style);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const status = document.createElement('p');
+const clip = document.createElement('div');
+clip.className = 'clip';
+const wide = document.createElement('div');
+wide.className = 'wide';
+clip.appendChild(wide);
+root.append(status, clip);
+document.body.appendChild(root);
+if (clip.offsetWidth < clip.scrollWidth) status.setAttribute('data-overflow', 'yes');
+"#,
+    );
+    let out = directory.path().join("unprovable.json");
+    let report = directory.path().join("unprovable-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["execution"]["status"], "executed");
+    let report = report_json(&report);
+    let answers = &report["measurementReads"]["nonFiniteAnswers"];
+    assert_eq!(answers["first"]["api"], "offsetWidth", "{answers}");
+    assert_eq!(
+        response["execution"]["verification"]["reason"], "layout-read-unknown",
+        "{response}"
+    );
+    let expanded = fs::read_to_string(&out).expect("expanded output");
+    assert!(!expanded.contains("data-overflow"), "{expanded}");
+}
+
+/// Layout is not local: a box whose own styles are all proven still moves when an earlier
+/// sibling's size is unknown. The unknown taints its whole layout scope, so a read of the
+/// later box answers NaN. An unknown inside an absolutely positioned subtree changes no box
+/// outside it, so the same read stays answered when the unknown moves there.
+#[test]
+fn unknown_box_taints_its_layout_scope_but_not_outside_an_out_of_flow_subtree() {
+    let script = |unknown_class: &str| {
+        format!(
+            r#"
+const style = document.createElement('style');
+style.textContent = '.frame {{ position: relative; }} .unknown {{ width: 40px; height: 10px; zoom: 2; }} .layer {{ position: absolute; top: 0; left: 0; width: 30px; height: 30px; }} .probe {{ width: 20px; height: 6px; }} .plain {{ font-feature-settings: "tnum"; transform: translateX(var(--missing-shift)); }}';
+document.head.appendChild(style);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+root.className = 'frame';
+const layer = document.createElement('div');
+layer.className = 'layer';
+const first = document.createElement('div');
+first.className = '{unknown_class}';
+const inner = document.createElement('div');
+inner.className = 'unknown';
+layer.appendChild(inner);
+const probe = document.createElement('div');
+probe.className = 'probe';
+root.append(layer, first, probe);
+document.body.appendChild(root);
+const top = probe.getBoundingClientRect().top;
+if (top === top) probe.setAttribute('data-top', String(probe.offsetTop));
+"#
+        )
+    };
+    // The earlier in-flow sibling carries the unknown: the probe's position is not proven.
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(directory.path(), &script("unknown"));
+    let out = directory.path().join("tainted.json");
+    let report = directory.path().join("tainted-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    let report = report_json(&report);
+    let answers = &report["measurementReads"]["nonFiniteAnswers"];
+    assert_eq!(
+        answers["first"]["api"], "getBoundingClientRect",
+        "{answers}"
+    );
+    assert_eq!(
+        response["execution"]["verification"]["reason"], "layout-read-unknown",
+        "{response}"
+    );
+    let expanded = fs::read_to_string(&out).expect("expanded output");
+    assert!(!expanded.contains("data-top"), "{expanded}");
+
+    // Only the absolutely positioned layer holds a layout unknown: the probe is answered,
+    // and its offsetTop is what Chrome reports (the empty sibling above it has no height).
+    // The sibling's font-feature-settings only changes text advances, and its unresolved
+    // transform only moves its own subtree, so neither taints the probe.
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(directory.path(), &script("plain"));
+    let out = directory.path().join("isolated.json");
+    let report = directory.path().join("isolated-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    let report = report_json(&report);
+    assert_eq!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{}",
+        report["measurementReads"]
+    );
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let probe = find_element_by_class(&root, "probe").expect("probe");
+    assert_eq!(probe["props"]["data-top"]["value"], "0", "{probe}");
+}
+
 #[test]
 fn layout_bridge_scales_bounding_rects_but_not_resize_observer_content_boxes() {
     let directory = tempfile::tempdir().expect("tempdir");
@@ -6250,4 +6432,44 @@ fn browserless_expand_cli_models_visibility_and_records_unmodeled_winners() {
             .any(|u| u["reason"] == "unmodeled property filter"),
         "filter must degrade unresolvedStyle: {filtered_card}"
     );
+}
+
+#[test]
+fn executed_image_bytes_come_from_the_served_build_output_through_the_document_base() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    let image = "const picture = document.createElement('img');\npicture.setAttribute('src', 'pic.gif');\npicture.setAttribute('alt', 'served');\nmount.appendChild(picture);";
+    write_html_entry_execution_fixture(directory.path(), &html_entry_target_script(image));
+    let dist = directory.path().join("html-entry-project/dist");
+    fs::write(
+        dist.join("index.html"),
+        r#"<!doctype html><html lang="en"><head><title>Built document</title><base href="/assets/"><link rel="stylesheet" href="/assets/app.css"><script type="module" src="/assets/app.js"></script></head><body><div id="root"></div></body></html>"#,
+    )
+    .expect("built document with a base URL");
+    // A 3x2 GIF header. It exists only in the served build output, so the relative `src`
+    // resolves to it only through the document's `<base href>`.
+    fs::write(
+        dist.join("assets/pic.gif"),
+        b"GIF89a\x03\x00\x02\x00\x00\x00\x00;",
+    )
+    .expect("served image");
+    let out = directory.path().join("served-image.json");
+    let (response, stderr) = run_html_entry_expand(directory.path(), &out);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["execution"]["status"], "executed", "{response}");
+    let root = expanded_root(&out, "index.html#document");
+    let image = find_element_by_tag(&root, "img").expect("executed image");
+    let props = &image["props"];
+    assert_eq!(props["src"]["value"], "pic.gif", "{image}");
+    assert_eq!(
+        props["data-dui-image-path"]["value"], "/assets/pic.gif",
+        "{image}"
+    );
+    let asset = props["assetSrc"]["value"].as_str().unwrap_or_default();
+    assert!(
+        asset.starts_with("asset-") && asset.ends_with(".gif"),
+        "the served bytes are materialized: {image}"
+    );
+    assert!(out.with_file_name(asset).is_file(), "{asset}");
+    assert_eq!(props["intrinsicWidth"]["value"], 3, "{image}");
+    assert_eq!(props["intrinsicHeight"]["value"], 2, "{image}");
 }

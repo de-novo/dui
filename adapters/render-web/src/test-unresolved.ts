@@ -2267,6 +2267,154 @@ async function main(): Promise<void> {
     assert.equal(imageDiagnostics.remainingImages, 0);
     await cdp.closePage(imagePage.page);
 
+    // A lazy image under `display: none` is never fetched by the browser, even when the
+    // executed layout called it intersecting. It must not hold the capture forever.
+    const lazyAsset = `asset-${"0".repeat(63)}3.png`;
+    writeFileSync(
+      join(scratch, lazyAsset),
+      Buffer.from(
+        "89504e470d0a1a0a0000000d4948445200000001000000010806000000" +
+          "1f15c4890000000d49444154789c63f8cf500f0003870180" +
+          "5a347d6b0000000049454e44ae426082",
+        "hex",
+      ),
+    );
+    const lazyImage = (id: string): Json => ({
+      kind: "element",
+      id,
+      tag: "img",
+      props: {
+        assetSrc: { kind: "literal", value: lazyAsset },
+        alt: { kind: "literal", value: "" },
+        loading: { kind: "literal", value: "lazy" },
+        "data-dui-lazy-intersection": { kind: "literal", value: "intersecting" },
+      },
+      children: [],
+      location,
+    });
+    const lazyModel: Json = {
+      schemaVersion: 1,
+      extractor: { name: "render-web-test", version: "0" },
+      files: [{ path: "src/Test.tsx", language: "typescript", sha256: "0".repeat(64) }],
+      components: [
+        {
+          id: "root",
+          name: "root",
+          location,
+          root: {
+            kind: "element",
+            id: "lazy-root",
+            tag: "main",
+            children: [
+              {
+                kind: "element",
+                id: "lazy-hidden",
+                tag: "div",
+                style: [declaration("display", { kind: "keyword", value: "none" })],
+                children: [lazyImage("lazy-hidden-image")],
+                location,
+              },
+              lazyImage("lazy-visible-image"),
+            ],
+            location,
+          },
+        },
+      ],
+    };
+    const lazyPage = await openModel(cdp, scratch, "lazy-hidden", lazyModel, {
+      component: "root",
+      unresolvedLabels: false,
+      assetBaseUrl: pathToFileURL(`${scratch}/`).href,
+    });
+    const lazyResult = (await cdp.evaluate(
+      lazyPage.page,
+      `Promise.race([
+        window.__duiRenderSettled.then(() => 'settled'),
+        new Promise((resolve) => setTimeout(() => resolve('timeout'), 5000)),
+      ]).then((outcome) => ({
+        outcome,
+        hidden: document.querySelector('[data-dui-node="lazy-hidden-image"]')?.tagName ?? 'missing',
+        visible: document.querySelector('[data-dui-node="lazy-visible-image"]')?.tagName ?? 'missing',
+        visibleLoaded: document.querySelector('[data-dui-node="lazy-visible-image"]')?.naturalWidth ?? 0,
+      }))`,
+      true,
+    )) as Json;
+    assert.equal(lazyResult.outcome, "settled", JSON.stringify(lazyResult));
+    assert.equal(lazyResult.hidden, "IMG", JSON.stringify(lazyResult));
+    assert.equal(lazyResult.visible, "IMG", JSON.stringify(lazyResult));
+    assert.equal(lazyResult.visibleLoaded, 1, JSON.stringify(lazyResult));
+    await cdp.closePage(lazyPage.page);
+
+    // Known intrinsic dimensions are facts about the bytes, not author size attributes. An
+    // image the stylesheet stretches to its container keeps its aspect ratio, as in a browser.
+    const fluidModel: Json = {
+      schemaVersion: 1,
+      extractor: { name: "render-web-test", version: "0" },
+      files: [{ path: "src/Test.tsx", language: "typescript", sha256: "0".repeat(64) }],
+      components: [
+        {
+          id: "root",
+          name: "root",
+          location,
+          root: {
+            kind: "element",
+            id: "fluid-root",
+            tag: "main",
+            style: [
+              declaration("display", { kind: "keyword", value: "block" }),
+              declaration("width", { kind: "length", unit: "px", value: 200 }),
+            ],
+            children: [
+              {
+                kind: "element",
+                id: "fluid-image",
+                tag: "img",
+                props: {
+                  assetSrc: { kind: "literal", value: lazyAsset },
+                  alt: { kind: "literal", value: "" },
+                  intrinsicWidth: { kind: "literal", value: 1 },
+                  intrinsicHeight: { kind: "literal", value: 1 },
+                },
+                style: [
+                  declaration("display", { kind: "keyword", value: "block" }),
+                  declaration("width", { kind: "length", unit: "percent", value: 100 }),
+                ],
+                children: [],
+                location,
+              },
+            ],
+            location,
+          },
+        },
+      ],
+    };
+    const fluidPage = await openModel(cdp, scratch, "fluid-image", fluidModel, {
+      component: "root",
+      unresolvedLabels: false,
+      assetBaseUrl: pathToFileURL(`${scratch}/`).href,
+    });
+    await cdp.evaluate(fluidPage.page, "window.__duiRenderSettled", true);
+    const fluid = (await cdp.evaluate(
+      fluidPage.page,
+      `(() => {
+        const image = document.querySelector('[data-dui-node="fluid-image"]');
+        const box = image?.getBoundingClientRect();
+        return {
+          tag: image?.tagName ?? 'missing',
+          width: box?.width ?? 0,
+          height: box?.height ?? 0,
+          widthAttribute: image?.getAttribute('width') ?? null,
+          heightAttribute: image?.getAttribute('height') ?? null,
+        };
+      })()`,
+    )) as Json;
+    assert.equal(fluid.tag, "IMG", JSON.stringify(fluid));
+    assert.equal(fluid.width, 200, JSON.stringify(fluid));
+    assert.equal(fluid.height, 200, JSON.stringify(fluid));
+    assert.equal(fluid.widthAttribute, null, JSON.stringify(fluid));
+    assert.equal(fluid.heightAttribute, null, JSON.stringify(fluid));
+    await cdp.closePage(fluidPage.page);
+
     const visibilityModel: Json = {
       schemaVersion: 1,
       extractor: { name: "render-web-test", version: "0" },

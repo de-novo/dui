@@ -6,6 +6,7 @@
 > 也未同步顶层 `sessionReads` 编译器/语法事实、类型化会话 mock 来源，以及行为式认证会话重试规则。
 > 也未同步 `builtCssCascade.keyframes`、关键帧 `propertiesUnknown` 、媒体查询布尔形式 `booleanFeatures` 以及 `builtCssCascade.unknownSheets` 的 additive schema 规则。
 > 也未同步执行后表单控件 IDL 状态（`data-dui-control-*`、`markup`/`property` 来源）及其对 `:checked`、`:indeterminate`、`:placeholder-shown` 和 Chrome 审计的规则。
+> 也未同步已执行 `img` 通过 `data-dui-image-path` 从 `executedDocument.servedRoot` 读取字节的规则、GIF/WebP 固有尺寸，以及 render-web 不把固有尺寸写成 `width`/`height` 属性的规则。
 
 > 也未同步屏幕级 `documentStyle.styleEvidence`、缺失样式证据的 userAgent unresolved 降级，以及初始不可读样式表的 incomplete 标记规则。
 > 也未同步按样式表逐个判断的 readableStylesheets/cascadeFile 精确匹配，以及缺失已读样式表时 author winner、继承值和 user-agent 值一起降为 `style evidence missing` 的规则。
@@ -27,6 +28,7 @@
 
 > 也未同步 `--execute` 的 4 轮 dui-layout 测量桥、未知测量 `NaN`/unresolved 证据与执行轮次证据。
 > 也未同步布局读取污染规则：执行在 settle 前把非有限布局答案（`NaN`）交给应用代码时，`measurementReads.nonFiniteAnswers` 计数，整个屏幕标为 `unverified (layout-read-unknown)`，保留观察到的样式照常绘制并加整屏标记，审计与几何比较排除该屏幕的所有行，另计 `unverifiedLayoutReadUnknown`。
+> 也未同步测量桥的已证明盒规则（#943）：仅绘制类值未解析不再使盒变为未证明；属性表标记为 `scrollContainerOnly` 的属性（如 `scrollbar-width`）仅在元素可能成为滚动容器时计入；`display: none` 返回零值；`offsetLeft`/`offsetTop` 依据已证明的 `offsetParent` 求值；`scrollWidth`/`scrollHeight` 仅在子树全部已证明且不含文本时求值；整数度量按 Chrome 像素对齐；`ResizeObserver` 内容矩形原点为内边距偏移；布局范围内任一其他盒未知时，该范围（最近的 absolute/fixed 定位祖先或自身的子树，没有则为整个文档）内的所有盒均为未证明（仅变换未知的元素只影响自身子树；属于祖先内联内容的元素仅在自身声明含几何未解析值时才影响范围）；属性表 `layoutDependsOn` 条件（`classic-scrollbars`、`text-inflation`、`font-shaping`）由测量桥排除，不计入。
 
 > 也未同步 Next.js App Router 预渲染构建 HTML 作为执行 shell、逐路由 `routeShells` 证据与动态路由回退原因。
 

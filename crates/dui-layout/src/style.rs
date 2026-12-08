@@ -387,3 +387,182 @@ impl PropertyName for sm::StyleDeclaration {
         }
     }
 }
+
+/// The style property an entry of `BoxNode::unresolved` names. Every entry the layout
+/// writes starts with the property's model name followed by `:`; an entry that does not
+/// name a known property returns `None`, and callers treat it as geometry-affecting.
+pub fn unresolved_entry_property(entry: &str) -> Option<sm::StyleProperty> {
+    let (name, _) = entry.split_once(':')?;
+    serde_json::from_value(serde_json::Value::String(name.trim().to_owned())).ok()
+}
+
+/// Whether a value of `property` can change the size or position of any laid-out box,
+/// or the visual rectangle a measurement reports. Paint-only properties (colors, fills,
+/// shadows, radii, opacity, stacking) return `false`: CSS defines them as painting the
+/// box without moving or sizing it. The match is exhaustive so that every new property
+/// is classified explicitly.
+pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
+    match property {
+        sm::StyleProperty::Color
+        | sm::StyleProperty::Background
+        | sm::StyleProperty::BorderColor
+        | sm::StyleProperty::BorderTopColor
+        | sm::StyleProperty::BorderRightColor
+        | sm::StyleProperty::BorderBottomColor
+        | sm::StyleProperty::BorderLeftColor
+        | sm::StyleProperty::Opacity
+        | sm::StyleProperty::TextDecorationLine
+        | sm::StyleProperty::BackdropBlur
+        | sm::StyleProperty::ZIndex
+        | sm::StyleProperty::DotRadius
+        | sm::StyleProperty::DotColor
+        | sm::StyleProperty::TileWidth
+        | sm::StyleProperty::TileHeight
+        | sm::StyleProperty::ShadowX
+        | sm::StyleProperty::ShadowY
+        | sm::StyleProperty::ShadowBlur
+        | sm::StyleProperty::ShadowSpread
+        | sm::StyleProperty::ShadowColor
+        | sm::StyleProperty::BoxShadow
+        | sm::StyleProperty::BorderTopLeftRadius
+        | sm::StyleProperty::BorderTopRightRadius
+        | sm::StyleProperty::BorderBottomRightRadius
+        | sm::StyleProperty::BorderBottomLeftRadius
+        | sm::StyleProperty::BorderRadius
+        | sm::StyleProperty::Isolation
+        | sm::StyleProperty::ColorScheme
+        | sm::StyleProperty::FillLayers
+        | sm::StyleProperty::BackgroundClip
+        | sm::StyleProperty::Visibility => false,
+        sm::StyleProperty::Display
+        | sm::StyleProperty::GridColumnMinimum
+        | sm::StyleProperty::Order
+        | sm::StyleProperty::OverflowX
+        | sm::StyleProperty::OverflowY
+        | sm::StyleProperty::Direction
+        | sm::StyleProperty::AlignItems
+        | sm::StyleProperty::JustifyContent
+        | sm::StyleProperty::Wrap
+        | sm::StyleProperty::Grow
+        | sm::StyleProperty::Shrink
+        | sm::StyleProperty::FlexBasis
+        | sm::StyleProperty::RowGap
+        | sm::StyleProperty::ColumnGap
+        | sm::StyleProperty::Gap
+        | sm::StyleProperty::PaddingTop
+        | sm::StyleProperty::PaddingBottom
+        | sm::StyleProperty::PaddingStart
+        | sm::StyleProperty::PaddingEnd
+        | sm::StyleProperty::MarginTop
+        | sm::StyleProperty::MarginBottom
+        | sm::StyleProperty::MarginStart
+        | sm::StyleProperty::MarginEnd
+        | sm::StyleProperty::Width
+        | sm::StyleProperty::Height
+        | sm::StyleProperty::MinWidth
+        | sm::StyleProperty::MaxWidth
+        | sm::StyleProperty::MinHeight
+        | sm::StyleProperty::MaxHeight
+        | sm::StyleProperty::AspectRatio
+        | sm::StyleProperty::FontFamily
+        | sm::StyleProperty::FontSize
+        | sm::StyleProperty::FontWeight
+        | sm::StyleProperty::FontStyle
+        | sm::StyleProperty::LineHeight
+        | sm::StyleProperty::LetterSpacing
+        | sm::StyleProperty::TextAlign
+        | sm::StyleProperty::BorderCollapse
+        | sm::StyleProperty::VerticalAlign
+        | sm::StyleProperty::TextTransform
+        | sm::StyleProperty::WhiteSpace
+        | sm::StyleProperty::Position
+        | sm::StyleProperty::Top
+        | sm::StyleProperty::Right
+        | sm::StyleProperty::Bottom
+        | sm::StyleProperty::Left
+        | sm::StyleProperty::BorderStyle
+        | sm::StyleProperty::BorderTopWidth
+        | sm::StyleProperty::BorderTopStyle
+        | sm::StyleProperty::BorderRightWidth
+        | sm::StyleProperty::BorderRightStyle
+        | sm::StyleProperty::BorderBottomWidth
+        | sm::StyleProperty::BorderBottomStyle
+        | sm::StyleProperty::BorderLeftWidth
+        | sm::StyleProperty::BorderLeftStyle
+        | sm::StyleProperty::BorderWidth
+        | sm::StyleProperty::WritingDirection
+        | sm::StyleProperty::BoxSizing
+        | sm::StyleProperty::GridTemplateColumns
+        | sm::StyleProperty::GridTemplateRows
+        | sm::StyleProperty::GridColumnStart
+        | sm::StyleProperty::GridColumnEnd
+        | sm::StyleProperty::GridColumnSpan
+        | sm::StyleProperty::GridRowStart
+        | sm::StyleProperty::GridRowEnd
+        | sm::StyleProperty::GridRowSpan
+        | sm::StyleProperty::Transform
+        | sm::StyleProperty::TransformOriginX
+        | sm::StyleProperty::TransformOriginY
+        | sm::StyleProperty::FontOpticalSize
+        | sm::StyleProperty::LineSpacing
+        | sm::StyleProperty::JustifyItems
+        | sm::StyleProperty::JustifySelf
+        | sm::StyleProperty::AlignSelf
+        | sm::StyleProperty::AlignContent
+        | sm::StyleProperty::Appearance
+        | sm::StyleProperty::TabSize => true,
+    }
+}
+
+#[cfg(test)]
+mod geometry_tests {
+    use super::*;
+
+    #[test]
+    fn unresolved_entries_name_their_property() {
+        let declaration = sm::StyleDeclaration {
+            property: sm::StyleProperty::BorderTopColor,
+            value: sm::StyleValue::Keyword {
+                value: "red".to_owned(),
+            },
+            when: None,
+            provenance: None,
+            cascade: None,
+            from: sm::StyleSource {
+                syntax: sm::StyleSyntax::Inline,
+                text: "border-top-color: red".to_owned(),
+                location: sm::Location {
+                    file: "a.css".to_owned(),
+                    line: 1,
+                    column: 1,
+                    start: 0,
+                    end: 0,
+                },
+            },
+        };
+        let entry = format!("{}: some reason", declaration.property_name());
+        assert_eq!(
+            unresolved_entry_property(&entry),
+            Some(sm::StyleProperty::BorderTopColor)
+        );
+        let serde_name = serde_json::to_string(&sm::StyleProperty::PaddingStart)
+            .unwrap_or_default()
+            .trim_matches('"')
+            .to_owned();
+        assert_eq!(
+            unresolved_entry_property(&format!("{serde_name}: font metric ch is unknown")),
+            Some(sm::StyleProperty::PaddingStart)
+        );
+        assert_eq!(unresolved_entry_property("not a property: x"), None);
+        assert_eq!(unresolved_entry_property("no separator"), None);
+    }
+
+    #[test]
+    fn paint_only_properties_do_not_affect_geometry() {
+        assert!(!property_affects_geometry(sm::StyleProperty::BorderColor));
+        assert!(!property_affects_geometry(sm::StyleProperty::Background));
+        assert!(property_affects_geometry(sm::StyleProperty::Display));
+        assert!(property_affects_geometry(sm::StyleProperty::BorderTopWidth));
+        assert!(property_affects_geometry(sm::StyleProperty::Transform));
+    }
+}
