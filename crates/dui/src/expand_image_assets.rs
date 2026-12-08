@@ -17,6 +17,8 @@ pub struct MaterializeOutcome {
 
 struct Materializer {
     project: Option<PathBuf>,
+    /// The client build output an executed document was served from (`executedDocument`).
+    served_root: Option<PathBuf>,
     archive: PathBuf,
     project_destinations: Vec<PathBuf>,
     archive_destinations: Vec<PathBuf>,
@@ -122,12 +124,79 @@ fn jpeg_dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
     None
 }
 
+fn gif_dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
+    if bytes.len() < 10 || !(bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a")) {
+        return None;
+    }
+    Some((
+        u16::from_le_bytes(bytes[6..8].try_into().ok()?) as u32,
+        u16::from_le_bytes(bytes[8..10].try_into().ok()?) as u32,
+    ))
+}
+
+/// Canvas size from the first chunk of a WebP container (RFC 9649 §2.5–§2.7).
+fn webp_dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
+    if bytes.len() < 30 || !bytes.starts_with(b"RIFF") || bytes.get(8..12) != Some(b"WEBP") {
+        return None;
+    }
+    let le24 = |at: usize| -> Option<u32> {
+        let part = bytes.get(at..at + 3)?;
+        Some(u32::from(part[0]) | u32::from(part[1]) << 8 | u32::from(part[2]) << 16)
+    };
+    match bytes.get(12..16)? {
+        b"VP8X" => Some((le24(24)? + 1, le24(27)? + 1)),
+        b"VP8L" => {
+            if bytes.get(20) != Some(&0x2f) {
+                return None;
+            }
+            let bits = u32::from_le_bytes(bytes.get(21..25)?.try_into().ok()?);
+            Some(((bits & 0x3fff) + 1, ((bits >> 14) & 0x3fff) + 1))
+        }
+        b"VP8 " => {
+            if bytes.get(23..26) != Some(&[0x9d, 0x01, 0x2a]) {
+                return None;
+            }
+            let width = u16::from_le_bytes(bytes.get(26..28)?.try_into().ok()?) & 0x3fff;
+            let height = u16::from_le_bytes(bytes.get(28..30)?.try_into().ok()?) & 0x3fff;
+            Some((u32::from(width), u32::from(height)))
+        }
+        _ => None,
+    }
+}
+
 fn intrinsic_dimensions(extension: &str, bytes: &[u8]) -> Option<(u32, u32)> {
     match extension {
         "png" => png_dimensions(bytes),
         "jpg" => jpeg_dimensions(bytes),
+        "gif" => gif_dimensions(bytes),
+        "webp" => webp_dimensions(bytes),
         _ => None,
     }
+    .filter(|(width, height)| *width > 0 && *height > 0)
+}
+
+/// Map a same-origin path the executor loaded into the served build output, exactly as
+/// `ExecutedDocument` defines it: the served root joined with the URL path. The file must
+/// stay inside the served root.
+fn served_image_path(served_root: &Path, url_path: &str) -> Option<(PathBuf, &'static str)> {
+    if !url_path.starts_with('/') || url_path.contains('?') || url_path.contains('#') {
+        return None;
+    }
+    let root = served_root.canonicalize().ok()?;
+    let file = url::Url::from_directory_path(&root)
+        .ok()?
+        .join(url_path.trim_start_matches('/'))
+        .ok()?
+        .to_file_path()
+        .ok()?;
+    let extension = image_extension(file.to_str()?)?;
+    let full = file.canonicalize().ok()?;
+    (full.starts_with(&root) && full.is_file()).then_some((full, extension))
+}
+
+fn served_root_of(model: &Value) -> Option<PathBuf> {
+    let root = model.get("executedDocument")?.get("servedRoot")?.as_str()?;
+    url::Url::parse(root).ok()?.to_file_path().ok()
 }
 
 fn project_image_path(project: &Path, src: &str) -> Option<(PathBuf, &'static str)> {
@@ -278,7 +347,21 @@ impl Materializer {
     fn materialize(&mut self, src: &str) -> Option<(String, Option<(u32, u32)>)> {
         let project = self.project.as_ref()?;
         let (path, extension) = project_image_path(project, src)?;
-        let bytes = fs::read(&path).ok()?;
+        self.materialize_file(&path, extension)
+    }
+
+    fn materialize_served(&mut self, url_path: &str) -> Option<(String, Option<(u32, u32)>)> {
+        let served_root = self.served_root.as_ref()?;
+        let (path, extension) = served_image_path(served_root, url_path)?;
+        self.materialize_file(&path, extension)
+    }
+
+    fn materialize_file(
+        &mut self,
+        path: &Path,
+        extension: &'static str,
+    ) -> Option<(String, Option<(u32, u32)>)> {
+        let bytes = fs::read(path).ok()?;
         let digest = format!("{:x}", Sha256::digest(&bytes));
         let dimensions = self.validate_image(&digest, extension, &bytes)?;
         let asset = format!("asset-{digest}.{extension}");
@@ -314,8 +397,15 @@ fn materialize_node(
                     props.remove("assetSrc");
                 }
             } else if is_img
-                && let Some(src) = props.get("src").and_then(literal_string).map(str::to_owned)
-                && let Some((asset, dimensions)) = materializer.materialize(&src)
+                && let Some((asset, dimensions)) = props
+                    .get(crate::browserless_expand::EXECUTED_IMAGE_PATH_PROP)
+                    .and_then(literal_string)
+                    .map(str::to_owned)
+                    .and_then(|path| materializer.materialize_served(&path))
+                    .or_else(|| {
+                        let src = props.get("src").and_then(literal_string)?.to_owned();
+                        materializer.materialize(&src)
+                    })
             {
                 props.insert("assetSrc".into(), literal_expr(Value::String(asset)));
                 if let Some((width, height)) = dimensions {
@@ -368,8 +458,10 @@ pub fn annotate_intrinsic_dimensions(model: &mut Value, model_path: &Path) {
         return;
     };
     let project = project_root_near_model(model_path);
+    let served_root = served_root_of(model);
     let mut materializer = Materializer {
         project,
+        served_root,
         archive,
         project_destinations: Vec::new(),
         archive_destinations: Vec::new(),
@@ -400,8 +492,10 @@ fn materialize_expanded_model_with_destinations(
         return outcome;
     };
     let project = project_root_near_model(model_path);
+    let served_root = served_root_of(model);
     let mut materializer = Materializer {
         project,
+        served_root,
         archive,
         project_destinations,
         archive_destinations,
@@ -472,6 +566,28 @@ pub fn materialize_expanded_model_into(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn gif_and_webp_headers_give_natural_dimensions() {
+        assert_eq!(
+            intrinsic_dimensions("gif", b"GIF89a\x03\x00\x02\x00\x00\x00\x00;"),
+            Some((3, 2))
+        );
+        let mut extended = b"RIFF\0\0\0\0WEBPVP8X\x0a\0\0\0\x30\0\0\0".to_vec();
+        extended.extend_from_slice(&[0x3f, 0x01, 0x00, 0x3f, 0x01, 0x00]);
+        assert_eq!(intrinsic_dimensions("webp", &extended), Some((320, 320)));
+        let mut lossless = b"RIFF\0\0\0\0WEBPVP8L\0\0\0\0\x2f".to_vec();
+        // width 17 and height 9, each stored minus one in 14 bits.
+        let bits: u32 = 16 | (8 << 14);
+        lossless.extend_from_slice(&bits.to_le_bytes());
+        lossless.resize(30, 0);
+        assert_eq!(intrinsic_dimensions("webp", &lossless), Some((17, 9)));
+        let mut lossy = b"RIFF\0\0\0\0WEBPVP8 \0\0\0\0\0\0\0\x9d\x01\x2a".to_vec();
+        lossy.extend_from_slice(&40u16.to_le_bytes());
+        lossy.extend_from_slice(&30u16.to_le_bytes());
+        assert_eq!(intrinsic_dimensions("webp", &lossy), Some((40, 30)));
+        assert_eq!(intrinsic_dimensions("webp", b"RIFF\0\0\0\0WEBPVP8X"), None);
+    }
+
     use super::*;
     use serde_json::json;
 

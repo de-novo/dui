@@ -645,6 +645,47 @@ fn cascade_completion_keeps_an_unproven_winner_unresolved() {
 }
 
 #[test]
+fn cascade_completion_writes_an_unrepresentable_non_inherited_winner_as_unresolved() {
+    let target_node = element("target@0", "div", "card", vec![], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let mut width_rule = rule(
+        "r1",
+        ".card",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "width",
+        vec![json!({"cssProperty":"width","value":{"kind":"keyword","value":"min-content"}})],
+        json!(null),
+    );
+    width_rule["declarations"][0]["from"]["text"] = json!("width:min-content;");
+    let expanded = expand(&model(root, vec![width_rule], vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    let Some(sm::StyleValue::Unresolved { text, reason, .. }) = width(&target) else {
+        panic!(
+            "the unrepresentable width winner must remain as an unresolved declaration: {target:#?}"
+        )
+    };
+    assert_eq!(text.as_str(), "width:min-content;");
+    assert_eq!(
+        reason.as_str(),
+        "the winning built-CSS value is not representable for the model property"
+    );
+    assert!(
+        expanded
+            .report
+            .built_css_cascade
+            .rows
+            .iter()
+            .any(|row| row.property == sm::StyleProperty::Width && row.outcome == "unresolved"),
+        "{:#?}",
+        expanded.report.built_css_cascade.rows
+    );
+}
+
+#[test]
 fn proven_inherited_typography_is_materialized_on_children() {
     let child = element("target@0", "span", "child", vec![], vec![]);
     let mut middle = element("middle@0", "div", "middle", vec![child], vec![]);
@@ -2839,12 +2880,13 @@ fn an_unrepresentable_text_align_winner_never_falls_back_to_a_concrete_value() {
         vec![text_align_rule("r1", "child", 1, "-x-unmodeled-alignment")],
         ltr_start_root_style(),
     );
-    assert!(
-        !matches!(
-            text_align_value(&child),
-            Some(sm::StyleValue::Keyword { .. })
-        ),
-        "{child:#?}"
+    let Some(sm::StyleValue::Unresolved { text, reason, .. }) = text_align_value(&child) else {
+        panic!("the unrepresentable inherited winner must remain unresolved: {child:#?}")
+    };
+    assert_eq!(text.as_str(), "text-align:x");
+    assert_eq!(
+        reason.as_str(),
+        "the winning built-CSS value is not representable for the model property"
     );
 }
 
@@ -6458,6 +6500,54 @@ fn visibility_is_inherited_and_child_visible_overrides_hidden_ancestor() {
         tab_size(exp_code),
         Some(sm::StyleValue::Number { value: 4.0 }),
         "tab-size must inherit into code child"
+    );
+}
+
+#[test]
+fn stylesheet_aspect_ratio_is_modeled_not_unmodeled() {
+    let sheet =
+        dui_css::StylesheetFile::parse("styles/app.css", ".frame { aspect-ratio:16/9; }".into())
+            .expect("parse stylesheet");
+    let cascade = dui_css::parse_file(&sheet).model;
+    let frame = element("frame@0", "div", "frame", vec![], vec![]);
+    let root = element("root@0", "main", "", vec![frame], vec![]);
+    let mut source = model_components(
+        vec![json!({"id": "root", "name": "root", "location": location(), "root": root})],
+        vec![],
+        vec![],
+    );
+    source.files.push(sm::SourceFile {
+        path: "styles/app.css".into(),
+        language: sm::Language::Css,
+        sha256: "0".repeat(64),
+        imports: vec![],
+    });
+    source.files.sort_by(|a, b| a.path.cmp(&b.path));
+    source.built_css_cascade = Some(cascade);
+
+    let expanded = expand(&source, Some(1440.0));
+    let sm::Node::Element(exp_root) = &expanded.model.components[0].root else {
+        panic!("root");
+    };
+    let sm::Node::Element(exp_frame) = &exp_root.children[0] else {
+        panic!("frame");
+    };
+    let ratio = exp_frame
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::AspectRatio)
+        .map(|declaration| declaration.value.clone());
+    assert!(
+        matches!(ratio, Some(sm::StyleValue::Number { value }) if (value - 16.0 / 9.0).abs() < 1e-9),
+        "stylesheet aspect-ratio must reach the model: {exp_frame:#?}"
+    );
+    assert!(
+        exp_frame
+            .unmodeled_style
+            .iter()
+            .all(|entry| entry.css_property != "aspect-ratio")
+            && exp_frame.unresolved_style.is_empty(),
+        "a modeled property must not be recorded as unmodeled: {exp_frame:#?}"
     );
 }
 
