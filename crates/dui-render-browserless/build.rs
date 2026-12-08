@@ -10,6 +10,10 @@ fn main() {
     let worker = root.join("adapters/browserless-execute/worker.mjs");
     let esbuild = root.join("node_modules/esbuild/bin/esbuild");
     println!("cargo:rerun-if-changed={}", worker.display());
+    println!(
+        "cargo:rerun-if-changed={}",
+        root.join("rules/served-content-types.v1.json").display()
+    );
     println!("cargo:rerun-if-changed={}", esbuild.display());
     println!(
         "cargo:rerun-if-changed={}",

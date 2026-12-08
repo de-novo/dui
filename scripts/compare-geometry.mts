@@ -482,6 +482,8 @@ function main(): void {
         renderer: { x: actual.x, y: actual.y, width: actual.width, height: actual.height },
         oracle: oracleRect,
         background: renderedBackground,
+        // An infinite app CSS animation has no settled end state (render-web reports it).
+        ...(actual.styleAnimation ? { styleAnimation: actual.styleAnimation } : {}),
         alignmentConfidence: pair.confidence,
       });
     }

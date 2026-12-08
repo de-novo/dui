@@ -25,3 +25,10 @@ ${unresolvedCss}
 <script>${browserJs}</script>
 </body></html>`;
 }
+
+/**
+ * Page expression that finishes app-declared CSS transitions and finite CSS animations before
+ * a capture (see `settleStyleAnimations` in browser.ts). Resolves to its report.
+ */
+export const SETTLE_STYLE_ANIMATIONS =
+  "window.__duiSettleStyleAnimations ? window.__duiSettleStyleAnimations() : Promise.resolve({})";

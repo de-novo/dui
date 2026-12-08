@@ -9,28 +9,14 @@ import type { ChromeCdp, ChromePage } from "./chrome.js";
 export const MODEL_ASSET_ORIGIN = "https://dui-model-assets.invalid";
 
 // Content types for the standard web file extensions. Browsers apply a stylesheet or a
-// module script only with its standard type, so a static file answer has to carry it.
-const CONTENT_TYPES: Record<string, string> = {
-  ".avif": "image/avif",
-  ".css": "text/css; charset=utf-8",
-  ".gif": "image/gif",
-  ".htm": "text/html; charset=utf-8",
-  ".html": "text/html; charset=utf-8",
-  ".ico": "image/x-icon",
-  ".jpeg": "image/jpeg",
-  ".jpg": "image/jpeg",
-  ".js": "text/javascript; charset=utf-8",
-  ".json": "application/json",
-  ".mjs": "text/javascript; charset=utf-8",
-  ".otf": "font/otf",
-  ".png": "image/png",
-  ".svg": "image/svg+xml",
-  ".ttf": "font/ttf",
-  ".txt": "text/plain; charset=utf-8",
-  ".webp": "image/webp",
-  ".woff": "font/woff",
-  ".woff2": "font/woff2",
-};
+// module script only with its standard type, so a static file answer has to carry it. The
+// table is data shared with the browserless executor's resource loader.
+const CONTENT_TYPES: Record<string, string> = JSON.parse(
+  readFileSync(
+    fileURLToPath(new URL("../../../rules/served-content-types.v1.json", import.meta.url)),
+    "utf8",
+  ),
+).extensions;
 
 // The renderer draws the executed tree; it never runs the document's code. Same-origin
 // requests are answered only for passive resource types (CDP `Network.ResourceType`).

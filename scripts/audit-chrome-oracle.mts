@@ -664,6 +664,16 @@ function normalizeBackgroundPattern(text: string): string {
 }
 
 function backgroundPatternComparable(expected: string, actual: string): boolean {
+  // With no image layers there is nothing to size, so a computed background-size
+  // has no rendered effect. Compare only the image list then, matching the
+  // missing-layer check that ignores a Chrome `none` image.
+  const [expectedImages] = expected.split("\n");
+  const [actualImages] = actual.split("\n");
+  if (
+    normalizeBackgroundPattern(expectedImages ?? "") === "none" &&
+    normalizeBackgroundPattern(actualImages ?? "") === "none"
+  )
+    return true;
   return normalizeBackgroundPattern(expected) === normalizeBackgroundPattern(actual);
 }
 

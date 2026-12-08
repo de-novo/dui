@@ -5,6 +5,11 @@ import vm from 'node:vm';
 import { readFileSync, writeFileSync, mkdirSync, existsSync, realpathSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
+// jsdom keeps the parser's document mode (no-quirks, limited-quirks or quirks) on the
+// document implementation; its public `compatMode` collapses it to doctype presence.
+import idlUtils from 'jsdom/lib/generated/idl/utils.js';
+// The executor's resource loader assigns content types from data, never from code branches.
+import servedContentTypeTable from '../../rules/served-content-types.v1.json' with { type: 'json' };
 
 function opt(name) {
   const i = process.argv.indexOf(name);
@@ -49,14 +54,26 @@ function insideRoot(file, base = rootReal) {
   return real === base || real.startsWith(base + path.sep);
 }
 
-const localResourceInterceptor = requestInterceptor(async (request) => {
+// jsdom fetches linked stylesheets (and their imports) through this interceptor, but it
+// does not check the response's MIME type. The stylesheet decision is made here, the way
+// a browser makes it, so a refused sheet never enters jsdom's CSSOM and its owner fires
+// `error` rather than `load`.
+const localResourceInterceptor = requestInterceptor(async (request, { element } = {}) => {
   const file = resolveLocal(request.url);
   if (file) {
+    let bytes;
     try {
-      return new Response(readFileSync(file), { status: 200 });
+      bytes = readFileSync(file);
     } catch {
       return new Response(null, { status: 404 });
     }
+    if (stylesheetFetchOwner(element)) {
+      // jsdom passes the element wrapper; this runs during parsing, before `window` is bound.
+      const decision = stylesheetResponseDecision(file, request.url, element.ownerDocument);
+      if (decision.outcome !== 'accepted') throw new Error(decision.reason);
+    }
+    const type = servedContentType(file);
+    return new Response(bytes, { status: 200, headers: type ? { 'content-type': type } : {} });
   }
   const declared = resourceEntry(request.url);
   if (declared && typeof declared === 'object' && typeof declared.body === 'string') {
@@ -141,6 +158,15 @@ if (window.History?.prototype) {
     };
   }
 }
+// Errors the module loader raises itself because a requested module file cannot be
+// loaded (missing, or outside the artifact root). They carry a structured phase so the
+// host never classifies failures by message text.
+const moduleLoadErrors = new WeakSet();
+function moduleLoadError(message) {
+  const error = new Error(message);
+  moduleLoadErrors.add(error);
+  return error;
+}
 function serializeError(error, extra = {}) {
   const isObject = error !== null && typeof error === 'object';
   const name = isObject && typeof error.name === 'string' && error.name ? error.name : undefined;
@@ -148,6 +174,7 @@ function serializeError(error, extra = {}) {
   const stack = isObject && typeof error.stack === 'string' && error.stack ? error.stack : undefined;
   return {
     ...extra,
+    ...(isObject && moduleLoadErrors.has(error) ? { phase: 'module-load' } : {}),
     ...(name ? { name } : {}),
     message,
     ...(stack ? { stack } : {}),
@@ -170,9 +197,65 @@ const initialStylesheetOwners = new WeakSet(
 
 function stylesheetOwner(node) {
   if (!node || node.nodeType !== 1) return false;
+  if (node.closest?.('noscript')) return false;
   if (node.localName === 'style') return true;
   if (node.localName !== 'link') return false;
   return (node.getAttribute('rel') ?? '').split(/\s+/).some((part) => part.toLowerCase() === 'stylesheet');
+}
+
+// A style element's sheet is re-parsed from its text whenever the text changes, so the
+// text is exactly its rules unless the sheet was changed afterwards through CSSOM. Those
+// CSSOM writes are recorded here; such a sheet's serialization is its only record.
+const cssomModifiedSheets = new WeakSet();
+function markCssomModified(sheet) {
+  if (sheet && typeof sheet === 'object') cssomModifiedSheets.add(sheet);
+}
+function sheetOfRule(rule) {
+  let current = rule;
+  while (current && !current.parentStyleSheet && current.parentRule) current = current.parentRule;
+  return current?.parentStyleSheet ?? null;
+}
+function patchCssomWrites(prototype, names, sheetOf) {
+  if (!prototype) return;
+  for (const name of names) {
+    const descriptor = Object.getOwnPropertyDescriptor(prototype, name);
+    if (descriptor && typeof descriptor.value === 'function') {
+      const original = descriptor.value;
+      Object.defineProperty(prototype, name, {
+        ...descriptor,
+        value(...args) {
+          markCssomModified(sheetOf(this));
+          return original.apply(this, args);
+        },
+      });
+    } else if (descriptor && typeof descriptor.set === 'function') {
+      const originalSet = descriptor.set;
+      Object.defineProperty(prototype, name, {
+        ...descriptor,
+        set(value) {
+          markCssomModified(sheetOf(this));
+          originalSet.call(this, value);
+        },
+      });
+    }
+  }
+}
+try {
+  patchCssomWrites(window.CSSStyleSheet?.prototype, ['insertRule', 'deleteRule', 'addRule', 'removeRule', 'replace', 'replaceSync'], (sheet) => sheet);
+  patchCssomWrites(window.CSSStyleRule?.prototype, ['selectorText'], sheetOfRule);
+  patchCssomWrites(window.CSSGroupingRule?.prototype, ['insertRule', 'deleteRule'], sheetOfRule);
+  patchCssomWrites(window.CSSMediaRule?.prototype, ['insertRule', 'deleteRule'], sheetOfRule);
+  // A rule's style shares its classes with element inline styles; writes to an inline
+  // style have no parent rule and mark nothing.
+  const styleSheetOf = (style) => sheetOfRule(style?.parentRule);
+  for (const prototype of [window.CSSStyleProperties?.prototype, window.CSSStyleDeclaration?.prototype]) {
+    if (!prototype) continue;
+    const setters = Object.getOwnPropertyNames(prototype)
+      .filter((name) => typeof Object.getOwnPropertyDescriptor(prototype, name)?.set === 'function');
+    patchCssomWrites(prototype, [...setters, 'setProperty', 'removeProperty'], styleSheetOf);
+  }
+} catch (error) {
+  missingBrowserApis.push(`CSSOM write tracking: ${error instanceof Error ? error.message : String(error)}`);
 }
 
 // Initial inline-sheet evidence is captured before application code runs. CSSOM
@@ -196,7 +279,7 @@ for (const node of window.document.querySelectorAll('style')) {
     }
   }
   const initialSheet = node.sheet ?? null;
-  const evidence = cssomStylesheetText(initialSheet);
+  const evidence = styleElementEvidence(node, initialSheet);
   initialStyleEvidence.set(node, {
     cssText: evidence.status === 'readable' ? evidence.cssText : undefined,
     textContent,
@@ -310,11 +393,24 @@ define('crypto', deterministicCrypto);
 let nextTimerId = 1;
 let virtualNow = 0;
 const virtualTimers = new Map();
+// The screen is settled once the document has been quiet for SETTLE_QUIET_MS of virtual
+// time. A timer still pending at that moment changes the document at a time a reader may
+// or may not have reached (an auto-hide delay, a carousel interval), so whatever it
+// changes is time-dependent. Work that finishes before the document goes quiet (boot,
+// transitions, debounced first renders) is part of the settled screen.
+const SETTLE_QUIET_MS = 500;
+let runningTimeDependentCallback = false;
+let runningRecurringCallback = false;
+let runningAnimationFrame = false;
+let lastMutationTime = 0;
+let settleTime = null;
 function scheduleVirtual(callback, delay, args, repeat, animationFrame = false) {
   if (typeof callback !== 'function') return 0;
   const id = nextTimerId++;
   const ms = Math.max(0, Number(delay) || 0);
-  virtualTimers.set(id, { callback, args, time: virtualNow + ms, repeat, interval: ms, animationFrame });
+  // A frame requested from a frame callback continues an animation loop.
+  const recurring = repeat || (animationFrame && runningAnimationFrame);
+  virtualTimers.set(id, { callback, args, time: virtualNow + ms, repeat, interval: ms, animationFrame, recurring });
   return id;
 }
 define('setTimeout', (callback, delay, ...args) => scheduleVirtual(callback, delay, args, false));
@@ -487,6 +583,38 @@ Object.defineProperty(deterministicPerformance, 'setResourceTimingBufferSize', {
   value: () => {},
 });
 define('performance', deterministicPerformance);
+// Time-dependent DOM state: elements that a callback pending at settle (see
+// SETTLE_QUIET_MS) mutates or inserts (with the inserted subtrees) are recorded, so their values
+// are reported as time-dependent instead of as a fact about the screen. While the
+// document never goes quiet, recurring timers' changes are recorded separately.
+const timeMutatedElements = new WeakSet();
+const timeInsertedNodes = new WeakSet();
+const recurringMutatedElements = new WeakSet();
+const recurringInsertedNodes = new WeakSet();
+function attributeTimeMutations(records) {
+  if (records.length) lastMutationTime = virtualNow;
+  const mutated = runningTimeDependentCallback ? timeMutatedElements : runningRecurringCallback ? recurringMutatedElements : null;
+  const inserted = runningTimeDependentCallback ? timeInsertedNodes : runningRecurringCallback ? recurringInsertedNodes : null;
+  if (!mutated || !inserted) return;
+  for (const record of records) {
+    if (record.type === 'childList') {
+      for (const added of record.addedNodes) {
+        if (added.nodeType === 1) inserted.add(added);
+        else if (added.parentElement) mutated.add(added.parentElement);
+      }
+      for (const removed of record.removedNodes) {
+        if (removed.nodeType !== 1 && record.target.nodeType === 1) mutated.add(record.target);
+      }
+    } else if (record.type === 'characterData') {
+      if (record.target.parentElement) mutated.add(record.target.parentElement);
+    } else if (record.target.nodeType === 1) {
+      mutated.add(record.target);
+    }
+  }
+}
+// Observed only while a timer callback and its microtask run, so boot work pays nothing.
+const timeObserver = new window.MutationObserver(attributeTimeMutations);
+const timeObserverOptions = { childList: true, subtree: true, attributes: true, characterData: true };
 async function drainVirtualTimers(maxCallbacks = 512) {
   let fired = 0;
   while (virtualTimers.size && fired < maxCallbacks) {
@@ -496,12 +624,19 @@ async function drainVirtualTimers(maxCallbacks = 512) {
     }
     if (!chosen) break;
     virtualTimers.delete(chosen.id);
+    if (settleTime === null && chosen.timer.time - lastMutationTime >= SETTLE_QUIET_MS) {
+      settleTime = lastMutationTime + SETTLE_QUIET_MS;
+    }
     virtualNow = Math.max(virtualNow, chosen.timer.time);
     if (chosen.timer.repeat) {
       chosen.timer.time = virtualNow + chosen.timer.interval;
       virtualTimers.set(chosen.id, chosen.timer);
     }
     fired += 1;
+    runningTimeDependentCallback = settleTime !== null && virtualNow >= settleTime;
+    runningRecurringCallback = Boolean(chosen.timer.recurring);
+    runningAnimationFrame = Boolean(chosen.timer.animationFrame);
+    timeObserver.observe(window.document, timeObserverOptions);
     try {
       const args = chosen.timer.animationFrame ? [virtualNow] : chosen.timer.args;
       chosen.timer.callback(...args);
@@ -509,19 +644,26 @@ async function drainVirtualTimers(maxCallbacks = 512) {
       errors.push(serializeError(error, { type: 'timer-error' }));
     }
     await new Promise((resolve) => queueMicrotask(resolve));
+    attributeTimeMutations(timeObserver.takeRecords());
+    timeObserver.disconnect();
+    runningTimeDependentCallback = false;
+    runningRecurringCallback = false;
+    runningAnimationFrame = false;
   }
   return { fired, remaining: virtualTimers.size, virtualNow };
 }
 
-// Local script/stylesheet resource loads are answered from files. Unknown resources
-// never complete. The load event is asynchronous, as in a browser, so listeners
-// attached immediately after append still observe it.
+// Local preload resource loads are answered from files. Unknown resources never
+// complete. The load event is asynchronous, as in a browser, so listeners attached
+// immediately after append still observe it. Stylesheet links are not handled here:
+// jsdom fetches them through `localResourceInterceptor` and fires `load` or `error`
+// from that fetch's outcome.
 const resourceObserver = new window.MutationObserver((records) => {
   for (const record of records) {
     for (const node of record.addedNodes) {
       if (node?.nodeType !== 1 || node.localName !== "link") continue;
       const rel = node.getAttribute("rel") ?? "";
-      if (!["stylesheet", "modulepreload", "preload"].includes(rel)) continue;
+      if (!["modulepreload", "preload"].includes(rel)) continue;
       const href = node.getAttribute("href");
       const file = href ? resolveLocal(href) : null;
       if (!file) continue;
@@ -624,6 +766,21 @@ if (!window.matchMedia) {
       addListener() {}, removeListener() {}, dispatchEvent() { return false; },
     };
   });
+}
+// Web Animations query (Web Animations 1, Animatable.getAnimations). The sandbox never plays
+// CSS transitions, CSS animations or script animations, so no element or document has a running
+// animation: the honest answer is an empty list. Code that feature-detects this query before
+// running its enter or leave hooks, or that waits for running animations to finish, then takes
+// the same path it takes in a browser once those animations are done. `Element.animate` stays
+// absent because answering it would mean playing keyframes.
+for (const prototype of [window.Element?.prototype, window.Document?.prototype]) {
+  if (prototype && typeof prototype.getAnimations !== 'function') {
+    Object.defineProperty(prototype, 'getAnimations', {
+      configurable: true,
+      writable: true,
+      value: function getAnimations() { return []; },
+    });
+  }
 }
 const layoutMeasurements = (() => {
   if (!measurementsPath) return { round: 0, boxes: {}, lookups: [] };
@@ -1147,7 +1304,7 @@ function requestImage(element, src, token) {
     try {
       const bytes = readFileSync(local);
       noteImageNetwork('answered', src, { source: 'local-file', file: local });
-      outcome = { loaded: true, dimensions: imageDimensions(bytes, contentType(local)) };
+      outcome = { loaded: true, dimensions: imageDimensions(bytes, servedContentType(local)) };
     } catch {
       outcome = { failed: true, reason: 'local-file-unreadable' };
     }
@@ -2502,7 +2659,9 @@ function notifyViewportScroll() {
 function setViewportScroll(x, y) {
   viewportScroll.x = Math.max(0, Number(x) || 0);
   viewportScroll.y = Math.max(0, Number(y) || 0);
-  try { window.dispatchEvent(new window.Event('scroll')); } catch { /* listener errors are reported by jsdom */ }
+  // CSSOM View: a viewport scroll fires `scroll` at the Document, bubbling to the Window,
+  // so listeners on either observe the document as the event target.
+  try { window.document.dispatchEvent(new window.Event('scroll', { bubbles: true })); } catch { /* listener errors are reported by jsdom */ }
   notifyViewportScroll();
 }
 define('scrollTo', (xOrOptions, yValue) => {
@@ -2882,18 +3041,63 @@ function provenanceFor(element) {
   return { label: 'unmapped-runtime', confidence: 'none' };
 }
 
-function contentType(file) {
-  if (file.endsWith('.json')) return 'application/json';
-  if (file.endsWith('.js') || file.endsWith('.mjs')) return 'text/javascript';
-  if (file.endsWith('.css')) return 'text/css';
-  if (file.endsWith('.png')) return 'image/png';
-  if (file.endsWith('.svg')) return 'image/svg+xml';
-  if (file.endsWith('.wasm')) return 'application/wasm';
-  return 'application/octet-stream';
+// The content type this executor's resource loader serves a local file with, from the
+// data table. `null` means the loader has no type for it: the response carries no
+// content type, and decisions that depend on one stay unknown.
+function servedContentType(file) {
+  const extension = path.extname(file).toLowerCase();
+  const table = servedContentTypeTable.extensions ?? {};
+  return extension && Object.prototype.hasOwnProperty.call(table, extension) ? table[extension] : null;
+}
+function mimeEssence(type) {
+  return String(type).split(';')[0].trim().toLowerCase();
+}
+// The HTML parser's document mode for a document, or null when jsdom does not expose it.
+function documentParsingMode(document) {
+  try {
+    const mode = idlUtils.implForWrapper(document)?._mode;
+    return mode === 'quirks' || mode === 'limited-quirks' || mode === 'no-quirks' ? mode : null;
+  } catch {
+    return null;
+  }
+}
+// jsdom only fetches on behalf of a `link` (an external stylesheet) or a `style` (its
+// imports) when it fetches a stylesheet.
+function stylesheetFetchOwner(element) {
+  return element?.localName === 'link' || element?.localName === 'style';
+}
+// HTML "process the linked resource" for a stylesheet: a response whose Content-Type is
+// not text/css is refused, unless the document is in quirks mode and the response is
+// same-origin (every file this loader serves is). A refused sheet contributes no rules and
+// its link fires `error`.
+function stylesheetResponseDecision(file, href, document) {
+  const type = servedContentType(file);
+  if (type === null) {
+    return {
+      outcome: 'unknown',
+      reason: `stylesheet ${href} is served from ${path.basename(file)} without a known content type, so whether a browser applies it is unproven`,
+    };
+  }
+  if (mimeEssence(type) === 'text/css') return { outcome: 'accepted', contentType: type };
+  const mode = documentParsingMode(document);
+  if (mode === 'quirks') return { outcome: 'accepted', contentType: type };
+  if (mode === null) {
+    return {
+      outcome: 'unknown',
+      contentType: type,
+      reason: `stylesheet ${href} is served as ${type} and the document's compat mode is unknown, so whether a browser applies it is unproven`,
+    };
+  }
+  return {
+    outcome: 'refused',
+    contentType: type,
+    reason: `stylesheet ${href} is served as ${type}, not text/css; a ${mode} document refuses it, so it contributes no rules and its link fires error`,
+  };
 }
 function resolveLocal(urlText) {
   let url;
-  try { url = new URL(urlText, baseUrl); } catch { return null; }
+  const documentBase = typeof window !== 'undefined' && window.document?.baseURI ? window.document.baseURI : baseUrl;
+  try { url = new URL(urlText, documentBase); } catch { return null; }
   if (url.protocol === "file:") {
     try {
       const direct = fileURLToPath(url);
@@ -2932,7 +3136,7 @@ function responseFor(file) {
   return withResponseUrl(
     new globalThis.Response(bytes, {
       status: 200,
-      headers: { 'content-type': contentType(file) },
+      headers: servedContentType(file) ? { 'content-type': servedContentType(file) } : {},
     }),
     pathToFileURL(file).href,
   );
@@ -2976,7 +3180,7 @@ async function controlledFetch(input, init = {}) {
   const declared = answerDeclaredResource(new URL(urlText, baseUrl).href) ;
   const local = resolveLocal(urlText);
   if (declared.response) {
-    network.answered.push({ url: urlText, source: 'declared' });
+    network.answered.push({ url: urlText, source: 'declared', provenance: 'mock' });
     return declared.response;
   }
   if (local) {
@@ -3037,13 +3241,13 @@ if (typeof window.EventTarget !== 'undefined') {
       const declared = answerDeclaredResource(absolute);
       const local = resolveLocal(urlText);
       if (declared.response) {
-        network.answered.push({ url: urlText, type: 'XMLHttpRequest', source: 'declared' });
+        network.answered.push({ url: urlText, type: 'XMLHttpRequest', source: 'declared', provenance: 'mock' });
         queueMicrotask(async () => this.__complete(200, await declared.response.text(), declared.response.headers.get('content-type')));
         return;
       }
       if (local) {
         network.answered.push({ url: urlText, type: 'XMLHttpRequest', source: 'local-file', file: local });
-        queueMicrotask(() => this.__complete(200, readFileSync(local).toString('utf8'), contentType(local)));
+        queueMicrotask(() => this.__complete(200, readFileSync(local).toString('utf8'), servedContentType(local)));
         return;
       }
       if (declared.failed) {
@@ -3866,11 +4070,20 @@ function formControlState(node) {
   return undefined;
 }
 
-function serializeNode(node) {
+function serializeNode(node, insertedByTimer = false) {
   if (node.nodeType === 3) {
     return { kind: 'text', value: node.nodeValue ?? '' };
   }
   if (node.nodeType !== 1) return null;
+  // A subtree a late callback inserted is time-dependent as a whole; an element whose
+  // attributes or text it changed is time-dependent itself.
+  const neverSettled = settleTime === null && virtualTimers.size > 0;
+  const inserted = insertedByTimer
+    || timeInsertedNodes.has(node)
+    || (neverSettled && recurringInsertedNodes.has(node));
+  const timeDependent = inserted
+    || timeMutatedElements.has(node)
+    || (neverSettled && recurringMutatedElements.has(node));
   const attrs = {};
   for (const attr of node.attributes) attrs[attr.name] = attr.value;
   const measurementReadsForNode = unresolvedMeasurementElements.get(node);
@@ -3882,7 +4095,8 @@ function serializeNode(node) {
     xpath: xpath(node),
     measurement: measurementReadsForNode ? { status: 'unresolved', reads: measurementReadsForNode } : undefined,
     provenance: provenanceFor(node),
-    children: [...node.childNodes].map(serializeNode).filter(Boolean),
+    timeDependent: timeDependent || undefined,
+    children: [...node.childNodes].map((child) => serializeNode(child, inserted)).filter(Boolean),
   };
 }
 function serializeDocumentTree() {
@@ -3914,6 +4128,15 @@ function cssomStylesheetText(sheet) {
   }
 }
 
+// CSSOM serialization is lossy: jsdom merges some longhand pairs into names that are not
+// CSS properties. A style element's own text is the lossless source of its rules unless
+// the sheet was changed through CSSOM (cssomModifiedSheets).
+function styleElementEvidence(node, sheet) {
+  const evidence = cssomStylesheetText(sheet);
+  if (evidence.status !== 'readable' || !sheet || cssomModifiedSheets.has(sheet)) return evidence;
+  return { ...evidence, cssText: node.textContent ?? '', source: 'element-text' };
+}
+
 function declaredStylesheetText(href) {
   if (!href) return null;
   for (const candidate of [href, new URL(href, baseUrl).href]) {
@@ -3927,9 +4150,16 @@ function linkedStylesheetEvidence(node, sheet) {
   const href = node.getAttribute('href') ?? '';
   const file = href ? resolveLocal(href) : null;
   if (file) {
+    const decision = stylesheetResponseDecision(file, new URL(href, baseUrl).href, node.ownerDocument);
+    if (decision.outcome === 'refused') {
+      return { status: 'failed', source: 'local-file', file, contentType: decision.contentType, reason: decision.reason };
+    }
+    if (decision.outcome === 'unknown') {
+      return { status: 'unreadable', source: 'local-file', file, contentType: decision.contentType, reason: decision.reason };
+    }
     try {
       return {
-        status: 'readable', source: 'local-file', file,
+        status: 'readable', source: 'local-file', file, contentType: decision.contentType,
         cssText: readFileSync(file, 'utf8'),
       };
     } catch (error) {
@@ -3952,7 +4182,7 @@ function collectStylesheets() {
   owners.forEach((node, index) => {
     const kind = node.localName;
     const sheet = node.sheet ?? [...window.document.styleSheets].find((candidate) => candidate.ownerNode === node) ?? null;
-    const evidence = kind === 'link' ? linkedStylesheetEvidence(node, sheet) : cssomStylesheetText(sheet);
+    const evidence = kind === 'link' ? linkedStylesheetEvidence(node, sheet) : styleElementEvidence(node, sheet);
     const initialEvidence = initialStyleEvidence.get(node);
     const initial = initialStylesheetOwners.has(node);
     const runtimeModified = Boolean(
@@ -4060,8 +4290,8 @@ function instantiateModule(specifier, referrerFile = null) {
   const file = path.normalize(resolved);
   const cached = moduleCache.get(file);
   if (cached) return cached.mod;
-  if (!insideRoot(file)) throw new Error(`module escapes the artifact root: ${file}`);
-  if (!existsSync(file)) throw new Error(`module not found: ${file} (from ${referrerFile ?? 'entry'})`);
+  if (!insideRoot(file)) throw moduleLoadError(`module escapes the artifact root: ${file}`);
+  if (!existsSync(file)) throw moduleLoadError(`module not found: ${file} (from ${referrerFile ?? 'entry'})`);
   if (/\.css($|\?)/.test(file)) {
     const mod = new vm.SourceTextModule('export default {};', { context, identifier: asFileUrl(file) });
     registerModule(file, mod);
@@ -4481,8 +4711,9 @@ try {
     const scripts = [...window.document.querySelectorAll('script[type="module"]')];
     const hasClassicBootScript = [...window.document.querySelectorAll('script')].some((script) => executableClassicScript(script));
     if (!scripts.length && !documentScriptsMode && !hasClassicBootScript && !(shellClassicScriptsMode && documentScriptCounts.external > 0)) throw new Error('no module script entry in HTML');
+    const scriptBase = window.document.baseURI || baseUrl;
     entries = scripts.map((script, index) => ({
-      src: script.hasAttribute('src') ? new URL(script.getAttribute('src'), baseUrl).pathname : null,
+      src: script.hasAttribute('src') ? new URL(script.getAttribute('src'), scriptBase).pathname : null,
       inline: script.hasAttribute('src') ? null : (script.textContent ?? ''),
       index,
     }));
@@ -4708,6 +4939,20 @@ const failureCode = moduleError
 const result = {
   input: { html: path.resolve(htmlPath), root, projectRoot, baseUrl, isSecureContext: secureContext, width, height, fixedNow, seed, measurementRound: layoutMeasurements.round },
   settledUrl: window.location?.href ?? baseUrl,
+  location: {
+    href: window.location.href,
+    pathname: window.location.pathname,
+    search: window.location.search,
+    hash: settledHash,
+  },
+  routing: {
+    observedMode: observedRoutingMode,
+    hashchangeListeners: routingEvidence.hashchangeListeners + (onhashchangeAssigned ? 1 : 0),
+    popstateListeners: routingEvidence.popstateListeners + (onpopstateAssigned ? 1 : 0),
+    hashHistoryCalls: routingEvidence.hashHistoryCalls,
+    pathHistoryCalls: routingEvidence.pathHistoryCalls,
+    hashRouteChanged,
+  },
   settled: fatalError === null,
   failure: fatalError
     ? {
@@ -4727,20 +4972,6 @@ const result = {
   modules: [...moduleCache.keys()],
   probe: probeOutput(),
   mount: mountEvidence(),
-  location: {
-    href: window.location.href,
-    pathname: window.location.pathname,
-    search: window.location.search,
-    hash: settledHash,
-  },
-  routing: {
-    observedMode: observedRoutingMode,
-    hashchangeListeners: routingEvidence.hashchangeListeners + (onhashchangeAssigned ? 1 : 0),
-    popstateListeners: routingEvidence.popstateListeners + (onpopstateAssigned ? 1 : 0),
-    hashHistoryCalls: routingEvidence.hashHistoryCalls,
-    pathHistoryCalls: routingEvidence.pathHistoryCalls,
-    hashRouteChanged,
-  },
   storageReads: runtimeStorageReads,
   html: window.document.documentElement.outerHTML,
   elements,
@@ -4762,6 +4993,7 @@ const result = {
     },
   },
   timerDrain,
+  settle: { quietMs: SETTLE_QUIET_MS, virtualTime: settleTime, pendingTimers: virtualTimers.size },
   viewportScrollThrough,
   shellScripts: shellClassicScriptsMode
     ? {

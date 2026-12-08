@@ -1995,6 +1995,59 @@ fn runtime_cascade_file_matches_an_inline_sheet_despite_html_offsets() {
 }
 
 #[test]
+fn runtime_sheet_without_style_rules_is_represented_by_its_cascade_file() {
+    let target_decl = declaration("width", "width");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let represented =
+        stylesheet_rule_with_file("r1", 1, "browserless-runtime-stylesheet/0001-style.css");
+    let mut source = style_evidence_model(
+        root,
+        vec![represented],
+        json!({"href":"/assets/fonts.css","file":"dist/assets/fonts.css","cascadeFile":"browserless-runtime-stylesheet/0002-link.css"}),
+    );
+    source.files.push(sm::SourceFile {
+        path: "browserless-runtime-stylesheet/0002-link.css".into(),
+        language: sm::Language::Css,
+        sha256: "2222222222222222222222222222222222222222222222222222222222222222".into(),
+        imports: vec![],
+    });
+    source
+        .files
+        .sort_by(|left, right| left.path.cmp(&right.path));
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+        "a sheet the cascade was built from contributes nothing when it has no style rules: {target:#?}"
+    );
+    assert_eq!(expanded.report.built_css_cascade.style_evidence_missing, 0);
+}
+
+#[test]
+fn readable_sheet_without_a_built_cascade_file_stays_missing_evidence() {
+    let target_node = element("target@0", "button", "card", vec![], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let runtime_rule = stylesheet_rule_with_file(
+        "runtime1",
+        1,
+        "browserless-runtime-stylesheet/0001-style.css",
+    );
+    // The cascade file is named, but no model file holds the text it would be built from.
+    let source = style_evidence_model(
+        root,
+        vec![runtime_rule],
+        json!({"href":"/assets/app.css","file":"dist/assets/app.css","cascadeFile":"browserless-runtime-stylesheet/0007-link.css"}),
+    );
+    let expanded = expand(&source, Some(800.0));
+    assert!(
+        expanded.report.built_css_cascade.style_evidence_missing > 0,
+        "{:#?}",
+        expanded.report.built_css_cascade
+    );
+}
+
+#[test]
 fn content_identical_project_file_alias_counts_as_represented() {
     let target_decl = declaration("width", "width");
     let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
@@ -2731,7 +2784,7 @@ fn text_align_match_parent_uses_a_centered_parent_computed_value() {
 }
 
 #[test]
-fn text_align_match_parent_inherits_start_in_ltr_context() {
+fn text_align_match_parent_maps_start_through_ltr_direction_to_left() {
     let child = text_align_match_parent_case(
         vec![text_align_rule("r1", "child", 1, "match-parent")],
         vec![
@@ -2748,13 +2801,55 @@ fn text_align_match_parent_inherits_start_in_ltr_context() {
         ],
     );
     assert!(
-        matches!(text_align_value(&child), Some(sm::StyleValue::Keyword { value }) if value == "start"),
+        matches!(text_align_value(&child), Some(sm::StyleValue::Keyword { value }) if value == "left"),
+        "{child:#?}"
+    );
+}
+
+fn ltr_start_root_style() -> Vec<Value> {
+    vec![
+        direct_declaration(
+            "writingDirection",
+            json!({"kind":"keyword","value":"ltr"}),
+            "direction:ltr;",
+        ),
+        direct_declaration(
+            "textAlign",
+            json!({"kind":"keyword","value":"start"}),
+            "text-align:start;",
+        ),
+    ]
+}
+
+#[test]
+fn prefixed_match_parent_computes_like_match_parent() {
+    let child = text_align_match_parent_case(
+        vec![text_align_rule("r1", "child", 1, "-webkit-match-parent")],
+        ltr_start_root_style(),
+    );
+    assert!(
+        matches!(text_align_value(&child), Some(sm::StyleValue::Keyword { value }) if value == "left"),
         "{child:#?}"
     );
 }
 
 #[test]
-fn text_align_match_parent_inherits_start_in_rtl_context() {
+fn an_unrepresentable_text_align_winner_never_falls_back_to_a_concrete_value() {
+    let child = text_align_match_parent_case(
+        vec![text_align_rule("r1", "child", 1, "-x-unmodeled-alignment")],
+        ltr_start_root_style(),
+    );
+    assert!(
+        !matches!(
+            text_align_value(&child),
+            Some(sm::StyleValue::Keyword { .. })
+        ),
+        "{child:#?}"
+    );
+}
+
+#[test]
+fn text_align_match_parent_maps_start_through_rtl_direction_to_right() {
     let child = text_align_match_parent_case(
         vec![text_align_rule("r1", "child", 1, "match-parent")],
         vec![
@@ -2771,7 +2866,7 @@ fn text_align_match_parent_inherits_start_in_rtl_context() {
         ],
     );
     assert!(
-        matches!(text_align_value(&child), Some(sm::StyleValue::Keyword { value }) if value == "start"),
+        matches!(text_align_value(&child), Some(sm::StyleValue::Keyword { value }) if value == "right"),
         "{child:#?}"
     );
 }
@@ -2784,7 +2879,12 @@ fn text_align_match_parent_uses_static_document_initial_alignment() {
         json!({"kind":"fragment","id":"fragment@0","children":[section],"location":location()});
     let mut source = model(
         fragment,
-        vec![text_align_rule("r1", "child", 1, "match-parent")],
+        vec![width_rule(
+            "r1",
+            json!({"compounds":[class(&["unused"])]}),
+            1,
+            1.0,
+        )],
         vec![],
     );
     source.document_style = serde_json::from_value(json!({
@@ -2803,7 +2903,7 @@ fn text_align_match_parent_uses_static_document_initial_alignment() {
 }
 
 #[test]
-fn text_align_match_parent_inherits_start_when_the_parent_direction_is_unproven() {
+fn text_align_match_parent_is_unresolved_when_the_parent_direction_is_unproven() {
     let child = text_align_match_parent_case(
         vec![text_align_rule("r1", "child", 1, "match-parent")],
         vec![
@@ -2820,7 +2920,7 @@ fn text_align_match_parent_inherits_start_when_the_parent_direction_is_unproven(
         ],
     );
     assert!(
-        matches!(text_align_value(&child), Some(sm::StyleValue::Keyword { value }) if value == "start"),
+        matches!(text_align_value(&child), Some(sm::StyleValue::Unresolved { reason, .. }) if reason == "Cannot prove the parent computed value for text-align: match-parent"),
         "{child:#?}"
     );
 }
@@ -6123,6 +6223,117 @@ fn winning_reverse_flex_directions_from_built_css_are_represented() {
 }
 
 #[test]
+fn time_dependent_execution_state_is_unresolved_not_settled() {
+    let card_width = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
+    let mut target_node = element(
+        "target@0",
+        "div",
+        "card",
+        vec![],
+        vec![declaration("width", "width")],
+    );
+    target_node["props"]["data-dui-time-dependent"] = json!({"kind":"literal","value":"timer"});
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(root, vec![card_width], vec![]);
+    let static_target = target(&expand_with_execution(&source, Some(800.0), false).model);
+    assert!(
+        matches!(width(&static_target), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+        "static expansion has no execution clock: {static_target:#?}"
+    );
+    let executed = expand_with_execution(&source, Some(800.0), true);
+    let executed_target = target(&executed.model);
+    assert!(
+        matches!(width(&executed_target), Some(sm::StyleValue::Unresolved { reason, .. }) if reason.starts_with("time-dependent:")),
+        "a value a timer changed after time advanced is not a settled fact: {executed_target:#?}"
+    );
+    let unchanged = element(
+        "target@0",
+        "div",
+        "card",
+        vec![],
+        vec![declaration("width", "width")],
+    );
+    let root = element("root@0", "section", "shell", vec![unchanged], vec![]);
+    let source = model(
+        root,
+        vec![width_rule(
+            "r1",
+            json!({"compounds":[class(&["card"])]}),
+            1,
+            42.0,
+        )],
+        vec![],
+    );
+    let untouched = target(&expand_with_execution(&source, Some(800.0), true).model);
+    assert!(
+        matches!(width(&untouched), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+        "elements no timer touched keep their settled values: {untouched:#?}"
+    );
+}
+
+fn text_align_of(element: &sm::Element) -> Option<&sm::StyleValue> {
+    element
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::TextAlign)
+        .map(|declaration| &declaration.value)
+}
+
+fn align_hint_case(tag: &str, align: Value) -> sm::Element {
+    let label = element("label@0", "span", "label", vec![], vec![]);
+    let mut hinted = element("hinted@0", tag, "hinted", vec![label], vec![]);
+    hinted["props"]["align"] = align;
+    let root = element("root@0", "section", "shell", vec![hinted], vec![]);
+    let rules = vec![width_rule(
+        "r-unused",
+        json!({"compounds":[class(&["unused"])]}),
+        1,
+        42.0,
+    )];
+    let expanded = expand(&model(root, rules, vec![]), Some(800.0));
+    nested_target(&expanded.model, &[0])
+}
+
+#[test]
+fn html_align_presentational_hint_maps_to_text_align_per_element_kind() {
+    for (tag, raw, expected) in [
+        ("x-pager", "center", "center"),
+        ("x-pager", "End", "end"),
+        ("h2", "middle", "center"),
+        ("th", "justify", "justify"),
+    ] {
+        let hinted = align_hint_case(tag, json!({"kind":"literal","value":raw}));
+        assert!(
+            matches!(text_align_of(&hinted), Some(sm::StyleValue::Keyword { value }) if value == expected),
+            "{tag} align={raw} must be text-align {expected}: {hinted:#?}"
+        );
+    }
+    for (tag, raw) in [("div", "middle"), ("td", "left")] {
+        let block = align_hint_case(tag, json!({"kind":"literal","value":raw}));
+        assert!(
+            matches!(text_align_of(&block), Some(sm::StyleValue::Unresolved { text, reason, .. }) if text.starts_with("-webkit-") && reason.starts_with("unmodeled property:")),
+            "{tag} align={raw} block-aligns its children, which is not modeled: {block:#?}"
+        );
+    }
+    let button = align_hint_case("button", json!({"kind":"literal","value":"left"}));
+    assert!(
+        !matches!(text_align_of(&button), Some(sm::StyleValue::Keyword { value }) if value == "left"),
+        "form controls ignore align: {button:#?}"
+    );
+    let unknown = align_hint_case("x-pager", json!({"kind":"opaque","text":"position"}));
+    let child = match unknown.children.first() {
+        Some(sm::Node::Element(child)) => child.clone(),
+        _ => panic!("hinted element keeps its child: {unknown:#?}"),
+    };
+    for element in [&unknown, &child] {
+        assert!(
+            !matches!(text_align_of(element), Some(sm::StyleValue::Keyword { .. })),
+            "an unknown align value never yields a concrete alignment, own or inherited: {element:#?}"
+        );
+    }
+}
+
+#[test]
 fn visibility_is_inherited_and_child_visible_overrides_hidden_ancestor() {
     let sheet = dui_css::StylesheetFile::parse(
         "styles/app.css",
@@ -6524,6 +6735,44 @@ fn unreadable_sheet_keeps_an_overridable_winner_unresolved_with_its_reason() {
         "the row names the unread sheet: {:?}",
         row.reasons
     );
+}
+
+fn inherited_line_height_case(sheets: Value) -> Option<sm::StyleValue> {
+    let target_node = element(
+        "target@0",
+        "div",
+        "card",
+        vec![],
+        vec![declaration("lineHeight", "line-height")],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    // The only known rule matches no element, so no known rule declares line-height.
+    let unmatched = width_rule("r1", json!({"compounds":[class(&["other"])]}), 1, 42.0);
+    let source = with_unknown_sheets(model(root, vec![unmatched], vec![]), sheets);
+    let expanded = expand(&source, Some(800.0));
+    target(&expanded.model)
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::LineHeight)
+        .map(|declaration| declaration.value.clone())
+}
+
+#[test]
+fn unreadable_sheet_leaves_the_inherited_initial_value_unproven() {
+    assert!(
+        matches!(inherited_line_height_case(json!([])), Some(sm::StyleValue::Keyword { ref value }) if value == "normal"),
+        "without an unknown sheet the initial value is inherited"
+    );
+    // An unknown sheet may declare the inherited property on any ancestor.
+    assert_eq!(
+        unreadable_reason(inherited_line_height_case(unbounded_unknown_sheet()).as_ref()),
+        Some(UNREADABLE_STYLESHEET)
+    );
+    // A sheet whose media bound is proven false does not unprove it.
+    assert!(matches!(
+        inherited_line_height_case(narrow_media_unknown_sheet()),
+        Some(sm::StyleValue::Keyword { ref value }) if value == "normal"
+    ));
 }
 
 #[test]

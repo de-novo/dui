@@ -181,7 +181,8 @@ mod tests {
         let table = html_user_agent_cascade();
         for selector in [
             r#"input:not([type="checkbox"]):not([type="radio"]):not([type="range"])"#,
-            "select",
+            r#"select:not([multiple]):not([size])"#,
+            r#"select[size="1"]:not([multiple])"#,
         ] {
             let rules: Vec<_> = table
                 .model
@@ -205,6 +206,86 @@ mod tests {
                         })
                     }),
                     "{selector} {css_property} must be clip !important"
+                );
+            }
+        }
+    }
+
+    fn declares(table: &CascadeTable, selector: &str, css_property: &str, expected: &str) -> bool {
+        table.model.rules.iter().any(|rule| {
+            rule.selector == selector
+                && rule.declarations.iter().any(|declaration| {
+                    declaration.longhands.iter().any(|longhand| {
+                        longhand.css_property == css_property
+                            && (matches!(&longhand.value,
+                                m::StyleValue::Keyword { value } if value == expected)
+                                || matches!(&longhand.value,
+                                    m::StyleValue::Length { value, .. } | m::StyleValue::Number { value }
+                                        if expected.parse::<f64>().ok() == Some(*value)))
+                    })
+                })
+        })
+    }
+
+    #[test]
+    fn file_inputs_and_disabled_controls_follow_the_chromium_baseline() {
+        let table = html_user_agent_cascade();
+        let file = r#"input[type="file"]"#;
+        for (css_property, expected) in [
+            ("padding-top", "0"),
+            ("border-top-width", "0"),
+            ("border-top-style", "none"),
+            ("white-space", "pre"),
+        ] {
+            assert!(
+                declares(table, file, css_property, expected),
+                "{file} must declare {css_property}: {expected}"
+            );
+        }
+        let colors = table
+            .model
+            .rules
+            .iter()
+            .filter(|rule| rule.selector.contains(":disabled"))
+            .count();
+        assert!(colors >= 7, "disabled-control rules are missing: {colors}");
+        assert!(declares(table, "select:disabled", "opacity", "0.7"));
+    }
+
+    #[test]
+    fn list_box_select_scrolls_and_does_not_clip() {
+        let table = html_user_agent_cascade();
+        for selector in [
+            "select[multiple]",
+            r#"select[size]:not([size="0"]):not([size="1"])"#,
+        ] {
+            let rules: Vec<_> = table
+                .model
+                .rules
+                .iter()
+                .filter(|rule| rule.selector == selector)
+                .collect();
+            assert!(!rules.is_empty(), "missing user-agent rule {selector}");
+            for (css_property, expected) in [
+                ("overflow-x", "hidden"),
+                ("overflow-y", "scroll"),
+                ("vertical-align", "text-bottom"),
+                ("white-space", "nowrap"),
+            ] {
+                assert!(
+                    rules.iter().any(|rule| {
+                        rule.declarations.iter().any(|declaration| {
+                            !declaration.important
+                                && declaration.longhands.iter().any(|longhand| {
+                                    longhand.css_property == css_property
+                                        && matches!(
+                                            &longhand.value,
+                                            m::StyleValue::Keyword { value } if value == expected
+                                        )
+                                })
+                        })
+                    }),
+                    "{selector} {css_property} must be {expected}"
                 );
             }
         }

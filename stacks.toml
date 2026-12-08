@@ -10,3 +10,40 @@ baseline = "0.1.0-beta.13"
 rule_pack = "rules/ui-sdk.json"
 fixture = "fixtures/ui-sdk-primitives"
 check = "check:ui-sdk-primitives"
+
+[[stack]]
+id = "angular-route-inventory"
+status = "experimental"
+language = "typescript"
+adapter = "route-inventory"
+packages = ["@angular/router"]
+baseline = "22.0.0"
+fixture = "fixtures/route-inventory/angular"
+check = "cargo test --locked -p dui --test framework_route_inventory"
+
+[stack.build_config]
+files = ["angular.json", "workspace.json", "project.json"]
+projects_path = "projects"
+default_project_path = "defaultProject"
+project_type_path = "projectType"
+excluded_project_types = ["library"]
+project_root_path = "root"
+build_target_paths = ["architect.build", "targets.build"]
+options_path = "options"
+configurations_path = "configurations"
+default_configuration_path = "defaultConfiguration"
+builder_paths = ["builder", "executor"]
+builder_manifest_keys = ["builders", "executors"]
+output_path = "outputPath"
+output_base_path = "base"
+client_output_keys = ["browser", "client"]
+index_path = "index"
+index_input_path = "input"
+index_output_path = "output"
+index_output_default = "index.html"
+setup_modules_path = "polyfills"
+i18n_path = "i18n"
+source_locale_path = "sourceLocale"
+source_locale_code_path = "code"
+locales_path = "locales"
+localize_path = "localize"
