@@ -1,12 +1,13 @@
 //! Shared bounded process and browserless probe execution helpers for source extraction shells.
 
 use dui_ports::{BrowserlessExecutionJob, BrowserlessExecutionOutput};
+use dui_render_browserless::budget;
 use serde_json::json;
 use std::{
     io::Read as _,
     path::PathBuf,
     process::{Command, Stdio},
-    time::{Duration, Instant},
+    time::Duration,
 };
 
 pub(crate) fn node_program() -> String {
@@ -23,9 +24,11 @@ pub(crate) fn node_program() -> String {
     "node".into()
 }
 
+/// Run `command` inside a CPU-time work budget (see `dui_render_browserless::budget`). A hit
+/// returns `<reason> (<label>)`, whose reason starts with the limit's machine-readable code.
 pub(crate) fn run_bounded(
     command: &mut Command,
-    timeout: Duration,
+    budget: Duration,
     label: &str,
 ) -> Result<std::process::Output, String> {
     command
@@ -49,21 +52,13 @@ pub(crate) fn run_bounded(
         }
         out
     });
-    let started = Instant::now();
-    let status = loop {
-        if let Some(status) = child.try_wait().map_err(|e| e.to_string())? {
-            break status;
-        }
-        if started.elapsed() > timeout {
-            let _ = child.kill();
-            let _ = child.wait();
-            return Err(format!(
-                "{label} timed out after {} ms",
-                timeout.as_millis()
-            ));
-        }
-        std::thread::sleep(Duration::from_millis(5));
-    };
+    let waited = budget::wait_within(&mut child, budget::ProcessBudget::cpu(budget), None)
+        .map_err(|e| e.to_string())?;
+    if let Err(hit) = waited {
+        // The limit's code leads, so `resource_limit_of` labels the failure.
+        return Err(format!("{hit} ({label})"));
+    }
+    let status = child.wait().map_err(|e| e.to_string())?;
     Ok(std::process::Output {
         status,
         stdout: stdout_reader.join().unwrap_or_default(),
@@ -103,4 +98,15 @@ pub(crate) fn execute_browserless_probe(
         cancellation: None,
     };
     dui_ports::Renderer::execute_browserless(&mut renderer, &job).map_err(|error| error.to_string())
+}
+
+/// `failure(3, "<context>: <reason>")` for a bounded step. When `reason` is a resource limit,
+/// the body also names it as `resourceLimit`, so "ran out of its work budget" is never read
+/// as "this project cannot be mapped".
+pub(crate) fn step_failure(context: &str, reason: &str) -> (u8, serde_json::Value) {
+    let (code, mut body) = crate::failure(3, &format!("{context}: {reason}"));
+    if let Some(limit) = budget::resource_limit_of(reason) {
+        body["resourceLimit"] = json!(limit);
+    }
+    (code, body)
 }
