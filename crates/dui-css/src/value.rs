@@ -1097,6 +1097,11 @@ pub fn size_value(property: P, raw: &str) -> Option<V> {
             value: "auto".into(),
         });
     }
+    if raw.eq_ignore_ascii_case("none") && matches!(property, P::MaxWidth | P::MaxHeight) {
+        return Some(V::Keyword {
+            value: "none".into(),
+        });
+    }
     if raw.parse::<f64>().ok() == Some(0.) {
         return Some(V::Length {
             value: 0.,
