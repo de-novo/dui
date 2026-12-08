@@ -144,6 +144,7 @@ struct LeafContext {
     style: TextStyle,
     intrinsic: Option<(f64, f64)>,
     float_rects: Vec<FloatRect>,
+    replaced_shrink_to_available: bool,
     no_wrap: bool,
     measure_insets: Size<f64>,
     inline_tokens: Vec<InlineToken>,
@@ -218,6 +219,20 @@ struct InlineToken {
     preserved_space: bool,
     hard_break: bool,
     replaced: Option<ReplacedInline>,
+}
+
+#[derive(Clone)]
+struct FlowInlineNode<'n> {
+    node: &'n sm::Node,
+    inherited: ComputedStyle,
+}
+
+enum FlowChild<'n> {
+    Inline(FlowInlineNode<'n>),
+    Block {
+        node: &'n sm::Node,
+        inherited: ComputedStyle,
+    },
 }
 
 #[derive(Clone, Debug)]
@@ -2019,6 +2034,92 @@ fn taffy_style(style: &ComputedStyle, env: LayoutEnvironment, tag: &str, leaf: b
     out
 }
 
+fn inline_display(display: &str) -> bool {
+    matches!(
+        display,
+        "inline" | "inline-block" | "inline-flex" | "inline-grid"
+    )
+}
+
+fn atomic_inline_display(display: &str) -> bool {
+    matches!(display, "inline-block" | "inline-flex" | "inline-grid")
+}
+
+fn element_inline_display(
+    element: &sm::Element,
+    inherited: &ComputedStyle,
+    env: LayoutEnvironment,
+) -> (ComputedStyle, String) {
+    let style = compute_style(&element.style, inherited, env);
+    let display = keyword(&style.values, sm::StyleProperty::Display)
+        .unwrap_or_else(|| default_display(&element.tag))
+        .to_owned();
+    let blockified = display != "none"
+        && physical_float_side(&style).is_some()
+        && !matches!(
+            keyword(&style.values, sm::StyleProperty::Position),
+            Some("absolute" | "fixed")
+        );
+    (
+        style,
+        if blockified {
+            "block".to_owned()
+        } else {
+            display
+        },
+    )
+}
+
+/// Whether an inline box's subtree holds an in-flow block-level box. Atomic inline
+/// boxes establish their own formatting context, so their children do not split the
+/// outer inline box (CSS 2.1 §9.2.1.1).
+fn inline_subtree_node_has_block(
+    node: &sm::Node,
+    inherited: &ComputedStyle,
+    env: LayoutEnvironment,
+) -> bool {
+    match node {
+        sm::Node::Element(child) => {
+            if matches!(
+                child.tag.as_str(),
+                "circle" | "ellipse" | "line" | "path" | "polygon" | "polyline" | "rect" | "use"
+            ) {
+                return true;
+            }
+            let (child_style, display) = element_inline_display(child, inherited, env);
+            if display == "none" {
+                return false;
+            }
+            if inline_display(&display) {
+                !atomic_inline_display(&display)
+                    && !inline_replaced_tag(&child.tag)
+                    && inline_subtree_has_block(child, &child_style, env)
+            } else {
+                !matches!(
+                    keyword(&child_style.values, sm::StyleProperty::Position),
+                    Some("absolute" | "fixed")
+                )
+            }
+        }
+        sm::Node::Fragment(fragment) => fragment
+            .children
+            .iter()
+            .any(|child| inline_subtree_node_has_block(child, inherited, env)),
+        _ => false,
+    }
+}
+
+fn inline_subtree_has_block(
+    element: &sm::Element,
+    inherited: &ComputedStyle,
+    env: LayoutEnvironment,
+) -> bool {
+    element
+        .children
+        .iter()
+        .any(|child| inline_subtree_node_has_block(child, inherited, env))
+}
+
 fn inline_level(node: &sm::Node, inherited: &ComputedStyle, env: LayoutEnvironment) -> bool {
     match node {
         sm::Node::Text(_) => true,
@@ -2029,13 +2130,9 @@ fn inline_level(node: &sm::Node, inherited: &ComputedStyle, env: LayoutEnvironme
             ) {
                 return false;
             }
-            let style = compute_style(&element.style, inherited, env);
-            let display = keyword(&style.values, sm::StyleProperty::Display)
-                .unwrap_or_else(|| default_display(&element.tag));
-            matches!(
-                display,
-                "inline" | "inline-block" | "inline-flex" | "inline-grid"
-            )
+            let (style, display) = element_inline_display(element, inherited, env);
+            inline_display(&display)
+                && (display != "inline" || !inline_subtree_has_block(element, &style, env))
         }
         sm::Node::Fragment(fragment) => fragment
             .children
@@ -2051,7 +2148,75 @@ fn inline_replaced_tag(tag: &str) -> bool {
     matches!(tag, "img" | "canvas" | "svg")
 }
 
+/// Split one flow child into inline runs and in-flow block-level boxes. A non-atomic
+/// inline element that contains a block is itself split: its inline descendants keep
+/// its computed style as their inheritance context, while the block descendants are
+/// hoisted to the surrounding block container (CSS 2.1 §9.2.1.1).
+fn split_flow_node<'n>(
+    node: &'n sm::Node,
+    inherited: &ComputedStyle,
+    env: LayoutEnvironment,
+    out: &mut Vec<FlowChild<'n>>,
+) {
+    match node {
+        sm::Node::Text(_) => out.push(FlowChild::Inline(FlowInlineNode {
+            node,
+            inherited: inherited.clone(),
+        })),
+        sm::Node::Fragment(fragment) => {
+            for child in &fragment.children {
+                split_flow_node(child, inherited, env, out);
+            }
+        }
+        sm::Node::Element(element) => {
+            if matches!(
+                element.tag.as_str(),
+                "circle" | "ellipse" | "line" | "path" | "polygon" | "polyline" | "rect" | "use"
+            ) {
+                out.push(FlowChild::Block {
+                    node,
+                    inherited: inherited.clone(),
+                });
+                return;
+            }
+            let (style, display) = element_inline_display(element, inherited, env);
+            if inline_display(&display) {
+                if display == "inline" && inline_subtree_has_block(element, &style, env) {
+                    for child in &element.children {
+                        split_flow_node(child, &style, env, out);
+                    }
+                } else {
+                    out.push(FlowChild::Inline(FlowInlineNode {
+                        node,
+                        inherited: inherited.clone(),
+                    }));
+                }
+            } else {
+                out.push(FlowChild::Block {
+                    node,
+                    inherited: inherited.clone(),
+                });
+            }
+        }
+        _ => out.push(FlowChild::Block {
+            node,
+            inherited: inherited.clone(),
+        }),
+    }
+}
+
 const REPLACED_SIZE_UNKNOWN: &str = "replaced element size is unknown";
+const FLOAT_INSIDE_INLINE_UNKNOWN: &str =
+    "float: floated box inside inline content requires block-in-inline layout";
+
+fn push_float_inside_inline_unknown(unresolved: &mut Vec<String>) {
+    if !unresolved
+        .iter()
+        .any(|reason| reason.as_str() == FLOAT_INSIDE_INLINE_UNKNOWN)
+    {
+        unresolved.push(FLOAT_INSIDE_INLINE_UNKNOWN.to_owned());
+    }
+}
 
 enum ReplacedLength {
     Auto,
@@ -2345,6 +2510,9 @@ fn append_replaced(
     let (horizontal_start, horizontal_end, vertical_start, vertical_end) =
         inline_box_extras(style, env, font_size);
     let mut unresolved = style.unresolved.clone();
+    if physical_float_side(style).is_some() {
+        push_float_inside_inline_unknown(&mut unresolved);
+    }
     let size = if matches!(display, "inline" | "inline-block") {
         replaced_inline_size(
             element,
@@ -2461,6 +2629,21 @@ fn inline_content_for(
     env: LayoutEnvironment,
     measurer: &mut dyn TextMeasurer,
 ) -> (Vec<InlineItem>, Vec<InlineToken>) {
+    let parts: Vec<FlowInlineNode<'_>> = nodes
+        .iter()
+        .map(|node| FlowInlineNode {
+            node,
+            inherited: inherited.clone(),
+        })
+        .collect();
+    inline_content_for_parts(&parts, env, measurer)
+}
+
+fn inline_content_for_parts(
+    parts: &[FlowInlineNode<'_>],
+    env: LayoutEnvironment,
+    measurer: &mut dyn TextMeasurer,
+) -> (Vec<InlineItem>, Vec<InlineToken>) {
     fn append_chars(
         nodes: &[sm::Node],
         inherited: &ComputedStyle,
@@ -2509,6 +2692,11 @@ fn inline_content_for(
                 }
                 sm::Node::Element(element) => {
                     let style = compute_style(&element.style, inherited, env);
+                    if physical_float_side(&style).is_some()
+                        && let Some(container) = containing_item
+                    {
+                        push_float_inside_inline_unknown(&mut items[container].unresolved);
+                    }
                     if inline_replaced_tag(&element.tag) {
                         append_replaced(element, &style, env, items, chars, containing_item);
                         continue;
@@ -2595,10 +2783,7 @@ fn inline_content_for(
                                 || element.tag.eq_ignore_ascii_case("select");
                         let mut unresolved = style.unresolved.clone();
                         if physical_float_side(&style).is_some() {
-                            unresolved.push(
-                                "float: floated box inside inline content requires block-in-inline layout"
-                                    .to_owned(),
-                            );
+                            push_float_inside_inline_unknown(&mut unresolved);
                         }
                         items.push(InlineItem {
                             id: element.id.clone(),
@@ -2750,9 +2935,17 @@ fn inline_content_for(
 
     let mut items = Vec::new();
     let mut chars = Vec::new();
-    append_chars(
-        nodes, inherited, env, &mut items, &mut chars, None, measurer,
-    );
+    for part in parts {
+        append_chars(
+            std::slice::from_ref(part.node),
+            &part.inherited,
+            env,
+            &mut items,
+            &mut chars,
+            None,
+            measurer,
+        );
+    }
 
     let mut normalized: Vec<InlineChar> = Vec::new();
     let mut pending_space: Option<InlineChar> = None;
@@ -2886,11 +3079,15 @@ fn inline_content_for(
                 if let Some(mut replaced) = replaced {
                     if replaced.strut.is_some() {
                         let (strut_ascent, strut_descent) = *strut.get_or_insert_with(|| {
+                            let probe_inherited = parts
+                                .first()
+                                .map(|part| part.inherited.clone())
+                                .unwrap_or_default();
                             let probe = InlineChar {
                                 ch: 'x',
                                 item: None,
                                 node_id: None,
-                                style: text_style(inherited, env),
+                                style: text_style(&probe_inherited, env),
                             };
                             measured_token(&[probe], measurer, false)
                                 .segments
@@ -3353,7 +3550,7 @@ impl<'a> Builder<'a> {
             && style.values.get(&sm::StyleProperty::Width).is_none_or(
                 |value| matches!(value, sm::StyleValue::Keyword { value } if value == "auto"),
             )
-            && !matches!(tag.as_deref(), Some("canvas"))
+            && intrinsic.is_none()
             && physical_float_side(style).is_none()
         {
             taffy_style.size.width = Dimension::percent(1.0);
@@ -3402,6 +3599,11 @@ impl<'a> Builder<'a> {
             style: text_style,
             intrinsic,
             float_rects: Vec::new(),
+            replaced_shrink_to_available: intrinsic.is_some()
+                && !style.values.contains_key(&sm::StyleProperty::Width)
+                && style.values.get(&sm::StyleProperty::MaxWidth).is_some_and(
+                    |value| !matches!(value, sm::StyleValue::Keyword { value } if value == "none"),
+                ),
             no_wrap,
             measure_insets,
             inline_tokens: inline_tokens.clone(),
@@ -3791,24 +3993,114 @@ impl<'a> Builder<'a> {
         children
     }
 
+    fn build_anonymous_block(
+        &mut self,
+        parts: &[FlowInlineNode<'_>],
+        inherited: &ComputedStyle,
+    ) -> Option<NodeId> {
+        if parts.is_empty() {
+            return None;
+        }
+        let mut style = inherited_only(inherited);
+        style.values.insert(
+            sm::StyleProperty::Display,
+            sm::StyleValue::Keyword {
+                value: "block".to_owned(),
+            },
+        );
+        let (items, inline_tokens) = inline_content_for_parts(parts, self.env, self.measurer);
+        if inline_tokens.is_empty() {
+            return None;
+        }
+        if items.iter().any(|item| {
+            item.unresolved
+                .iter()
+                .any(|reason| reason.starts_with(REPLACED_SIZE_UNKNOWN))
+        }) {
+            let reason = format!("inline content: {REPLACED_SIZE_UNKNOWN}");
+            if !style.unresolved.contains(&reason) {
+                style.unresolved.push(reason);
+            }
+        }
+        let text = parts
+            .iter()
+            .map(|part| subtree_text(std::slice::from_ref(part.node)))
+            .collect::<String>();
+        let text_style = text_style(&style, self.env);
+        let align = keyword(&style.values, sm::StyleProperty::TextAlign).map(str::to_owned);
+        let id = format!("anonymous-block/{}", self.records.len());
+        Some(self.leaf(
+            id,
+            "anonymous-block".to_owned(),
+            None,
+            &style,
+            text,
+            text_style,
+            None,
+            items,
+            inline_tokens,
+            align,
+            None,
+        ))
+    }
+
+    fn flush_anonymous_block(
+        &mut self,
+        inline_run: &mut Vec<FlowInlineNode<'_>>,
+        inherited: &ComputedStyle,
+    ) -> Option<NodeId> {
+        let parts = std::mem::take(inline_run);
+        self.build_anonymous_block(&parts, inherited)
+    }
+
     fn build_children_with_anonymous_tables(
         &mut self,
         element: &sm::Element,
         inherited: &ComputedStyle,
     ) -> Vec<NodeId> {
         let mut children = Vec::new();
+        let mut inline_run: Vec<FlowInlineNode<'_>> = Vec::new();
+        let child_items = self.child_item_context.last().copied().unwrap_or(false);
         let mut index = 0usize;
         while index < element.children.len() {
             let child = &element.children[index];
             if let Some((row_nodes, next)) =
                 Self::consecutive_cell_row(&element.children, index, inherited, self.env)
             {
+                if let Some(node) = self.flush_anonymous_block(&mut inline_run, inherited) {
+                    children.push(node);
+                }
                 children.push(self.build_misparented_anonymous_table(&row_nodes, inherited));
                 index = next;
-            } else {
+                continue;
+            }
+            if child_items {
                 children.extend(self.build_node(child, inherited, None));
                 index += 1;
+                continue;
             }
+            let mut pieces = Vec::new();
+            split_flow_node(child, inherited, self.env, &mut pieces);
+            for piece in pieces {
+                match piece {
+                    FlowChild::Inline(part) => inline_run.push(part),
+                    FlowChild::Block {
+                        node,
+                        inherited: block_inherited,
+                    } => {
+                        if let Some(anonymous) =
+                            self.flush_anonymous_block(&mut inline_run, inherited)
+                        {
+                            children.push(anonymous);
+                        }
+                        children.extend(self.build_node(node, &block_inherited, None));
+                    }
+                }
+            }
+            index += 1;
+        }
+        if let Some(node) = self.flush_anonymous_block(&mut inline_run, inherited) {
+            children.push(node);
         }
         children
     }
@@ -4847,10 +5139,20 @@ fn compute_tree_layout(
                                 width: height / ratio as f32,
                                 height,
                             },
-                            (None, None) => Size {
-                                width: natural_width as f32,
-                                height: natural_height as f32,
-                            },
+                            (None, None) => {
+                                let available_width = context
+                                    .replaced_shrink_to_available
+                                    .then(|| available_space.width.into_option().map(f64::from))
+                                    .flatten()
+                                    .filter(|width| width.is_finite() && *width >= 0.0);
+                                let width = available_width
+                                    .map_or(natural_width, |limit| natural_width.min(limit))
+                                    .max(0.0);
+                                Size {
+                                    width: width as f32,
+                                    height: (width * ratio).max(0.0) as f32,
+                                }
+                            }
                         };
                     }
                     let min_content = !context.no_wrap
@@ -7244,6 +7546,106 @@ mod tests {
     }
 
     #[test]
+    fn proven_float_inside_inline_content_splits_and_places() {
+        let mut float_box = element("inline-float", "span", vec![text("inline-float-text", "F")]);
+        float_box.style.extend([
+            declaration(sm::StyleProperty::Float, keyword("left")),
+            declaration(sm::StyleProperty::Width, px(40.0)),
+            declaration(sm::StyleProperty::Height, px(20.0)),
+        ]);
+        let mut paragraph = element(
+            "paragraph",
+            "p",
+            vec![
+                text("before-text", "before"),
+                sm::Node::Element(float_box),
+                text("after-text", "after"),
+            ],
+        );
+        paragraph.style.extend([
+            declaration(sm::StyleProperty::Width, px(300.0)),
+            declaration(sm::StyleProperty::FontSize, px(10.0)),
+            declaration(sm::StyleProperty::LineHeight, px(10.0)),
+        ]);
+        let root = element("root", "div", vec![sm::Node::Element(paragraph)]);
+        let tree = layout_test_tree(root);
+        let float_box = box_by_id(&tree, "inline-float");
+        assert_eq!(float_box.x, 0.0, "{float_box:?}");
+        assert_eq!((float_box.width, float_box.height), (40.0, 20.0));
+        assert!(float_box.unresolved.is_empty(), "{float_box:?}");
+    }
+
+    #[test]
+    fn unproven_float_inside_inline_content_stays_unknown() {
+        let mut float_box = element("inline-float", "span", vec![text("inline-float-text", "F")]);
+        float_box.style.extend([
+            declaration(
+                sm::StyleProperty::Float,
+                sm::StyleValue::Unresolved {
+                    text: "float:var(--side)".to_owned(),
+                    reason: "test unproven float".to_owned(),
+                    refinement: None,
+                },
+            ),
+            declaration(sm::StyleProperty::Width, px(40.0)),
+            declaration(sm::StyleProperty::Height, px(20.0)),
+        ]);
+        let paragraph = element(
+            "paragraph",
+            "p",
+            vec![
+                text("before-text", "before"),
+                sm::Node::Element(float_box),
+                text("after-text", "after"),
+            ],
+        );
+        let root = element("root", "div", vec![sm::Node::Element(paragraph)]);
+        let tree = layout_test_tree(root);
+        let float_box = box_by_id(&tree, "inline-float");
+        assert!(
+            float_box
+                .unresolved
+                .iter()
+                .any(|reason| reason.as_str() == "float: test unproven float"),
+            "{float_box:?}"
+        );
+    }
+
+    #[test]
+    fn float_inside_atomic_inline_content_marks_the_container_unknown() {
+        let mut inner = element("inner-float", "span", vec![text("inner-float-text", "F")]);
+        inner.style.extend([
+            declaration(sm::StyleProperty::Float, keyword("left")),
+            declaration(sm::StyleProperty::Width, px(40.0)),
+            declaration(sm::StyleProperty::Height, px(20.0)),
+        ]);
+        let mut outer = element("outer-inline-block", "span", vec![sm::Node::Element(inner)]);
+        outer.style.push(declaration(
+            sm::StyleProperty::Display,
+            keyword("inline-block"),
+        ));
+        let paragraph = element(
+            "paragraph",
+            "p",
+            vec![
+                text("before-text", "before"),
+                sm::Node::Element(outer),
+                text("after-text", "after"),
+            ],
+        );
+        let root = element("root", "div", vec![sm::Node::Element(paragraph)]);
+        let tree = layout_test_tree(root);
+        let outer = box_by_id(&tree, "outer-inline-block");
+        assert!(
+            outer.unresolved.iter().any(|reason| {
+                reason.as_str()
+                    == "float: floated box inside inline content requires block-in-inline layout"
+            }),
+            "{outer:?}"
+        );
+    }
+
+    #[test]
     fn clear_left_moves_a_block_below_the_left_float() {
         // Chrome reference geometry (CSS 2.1 §9.5.2): with a 100x80 left float, the
         // clearing block's top border edge starts at y=80 rather than y=0.
@@ -8127,5 +8529,97 @@ mod tests {
         assert!((icon.width - 32.0).abs() < 0.01, "{icon:?}");
         assert!((icon.height - 16.0).abs() < 0.01, "{icon:?}");
         assert!(icon.x > natural.x + natural.width, "{icon:?} {natural:?}");
+    }
+
+    #[test]
+    fn block_replaced_elements_split_inline_content_into_anonymous_blocks() {
+        fn literal(value: &str) -> sm::Expr {
+            sm::Expr::Literal {
+                value: serde_json::Value::String(value.to_owned()),
+            }
+        }
+        fn chrome_image(id: &str) -> sm::Element {
+            let mut image = element(id, "img", Vec::new());
+            image.props.insert("width".to_owned(), literal("100"));
+            image.props.insert("height".to_owned(), literal("50"));
+            image
+                .style
+                .push(declaration(sm::StyleProperty::Display, keyword("block")));
+            image
+        }
+        fn paragraph(id: &str, children: Vec<sm::Node>) -> sm::Element {
+            let mut paragraph = element(id, "p", children);
+            paragraph.style.extend([
+                declaration(sm::StyleProperty::Width, px(300.0)),
+                declaration(sm::StyleProperty::FontSize, px(10.0)),
+                declaration(sm::StyleProperty::LineHeight, px(10.0)),
+            ]);
+            paragraph
+        }
+
+        // Chrome 158.0.8127.108 (headless, macOS, 2026-06-28), measured with
+        // font:10px/10px monospace and p{width:300px;margin:0}: in
+        // `before<img width=100 height=50 style=display:block>after`, Chrome
+        // reports p 300x70 and img 100x50 at y=10. `<p><img ...></p>` reports
+        // p 300x50 and img at y=0. Nesting the same content in a non-atomic
+        // inline `<span>` produces the same split geometry.
+        let direct = paragraph(
+            "direct",
+            vec![
+                text("direct-before", "before"),
+                sm::Node::Element(chrome_image("direct-image")),
+                text("direct-after", "after"),
+            ],
+        );
+        let only = paragraph("only", vec![sm::Node::Element(chrome_image("only-image"))]);
+        let nested_inline = paragraph(
+            "nested",
+            vec![sm::Node::Element(element(
+                "nested-span",
+                "span",
+                vec![
+                    text("nested-before", "before"),
+                    sm::Node::Element(chrome_image("nested-image")),
+                    text("nested-after", "after"),
+                ],
+            ))],
+        );
+        let root = element(
+            "root",
+            "div",
+            vec![
+                sm::Node::Element(direct),
+                sm::Node::Element(only),
+                sm::Node::Element(nested_inline),
+            ],
+        );
+        let tree = layout_test_tree(root);
+        for (paragraph, image, paragraph_height, image_y) in [
+            ("direct", "direct-image", 70.0, 10.0),
+            ("only", "only-image", 50.0, 0.0),
+            ("nested", "nested-image", 70.0, 10.0),
+        ] {
+            let paragraph_box = box_by_id(&tree, paragraph);
+            let image_box = box_by_id(&tree, image);
+            assert!(
+                (paragraph_box.width - 300.0).abs() < 0.01,
+                "{paragraph_box:?}"
+            );
+            assert!(
+                (paragraph_box.height - paragraph_height).abs() < 0.01,
+                "{paragraph}: {paragraph_box:?}"
+            );
+            assert!(
+                (image_box.x - paragraph_box.x).abs() < 0.01,
+                "{image_box:?}"
+            );
+            assert!(
+                (image_box.y - paragraph_box.y - image_y).abs() < 0.01,
+                "{image}: {image_box:?} in {paragraph_box:?}"
+            );
+            assert!((image_box.width - 100.0).abs() < 0.01, "{image_box:?}");
+            assert!((image_box.height - 50.0).abs() < 0.01, "{image_box:?}");
+            assert!(image_box.unresolved.is_empty(), "{image_box:?}");
+        }
     }
 }
