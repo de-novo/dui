@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -848,6 +849,157 @@ async function openModel(
   await cdp.navigate(page, pathToFileURL(path).href);
   assert.equal(await cdp.evaluate(page, "window.__duiRenderReady === true"), true);
   return { page, path };
+}
+
+// App stylesheets loaded at the executed origin declare CSS transitions and animations. A
+// capture shows their settled end state, the way a page looks once it has settled, so two
+// renders of the same model measure the same boxes and colours. dui's own motion records are
+// plain Web Animations with fixture-controlled time and are never finished by this step.
+function styleAnimationSettleTest(): void {
+  const scratch = mkdtempSync(join(tmpdir(), "dui-render-web-style-animations-"));
+  try {
+    const served = join(scratch, "served");
+    mkdirSync(join(served, "assets"), { recursive: true });
+    writeFileSync(
+      join(served, "assets/motion.css"),
+      [
+        ".moving-transition{display:block;height:20px;width:200px !important;",
+        "background-color:rgba(0, 0, 255, 0.15);",
+        "transition:width 600s linear,background-color 600s linear}",
+        "@keyframes grow{from{width:20px}to{width:150px}}",
+        ".moving-finite{display:block;height:20px;width:20px;animation:grow 600s linear forwards}",
+        "@keyframes pulse{from{width:30px}to{width:90px}}",
+        ".moving-infinite{display:block;height:20px;width:30px;animation:pulse 1s linear infinite}",
+        ".dui-motion{display:block;height:20px}",
+      ].join("\n"),
+    );
+    const element = (id: string, className: string, style: Json[] = []): Json => ({
+      kind: "element",
+      id,
+      tag: "div",
+      props: { class: { kind: "literal", value: className } },
+      style,
+      children: [],
+      location,
+    });
+    const model: Json = {
+      schemaVersion: 1,
+      extractor: { name: "render-web-test", version: "0" },
+      files: [{ path: "src/Test.tsx", language: "typescript", sha256: "0".repeat(64) }],
+      components: [
+        {
+          id: "root",
+          name: "root",
+          location,
+          root: {
+            kind: "element",
+            id: "moving-root",
+            tag: "main",
+            children: [
+              {
+                kind: "element",
+                id: "moving-sheet",
+                tag: "link",
+                props: {
+                  rel: { kind: "literal", value: "stylesheet" },
+                  href: { kind: "literal", value: "/assets/motion.css" },
+                },
+                children: [],
+                location,
+              },
+              element("moving-transition", "moving-transition", [
+                declaration("width", { kind: "length", value: 10, unit: "px" }),
+              ]),
+              element("moving-finite", "moving-finite"),
+              element("moving-infinite", "moving-infinite"),
+              element("dui-motion", "dui-motion"),
+            ],
+            location,
+          },
+        },
+      ],
+      motion: [
+        {
+          id: "dui-motion-record",
+          target: "dui-motion",
+          property: "width",
+          trigger: { kind: "gesture" },
+          from: { kind: "length", value: 40, unit: "px" },
+          to: { kind: "length", value: 120, unit: "px" },
+          durationMs: 1000,
+          easing: { kind: "linear" },
+          location,
+        },
+      ],
+      executedDocument: {
+        url: "https://dui.local/moving",
+        servedRoot: pathToFileURL(`${served}/`).href,
+      },
+    };
+    const modelPath = join(scratch, "model.json");
+    writeFileSync(modelPath, JSON.stringify(model));
+    const render = (name: string) => {
+      const boxes = join(scratch, `${name}.boxes.json`);
+      const png = join(scratch, `${name}.png`);
+      const stdout = execFileSync(
+        process.execPath,
+        [
+          resolve(adapterRoot, "dist/render-model.js"),
+          "--model",
+          modelPath,
+          "--component",
+          "root",
+          "--width",
+          "390",
+          "--height",
+          "844",
+          "--out",
+          png,
+          "--boxes-out",
+          boxes,
+        ],
+        { encoding: "utf8" },
+      );
+      const report = JSON.parse(stdout.trim().split("\n").at(-1) ?? "{}") as Json;
+      return { report, boxesText: readFileSync(boxes, "utf8"), png: readFileSync(png) };
+    };
+    const first = render("first");
+    const second = render("second");
+    const boxes = new Map<string, Json>(
+      (JSON.parse(first.boxesText) as Json[]).map((box) => [String(box.id), box]),
+    );
+    const transition = boxes.get("moving-transition");
+    assert.ok(
+      first.report.styleAnimations.finishedTransitions >= 1,
+      `the fixture starts a stylesheet transition: ${JSON.stringify(first.report)}`,
+    );
+    assert.equal(transition?.width, 200, JSON.stringify(transition));
+    assert.equal(transition?.background.color, "rgba(0, 0, 255, 0.15)", JSON.stringify(transition));
+    assert.equal(boxes.get("moving-finite")?.width, 150, "a finite CSS animation ends filled");
+    assert.ok(first.report.styleAnimations.finishedAnimations >= 1, JSON.stringify(first.report));
+    const infinite = boxes.get("moving-infinite");
+    assert.equal(infinite?.width, 30, "an infinite CSS animation is held at its start time");
+    assert.equal(infinite?.styleAnimation, "unresolved", JSON.stringify(infinite));
+    assert.deepEqual(first.report.styleAnimations.unresolved, [
+      {
+        node: "moving-infinite",
+        pseudoElement: null,
+        animationName: "pulse",
+        reason: "infinite CSS animation has no settled end state; shown at its start time",
+      },
+    ]);
+    assert.equal(first.report.styleAnimations.running, 0, JSON.stringify(first.report));
+    assert.equal(
+      boxes.get("dui-motion")?.width,
+      40,
+      "dui's own motion record keeps its fixture-controlled time",
+    );
+    assert.equal(second.boxesText, first.boxesText, "two renders measure identical boxes");
+    assert.deepEqual(second.report.styleAnimations, first.report.styleAnimations);
+    assert.ok(second.png.equals(first.png), "two renders paint identical pixels");
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
 }
 
 async function main(): Promise<void> {
@@ -2417,6 +2569,7 @@ async function main(): Promise<void> {
     await cdp.close();
     rmSync(scratch, { recursive: true, force: true });
   }
+  styleAnimationSettleTest();
   console.log(JSON.stringify({ ok: true, test: "unresolved placeholders and canvas background" }));
 }
 

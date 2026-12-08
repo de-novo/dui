@@ -32,4 +32,6 @@ npm --prefix adapters/render-web run check:cell -- style.width=length:px
 
 웹에 단일 네이티브 API가 없는 곳에는 어댑터가 플랫폼 의미를 직접 구현한다: 중립 flex/grid 매핑, 점 무늬, 다섯 부분 그림자 필드, 픽스처 글자 배율을 쓰는 `sp` 길이, 순서 있는 transform 연산, `lineSpacing`, layer 순서, role, 조건 선언, motion 트리거/easing이다. unresolved 값은 라벨 있는 placeholder로 그린다. 네이티브 속성 지원으로 세지 않고 placeholder로 증명한다.
 
+캡처 전에(`render-model`, 그 geometry 박스, `check`) render-web은 스타일시트의 CSS transition과 유한 CSS animation을 Web Animations(`document.getAnimations()`, 각 `CSSTransition`과 `CSSAnimation`의 `finish()`)로 끝 상태까지 진행한다. 그래서 캡처는 Chrome 레퍼런스와 모델이 설명하는 안정된 페이지를 보여 주고, 같은 모델은 같은 측정값을 낸다([#942](https://github.com/de-novo/dui/issues/942)). 스타일시트 텍스트는 고쳐 쓰지 않는다. 스타일시트가 멈춰 둔 animation은 그 자리에 둔다. 무한 CSS animation에는 끝 상태가 없으므로 시작 시점에 고정하고, `render-model` 출력과 해당 geometry 박스(`styleAnimation`)에 이유와 함께 unresolved로 보고한다. dui 자체 motion 기록은 픽스처가 시간을 제어하는 일반 Web Animations이며 건드리지 않는다.
+
 이미지 맞춤·선언 비율과 히트 테스트는 설계 노트에 기록된 maintainer 결정을 기다리므로 0.4 셀 목록 밖에 남아 있다.
