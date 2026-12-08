@@ -2662,7 +2662,7 @@ impl<'a> Sheet<'a> {
                 y
             });
         }
-        if property == P::GridTemplateRows {
+        if matches!(property, P::GridTemplateColumns | P::GridTemplateRows) {
             return super::grid_tracks(raw);
         }
         if matches!(
@@ -5678,6 +5678,31 @@ mod tests {
                 ));
             }
             other => panic!("expected literal grid row tracks, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn grid_template_columns_parse_a_single_literal_minmax_track() {
+        let el = apply_built(
+            ".x{display:grid;grid-template-columns:minmax(0,1fr)}",
+            r#"export function A() {
+                return <div className="x" />;
+            }"#,
+            "div",
+            Some("x"),
+        );
+        match length_declaration(
+            &el,
+            dui_core::source_model::StyleProperty::GridTemplateColumns,
+        ) {
+            Some(dui_core::source_model::StyleValue::Tracks { tracks }) => {
+                assert_eq!(tracks.len(), 1);
+                assert!(matches!(
+                    tracks[0],
+                    dui_core::source_model::GridTrack::MinMax(_)
+                ));
+            }
+            other => panic!("expected a literal grid column track, got {other:?}"),
         }
     }
 

@@ -129,10 +129,10 @@ fn auto_fit_grid_minimum(raw: &str) -> Option<V> {
 }
 
 fn grid_template_value(raw: &str) -> Option<(Vec<P>, V)> {
-    if let Some(value) = auto_fit_grid_minimum(raw) {
-        return Some((vec![P::GridColumnMinimum], value));
+    if let Some(value) = grid_tracks(raw) {
+        return Some((vec![P::GridTemplateColumns], value));
     }
-    grid_tracks(raw).map(|value| (vec![P::GridTemplateColumns], value))
+    auto_fit_grid_minimum(raw).map(|value| (vec![P::GridColumnMinimum], value))
 }
 
 pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
@@ -388,5 +388,24 @@ mod tests {
                 "{invalid}: {value:?}"
             );
         }
+    }
+
+    #[test]
+    fn bare_minmax_grid_columns_are_public_tracks_before_auto_fit_projection() {
+        let Some((props, V::Tracks { tracks })) =
+            declaration("grid-template-columns", "minmax(0,1fr)")
+        else {
+            panic!("bare minmax column list must parse as public tracks");
+        };
+        assert_eq!(props, vec![P::GridTemplateColumns]);
+        assert_eq!(tracks.len(), 1);
+
+        let Some((props, value)) =
+            declaration("grid-template-columns", "repeat(auto-fit,minmax(92px,1fr))")
+        else {
+            panic!("auto-fit minimum projection must keep a declaration");
+        };
+        assert_eq!(props, vec![P::GridColumnMinimum]);
+        assert!(!matches!(value, V::Tracks { .. }));
     }
 }

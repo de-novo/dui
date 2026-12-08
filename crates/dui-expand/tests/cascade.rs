@@ -7311,3 +7311,122 @@ fn custom_property_color_mix_keeps_interpolation_space() {
         "background keeps the exact oklab interpolation-space result with an sRGB fallback: {target:#?}"
     );
 }
+
+#[test]
+fn css_wide_unset_on_non_inherited_width_uses_the_initial_value() {
+    let target_node = element("target@0", "div", "card", vec![], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let unset = rule(
+        "r-unset",
+        ".card",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "width",
+        vec![json!({"cssProperty":"width","value":{"kind":"keyword","value":"unset"}})],
+        json!(null),
+    );
+    let expanded = expand(&model(root, vec![unset], vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    // CSS Cascade 5 §4.3: for non-inherited width, `unset` is the initial value;
+    // CSS Sizing 4 §4.1 gives width's initial value as `auto`.
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Keyword { value }) if value == "auto"),
+        "width:unset must compute to width's initial auto keyword: {target:#?}"
+    );
+}
+
+#[test]
+fn explicit_repeat_minmax_tracks_do_not_produce_an_auto_fit_minimum_projection() {
+    let target = grid_target("grid-template-columns", "repeat(3,minmax(0,1fr))");
+    let tracks = grid_style_value(&target, sm::StyleProperty::GridTemplateColumns);
+    let Some(sm::StyleValue::Tracks { tracks }) = tracks else {
+        panic!("explicit repeat(minmax()) tracks must be representable: {target:#?}")
+    };
+    assert_eq!(tracks.len(), 3, "{tracks:#?}");
+    assert!(
+        !matches!(
+            grid_style_value(&target, sm::StyleProperty::GridColumnMinimum),
+            Some(sm::StyleValue::Unresolved { .. })
+        ),
+        "the auto-fit-only gridColumnMinimum projection must not degrade explicit tracks: {target:#?}"
+    );
+}
+
+#[test]
+fn transform_custom_property_environment_resolves_composed_utility_transform() {
+    let universal_custom = |id: &str, order: u32, name: &str, value: Value| {
+        rule(
+            id,
+            "*",
+            json!({"compounds":[{"universal":true}]}),
+            [0, 0, 0],
+            None,
+            order,
+            false,
+            name,
+            vec![json!({"cssProperty":name,"value":value})],
+            json!(null),
+        )
+    };
+    let rules = vec![
+        universal_custom(
+            "r-a",
+            1,
+            "--move-x",
+            json!({"kind":"length","value":0.0,"unit":"px"}),
+        ),
+        universal_custom(
+            "r-b",
+            2,
+            "--move-y",
+            json!({"kind":"length","value":0.0,"unit":"px"}),
+        ),
+        universal_custom("r-c", 3, "--turn", json!({"kind":"keyword","value":"0deg"})),
+        universal_custom(
+            "r-d",
+            4,
+            "--slant-x",
+            json!({"kind":"keyword","value":"0deg"}),
+        ),
+        universal_custom(
+            "r-e",
+            5,
+            "--slant-y",
+            json!({"kind":"keyword","value":"0deg"}),
+        ),
+        universal_custom("r-f", 6, "--scale-x", json!({"kind":"number","value":1.0})),
+        universal_custom("r-g", 7, "--scale-y", json!({"kind":"number","value":1.0})),
+        rule(
+            "r-h",
+            ".card",
+            json!({"compounds":[class(&["card"])]}),
+            [0, 1, 0],
+            None,
+            8,
+            false,
+            "transform",
+            vec![
+                json!({"cssProperty":"transform","value":{"kind":"unresolved","text":"translate(var(--move-x),var(--move-y)) rotate(var(--turn)) skew(var(--slant-x)) skewY(var(--slant-y)) scaleX(var(--scale-x)) scaleY(var(--scale-y))","reason":"CSS custom property depends on the element cascade environment"}}),
+            ],
+            json!(null),
+        ),
+    ];
+    let target_node = element("target@0", "div", "card", vec![], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let expanded = expand(&model(root, rules, vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    let Some(sm::StyleValue::Transforms { operations }) = transform(&target) else {
+        panic!(
+            "the proven per-element custom-property environment must resolve transform: {target:#?}"
+        )
+    };
+    assert!(
+        operations
+            .iter()
+            .any(|operation| matches!(operation, sm::TransformOperation::Translate(_))),
+        "the resolved transform must keep its translate operation: {operations:#?}"
+    );
+}

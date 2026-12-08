@@ -60,6 +60,7 @@ pub const DIRECT: &[(&str, P)] = &[
     ("display", P::Display),
     ("float", P::Float),
     ("clear", P::Clear),
+    ("grid-template-columns", P::GridTemplateColumns),
     ("grid-template-columns", P::GridColumnMinimum),
     ("grid-template-rows", P::GridTemplateRows),
     ("grid-column-start", P::GridColumnStart),
@@ -313,6 +314,9 @@ pub fn affected(name: &str) -> Vec<P> {
     }
     if let Some(props) = spacing(name) {
         return props.to_vec();
+    }
+    if name == "grid-template-columns" {
+        return vec![P::GridTemplateColumns, P::GridColumnMinimum];
     }
     if let Some((_, prop)) = DIRECT.iter().find(|(css, _)| *css == name) {
         return vec![*prop];

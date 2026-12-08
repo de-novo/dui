@@ -4380,6 +4380,35 @@ mod tests {
     }
 
     #[test]
+    fn empty_custom_property_values_do_not_mark_the_rule_as_a_parse_error() {
+        let css =
+            "*,:before,:after{--move-x: 0;--empty-a: ;--empty-b:;--scale-x: 1;--empty-final: }";
+        let file =
+            crate::parse_stylesheet("bundle.css", css.into(), &mut tree_sitter::Parser::new())
+                .expect("css parse");
+        let table = parse_file(&file).model;
+        let universal = table
+            .rules
+            .iter()
+            .find(|r| r.selector == "*")
+            .expect("universal rule");
+        assert!(
+            !universal
+                .match_limits
+                .iter()
+                .any(|l| l == "css-parse-error"),
+            "empty custom property values are valid CSS and must not taint sibling declarations: {universal:#?}"
+        );
+        assert!(
+            universal
+                .declarations
+                .iter()
+                .any(|declaration| declaration.css_property == "--move-x"),
+            "{universal:#?}"
+        );
+    }
+
+    #[test]
     fn unparseable_rule_keeps_sibling_rules_and_marks_affected_rule_unknown() {
         let css = ".good{color:#123456}.bad{color:}.also{padding:8px}";
         let file =
