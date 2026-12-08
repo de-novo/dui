@@ -27,6 +27,8 @@ pub(crate) struct DocumentResources {
     pub external_stylesheets: Vec<String>,
     pub stylesheet_links: BTreeMap<String, m::Location>,
     pub local_stylesheets: Vec<(String, m::Location)>,
+    pub failed_stylesheets: Vec<(String, m::Location, String)>,
+    pub unreadable_stylesheets: Vec<(String, m::Location, String)>,
     pub html_file: Option<m::SourceFile>,
 }
 
@@ -97,6 +99,8 @@ pub(crate) fn document_resources(project: &Path, artifact: Option<&Path>) -> Doc
         external_stylesheets: vec![],
         stylesheet_links: BTreeMap::new(),
         local_stylesheets: vec![],
+        failed_stylesheets: vec![],
+        unreadable_stylesheets: vec![],
         html_file: None,
     };
     let Some((html_path, full)) = document_html(project, artifact) else {
@@ -105,6 +109,7 @@ pub(crate) fn document_resources(project: &Path, artifact: Option<&Path>) -> Doc
     let Ok(src) = fs::read_to_string(&full) else {
         return out;
     };
+    let document_mode = dui_core::html_parser::parse(&src).document_mode;
     out.html_file = Some(m::SourceFile {
         path: html_path.clone(),
         language: m::Language::Html,
@@ -142,7 +147,24 @@ pub(crate) fn document_resources(project: &Path, artifact: Option<&Path>) -> Doc
                         out.stylesheet_links.insert(absolute, location);
                     }
                 } else if let Some(path) = normalize_local_path(&html_path, href) {
-                    out.local_stylesheets.push((path, location));
+                    use dui_core::served_content::StylesheetResponseDecision;
+                    match dui_core::served_content::stylesheet_response_decision(
+                        &path,
+                        href,
+                        Some(document_mode),
+                    ) {
+                        StylesheetResponseDecision::Accepted { .. } => {
+                            out.local_stylesheets.push((path, location));
+                        }
+                        StylesheetResponseDecision::Refused { reason, .. } => {
+                            out.failed_stylesheets
+                                .push((href.to_owned(), location, reason));
+                        }
+                        StylesheetResponseDecision::Unknown { reason, .. } => {
+                            out.unreadable_stylesheets
+                                .push((href.to_owned(), location, reason));
+                        }
+                    }
                 }
             }
         }
