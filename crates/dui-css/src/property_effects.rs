@@ -281,6 +281,10 @@ mod tests {
             "transition",
             "transition-duration",
             "will-change",
+            "-webkit-overflow-scrolling",
+            "scroll-timeline",
+            "scroll-timeline-name",
+            "scroll-timeline-axis",
         ] {
             let effect = classify(property);
             assert!(

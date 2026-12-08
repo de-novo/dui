@@ -3042,11 +3042,24 @@ fn media_state(
             }
         }
     }
+    // Media Queries 4 §3.2: dui lays out a browser screen viewport, never a paged print
+    // rendering. A media type of `print` therefore cannot match, independent of features.
+    let print_media_type = condition.query.trim().eq_ignore_ascii_case("print")
+        && condition
+            .unsupported
+            .iter()
+            .any(|item| item == "media-feature:print");
+    if print_media_type {
+        state = Tri::No;
+    }
     let logic_evidence = format!("media-logic:{}", condition.query);
     let unsupported: Vec<_> = condition
         .unsupported
         .iter()
-        .filter(|item| !(parsed_width.is_some() && **item == logic_evidence))
+        .filter(|item| {
+            !(parsed_width.is_some() && **item == logic_evidence)
+                && !(print_media_type && **item == "media-feature:print")
+        })
         .cloned()
         .collect();
     if !unsupported.is_empty() {

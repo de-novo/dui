@@ -621,6 +621,30 @@
       "category": "non-chromium-prefix",
       "spec": "CSS Text Module Level 3 §4.2 (prefixed tab-size): Presto-only prefixed alias for tab-size; ignored by Chromium while standard tab-size is modeled directly."
     },
+    "-webkit-overflow-scrolling": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "interaction",
+      "spec": "CSS Compat / WebKit overflow scrolling (-webkit-overflow-scrolling): selects momentum scrolling interaction behavior; it does not change box geometry or settled paint."
+    },
+    "scroll-timeline": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "animation-timing",
+      "spec": "Scroll-driven Animations Level 1 (scroll-timeline): shorthand naming a scroll progress timeline for animations; timeline selection does not itself change box geometry or settled paint."
+    },
+    "scroll-timeline-name": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "animation-timing",
+      "spec": "Scroll-driven Animations Level 1 (scroll-timeline-name): names a scroll progress timeline for animations; it does not itself change box geometry or settled paint."
+    },
+    "scroll-timeline-axis": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "animation-timing",
+      "spec": "Scroll-driven Animations Level 1 (scroll-timeline-axis): selects the axis of a scroll progress timeline for animations; it does not itself change box geometry or settled paint."
+    },
     "clip-path": {
       "affectsPaint": true,
       "affectsLayout": false,
