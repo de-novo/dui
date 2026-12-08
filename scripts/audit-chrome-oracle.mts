@@ -791,6 +791,15 @@ function modelClasses(element: Json): { yes: Set<string>; uncertain: boolean } {
   return { yes: new Set(), uncertain: expr !== undefined };
 }
 
+// Observed form-control IDL state fields and the executed-model props that carry them.
+const CONTROL_STATE_FIELDS: Array<[string, string]> = [
+  ["value", "data-dui-control-value"],
+  ["checked", "data-dui-control-checked"],
+  ["indeterminate", "data-dui-control-indeterminate"],
+  ["selected", "data-dui-control-selected"],
+  ["selectedIndex", "data-dui-control-selected-index"],
+];
+
 function modelAttributes(element: Json): { attrs: Map<string, string>; unknown: Set<string> } {
   const attrs = new Map<string, string>();
   const unknown = new Set<string>();
@@ -1628,6 +1637,52 @@ ${dom.computed.backgroundSize}`
           comparedValue: "visible",
           outcome: "wrong",
           reason: "visibility mismatch: Chrome hides element while dui paints it visible",
+        });
+      }
+    }
+  }
+  // Form-control state: Chrome paints the live IDL state (value, checkedness, selectedness),
+  // which content attributes do not carry. A reference that records it (`control`) is compared
+  // with the state an executed model observed (`data-dui-control-*`). A mismatch is wrong; a
+  // model that did not observe the state (no settled DOM) is unresolved. References without
+  // control evidence add no rows.
+  for (const pair of alignment.pairs) {
+    if (!pair.tagMatch) continue;
+    const dom = chromeElements[pair.chromeIndex];
+    const chromeControl = dom.control;
+    if (!chromeControl || typeof chromeControl !== "object") continue;
+    const element = modelWithParents[pair.modelIndex];
+    for (const [field, prop] of CONTROL_STATE_FIELDS) {
+      if (!(field in chromeControl)) continue;
+      const chromeValue = String(chromeControl[field]);
+      const baseRow: Json = {
+        elementIndex: pair.modelIndex,
+        nodeId: element.id,
+        tag: element.tag,
+        property: `control.${field}`,
+        chrome: chromeValue,
+        alignmentConfidence: pair.confidence,
+      };
+      const observed = literalValue(element.props?.[prop]);
+      if (typeof observed !== "string") {
+        counts.unresolved += 1;
+        rows.push({
+          ...baseRow,
+          dui: "unresolved",
+          outcome: "unresolved",
+          reason: "form-control state was not observed: the model has no executed settled DOM",
+        });
+      } else if (observed === chromeValue) {
+        counts.match += 1;
+        rows.push({ ...baseRow, dui: observed, comparedValue: observed, outcome: "match" });
+      } else {
+        counts.wrong += 1;
+        rows.push({
+          ...baseRow,
+          dui: observed,
+          comparedValue: observed,
+          outcome: "wrong",
+          reason: "form-control state mismatch",
         });
       }
     }

@@ -1025,6 +1025,43 @@ fn execution_canvas_evidence(execution: &Value) -> std::collections::BTreeMap<St
         .collect()
 }
 
+/// Observed form-control IDL state from the settled DOM, keyed by the executor's field name.
+/// Each field becomes `data-dui-control-<name>` with its value and
+/// `data-dui-control-<name>-source` with `markup` or `property`.
+const CONTROL_STATE_PROPS: [(&str, &str); 5] = [
+    ("value", "data-dui-control-value"),
+    ("checked", "data-dui-control-checked"),
+    ("indeterminate", "data-dui-control-indeterminate"),
+    ("selected", "data-dui-control-selected"),
+    ("selectedIndex", "data-dui-control-selected-index"),
+];
+
+fn insert_control_state_props(props: &mut Map<String, Value>, control: &Map<String, Value>) {
+    for (field, prop) in CONTROL_STATE_PROPS {
+        let Some(entry) = control.get(field).and_then(Value::as_object) else {
+            continue;
+        };
+        let Some(source) = entry
+            .get("source")
+            .and_then(Value::as_str)
+            .filter(|source| matches!(*source, "markup" | "property"))
+        else {
+            continue;
+        };
+        let value = match entry.get("value") {
+            Some(Value::String(text)) => text.clone(),
+            Some(Value::Bool(flag)) => flag.to_string(),
+            Some(Value::Number(number)) => number.to_string(),
+            _ => continue,
+        };
+        props.insert(prop.into(), literal(Value::String(value)));
+        props.insert(
+            format!("{prop}-source"),
+            literal(Value::String(source.to_owned())),
+        );
+    }
+}
+
 fn convert_node(
     node: &Value,
     next_id: &mut u64,
@@ -1181,6 +1218,9 @@ fn convert_node(
                         props.insert("style".into(), style);
                     }
                 }
+            }
+            if let Some(control) = node.get("control").and_then(Value::as_object) {
+                insert_control_state_props(&mut props, control);
             }
             let label = provenance
                 .and_then(|value| value.get("label"))

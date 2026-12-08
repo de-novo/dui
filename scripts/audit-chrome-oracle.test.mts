@@ -1232,6 +1232,106 @@ test("audit flags compounded inherited em font-size as wrong and matches resolve
   }
 });
 
+test("audit compares observed form-control state with a reference that records it", () => {
+  const stage = mkdtempSync(join(tmpdir(), "dui-audit-control-"));
+  try {
+    const modelPath = join(stage, "model.json");
+    const chromePath = join(stage, "chrome.json");
+    const outPath = join(stage, "audit.json");
+    const literal = (value: string) => ({ kind: "literal", value });
+    const input = (props: Record<string, unknown>) => ({
+      kind: "element",
+      tag: "input",
+      style: [],
+      props,
+      children: [],
+    });
+    const model = {
+      documentStyle: { rootFontSize: { unit: "px", value: 16 } },
+      components: [
+        {
+          id: "test#Root",
+          root: {
+            kind: "element",
+            tag: "body",
+            style: [],
+            props: {},
+            children: [
+              input({
+                "data-dui-control-value": literal("admin@example.com"),
+                "data-dui-control-value-source": literal("property"),
+              }),
+              input({
+                "data-dui-control-value": literal(""),
+                "data-dui-control-value-source": literal("markup"),
+              }),
+              input({ placeholder: literal("unobserved") }),
+              input({}),
+            ],
+          },
+        },
+      ],
+    };
+    const control = (index: number, value: Record<string, unknown> | undefined) => ({
+      index,
+      tag: "input",
+      xpath: `/html[1]/body[1]/input[${index - 1}]`,
+      rendered: true,
+      text: {},
+      computed: {},
+      ...(value ? { control: value } : {}),
+    });
+    const chrome = {
+      viewport: { width: 1440, height: 900 },
+      elements: [
+        { index: 0, tag: "html", xpath: "/html[1]", rendered: true, text: {} },
+        {
+          index: 1,
+          tag: "body",
+          xpath: "/html[1]/body[1]",
+          rendered: true,
+          text: {},
+          computed: {},
+        },
+        control(2, { value: "admin@example.com" }),
+        control(3, { value: "typed in Chrome" }),
+        control(4, { value: "" }),
+        control(5, undefined),
+      ],
+    };
+    writeFileSync(modelPath, JSON.stringify(model));
+    writeFileSync(chromePath, JSON.stringify(chrome));
+    const script = resolve(import.meta.dirname, "audit-chrome-oracle.mts");
+    const result = spawnSync(
+      process.execPath,
+      [
+        script,
+        "--model",
+        modelPath,
+        "--component",
+        "test#Root",
+        "--chrome",
+        chromePath,
+        "--out",
+        outPath,
+      ],
+      { encoding: "utf8" },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    const report = JSON.parse(readFileSync(outPath, "utf8"));
+    const rows = report.rows
+      .filter((row: Record<string, unknown>) => row.property === "control.value")
+      .map((row: Record<string, unknown>) => [row.elementIndex, row.outcome, row.chrome, row.dui]);
+    assert.deepEqual(rows, [
+      [1, "match", "admin@example.com", "admin@example.com"],
+      [2, "wrong", "typed in Chrome", ""],
+      [3, "unresolved", "", "unresolved"],
+    ]);
+  } finally {
+    rmSync(stage, { recursive: true, force: true });
+  }
+});
+
 test("audit excludes every row of an unverified (layout-read-unknown) screen from the comparison", () => {
   const stage = mkdtempSync(join(tmpdir(), "dui-audit-layout-unverified-"));
   try {
@@ -1365,6 +1465,125 @@ test("audit excludes every row of an unverified (layout-read-unknown) screen fro
     }
     assert.deepEqual(report.wrong, []);
     assert.equal(report.counts.styleEvidenceIncomplete, verified.counts.styleEvidenceIncomplete);
+  } finally {
+    rmSync(stage, { recursive: true, force: true });
+  }
+});
+
+test("audit excludes form-control state rows of an unverified (layout-read-unknown) screen", () => {
+  const stage = mkdtempSync(join(tmpdir(), "dui-audit-control-unverified-"));
+  try {
+    const modelPath = join(stage, "model.json");
+    const chromePath = join(stage, "chrome.json");
+    const outPath = join(stage, "audit.json");
+    const literal = (value: string) => ({ kind: "literal", value });
+    const input = (props: Record<string, unknown>) => ({
+      kind: "element",
+      tag: "input",
+      style: [],
+      props,
+      children: [],
+    });
+    const model = (diagnostics: unknown[]) => ({
+      documentStyle: { rootFontSize: { unit: "px", value: 16 } },
+      diagnostics,
+      components: [
+        {
+          id: "test#Root",
+          root: {
+            kind: "element",
+            tag: "body",
+            style: [],
+            props: {},
+            children: [
+              input({ "data-dui-control-value": literal("admin@example.com") }),
+              input({ "data-dui-control-value": literal("") }),
+              input({}),
+            ],
+          },
+        },
+      ],
+    });
+    const control = (index: number, value: Record<string, unknown>) => ({
+      index,
+      tag: "input",
+      xpath: `/html[1]/body[1]/input[${index - 1}]`,
+      rendered: true,
+      text: {},
+      computed: {},
+      control: value,
+    });
+    writeFileSync(
+      chromePath,
+      JSON.stringify({
+        viewport: { width: 1440, height: 900 },
+        elements: [
+          { index: 0, tag: "html", xpath: "/html[1]", rendered: true, text: {} },
+          {
+            index: 1,
+            tag: "body",
+            xpath: "/html[1]/body[1]",
+            rendered: true,
+            text: {},
+            computed: {},
+          },
+          control(2, { value: "admin@example.com" }),
+          control(3, { value: "typed in Chrome" }),
+          control(4, { value: "" }),
+        ],
+      }),
+    );
+    const script = resolve(import.meta.dirname, "audit-chrome-oracle.mts");
+    const audit = (diagnostics: unknown[]) => {
+      writeFileSync(modelPath, JSON.stringify(model(diagnostics)));
+      const result = spawnSync(
+        process.execPath,
+        [
+          script,
+          "--model",
+          modelPath,
+          "--component",
+          "test#Root",
+          "--chrome",
+          chromePath,
+          "--out",
+          outPath,
+        ],
+        { encoding: "utf8" },
+      );
+      assert.equal(result.status, 0, result.stderr);
+      return JSON.parse(readFileSync(outPath, "utf8"));
+    };
+    const controlRows = (report: { rows: Record<string, unknown>[] }) =>
+      report.rows.filter((row) => row.property === "control.value");
+    // Verified: one match, one wrong, one unresolved control row.
+    const verified = audit([]);
+    assert.deepEqual(
+      controlRows(verified).map((row) => row.outcome),
+      ["match", "wrong", "unresolved"],
+    );
+    // Unverified: the same rows are excluded, keep their outcome as evidence, and are counted
+    // with every other row of the screen.
+    const report = audit([{ code: "layout-read-unknown", message: "getBoundingClientRect x1" }]);
+    const rows = controlRows(report);
+    assert.deepEqual(
+      rows.map((row) => [row.outcome, row.outcomeIfVerified, row.comparedValue]),
+      [
+        ["unverified", "match", undefined],
+        ["unverified", "wrong", undefined],
+        ["unverified", "unresolved", undefined],
+      ],
+    );
+    for (const row of rows) assert.equal(row.reason, "layout read unknown");
+    assert.equal(report.counts.wrong, 0);
+    assert.equal(report.counts.match, 0);
+    assert.equal(report.counts.unresolved, 0);
+    assert.equal(
+      report.counts.unverifiedLayoutReadUnknown,
+      report.rows.filter((row: Record<string, unknown>) => row.outcomeIfVerified !== undefined)
+        .length,
+    );
+    assert.ok(report.counts.unverifiedLayoutReadUnknown >= rows.length);
   } finally {
     rmSync(stage, { recursive: true, force: true });
   }

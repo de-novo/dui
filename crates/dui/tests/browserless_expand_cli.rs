@@ -1641,6 +1641,140 @@ style.sheet.insertRule('.runtime-font-target { font-size: 12px; }', 0);
     );
 }
 
+fn element_with_id<'a>(node: &'a Value, id: &str) -> Option<&'a Value> {
+    if node
+        .get("props")
+        .and_then(|props| props.get("id"))
+        .and_then(|expr| expr.get("value"))
+        .and_then(Value::as_str)
+        == Some(id)
+    {
+        return Some(node);
+    }
+    node.get("children")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .find_map(|child| element_with_id(child, id))
+}
+
+fn literal_prop<'a>(element: &'a Value, name: &str) -> Option<&'a str> {
+    element
+        .get("props")
+        .and_then(|props| props.get(name))
+        .and_then(|expr| expr.get("value"))
+        .and_then(Value::as_str)
+}
+
+#[test]
+fn executed_form_control_state_is_observed_with_provenance() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        &runtime_style_script(
+            r#"
+const target = document.createElement('form');
+target.innerHTML = `
+  <input id="email" type="email" placeholder="you@example.com"><b id="email-mark">e</b>
+  <input id="empty" type="text" placeholder="search"><i id="empty-mark">p</i>
+  <input id="initial" type="text" value="from markup">
+  <input id="agree" type="checkbox"><b id="agree-mark">c</b>
+  <input id="mixed" type="checkbox">
+  <input id="plain" type="radio" name="r" checked>
+  <textarea id="notes">markup text</textarea>
+  <select id="pick"><option>a</option><option selected>b</option><option>c</option></select>`;
+window.__duiTarget = target;
+target.querySelector('#email').value = 'admin@example.com';
+target.querySelector('#agree').checked = true;
+target.querySelector('#mixed').indeterminate = true;
+target.querySelector('#notes').value = 'typed text';
+target.querySelector('#pick').selectedIndex = 2;
+const style = document.createElement('style');
+style.textContent = 'input:checked + b { font-size: 21px; } input:placeholder-shown + b { font-size: 22px; } input:placeholder-shown + i { font-size: 23px; }';
+document.head.appendChild(style);
+"#,
+        ),
+    );
+    let out = directory.path().join("form-state.json");
+    let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let control = |id: &str, field: &str| {
+        let element = element_with_id(&root, id).unwrap_or_else(|| panic!("element #{id}"));
+        let prop = format!("data-dui-control-{field}");
+        (
+            literal_prop(element, &prop).map(str::to_owned),
+            literal_prop(element, &format!("{prop}-source")).map(str::to_owned),
+        )
+    };
+    let observed = |value: &str, source: &str| (Some(value.to_owned()), Some(source.to_owned()));
+    // Script-set IDL state that no content attribute carries is an observed property.
+    assert_eq!(
+        control("email", "value"),
+        observed("admin@example.com", "property")
+    );
+    assert_eq!(control("agree", "checked"), observed("true", "property"));
+    assert_eq!(
+        control("mixed", "indeterminate"),
+        observed("true", "property")
+    );
+    assert_eq!(
+        control("notes", "value"),
+        observed("typed text", "property")
+    );
+    assert_eq!(control("pick", "selected-index"), observed("2", "property"));
+    // State that the element's own markup already yields is labelled as markup.
+    assert_eq!(
+        control("initial", "value"),
+        observed("from markup", "markup")
+    );
+    assert_eq!(control("empty", "value"), observed("", "markup"));
+    assert_eq!(control("plain", "checked"), observed("true", "markup"));
+    assert_eq!(control("mixed", "checked"), observed("false", "markup"));
+    let pick = element_with_id(&root, "pick").expect("select");
+    let options = pick["children"]
+        .as_array()
+        .expect("options")
+        .iter()
+        .filter(|child| child["tag"] == "option")
+        .map(|option| {
+            (
+                literal_prop(option, "data-dui-control-selected").unwrap_or_default(),
+                literal_prop(option, "data-dui-control-selected-source").unwrap_or_default(),
+            )
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(
+        options,
+        vec![
+            ("false", "markup"),
+            ("false", "property"),
+            ("true", "property")
+        ]
+    );
+    // The settled state, not the markup, decides :checked and :placeholder-shown.
+    let font = |id: &str| {
+        let element = element_with_id(&root, id).unwrap_or_else(|| panic!("element #{id}"));
+        style_entries(element, "fontSize")
+            .into_iter()
+            .find_map(style_length_px)
+    };
+    assert_eq!(
+        font("agree-mark"),
+        Some(21.0),
+        "{}",
+        serde_json::to_string_pretty(&element_with_id(&root, "agree-mark")).unwrap_or_default()
+    );
+    assert_ne!(font("email-mark"), Some(22.0));
+    assert_eq!(font("empty-mark"), Some(23.0));
+
+    let static_out = directory.path().join("form-state-static.json");
+    let (static_response, _) = run_expand(directory.path(), &static_out, &[]);
+    assert_eq!(static_response["execution"]["status"], "off");
+    let static_text = fs::read_to_string(&static_out).expect("static output");
+    assert!(!static_text.contains("data-dui-control-"));
+}
+
 #[test]
 fn runtime_text_style_participates_in_stylesheet_order() {
     let directory = tempfile::tempdir().expect("tempdir");
