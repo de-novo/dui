@@ -1062,6 +1062,9 @@ fn inline_style(style: &str) -> Option<Value> {
             continue;
         };
         let key = key.trim();
+        if !dui_css::supports::known_declaration_property(key) {
+            continue;
+        }
         let key = if key.starts_with("--") {
             key.to_owned()
         } else {

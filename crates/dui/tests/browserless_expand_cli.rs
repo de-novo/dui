@@ -1583,6 +1583,75 @@ fn finite_layout_reads_leave_the_settled_document_untainted() {
     assert_eq!(padding, Some(12.0), "{cell}");
 }
 
+#[test]
+fn unknown_stylesheet_property_names_do_not_make_layout_reads_unknown() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const status = document.createElement('p');
+const clip = document.createElement('div');
+clip.className = 'clip';
+const wide = document.createElement('div');
+wide.className = 'wide';
+clip.appendChild(wide);
+root.append(status, clip);
+document.body.appendChild(root);
+if (clip.offsetWidth < clip.scrollWidth) status.setAttribute('data-overflow', 'yes');
+"#,
+    );
+    fs::write(
+        directory.path().join("project/dist/index.html"),
+        r#"<!doctype html><html><head><title>fixture</title><style>.clip { width: 40px; height: 10px; overflow: hidden; webkit-user-select: none; -moz-user-select: none; definitely-unknown-fixture-property: 1; -webkit-user-select: none; --fixture-custom: 1; cursor: pointer; } .wide { width: 120px; height: 10px; }</style></head><body><div id="root"></div><script type="module" src="/assets/index.js"></script></body></html>"#,
+    )
+    .expect("client shell with initial stylesheet");
+    let out = directory.path().join("unknown-properties.json");
+    let report = directory.path().join("unknown-properties-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["execution"]["status"], "executed");
+    let report = report_json(&report);
+    assert_eq!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{}",
+        report["measurementReads"]
+    );
+    assert!(
+        response["execution"]["verification"].is_null(),
+        "{response}"
+    );
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let status = find_element_by_tag(&root, "p").expect("status");
+    assert_eq!(status["props"]["data-overflow"]["value"], "yes", "{status}");
+    let clip = find_element_by_class(&root, "clip").expect("clip");
+    let unmodeled: Vec<&str> = clip["unmodeledStyle"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|entry| entry["cssProperty"].as_str())
+        .collect();
+    assert!(
+        unmodeled.contains(&"-webkit-user-select"),
+        "accepted prefixed names remain cascade evidence: {clip}"
+    );
+    assert!(
+        unmodeled.contains(&"cursor"),
+        "valid unmodeled standard properties remain evidence: {clip}"
+    );
+    for dropped in [
+        "webkit-user-select",
+        "-moz-user-select",
+        "definitely-unknown-fixture-property",
+    ] {
+        assert!(
+            !unmodeled.contains(&dropped),
+            "{dropped} must drop at parse time: {clip}"
+        );
+    }
+}
+
 /// Neutral fixture for #943: a clipping container measures `offsetWidth < scrollWidth` and
 /// branches. Its overflow comes from a box, so the layout bridge proves every value the
 /// branch reads; paint-only values the cascade cannot resolve (custom-property colors) do not

@@ -544,14 +544,14 @@ fn collect_declarations<S: Stylesheet + ?Sized>(
             .map(str::trim_end)
             .unwrap_or(value);
         let raw_name = name.trim();
+        if raw_name.is_empty() || !crate::supports::known_declaration_property(raw_name) {
+            continue;
+        }
         let name = if raw_name.starts_with("--") {
             raw_name.to_owned()
         } else {
             crate::properties::canonical_property_name(&raw_name.to_ascii_lowercase()).to_owned()
         };
-        if name.is_empty() {
-            continue;
-        }
         let from = m::StyleSource {
             syntax: m::StyleSyntax::Stylesheet,
             text: text.into(),
@@ -4455,6 +4455,31 @@ mod tests {
             find_longhand(".flow-bad", "flex-direction"),
             Some(m::StyleValue::Unresolved { .. })
         ));
+    }
+
+    #[test]
+    fn unknown_property_names_drop_at_parse_time_while_valid_names_remain() {
+        let css = ".x{WIDTH:40px;webkit-user-select:none;-moz-user-select:none;definitely-unknown-dui-property:1;-webkit-user-select:none;--fixture-custom:1;accent-color:red}";
+        let file =
+            crate::parse_stylesheet("bundle.css", css.into(), &mut tree_sitter::Parser::new())
+                .expect("css parse");
+        let table = parse_file(&file).model;
+        let rule = table.rules.iter().find(|r| r.selector == ".x").expect(".x");
+        let names: Vec<&str> = rule
+            .declarations
+            .iter()
+            .map(|declaration| declaration.css_property.as_str())
+            .collect();
+        assert_eq!(
+            names,
+            vec![
+                "width",
+                "-webkit-user-select",
+                "--fixture-custom",
+                "accent-color"
+            ],
+            "{rule:#?}"
+        );
     }
 
     #[test]

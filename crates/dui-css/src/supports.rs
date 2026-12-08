@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
 pub const SUPPORT_ENGINE: &str = "chromium";
-pub const SUPPORT_DATA_VERSION: &str = "chromium-support-v1.2026-12-03";
+pub const SUPPORT_DATA_VERSION: &str = "chromium-support-v1.2026-12-08";
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum SupportFact {
@@ -46,6 +46,7 @@ impl SupportFact {
 struct SupportData {
     declarations: BTreeMap<String, bool>,
     selectors: BTreeMap<String, bool>,
+    properties: BTreeMap<String, bool>,
 }
 
 fn boolean_section(text: &str, section: &str) -> BTreeMap<String, bool> {
@@ -90,6 +91,7 @@ fn load_support_data() -> SupportData {
     SupportData {
         declarations: boolean_section(text, "declarations"),
         selectors: boolean_section(text, "selectors"),
+        properties: boolean_section(text, "properties"),
     }
 }
 
@@ -409,6 +411,25 @@ fn evaluate(text: &str, depth: usize) -> SupportFact {
     SupportFact::Unknown
 }
 
+/// Whether the fixed Chromium support baseline accepts this declaration property name.
+/// Custom properties are valid by CSS syntax and need no table entry. Escaped standard
+/// names are decoded only for the support lookup; callers keep their original evidence text.
+pub fn known_declaration_property(raw_name: &str) -> bool {
+    let raw_name = raw_name.trim();
+    if raw_name.starts_with("--") {
+        return true;
+    }
+    if support_data().properties.is_empty() {
+        return true;
+    }
+    let decoded = crate::value::css_ident(raw_name).unwrap_or_else(|| raw_name.to_owned());
+    support_data()
+        .properties
+        .get(&decoded.to_ascii_lowercase())
+        .copied()
+        .unwrap_or(false)
+}
+
 /// Evaluate one `@supports` precondition against the fixed Chromium support baseline.
 /// Malformed logic, unlisted features and unlisted selector arguments are unknown.
 pub fn evaluate_supports(query: &str) -> SupportFact {
@@ -454,6 +475,32 @@ mod tests {
             evaluate_supports("(display: grid) or (definitely-unknown-dui-feature: value)"),
             SupportFact::Yes,
         );
+    }
+
+    #[test]
+    fn chromium_property_names_come_from_the_support_baseline() {
+        for accepted in [
+            "width",
+            "accent-color",
+            "float",
+            "-webkit-user-select",
+            "-webkit-margin-start",
+        ] {
+            assert!(known_declaration_property(accepted), "{accepted}");
+        }
+        assert!(
+            known_declaration_property("WIDTH"),
+            "names are ASCII case-insensitive"
+        );
+        assert!(known_declaration_property("--fixture-custom"));
+        for dropped in [
+            "webkit-user-select",
+            "-moz-user-select",
+            "-webkit-backdrop-filter",
+            "definitely-unknown-dui-property",
+        ] {
+            assert!(!known_declaration_property(dropped), "{dropped}");
+        }
     }
 
     #[test]
