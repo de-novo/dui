@@ -5504,6 +5504,24 @@ fn extract_in_context_impl<'a>(
             }
         }
     }
+    for (href, _, reason) in &resources.failed_stylesheets {
+        let message = format!("{href}: {reason}");
+        if !model.diagnostics.iter().any(|diagnostic| {
+            diagnostic.code == "stylesheet-load-failed" && diagnostic.message == message
+        }) {
+            model.diagnostics.push(m::Diagnostic {
+                code: "stylesheet-load-failed".into(),
+                message,
+                location: None,
+            });
+        }
+    }
+    for (href, _, reason) in &resources.unreadable_stylesheets {
+        built_unreadable.push(m::UnreadableStylesheet {
+            href: href.clone(),
+            reason: reason.clone(),
+        });
+    }
     if !built_unreadable.is_empty() {
         let screens: Vec<String> = model
             .screens
@@ -5524,6 +5542,10 @@ fn extract_in_context_impl<'a>(
         }
     }
     if !resources.local_stylesheets.is_empty() {
+        let cascade_input_paths: BTreeSet<String> = built_paths
+            .iter()
+            .map(|path| path.to_string_lossy().replace('\\', "/"))
+            .collect();
         let screens: Vec<String> = model
             .screens
             .iter()
@@ -5544,13 +5566,45 @@ fn extract_in_context_impl<'a>(
                     m::ReadableStylesheet {
                         href: None,
                         file: Some(path.clone()),
-                        cascade_file: None,
+                        cascade_file: cascade_input_paths.contains(path).then(|| path.clone()),
                         source_start: None,
                         source_end: None,
                     },
                 );
             }
         }
+    }
+    if let Some(table) = model.built_css_cascade.as_mut() {
+        let mut position = table
+            .unknown_sheets
+            .last()
+            .map_or(0, |sheet| sheet.position.saturating_add(1));
+        let mut seen: BTreeSet<(String, String)> = table
+            .unknown_sheets
+            .iter()
+            .map(|sheet| (sheet.href.clone().unwrap_or_default(), sheet.reason.clone()))
+            .collect();
+        let mut push_unknown = |href: String, reason: String| {
+            if seen.insert((href.clone(), reason.clone())) {
+                table.unknown_sheets.push(m::BuiltCssUnknownSheet {
+                    position,
+                    href: Some(href),
+                    reason,
+                    when: Vec::new(),
+                });
+                position = position.saturating_add(1);
+            }
+        };
+        for href in &resources.external_stylesheets {
+            push_unknown(
+                href.clone(),
+                "external stylesheet rules are unavailable without fetching".into(),
+            );
+        }
+        for entry in &built_unreadable {
+            push_unknown(entry.href.clone(), entry.reason.clone());
+        }
+        table.unknown_sheets.sort_by_key(|sheet| sheet.position);
     }
     log_extract_phase("font_face_scan", font_face_start);
     static_selection::apply(project, &files, &mut model);

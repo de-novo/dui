@@ -12,6 +12,7 @@
 > 也未同步屏幕级 `documentStyle.styleEvidence`、缺失样式证据的 userAgent unresolved 降级，以及初始不可读样式表的 incomplete 标记规则。
 > 也未同步按样式表逐个判断的 readableStylesheets/cascadeFile 精确匹配，以及缺失已读样式表时 author winner、继承值和 user-agent 值一起降为 `style evidence missing` 的规则。
 > 也未同步 SvelteKit 生成路由清单与 Angular 可执行路由配置的框架路由清单提取、`svelte` 文件语言值，以及这些组件暂时保持占位符的说明。
+> 也未同步静态提取中的 served content type/compat mode 样式表拒绝、无规则样式表的 `cascadeFile` 表示，以及初始 unreadable sheet 的 positioned `unknownSheets` 模型。
 > 也未同步不完整 HTML 文档（`incomplete-document`）、未证明首访脚本（`unproven-script`）以及类属性缺失非内联样式规则时降为 `style evidence missing` 的规则。
 > 也未同步执行器按 `rules/served-content-types.v1.json` 内容类型与文档模式拒绝非 CSS 样式表（`stylesheet-load-failed`）以及由 `cascadeFile` 证明的样式表表示规则。
 > 也未同步文档级屏幕（`<page>.html#document`）的文档根执行证明与 `settledUrl` 路由/哈希重定向守卫规则。

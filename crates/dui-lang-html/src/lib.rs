@@ -4,6 +4,7 @@
 //! executing scripts, starting a server, or opening a browser. Framework integrations should call
 //! this crate instead of duplicating HTML parsing in Next/Vue/Astro adapters.
 
+use dui_core::served_content::{StylesheetResponseDecision, stylesheet_response_decision};
 use dui_core::{html_parser, source_model as m};
 use dui_css::properties::DIRECT;
 use serde_json::Value;
@@ -54,6 +55,7 @@ struct DomNode {
 
 struct Dom {
     recovered_errors: bool,
+    document_mode: dui_core::html_parser::HtmlDocumentMode,
     path: String,
     site_path: String,
     src: String,
@@ -105,6 +107,7 @@ fn parse_html(path: &str, src: String) -> Result<Dom, String> {
 
 fn parse_html_in_site(path: &str, site_path: &str, src: String) -> Result<Dom, String> {
     let parsed = html_parser::parse(&src);
+    let document_mode = parsed.document_mode;
     let lines = LineIndex::new(&src);
     let mut nodes = Vec::with_capacity(parsed.nodes.len());
     for node in parsed.nodes {
@@ -163,6 +166,7 @@ fn parse_html_in_site(path: &str, site_path: &str, src: String) -> Result<Dom, S
     }
     Ok(Dom {
         recovered_errors: parsed.parse_errors,
+        document_mode,
         path: path.into(),
         site_path: site_path.into(),
         src,
@@ -932,6 +936,7 @@ fn document_style_evidence(
     dom: &Dom,
     script_has_unproven_effects: bool,
     screen_ids: &[String],
+    diagnostics: &mut Vec<m::Diagnostic>,
 ) -> Vec<m::ScreenStyleEvidence> {
     let mut observed = BTreeSet::new();
     let mut unreadable = Vec::new();
@@ -975,6 +980,32 @@ fn document_style_evidence(
                     continue;
                 };
                 let project_path = project_relative(site_prefix, &site_path);
+                let decision =
+                    stylesheet_response_decision(&site_path, href, Some(dom.document_mode));
+                match &decision {
+                    StylesheetResponseDecision::Accepted { .. } => {}
+                    StylesheetResponseDecision::Refused { reason, .. } => {
+                        let message = format!("{href}: {reason}");
+                        if !diagnostics.iter().any(|diagnostic| {
+                            diagnostic.code == "stylesheet-load-failed"
+                                && diagnostic.message == message
+                        }) {
+                            diagnostics.push(m::Diagnostic {
+                                code: "stylesheet-load-failed".into(),
+                                message,
+                                location: None,
+                            });
+                        }
+                        continue;
+                    }
+                    StylesheetResponseDecision::Unknown { reason, .. } => {
+                        unreadable.push(m::UnreadableStylesheet {
+                            href: href.to_owned(),
+                            reason: reason.clone(),
+                        });
+                        continue;
+                    }
+                }
                 let Some(full) = safe_project_path(site_root, &site_path) else {
                     unreadable.push(m::UnreadableStylesheet {
                         href: href.to_owned(),
@@ -991,7 +1022,7 @@ fn document_style_evidence(
                         m::ReadableStylesheet {
                             href: Some(href.to_owned()),
                             file: Some(project_path.clone()),
-                            cascade_file: None,
+                            cascade_file: Some(project_path.clone()),
                             source_start: None,
                             source_end: None,
                         },
@@ -1023,7 +1054,7 @@ fn document_style_evidence(
                         m::ReadableStylesheet {
                             href: None,
                             file: Some(project_path.clone()),
-                            cascade_file: None,
+                            cascade_file: Some(project_path.clone()),
                             source_start: u32::try_from(start).ok(),
                             source_end: u32::try_from(end).ok(),
                         },
@@ -1083,7 +1114,10 @@ fn ordered_css_inputs(
                     let Some(site_path) = normalize_relative(&dom.site_path, href) else {
                         continue;
                     };
-                    if seen_linked.insert(site_path.clone()) {
+                    if stylesheet_response_decision(&site_path, href, Some(dom.document_mode))
+                        .is_accepted()
+                        && seen_linked.insert(site_path.clone())
+                    {
                         out.push(OrderedCssInput::Linked {
                             project_path: project_relative(site_prefix, &site_path),
                             site_path,
@@ -1119,6 +1153,159 @@ fn mask_except_range(src: &str, start: usize, end: usize) -> String {
     String::from_utf8(bytes).unwrap_or_default()
 }
 
+fn empty_static_cascade() -> m::BuiltCssCascade {
+    m::BuiltCssCascade {
+        version: 1,
+        support_baseline: Some(m::BuiltCssSupportBaseline {
+            engine: m::BuiltCssSupportEngine::Chromium,
+            data_version: dui_css::supports::SUPPORT_DATA_VERSION.into(),
+        }),
+        layers: Vec::new(),
+        rules: Vec::new(),
+        registered_properties: Vec::new(),
+        keyframes: Vec::new(),
+        candidate_sets: Vec::new(),
+        match_limits: Vec::new(),
+        unknown_sheets: Vec::new(),
+    }
+}
+
+fn push_unknown_sheet(
+    sheets: &mut Vec<m::BuiltCssUnknownSheet>,
+    seen: &mut BTreeSet<(String, String)>,
+    position: u32,
+    href: Option<String>,
+    reason: String,
+) {
+    let key = (href.clone().unwrap_or_default(), reason.clone());
+    if !seen.insert(key) {
+        return;
+    }
+    sheets.push(m::BuiltCssUnknownSheet {
+        position,
+        href,
+        reason,
+        when: Vec::new(),
+    });
+}
+
+/// Static document sheets whose rules extraction cannot prove. Positions count style
+/// owners in extraction order, including refused sheets, matching the document-order
+/// evidence available to the shared cascade. The media bound is deliberately empty for
+/// linked sheets: as in the runtime model, a pending or failed network load cannot prove
+/// that the settled media attribute bounds the unknown rules.
+fn scan_static_unknown_sheets(
+    doms: &BTreeMap<String, Dom>,
+    html_paths: &[String],
+    site_root: &Path,
+) -> Vec<m::BuiltCssUnknownSheet> {
+    let mut sheets = Vec::new();
+    let mut seen = BTreeSet::new();
+    let mut position = 0u32;
+    for html_path in html_paths {
+        let dom = &doms[html_path];
+        for node in &dom.nodes {
+            match node.tag.as_deref() {
+                Some("style") => {
+                    let current = position;
+                    position = position.saturating_add(1);
+                    let Some((start, end)) = node.raw_text_range else {
+                        continue;
+                    };
+                    if end <= start {
+                        continue;
+                    }
+                    let Some(src) = dom.src.get(start..end) else {
+                        push_unknown_sheet(
+                            &mut sheets,
+                            &mut seen,
+                            current,
+                            None,
+                            "inline stylesheet source range is unavailable".into(),
+                        );
+                        continue;
+                    };
+                    if dui_css::StylesheetFile::parse(dom.path.clone(), src.to_owned()).is_err() {
+                        push_unknown_sheet(
+                            &mut sheets,
+                            &mut seen,
+                            current,
+                            None,
+                            "inline stylesheet rules could not be extracted".into(),
+                        );
+                    }
+                }
+                Some("link") => {
+                    let rel = node
+                        .attrs
+                        .get("rel")
+                        .and_then(Value::as_str)
+                        .unwrap_or_default();
+                    if !rel
+                        .split_ascii_whitespace()
+                        .any(|part| part.eq_ignore_ascii_case("stylesheet"))
+                    {
+                        continue;
+                    }
+                    let current = position;
+                    position = position.saturating_add(1);
+                    let Some(href) = node.attrs.get("href").and_then(Value::as_str) else {
+                        continue;
+                    };
+                    let Some(site_path) = normalize_relative(&dom.site_path, href) else {
+                        push_unknown_sheet(
+                            &mut sheets,
+                            &mut seen,
+                            current,
+                            Some(href.to_owned()),
+                            "external stylesheet rules are unavailable without fetching".into(),
+                        );
+                        continue;
+                    };
+                    match stylesheet_response_decision(&site_path, href, Some(dom.document_mode)) {
+                        StylesheetResponseDecision::Accepted { .. } => {
+                            let unavailable = safe_project_path(site_root, &site_path)
+                                .and_then(|full| fs::read_to_string(full).ok());
+                            match unavailable {
+                                None => push_unknown_sheet(
+                                    &mut sheets,
+                                    &mut seen,
+                                    current,
+                                    Some(href.to_owned()),
+                                    "stylesheet could not be read as UTF-8".into(),
+                                ),
+                                Some(src) => {
+                                    if dui_css::StylesheetFile::parse(site_path.clone(), src)
+                                        .is_err()
+                                    {
+                                        push_unknown_sheet(
+                                            &mut sheets,
+                                            &mut seen,
+                                            current,
+                                            Some(href.to_owned()),
+                                            "stylesheet rules could not be extracted".into(),
+                                        );
+                                    }
+                                }
+                            }
+                        }
+                        StylesheetResponseDecision::Refused { .. } => {}
+                        StylesheetResponseDecision::Unknown { reason, .. } => push_unknown_sheet(
+                            &mut sheets,
+                            &mut seen,
+                            current,
+                            Some(href.to_owned()),
+                            reason,
+                        ),
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    sheets
+}
+
 struct SharedCascade {
     table: m::BuiltCssCascade,
     candidate_set_id: String,
@@ -1129,6 +1316,7 @@ fn build_shared_cascade(
     site_root: &Path,
     doms: &BTreeMap<String, Dom>,
     diagnostics: &mut Vec<m::Diagnostic>,
+    unknown_sheets: Vec<m::BuiltCssUnknownSheet>,
 ) -> Option<SharedCascade> {
     struct OwnedSheet {
         path: String,
@@ -1172,7 +1360,16 @@ fn build_shared_cascade(
         }
     }
     if sheets.is_empty() {
-        return None;
+        if unknown_sheets.is_empty() {
+            return None;
+        }
+        let mut table = empty_static_cascade();
+        table.unknown_sheets = unknown_sheets;
+        let candidate_set_id = String::new();
+        return Some(SharedCascade {
+            table,
+            candidate_set_id,
+        });
     }
     let sources: Vec<_> = sheets
         .iter()
@@ -1184,19 +1381,51 @@ fn build_shared_cascade(
             order_group: index as u32,
         })
         .collect();
-    let combined = dui_css::combine_sources(&sources).ok()?;
+    let Ok(combined) = dui_css::combine_sources(&sources) else {
+        let mut table = empty_static_cascade();
+        table.unknown_sheets.push(m::BuiltCssUnknownSheet {
+            position: 0,
+            href: None,
+            reason: "the document's static stylesheets could not be combined".into(),
+            when: Vec::new(),
+        });
+        let candidate_set_id = String::new();
+        return Some(SharedCascade {
+            table,
+            candidate_set_id,
+        });
+    };
     let mut parser = Parser::new();
-    let file =
-        dui_css::parse_stylesheet("<dui-static-html-css>.css", combined.src, &mut parser).ok()?;
+    let Ok(file) =
+        dui_css::parse_stylesheet("<dui-static-html-css>.css", combined.src, &mut parser)
+    else {
+        let mut table = empty_static_cascade();
+        table.unknown_sheets.push(m::BuiltCssUnknownSheet {
+            position: 0,
+            href: None,
+            reason: "the document's static stylesheets could not be parsed".into(),
+            when: Vec::new(),
+        });
+        let candidate_set_id = String::new();
+        return Some(SharedCascade {
+            table,
+            candidate_set_id,
+        });
+    };
     let mut cascade = dui_css::parse_file(&file);
     dui_css::finish_concatenated_cascade(&mut cascade, &combined.segments, &combined.line_maps);
+    cascade.model.unknown_sheets = unknown_sheets;
     let rule_ids: Vec<String> = cascade
         .model
         .rules
         .iter()
         .map(|rule| rule.id.clone())
         .collect();
-    let candidate_set_id = dui_css::intern_candidate_set(&mut cascade.model, rule_ids);
+    let candidate_set_id = if rule_ids.is_empty() {
+        String::new()
+    } else {
+        dui_css::intern_candidate_set(&mut cascade.model, rule_ids)
+    };
     Some(SharedCascade {
         table: cascade.model,
         candidate_set_id,
@@ -1555,7 +1784,14 @@ pub fn extract_with_assets_in_root_entries<P: AsRef<Path>>(
             css_files.insert(project_path.clone(), sha256(&bytes));
         }
     }
-    let shared_cascade = build_shared_cascade(&ordered_css, &site_root, &doms, &mut diagnostics);
+    let unknown_sheets = scan_static_unknown_sheets(&doms, &html_paths, &site_root);
+    let shared_cascade = build_shared_cascade(
+        &ordered_css,
+        &site_root,
+        &doms,
+        &mut diagnostics,
+        unknown_sheets,
+    );
     let mut font_intake = doms
         .get(&entry_site_rel)
         .map(|entry_dom| fonts::intake(&site_root, &site_prefix, entry_dom))
@@ -1586,6 +1822,7 @@ pub fn extract_with_assets_in_root_entries<P: AsRef<Path>>(
             dom,
             script_has_unproven_effects,
             &s.iter().map(|screen| screen.id.clone()).collect::<Vec<_>>(),
+            &mut diagnostics,
         );
         screens.extend(s);
         components.extend(c);
@@ -1854,6 +2091,32 @@ mod tests {
         assert!(
             entry.unreadable_stylesheets[0].reason.contains("external"),
             "{entry:#?}"
+        );
+    }
+
+    #[test]
+    fn unreadable_linked_stylesheet_is_a_positioned_unknown_cascade_sheet() {
+        let dir = tempfile::tempdir().expect("temp");
+        fs::write(
+            dir.path().join("index.html"),
+            r#"<!doctype html><html><head><link rel="stylesheet" href="https://cdn.example.test/site.css"><link rel="stylesheet" href="./style.css"></head><body><main class="card">Hello</main></body></html>"#,
+        )
+        .expect("html");
+        fs::write(dir.path().join("style.css"), ".card { width: 42px; }").expect("css");
+        let model = extract(dir.path(), Path::new("index.html")).expect("extract");
+        let cascade = model.built_css_cascade.as_ref().expect("cascade");
+        assert_eq!(cascade.unknown_sheets.len(), 1, "{cascade:#?}");
+        assert_eq!(cascade.unknown_sheets[0].position, 0);
+        assert_eq!(
+            cascade.unknown_sheets[0].href.as_deref(),
+            Some("https://cdn.example.test/site.css")
+        );
+        assert!(
+            cascade.unknown_sheets[0]
+                .reason
+                .contains("external stylesheet rules are unavailable"),
+            "{:#?}",
+            cascade.unknown_sheets[0]
         );
     }
 
