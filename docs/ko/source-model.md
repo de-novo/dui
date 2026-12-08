@@ -7,6 +7,7 @@
 > 또한 `builtCssCascade.keyframes`, 키프레임 `propertiesUnknown`, 미디어 쿼리 boolean 형식 `booleanFeatures`, `builtCssCascade.unknownSheets`의 additive schema 규칙은 아직 동기화되지 않았습니다.
 > 또한 실행된 폼 컨트롤 IDL 상태(`data-dui-control-*`, `markup`/`property` 출처)와 `:checked`, `:indeterminate`, `:placeholder-shown`, Chrome 감사 규칙은 아직 동기화되지 않았습니다.
 > 또한 원격 스타일시트·폰트 입력(`executedDocument.remoteResources`, `environment.remoteResources`, `remote-resource-unavailable` 진단, 원격 `@import` 해석, 실행되지 않은 `onload`/`onerror` 속성 규칙, `$DUI_REMOTE_CACHE`와 `--offline`, 따옴표 없는 `url(…)`을 하나의 url 토큰으로 읽기, 스타일시트 경계를 넘는 파싱 오류가 걸친 시트를 알 수 없는 시트(`css-parse:`)로 만들기, #935)은 아직 동기화되지 않았습니다.
+> 또한 실행된 `img`의 바이트를 `executedDocument.servedRoot`에서 `data-dui-image-path`로 읽는 규칙, GIF/WebP 고유 크기, render-web이 고유 크기를 `width`/`height` 속성으로 쓰지 않는 규칙은 아직 동기화되지 않았습니다.
 
 > 또한 화면 범위 `documentStyle.styleEvidence`, 누락된 스타일 증거의 userAgent unresolved 강등, 초기 읽을 수 없는 스타일시트의 incomplete 표시 규칙은 아직 동기화되지 않았습니다.
 > 또한 스타일시트별 readableStylesheets/cascadeFile 정확 일치 규칙과, 읽은 스타일시트가 누락될 때 author winner·상속 값·user-agent 값을 모두 `style evidence missing`으로 강등하는 규칙은 아직 동기화되지 않았습니다.
