@@ -596,6 +596,30 @@
       "affectsLayout": false,
       "category": "paint",
       "spec": "Non-standard Gecko property (-moz-osx-font-smoothing): selects glyph anti-aliasing on macOS; does not change glyph advances or layout."
+    },
+    "scrollbar-color": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Scrollbars Styling Module Level 1 §2 (scrollbar-color): sets the colors of the scrollbar thumb and track; does not change scrollbar size or any box."
+    },
+    "-moz-appearance": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "non-chromium-prefix",
+      "spec": "CSS Basic User Interface Module Level 4 §7.2 (prefixed appearance): Gecko-only prefixed alias for appearance; ignored by Chromium while standard appearance is modeled directly."
+    },
+    "-o-object-fit": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "non-chromium-prefix",
+      "spec": "CSS Images Module Level 3 §5.5 (prefixed object-fit): Presto-only prefixed alias for object-fit; ignored by Chromium."
+    },
+    "-o-tab-size": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "non-chromium-prefix",
+      "spec": "CSS Text Module Level 3 §4.2 (prefixed tab-size): Presto-only prefixed alias for tab-size; ignored by Chromium while standard tab-size is modeled directly."
     }
   }
 }
