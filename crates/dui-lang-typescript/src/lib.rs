@@ -5452,7 +5452,7 @@ fn extract_in_context_impl<'a>(
         .map(|input| input.stylesheet_containers.as_slice())
         .unwrap_or(&[]);
     let font_key = font_intake_key(&files, &artifact, &resources, stylesheet_containers);
-    let intake = if let Some(cached) = cache.fonts.as_ref().filter(|cached| {
+    let mut intake = if let Some(cached) = cache.fonts.as_ref().filter(|cached| {
         cached.key == font_key && cached_font_inputs_current(project, &cached.intake)
     }) {
         cached.intake.clone()
@@ -5476,6 +5476,7 @@ fn extract_in_context_impl<'a>(
         }
         intake
     };
+    fonts::apply_included_font_face_evidence(project, &resources, &mut intake.faces);
     for file in intake.extra_files {
         if !model
             .files

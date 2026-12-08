@@ -743,3 +743,37 @@ fn imported_sheets_still_have_a_bound() {
         model.diagnostics
     );
 }
+
+#[test]
+fn exact_font_rule_and_asset_inclusion_links_compiler_transformed_output() {
+    let dir = tempfile::tempdir().expect("temp");
+    write(
+        dir.path(),
+        "dist/assets/part.css",
+        "@font-face {\n  font-family: Transform Proof;\n  font-style: normal;\n  font-weight: 400;\n  font-display: swap;\n  unicode-range: U+00-FF, U+100-1FF;\n  src: url(\"font.woff2\") format(\"woff2\");\n}\n.original-class { color: red; }\n",
+    );
+    write(
+        dir.path(),
+        "dist/assets/bundle.css",
+        "@font-face{font-family:Transform Proof;font-style:normal;font-weight:400;font-display:swap;unicode-range:U+00-FF,U+100-1FF;src:url(font.woff2) format(\"woff2\")}.compiled_class{color:red}",
+    );
+    write(dir.path(), "dist/assets/font.woff2", "wOF2fixture");
+    write(
+        dir.path(),
+        "dist/index.html",
+        r#"<!doctype html><html><head><link rel="stylesheet" href="/assets/bundle.css"></head><body></body></html>"#,
+    );
+    let model = extract_fixture(dir.path());
+    let face = model
+        .document_style
+        .as_ref()
+        .and_then(|document| document.font_faces.first())
+        .expect("font face");
+    assert_eq!(
+        face.screen_evidence
+            .as_ref()
+            .map(|evidence| &evidence.status),
+        Some(&m::FontFaceScreenApplicability::Applies),
+        "the linked artifact reproduces the face rule and identical asset bytes"
+    );
+}

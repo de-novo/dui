@@ -3528,6 +3528,143 @@ fn stylesheet_identity_candidates(sheet: &Value, project_root: &Path) -> BTreeSe
     out
 }
 
+#[derive(Clone, Debug, Eq, PartialEq)]
+struct ExecutedFontFaceProof {
+    family: String,
+    style: String,
+    weight: String,
+    stretch: String,
+    display: String,
+    unicode_range: String,
+    asset_hashes: BTreeSet<String>,
+}
+
+fn font_value_norm(value: &str) -> String {
+    value
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_ascii_lowercase()
+}
+
+fn font_range_norm(value: &str) -> String {
+    value
+        .split_whitespace()
+        .collect::<String>()
+        .to_ascii_lowercase()
+}
+
+fn font_family_norm(value: &str) -> String {
+    let trimmed = value.trim();
+    let unquoted = if trimmed.len() >= 2
+        && matches!(trimmed.as_bytes()[0], b'"' | b'\'')
+        && trimmed.as_bytes()[trimmed.len() - 1] == trimmed.as_bytes()[0]
+    {
+        &trimmed[1..trimmed.len() - 1]
+    } else {
+        trimmed
+    };
+    unquoted.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn executed_font_asset_hashes(sheet: &Value, src: &str) -> Option<BTreeSet<String>> {
+    let file = sheet.get("file").and_then(Value::as_str)?;
+    let parent = Path::new(file).parent()?;
+    let entries = dui_css::fonts::parse_font_src(src);
+    if entries.is_empty() {
+        return None;
+    }
+    let mut hashes = BTreeSet::new();
+    for (url, _) in entries {
+        let url = url?;
+        if url.starts_with("data:")
+            || url.starts_with("http:")
+            || url.starts_with("https:")
+            || url.starts_with("//")
+        {
+            return None;
+        }
+        let path_text = url.split(['?', '#']).next().unwrap_or_default();
+        if path_text.is_empty() || path_text.contains('\0') {
+            return None;
+        }
+        let bytes = fs::read(parent.join(path_text)).ok()?;
+        hashes.insert(sha256_hex(&bytes));
+    }
+    (!hashes.is_empty()).then_some(hashes)
+}
+
+fn executed_font_face_proofs(sheet: &Value) -> Vec<ExecutedFontFaceProof> {
+    let Some(css) = sheet.get("cssText").and_then(Value::as_str) else {
+        return Vec::new();
+    };
+    let Ok(parsed) = dui_css::StylesheetFile::parse("executed-font-sheet.css", css.to_owned())
+    else {
+        return Vec::new();
+    };
+    dui_css::fonts::scan_fonts(&parsed)
+        .faces
+        .iter()
+        .filter_map(|rule| {
+            let descriptors = &rule.descriptors;
+            let src = descriptors.get("src")?;
+            let asset_hashes = executed_font_asset_hashes(sheet, src)?;
+            Some(ExecutedFontFaceProof {
+                family: font_family_norm(descriptors.get("font-family")?),
+                style: font_value_norm(
+                    descriptors
+                        .get("font-style")
+                        .map_or("normal", String::as_str),
+                ),
+                weight: font_value_norm(
+                    descriptors
+                        .get("font-weight")
+                        .map_or("normal", String::as_str),
+                ),
+                stretch: font_value_norm(
+                    descriptors
+                        .get("font-stretch")
+                        .map_or("normal", String::as_str),
+                ),
+                display: font_value_norm(
+                    descriptors
+                        .get("font-display")
+                        .map_or("auto", String::as_str),
+                ),
+                unicode_range: font_value_norm(
+                    descriptors
+                        .get("unicode-range")
+                        .map_or("u+0-10ffff", String::as_str),
+                ),
+                asset_hashes,
+            })
+        })
+        .collect()
+}
+
+fn model_font_face_proof(face: &sm::FontFace) -> Option<ExecutedFontFaceProof> {
+    let asset_hashes: BTreeSet<String> = face
+        .sources
+        .iter()
+        .filter_map(|source| match source {
+            sm::FontSource::Asset { sha256, .. } => Some(sha256.clone()),
+            _ => None,
+        })
+        .collect();
+    if asset_hashes.is_empty() || face.sources.len() != asset_hashes.len() {
+        return None;
+    }
+    Some(ExecutedFontFaceProof {
+        family: font_family_norm(&face.family),
+        style: font_value_norm(face.style.as_deref().unwrap_or("normal")),
+        weight: font_value_norm(face.weight.as_deref().unwrap_or("normal")),
+        stretch: font_value_norm(face.stretch.as_deref().unwrap_or("normal")),
+        display: font_value_norm(face.display.as_deref().unwrap_or("auto")),
+        unicode_range: font_range_norm(face.unicode_range.as_deref().unwrap_or("u+0-10ffff")),
+        asset_hashes,
+    })
+}
+
 /// Annotate every extracted font face with the executed sheet evidence that determines
 /// whether it is screen font evidence. The declaration itself stays in the model even when
 /// it does not apply or its applicability is unknown; renderers and measurement use it only
@@ -3547,6 +3684,7 @@ fn annotate_screen_font_face_evidence(
         Option<String>,
         BTreeSet<String>,
         BTreeSet<String>,
+        Vec<ExecutedFontFaceProof>,
     )> = sheets
         .iter()
         .map(|sheet| {
@@ -3571,6 +3709,7 @@ fn annotate_screen_font_face_evidence(
                     .map(str::to_owned),
                 stylesheet_identity_candidates(sheet, project_root),
                 hashes,
+                executed_font_face_proofs(sheet),
             )
         })
         .collect();
@@ -3581,7 +3720,7 @@ fn annotate_screen_font_face_evidence(
     for face in &mut document.font_faces {
         let matches: Vec<(FontSheetApplicability, Option<String>)> = evidence
             .iter()
-            .filter(|(_, _, identities, hashes)| {
+            .filter(|(_, _, identities, hashes, font_proofs)| {
                 face.stylesheet
                     .as_ref()
                     .is_some_and(|stylesheet| identities.contains(stylesheet))
@@ -3596,8 +3735,9 @@ fn annotate_screen_font_face_evidence(
                                     || hashes.contains(&proof.artifact_sha256))
                         })
                     })
+                    || model_font_face_proof(face).is_some_and(|proof| font_proofs.contains(&proof))
             })
-            .map(|(state, media, _, _)| (*state, media.clone()))
+            .map(|(state, media, _, _, _)| (*state, media.clone()))
             .collect();
         if matches.is_empty() && face.screen_evidence.is_some() {
             // Static extraction may already prove the owner (for example an unconditional
@@ -7480,6 +7620,57 @@ mod tests {
                 .map(|evidence| &evidence.status),
             Some(&sm::FontFaceScreenApplicability::Applies),
             "exact container bytes represent the proven constituent"
+        );
+    }
+
+    #[test]
+    fn an_exact_font_rule_and_asset_in_executed_output_represents_the_face() {
+        let directory = tempfile::tempdir().expect("tempdir");
+        let project = directory.path();
+        std::fs::create_dir_all(project.join("dist")).expect("dist");
+        std::fs::create_dir_all(project.join("mirror")).expect("mirror");
+        std::fs::write(project.join("dist/index.html"), "<!doctype html>").expect("html");
+        let font_bytes = b"wOF2fixture";
+        std::fs::write(project.join("mirror/font.woff2"), font_bytes).expect("font");
+        let font_sha = sha256_hex(font_bytes);
+        let css = "@font-face{font-family:Transform;unicode-range:U+00-FF,U+100-1FF;src:url(font.woff2) format(\"woff2\")}.compiled_class{color:red}";
+        std::fs::write(project.join("mirror/sheet.css"), css).expect("sheet");
+        let mut model: SourceModel = serde_json::from_value(json!({
+            "schemaVersion":1,"extractor":{"name":"test","version":"0"},
+            "files":[{"path":"src/test.tsx","language":"typescript","sha256":"0000000000000000000000000000000000000000000000000000000000000000"}],
+            "screens":[{"id":"route:/","name":"home","route":"/","component":"root","origin":"syntax","location":{"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1}}],
+            "components":[{"id":"root","name":"root","location":{"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1},"root":{"kind":"text","id":"root@0","parts":[{"kind":"literal","value":"test"}],"location":{"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1}}}],
+            "documentStyle":{"fontFaces":[{
+                "id":"owner#font-face-0","family":"Transform","unicodeRange":"U+00-FF, U+100-1FF",
+                "stylesheet":"dist/assets/owner.css",
+                "sources":[{"kind":"asset","path":"dist/assets/font.woff2","asset":"asset-test.woff2","sha256":font_sha,"bytes":11,"format":"woff2"}],
+                "origin":"syntax","location":{"file":"dist/assets/owner.css","line":1,"column":1,"start":0,"end":10}
+            }]}
+        })).expect("valid test source model");
+        let execution = json!({"stylesheets":[{
+            "kind":"link","status":"readable","initial":true,"media":"",
+            "href":"/sheet.css","resolvedHref":"https://dui.local/sheet.css",
+            "file":project.join("mirror/sheet.css").to_string_lossy(),"cssText":css
+        }]});
+        apply_runtime_stylesheet_cascade(
+            &mut model,
+            &execution,
+            project,
+            &project.join("dist/index.html"),
+            &Map::new(),
+            1440.0,
+            Some(920.0),
+        );
+        let face = &model
+            .document_style
+            .as_ref()
+            .expect("document style")
+            .font_faces[0];
+        assert_eq!(
+            face.screen_evidence
+                .as_ref()
+                .map(|evidence| &evidence.status),
+            Some(&sm::FontFaceScreenApplicability::Applies)
         );
     }
 }
