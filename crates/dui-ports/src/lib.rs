@@ -207,6 +207,9 @@ pub struct BrowserlessExecutionJob {
     /// Execute same-origin classic scripts referenced by the built HTML shell.
     /// This is evidence from the emitted document, not a synthesized bootstrap.
     pub shell_classic_scripts: bool,
+    /// CPU-time work budget of the worker process tree. The wall clock bounds only a worker
+    /// that stops progressing, at a fixed multiple of this budget, so machine load does not
+    /// change whether an execution completes.
     pub timeout: Duration,
     pub memory_cap_bytes: u64,
     pub output_size_cap_bytes: u64,
@@ -231,6 +234,7 @@ pub struct BrowserlessServerRenderJob {
     pub server_entry: PathBuf,
     pub request_url: String,
     pub state: Value,
+    /// CPU-time work budget, as for [`BrowserlessExecutionJob::timeout`].
     pub timeout: Duration,
     pub memory_cap_bytes: u64,
     pub output_size_cap_bytes: u64,

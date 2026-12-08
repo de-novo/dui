@@ -60,6 +60,7 @@ interface MapReport {
       screens: number;
       unresolved: number;
       redirects: number;
+      resourceLimit: string | null;
     };
   };
 }
@@ -103,6 +104,7 @@ function assertExecutedRoutes(report: MapReport, model: SourceModel) {
     screens: 36,
     unresolved: 0,
     redirects: 4,
+    resourceLimit: null,
   });
   const routes = new Set(model.screens.map((screen) => screen.route));
   for (const route of [

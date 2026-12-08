@@ -1,6 +1,8 @@
 //! Browserless framework route-inventory archives. Framework-specific extraction lives in
 //! the TypeScript adapter; this shell validates the neutral model and publishes it.
-use crate::browserless_execution::{execute_browserless_probe, node_program, run_bounded};
+use crate::browserless_execution::{
+    execute_browserless_probe, node_program, run_bounded, step_failure,
+};
 use crate::{Reply, analysis, archive, failure, replay::io};
 use dui_core::source_model::SourceModel;
 use serde_json::{Value, json};
@@ -30,7 +32,7 @@ fn run_inventory_step(
         Duration::from_secs(30),
         "framework route inventory",
     )
-    .map_err(|e| failure(3, &e))?;
+    .map_err(|e| step_failure("framework route inventory failed", &e))?;
     if !output.status.success() {
         return Err(failure(
             3,
@@ -139,12 +141,7 @@ fn extract(project: &Path) -> Result<Option<(SourceModel, Value)>, (u8, Value)> 
         Some(PROBE_GLOBAL.into()),
         Duration::from_secs(10),
     )
-    .map_err(|error| {
-        failure(
-            3,
-            &format!("framework route inventory execution failed: {error}"),
-        )
-    })?;
+    .map_err(|error| step_failure("framework route inventory execution failed", &error))?;
     let probe = execution
         .output
         .get("probe")
