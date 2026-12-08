@@ -481,7 +481,7 @@ fn evidenced_static_html_fragment_executes_document_module_scripts() {
     model["components"][0]["root"] = serde_json::json!({
         "kind": "fragment",
         "id": "src/routes/login.tsx#LoginCard#root",
-        "location": {"file":"src/routes/login.tsx","line":1,"column":1,"start":0,"end":1},
+        "location": {"file":"dist/index.html","line":1,"column":1,"start":0,"end":1},
         "children": [root]
     });
     fs::write(&model_path, serde_json::to_vec(&model).expect("model json")).expect("write model");
