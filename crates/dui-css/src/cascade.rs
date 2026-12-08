@@ -1840,6 +1840,11 @@ fn shorthand_targets(name: &str) -> Option<Vec<&'static str>> {
         "inset-inline" => Some(vec!["inset-inline-start", "inset-inline-end"]),
         "inset-block" => Some(vec!["inset-block-start", "inset-block-end"]),
         "gap" | "grid-gap" => Some(vec!["row-gap", "column-gap"]),
+        "list-style" => Some(vec![
+            "list-style-type",
+            "list-style-position",
+            "list-style-image",
+        ]),
         "overflow" => Some(vec!["overflow-x", "overflow-y"]),
         "border-radius" => Some(vec![
             "border-top-left-radius",
@@ -2185,6 +2190,80 @@ fn parse_font(raw: &str) -> Option<Vec<(&'static str, String)>> {
     ];
     out.sort_by_key(|(name, _)| *name);
     Some(out)
+}
+
+fn parse_list_style(raw: &str) -> Option<Vec<(&'static str, String)>> {
+    let words = css_words(raw.trim());
+    if words.is_empty() {
+        return None;
+    }
+    let mut type_ = None::<String>;
+    let mut image = None::<String>;
+    let mut position = None::<String>;
+    let mut none_count = 0usize;
+    for word in words {
+        let lower = word.to_ascii_lowercase();
+        if matches!(lower.as_str(), "inside" | "outside") {
+            if position.replace(word.to_owned()).is_some() {
+                return None;
+            }
+        } else if lower == "none" {
+            none_count += 1;
+            if none_count > 2 {
+                return None;
+            }
+        } else if lower.starts_with("url(")
+            || lower.starts_with("image(")
+            || lower.starts_with("image-set(")
+            || lower.starts_with("-webkit-image-set(")
+            || lower.contains("gradient(")
+        {
+            if image.replace(word.to_owned()).is_some() {
+                return None;
+            }
+        } else if lower.contains('(') && !lower.starts_with("symbols(") {
+            return None;
+        } else if type_.replace(word.to_owned()).is_some() {
+            return None;
+        }
+    }
+    match none_count {
+        0 => {}
+        1 => {
+            if type_.is_some() && image.is_none() {
+                image = Some("none".to_owned());
+            } else if image.is_some() && type_.is_none() {
+                type_ = Some("none".to_owned());
+            } else if type_.is_none() && image.is_none() {
+                type_ = Some("none".to_owned());
+                image = Some("none".to_owned());
+            } else {
+                return None;
+            }
+        }
+        2 => {
+            if type_.is_some() || image.is_some() {
+                return None;
+            }
+            type_ = Some("none".to_owned());
+            image = Some("none".to_owned());
+        }
+        _ => return None,
+    }
+    Some(vec![
+        (
+            "list-style-type",
+            type_.unwrap_or_else(|| "disc".to_owned()),
+        ),
+        (
+            "list-style-position",
+            position.unwrap_or_else(|| "outside".to_owned()),
+        ),
+        (
+            "list-style-image",
+            image.unwrap_or_else(|| "none".to_owned()),
+        ),
+    ])
 }
 
 fn parse_text_decoration(raw: &str) -> Option<Vec<(&'static str, String)>> {
@@ -2744,6 +2823,22 @@ pub fn expand_declaration(
                 );
             }
         }
+        "list-style" => {
+            if let Some(parts) = parse_list_style(value) {
+                for (property, token) in parts {
+                    longhands.push(longhand(property, &token));
+                }
+            } else {
+                push_shorthand_failure(
+                    &mut longhands,
+                    &[
+                        "list-style-type".into(),
+                        "list-style-position".into(),
+                        "list-style-image".into(),
+                    ],
+                );
+            }
+        }
         "text-decoration" => {
             if let Some(parts) = parse_text_decoration(value) {
                 for (property, token) in parts {
@@ -3280,6 +3375,46 @@ mod tests {
             crate::properties::affected("-webkit-appearance"),
             vec![m::StyleProperty::Appearance]
         );
+    }
+
+    #[test]
+    fn list_style_expands_to_cascade_longhands() {
+        let declaration = expand_declaration(
+            "list-style",
+            "none",
+            false,
+            m::StyleSource {
+                syntax: m::StyleSyntax::Stylesheet,
+                text: "list-style:none".into(),
+                location: m::Location {
+                    file: "test.css".into(),
+                    line: 1,
+                    column: 1,
+                    start: 0,
+                    end: 0,
+                },
+            },
+        );
+        let value = |property: &str| {
+            declaration
+                .longhands
+                .iter()
+                .find(|longhand| longhand.css_property == property)
+                .map(|longhand| longhand.value.clone())
+        };
+        assert_eq!(
+            value("list-style-type"),
+            Some(m::StyleValue::Keyword {
+                value: "none".into()
+            })
+        );
+        assert_eq!(
+            value("list-style-image"),
+            Some(m::StyleValue::Keyword {
+                value: "none".into()
+            })
+        );
+        assert!(value("list-style").is_none());
     }
 
     #[test]

@@ -5477,9 +5477,13 @@ fn measurement_feedback(
         .iter()
         .find(|candidate| candidate.id == component)
     {
-        Some(component_model) => {
-            crate::layout_reads::measurement_boxes(&component_model.root, &tree, &facts, &visuals)
-        }
+        Some(component_model) => crate::layout_reads::measurement_boxes(
+            &component_model.root,
+            &tree,
+            &facts,
+            &visuals,
+            model.built_css_cascade.as_ref(),
+        ),
         None => (Map::new(), Vec::new()),
     };
     let mut canvas_sizes = std::collections::BTreeMap::new();
@@ -6517,6 +6521,7 @@ pub fn prepare_model(
                 "measurementReads": reads,
                 "knownBoxes": feedback.get("counts").and_then(|counts| counts.get("known")).cloned().unwrap_or(json!(0)),
                 "unresolvedMeasurements": feedback.get("counts").and_then(|counts| counts.get("unresolved")).cloned().unwrap_or(json!(0)),
+                "unresolvedMeasurementEvidence": feedback.get("unresolved").cloned().unwrap_or_else(|| json!([])),
                 "fixedPoint": fixed_point,
             }));
             final_expanded = Some(expanded);
