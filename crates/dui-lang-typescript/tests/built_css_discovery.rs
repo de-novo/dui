@@ -100,6 +100,54 @@ fn one_built_css_file_is_used() {
 }
 
 #[test]
+fn an_unterminated_first_file_does_not_hide_second_file_rules() {
+    let dir = tempfile::tempdir().expect("temp");
+    write(
+        dir.path(),
+        "dist/index.html",
+        r#"<!doctype html><html><head>
+<link rel="stylesheet" href="/assets/first.css">
+<link rel="stylesheet" href="/assets/second.css">
+</head><body></body></html>"#,
+    );
+    write(dir.path(), "dist/assets/first.css", ".card{color:#ff0000");
+    write(
+        dir.path(),
+        "dist/assets/second.css",
+        ".card{color:#0000ff}\n",
+    );
+    let model = extract_fixture(dir.path());
+    assert_eq!(
+        color(&model).value,
+        V::Color {
+            value: "#0000ff".into()
+        },
+        "the second stylesheet's rule must still win in document order"
+    );
+    let cascade = model.built_css_cascade.as_ref().expect("cascade");
+    assert!(
+        cascade.rules.iter().any(|rule| {
+            rule.selector == ".card"
+                && rule.declarations[0].from.location.file == "dist/assets/second.css"
+        }),
+        "missing second-file cascade evidence: {:#?}",
+        cascade.rules
+    );
+    assert!(
+        model.diagnostics.iter().any(|diagnostic| {
+            diagnostic.code == "unparseable-built-css"
+                && diagnostic
+                    .location
+                    .as_ref()
+                    .is_some_and(|location| location.file == "dist/assets/first.css")
+        }),
+        "the malformed first file must leave a located diagnostic: {:?}",
+        model.diagnostics
+    );
+    insta::assert_json_snapshot!(model);
+}
+
+#[test]
 fn linked_stylesheet_then_lazy_chunk_css_win_in_that_order() {
     let dir = tempfile::tempdir().expect("temp");
     write(

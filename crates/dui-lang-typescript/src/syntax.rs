@@ -2262,8 +2262,8 @@ struct CachedFile {
 #[ouroboros::self_referencing(pub_extras)]
 pub(crate) struct CachedSheet {
     #[allow(dead_code)]
-    file: Arc<File>,
-    #[borrows(file)]
+    built: crate::built_css::BuiltCssFiles,
+    #[borrows(built)]
     #[covariant]
     pub(crate) sheet: crate::style::built::Sheet<'this>,
 }
