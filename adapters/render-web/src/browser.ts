@@ -2613,6 +2613,10 @@ async function settleStyleAnimations(): Promise<StyleAnimationReport> {
     let changed = false;
     for (const animation of document.getAnimations()) {
       if (!isStyleAnimation(animation) || held.has(animation)) continue;
+      // A scroll- or view-driven animation has no clock: its progress follows the scroll
+      // position the capture sets, so it already shows a deterministic state. It also rejects
+      // absolute times, so it is left exactly where the scroll position puts it.
+      if (!isTimeDriven(animation)) continue;
       if (animation instanceof CSSTransition) {
         if (animation.playState === "finished") continue;
         try {
@@ -2648,9 +2652,16 @@ async function settleStyleAnimations(): Promise<StyleAnimationReport> {
         continue;
       }
       held.add(animation);
-      animation.pause();
-      animation.currentTime = 0;
       changed = true;
+      try {
+        animation.pause();
+        animation.currentTime = 0;
+      } catch {
+        report.unresolved.push(
+          styleAnimationIssue(animation, "CSS animation cannot be held at its start time"),
+        );
+        continue;
+      }
       report.unresolved.push(
         styleAnimationIssue(
           animation,
@@ -2665,9 +2676,18 @@ async function settleStyleAnimations(): Promise<StyleAnimationReport> {
     .getAnimations()
     .filter(
       (animation) =>
-        isStyleAnimation(animation) && !held.has(animation) && animation.playState === "running",
+        isStyleAnimation(animation) &&
+        isTimeDriven(animation) &&
+        !held.has(animation) &&
+        animation.playState === "running",
     ).length;
   return report;
+}
+
+/** True when the animation runs on a clock (the document timeline), not on scroll progress. */
+function isTimeDriven(animation: Animation): boolean {
+  const timeline = animation.timeline;
+  return timeline === null || timeline instanceof DocumentTimeline;
 }
 
 if (typeof window !== "undefined")
