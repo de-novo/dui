@@ -8,8 +8,10 @@ mod measure;
 mod style;
 
 pub use engine::{
-    BoxNode, BoxTree, LayoutError, LayoutInput, LayoutMeasurer, TextLineFragment, layout_model,
+    BoxNode, BoxTree, EdgeSizes, LayoutError, LayoutFacts, LayoutInput, LayoutMeasurer,
+    NodeLayoutFacts, TextLineFragment, layout_model, layout_model_with_facts,
 };
 pub use measure::{
     DeterministicTextMeasurer, FontMetrics, TextFont, TextMeasure, TextMeasurer, TextStyle,
 };
+pub use style::{property_affects_geometry, unresolved_entry_property};

@@ -6390,6 +6390,7 @@ fn model_property_for_css_property(css_property: &str) -> Option<sm::StyleProper
         "max-width" => P::MaxWidth,
         "min-height" => P::MinHeight,
         "max-height" => P::MaxHeight,
+        "aspect-ratio" => P::AspectRatio,
         "padding-top" => P::PaddingTop,
         "padding-bottom" => P::PaddingBottom,
         "padding-inline-start" => P::PaddingStart,
