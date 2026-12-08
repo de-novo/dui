@@ -3955,6 +3955,60 @@ fn independent_translate_property_is_completed_as_a_transform() {
 }
 
 #[test]
+fn substituted_translate_components_evaluate_math_functions() {
+    let calc = "calc(calc(1 / 2 * 100%) * -1)";
+    let custom_x = custom_rule(
+        "r000001",
+        "card",
+        1,
+        false,
+        None,
+        "--tw-translate-x",
+        json!({"kind":"unresolved","text":calc,"reason":"test raw custom property"}),
+    );
+    let custom_y = custom_rule(
+        "r000002",
+        "card",
+        2,
+        false,
+        None,
+        "--tw-translate-y",
+        json!({"kind":"unresolved","text":calc,"reason":"test raw custom property"}),
+    );
+    let translate_rule = rule(
+        "r000003",
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        3,
+        false,
+        "translate",
+        vec![
+            json!({"cssProperty":"translate","value":{"kind":"unresolved","text":"var(--tw-translate-x) var(--tw-translate-y)","reason":"CSS custom property depends on the element cascade environment"}}),
+        ],
+        json!(null),
+    );
+    let target_node = element("target@0", "svg", "card", vec![], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let expanded = expand(
+        &model(root, vec![custom_x, custom_y, translate_rule], vec![]),
+        Some(800.0),
+    );
+    let target = target(&expanded.model);
+    let Some(sm::StyleValue::Transforms { operations }) = transform(&target) else {
+        panic!("expected a proven transform: {target:#?}")
+    };
+    let [sm::TransformOperation::Translate(translate)] = operations.as_slice() else {
+        panic!("expected one translate operation: {operations:?}")
+    };
+    for axis in [&translate.translate.x, &translate.translate.y] {
+        assert_eq!(axis.value, -50.0, "{target:#?}");
+        assert_eq!(axis.unit, sm::LengthUnit::Percent, "{target:#?}");
+    }
+}
+
+#[test]
 fn winning_transform_none_computes_the_initial_absent_transform() {
     let target_node = element("target@0", "div", "card", vec![], vec![]);
     let root = element("root@0", "section", "shell", vec![target_node], vec![]);

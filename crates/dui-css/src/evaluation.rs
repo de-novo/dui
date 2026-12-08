@@ -1248,4 +1248,33 @@ mod tests {
         assert!(calc_value("calc(1ch + 1ex)", &BTreeMap::new()).is_none());
         assert!(calc_value("min(1ch, 1px)", &BTreeMap::new()).is_none());
     }
+
+    #[test]
+    fn calc_simplifies_nested_percentage_products_and_division() {
+        assert_eq!(
+            length_unit("calc(calc(1 / 2 * 100%) * -1)"),
+            Some((-50.0, m::LengthUnit::Percent))
+        );
+        assert_eq!(
+            length_unit("calc(100% / 2)"),
+            Some((50.0, m::LengthUnit::Percent))
+        );
+        assert_eq!(
+            length_unit("calc(.25rem * -52)"),
+            Some((-13.0, m::LengthUnit::Rem))
+        );
+        assert_eq!(
+            length_unit("calc(.25rem / .5)"),
+            Some((0.5, m::LengthUnit::Rem))
+        );
+    }
+
+    #[test]
+    fn calc_keeps_unknown_percentage_bases_symbolic() {
+        assert_eq!(
+            length_unit("calc(25% + 25%)"),
+            Some((50.0, m::LengthUnit::Percent))
+        );
+        assert!(calc_value("calc(-50% - 2px)", &BTreeMap::new()).is_none());
+    }
 }
