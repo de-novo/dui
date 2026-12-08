@@ -505,7 +505,7 @@ mod tests {
 
     #[test]
     fn a_child_that_finishes_inside_its_budget_reports_its_usage() {
-        let mut child = shell("i=0; while [ $i -lt 20000 ]; do i=$((i+1)); done; sleep 0.2");
+        let mut child = shell("i=0; while [ $i -lt 200000 ]; do i=$((i+1)); done; sleep 0.2");
         let usage = wait_within(
             &mut child,
             ProcessBudget::cpu(Duration::from_secs(30)),
