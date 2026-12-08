@@ -2593,10 +2593,17 @@ fn inline_content_for(
                         let atomic =
                             matches!(display, "inline-block" | "inline-flex" | "inline-grid")
                                 || element.tag.eq_ignore_ascii_case("select");
+                        let mut unresolved = style.unresolved.clone();
+                        if physical_float_side(&style).is_some() {
+                            unresolved.push(
+                                "float: floated box inside inline content requires block-in-inline layout"
+                                    .to_owned(),
+                            );
+                        }
                         items.push(InlineItem {
                             id: element.id.clone(),
                             tag: Some(element.tag.clone()),
-                            unresolved: style.unresolved.clone(),
+                            unresolved,
                             atomic,
                             display: display.to_owned(),
                             position: keyword(&style.values, sm::StyleProperty::Position)
@@ -7121,6 +7128,21 @@ mod tests {
         let tree = layout_test_tree(root);
         let float_box = box_by_id(&tree, "float");
         assert_eq!((float_box.width, float_box.height), (120.0, 20.0));
+    }
+
+    #[test]
+    fn auto_width_float_leaf_shrinks_below_the_containing_block_width() {
+        let mut float_box = element("float-leaf", "div", vec![text("float-leaf-text", "aa")]);
+        float_box
+            .style
+            .push(declaration(sm::StyleProperty::Float, keyword("left")));
+        let root = element("root", "div", vec![sm::Node::Element(float_box)]);
+        let tree = layout_test_tree(root);
+        let width = box_by_id(&tree, "float-leaf").width;
+        assert!(
+            width < 100.0,
+            "float leaf width {width} should shrink to its text"
+        );
     }
 
     #[test]
