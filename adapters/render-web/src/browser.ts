@@ -1280,6 +1280,8 @@ function applyResolvedStyle(
   };
 
   setKeyword("display", "display");
+  setKeyword("float", "float");
+  setKeyword("clear", "clear");
   const direction = keywordCss(values.direction);
   if (
     direction === "row" ||

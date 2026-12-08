@@ -28,7 +28,7 @@ const rejected: [string, (model: Json) => void][] = [
   ["unknown field", (m) => (m.generatedAt = 0)],
   ["missing files", (m) => delete m.files],
   ["uppercase color", (m) => (m.tokens[0].value.value = "#1D4ED8")],
-  ["unknown style property", (m) => (m.components[0].root.style[0].property = "float")],
+  ["unknown style property", (m) => (m.components[0].root.style[0].property = "unknownStyleProbe")],
   ["unknown node kind", (m) => (m.components[0].root.kind = "view")],
   ["absolute path", (m) => (m.files[0].path = "/src/App.tsx")],
   ["parent path", (m) => (m.files[0].path = "../App.tsx")],

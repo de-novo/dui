@@ -1832,6 +1832,8 @@
     "styleProperty": {
       "enum": [
         "display",
+        "float",
+        "clear",
         "gridColumnMinimum",
         "order",
         "overflowX",

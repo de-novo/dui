@@ -277,6 +277,8 @@ impl PropertyName for sm::StyleDeclaration {
     fn property_name(&self) -> &'static str {
         match self.property {
             sm::StyleProperty::Display => "display",
+            sm::StyleProperty::Float => "float",
+            sm::StyleProperty::Clear => "clear",
             sm::StyleProperty::GridColumnMinimum => "gridColumnMinimum",
             sm::StyleProperty::Order => "order",
             sm::StyleProperty::OverflowX => "overflowX",
@@ -435,6 +437,8 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::BackgroundClip
         | sm::StyleProperty::Visibility => false,
         sm::StyleProperty::Display
+        | sm::StyleProperty::Float
+        | sm::StyleProperty::Clear
         | sm::StyleProperty::GridColumnMinimum
         | sm::StyleProperty::Order
         | sm::StyleProperty::OverflowX

@@ -150,6 +150,127 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.display=unresolved"
     },
     {
+      "cell": "style.float=none",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for float",
+      "fixture": "adapters/render-web/fixtures/cells/style.float--none.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.float=none"
+    },
+    {
+      "cell": "style.float=left",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for float",
+      "fixture": "adapters/render-web/fixtures/cells/style.float--left.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.float=left"
+    },
+    {
+      "cell": "style.float=right",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for float",
+      "fixture": "adapters/render-web/fixtures/cells/style.float--right.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.float=right"
+    },
+    {
+      "cell": "style.float=inline-start",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for float",
+      "fixture": "adapters/render-web/fixtures/cells/style.float--inline-start.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.float=inline-start"
+    },
+    {
+      "cell": "style.float=inline-end",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for float",
+      "fixture": "adapters/render-web/fixtures/cells/style.float--inline-end.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.float=inline-end"
+    },
+    {
+      "cell": "style.float=inherit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for float",
+      "fixture": "adapters/render-web/fixtures/cells/style.float--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.float=inherit"
+    },
+    {
+      "cell": "style.float=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for float",
+      "fixture": "adapters/render-web/fixtures/cells/style.float--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.float=token"
+    },
+    {
+      "cell": "style.float=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.float--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.float=unresolved"
+    },
+    {
+      "cell": "style.clear=none",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for clear",
+      "fixture": "adapters/render-web/fixtures/cells/style.clear--none.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.clear=none"
+    },
+    {
+      "cell": "style.clear=left",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for clear",
+      "fixture": "adapters/render-web/fixtures/cells/style.clear--left.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.clear=left"
+    },
+    {
+      "cell": "style.clear=right",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for clear",
+      "fixture": "adapters/render-web/fixtures/cells/style.clear--right.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.clear=right"
+    },
+    {
+      "cell": "style.clear=inline-start",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for clear",
+      "fixture": "adapters/render-web/fixtures/cells/style.clear--inline-start.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.clear=inline-start"
+    },
+    {
+      "cell": "style.clear=inline-end",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for clear",
+      "fixture": "adapters/render-web/fixtures/cells/style.clear--inline-end.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.clear=inline-end"
+    },
+    {
+      "cell": "style.clear=both",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for clear",
+      "fixture": "adapters/render-web/fixtures/cells/style.clear--both.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.clear=both"
+    },
+    {
+      "cell": "style.clear=inherit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for clear",
+      "fixture": "adapters/render-web/fixtures/cells/style.clear--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.clear=inherit"
+    },
+    {
+      "cell": "style.clear=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for clear",
+      "fixture": "adapters/render-web/fixtures/cells/style.clear--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.clear=token"
+    },
+    {
+      "cell": "style.clear=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.clear--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.clear=unresolved"
+    },
+    {
       "cell": "style.gridColumnMinimum=length:px",
       "status": "supported",
       "mapping": "adapter expands the neutral auto-fit minimum or single track to grid-template-columns",

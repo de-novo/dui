@@ -1017,16 +1017,22 @@ impl<'a> Context<'a> {
         let Some(entry) = self.elements.get(id) else {
             return true;
         };
-        entry.element.unmodeled_style.iter().any(|unmodeled| {
-            unmodeled.css_property == "float"
-                && !float_value_is_none(&unmodeled.text)
-                && self.in_flow(id)
-                && !entry.parent.as_deref().is_some_and(|parent| {
-                    self.display_value(parent)
-                        .as_deref()
-                        .is_some_and(Self::flex_grid)
-                })
-        })
+        let modeled = match self.style_keyword(id, sm::StyleProperty::Float) {
+            Some(value) => !value.eq_ignore_ascii_case("none"),
+            None => self
+                .fact(id)
+                .and_then(|fact| fact.float.as_deref())
+                .is_some(),
+        };
+        let unresolved = self.boxes.get(id).is_some_and(|node| {
+            node.unresolved.iter().any(|reason| {
+                dui_layout::unresolved_entry_property(reason) == Some(sm::StyleProperty::Float)
+            })
+        });
+        let unmodeled = entry.element.unmodeled_style.iter().any(|unmodeled| {
+            unmodeled.css_property == "float" && !float_value_is_none(&unmodeled.text)
+        });
+        (modeled || unresolved || unmodeled) && !self.float_inapplicable(id)
     }
 
     /// Whether an unknown box in the `unknown_item` subtree can affect the `read_item`
@@ -1717,9 +1723,14 @@ mod tests {
         }
     }
 
-    fn display(element: &mut sm::Element, value: &str) {
+    fn keyword_style(
+        element: &mut sm::Element,
+        property: sm::StyleProperty,
+        css_property: &str,
+        value: &str,
+    ) {
         element.style.push(sm::StyleDeclaration {
-            property: sm::StyleProperty::Display,
+            property,
             value: sm::StyleValue::Keyword {
                 value: value.to_owned(),
             },
@@ -1728,10 +1739,14 @@ mod tests {
             cascade: None,
             from: sm::StyleSource {
                 syntax: sm::StyleSyntax::Inline,
-                text: format!("display:{value}"),
+                text: format!("{css_property}:{value}"),
                 location: location(),
             },
         });
+    }
+
+    fn display(element: &mut sm::Element, value: &str) {
+        keyword_style(element, sm::StyleProperty::Display, "display", value);
     }
 
     fn dependency_context<'a>(root: &'a sm::Node, facts: &'a LayoutFacts) -> Context<'a> {
@@ -1773,6 +1788,36 @@ mod tests {
         ));
         assert!(!float_cannot_affect_layout(Some("static"), Some("block")));
         assert!(!float_cannot_affect_layout(Some("relative"), Some("block")));
+    }
+
+    #[test]
+    fn modeled_float_keeps_later_sibling_dependency_conservative() {
+        let facts = LayoutFacts::new();
+        let mut second = element("second", "div", Vec::new());
+        keyword_style(&mut second, sm::StyleProperty::Float, "float", "left");
+        let root = sm::Node::Element(element(
+            "root",
+            "main",
+            vec![
+                sm::Node::Element(element("first", "div", Vec::new())),
+                sm::Node::Element(second),
+            ],
+        ));
+        let context = dependency_context(&root, &facts);
+        assert!(context.unknown_affects_read("second", "first", Taint::LayoutScope));
+
+        let mut second = element("second", "div", Vec::new());
+        keyword_style(&mut second, sm::StyleProperty::Float, "float", "none");
+        let root = sm::Node::Element(element(
+            "root",
+            "main",
+            vec![
+                sm::Node::Element(element("first", "div", Vec::new())),
+                sm::Node::Element(second),
+            ],
+        ));
+        let context = dependency_context(&root, &facts);
+        assert!(!context.unknown_affects_read("second", "first", Taint::LayoutScope));
     }
 
     #[test]

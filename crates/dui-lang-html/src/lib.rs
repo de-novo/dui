@@ -400,7 +400,10 @@ fn inline_style_declarations(
             });
             continue;
         };
-        let name = name.trim().to_ascii_lowercase();
+        let raw_name = name.trim();
+        let Some(name) = dui_css::supports::declaration_property_name(raw_name) else {
+            continue;
+        };
         let mut value = value.trim().to_owned();
         let lower = value.to_ascii_lowercase();
         let important = lower.ends_with("!important");
