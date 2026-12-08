@@ -194,12 +194,18 @@ fn cascade_relevant_attribute_names(table: &sm::BuiltCssCascade) -> BTreeSet<Str
         "autofocus".to_owned(),
         "checked".to_owned(),
         "contenteditable".to_owned(),
+        "data-dui-control-checked".to_owned(),
+        "data-dui-control-indeterminate".to_owned(),
+        "data-dui-control-selected".to_owned(),
+        "data-dui-control-selected-index".to_owned(),
+        "data-dui-control-value".to_owned(),
         "controls".to_owned(),
         "dir".to_owned(),
         "disabled".to_owned(),
         "hidden".to_owned(),
         "href".to_owned(),
         "inert".to_owned(),
+        "placeholder".to_owned(),
         "tabindex".to_owned(),
     ]);
     for rule in &table.rules {
@@ -2095,6 +2101,46 @@ fn selector_directionality(tree: &ElementTree, element: usize) -> SelectorDirect
     SelectorDirectionality::Ltr
 }
 
+/// Settled form-control IDL state that an executed model observed (`data-dui-control-*`).
+/// It decides `:checked`, `:indeterminate` and `:placeholder-shown` the way the live state
+/// does in a browser; without an observation those pseudo-classes keep their markup answer.
+fn observed_control_flag(element: &ElementRecord, prop: &str) -> Option<Tri> {
+    match element.attrs.get(prop).map(String::as_str) {
+        Some("true") => Some(Tri::Yes),
+        Some("false") => Some(Tri::No),
+        _ => None,
+    }
+}
+
+fn observed_placeholder_shown(element: &ElementRecord) -> Option<Tri> {
+    if !element
+        .attrs
+        .keys()
+        .any(|name| name.starts_with("data-dui-control-"))
+    {
+        return None;
+    }
+    // An observed control without a text value (checkbox, radio, select, option) never
+    // shows a placeholder.
+    let Some(value) = element.attrs.get("data-dui-control-value") else {
+        return Some(Tri::No);
+    };
+    let placeholder = attr_state(
+        element,
+        &sm::CssAttributeSelector {
+            name: "placeholder".into(),
+            operator: None,
+            value: None,
+            case_insensitive: false,
+        },
+    );
+    Some(if value.is_empty() {
+        placeholder
+    } else {
+        Tri::No
+    })
+}
+
 fn match_pseudo(
     pseudo: &sm::CssPseudoClass,
     tree: &ElementTree,
@@ -2185,15 +2231,23 @@ fn match_pseudo(
                 state.not()
             }
         }
-        "checked" => attr_state(
-            element,
-            &sm::CssAttributeSelector {
-                name: "checked".into(),
-                operator: None,
-                value: None,
-                case_insensitive: false,
-            },
-        ),
+        "checked" => observed_control_flag(element, "data-dui-control-checked")
+            .or_else(|| observed_control_flag(element, "data-dui-control-selected"))
+            .unwrap_or_else(|| {
+                attr_state(
+                    element,
+                    &sm::CssAttributeSelector {
+                        name: "checked".into(),
+                        operator: None,
+                        value: None,
+                        case_insensitive: false,
+                    },
+                )
+            }),
+        "indeterminate" => {
+            observed_control_flag(element, "data-dui-control-indeterminate").unwrap_or(Tri::Maybe)
+        }
+        "placeholder-shown" => observed_placeholder_shown(element).unwrap_or(Tri::Maybe),
         "dir" => {
             let Some(argument) = pseudo.argument.as_deref() else {
                 return Tri::Maybe;
