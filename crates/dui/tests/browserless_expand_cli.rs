@@ -6251,3 +6251,43 @@ fn browserless_expand_cli_models_visibility_and_records_unmodeled_winners() {
         "filter must degrade unresolvedStyle: {filtered_card}"
     );
 }
+
+#[test]
+fn executed_image_bytes_come_from_the_served_build_output_through_the_document_base() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    let image = "const picture = document.createElement('img');\npicture.setAttribute('src', 'pic.gif');\npicture.setAttribute('alt', 'served');\nmount.appendChild(picture);";
+    write_html_entry_execution_fixture(directory.path(), &html_entry_target_script(image));
+    let dist = directory.path().join("html-entry-project/dist");
+    fs::write(
+        dist.join("index.html"),
+        r#"<!doctype html><html lang="en"><head><title>Built document</title><base href="/assets/"><link rel="stylesheet" href="/assets/app.css"><script type="module" src="/assets/app.js"></script></head><body><div id="root"></div></body></html>"#,
+    )
+    .expect("built document with a base URL");
+    // A 3x2 GIF header. It exists only in the served build output, so the relative `src`
+    // resolves to it only through the document's `<base href>`.
+    fs::write(
+        dist.join("assets/pic.gif"),
+        b"GIF89a\x03\x00\x02\x00\x00\x00\x00;",
+    )
+    .expect("served image");
+    let out = directory.path().join("served-image.json");
+    let (response, stderr) = run_html_entry_expand(directory.path(), &out);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["execution"]["status"], "executed", "{response}");
+    let root = expanded_root(&out, "index.html#document");
+    let image = find_element_by_tag(&root, "img").expect("executed image");
+    let props = &image["props"];
+    assert_eq!(props["src"]["value"], "pic.gif", "{image}");
+    assert_eq!(
+        props["data-dui-image-path"]["value"], "/assets/pic.gif",
+        "{image}"
+    );
+    let asset = props["assetSrc"]["value"].as_str().unwrap_or_default();
+    assert!(
+        asset.starts_with("asset-") && asset.ends_with(".gif"),
+        "the served bytes are materialized: {image}"
+    );
+    assert!(out.with_file_name(asset).is_file(), "{asset}");
+    assert_eq!(props["intrinsicWidth"]["value"], 3, "{image}");
+    assert_eq!(props["intrinsicHeight"]["value"], 2, "{image}");
+}
