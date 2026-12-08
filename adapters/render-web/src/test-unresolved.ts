@@ -1136,6 +1136,9 @@ async function main(): Promise<void> {
           transformProvenInline: document.querySelector('[data-dui-node="transform-proven"]') instanceof HTMLElement
             ? document.querySelector('[data-dui-node="transform-proven"]').style.transform
             : 'missing',
+          transformProvenTranslate: document.querySelector('[data-dui-node="transform-proven"]') instanceof HTMLElement
+            ? document.querySelector('[data-dui-node="transform-proven"]').style.translate
+            : 'missing',
           transformOriginProven: document.querySelector('[data-dui-node="transform-origin-proven"]') instanceof HTMLElement
             ? document.querySelector('[data-dui-node="transform-origin-proven"]').style.transformOrigin
             : 'missing',
@@ -1162,6 +1165,11 @@ async function main(): Promise<void> {
       /percentage transform depends on an unresolved element size/,
     );
     assert.notEqual(diagnostics.transformProvenInline, "");
+    assert.equal(
+      diagnostics.transformProvenTranslate,
+      "none",
+      "a painted model transform already includes the independent translate property",
+    );
     assert.equal(diagnostics.transformOriginProven, "0% 0%");
     assert.notEqual(diagnostics.transformOriginProvenTransform, "");
     assert.equal(

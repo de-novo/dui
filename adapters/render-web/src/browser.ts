@@ -1436,7 +1436,12 @@ function applyResolvedStyle(
   // axis must not silently acquire it, because a center origin is a concrete guess.
   // Nor may the transform itself paint around the host's center default.
   const originIsKnown = !unknownOrigin && x !== undefined && y !== undefined;
-  if (transform && originIsKnown) style.transform = transform;
+  if (transform && originIsKnown) {
+    style.transform = transform;
+    // The model's transform already composes the independent `translate` property, so a
+    // page sheet that sets `translate` must not apply it a second time.
+    style.translate = "none";
+  }
   if ((values.transformOriginX || values.transformOriginY) && originIsKnown) {
     style.transformOrigin = `${x} ${y}`;
   }
