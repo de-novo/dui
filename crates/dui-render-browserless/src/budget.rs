@@ -458,6 +458,65 @@ mod tests {
         );
     }
 
+    fn shell(script: &str) -> Child {
+        std::process::Command::new("sh")
+            .args(["-c", script])
+            .spawn()
+            .expect("spawn sh")
+    }
+
+    #[test]
+    fn sampling_reads_this_process() {
+        let usage = tree_usage(std::process::id()).expect("own process is readable");
+        assert!(usage.rss.is_some_and(|rss| rss > 0), "{usage:?}");
+    }
+
+    #[test]
+    fn a_child_spinning_past_its_cpu_budget_is_ended_with_a_cpu_time_hit() {
+        let mut child = shell("while :; do :; done");
+        let budget = ProcessBudget::cpu(Duration::from_millis(300));
+        let hit = wait_within(&mut child, budget, None)
+            .expect("wait")
+            .expect_err("budget hit");
+        assert_eq!(hit.kind(), "cpu-time", "{hit}");
+        assert!(
+            child.try_wait().expect("status").is_some(),
+            "child was killed"
+        );
+    }
+
+    #[test]
+    fn a_child_that_uses_no_cpu_is_ended_only_by_the_wall_clock_backstop() {
+        let mut child = shell("sleep 30");
+        let budget = ProcessBudget::cpu(Duration::from_millis(200));
+        let started = Instant::now();
+        let hit = wait_within(&mut child, budget, None)
+            .expect("wait")
+            .expect_err("backstop hit");
+        assert_eq!(hit.kind(), "wall-clock", "{hit}");
+        // Not at the 200 ms budget: a blocked child is ended at the 1200 ms backstop.
+        assert!(started.elapsed() >= Duration::from_millis(1200));
+    }
+
+    #[test]
+    fn a_child_that_finishes_inside_its_budget_reports_its_usage() {
+        let mut child = shell("i=0; while [ $i -lt 20000 ]; do i=$((i+1)); done; sleep 0.2");
+        let usage = wait_within(
+            &mut child,
+            ProcessBudget::cpu(Duration::from_secs(30)),
+            None,
+        )
+        .expect("wait")
+        .expect("finished");
+        assert!(usage.cpu > Duration::ZERO, "{usage:?}");
+        assert!(
+            child
+                .try_wait()
+                .expect("status")
+                .is_some_and(|s| s.success())
+        );
+    }
+
     #[test]
     fn reasons_round_trip_to_resource_limit_labels() {
         let cpu = LimitHit::CpuTime {
