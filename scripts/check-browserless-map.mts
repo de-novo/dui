@@ -130,10 +130,11 @@ try {
   const project = join(root, "fixtures/source-model");
   const tsxRunDirs: string[] = [];
   for (const entry of [[], ["--entry", "src/App.tsx"]]) {
+    const tsxEnv = { ...process.env, HOME: join(stage, "tsx-home"), PATH: "", DUI_CHROMIUM: "/absent" };
     const report = JSON.parse(
       execFileSync(binary, ["map", project, ...entry], {
         encoding: "utf8",
-        env: { ...process.env, HOME: join(stage, "tsx-home"), PATH: "", DUI_CHROMIUM: "/absent" },
+        env: tsxEnv,
       }),
     );
     const artifact = (file: string) => JSON.parse(readFileSync(join(report.output, file), "utf8"));
@@ -143,7 +144,7 @@ try {
     assert.deepEqual(report.cells, []);
     assert.deepEqual(
       artifact("source-model.json"),
-      JSON.parse(execFileSync(binary, ["model", project, "src/App.tsx"], { encoding: "utf8" })),
+      JSON.parse(execFileSync(binary, ["model", project, "src/App.tsx"], { encoding: "utf8", env: tsxEnv })),
     );
     const graph = artifact("graph.json");
     assert.equal(graph.sourceModel, "source-model.json");
