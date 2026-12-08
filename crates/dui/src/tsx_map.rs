@@ -2114,6 +2114,7 @@ pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
             "unresolved":executed_routes.unresolved,
             "redirects":executed_routes.redirects,
             "reason":executed_routes.reason,
+            "resourceLimit":executed_routes.reason.as_deref().and_then(dui_render_browserless::budget::resource_limit_of),
         });
     }
     let mut graph = json!({"nodes":projection.nodes,"edges":projection.edges,"cells":[],"overview":[],"screenDiscovery":projection.discovery,
