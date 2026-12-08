@@ -10,6 +10,8 @@
 
 이 플랫폼 열의 공식 렌더러는 Google Chrome이다. 확인 하네스는 정확한 Chrome 버전과 머신 환경을 `rules/render/web.json`에 기록한다. 픽스처는 장치 배율 1의 헤드리스 390×844 및 1440×920 뷰포트에서 캡처한다. 여기서 Chrome을 쓰는 이유는 웹 플랫폼 렌더러이기 때문이며 #502 비교 경로와 분리되어 있다.
 
+모든 렌더 페이지는 탐색 전에 Chrome DevTools Protocol로 `prefers-color-scheme`을 고정한다. 에뮬레이션 값은 호출자가 명시한 `colorScheme`, 확장이 증명한 문서 색상 scheme, 문서 scheme을 증명할 수 없을 때 렌더러가 기록하는 동일한 visible light fallback 순서다. 따라서 렌더는 호스트 OS appearance를 따르지 않는다. geometry 비교는 Chrome reference에 기록된 color scheme으로 렌더링하고, 기존 reference가 그 입력을 직렬화하지 않은 경우에는 알려진 reference 캡처 기본값(light)을 출력에 명시한다. 렌더러 placeholder(`.dui-placeholder`)로 그려진 상자는 배경 불일치가 아니라 placeholder 이유와 함께 background-not-comparable로 계산된다.
+
 ## 증명 방식
 
 생성한 각 픽스처는 `adapters/render-web/model-validator`의 작은 Rust 검증기를 통해 `dui-core` 검증을 통과해야 한다. 그 다음 `src/browser.ts`의 DOM 렌더러가 모델을 Chrome에 그린다. 하네스는 뷰포트마다 Chrome DevTools Protocol로 PNG를 캡처하고, 어댑터 출력을 독립적인 정적 HTML 참조 영역과 비교한다. 색 비교는 RGB 채널 최대 차이 2까지 허용하고, 기하학은 캡처 배율에서 정확히 비교한다. 조건, role, layer, motion, token, 상속, unresolved placeholder, 길이 단위, 그리드 트랙, transform 픽스처는 셀에 필요한 상호작용 또는 환경 입력을 추가한다.

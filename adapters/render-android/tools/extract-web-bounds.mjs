@@ -14,9 +14,10 @@ if (!htmlPath) throw new Error("expected --html PAGE.html");
 const width = Number(option("--width") ?? 390);
 const height = Number(option("--height") ?? 844);
 const out = resolve(option("--out") ?? "web-bounds.json");
+const colorScheme = option("--color-scheme") === "dark" ? "dark" : "light";
 const cdp = await ChromeCdp.launch();
 try {
-  const page = await cdp.page(width, height);
+  const page = await cdp.page(width, height, colorScheme);
   await cdp.navigate(page, pathToFileURL(resolve(htmlPath)).href);
   await cdp.evaluate(page, "new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))", true);
   const boxes = await cdp.evaluate(page, `Array.from(document.querySelectorAll('[data-dui-node]')).map((element) => {

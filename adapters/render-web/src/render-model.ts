@@ -4,7 +4,7 @@ import { pathToFileURL } from "node:url";
 import { adapterRoot, type Json } from "./cells.js";
 import { ChromeCdp } from "./chrome.js";
 import { executedOrigin, MODEL_ASSET_ORIGIN, navigateExecuted } from "./executed-origin.js";
-import { pageHtml, SETTLE_STYLE_ANIMATIONS } from "./render-page.js";
+import { pageHtml, resolvedRenderColorScheme, SETTLE_STYLE_ANIMATIONS } from "./render-page.js";
 
 function option(name: string): string | undefined {
   const index = process.argv.indexOf(name);
@@ -39,18 +39,15 @@ async function main(): Promise<void> {
   const executed = executedOrigin(model);
   const served = executed && !("problem" in executed) ? executed : undefined;
   const modelDirectory = dirname(resolve(modelPath));
-  const html = pageHtml(
-    model,
-    {
-      component,
-      slots,
-      ...(colorScheme ? { colorScheme } : {}),
-      unresolvedLabels,
-      assetBaseUrl: served ? `${MODEL_ASSET_ORIGIN}/` : pathToFileURL(`${modelDirectory}/`).href,
-    },
-    browserJs,
-    debugUnresolved,
-  );
+  const input = {
+    component,
+    slots,
+    ...(colorScheme ? { colorScheme } : {}),
+    unresolvedLabels,
+    assetBaseUrl: served ? `${MODEL_ASSET_ORIGIN}/` : pathToFileURL(`${modelDirectory}/`).href,
+  };
+  const renderColorScheme = resolvedRenderColorScheme(model, input);
+  const html = pageHtml(model, input, browserJs, debugUnresolved);
   mkdirSync(dirname(out), { recursive: true });
   if (htmlOut) {
     mkdirSync(dirname(htmlOut), { recursive: true });
@@ -59,7 +56,7 @@ async function main(): Promise<void> {
   const cdp = await ChromeCdp.launch();
   let styleAnimations: Json = {};
   try {
-    const page = await cdp.page(width, height);
+    const page = await cdp.page(width, height, renderColorScheme);
     const htmlPath = resolve(out.replace(/\.png$/i, ".html"));
     writeFileSync(htmlPath, html);
     if (served) await navigateExecuted(cdp, page, served, html, modelDirectory);
@@ -90,6 +87,15 @@ async function main(): Promise<void> {
             height: rect.height,
             visible: rect.width > 0 && rect.height > 0 && computed.display !== "none" && computed.visibility !== "hidden",
             unresolved: element.getAttribute("data-dui-unresolved") || "",
+            ...(element.classList.contains("dui-placeholder")
+              ? {
+                  rendererPlaceholder: true,
+                  rendererPlaceholderReason:
+                    element.getAttribute("aria-description") ||
+                    element.getAttribute("title") ||
+                    "renderer placeholder",
+                }
+              : {}),
             ...(element.getAttribute("data-dui-font-evidence")
               ? { fontEvidence: element.getAttribute("data-dui-font-evidence") }
               : {}),
@@ -114,7 +120,16 @@ async function main(): Promise<void> {
   } finally {
     await cdp.close();
   }
-  console.log(JSON.stringify({ output: out, width, height, renderer: "web", styleAnimations }));
+  console.log(
+    JSON.stringify({
+      output: out,
+      width,
+      height,
+      renderer: "web",
+      colorScheme: renderColorScheme,
+      styleAnimations,
+    }),
+  );
 }
 
 await main();

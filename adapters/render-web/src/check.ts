@@ -13,7 +13,7 @@ import {
   type Json,
 } from "./cells.js";
 import { ChromeCdp, chromeExecutable, type ChromePage } from "./chrome.js";
-import { SETTLE_STYLE_ANIMATIONS } from "./render-page.js";
+import { resolvedRenderColorScheme, SETTLE_STYLE_ANIMATIONS } from "./render-page.js";
 import {
   colorBounds,
   colorDistance,
@@ -247,7 +247,8 @@ async function checkCell(
   const staleFrames: string[] = [];
   const errors: string[] = [];
   for (const view of spec.views as Json[]) {
-    const page = await cdp.page(view.width, view.height);
+    const input = { ...spec.input, ...view.input };
+    const page = await cdp.page(view.width, view.height, resolvedRenderColorScheme(model, input));
     try {
       const html = pageHtml(model, spec, view, browserJs);
       const htmlPath = join(outRoot, "html", `${file}.${view.width}x${view.height}.html`);

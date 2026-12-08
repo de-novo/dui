@@ -61,6 +61,69 @@ export const LAYOUT_READ_UNKNOWN = "layout-read-unknown";
 /** Row reason for every oracle row of such a screen. */
 export const LAYOUT_READ_UNKNOWN_REASON = "layout read unknown";
 
+export type MeasurementColorScheme = "light" | "dark";
+
+export type ReferenceColorScheme = {
+  scheme: MeasurementColorScheme;
+  source: "command-line" | "reference-record" | "reference-capture-default";
+  detail: string;
+};
+
+export function measurementColorScheme(value: unknown): MeasurementColorScheme | undefined {
+  return value === "light" || value === "dark" ? value : undefined;
+}
+
+function mediaFeatureColorScheme(value: unknown): MeasurementColorScheme | undefined {
+  if (!Array.isArray(value)) return undefined;
+  for (const feature of value) {
+    if (!feature || typeof feature !== "object") continue;
+    const record = feature as Json;
+    if (record.name !== "prefers-color-scheme") continue;
+    const scheme = measurementColorScheme(record.value);
+    if (scheme) return scheme;
+  }
+  return undefined;
+}
+
+function recordedChromeColorScheme(chrome: Json): MeasurementColorScheme | undefined {
+  return (
+    measurementColorScheme(chrome.colorScheme) ??
+    measurementColorScheme(chrome.capture?.colorScheme) ??
+    mediaFeatureColorScheme(chrome.emulatedMediaFeatures) ??
+    mediaFeatureColorScheme(chrome.capture?.emulatedMediaFeatures)
+  );
+}
+
+/**
+ * The colour scheme in which a Chrome reference was captured. Current measurement references do
+ * not serialize the emulation input, but the capture harness always passes light; state that
+ * known harness default instead of inferring anything from the project or host OS.
+ */
+export function chromeReferenceColorScheme(chrome: Json, override?: unknown): ReferenceColorScheme {
+  const explicit = measurementColorScheme(override);
+  if (explicit) {
+    return {
+      scheme: explicit,
+      source: "command-line",
+      detail: `--color-scheme ${explicit}`,
+    };
+  }
+  const recorded = recordedChromeColorScheme(chrome);
+  if (recorded) {
+    return {
+      scheme: recorded,
+      source: "reference-record",
+      detail: `the Chrome reference records prefers-color-scheme ${recorded}`,
+    };
+  }
+  return {
+    scheme: "light",
+    source: "reference-capture-default",
+    detail:
+      "the Chrome reference does not record its emulated color scheme; measurement references are captured with prefers-color-scheme light",
+  };
+}
+
 function stampedLayoutReadUnknown(node: Json): boolean {
   if (!node || typeof node !== "object") return false;
   if (node.kind === "element" && literalValue(node.props?.["data-dui-layout-read"]) === "unknown")
