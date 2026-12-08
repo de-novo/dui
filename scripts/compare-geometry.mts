@@ -502,7 +502,6 @@ function main(): void {
       });
     }
     const compared = rows.filter((row) => !row.missingRendererBox && !row.unverified);
-    const unverifiedCount = rows.filter((row) => row.unverified !== undefined).length;
     const unverifiedLayoutReadUnknownCount = rows.filter(
       (row) => row.unverified === LAYOUT_READ_UNKNOWN_REASON,
     ).length;

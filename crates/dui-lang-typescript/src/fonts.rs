@@ -60,48 +60,6 @@ pub(crate) fn attr_value<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
     None
 }
 
-fn tag_has_event_handler(tag: &str) -> bool {
-    let bytes = tag.as_bytes();
-    let mut quote = None;
-    let mut boundary = true;
-    let mut index = 0;
-    while index < bytes.len() {
-        let byte = bytes[index];
-        match byte {
-            b'"' | b'\'' => {
-                if quote == Some(byte) {
-                    quote = None;
-                } else if quote.is_none() {
-                    quote = Some(byte);
-                }
-                boundary = false;
-            }
-            b' ' | b'\t' | b'\n' | b'\r' | 0x0c if quote.is_none() => boundary = true,
-            b'o' | b'O'
-                if quote.is_none()
-                    && boundary
-                    && matches!(bytes.get(index + 1), Some(b'n' | b'N')) =>
-            {
-                // HTML event-handler content attributes use `on*` names. The tokenizer
-                // boundary keeps `data-on*` and quoted text from matching.
-                return true;
-            }
-            _ if quote.is_none()
-                && (byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b':')) =>
-            {
-                boundary = false;
-            }
-            _ => boundary = false,
-        }
-        index += 1;
-    }
-    false
-}
-
-fn stylesheet_evidence(tag: &str) -> m::FontFaceScreenEvidence {
-    m::static_font_sheet_screen_evidence(attr_value(tag, "media"), tag_has_event_handler(tag))
-}
-
 fn imported_evidence(
     parent: &Option<m::FontFaceScreenEvidence>,
 ) -> Option<m::FontFaceScreenEvidence> {
@@ -167,71 +125,82 @@ pub(crate) fn document_resources(project: &Path, artifact: Option<&Path>) -> Doc
     let Ok(src) = fs::read_to_string(&full) else {
         return out;
     };
-    let document_mode = dui_core::html_parser::parse(&src).document_mode;
+    let parsed_html = dui_core::html_parser::parse(&src);
+    let document_mode = parsed_html.document_mode;
     out.html_file = Some(m::SourceFile {
         path: html_path.clone(),
         language: m::Language::Html,
         sha256: format!("{:x}", Sha256::digest(src.as_bytes())),
         imports: vec![],
     });
-    let mut offset = 0usize;
-    while let Some(relative) = src[offset..].find('<') {
-        let start = offset + relative;
-        let Some(close) = src[start..].find('>').map(|end| start + end) else {
-            break;
+    for node in &parsed_html.nodes {
+        let dui_core::html_parser::HtmlNodeKind::Element {
+            tag,
+            attrs,
+            start_tag_start,
+            start_tag_end,
+            ..
+        } = &node.kind
+        else {
+            continue;
         };
-        let tag = &src[start + 1..close];
-        let name = tag.split_ascii_whitespace().next().unwrap_or_default();
-        if name.eq_ignore_ascii_case("link") {
-            let rel = attr_value(tag, "rel").unwrap_or_default();
-            let href = attr_value(tag, "href").unwrap_or_default();
-            if rel
-                .split_ascii_whitespace()
-                .any(|v| v.eq_ignore_ascii_case("stylesheet"))
-                && !href.is_empty()
-            {
-                let location = html_location(&html_path, &src, start, close + 1);
-                let evidence = stylesheet_evidence(tag);
-                if href.starts_with("https://")
-                    || href.starts_with("http://")
-                    || href.starts_with("//")
-                {
-                    let absolute = if let Some(rest) = href.strip_prefix("//") {
-                        format!("https://{rest}")
-                    } else {
-                        href.to_owned()
-                    };
-                    if !out.external_stylesheets.iter().any(|v| v == &absolute) {
-                        out.external_stylesheets.push(absolute.clone());
-                        out.stylesheet_evidence
-                            .insert(absolute.clone(), evidence.clone());
-                        out.stylesheet_links.insert(absolute, location);
-                    }
-                } else if let Some(path) = normalize_local_path(&html_path, href) {
-                    use dui_core::served_content::StylesheetResponseDecision;
-                    match dui_core::served_content::stylesheet_response_decision(
-                        &path,
-                        href,
-                        Some(document_mode),
-                    ) {
-                        StylesheetResponseDecision::Accepted { .. } => {
-                            out.stylesheet_evidence
-                                .insert(path.clone(), evidence.clone());
-                            out.local_stylesheets.push((path, location));
-                        }
-                        StylesheetResponseDecision::Refused { reason, .. } => {
-                            out.failed_stylesheets
-                                .push((href.to_owned(), location, reason));
-                        }
-                        StylesheetResponseDecision::Unknown { reason, .. } => {
-                            out.unreadable_stylesheets
-                                .push((href.to_owned(), location, reason));
-                        }
-                    }
+        if tag != "link" {
+            continue;
+        }
+        let attr = |name: &str| {
+            attrs
+                .iter()
+                .find(|attr| attr.name == name)
+                .and_then(|attr| attr.value.as_deref())
+        };
+        let rel = attr("rel").unwrap_or_default();
+        let href = attr("href").unwrap_or_default();
+        if !rel
+            .split_ascii_whitespace()
+            .any(|v| v.eq_ignore_ascii_case("stylesheet"))
+            || href.is_empty()
+        {
+            continue;
+        }
+        let location = html_location(&html_path, &src, *start_tag_start, *start_tag_end);
+        let evidence = m::static_font_sheet_screen_evidence(
+            attr("media"),
+            attrs.iter().any(|attr| attr.name.starts_with("on")),
+        );
+        if href.starts_with("https://") || href.starts_with("http://") || href.starts_with("//") {
+            let absolute = if let Some(rest) = href.strip_prefix("//") {
+                format!("https://{rest}")
+            } else {
+                href.to_owned()
+            };
+            if !out.external_stylesheets.iter().any(|v| v == &absolute) {
+                out.external_stylesheets.push(absolute.clone());
+                out.stylesheet_evidence
+                    .insert(absolute.clone(), evidence.clone());
+                out.stylesheet_links.insert(absolute, location);
+            }
+        } else if let Some(path) = normalize_local_path(&html_path, href) {
+            use dui_core::served_content::StylesheetResponseDecision;
+            match dui_core::served_content::stylesheet_response_decision(
+                &path,
+                href,
+                Some(document_mode),
+            ) {
+                StylesheetResponseDecision::Accepted { .. } => {
+                    out.stylesheet_evidence
+                        .insert(path.clone(), evidence.clone());
+                    out.local_stylesheets.push((path, location));
+                }
+                StylesheetResponseDecision::Refused { reason, .. } => {
+                    out.failed_stylesheets
+                        .push((href.to_owned(), location, reason));
+                }
+                StylesheetResponseDecision::Unknown { reason, .. } => {
+                    out.unreadable_stylesheets
+                        .push((href.to_owned(), location, reason));
                 }
             }
         }
-        offset = close + 1;
     }
     out
 }
