@@ -3211,6 +3211,48 @@ fn trailing_important_is_not_part_of_a_substituted_declaration_value() {
 }
 
 #[test]
+fn empty_custom_property_substitution_invalidates_height_to_auto() {
+    let custom = custom_rule(
+        "r1",
+        "shell",
+        1,
+        false,
+        None,
+        "--empty",
+        json!({"kind":"unresolved","text":"/**/","reason":"Cannot determine style value locally from built CSS"}),
+    );
+    let height_rule = rule(
+        "r2",
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        2,
+        false,
+        "height",
+        vec![
+            json!({"cssProperty":"height","value":{"kind":"unresolved","text":"var(--empty)","reason":"CSS custom property depends on the element cascade environment"}}),
+        ],
+        json!(null),
+    );
+    let target_decl = declaration("height", "height");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(root, vec![custom, height_rule], vec![]);
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    let height = target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::Height)
+        .map(|declaration| &declaration.value);
+    assert!(
+        matches!(height, Some(sm::StyleValue::Keyword { value }) if value == "auto"),
+        "{target:#?}"
+    );
+}
+
+#[test]
 fn var_fallback_chains_and_cycles_are_resolved() {
     let custom = custom_rule(
         "r1",
