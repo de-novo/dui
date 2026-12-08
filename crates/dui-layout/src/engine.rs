@@ -2323,6 +2323,8 @@ fn append_replaced(
         tag: Some(element.tag.clone()),
         unresolved,
         atomic: true,
+        display: display.to_owned(),
+        position: keyword(&style.values, sm::StyleProperty::Position).map(str::to_owned),
         horizontal_start,
         horizontal_end,
         vertical_start,
