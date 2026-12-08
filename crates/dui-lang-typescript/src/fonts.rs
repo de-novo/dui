@@ -95,21 +95,113 @@ pub(crate) fn html_location(path: &str, src: &str, start: usize, end: usize) -> 
     }
 }
 
-fn document_html(project: &Path, artifact: Option<&Path>) -> Option<(String, PathBuf)> {
-    let artifact = artifact?;
-    if artifact.starts_with("dist/") {
-        let path = project.join("dist/index.html");
-        if path.is_file() {
-            return Some(("dist/index.html".into(), path));
+fn document_html(
+    project: &Path,
+    artifact: Option<&Path>,
+    discovered: &[PathBuf],
+) -> Vec<(String, PathBuf)> {
+    let mut out = Vec::new();
+    let mut seen = BTreeSet::new();
+    for path in discovered {
+        let full = project.join(path);
+        if !full.is_file() {
+            continue;
+        }
+        let text = path.to_string_lossy().replace('\\', "/");
+        if seen.insert(text.clone()) {
+            out.push((text, full));
         }
     }
-    let path = project.join("index.html");
-    path.is_file().then(|| ("index.html".into(), path))
+    if !out.is_empty() {
+        return out;
+    }
+    if artifact.is_some_and(|artifact| artifact.starts_with("dist/")) {
+        let path = project.join("dist/index.html");
+        if path.is_file() {
+            out.push(("dist/index.html".into(), path));
+        }
+    }
+    if out.is_empty() {
+        let path = project.join("index.html");
+        if path.is_file() {
+            out.push(("index.html".into(), path));
+        }
+    }
+    out
 }
 
-/// Read stylesheet links declared by the project HTML without executing it. External URLs keep
-/// exact byte provenance in the HTML file; relative links are font-tracing inputs only.
-pub(crate) fn document_resources(project: &Path, artifact: Option<&Path>) -> DocumentResources {
+fn normalize_generated_document_path(
+    project: &Path,
+    output_root: Option<&Path>,
+    html_path: &str,
+    url: &str,
+) -> Option<String> {
+    if let Some(path) = normalize_local_path(html_path, url) {
+        return Some(path);
+    }
+    let clean = percent_decode_path(url.split(['?', '#']).next()?)?;
+    if clean.is_empty() || !clean.starts_with('/') {
+        return None;
+    }
+    let stripped = clean.trim_start_matches('/');
+    let mut candidates = vec![stripped.to_owned()];
+    if let Some(root) = output_root {
+        let root = root.to_string_lossy().replace('\\', "/");
+        if !root.is_empty() {
+            candidates.push(format!("{root}/{stripped}"));
+            if let Some((_, mounted)) = stripped.split_once('/') {
+                candidates.push(format!("{root}/{mounted}"));
+            }
+        }
+    }
+    for candidate in candidates {
+        let as_root_url = format!("/{candidate}");
+        if let Some(path) = normalize_local_path("index.html", &as_root_url)
+            && project.join(&path).is_file()
+        {
+            return Some(path);
+        }
+    }
+    None
+}
+
+fn merge_stylesheet_evidence(
+    evidence_by_sheet: &mut BTreeMap<String, m::FontFaceScreenEvidence>,
+    path: &str,
+    evidence: &m::FontFaceScreenEvidence,
+) {
+    match evidence_by_sheet.get(path) {
+        None => {
+            evidence_by_sheet.insert(path.to_owned(), evidence.clone());
+        }
+        Some(existing) if existing == evidence => {}
+        Some(_) => {
+            evidence_by_sheet.insert(
+                path.to_owned(),
+                m::FontFaceScreenEvidence {
+                    status: m::FontFaceScreenApplicability::Unknown,
+                    media: None,
+                    owner_has_event_handler: None,
+                    reason: Some(
+                        "generated documents link this stylesheet with conflicting screen applicability evidence"
+                            .to_owned(),
+                    ),
+                },
+            );
+        }
+    }
+}
+
+/// Read stylesheet links declared by generated project HTML without executing it. External URLs
+/// keep exact byte provenance in the HTML file; relative links are font-tracing inputs only.
+/// Every discovered generated document contributes evidence. Repeated equal links deduplicate;
+/// conflicting owner facts become unknown rather than a guess.
+pub(crate) fn document_resources(
+    project: &Path,
+    artifact: Option<&Path>,
+    output_root: Option<&Path>,
+    discovered_html: &[PathBuf],
+) -> DocumentResources {
     let mut out = DocumentResources {
         external_stylesheets: vec![],
         stylesheet_links: BTreeMap::new(),
@@ -119,85 +211,109 @@ pub(crate) fn document_resources(project: &Path, artifact: Option<&Path>) -> Doc
         unreadable_stylesheets: vec![],
         html_file: None,
     };
-    let Some((html_path, full)) = document_html(project, artifact) else {
-        return out;
-    };
-    let Ok(src) = fs::read_to_string(&full) else {
-        return out;
-    };
-    let parsed_html = dui_core::html_parser::parse(&src);
-    let document_mode = parsed_html.document_mode;
-    out.html_file = Some(m::SourceFile {
-        path: html_path.clone(),
-        language: m::Language::Html,
-        sha256: format!("{:x}", Sha256::digest(src.as_bytes())),
-        imports: vec![],
-    });
-    for node in &parsed_html.nodes {
-        let dui_core::html_parser::HtmlNodeKind::Element {
-            tag,
-            attrs,
-            start_tag_start,
-            start_tag_end,
-            ..
-        } = &node.kind
-        else {
+    for (html_path, full) in document_html(project, artifact, discovered_html) {
+        let Ok(src) = fs::read_to_string(&full) else {
             continue;
         };
-        if tag != "link" {
-            continue;
+        let parsed_html = dui_core::html_parser::parse(&src);
+        let document_mode = parsed_html.document_mode;
+        if out.html_file.is_none() {
+            out.html_file = Some(m::SourceFile {
+                path: html_path.clone(),
+                language: m::Language::Html,
+                sha256: format!("{:x}", Sha256::digest(src.as_bytes())),
+                imports: vec![],
+            });
         }
-        let attr = |name: &str| {
-            attrs
-                .iter()
-                .find(|attr| attr.name == name)
-                .and_then(|attr| attr.value.as_deref())
-        };
-        let rel = attr("rel").unwrap_or_default();
-        let href = attr("href").unwrap_or_default();
-        if !rel
-            .split_ascii_whitespace()
-            .any(|v| v.eq_ignore_ascii_case("stylesheet"))
-            || href.is_empty()
-        {
-            continue;
-        }
-        let location = html_location(&html_path, &src, *start_tag_start, *start_tag_end);
-        let evidence = m::static_font_sheet_screen_evidence(
-            attr("media"),
-            attrs.iter().any(|attr| attr.name.starts_with("on")),
-        );
-        if href.starts_with("https://") || href.starts_with("http://") || href.starts_with("//") {
-            let absolute = if let Some(rest) = href.strip_prefix("//") {
-                format!("https://{rest}")
-            } else {
-                href.to_owned()
+        for node in &parsed_html.nodes {
+            let dui_core::html_parser::HtmlNodeKind::Element {
+                tag,
+                attrs,
+                start_tag_start,
+                start_tag_end,
+                ..
+            } = &node.kind
+            else {
+                continue;
             };
-            if !out.external_stylesheets.iter().any(|v| v == &absolute) {
-                out.external_stylesheets.push(absolute.clone());
-                out.stylesheet_evidence
-                    .insert(absolute.clone(), evidence.clone());
-                out.stylesheet_links.insert(absolute, location);
+            if tag != "link" {
+                continue;
             }
-        } else if let Some(path) = normalize_local_path(&html_path, href) {
-            use dui_core::served_content::StylesheetResponseDecision;
-            match dui_core::served_content::stylesheet_response_decision(
-                &path,
-                href,
-                Some(document_mode),
-            ) {
-                StylesheetResponseDecision::Accepted { .. } => {
-                    out.stylesheet_evidence
-                        .insert(path.clone(), evidence.clone());
-                    out.local_stylesheets.push((path, location));
+            let attr = |name: &str| {
+                attrs
+                    .iter()
+                    .find(|attr| attr.name == name)
+                    .and_then(|attr| attr.value.as_deref())
+            };
+            let rel = attr("rel").unwrap_or_default();
+            let href = attr("href").unwrap_or_default();
+            if !rel
+                .split_ascii_whitespace()
+                .any(|v| v.eq_ignore_ascii_case("stylesheet"))
+                || href.is_empty()
+            {
+                continue;
+            }
+            let location = html_location(&html_path, &src, *start_tag_start, *start_tag_end);
+            let evidence = m::static_font_sheet_screen_evidence(
+                attr("media"),
+                attrs.iter().any(|attr| attr.name.starts_with("on")),
+            );
+            if href.starts_with("https://") || href.starts_with("http://") || href.starts_with("//")
+            {
+                let absolute = if let Some(rest) = href.strip_prefix("//") {
+                    format!("https://{rest}")
+                } else {
+                    href.to_owned()
+                };
+                if !out.external_stylesheets.iter().any(|v| v == &absolute) {
+                    out.external_stylesheets.push(absolute.clone());
                 }
-                StylesheetResponseDecision::Refused { reason, .. } => {
-                    out.failed_stylesheets
-                        .push((href.to_owned(), location, reason));
-                }
-                StylesheetResponseDecision::Unknown { reason, .. } => {
-                    out.unreadable_stylesheets
-                        .push((href.to_owned(), location, reason));
+                merge_stylesheet_evidence(&mut out.stylesheet_evidence, &absolute, &evidence);
+                out.stylesheet_links.entry(absolute).or_insert(location);
+            } else if let Some(path) =
+                normalize_generated_document_path(project, output_root, &html_path, href)
+            {
+                use dui_core::served_content::StylesheetResponseDecision;
+                match dui_core::served_content::stylesheet_response_decision(
+                    &path,
+                    href,
+                    Some(document_mode),
+                ) {
+                    StylesheetResponseDecision::Accepted { .. } => {
+                        merge_stylesheet_evidence(&mut out.stylesheet_evidence, &path, &evidence);
+                        if !out
+                            .local_stylesheets
+                            .iter()
+                            .any(|(known, _)| known == &path)
+                        {
+                            out.local_stylesheets.push((path, location));
+                        }
+                    }
+                    StylesheetResponseDecision::Refused { reason, .. } => {
+                        if !out
+                            .failed_stylesheets
+                            .iter()
+                            .any(|(known, _, known_reason)| {
+                                known == href && known_reason == &reason
+                            })
+                        {
+                            out.failed_stylesheets
+                                .push((href.to_owned(), location, reason));
+                        }
+                    }
+                    StylesheetResponseDecision::Unknown { reason, .. } => {
+                        if !out
+                            .unreadable_stylesheets
+                            .iter()
+                            .any(|(known, _, known_reason)| {
+                                known == href && known_reason == &reason
+                            })
+                        {
+                            out.unreadable_stylesheets
+                                .push((href.to_owned(), location, reason));
+                        }
+                    }
                 }
             }
         }

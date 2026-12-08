@@ -5425,7 +5425,16 @@ fn extract_in_context_impl<'a>(
     }
     log_extract_phase("document_style", document_style_start);
     let external_stylesheet_start = Instant::now();
-    let resources = fonts::document_resources(project, artifact.first().map(Path::new));
+    let resources = fonts::document_resources(
+        project,
+        artifact.first().map(Path::new),
+        built_css.and_then(|input| {
+            (!input.output_root.as_os_str().is_empty()).then_some(input.output_root.as_path())
+        }),
+        built_css
+            .map(|input| input.html_files.as_slice())
+            .unwrap_or(&[]),
+    );
     log_extract_phase("external_stylesheet_scan", external_stylesheet_start);
     if let Some(html) = &resources.html_file
         && let Ok(html_src) = fs::read_to_string(project.join(&html.path))

@@ -777,3 +777,43 @@ fn exact_font_rule_and_asset_inclusion_links_compiler_transformed_output() {
         "the linked artifact reproduces the face rule and identical asset bytes"
     );
 }
+
+#[test]
+fn generated_nested_html_links_mounted_font_output_to_constituent_evidence() {
+    let dir = tempfile::tempdir().expect("temp");
+    write(
+        dir.path(),
+        ".next/dev/static/chunks/part.css",
+        "@font-face {\n  font-family: Nested Proof;\n  font-style: normal;\n  font-weight: 400;\n  font-display: swap;\n  unicode-range: U+00-FF, U+100-1FF;\n  src: url(\"../media/font.woff2\") format(\"woff2\");\n}\n",
+    );
+    write(
+        dir.path(),
+        ".next/static/chunks/bundle.css",
+        "@font-face{font-family:Nested Proof;font-style:normal;font-weight:400;font-display:swap;unicode-range:U+00-FF,U+100-1FF;src:url(../media/font.woff2) format(\"woff2\")}",
+    );
+    write(
+        dir.path(),
+        ".next/dev/static/media/font.woff2",
+        "wOF2fixture",
+    );
+    write(dir.path(), ".next/static/media/font.woff2", "wOF2fixture");
+    write(
+        dir.path(),
+        ".next/server/app/index.html",
+        r#"<!doctype html><html><head><link rel="stylesheet" href="/_next/static/chunks/bundle.css"></head><body></body></html>"#,
+    );
+    let model = extract_fixture(dir.path());
+    let document = model.document_style.as_ref().expect("document style");
+    let face = document
+        .font_faces
+        .iter()
+        .find(|face| face.stylesheet.as_deref() == Some(".next/dev/static/chunks/part.css"))
+        .expect("constituent font face");
+    assert_eq!(
+        face.screen_evidence
+            .as_ref()
+            .map(|evidence| &evidence.status),
+        Some(&m::FontFaceScreenApplicability::Applies),
+        "the generated document's mounted artifact reproduces the face and asset: {face:#?}"
+    );
+}

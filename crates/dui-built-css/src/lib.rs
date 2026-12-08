@@ -23,6 +23,11 @@ pub struct OrderedBuiltCss {
 #[derive(Clone, Debug)]
 pub struct BuiltCssInput {
     pub files: Vec<OrderedBuiltCss>,
+    /// Project-relative build output root that emitted these artifacts.
+    pub output_root: PathBuf,
+    /// Generated HTML documents inside the build output that link discovered stylesheets.
+    /// These are ordering/applicability evidence only; their names do not participate.
+    pub html_files: Vec<PathBuf>,
     /// Exact byte-concatenation evidence for retained constituent stylesheets. Each row names
     /// the combined build artifact whose bytes contain the constituent at a proven position.
     pub stylesheet_containers: Vec<BuiltCssStylesheetContainer>,
@@ -47,6 +52,8 @@ impl BuiltCssInput {
                 order_group: 0,
                 order_tied: false,
             }],
+            output_root: PathBuf::new(),
+            html_files: vec![],
             stylesheet_containers: vec![],
             diagnostics: vec![],
         }
@@ -97,6 +104,11 @@ fn local_asset_candidates(
     if let Some(stripped) = raw.strip_prefix('/') {
         roots.push(build_root.join(stripped));
         roots.push(project.join(stripped));
+        if let Some((_, mounted)) = stripped.split_once('/') {
+            // A generated document may expose its build output below a root mount segment.
+            // Existence and an exact artifact match decide this fallback; the segment text does not.
+            roots.push(build_root.join(mounted));
+        }
     } else {
         if let Some(parent) = html_path.parent() {
             roots.push(parent.join(raw));
@@ -537,6 +549,22 @@ pub fn discover(project: &Path) -> Option<BuiltCssInput> {
             .copied()
     };
 
+    let mut html_files = Vec::new();
+    for html_path in files_with_extension(&build_root, "html") {
+        let Ok(html) = fs::read_to_string(&html_path) else {
+            continue;
+        };
+        let (stylesheet_links, _) = scan_html(&html);
+        let links_stylesheet = stylesheet_links.iter().any(|href| {
+            local_asset_candidates(project, &build_root, &html_path, href)
+                .into_iter()
+                .any(|candidate| match_css(project, &candidate).is_some())
+        });
+        if links_stylesheet && let Ok(relative) = html_path.strip_prefix(project) {
+            html_files.push(relative.to_path_buf());
+        }
+    }
+
     let html_relative = [build_root.join("index.html"), project.join("index.html")]
         .into_iter()
         .find(|path| path.is_file())
@@ -798,6 +826,11 @@ pub fn discover(project: &Path) -> Option<BuiltCssInput> {
     }
     Some(BuiltCssInput {
         files,
+        output_root: build_root
+            .strip_prefix(project)
+            .map(Path::to_path_buf)
+            .unwrap_or_default(),
+        html_files,
         stylesheet_containers,
         diagnostics,
     })
