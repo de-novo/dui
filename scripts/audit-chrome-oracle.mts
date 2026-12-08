@@ -1646,8 +1646,17 @@ ${dom.computed.backgroundSize}`
       delete row.comparedValue;
       counts.unverifiedLayoutReadUnknown += 1;
     }
-    for (const key of Object.keys(counts) as Array<keyof typeof counts>) {
-      if (key !== "unverifiedLayoutReadUnknown") counts[key] = 0;
+    // Row outcome counts only; styleEvidenceIncomplete(Sheets) is screen evidence and stays.
+    for (const key of [
+      "match",
+      "wrong",
+      "unresolved",
+      "styleEvidenceMissing",
+      "notComparable",
+      "missing",
+      "dropped",
+    ] as const) {
+      counts[key] = 0;
     }
   }
   const report = {

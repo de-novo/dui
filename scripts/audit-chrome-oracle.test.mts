@@ -1364,6 +1364,7 @@ test("audit excludes every row of an unverified (layout-read-unknown) screen fro
       assert.equal(report.counts[key], 0, key);
     }
     assert.deepEqual(report.wrong, []);
+    assert.equal(report.counts.styleEvidenceIncomplete, verified.counts.styleEvidenceIncomplete);
   } finally {
     rmSync(stage, { recursive: true, force: true });
   }
