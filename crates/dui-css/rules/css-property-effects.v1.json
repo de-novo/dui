@@ -621,6 +621,12 @@
       "category": "non-chromium-prefix",
       "spec": "CSS Text Module Level 3 §4.2 (prefixed tab-size): Presto-only prefixed alias for tab-size; ignored by Chromium while standard tab-size is modeled directly."
     },
+    "background-blend-mode": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Compositing and Blending Level 1 §4.3 (background-blend-mode): blends background layers during painting only; it never changes box geometry."
+    },
     "backdrop-filter": {
       "affectsPaint": true,
       "affectsLayout": false,

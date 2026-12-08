@@ -309,6 +309,7 @@ mod tests {
             "text-overflow",
             "fill",
             "text-decoration-color",
+            "background-blend-mode",
         ] {
             let effect = classify(property);
             assert!(effect.affects_paint && !effect.affects_layout, "{property}");
