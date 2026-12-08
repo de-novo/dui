@@ -4143,6 +4143,7 @@ struct InlineLineEntry {
 struct InlineLine {
     entries: Vec<InlineLineEntry>,
     x: f64,
+    y: f64,
     available_width: f64,
     width: f64,
     line_height: f64,
@@ -4170,6 +4171,42 @@ fn line_slot(floats: &[FloatRect], content_width: f64, top: f64, height: f64) ->
         }
     }
     (left_edge, (right_edge - left_edge).max(0.0))
+}
+
+/// CSS 2.1 §9.5: when a shortened line box is too small for any content, move its top
+/// below float bottom edges until the first token fits (or only an unbreakably wide token
+/// remains, which overflows even without floats).
+fn shifted_line_slot(
+    floats: &[FloatRect],
+    content_width: f64,
+    mut top: f64,
+    height: f64,
+    needed_width: f64,
+) -> (f64, f64, f64) {
+    if floats.is_empty() || !content_width.is_finite() {
+        return (top, 0.0, content_width);
+    }
+    for _ in 0..64 {
+        let (left, width) = line_slot(floats, content_width, top, height);
+        if width + 0.01 >= needed_width || needed_width > content_width + 0.01 {
+            return (top, left, width);
+        }
+        let bottom = top + height.max(0.0);
+        let mut next_bottom = f64::INFINITY;
+        for float in floats {
+            let vertically_active = float.top < bottom && float.bottom > top;
+            let horizontally_relevant = float.right > 0.0 && float.left < content_width;
+            if vertically_active && horizontally_relevant && float.bottom > top + 0.01 {
+                next_bottom = next_bottom.min(float.bottom);
+            }
+        }
+        if !next_bottom.is_finite() || next_bottom <= top + 0.01 {
+            return (top, left, width);
+        }
+        top = next_bottom;
+    }
+    let (left, width) = line_slot(floats, content_width, top, height);
+    (top, left, width)
 }
 
 fn inline_entries_line_height(
@@ -4242,6 +4279,7 @@ fn layout_inline_tokens(
             lines.push(InlineLine {
                 entries: std::mem::take(entries),
                 x: line_x,
+                y: *line_y,
                 available_width: limit,
                 width: *width,
                 line_height: height,
@@ -4295,6 +4333,17 @@ fn layout_inline_tokens(
                 pending_space += token.width;
             }
             continue;
+        }
+        if !unlimited && entries.is_empty() {
+            let probe_height = fallback_line_height.max(token.line_height);
+            let shifted =
+                shifted_line_slot(floats, content_width, line_y, probe_height, token.width);
+            if shifted.0 != line_y {
+                line_y = shifted.0;
+                line_height = fallback_line_height;
+            }
+            line_x = shifted.1;
+            limit = shifted.2;
         }
         let mut space_before = if entries.is_empty() {
             0.0
@@ -4355,7 +4404,10 @@ fn measure_inline_tokens(
     let tokens = fit_replaced_tokens(tokens, width_limit);
     let lines = layout_inline_tokens(&tokens, width_limit, no_wrap, fallback_line_height, floats);
     let width = lines.iter().map(|line| line.width).fold(0.0f64, f64::max);
-    let height = lines.iter().map(|line| line.line_height).sum();
+    let height = lines
+        .iter()
+        .map(|line| line.y + line.line_height)
+        .fold(0.0f64, f64::max);
     (width, height)
 }
 
@@ -4372,8 +4424,8 @@ fn inline_item_bounds(
     let tokens = tokens.as_ref();
     let lines = layout_inline_tokens(tokens, Some(width), no_wrap, container_line_height, floats);
     let mut bounds = vec![None::<(f64, f64, f64, f64)>; item_count];
-    let mut line_y = 0.0;
     for line in &lines {
+        let line_y = line.y;
         let (line_ascent, line_descent) = line
             .entries
             .iter()
@@ -4430,7 +4482,6 @@ fn inline_item_bounds(
             }
             cursor += entry.width;
         }
-        line_y += line.line_height;
     }
     bounds
 }
@@ -4447,8 +4498,8 @@ fn inline_text_fragments(
     let tokens = tokens.as_ref();
     let lines = layout_inline_tokens(tokens, Some(width), no_wrap, container_line_height, floats);
     let mut fragments = Vec::new();
-    let mut line_y = 0.0;
     for (line_index, line) in lines.iter().enumerate() {
+        let line_y = line.y;
         let available_width = if line.available_width.is_finite() {
             line.available_width
         } else {
@@ -4496,7 +4547,6 @@ fn inline_text_fragments(
                 fragment.baseline = baseline;
             }
         }
-        line_y += line.line_height;
     }
 
     let mut merged: Vec<TextLineFragment> = Vec::new();
@@ -7235,6 +7285,38 @@ mod tests {
             .find(|line| line.y >= 24.0)
             .expect("a line below the float");
         assert_eq!(below.x, 0.0);
+    }
+
+    #[test]
+    fn line_boxes_shift_below_floats_when_no_content_fits_beside_them() {
+        // Chrome-measured with 10px/12px text at 500px width: a 260px left float and a
+        // 240px right float, both 24px tall, leave no usable line width; the first line
+        // rectangle is (0,24,492.25,12), not a zero-width line beside them.
+        let mut paragraph = element(
+            "paragraph",
+            "div",
+            vec![text(
+                "paragraph-text",
+                "aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa aa",
+            )],
+        );
+        paragraph.style.extend([
+            declaration(sm::StyleProperty::FontSize, px(10.0)),
+            declaration(sm::StyleProperty::LineHeight, px(12.0)),
+        ]);
+        let root = element(
+            "root",
+            "div",
+            vec![
+                sm::Node::Element(sized_float("left-wide", "left", 260.0, 24.0)),
+                sm::Node::Element(sized_float("right-wide", "right", 240.0, 24.0)),
+                sm::Node::Element(paragraph),
+            ],
+        );
+        let tree = layout_test_tree(root);
+        let paragraph = box_by_id(&tree, "paragraph");
+        let first = paragraph.text_lines.first().expect("first line");
+        assert_eq!((first.x, first.y), (0.0, 24.0), "{paragraph:#?}");
     }
 
     #[test]
