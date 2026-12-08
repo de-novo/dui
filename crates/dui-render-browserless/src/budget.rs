@@ -25,8 +25,13 @@ use std::{
 
 /// Wall-clock backstop as a multiple of the CPU budget.
 pub const WALL_BACKSTOP_FACTOR: u32 = 6;
-/// How often process usage is sampled. Exit is still polled every [`EXIT_POLL`].
+/// How often process usage is sampled. Exit is still polled every [`EXIT_POLL`]. Linux reads
+/// `/proc` directly; elsewhere each sample spawns `ps`, so it samples less often to keep the
+/// sampler's own cost small next to the work it bounds.
+#[cfg(target_os = "linux")]
 const SAMPLE_EVERY: Duration = Duration::from_millis(25);
+#[cfg(not(target_os = "linux"))]
+const SAMPLE_EVERY: Duration = Duration::from_millis(100);
 const EXIT_POLL: Duration = Duration::from_millis(5);
 
 /// Limits for one child process.
