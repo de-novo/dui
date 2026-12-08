@@ -544,13 +544,13 @@ fn collect_declarations<S: Stylesheet + ?Sized>(
             .map(str::trim_end)
             .unwrap_or(value);
         let raw_name = name.trim();
-        if raw_name.is_empty() || !crate::supports::known_declaration_property(raw_name) {
+        let Some(parsed_name) = crate::supports::declaration_property_name(raw_name) else {
             continue;
-        }
-        let name = if raw_name.starts_with("--") {
-            raw_name.to_owned()
+        };
+        let name = if parsed_name.starts_with("--") {
+            parsed_name
         } else {
-            crate::properties::canonical_property_name(&raw_name.to_ascii_lowercase()).to_owned()
+            crate::properties::canonical_property_name(&parsed_name).to_owned()
         };
         let from = m::StyleSource {
             syntax: m::StyleSyntax::Stylesheet,

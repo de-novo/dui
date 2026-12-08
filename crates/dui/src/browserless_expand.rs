@@ -1062,13 +1062,8 @@ fn inline_style(style: &str) -> Option<Value> {
             continue;
         };
         let key = key.trim();
-        if !dui_css::supports::known_declaration_property(key) {
+        let Some(key) = dui_css::supports::declaration_property_name(key) else {
             continue;
-        }
-        let key = if key.starts_with("--") {
-            key.to_owned()
-        } else {
-            key.to_ascii_lowercase()
         };
         let value = value.trim();
         if key.is_empty() || value.is_empty() {

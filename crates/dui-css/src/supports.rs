@@ -411,23 +411,36 @@ fn evaluate(text: &str, depth: usize) -> SupportFact {
     SupportFact::Unknown
 }
 
-/// Whether the fixed Chromium support baseline accepts this declaration property name.
-/// Custom properties are valid by CSS syntax and need no table entry. Escaped standard
-/// names are decoded only for the support lookup; callers keep their original evidence text.
-pub fn known_declaration_property(raw_name: &str) -> bool {
+/// Normalize one declaration property name when the fixed Chromium support baseline
+/// accepts it. CSS escapes are decoded before the ASCII-case-insensitive standard-property
+/// lookup. Custom properties keep their decoded case-sensitive spelling and need no table
+/// entry. `None` means Chrome would drop the declaration at parse time.
+pub fn declaration_property_name(raw_name: &str) -> Option<String> {
     let raw_name = raw_name.trim();
-    if raw_name.starts_with("--") {
-        return true;
+    if !crate::syntax::is_css_ident_with_escapes(raw_name) {
+        return None;
     }
-    if support_data().properties.is_empty() {
-        return true;
+    let decoded = crate::value::css_ident(raw_name)?;
+    if decoded.starts_with("--") {
+        return Some(decoded);
     }
-    let decoded = crate::value::css_ident(raw_name).unwrap_or_else(|| raw_name.to_owned());
-    support_data()
-        .properties
-        .get(&decoded.to_ascii_lowercase())
-        .copied()
-        .unwrap_or(false)
+    let normalized = decoded.to_ascii_lowercase();
+    if support_data().properties.is_empty()
+        || support_data()
+            .properties
+            .get(&normalized)
+            .copied()
+            .unwrap_or(false)
+    {
+        Some(normalized)
+    } else {
+        None
+    }
+}
+
+/// Whether the fixed Chromium support baseline accepts this declaration property name.
+pub fn known_declaration_property(raw_name: &str) -> bool {
+    declaration_property_name(raw_name).is_some()
 }
 
 /// Evaluate one `@supports` precondition against the fixed Chromium support baseline.
@@ -493,6 +506,14 @@ mod tests {
             "names are ASCII case-insensitive"
         );
         assert!(known_declaration_property("--fixture-custom"));
+        assert_eq!(
+            declaration_property_name("\\77 idth").as_deref(),
+            Some("width")
+        );
+        assert_eq!(
+            declaration_property_name("\\2d\\2d fixture-custom").as_deref(),
+            Some("--fixture-custom")
+        );
         for dropped in [
             "webkit-user-select",
             "-moz-user-select",
