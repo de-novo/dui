@@ -570,6 +570,8 @@ mod tests {
         assert_eq!(px("env(safe-area-inset-top, 8px)"), Some(0.0));
         assert_eq!(px("env(project-safe-pad, 8px)"), Some(8.0));
         assert_eq!(px("env(project-safe-pad)"), None);
+        assert_eq!(px("env(keyboard-inset-height, 7px)"), Some(0.0));
+        assert_eq!(px("env(keyboard-inset-height)"), Some(0.0));
         assert_eq!(px("calc(8px + env(safe-area-inset-top))"), Some(8.0));
         assert_eq!(
             px("max(1rem, env(safe-area-inset-bottom, 0px))"),

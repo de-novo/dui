@@ -208,6 +208,25 @@ fn environment_variable(name: &str, dimensions: usize) -> EnvironmentVariable {
             EnvironmentVariable::Missing
         };
     }
+    let keyboard_inset = matches!(
+        name,
+        "keyboard-inset-top"
+            | "keyboard-inset-right"
+            | "keyboard-inset-bottom"
+            | "keyboard-inset-left"
+            | "keyboard-inset-width"
+            | "keyboard-inset-height"
+    );
+    if keyboard_inset {
+        return if dimensions == 0 {
+            // The reference engine recognizes the Virtual Keyboard insets, so their fallback is
+            // never used. The capture environment shows no virtual keyboard, and Chrome 158
+            // measured each inset as `0px` with a non-zero fallback present.
+            EnvironmentVariable::Value("0px")
+        } else {
+            EnvironmentVariable::Missing
+        };
+    }
     let viewport_segment = matches!(
         name,
         "viewport-segment-width"
