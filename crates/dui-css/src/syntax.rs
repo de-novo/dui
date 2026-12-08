@@ -859,6 +859,22 @@ fn recoverable(src: &str, n: Ast<'_>, dotted_layers: &[(usize, usize)]) -> bool 
     {
         return true;
     }
+    if n.is_missing()
+        && n.kind() == "important"
+        && n.parent().is_some_and(|parent| {
+            parent.kind() == "declaration"
+                && src[parent.byte_range()]
+                    .split_once(':')
+                    .is_some_and(|(name, value)| {
+                        let name = name.trim();
+                        name.starts_with("--")
+                            && is_css_ident_with_escapes(name)
+                            && value.trim().is_empty()
+                    })
+        })
+    {
+        return true;
+    }
     if !n.is_error() {
         return false;
     }
