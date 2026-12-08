@@ -143,6 +143,8 @@ function valueForCell(cell: Cell): Json {
 function representativeValue(property: string): Json {
   const values: Record<string, Json> = {
     display: keyword("flex"),
+    float: keyword("right"),
+    clear: keyword("both"),
     gridColumnMinimum: length(30),
     order: number(2),
     overflowX: keyword("hidden"),
