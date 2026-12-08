@@ -572,11 +572,10 @@ body{min-height:100svh;background-color:var(--surface);color:var(--ink)}
             declarations(property).iter().any(|declaration| {
                 declaration.when.as_ref().and_then(|when| when.color_scheme)
                     == Some(m::ColorScheme::Dark)
-                    && declaration.value
-                        == m::StyleValue::Color {
-                            value: expected.into(),
-                            css: None,
-                        }
+                    && matches!(
+                        &declaration.value,
+                        m::StyleValue::Color { value, .. } if value == expected
+                    )
             }),
             "missing selectable dark {property:?} state {expected}: {:#?}",
             declarations(property)
