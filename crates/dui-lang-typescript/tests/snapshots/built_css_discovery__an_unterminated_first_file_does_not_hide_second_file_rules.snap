@@ -1,0 +1,248 @@
+---
+source: crates/dui-lang-typescript/tests/built_css_discovery.rs
+expression: model
+---
+{
+  "schemaVersion": 1,
+  "extractor": {
+    "name": "dui-lang-typescript",
+    "version": "0.2.0"
+  },
+  "files": [
+    {
+      "path": "dist/assets/first.css",
+      "language": "css",
+      "sha256": "9496f3e653e670835795b58c9b20d8c1d2fa6ca19bd705de9157caac927dcb9d"
+    },
+    {
+      "path": "dist/assets/second.css",
+      "language": "css",
+      "sha256": "e21f9e9e6ee954d3af6084c100e2070f1482eaa99ef0a73182460f203b2be7bc"
+    },
+    {
+      "path": "dist/index.html",
+      "language": "html",
+      "sha256": "8e8fe559411bab405cad8006ff3d38b1a6b971e700a7ee69e5e4467e4089e961"
+    },
+    {
+      "path": "src/App.tsx",
+      "language": "typescript",
+      "sha256": "4695823e2fa6c94011f9e2941b010e06477b69308bdb2dd8076293933ea7782b"
+    }
+  ],
+  "screens": [
+    {
+      "id": "src/App.tsx#App",
+      "name": "App",
+      "component": "src/App.tsx#App",
+      "origin": "syntax",
+      "location": {
+        "file": "src/App.tsx",
+        "line": 1,
+        "column": 16,
+        "start": 15,
+        "end": 76
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "src/App.tsx#App",
+      "name": "App",
+      "location": {
+        "file": "src/App.tsx",
+        "line": 1,
+        "column": 16,
+        "start": 15,
+        "end": 76
+      },
+      "root": {
+        "kind": "element",
+        "id": "src/App.tsx#App@0",
+        "tag": "main",
+        "props": {
+          "className": {
+            "kind": "literal",
+            "value": "card"
+          }
+        },
+        "style": [
+          {
+            "property": "color",
+            "value": {
+              "kind": "color",
+              "value": "#0000ff"
+            },
+            "from": {
+              "syntax": "stylesheet",
+              "text": "color:#0000ff",
+              "location": {
+                "file": "dist/assets/second.css",
+                "line": 1,
+                "column": 7,
+                "start": 6,
+                "end": 19
+              }
+            }
+          }
+        ],
+        "unresolvedStyle": [
+          {
+            "syntax": "class",
+            "text": "card",
+            "reason": "Unsupported style syntax",
+            "location": {
+              "file": "src/App.tsx",
+              "line": 1,
+              "column": 57,
+              "start": 56,
+              "end": 60
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "text",
+            "id": "src/App.tsx#App@0.0",
+            "parts": [
+              {
+                "kind": "literal",
+                "value": "Card"
+              }
+            ],
+            "location": {
+              "file": "src/App.tsx",
+              "line": 1,
+              "column": 63,
+              "start": 62,
+              "end": 66
+            }
+          }
+        ],
+        "location": {
+          "file": "src/App.tsx",
+          "line": 1,
+          "column": 40,
+          "start": 39,
+          "end": 73
+        }
+      }
+    }
+  ],
+  "documentStyle": {
+    "styleEvidence": [
+      {
+        "screen": "src/App.tsx#App",
+        "observed": [
+          "stylesheet-link"
+        ],
+        "unreadableStylesheets": [
+          {
+            "href": "dist/assets/first.css",
+            "reason": "built stylesheet contains syntax the parser could not read"
+          }
+        ],
+        "readableStylesheets": [
+          {
+            "file": "dist/assets/first.css",
+            "cascadeFile": "dist/assets/first.css"
+          },
+          {
+            "file": "dist/assets/second.css",
+            "cascadeFile": "dist/assets/second.css"
+          }
+        ]
+      }
+    ]
+  },
+  "builtCssCascade": {
+    "version": 1,
+    "supportBaseline": {
+      "engine": "chromium",
+      "dataVersion": "chromium-support-v1.2026-12-03"
+    },
+    "rules": [
+      {
+        "id": "r000001",
+        "selector": ".card",
+        "selectorAst": {
+          "compounds": [
+            {
+              "classes": [
+                "card"
+              ]
+            }
+          ]
+        },
+        "specificity": [
+          0,
+          1,
+          0
+        ],
+        "sourceOrder": 1,
+        "important": false,
+        "declarations": [
+          {
+            "cssProperty": "color",
+            "important": false,
+            "longhands": [
+              {
+                "cssProperty": "color",
+                "value": {
+                  "kind": "color",
+                  "value": "#0000ff"
+                }
+              }
+            ],
+            "from": {
+              "syntax": "stylesheet",
+              "text": "color:#0000ff",
+              "location": {
+                "file": "dist/assets/second.css",
+                "line": 1,
+                "column": 7,
+                "start": 6,
+                "end": 19
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "unknownSheets": [
+      {
+        "position": 0,
+        "href": "dist/assets/first.css",
+        "reason": "built stylesheet contains syntax the parser could not read"
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "built-css-files",
+      "message": "dist/assets/first.css, dist/assets/second.css"
+    },
+    {
+      "code": "parse-error",
+      "message": "Source contains syntax the parser could not read",
+      "location": {
+        "file": "dist/assets/first.css",
+        "line": 1,
+        "column": 1,
+        "start": 0,
+        "end": 19
+      }
+    },
+    {
+      "code": "unparseable-built-css",
+      "message": "built stylesheet contains syntax the parser could not read: dist/assets/first.css",
+      "location": {
+        "file": "dist/assets/first.css",
+        "line": 1,
+        "column": 1,
+        "start": 0,
+        "end": 19
+      }
+    }
+  ]
+}
