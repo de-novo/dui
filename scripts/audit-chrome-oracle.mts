@@ -719,6 +719,42 @@ function fontFamilyList(text: string): string[] | null {
   return families;
 }
 
+function cssFontFamilyNames(text: string): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const part of splitTopLevel(text, ",")) {
+    let family = part.trim().replace(/\s+/g, " ").toLowerCase();
+    if (
+      (family.startsWith('"') && family.endsWith('"')) ||
+      (family.startsWith("'") && family.endsWith("'"))
+    ) {
+      family = family.slice(1, -1);
+    }
+    if (family === "blinkmacsystemfont") family = "system-ui";
+    if (family && !seen.has(family)) {
+      seen.add(family);
+      out.push(family);
+    }
+  }
+  return out;
+}
+
+function unprovenScreenFontFamilies(model: Json): Set<string> {
+  const out = new Set<string>();
+  for (const face of model.documentStyle?.fontFaces ?? []) {
+    const status = face.screenEvidence?.status;
+    if (status === "applies" || status === "does-not-apply") continue;
+    if (typeof face.family === "string")
+      out.add(face.family.trim().replace(/\s+/g, " ").toLowerCase());
+  }
+  return out;
+}
+
+function fontFamilyDependsOnUnproven(value: Json, unproven: Set<string>): string[] {
+  if (value?.kind !== "keyword" || typeof value.value !== "string") return [];
+  return cssFontFamilyNames(value.value).filter((family) => unproven.has(family));
+}
+
 function fontFamilyComparable(expected: string, actual: string): boolean | null {
   const expectedFamilies = fontFamilyList(expected);
   const actualFamilies = fontFamilyList(actual);
@@ -742,6 +778,13 @@ function chromeComparable(
   if (expectedColor && actualColor) return rgbDistance(expectedColor, actualColor) <= 2.5;
   const shadow = boxShadowComparable(expected, actual);
   if (shadow !== null) return shadow;
+  // Chromium serializes a computed letter-spacing of zero as `normal`, whether the
+  // declaration was `normal`, `0` or `0px`, so a zero model length matches it and any
+  // other length does not.
+  if (property === "letterSpacing" && actual === "normal") {
+    const zero = /^(-?[\d.]+)px$/.exec(expected);
+    if (zero) return parseFloat(zero[1]) === 0;
+  }
   const number = /^(-?[\d.]+)px$/.exec(expected);
   if (number && /^(-?[\d.]+)px$/.test(actual)) {
     return Math.abs(parseFloat(number[1]) - parseFloat(actual)) <= 0.51;
@@ -1335,6 +1378,7 @@ ${sheet.reason}`);
         targetScreens.has(evidence.screen) && (evidence.observed ?? []).includes("unproven-script"),
     );
   const PRE_SCRIPT_REASON = "pre-script document: unexecuted script effects are unproven";
+  const unprovenFontFamilies = unprovenScreenFontFamilies(model);
   const modelToChrome = new Map<Json, number>();
   for (const pair of alignment.pairs) {
     if (pair.tagMatch) {
@@ -1515,6 +1559,26 @@ ${chromeBackgroundSize ?? "auto"}`,
     for (const declaration of element.style ?? []) {
       if (styles.get(declaration.property) !== declaration) continue;
       if (redundantUnresolvedShorthand(declaration, activeProperties)) continue;
+      const unprovenFamilies =
+        declaration.property === "fontFamily"
+          ? fontFamilyDependsOnUnproven(declaration.value, unprovenFontFamilies)
+          : [];
+      if (unprovenFamilies.length > 0) {
+        counts.unresolved += 1;
+        rows.push({
+          elementIndex: index,
+          nodeId: element.id,
+          tag: element.tag,
+          property: declaration.property,
+          cssProperty: propertyMap[declaration.property] ?? declaration.property,
+          dui: declaration.value,
+          chrome: dom.computed?.[propertyMap[declaration.property] ?? declaration.property],
+          outcome: "unresolved",
+          reason: `font face screen applicability is unknown or absent for ${unprovenFamilies.join(", ")}`,
+          alignmentConfidence: pair.confidence,
+        });
+        continue;
+      }
       const audited = comparableValue(
         declaration,
         element,

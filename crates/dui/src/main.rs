@@ -30,6 +30,7 @@ mod nextjs;
 mod os_language;
 mod recheck;
 mod reference;
+mod remote_resources;
 mod replay;
 mod retry;
 mod route_inventory;
@@ -615,6 +616,8 @@ fn expand_command_with_os_language(
         expand_image_assets::materialize_expanded_model(&mut expanded_model, model_path, out_path);
     let materialized_fonts =
         expand_font_assets::materialize_font_assets(&expanded_model, model_path, out_path);
+    let materialized_remote =
+        remote_resources::materialize_remote_assets(&expanded_model, out_path);
     let model_json =
         serde_json::to_vec_pretty(&expanded_model).map_err(|e| failure(3, &e.to_string()))?;
     if let Some(cascade_report_path) = cascade_report_path {
@@ -668,6 +671,7 @@ fn expand_command_with_os_language(
                 "copied": materialized_fonts.copied,
                 "bytes": materialized_fonts.bytes,
             },
+            "materializedRemoteResources": materialized_remote,
         }))
     } else {
         Ok(json!({
@@ -821,6 +825,11 @@ TOOLS
   dui update [--check] [--tag TAG]        Check or apply tagged source updates
   dui mcp                                 Start MCP stdio server for AI agents
   dui --version                           Print version and release tag
+
+GLOBAL OPTIONS
+  --offline                               Read remote stylesheets and fonts only from the cache
+                                          (~/.dui/cache/remote-resources/v1 or $DUI_REMOTE_CACHE);
+                                          DUI_OFFLINE=1 does the same
 ";
 
 struct ViewInvocation {
@@ -907,7 +916,13 @@ fn run() -> Reply {
     run_with(env::args_os().skip(1).collect())
 }
 
-fn run_with(args: Vec<std::ffi::OsString>) -> Reply {
+fn run_with(mut args: Vec<std::ffi::OsString>) -> Reply {
+    // `--offline` applies to every command that reads remote stylesheets or fonts: only
+    // cached copies are replayed, and nothing is requested from the network (#935).
+    if args.iter().any(|arg| arg == "--offline") {
+        dui_built_css::remote::set_offline(true);
+        args.retain(|arg| arg != "--offline");
+    }
     if args.is_empty()
         || matches!(
             args.as_slice(),

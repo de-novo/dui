@@ -63,11 +63,37 @@ fn extension(path: &str) -> Option<&'static str> {
     )
 }
 
+fn owner_evidence(node: &super::DomNode) -> m::FontFaceScreenEvidence {
+    let media = node.attrs.get("media").and_then(Value::as_str);
+    let handler = node
+        .attrs
+        .keys()
+        .any(|name| name.len() > 2 && name.starts_with("on"));
+    m::static_font_sheet_screen_evidence(media, handler)
+}
+
+fn imported_evidence(
+    parent: &Option<m::FontFaceScreenEvidence>,
+) -> Option<m::FontFaceScreenEvidence> {
+    let parent = parent.as_ref()?;
+    match parent.status {
+        m::FontFaceScreenApplicability::DoesNotApply | m::FontFaceScreenApplicability::Unknown => {
+            Some(parent.clone())
+        }
+        m::FontFaceScreenApplicability::Applies => Some(m::FontFaceScreenEvidence {
+            status: m::FontFaceScreenApplicability::Unknown,
+            media: None,
+            owner_has_event_handler: Some(false),
+            reason: Some("the stylesheet import's media applicability is unproven".to_owned()),
+        }),
+    }
+}
+
 struct ScanContext<'a> {
     site_root: &'a Path,
     site_prefix: &'a str,
     seen_sheets: BTreeSet<String>,
-    sheets: usize,
+    imported_sheets: usize,
     total_font_bytes: u64,
 }
 
@@ -80,8 +106,10 @@ impl ScanContext<'_> {
         src: String,
         bytes_hash: String,
         depth: usize,
+        evidence: Option<m::FontFaceScreenEvidence>,
+        counts_toward_import_bound: bool,
     ) {
-        if depth > MAX_DEPTH || self.sheets >= MAX_SHEETS {
+        if depth > MAX_DEPTH {
             intake.diagnostics.push(diagnostic(
                 None,
                 format!("{project_path}: stylesheet nesting exceeds the bounded font scan"),
@@ -91,8 +119,25 @@ impl ScanContext<'_> {
         if !self.seen_sheets.insert(site_path.to_owned()) {
             return;
         }
-        self.sheets += 1;
-        self.scan_one_text(intake, site_path, project_path, src, bytes_hash, depth);
+        if counts_toward_import_bound {
+            self.imported_sheets += 1;
+            if self.imported_sheets > MAX_SHEETS {
+                intake.diagnostics.push(diagnostic(
+                    None,
+                    format!("{project_path}: stylesheet nesting exceeds the bounded font scan"),
+                ));
+                return;
+            }
+        }
+        self.scan_one_text(
+            intake,
+            site_path,
+            project_path,
+            src,
+            bytes_hash,
+            depth,
+            evidence,
+        );
     }
 
     fn scan_one_text(
@@ -103,6 +148,7 @@ impl ScanContext<'_> {
         src: String,
         bytes_hash: String,
         depth: usize,
+        evidence: Option<m::FontFaceScreenEvidence>,
     ) {
         let file = match dui_css::StylesheetFile::parse(project_path.to_owned(), src) {
             Ok(file) => file,
@@ -117,7 +163,7 @@ impl ScanContext<'_> {
         intake
             .files
             .entry(project_path.to_owned())
-            .or_insert(bytes_hash);
+            .or_insert(bytes_hash.clone());
         let scan = dui_css::fonts::scan_fonts(&file);
         for import in &scan.imports {
             if remote_url(&import.url) {
@@ -172,6 +218,8 @@ impl ScanContext<'_> {
                         import_src,
                         sha256(&bytes),
                         depth + 1,
+                        imported_evidence(&evidence),
+                        true,
                     ),
                     Err(_) => intake.diagnostics.push(diagnostic(
                         Some(import.location.clone()),
@@ -185,7 +233,14 @@ impl ScanContext<'_> {
             }
         }
         for face in scan.faces {
-            self.face(intake, base_site_path, project_path, face);
+            self.face(
+                intake,
+                base_site_path,
+                project_path,
+                &bytes_hash,
+                face,
+                &evidence,
+            );
         }
     }
 
@@ -194,7 +249,9 @@ impl ScanContext<'_> {
         intake: &mut FontIntake,
         base_site_path: &str,
         project_path: &str,
+        bytes_hash: &str,
         face: dui_css::fonts::FontFaceRule,
+        evidence: &Option<m::FontFaceScreenEvidence>,
     ) {
         let Some(family) = face.descriptors.get("font-family").map(|raw| unquote(raw)) else {
             intake.diagnostics.push(diagnostic(
@@ -312,7 +369,8 @@ impl ScanContext<'_> {
             display: face.descriptors.get("font-display").cloned(),
             unicode_range: face.descriptors.get("unicode-range").cloned(),
             stylesheet: Some(project_path.to_owned()),
-            stylesheet_sha256: None,
+            stylesheet_sha256: Some(bytes_hash.to_owned()),
+            screen_evidence: evidence.clone(),
             sources,
             origin: m::Origin::Syntax,
             location: face.location,
@@ -328,7 +386,7 @@ pub(crate) fn intake(site_root: &Path, site_prefix: &str, dom: &Dom) -> FontInta
         site_root,
         site_prefix,
         seen_sheets: BTreeSet::new(),
-        sheets: 0,
+        imported_sheets: 0,
         total_font_bytes: 0,
     };
     for node in &dom.nodes {
@@ -374,6 +432,8 @@ pub(crate) fn intake(site_root: &Path, site_prefix: &str, dom: &Dom) -> FontInta
                             src,
                             sha256(&bytes),
                             0,
+                            Some(owner_evidence(node)),
+                            false,
                         ),
                         Err(_) => out.diagnostics.push(diagnostic(
                             Some(node.location.clone()),
@@ -399,8 +459,9 @@ pub(crate) fn intake(site_root: &Path, site_prefix: &str, dom: &Dom) -> FontInta
                     &dom.site_path,
                     &dom.path,
                     src,
-                    sha256(dom.src.as_bytes()),
+                    sha256(dom.src[start..end].as_bytes()),
                     0,
+                    Some(owner_evidence(node)),
                 );
             }
             _ => {}

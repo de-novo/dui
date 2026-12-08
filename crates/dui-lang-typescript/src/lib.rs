@@ -3095,6 +3095,10 @@ fn discover_built_css_for_cache(
         for file in &mut discovered.files {
             file.path = member.join(&file.path);
         }
+        for proof in &mut discovered.stylesheet_containers {
+            proof.stylesheet = member.join(&proof.stylesheet);
+            proof.artifact = member.join(&proof.artifact);
+        }
         return Some(discovered);
     }
     discover_built_css(project)
@@ -3543,6 +3547,7 @@ fn font_intake_key(
     files: &Files,
     artifact: &[String],
     resources: &fonts::DocumentResources,
+    containers: &[built_css::BuiltCssStylesheetContainer],
 ) -> String {
     let mut hasher = Sha256::new();
     hash_part(&mut hasher, "font-intake-v1");
@@ -3565,6 +3570,12 @@ fn font_intake_key(
         hash_part(&mut hasher, path);
         hash_part(&mut hasher, &location.start.to_string());
         hash_part(&mut hasher, &location.end.to_string());
+    }
+    for proof in containers {
+        hash_part(&mut hasher, &proof.stylesheet.to_string_lossy());
+        hash_part(&mut hasher, &proof.stylesheet_sha256);
+        hash_part(&mut hasher, &proof.artifact.to_string_lossy());
+        hash_part(&mut hasher, &proof.artifact_sha256);
     }
     format!("{:x}", hasher.finalize())
 }
@@ -5414,7 +5425,16 @@ fn extract_in_context_impl<'a>(
     }
     log_extract_phase("document_style", document_style_start);
     let external_stylesheet_start = Instant::now();
-    let resources = fonts::document_resources(project, artifact.first().map(Path::new));
+    let resources = fonts::document_resources(
+        project,
+        artifact.first().map(Path::new),
+        built_css.and_then(|input| {
+            (!input.output_root.as_os_str().is_empty()).then_some(input.output_root.as_path())
+        }),
+        built_css
+            .map(|input| input.html_files.as_slice())
+            .unwrap_or(&[]),
+    );
     log_extract_phase("external_stylesheet_scan", external_stylesheet_start);
     if let Some(html) = &resources.html_file
         && let Ok(html_src) = fs::read_to_string(project.join(&html.path))
@@ -5437,8 +5457,11 @@ fn extract_in_context_impl<'a>(
     {
         model.files.push(html);
     }
-    let font_key = font_intake_key(&files, &artifact, &resources);
-    let intake = if let Some(cached) = cache.fonts.as_ref().filter(|cached| {
+    let stylesheet_containers = built_css
+        .map(|input| input.stylesheet_containers.as_slice())
+        .unwrap_or(&[]);
+    let font_key = font_intake_key(&files, &artifact, &resources, stylesheet_containers);
+    let mut intake = if let Some(cached) = cache.fonts.as_ref().filter(|cached| {
         cached.key == font_key && cached_font_inputs_current(project, &cached.intake)
     }) {
         cached.intake.clone()
@@ -5449,6 +5472,7 @@ fn extract_in_context_impl<'a>(
             &files,
             &artifact,
             &resources,
+            stylesheet_containers,
             &mut model.diagnostics,
         );
         if model.diagnostics.len() == diagnostic_start {
@@ -5461,6 +5485,7 @@ fn extract_in_context_impl<'a>(
         }
         intake
     };
+    fonts::apply_included_font_face_evidence(project, &resources, &mut intake.faces);
     for file in intake.extra_files {
         if !model
             .files
@@ -5471,6 +5496,18 @@ fn extract_in_context_impl<'a>(
         }
     }
     model.files.sort_by(|a, b| a.path.cmp(&b.path));
+    if !stylesheet_containers.is_empty() {
+        let document = model.document_style.get_or_insert_with(Default::default);
+        document.stylesheet_containers = stylesheet_containers
+            .iter()
+            .map(|proof| m::StylesheetContainerProof {
+                stylesheet: proof.stylesheet.to_string_lossy().replace('\\', "/"),
+                stylesheet_sha256: proof.stylesheet_sha256.clone(),
+                artifact: proof.artifact.to_string_lossy().replace('\\', "/"),
+                artifact_sha256: proof.artifact_sha256.clone(),
+            })
+            .collect();
+    }
     if !resources.external_stylesheets.is_empty() || !intake.faces.is_empty() {
         let document = model
             .document_style
@@ -5483,6 +5520,7 @@ fn extract_in_context_impl<'a>(
                 external_stylesheets: vec![],
                 style_evidence: vec![],
                 font_faces: vec![],
+                stylesheet_containers: vec![],
                 mount_ancestors: vec![],
             });
         document.external_stylesheets = resources.external_stylesheets.clone();

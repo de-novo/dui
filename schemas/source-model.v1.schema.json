@@ -130,6 +130,61 @@
         "servedRoot": {
           "type": "string",
           "pattern": "^file:///.*/$"
+        },
+        "remoteResources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/remoteResource"
+          }
+        }
+      }
+    },
+    "remoteResource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "url",
+        "finalUrl",
+        "kind",
+        "sha256",
+        "bytes",
+        "fetchedAt",
+        "asset"
+      ],
+      "properties": {
+        "url": {
+          "type": "string",
+          "pattern": "^https?://"
+        },
+        "finalUrl": {
+          "$ref": "#/$defs/text"
+        },
+        "kind": {
+          "enum": [
+            "stylesheet",
+            "font"
+          ]
+        },
+        "contentType": {
+          "type": "string"
+        },
+        "accessControlAllowOrigin": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fetchedAt": {
+          "$ref": "#/$defs/text"
+        },
+        "asset": {
+          "type": "string",
+          "pattern": "^remote-[0-9a-f]{64}$"
         }
       }
     },
@@ -2009,6 +2064,10 @@
             "value": {
               "type": "string",
               "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
+            },
+            "css": {
+              "type": "string",
+              "minLength": 1
             }
           }
         },
@@ -2210,6 +2269,10 @@
             "value": {
               "type": "string",
               "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
+            },
+            "css": {
+              "type": "string",
+              "minLength": 1
             }
           }
         },
@@ -2304,6 +2367,12 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/fontFace"
+          }
+        },
+        "stylesheetContainers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/stylesheetContainerProof"
           }
         },
         "displayClasses": {
@@ -2486,6 +2555,34 @@
         }
       }
     },
+    "stylesheetContainerProof": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stylesheet",
+        "stylesheetSha256",
+        "artifact",
+        "artifactSha256"
+      ],
+      "properties": {
+        "stylesheet": {
+          "type": "string",
+          "minLength": 1
+        },
+        "stylesheetSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "artifact": {
+          "type": "string",
+          "minLength": 1
+        },
+        "artifactSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
     "fontFace": {
       "type": "object",
       "additionalProperties": false,
@@ -2537,6 +2634,32 @@
         },
         "location": {
           "$ref": "#/$defs/location"
+        },
+        "screenEvidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status"
+          ],
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "applies",
+                "does-not-apply",
+                "unknown"
+              ]
+            },
+            "media": {
+              "type": "string"
+            },
+            "ownerHasEventHandler": {
+              "type": "boolean"
+            },
+            "reason": {
+              "$ref": "#/$defs/text"
+            }
+          }
         }
       }
     },

@@ -274,8 +274,11 @@ dependencies = [
  "dui-css",
  "serde_json",
  "sha2",
+ "tempfile",
  "tree-sitter",
  "tree-sitter-html",
+ "ureq",
+ "url",
 ]
 
 [[package]]

@@ -263,3 +263,124 @@ test("an unverified (layout-read-unknown) screen has no compared geometry, not e
     rmSync(stage, { recursive: true, force: true });
   }
 });
+
+test("only the explicit font-evidence marker excludes a geometry row", () => {
+  const stage = mkdtempSync(join(tmpdir(), "dui-geometry-font-evidence-"));
+  try {
+    const modelPath = join(stage, "model.json");
+    const chromePath = join(stage, "chrome.json");
+    const boxesPath = join(stage, "boxes.json");
+    const outPath = join(stage, "geometry.json");
+    writeFileSync(
+      modelPath,
+      JSON.stringify({
+        components: [
+          {
+            id: "test#Root",
+            root: {
+              kind: "element",
+              id: "body",
+              tag: "body",
+              style: [],
+              props: {},
+              children: [
+                {
+                  kind: "element",
+                  id: "other",
+                  tag: "div",
+                  style: [],
+                  props: {},
+                  children: [{ kind: "text", parts: [{ kind: "literal", value: "other" }] }],
+                },
+                {
+                  kind: "element",
+                  id: "proof",
+                  tag: "p",
+                  style: [],
+                  props: {},
+                  children: [{ kind: "text", parts: [{ kind: "literal", value: "proof" }] }],
+                },
+              ],
+            },
+          },
+        ],
+      }),
+    );
+    writeFileSync(
+      chromePath,
+      JSON.stringify({
+        viewport: { width: 400, height: 300 },
+        elements: [
+          { index: 0, tag: "html", xpath: "/html[1]", rendered: true, text: {} },
+          {
+            index: 1,
+            tag: "body",
+            xpath: "/html[1]/body[1]",
+            rendered: true,
+            text: {},
+            rect: { x: 0, y: 0, width: 400, height: 300 },
+          },
+          {
+            index: 2,
+            tag: "div",
+            xpath: "/html[1]/body[1]/div[1]",
+            rendered: true,
+            text: { own: "other", inner: "other" },
+            rect: { x: 0, y: 0, width: 100, height: 20 },
+          },
+          {
+            index: 3,
+            tag: "p",
+            xpath: "/html[1]/body[1]/p[1]",
+            rendered: true,
+            text: { own: "proof", inner: "proof" },
+            rect: { x: 0, y: 20, width: 100, height: 20 },
+          },
+        ],
+      }),
+    );
+    writeFileSync(
+      boxesPath,
+      JSON.stringify([
+        { id: "body", x: 0, y: 0, width: 400, height: 300 },
+        { id: "other", x: 0, y: 0, width: 100, height: 20, unresolved: "fontFamily" },
+        {
+          id: "proof",
+          x: 0,
+          y: 20,
+          width: 100,
+          height: 20,
+          unresolved: "fontFamily",
+          fontEvidence: "unknown",
+        },
+      ]),
+    );
+    const result = spawnSync(
+      process.execPath,
+      [
+        resolve(import.meta.dirname, "compare-geometry.mts"),
+        "--model",
+        modelPath,
+        "--component",
+        "test#Root",
+        "--chrome",
+        chromePath,
+        "--boxes",
+        boxesPath,
+        "--out",
+        outPath,
+      ],
+      { encoding: "utf8" },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    const report = JSON.parse(readFileSync(outPath, "utf8"));
+    const other = report.rows.find((row: Record<string, unknown>) => row.nodeId === "other");
+    const proof = report.rows.find((row: Record<string, unknown>) => row.nodeId === "proof");
+    assert.equal(other.unverified, undefined, JSON.stringify(other));
+    assert.equal(proof.fontEvidence, "unknown", JSON.stringify(proof));
+    assert.equal(report.summary.unverifiedFontEvidence, 1);
+    assert.equal(report.summary.compared, 2, JSON.stringify(report.rows));
+  } finally {
+    rmSync(stage, { recursive: true, force: true });
+  }
+});

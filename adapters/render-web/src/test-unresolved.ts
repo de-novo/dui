@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -1232,6 +1233,9 @@ async function main(): Promise<void> {
           transformProvenInline: document.querySelector('[data-dui-node="transform-proven"]') instanceof HTMLElement
             ? document.querySelector('[data-dui-node="transform-proven"]').style.transform
             : 'missing',
+          transformProvenTranslate: document.querySelector('[data-dui-node="transform-proven"]') instanceof HTMLElement
+            ? document.querySelector('[data-dui-node="transform-proven"]').style.translate
+            : 'missing',
           transformOriginProven: document.querySelector('[data-dui-node="transform-origin-proven"]') instanceof HTMLElement
             ? document.querySelector('[data-dui-node="transform-origin-proven"]').style.transformOrigin
             : 'missing',
@@ -1258,6 +1262,11 @@ async function main(): Promise<void> {
       /percentage transform depends on an unresolved element size/,
     );
     assert.notEqual(diagnostics.transformProvenInline, "");
+    assert.equal(
+      diagnostics.transformProvenTranslate,
+      "none",
+      "a painted model transform already includes the independent translate property",
+    );
     assert.equal(diagnostics.transformOriginProven, "0% 0%");
     assert.notEqual(diagnostics.transformOriginProvenTransform, "");
     assert.equal(
@@ -2415,6 +2424,126 @@ async function main(): Promise<void> {
     assert.equal(fluid.heightAttribute, null, JSON.stringify(fluid));
     await cdp.closePage(fluidPage.page);
 
+    // Font-face declarations are evidence, not permission to use a font. Only a face whose
+    // owning sheet execution proved screen-applicable is installed; an unknown face marks text
+    // that depends on it unresolved instead of letting a fallback measurement look intentional.
+    const sha = "0".repeat(64);
+    const fontSource = (asset: string) => ({
+      kind: "asset",
+      path: asset,
+      asset,
+      sha256: sha,
+      bytes: 1,
+      format: "woff2",
+    });
+    const fontFace = (family: string, evidence?: Json) => ({
+      id: `face-${family}`,
+      family,
+      ...(evidence ? { screenEvidence: evidence } : {}),
+      sources: [fontSource(`${family.replaceAll(" ", "-")}.woff2`)],
+      origin: "syntax",
+      location,
+    });
+    const fontEvidenceModel: Json = {
+      schemaVersion: 1,
+      extractor: { name: "render-web-test", version: "0" },
+      files: [{ path: "src/Test.tsx", language: "typescript", sha256: sha }],
+      documentStyle: {
+        fontFaces: [
+          fontFace("Evidence Applied", { status: "applies", media: "" }),
+          fontFace("Evidence Print", {
+            status: "does-not-apply",
+            media: "print",
+            reason: "the settled sheet does not apply to the screen medium",
+          }),
+          fontFace("Evidence Unknown", {
+            status: "unknown",
+            reason: "its sheet's settled screen applicability is unknown",
+          }),
+          fontFace("Evidence Absent"),
+        ],
+      },
+      components: [
+        {
+          id: "root",
+          name: "root",
+          location,
+          root: {
+            kind: "element",
+            id: "font-evidence-root",
+            tag: "main",
+            children: [
+              {
+                kind: "element",
+                id: "font-evidence-applied",
+                tag: "div",
+                style: [
+                  declaration("fontFamily", {
+                    kind: "keyword",
+                    value: '"Evidence Applied", monospace',
+                  }),
+                ],
+                children: [text("font-evidence-applied-text", "applied")],
+                location,
+              },
+              {
+                kind: "element",
+                id: "font-evidence-unknown",
+                tag: "div",
+                style: [
+                  declaration("fontFamily", {
+                    kind: "keyword",
+                    value: '"Evidence Unknown", monospace',
+                  }),
+                ],
+                children: [text("font-evidence-unknown-text", "unknown")],
+                location,
+              },
+              {
+                kind: "element",
+                id: "font-evidence-absent",
+                tag: "div",
+                style: [
+                  declaration("fontFamily", {
+                    kind: "keyword",
+                    value: '"Evidence Absent", monospace',
+                  }),
+                ],
+                children: [text("font-evidence-absent-text", "absent")],
+                location,
+              },
+            ],
+            location,
+          },
+        },
+      ],
+    };
+    const fontPage = await openModel(cdp, scratch, "font-evidence", fontEvidenceModel, {
+      component: "root",
+      unresolvedLabels: false,
+      assetBaseUrl: pathToFileURL(`${scratch}/`).href,
+    });
+    await cdp.evaluate(fontPage.page, "window.__duiRenderSettled", true);
+    const fontEvidence = (await cdp.evaluate(
+      fontPage.page,
+      `(() => {
+        const applied = document.querySelector('[data-dui-node="font-evidence-applied"]');
+        const unknown = document.querySelector('[data-dui-node="font-evidence-unknown"]');
+        const absent = document.querySelector('[data-dui-node="font-evidence-absent"]');
+        return {
+          fonts: Array.from(document.fonts).map((face) => face.family).sort(),
+          appliedData: applied instanceof HTMLElement ? applied.dataset.duiUnresolved ?? '' : 'missing',
+          unknownData: unknown instanceof HTMLElement ? unknown.dataset.duiUnresolved ?? '' : 'missing',
+          absentData: absent instanceof HTMLElement ? absent.dataset.duiUnresolved ?? '' : 'missing',
+        };
+      })()`,
+    )) as Json;
+    assert.deepEqual(fontEvidence.fonts, ['"Evidence Applied"'], JSON.stringify(fontEvidence));
+    assert.equal(fontEvidence.appliedData, "", JSON.stringify(fontEvidence));
+    assert.match(String(fontEvidence.unknownData), /fontFamily/, JSON.stringify(fontEvidence));
+    assert.match(String(fontEvidence.absentData), /fontFamily/, JSON.stringify(fontEvidence));
+    await cdp.closePage(fontPage.page);
+
     const visibilityModel: Json = {
       schemaVersion: 1,
       extractor: { name: "render-web-test", version: "0" },
@@ -2662,6 +2791,8 @@ async function main(): Promise<void> {
               link("link-served", "/assets/app.css"),
               link("link-missing", "/assets/missing.css"),
               link("link-invalid", "http://[invalid"),
+              link("link-remote", "https://styles.example.test/remote.css#frag"),
+              link("link-remote-absent", "https://styles.example.test/absent.css"),
               {
                 kind: "element",
                 id: "executed-script",
@@ -2729,6 +2860,9 @@ async function main(): Promise<void> {
             background: getComputedStyle(target).backgroundColor,
             served: link('link-served'),
             missing: link('link-missing'),
+            remote: link('link-remote'),
+            remoteAbsent: link('link-remote-absent'),
+            textIndent: getComputedStyle(target).textIndent,
             invalid: link('link-invalid'),
             documentUnresolved: document.documentElement.dataset.duiUnresolved ?? '',
             documentMarked: document.documentElement.classList.contains('dui-unresolved'),
@@ -2739,9 +2873,26 @@ async function main(): Promise<void> {
       await cdp.closePage(page);
       return result;
     };
+    // A remote stylesheet loads only from the copy dui recorded for its URL (#935); one
+    // without a copy is refused and marked, never fetched from the network.
+    const remoteCss = ".executed-target{text-indent:7px}";
+    const remoteSha = createHash("sha256").update(remoteCss).digest("hex");
+    writeFileSync(join(scratch, `remote-${remoteSha}`), remoteCss);
     const record = {
       url: "https://dui.local/nested/route",
       servedRoot: pathToFileURL(`${served}/`).href,
+      remoteResources: [
+        {
+          url: "https://styles.example.test/remote.css",
+          finalUrl: "https://styles.example.test/remote.css",
+          kind: "stylesheet",
+          contentType: "text/css; charset=utf-8",
+          sha256: remoteSha,
+          bytes: remoteCss.length,
+          fetchedAt: "2026-12-08T00:00:00Z",
+          asset: `remote-${remoteSha}`,
+        },
+      ],
     };
     const executed = await readExecuted("executed-resources", executedModel(record), true);
     assert.equal(executed.location, record.url, JSON.stringify(executed));
@@ -2757,6 +2908,13 @@ async function main(): Promise<void> {
     assert.equal(executed.invalid.executedHref, "http://[invalid");
     assert.match(String(executed.documentUnresolved), /resource \/assets\/missing\.css: /);
     assert.match(String(executed.documentUnresolved), /resource http:\/\/\[invalid: /);
+    assert.equal(executed.remote.resource, null, JSON.stringify(executed));
+    assert.equal(executed.textIndent, "7px", "the recorded remote copy is applied");
+    assert.equal(executed.remoteAbsent.resource, "unresolved", JSON.stringify(executed));
+    assert.match(
+      String(executed.remoteAbsent.reason),
+      /no recorded copy of this remote stylesheet/,
+    );
     assert.equal(executed.documentMarked, true);
     assert.equal(executed.appCodeRan, "no", "the renderer never runs the document's own scripts");
 
@@ -2769,6 +2927,9 @@ async function main(): Promise<void> {
     assert.equal(unserved.served.href, null);
     assert.match(String(unserved.served.reason), /origin is not served to this renderer/);
     assert.notEqual(unserved.width, 123, "an unserved sheet is not applied from a guessed path");
+    assert.equal(unserved.remote.resource, "unresolved", JSON.stringify(unserved));
+    assert.match(String(unserved.remote.reason), /only from recorded copies/);
+    assert.notEqual(unserved.textIndent, "7px", "an unserved remote sheet is not fetched");
 
     const malformed = await readExecuted(
       "executed-resources-malformed",

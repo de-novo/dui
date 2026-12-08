@@ -3,15 +3,14 @@
 //! The default renderer is offline. Remote bytes are resolved only while the source model is
 //! extracted, content-hashed, and copied into the same run archive as first-class evidence.
 use crate::syntax::{File, children};
+use dui_built_css::remote;
 use dui_core::source_model as m;
 use sha2::{Digest, Sha256};
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
     io::Read,
-    net::ToSocketAddrs,
     path::{Path, PathBuf},
-    time::Duration,
 };
 use tree_sitter::{Node as Ast, Parser};
 
@@ -19,14 +18,13 @@ const MAX_FONT_BYTES: u64 = 4 * 1024 * 1024;
 const MAX_TOTAL_FONT_BYTES: u64 = 12 * 1024 * 1024;
 const MAX_CSS_BYTES: u64 = 1024 * 1024;
 const MAX_REMOTE_SHEETS: usize = 16;
-const MAX_CACHE_BYTES: u64 = 64 * 1024 * 1024;
-const FONT_UA: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
 #[derive(Clone)]
 pub(crate) struct DocumentResources {
     pub external_stylesheets: Vec<String>,
     pub stylesheet_links: BTreeMap<String, m::Location>,
     pub local_stylesheets: Vec<(String, m::Location)>,
+    pub stylesheet_evidence: BTreeMap<String, m::FontFaceScreenEvidence>,
     pub failed_stylesheets: Vec<(String, m::Location, String)>,
     pub unreadable_stylesheets: Vec<(String, m::Location, String)>,
     pub html_file: Option<m::SourceFile>,
@@ -62,6 +60,23 @@ pub(crate) fn attr_value<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
     None
 }
 
+fn imported_evidence(
+    parent: &Option<m::FontFaceScreenEvidence>,
+) -> Option<m::FontFaceScreenEvidence> {
+    let parent = parent.as_ref()?;
+    match parent.status {
+        m::FontFaceScreenApplicability::DoesNotApply | m::FontFaceScreenApplicability::Unknown => {
+            Some(parent.clone())
+        }
+        m::FontFaceScreenApplicability::Applies => Some(m::FontFaceScreenEvidence {
+            status: m::FontFaceScreenApplicability::Unknown,
+            media: None,
+            owner_has_event_handler: Some(false),
+            reason: Some("the stylesheet import's media applicability is unproven".to_owned()),
+        }),
+    }
+}
+
 pub(crate) fn line_column(src: &str, byte: usize) -> (u32, u32) {
     let before = &src[..byte.min(src.len())];
     let line = before.bytes().filter(|b| *b == b'\n').count() as u32 + 1;
@@ -80,87 +95,238 @@ pub(crate) fn html_location(path: &str, src: &str, start: usize, end: usize) -> 
     }
 }
 
-fn document_html(project: &Path, artifact: Option<&Path>) -> Option<(String, PathBuf)> {
-    let artifact = artifact?;
-    if artifact.starts_with("dist/") {
+fn document_html(
+    project: &Path,
+    artifact: Option<&Path>,
+    discovered: &[PathBuf],
+) -> Vec<(String, PathBuf)> {
+    // Keep the long-standing entry-document lane authoritative when it exists. Nested generated
+    // documents are additional evidence only for build outputs that have no such entry document.
+    let mut out = Vec::new();
+    if artifact.is_some_and(|artifact| artifact.starts_with("dist/")) {
         let path = project.join("dist/index.html");
         if path.is_file() {
-            return Some(("dist/index.html".into(), path));
+            out.push(("dist/index.html".into(), path));
         }
     }
-    let path = project.join("index.html");
-    path.is_file().then(|| ("index.html".into(), path))
+    if out.is_empty() {
+        let path = project.join("index.html");
+        if path.is_file() {
+            out.push(("index.html".into(), path));
+        }
+    }
+    if !out.is_empty() {
+        return out;
+    }
+    let mut seen = BTreeSet::new();
+    for path in discovered {
+        let full = project.join(path);
+        if !full.is_file() {
+            continue;
+        }
+        let text = path.to_string_lossy().replace('\\', "/");
+        if seen.insert(text.clone()) {
+            out.push((text, full));
+        }
+    }
+    out
 }
 
-/// Read stylesheet links declared by the project HTML without executing it. External URLs keep
-/// exact byte provenance in the HTML file; relative links are font-tracing inputs only.
-pub(crate) fn document_resources(project: &Path, artifact: Option<&Path>) -> DocumentResources {
+fn normalize_generated_document_path(
+    project: &Path,
+    output_root: Option<&Path>,
+    html_path: &str,
+    url: &str,
+) -> Option<String> {
+    if let Some(path) = normalize_local_path(html_path, url) {
+        return Some(path);
+    }
+    let clean = percent_decode_path(url.split(['?', '#']).next()?)?;
+    if clean.is_empty() || !clean.starts_with('/') {
+        return None;
+    }
+    let stripped = clean.trim_start_matches('/');
+    let mut candidates = vec![stripped.to_owned()];
+    if let Some(root) = output_root {
+        let root = root.to_string_lossy().replace('\\', "/");
+        if !root.is_empty() {
+            candidates.push(format!("{root}/{stripped}"));
+            if let Some((_, mounted)) = stripped.split_once('/') {
+                candidates.push(format!("{root}/{mounted}"));
+            }
+        }
+    }
+    for candidate in candidates {
+        let as_root_url = format!("/{candidate}");
+        if let Some(path) = normalize_local_path("index.html", &as_root_url)
+            && project.join(&path).is_file()
+        {
+            return Some(path);
+        }
+    }
+    None
+}
+
+fn merge_stylesheet_evidence(
+    evidence_by_sheet: &mut BTreeMap<String, m::FontFaceScreenEvidence>,
+    path: &str,
+    evidence: &m::FontFaceScreenEvidence,
+) {
+    match evidence_by_sheet.get(path) {
+        None => {
+            evidence_by_sheet.insert(path.to_owned(), evidence.clone());
+        }
+        Some(existing) if existing == evidence => {}
+        Some(_) => {
+            evidence_by_sheet.insert(
+                path.to_owned(),
+                m::FontFaceScreenEvidence {
+                    status: m::FontFaceScreenApplicability::Unknown,
+                    media: None,
+                    owner_has_event_handler: None,
+                    reason: Some(
+                        "generated documents link this stylesheet with conflicting screen applicability evidence"
+                            .to_owned(),
+                    ),
+                },
+            );
+        }
+    }
+}
+
+/// Read stylesheet links declared by generated project HTML without executing it. External URLs
+/// keep exact byte provenance in the HTML file; relative links are font-tracing inputs only.
+/// Every discovered generated document contributes evidence. Repeated equal links deduplicate;
+/// conflicting owner facts become unknown rather than a guess.
+pub(crate) fn document_resources(
+    project: &Path,
+    artifact: Option<&Path>,
+    output_root: Option<&Path>,
+    discovered_html: &[PathBuf],
+) -> DocumentResources {
     let mut out = DocumentResources {
         external_stylesheets: vec![],
         stylesheet_links: BTreeMap::new(),
         local_stylesheets: vec![],
+        stylesheet_evidence: BTreeMap::new(),
         failed_stylesheets: vec![],
         unreadable_stylesheets: vec![],
         html_file: None,
     };
-    let Some((html_path, full)) = document_html(project, artifact) else {
-        return out;
+    let has_entry_document = (artifact.is_some_and(|artifact| artifact.starts_with("dist/"))
+        && project.join("dist/index.html").is_file())
+        || project.join("index.html").is_file();
+    let generated_html: BTreeSet<String> = if has_entry_document {
+        BTreeSet::new()
+    } else {
+        discovered_html
+            .iter()
+            .map(|path| path.to_string_lossy().replace('\\', "/"))
+            .collect()
     };
-    let Ok(src) = fs::read_to_string(&full) else {
-        return out;
-    };
-    let document_mode = dui_core::html_parser::parse(&src).document_mode;
-    out.html_file = Some(m::SourceFile {
-        path: html_path.clone(),
-        language: m::Language::Html,
-        sha256: format!("{:x}", Sha256::digest(src.as_bytes())),
-        imports: vec![],
-    });
-    let mut offset = 0usize;
-    while let Some(relative) = src[offset..].find('<') {
-        let start = offset + relative;
-        let Some(close) = src[start..].find('>').map(|end| start + end) else {
-            break;
+    for (html_path, full) in document_html(project, artifact, discovered_html) {
+        let Ok(src) = fs::read_to_string(&full) else {
+            continue;
         };
-        let tag = &src[start + 1..close];
-        let name = tag.split_ascii_whitespace().next().unwrap_or_default();
-        if name.eq_ignore_ascii_case("link") {
-            let rel = attr_value(tag, "rel").unwrap_or_default();
-            let href = attr_value(tag, "href").unwrap_or_default();
-            if rel
+        let parsed_html = dui_core::html_parser::parse(&src);
+        let document_mode = parsed_html.document_mode;
+        if out.html_file.is_none() {
+            out.html_file = Some(m::SourceFile {
+                path: html_path.clone(),
+                language: m::Language::Html,
+                sha256: format!("{:x}", Sha256::digest(src.as_bytes())),
+                imports: vec![],
+            });
+        }
+        for node in &parsed_html.nodes {
+            let dui_core::html_parser::HtmlNodeKind::Element {
+                tag,
+                attrs,
+                start_tag_start,
+                start_tag_end,
+                ..
+            } = &node.kind
+            else {
+                continue;
+            };
+            if tag != "link" {
+                continue;
+            }
+            let attr = |name: &str| {
+                attrs
+                    .iter()
+                    .find(|attr| attr.name == name)
+                    .and_then(|attr| attr.value.as_deref())
+            };
+            let rel = attr("rel").unwrap_or_default();
+            let href = attr("href").unwrap_or_default();
+            if !rel
                 .split_ascii_whitespace()
                 .any(|v| v.eq_ignore_ascii_case("stylesheet"))
-                && !href.is_empty()
+                || href.is_empty()
             {
-                let location = html_location(&html_path, &src, start, close + 1);
-                if href.starts_with("https://")
-                    || href.starts_with("http://")
-                    || href.starts_with("//")
-                {
-                    let absolute = if let Some(rest) = href.strip_prefix("//") {
-                        format!("https://{rest}")
-                    } else {
-                        href.to_owned()
-                    };
-                    if !out.external_stylesheets.iter().any(|v| v == &absolute) {
-                        out.external_stylesheets.push(absolute.clone());
-                        out.stylesheet_links.insert(absolute, location);
-                    }
-                } else if let Some(path) = normalize_local_path(&html_path, href) {
-                    use dui_core::served_content::StylesheetResponseDecision;
-                    match dui_core::served_content::stylesheet_response_decision(
-                        &path,
-                        href,
-                        Some(document_mode),
-                    ) {
-                        StylesheetResponseDecision::Accepted { .. } => {
+                continue;
+            }
+            let location = html_location(&html_path, &src, *start_tag_start, *start_tag_end);
+            let evidence = m::static_font_sheet_screen_evidence(
+                attr("media"),
+                attrs.iter().any(|attr| attr.name.starts_with("on")),
+            );
+            if href.starts_with("https://") || href.starts_with("http://") || href.starts_with("//")
+            {
+                let absolute = if let Some(rest) = href.strip_prefix("//") {
+                    format!("https://{rest}")
+                } else {
+                    href.to_owned()
+                };
+                if !out.external_stylesheets.iter().any(|v| v == &absolute) {
+                    out.external_stylesheets.push(absolute.clone());
+                }
+                merge_stylesheet_evidence(&mut out.stylesheet_evidence, &absolute, &evidence);
+                out.stylesheet_links.entry(absolute).or_insert(location);
+            } else if let Some(path) =
+                normalize_generated_document_path(project, output_root, &html_path, href)
+            {
+                use dui_core::served_content::StylesheetResponseDecision;
+                match dui_core::served_content::stylesheet_response_decision(
+                    &path,
+                    href,
+                    Some(document_mode),
+                ) {
+                    StylesheetResponseDecision::Accepted { .. } => {
+                        merge_stylesheet_evidence(&mut out.stylesheet_evidence, &path, &evidence);
+                        // Generated build artifacts prove which sheet the document applies, but they
+                        // are not independent source owners. Compiler output is matched back to its
+                        // source font rule by exact rule/asset evidence instead of duplicating the face.
+                        if !generated_html.contains(&html_path)
+                            && !out
+                                .local_stylesheets
+                                .iter()
+                                .any(|(known, _)| known == &path)
+                        {
                             out.local_stylesheets.push((path, location));
                         }
-                        StylesheetResponseDecision::Refused { reason, .. } => {
+                    }
+                    StylesheetResponseDecision::Refused { reason, .. } => {
+                        if !out
+                            .failed_stylesheets
+                            .iter()
+                            .any(|(known, _, known_reason)| {
+                                known == href && known_reason == &reason
+                            })
+                        {
                             out.failed_stylesheets
                                 .push((href.to_owned(), location, reason));
                         }
-                        StylesheetResponseDecision::Unknown { reason, .. } => {
+                    }
+                    StylesheetResponseDecision::Unknown { reason, .. } => {
+                        if !out
+                            .unreadable_stylesheets
+                            .iter()
+                            .any(|(known, _, known_reason)| {
+                                known == href && known_reason == &reason
+                            })
+                        {
                             out.unreadable_stylesheets
                                 .push((href.to_owned(), location, reason));
                         }
@@ -168,7 +334,6 @@ pub(crate) fn document_resources(project: &Path, artifact: Option<&Path>) -> Doc
                 }
             }
         }
-        offset = close + 1;
     }
     out
 }
@@ -291,116 +456,14 @@ fn font_diagnostic(
     });
 }
 
-fn font_cache_root() -> Option<PathBuf> {
-    if let Some(path) = std::env::var_os("DUI_FONT_CACHE") {
-        return (!path.is_empty()).then_some(PathBuf::from(path));
-    }
-    if let Some(home) = std::env::var_os("HOME").filter(|v| !v.is_empty()) {
-        return Some(PathBuf::from(home).join(".dui/font-cache"));
-    }
-    std::env::var_os("USERPROFILE")
-        .filter(|v| !v.is_empty())
-        .map(|home| PathBuf::from(home).join(".dui/font-cache"))
-}
-
-fn cache_key(url: &str) -> String {
-    format!(
-        "{:x}",
-        Sha256::digest(format!("font-fetch-v1\n{url}").as_bytes())
-    )
-}
-
-fn cache_size(root: &Path) -> u64 {
-    let blobs = root.join("blobs");
-    let Ok(entries) = fs::read_dir(blobs) else {
-        return 0;
-    };
-    entries
-        .flatten()
-        .filter_map(|entry| entry.metadata().ok())
-        .filter(|meta| meta.is_file())
-        .map(|meta| meta.len())
-        .sum()
-}
-
 struct CachedResource {
     bytes: Vec<u8>,
     sha256: String,
     final_url: String,
 }
 
-fn cached_resource(root: &Path, url: &str) -> Option<CachedResource> {
-    let key = cache_key(url);
-    let meta_path = root.join("index").join(format!("{key}.json"));
-    let meta = fs::read_to_string(meta_path).ok()?;
-    let meta: serde_json::Value = serde_json::from_str(&meta).ok()?;
-    let sha256 = meta["sha256"].as_str()?.to_owned();
-    let final_url = meta["finalUrl"].as_str().unwrap_or(url).to_owned();
-    let bytes = fs::read(root.join("blobs").join(&sha256)).ok()?;
-    if format!("{:x}", Sha256::digest(&bytes)) != sha256 {
-        return None;
-    }
-    Some(CachedResource {
-        bytes,
-        sha256,
-        final_url,
-    })
-}
-
-fn store_cached_resource(root: &Path, url: &str, resource: &CachedResource) -> Result<(), String> {
-    fs::create_dir_all(root.join("blobs"))
-        .and_then(|_| fs::create_dir_all(root.join("index")))
-        .map_err(|e| e.to_string())?;
-    let len = resource.bytes.len() as u64;
-    if cache_size(root) + len > MAX_CACHE_BYTES {
-        return Err("bounded dui font cache is full".into());
-    }
-    let blob = root.join("blobs").join(&resource.sha256);
-    if !blob.exists() {
-        let tmp = root.join("blobs").join(format!(".{}-tmp", resource.sha256));
-        fs::write(&tmp, &resource.bytes).map_err(|e| e.to_string())?;
-        fs::rename(&tmp, &blob).map_err(|e| e.to_string())?;
-    }
-    let key = cache_key(url);
-    let meta = serde_json::json!({
-        "version": 1,
-        "url": url,
-        "finalUrl": resource.final_url,
-        "sha256": resource.sha256,
-        "bytes": resource.bytes.len(),
-    });
-    fs::write(
-        root.join("index").join(format!("{key}.json")),
-        serde_json::to_vec(&meta).map_err(|e| e.to_string())?,
-    )
-    .map_err(|e| e.to_string())
-}
-
 fn public_ip(ip: std::net::IpAddr) -> bool {
-    match ip {
-        std::net::IpAddr::V4(ip) => {
-            let o = ip.octets();
-            !(o[0] == 0
-                || o[0] == 10
-                || o[0] == 127
-                || (o[0] == 169 && o[1] == 254)
-                || (o[0] == 172 && (16..=31).contains(&o[1]))
-                || (o[0] == 192 && o[1] == 168)
-                || (o[0] == 192 && o[1] == 0)
-                || (o[0] == 198 && (o[1] == 51 || o[1] == 18))
-                || (o[0] == 203 && o[1] == 0 && o[2] == 113)
-                || o[0] >= 224)
-        }
-        std::net::IpAddr::V6(ip) => {
-            let s = ip.segments();
-            !(ip.is_loopback()
-                || ip.is_unspecified()
-                || ip.is_multicast()
-                || (s[0] & 0xfe00) == 0xfc00
-                || (s[0] & 0xffc0) == 0xfe80
-                || (s[0] == 0x2001 && s[1] == 0x0db8))
-        }
-    }
+    remote::public_ip(ip)
 }
 
 /// Small RFC 3986 resolver for the HTTPS font URLs accepted by intake. It deliberately rejects
@@ -499,10 +562,6 @@ impl Url {
             return rest.find(']').map(|end| &rest[..end]);
         }
         Some(hostport.split(':').next().unwrap_or(""))
-    }
-
-    fn port_or_known_default(&self) -> Option<u16> {
-        port_text(self.authority().rsplit('@').next()?).and_then(|p| p.parse().ok())
     }
 
     fn origin(&self) -> String {
@@ -643,90 +702,18 @@ fn public_https_url(raw: &str, base: Option<&Url>) -> Result<Url, String> {
     Ok(url)
 }
 
-fn check_public_dns(url: &Url) -> Result<(), String> {
-    let Some(host) = url.host_str() else {
-        return Err("font URL has no host".into());
-    };
-    if host.parse::<std::net::IpAddr>().is_ok() {
-        return Ok(());
-    }
-    let port = url.port_or_known_default().unwrap_or(443);
-    let addresses: Vec<_> = (host, port)
-        .to_socket_addrs()
-        .map_err(|e| format!("public font host cannot be resolved: {e}"))?
-        .collect();
-    if addresses.is_empty() || addresses.iter().any(|addr| !public_ip(addr.ip())) {
-        return Err("font host does not resolve only to public addresses".into());
-    }
-    Ok(())
-}
-
+/// Fetch through the shared bounded remote-resource intake: the same request policy, cache,
+/// provenance and offline replay as every other remote stylesheet or font dui reads.
 fn fetch_public(url: &Url, max_bytes: u64) -> Result<CachedResource, String> {
-    let url_text = url.to_string();
-    if let Some(root) = font_cache_root()
-        && let Some(hit) = cached_resource(&root, &url_text)
-    {
-        return Ok(hit);
+    let resource = remote::fetch(url.as_str(), max_bytes)?;
+    if resource.bytes.is_empty() {
+        return Err("remote resource is empty".into());
     }
-    check_public_dns(url)?;
-    let config = ureq::Agent::config_builder()
-        .tls_config(
-            ureq::tls::TlsConfig::builder()
-                .provider(ureq::tls::TlsProvider::NativeTls)
-                .root_certs(ureq::tls::RootCerts::PlatformVerifier)
-                .build(),
-        )
-        .https_only(true)
-        .max_redirects(0)
-        .timeout_global(Some(Duration::from_secs(12)))
-        .user_agent(FONT_UA)
-        .accept_encoding("")
-        .proxy(None)
-        .build();
-    let agent: ureq::Agent = config.into();
-    let mut current = url.clone();
-    for redirects in 0..=3 {
-        let mut response = agent
-            .get(current.as_str())
-            .call()
-            .map_err(|e| format!("{}: {e}", current.as_str()))?;
-        let status = response.status().as_u16();
-        if (300..400).contains(&status) {
-            if redirects == 3 {
-                return Err("font resource redirects exceed the bound".into());
-            }
-            let location = response
-                .headers()
-                .get("location")
-                .and_then(|v| v.to_str().ok())
-                .ok_or("font redirect has no location")?;
-            current = public_https_url(location, Some(&current))?;
-            check_public_dns(&current)?;
-            continue;
-        }
-        if !(200..300).contains(&status) {
-            return Err(format!("font resource returned HTTP {status}"));
-        }
-        let bytes = response
-            .body_mut()
-            .with_config()
-            .limit(max_bytes)
-            .read_to_vec()
-            .map_err(|e| format!("bounded font download failed: {e}"))?;
-        if bytes.is_empty() || bytes.len() as u64 > max_bytes {
-            return Err("font resource exceeds its byte bound".into());
-        }
-        let resource = CachedResource {
-            sha256: format!("{:x}", Sha256::digest(&bytes)),
-            bytes,
-            final_url: current.to_string(),
-        };
-        if let Some(root) = font_cache_root() {
-            store_cached_resource(&root, &url_text, &resource)?;
-        }
-        return Ok(resource);
-    }
-    Err("font resource redirects exceed the bound".into())
+    Ok(CachedResource {
+        sha256: resource.sha256,
+        bytes: resource.bytes,
+        final_url: resource.final_url,
+    })
 }
 
 fn normalize_text(raw: &str) -> Option<String> {
@@ -1068,7 +1055,7 @@ impl CssSheet {
             .set_language(&tree_sitter_css::LANGUAGE.into())
             .map_err(|e| e.to_string())?;
         let tree = parser
-            .parse(src.as_bytes(), None)
+            .parse(dui_css::parser_input(&src).as_bytes(), None)
             .ok_or("parse interrupted")?;
         let sha256 = base_url
             .as_ref()
@@ -1127,6 +1114,222 @@ fn import_urls(sheet: &CssSheet) -> Vec<String> {
     out
 }
 
+fn project_sheet_path(path: &Path) -> String {
+    path.to_string_lossy().replace('\\', "/")
+}
+
+fn evidence_for_stylesheet(
+    path: &str,
+    resources: &DocumentResources,
+    containers: &[dui_built_css::BuiltCssStylesheetContainer],
+) -> Option<m::FontFaceScreenEvidence> {
+    if let Some(evidence) = resources.stylesheet_evidence.get(path) {
+        return Some(evidence.clone());
+    }
+    let mut matches = Vec::new();
+    for proof in containers {
+        if project_sheet_path(&proof.stylesheet) != path {
+            continue;
+        }
+        let artifact = project_sheet_path(&proof.artifact);
+        if let Some(evidence) = resources.stylesheet_evidence.get(&artifact)
+            && !matches.iter().any(|existing| existing == evidence)
+        {
+            matches.push(evidence.clone());
+        }
+    }
+    match matches.as_slice() {
+        [] => None,
+        [evidence] => Some(evidence.clone()),
+        _ => Some(m::FontFaceScreenEvidence {
+            status: m::FontFaceScreenApplicability::Unknown,
+            media: None,
+            owner_has_event_handler: None,
+            reason: Some(
+                "proven stylesheet containers have conflicting screen applicability evidence"
+                    .to_owned(),
+            ),
+        }),
+    }
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+struct FontFaceProof {
+    family: String,
+    style: String,
+    weight: String,
+    stretch: String,
+    display: String,
+    unicode_range: String,
+    asset_hashes: BTreeSet<String>,
+}
+
+fn proof_value(value: &str) -> String {
+    value
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_ascii_lowercase()
+}
+
+fn proof_range(value: &str) -> String {
+    value
+        .split_whitespace()
+        .collect::<String>()
+        .to_ascii_lowercase()
+}
+
+fn proof_family(value: &str) -> String {
+    unquote_css(value)
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+fn scanned_face_proof(
+    project: &Path,
+    sheet_path: &str,
+    rule: &dui_css::fonts::FontFaceRule,
+) -> Option<FontFaceProof> {
+    let descriptors = &rule.descriptors;
+    let src = descriptors.get("src")?;
+    let parent = project.join(sheet_path).parent()?.to_path_buf();
+    let entries = dui_css::fonts::parse_font_src(src);
+    if entries.is_empty() {
+        return None;
+    }
+    let mut asset_hashes = BTreeSet::new();
+    for (url, _) in entries {
+        let url = url?;
+        if url.starts_with("data:")
+            || url.starts_with("http:")
+            || url.starts_with("https:")
+            || url.starts_with("//")
+        {
+            return None;
+        }
+        let path_text = url.split(['?', '#']).next().unwrap_or_default();
+        let bytes = fs::read(parent.join(path_text)).ok()?;
+        asset_hashes.insert(format!("{:x}", Sha256::digest(&bytes)));
+    }
+    if asset_hashes.is_empty() {
+        return None;
+    }
+    Some(FontFaceProof {
+        family: proof_family(descriptors.get("font-family")?),
+        style: proof_value(
+            descriptors
+                .get("font-style")
+                .map_or("normal", String::as_str),
+        ),
+        weight: proof_value(
+            descriptors
+                .get("font-weight")
+                .map_or("normal", String::as_str),
+        ),
+        stretch: proof_value(
+            descriptors
+                .get("font-stretch")
+                .map_or("normal", String::as_str),
+        ),
+        display: proof_value(
+            descriptors
+                .get("font-display")
+                .map_or("auto", String::as_str),
+        ),
+        unicode_range: proof_value(
+            descriptors
+                .get("unicode-range")
+                .map_or("u+0-10ffff", String::as_str),
+        ),
+        asset_hashes,
+    })
+}
+
+fn model_face_proof(face: &m::FontFace) -> Option<FontFaceProof> {
+    let asset_hashes: BTreeSet<String> = face
+        .sources
+        .iter()
+        .filter_map(|source| match source {
+            m::FontSource::Asset { sha256, .. } => Some(sha256.clone()),
+            _ => None,
+        })
+        .collect();
+    if asset_hashes.is_empty() || face.sources.len() != asset_hashes.len() {
+        return None;
+    }
+    Some(FontFaceProof {
+        family: proof_family(&face.family),
+        style: proof_value(face.style.as_deref().unwrap_or("normal")),
+        weight: proof_value(face.weight.as_deref().unwrap_or("normal")),
+        stretch: proof_value(face.stretch.as_deref().unwrap_or("normal")),
+        display: proof_value(face.display.as_deref().unwrap_or("auto")),
+        unicode_range: proof_range(face.unicode_range.as_deref().unwrap_or("u+0-10ffff")),
+        asset_hashes,
+    })
+}
+
+/// Compiler-output font-face inclusion proof. A face is represented by another document-linked
+/// sheet only when every modeled descriptor and every local font asset hash is exactly reproduced
+/// there. Formatting, class serialization and artifact layout may differ; identity, similarity,
+/// directory names and file names never participate.
+pub(crate) fn apply_included_font_face_evidence(
+    project: &Path,
+    resources: &DocumentResources,
+    faces: &mut [m::FontFace],
+) {
+    let mut sheets = Vec::new();
+    for (path, evidence) in &resources.stylesheet_evidence {
+        let Ok(src) = fs::read_to_string(project.join(path)) else {
+            continue;
+        };
+        let Ok(parsed) = dui_css::StylesheetFile::parse(path.clone(), src) else {
+            continue;
+        };
+        let proofs = dui_css::fonts::scan_fonts(&parsed)
+            .faces
+            .iter()
+            .filter_map(|rule| scanned_face_proof(project, path, rule))
+            .collect::<Vec<_>>();
+        if !proofs.is_empty() {
+            sheets.push((evidence.clone(), proofs));
+        }
+    }
+    for face in faces {
+        if face
+            .screen_evidence
+            .as_ref()
+            .is_some_and(|evidence| evidence.status == m::FontFaceScreenApplicability::Applies)
+        {
+            continue;
+        }
+        let Some(proof) = model_face_proof(face) else {
+            continue;
+        };
+        let matches: Vec<m::FontFaceScreenEvidence> = sheets
+            .iter()
+            .filter(|(_, proofs)| proofs.contains(&proof))
+            .map(|(evidence, _)| evidence.clone())
+            .collect();
+        if matches.is_empty() {
+            continue;
+        }
+        if matches.iter().all(|evidence| *evidence == matches[0]) {
+            face.screen_evidence = Some(matches[0].clone());
+        } else {
+            face.screen_evidence = Some(m::FontFaceScreenEvidence {
+                status: m::FontFaceScreenApplicability::Unknown,
+                media: None,
+                owner_has_event_handler: None,
+                reason: Some(
+                    "matching font-face rules appear in sheets with conflicting screen applicability evidence"
+                        .to_owned(),
+                ),
+            });
+        }
+    }
+}
+
 #[derive(Clone)]
 pub(crate) struct FontIntake {
     pub faces: Vec<m::FontFace>,
@@ -1139,14 +1342,16 @@ fn intake_sheet(
     project_root: &Path,
     sheet: &CssSheet,
     depth: usize,
+    evidence: Option<m::FontFaceScreenEvidence>,
     diagnostics: &mut Vec<m::Diagnostic>,
     faces: &mut Vec<m::FontFace>,
     extra_files: &mut Vec<m::SourceFile>,
     seen_sheets: &mut BTreeSet<String>,
     font_cache: &mut BTreeMap<String, Option<m::FontSource>>,
     total_bytes: &mut u64,
+    bounded_sheets: &mut usize,
 ) {
-    if depth > 4 || seen_sheets.len() >= MAX_REMOTE_SHEETS {
+    if depth > 4 || *bounded_sheets > MAX_REMOTE_SHEETS {
         font_diagnostic(
             diagnostics,
             &sheet.location(sheet.tree.root_node()),
@@ -1257,6 +1462,7 @@ fn intake_sheet(
                 unicode_range: descriptors.get("unicode-range").cloned(),
                 stylesheet: Some(sheet.id.clone()),
                 stylesheet_sha256: sheet.sha256.clone(),
+                screen_evidence: evidence.clone(),
                 sources,
                 origin: m::Origin::Syntax,
                 location,
@@ -1287,6 +1493,7 @@ fn intake_sheet(
             if !seen_sheets.insert(key.clone()) {
                 continue;
             }
+            *bounded_sheets += 1;
             match fetch_public(&url, MAX_CSS_BYTES) {
                 Ok(resource) => match String::from_utf8(resource.bytes) {
                     Ok(src) => match CssSheet::parse(
@@ -1300,12 +1507,14 @@ fn intake_sheet(
                             project_root,
                             &imported,
                             depth + 1,
+                            imported_evidence(&evidence),
                             diagnostics,
                             faces,
                             extra_files,
                             seen_sheets,
                             font_cache,
                             total_bytes,
+                            bounded_sheets,
                         ),
                         Err(reason) => font_diagnostic(
                             diagnostics,
@@ -1354,6 +1563,7 @@ fn intake_sheet(
             if !seen_sheets.insert(path.clone()) {
                 continue;
             }
+            *bounded_sheets += 1;
             let full = project.join(&path);
             let Ok(full) = full.canonicalize() else {
                 font_diagnostic(
@@ -1388,12 +1598,14 @@ fn intake_sheet(
                             project_root,
                             &imported,
                             depth + 1,
+                            imported_evidence(&evidence),
                             diagnostics,
                             faces,
                             extra_files,
                             seen_sheets,
                             font_cache,
                             total_bytes,
+                            bounded_sheets,
                         ),
                         Err(reason) => font_diagnostic(
                             diagnostics,
@@ -1423,6 +1635,7 @@ pub(crate) fn font_faces(
     files: &BTreeMap<String, std::sync::Arc<File>>,
     artifact: &[String],
     resources: &DocumentResources,
+    containers: &[dui_built_css::BuiltCssStylesheetContainer],
     diagnostics: &mut Vec<m::Diagnostic>,
 ) -> FontIntake {
     let Ok(project_root) = project.canonicalize() else {
@@ -1447,11 +1660,17 @@ pub(crate) fn font_faces(
     }
     initial.sort();
     initial.dedup();
+    let container_artifacts: BTreeSet<String> = containers
+        .iter()
+        .map(|proof| project_sheet_path(&proof.artifact))
+        .collect();
+    initial.retain(|path| !container_artifacts.contains(path));
     let mut faces = Vec::new();
     let mut extra_files = Vec::new();
     let mut font_cache = BTreeMap::new();
     let mut total_bytes = 0u64;
     let mut seen_sheets = BTreeSet::new();
+    let mut bounded_sheets = 0usize;
     for path in initial {
         if !seen_sheets.insert(path.clone()) {
             continue;
@@ -1505,12 +1724,14 @@ pub(crate) fn font_faces(
             &project_root,
             &sheet,
             0,
+            evidence_for_stylesheet(&path, resources, containers),
             diagnostics,
             &mut faces,
             &mut extra_files,
             &mut seen_sheets,
             &mut font_cache,
             &mut total_bytes,
+            &mut bounded_sheets,
         );
     }
     for url in &resources.external_stylesheets {
@@ -1525,6 +1746,7 @@ pub(crate) fn font_faces(
         if !seen_sheets.insert(parsed.to_string()) {
             continue;
         }
+        bounded_sheets += 1;
         match fetch_public(&parsed, MAX_CSS_BYTES) {
             Ok(resource) => match String::from_utf8(resource.bytes) {
                 Ok(src) => match CssSheet::parse(
@@ -1538,12 +1760,14 @@ pub(crate) fn font_faces(
                         &project_root,
                         &sheet,
                         0,
+                        resources.stylesheet_evidence.get(url).cloned(),
                         diagnostics,
                         &mut faces,
                         &mut extra_files,
                         &mut seen_sheets,
                         &mut font_cache,
                         &mut total_bytes,
+                        &mut bounded_sheets,
                     ),
                     Err(reason) => font_diagnostic(
                         diagnostics,
@@ -1574,20 +1798,5 @@ pub(crate) fn font_faces(
 /// Read one materialized cached font by digest for archive publication. The caller still
 /// re-validates the bytes against the source-model metadata before writing them.
 pub fn cached_font_bytes(sha256: &str) -> Result<Option<Vec<u8>>, String> {
-    if sha256.len() != 64
-        || !sha256
-            .bytes()
-            .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
-    {
-        return Err("invalid font sha256".into());
-    }
-    let Some(root) = font_cache_root() else {
-        return Ok(None);
-    };
-    match fs::read(root.join("blobs").join(sha256)) {
-        Ok(bytes) if format!("{:x}", Sha256::digest(&bytes)) == sha256 => Ok(Some(bytes)),
-        Ok(_) => Err("cached font bytes do not match their content address".into()),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(e) => Err(e.to_string()),
-    }
+    remote::cached_blob(sha256)
 }

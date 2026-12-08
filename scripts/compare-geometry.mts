@@ -411,6 +411,17 @@ function main(): void {
         continue;
       }
       const actual = boxById.get(String(element.id));
+      if (actual?.fontEvidence === "unknown") {
+        rows.push({
+          nodeId: element.id,
+          tag: element.tag,
+          unverified: "text geometry depends on a font face whose screen applicability is unknown",
+          fontEvidence: "unknown",
+          oracle: oracleRect,
+          alignmentConfidence: pair.confidence,
+        });
+        continue;
+      }
       if (!actual) {
         rendererMissing += 1;
         rows.push({
@@ -488,7 +499,10 @@ function main(): void {
       });
     }
     const compared = rows.filter((row) => !row.missingRendererBox && !row.unverified);
-    const unverifiedCount = rows.filter((row) => row.unverified !== undefined).length;
+    const unverifiedLayoutReadUnknownCount = rows.filter(
+      (row) => row.unverified === LAYOUT_READ_UNKNOWN_REASON,
+    ).length;
+    const unverifiedFontEvidence = rows.filter((row) => row.fontEvidence === "unknown").length;
     const geometryAnalyses = analyzeGeometry(
       compared
         .map((row) => geometryInputs.get(String(row.nodeId)))
@@ -581,7 +595,8 @@ function main(): void {
         visibleOracleElements: rows.length,
         compared: compared.length,
         rendererMissing,
-        unverifiedLayoutReadUnknown: unverifiedCount,
+        unverifiedLayoutReadUnknown: unverifiedLayoutReadUnknownCount,
+        unverifiedFontEvidence,
         within2px: axisShare(2),
         within4px: axisShare(4),
         rootCauseCount: rootCauseRows.length,
@@ -602,7 +617,7 @@ function main(): void {
     if (options.out) writeFileSync(options.out, `${output}\n`);
     const pct = (share: number) => `${(share * 100).toFixed(1)}%`;
     console.log(
-      `geometry compared ${compared.length}/${rows.length}; unverified (layout read unknown) ${unverifiedCount}; within 2px all ${pct(report.summary.within2px.all.share)} (x ${pct(report.summary.within2px.x.share)}, y ${pct(report.summary.within2px.y.share)}, width ${pct(report.summary.within2px.width.share)}, height ${pct(report.summary.within2px.height.share)}); within 4px all ${pct(report.summary.within4px.all.share)}; root causes ${rootCauseRows.length}; inherited drift ${inheritedDriftRows.length}; backgrounds matching ${backgroundRows.length - backgroundMismatches.length}/${backgroundRows.length}; paired ${alignment.paired}/${alignment.modelElements}; tag mismatches ${alignment.tagMismatches.length}; low confidence ${alignment.lowConfidence.length}`,
+      `geometry compared ${compared.length}/${rows.length}; unverified (layout read unknown) ${unverifiedLayoutReadUnknownCount}; within 2px all ${pct(report.summary.within2px.all.share)} (x ${pct(report.summary.within2px.x.share)}, y ${pct(report.summary.within2px.y.share)}, width ${pct(report.summary.within2px.width.share)}, height ${pct(report.summary.within2px.height.share)}); within 4px all ${pct(report.summary.within4px.all.share)}; root causes ${rootCauseRows.length}; inherited drift ${inheritedDriftRows.length}; backgrounds matching ${backgroundRows.length - backgroundMismatches.length}/${backgroundRows.length}; paired ${alignment.paired}/${alignment.modelElements}; tag mismatches ${alignment.tagMismatches.length}; low confidence ${alignment.lowConfidence.length}`,
     );
     for (const row of topRootCauses.slice(0, 10)) {
       console.log(

@@ -12,3 +12,8 @@ serde_json.workspace = true
 sha2.workspace = true
 tree-sitter.workspace = true
 tree-sitter-html.workspace = true
+ureq.workspace = true
+url.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

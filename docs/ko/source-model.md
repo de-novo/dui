@@ -6,6 +6,7 @@
 > 또한 최상위 `sessionReads` 컴파일러/구문 사실, 타입화된 세션 mock 출처, 행동 기반 인증 세션 재시도 규칙은 아직 동기화되지 않았습니다.
 > 또한 `builtCssCascade.keyframes`, 키프레임 `propertiesUnknown`, 미디어 쿼리 boolean 형식 `booleanFeatures`, `builtCssCascade.unknownSheets`의 additive schema 규칙은 아직 동기화되지 않았습니다.
 > 또한 실행된 폼 컨트롤 IDL 상태(`data-dui-control-*`, `markup`/`property` 출처)와 `:checked`, `:indeterminate`, `:placeholder-shown`, Chrome 감사 규칙은 아직 동기화되지 않았습니다.
+> 또한 원격 스타일시트·폰트 입력(`executedDocument.remoteResources`, `environment.remoteResources`, `remote-resource-unavailable` 진단, 원격 `@import` 해석, 실행되지 않은 `onload`/`onerror` 속성 규칙, `$DUI_REMOTE_CACHE`와 `--offline`, 따옴표 없는 `url(…)`을 하나의 url 토큰으로 읽기, 스타일시트 경계를 넘는 파싱 오류가 걸친 시트를 알 수 없는 시트(`css-parse:`)로 만들기, #935)은 아직 동기화되지 않았습니다.
 > 또한 실행된 `img`의 바이트를 `executedDocument.servedRoot`에서 `data-dui-image-path`로 읽는 규칙, GIF/WebP 고유 크기, render-web이 고유 크기를 `width`/`height` 속성으로 쓰지 않는 규칙은 아직 동기화되지 않았습니다.
 
 > 또한 화면 범위 `documentStyle.styleEvidence`, 누락된 스타일 증거의 userAgent unresolved 강등, 초기 읽을 수 없는 스타일시트의 incomplete 표시 규칙은 아직 동기화되지 않았습니다.
@@ -19,6 +20,8 @@
 > 또한 브라우저리스 실행 환경의 기록 전용 `CanvasRenderingContext2D`/`OffscreenCanvas` 2D 컨텍스트, 미지원 컨텍스트(`webgl` 등)의 `null` 반환 및 기록, 결정적/미해결 `measureText`, 투명 `getImageData`와 결정적 빈 `toDataURL`/`toBlob`, 그리고 각 `<canvas>`의 `unrenderable (canvas drawing not rasterized)` 및 배치 크기 보고 규칙은 아직 동기화되지 않았습니다.
 > 또한 레이아웃 브리지가 측정 읽기를 읽기 시점 xpath가 아닌 노드 동일성(`measurementReads.lookups`의 읽기 시점/정착 xpath)으로 응답하는 규칙과 그 고정점 조건은 아직 동기화되지 않았습니다.
 > 또한 근사 렌더러가 `unrenderable` 캔버스를 자체 박스 크기의 레이블 플레이스홀더로 그리는 규칙은 아직 동기화되지 않았습니다.
+> 또한 비-sRGB 보간 공간에서 계산된 입증 색상의 `StyleValue::Color.css` 정확한 CSS computed-value 직렬화와 sRGB fallback 규칙은 아직 동기화되지 않았습니다.
+> 또한 스타일시트 load/error 내용 속성 핸들러 실행, 글꼴 `screenEvidence` 화면 적용 가능성 증거, 알 수 없는 글꼴에 의존하는 텍스트를 미해결로 유지하는 규칙은 아직 동기화되지 않았습니다.
 > 또한 스타일시트와 인라인 `style` declaration list가 parse time에 Chromium support baseline으로 알 수 없는 비 custom property 이름을 버리는 규칙(#956)은 아직 동기화되지 않았습니다.
 > 또한 확장 캡처 환경에서 CSS `env()` 길이를 평가하는 규칙, 직사각형 viewport의 safe-area inset `0px` 규칙, fallback/invalid 규칙과 선언별 `provenance: "environment"`(#955)는 아직 동기화되지 않았습니다.
 [English](../en/source-model.md) | [简体中文](../zh-CN/source-model.md) | 한국어

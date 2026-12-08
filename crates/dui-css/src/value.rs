@@ -17,15 +17,148 @@ pub fn with_alpha(value: &str, fraction: f64) -> Option<V> {
             &value[..7],
             (f64::from(alpha) * fraction).round() as u8
         ),
+        css: None,
     })
+}
+
+#[derive(Clone, Copy, Eq, PartialEq)]
+enum ColorSpace {
+    Srgb,
+    Oklab,
+    Oklch,
+}
+
+#[derive(Clone, Copy)]
+struct AbsoluteColor {
+    space: ColorSpace,
+    first: f64,
+    second: f64,
+    third: f64,
+    alpha: f64,
+}
+
+impl AbsoluteColor {
+    fn srgb(red: f64, green: f64, blue: f64, alpha: f64) -> Self {
+        Self {
+            space: ColorSpace::Srgb,
+            first: red,
+            second: green,
+            third: blue,
+            alpha,
+        }
+    }
+
+    fn oklab(lightness: f64, a: f64, b: f64, alpha: f64) -> Self {
+        Self {
+            space: ColorSpace::Oklab,
+            first: lightness,
+            second: a,
+            third: b,
+            alpha,
+        }
+    }
+
+    fn oklch(lightness: f64, chroma: f64, hue: f64, alpha: f64) -> Self {
+        Self {
+            space: ColorSpace::Oklch,
+            first: lightness,
+            second: chroma,
+            third: hue,
+            alpha,
+        }
+    }
+
+    fn to_oklab(self) -> (f64, f64, f64, f64) {
+        match self.space {
+            ColorSpace::Oklab => (self.first, self.second, self.third, self.alpha),
+            ColorSpace::Oklch => {
+                let hue = self.third.to_radians();
+                (
+                    self.first,
+                    self.second * hue.cos(),
+                    self.second * hue.sin(),
+                    self.alpha,
+                )
+            }
+            ColorSpace::Srgb => {
+                let red = srgb_linear(self.first);
+                let green = srgb_linear(self.second);
+                let blue = srgb_linear(self.third);
+                let l = 0.4122214708 * red + 0.5363325363 * green + 0.0514459929 * blue;
+                let m = 0.2119034982 * red + 0.6806995451 * green + 0.1073969566 * blue;
+                let s = 0.0883024619 * red + 0.2817188376 * green + 0.6299787005 * blue;
+                let l = l.cbrt();
+                let m = m.cbrt();
+                let s = s.cbrt();
+                (
+                    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+                    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+                    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+                    self.alpha,
+                )
+            }
+        }
+    }
+
+    fn to_oklch(self) -> (f64, f64, f64, f64) {
+        let (lightness, a, b, alpha) = self.to_oklab();
+        let chroma = (a * a + b * b).sqrt();
+        let hue = if chroma == 0.0 {
+            0.0
+        } else {
+            b.atan2(a).to_degrees().rem_euclid(360.0)
+        };
+        (lightness, chroma, hue, alpha)
+    }
+
+    fn to_srgb(self) -> (f64, f64, f64, f64) {
+        if self.space == ColorSpace::Srgb {
+            return (self.first, self.second, self.third, self.alpha);
+        }
+        let (lightness, a, b, alpha) = self.to_oklab();
+        let l = (lightness + 0.3963377774 * a + 0.2158037573 * b).powi(3);
+        let m = (lightness - 0.1055613458 * a - 0.0638541729 * b).powi(3);
+        let s = (lightness - 0.0894841775 * a - 1.291485548 * b).powi(3);
+        let linear = [
+            4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+            -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+            -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+        ];
+        (
+            srgb_encode(linear[0]),
+            srgb_encode(linear[1]),
+            srgb_encode(linear[2]),
+            alpha,
+        )
+    }
+}
+
+fn srgb_linear(value: f64) -> f64 {
+    let sign = value.signum();
+    let abs = value.abs();
+    sign * if abs <= 0.04045 {
+        abs / 12.92
+    } else {
+        ((abs + 0.055) / 1.055).powf(2.4)
+    }
+}
+
+fn srgb_encode(value: f64) -> f64 {
+    let sign = value.signum();
+    let abs = value.abs();
+    sign * if abs <= 0.0031308 {
+        12.92 * abs
+    } else {
+        1.055 * abs.powf(1.0 / 2.4) - 0.055
+    }
 }
 
 fn rgb_channel(raw: &str) -> Option<f64> {
     let raw = raw.trim();
     if let Some(percent) = raw.strip_suffix('%') {
-        Some(percent.parse::<f64>().ok()? * 255.0 / 100.0)
+        Some(percent.parse::<f64>().ok()? / 100.0)
     } else {
-        raw.parse::<f64>().ok()
+        Some(raw.parse::<f64>().ok()? / 255.0)
     }
 }
 
@@ -38,7 +171,30 @@ fn alpha_channel(raw: &str) -> Option<f64> {
     }
 }
 
-fn rgb_color(s: &str) -> Option<V> {
+fn split_color_args(raw: &str) -> Option<Vec<&str>> {
+    let mut out = Vec::new();
+    let mut depth = 0usize;
+    let mut start = 0usize;
+    for (index, c) in raw.char_indices() {
+        match c {
+            '(' | '[' => depth += 1,
+            ')' | ']' => depth = depth.saturating_sub(1),
+            ',' if depth == 0 => {
+                out.push(raw[start..index].trim());
+                start = index + 1;
+            }
+            _ => {}
+        }
+    }
+    out.push(raw[start..].trim());
+    if out.iter().any(|part| part.is_empty()) {
+        None
+    } else {
+        Some(out)
+    }
+}
+
+fn rgb_color(s: &str) -> Option<AbsoluteColor> {
     let lower = s.to_ascii_lowercase();
     let name_end = lower.find('(')?;
     if !matches!(&lower[..name_end], "rgb" | "rgba") || !s.ends_with(')') {
@@ -73,62 +229,120 @@ fn rgb_color(s: &str) -> Option<V> {
     ];
     if channels
         .iter()
-        .any(|v| !v.is_finite() || *v < 0.0 || *v > 255.0)
+        .any(|v| !v.is_finite() || *v < 0.0 || *v > 1.0)
     {
         return None;
     }
-    let mut out = String::from("#");
-    for channel in channels {
-        out.push_str(&format!("{:02x}", channel.round() as u8));
-    }
-    if alpha < 1.0 {
-        out.push_str(&format!("{:02x}", (alpha * 255.0).round() as u8));
-    }
-    Some(V::Color { value: out })
-}
-
-fn split_color_args(raw: &str) -> Option<Vec<&str>> {
-    let mut out = Vec::new();
-    let mut depth = 0usize;
-    let mut start = 0usize;
-    for (index, c) in raw.char_indices() {
-        match c {
-            '(' | '[' => depth += 1,
-            ')' | ']' => depth = depth.saturating_sub(1),
-            ',' if depth == 0 => {
-                out.push(raw[start..index].trim());
-                start = index + 1;
-            }
-            _ => {}
-        }
-    }
-    out.push(raw[start..].trim());
-    if out.iter().any(|part| part.is_empty()) {
-        None
-    } else {
-        Some(out)
-    }
-}
-
-fn hex_channels(hex: &str) -> Option<(f64, f64, f64, f64)> {
-    let raw = hex.strip_prefix('#')?;
-    if raw.len() != 6 && raw.len() != 8 {
-        return None;
-    }
-    let channel = |range: std::ops::Range<usize>| u8::from_str_radix(&raw[range], 16).ok();
-    Some((
-        channel(0..2)? as f64,
-        channel(2..4)? as f64,
-        channel(4..6)? as f64,
-        if raw.len() == 8 {
-            channel(6..8)? as f64 / 255.0
-        } else {
-            1.0
-        },
+    Some(AbsoluteColor::srgb(
+        channels[0],
+        channels[1],
+        channels[2],
+        alpha,
     ))
 }
 
-fn color_parts(raw: &str) -> Option<(V, Option<f64>)> {
+fn hex_color(s: &str) -> Option<AbsoluteColor> {
+    let h = s.strip_prefix('#')?;
+    if !h.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return None;
+    }
+    let hex = match h.len() {
+        3 | 4 => h.chars().flat_map(|c| [c, c]).collect::<String>(),
+        6 | 8 => h.to_owned(),
+        _ => return None,
+    };
+    let channel = |range: std::ops::Range<usize>| u8::from_str_radix(&hex[range], 16).ok();
+    let alpha = if hex.len() == 8 {
+        channel(6..8)? as f64 / 255.0
+    } else {
+        1.0
+    };
+    Some(AbsoluteColor::srgb(
+        channel(0..2)? as f64 / 255.0,
+        channel(2..4)? as f64 / 255.0,
+        channel(4..6)? as f64 / 255.0,
+        alpha,
+    ))
+}
+
+fn split_function_alpha(inner: &str) -> Option<(&str, f64)> {
+    let mut parts = inner.split('/');
+    let color = parts.next()?.trim();
+    let alpha = match parts.next().map(str::trim) {
+        None => 1.0,
+        Some(raw) => alpha_channel(raw)?,
+    };
+    if parts.next().is_some() || !(0.0..=1.0).contains(&alpha) {
+        return None;
+    }
+    Some((color, alpha))
+}
+
+fn parse_lightness(raw: &str) -> Option<f64> {
+    if let Some(percent) = raw.strip_suffix('%') {
+        Some(percent.parse::<f64>().ok()? / 100.0)
+    } else {
+        raw.parse::<f64>().ok()
+    }
+}
+
+fn parse_hue(raw: &str) -> Option<f64> {
+    let raw = raw.trim();
+    if let Some(value) = raw.strip_suffix("deg") {
+        value.parse::<f64>().ok()
+    } else if let Some(value) = raw.strip_suffix("turn") {
+        Some(value.parse::<f64>().ok()? * 360.0)
+    } else if let Some(value) = raw.strip_suffix("rad") {
+        Some(value.parse::<f64>().ok()?.to_degrees())
+    } else {
+        raw.parse::<f64>().ok()
+    }
+}
+
+fn oklab_color(s: &str) -> Option<AbsoluteColor> {
+    let inner = s.strip_prefix("oklab(")?.strip_suffix(')')?;
+    let (color, alpha) = split_function_alpha(inner)?;
+    let parts: Vec<&str> = color.split_ascii_whitespace().collect();
+    if parts.len() != 3 {
+        return None;
+    }
+    let lightness = parse_lightness(parts[0])?;
+    let a = parts[1].parse::<f64>().ok()?;
+    let b = parts[2].parse::<f64>().ok()?;
+    if ![lightness, a, b].iter().all(|v| v.is_finite()) {
+        return None;
+    }
+    Some(AbsoluteColor::oklab(lightness, a, b, alpha))
+}
+
+fn oklch_color(s: &str) -> Option<AbsoluteColor> {
+    let inner = s.strip_prefix("oklch(")?.strip_suffix(')')?;
+    let (color, alpha) = split_function_alpha(inner)?;
+    let parts: Vec<&str> = color.split_ascii_whitespace().collect();
+    if parts.len() != 3 {
+        return None;
+    }
+    let lightness = parse_lightness(parts[0])?;
+    let chroma = parts[1].parse::<f64>().ok()?;
+    let hue = parse_hue(parts[2])?;
+    if ![lightness, chroma, hue].iter().all(|v| v.is_finite()) {
+        return None;
+    }
+    Some(AbsoluteColor::oklch(lightness, chroma, hue, alpha))
+}
+
+fn absolute_color(s: &str) -> Option<AbsoluteColor> {
+    let s = s.trim();
+    if s.eq_ignore_ascii_case("transparent") {
+        return Some(AbsoluteColor::srgb(0.0, 0.0, 0.0, 0.0));
+    }
+    rgb_color(s)
+        .or_else(|| hex_color(s))
+        .or_else(|| oklab_color(&s.to_ascii_lowercase()))
+        .or_else(|| oklch_color(&s.to_ascii_lowercase()))
+}
+
+fn color_parts(raw: &str) -> Option<(AbsoluteColor, Option<f64>)> {
     let mut words = raw.split_ascii_whitespace();
     let mut color_text = words.next()?.to_owned();
     // Functional color notation can contain spaces. If the first word opens a
@@ -149,14 +363,18 @@ fn color_parts(raw: &str) -> Option<(V, Option<f64>)> {
     if words.next().is_some() {
         return None;
     }
-    let parsed = color(&color_text)?;
+    let parsed = absolute_color(&color_text)?;
     Some((parsed, percentage))
 }
 
-fn encode_color(red: f64, green: f64, blue: f64, alpha: f64) -> V {
+fn hex_fallback(color: AbsoluteColor) -> String {
+    let (red, green, blue, alpha) = color.to_srgb();
     let mut out = String::from("#");
     for channel in [red, green, blue] {
-        out.push_str(&format!("{:02x}", channel.clamp(0.0, 255.0).round() as u8));
+        out.push_str(&format!(
+            "{:02x}",
+            (channel.clamp(0.0, 1.0) * 255.0).round() as u8
+        ));
     }
     if alpha < 0.9995 {
         out.push_str(&format!(
@@ -164,29 +382,86 @@ fn encode_color(red: f64, green: f64, blue: f64, alpha: f64) -> V {
             (alpha.clamp(0.0, 1.0) * 255.0).round() as u8
         ));
     }
-    V::Color { value: out }
+    out
 }
 
-fn color_mix(s: &str) -> Option<V> {
+fn css_component(value: f64) -> String {
+    let value = if value == 0.0 { 0.0 } else { value };
+    let mut out = format!("{value:.8}");
+    while out.contains('.') && out.ends_with('0') {
+        out.pop();
+    }
+    if out.ends_with('.') {
+        out.pop();
+    }
+    out
+}
+
+fn css_color_serialization(
+    space: ColorSpace,
+    first: f64,
+    second: f64,
+    third: f64,
+    alpha: f64,
+) -> String {
+    let (name, first, second, third) = match space {
+        ColorSpace::Oklab => ("oklab", first, second, third),
+        ColorSpace::Oklch => ("oklch", first, second, third.rem_euclid(360.0)),
+        ColorSpace::Srgb => unreachable!("srgb colors use the hex fallback serialization"),
+    };
+    let mut out = format!(
+        "{name}({} {} {}",
+        css_component(first),
+        css_component(second),
+        css_component(third)
+    );
+    if alpha < 0.999999999 {
+        out.push_str(" / ");
+        out.push_str(&css_component(alpha));
+    }
+    out.push(')');
+    out
+}
+
+fn interpolate_rectangular(
+    first: (f64, f64, f64, f64),
+    second: (f64, f64, f64, f64),
+    progress: f64,
+) -> (f64, f64, f64, f64) {
+    let alpha = first.3 * (1.0 - progress) + second.3 * progress;
+    if alpha <= 0.0 {
+        return (0.0, 0.0, 0.0, 0.0);
+    }
+    let channel =
+        |a: f64, b: f64| (a * first.3 * (1.0 - progress) + b * second.3 * progress) / alpha;
+    (
+        channel(first.0, second.0),
+        channel(first.1, second.1),
+        channel(first.2, second.2),
+        alpha,
+    )
+}
+
+fn color_mix(s: &str) -> Option<(AbsoluteColor, String)> {
     let inner = s.strip_prefix("color-mix(")?.strip_suffix(')')?;
     let parts = split_color_args(inner)?;
     if parts.len() != 3 {
         return None;
     }
-    let space = parts[0].strip_prefix("in ")?.trim().to_ascii_lowercase();
-    if !matches!(space.as_str(), "srgb" | "oklab") {
-        return None;
-    }
+    let space_text = parts[0].strip_prefix("in ")?.trim().to_ascii_lowercase();
+    let (space, hue_method) = match space_text.as_str() {
+        "srgb" => (ColorSpace::Srgb, ""),
+        "oklab" => (ColorSpace::Oklab, ""),
+        "oklch" => (ColorSpace::Oklch, "shorter"),
+        "oklch shorter hue" => (ColorSpace::Oklch, "shorter"),
+        "oklch longer hue" => (ColorSpace::Oklch, "longer"),
+        "oklch increasing hue" => (ColorSpace::Oklch, "increasing"),
+        "oklch decreasing hue" => (ColorSpace::Oklch, "decreasing"),
+        _ => return None,
+    };
     let (first_color, first_percent) = color_parts(parts[1])?;
     let (second_color, second_percent) = color_parts(parts[2])?;
-    let (V::Color { value: first_hex }, V::Color { value: second_hex }) =
-        (&first_color, &second_color)
-    else {
-        return None;
-    };
-    let first = hex_channels(first_hex)?;
-    let second = hex_channels(second_hex)?;
-    let (mut p1, mut p2) = match (first_percent, second_percent) {
+    let (p1, mut p2) = match (first_percent, second_percent) {
         (Some(a), Some(b)) => (a, b),
         (Some(a), None) => (a, 100.0 - a),
         (None, Some(b)) => (100.0 - b, b),
@@ -197,115 +472,86 @@ fn color_mix(s: &str) -> Option<V> {
     }
     let alpha_multiplier = ((p1 + p2) / 100.0).min(1.0);
     let sum = p1 + p2;
-    p1 /= sum;
     p2 /= sum;
-    let alpha = (first.3 * p1 + second.3 * p2) * alpha_multiplier;
-    if space == "oklab" {
-        // In a premultiplied interpolation against fully transparent black, the
-        // transparent endpoint contributes no chroma. This is the dominant exact
-        // case and avoids guessing a conversion for arbitrary oklab mixtures.
-        let transparent_first = first.3 == 0.0;
-        let transparent_second = second.3 == 0.0;
-        if transparent_first != transparent_second {
-            let opaque = if transparent_first { second } else { first };
-            return Some(encode_color(opaque.0, opaque.1, opaque.2, alpha));
+    let progress = p2;
+    let (first, second, third, alpha) = match space {
+        ColorSpace::Srgb => {
+            let first = {
+                let (r, g, b, a) = first_color.to_srgb();
+                (r, g, b, a)
+            };
+            let second = {
+                let (r, g, b, a) = second_color.to_srgb();
+                (r, g, b, a)
+            };
+            interpolate_rectangular(first, second, progress)
         }
-        return None;
-    }
-    // CSS Color 5 interpolates premultiplied alpha in the gamma-encoded srgb
-    // space for `in srgb`, then unmultiplies the result.
-    if alpha <= 0.0 {
-        return Some(encode_color(0.0, 0.0, 0.0, 0.0));
-    }
-    Some(encode_color(
-        (first.0 * first.3 * p1 + second.0 * second.3 * p2) / alpha,
-        (first.1 * first.3 * p1 + second.1 * second.3 * p2) / alpha,
-        (first.2 * first.3 * p1 + second.2 * second.3 * p2) / alpha,
-        alpha,
-    ))
+        ColorSpace::Oklab => {
+            interpolate_rectangular(first_color.to_oklab(), second_color.to_oklab(), progress)
+        }
+        ColorSpace::Oklch => {
+            let first = first_color.to_oklch();
+            let second = second_color.to_oklch();
+            // In a premultiplied interpolation against fully transparent black the
+            // transparent endpoint contributes no chroma or hue. Preserve the other
+            // endpoint's polar components exactly; general polar interpolation is outside
+            // the currently proven subset.
+            let transparent_first = first.3 == 0.0;
+            let transparent_second = second.3 == 0.0;
+            if transparent_first != transparent_second {
+                let opaque = if transparent_first { second } else { first };
+                (
+                    opaque.0,
+                    opaque.1,
+                    opaque.2,
+                    opaque.3
+                        * if transparent_first {
+                            progress
+                        } else {
+                            1.0 - progress
+                        },
+                )
+            } else if hue_method == "shorter" && first.3 == 1.0 && second.3 == 1.0 {
+                let delta = (second.2 - first.2 + 540.0).rem_euclid(360.0) - 180.0;
+                (
+                    first.0 * (1.0 - progress) + second.0 * progress,
+                    first.1 * (1.0 - progress) + second.1 * progress,
+                    first.2 + delta * progress,
+                    1.0,
+                )
+            } else {
+                return None;
+            }
+        }
+    };
+    let alpha = alpha * alpha_multiplier;
+    let mixed = match space {
+        ColorSpace::Srgb => AbsoluteColor::srgb(first, second, third, alpha),
+        ColorSpace::Oklab => AbsoluteColor::oklab(first, second, third, alpha),
+        ColorSpace::Oklch => AbsoluteColor::oklch(first, second, third, alpha),
+    };
+    let css = if space == ColorSpace::Srgb {
+        hex_fallback(mixed)
+    } else {
+        css_color_serialization(space, first, second, third, alpha)
+    };
+    Some((mixed, css))
 }
 
 pub fn color(s: &str) -> Option<V> {
     let s = s.trim();
-    if s.eq_ignore_ascii_case("transparent") {
+    let lower = s.to_ascii_lowercase();
+    if let Some((mixed, css)) = color_mix(&lower) {
         return Some(V::Color {
-            value: "#00000000".into(),
+            value: hex_fallback(mixed),
+            css: (css != hex_fallback(mixed)).then_some(css),
         });
     }
-    if let Some(value) = rgb_color(s) {
-        return Some(value);
-    }
-    if let Some(value) = color_mix(&s.to_ascii_lowercase()) {
-        return Some(value);
-    }
-    if let Some(h) = s.strip_prefix('#') {
-        if !h.bytes().all(|b| b.is_ascii_hexdigit()) {
-            return None;
-        }
-        let hex = match h.len() {
-            3 | 4 => h.chars().flat_map(|c| [c, c]).collect(),
-            6 | 8 => h.to_owned(),
-            _ => return None,
-        };
-        return Some(V::Color {
-            value: format!("#{}", hex.to_ascii_lowercase()),
-        });
-    }
-    oklch_color(s)
-}
-
-fn oklch_color(s: &str) -> Option<V> {
-    let inner = s.strip_prefix("oklch(")?.strip_suffix(')')?;
-    let mut alpha_parts = inner.split('/');
-    let color_part = alpha_parts.next()?;
-    let alpha = match alpha_parts.next().map(str::trim) {
-        None => 1.,
-        Some(raw) if raw.ends_with('%') => raw.strip_suffix('%')?.parse::<f64>().ok()? / 100.,
-        Some(raw) => raw.parse::<f64>().ok()?,
-    };
-    if alpha_parts.next().is_some() || !(0.0..=1.0).contains(&alpha) {
-        return None;
-    }
-    let mut parts = color_part.split_ascii_whitespace();
-    let raw_l = parts.next()?;
-    let lightness = if let Some(percent) = raw_l.strip_suffix('%') {
-        percent.parse::<f64>().ok()? / 100.
-    } else {
-        raw_l.parse::<f64>().ok()?
-    };
-    let chroma = parts.next()?.parse::<f64>().ok()?;
-    let hue = parts
-        .next()?
-        .trim_end_matches("deg")
-        .parse::<f64>()
-        .ok()?
-        .to_radians();
-    let a = chroma * hue.cos();
-    let b = chroma * hue.sin();
-    let l = (lightness + 0.3963377774 * a + 0.2158037573 * b).powi(3);
-    let m = (lightness - 0.1055613458 * a - 0.0638541729 * b).powi(3);
-    let ss = (lightness - 0.0894841775 * a - 1.2914855480 * b).powi(3);
-    let linear = [
-        4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * ss,
-        -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * ss,
-        -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * ss,
-    ];
-    let mut hex = String::from("#");
-    for channel in linear {
-        let gamma = if channel <= 0.0031308 {
-            12.92 * channel
-        } else {
-            1.055 * channel.powf(1. / 2.4) - 0.055
-        };
-        hex.push_str(&format!(
-            "{:02x}",
-            (gamma.clamp(0., 1.) * 255.).round() as u8
-        ));
-    }
-    if alpha < 1. {
-        hex.push_str(&format!("{:02x}", (alpha * 255.).round() as u8));
-    }
-    Some(V::Color { value: hex })
+    let color = absolute_color(s)?;
+    Some(V::Color {
+        value: hex_fallback(color),
+        css: None,
+    })
 }
 pub fn numeric_length(s: &str) -> Option<m::Length> {
     let s = s.trim();
@@ -1531,7 +1777,7 @@ mod tests {
     #[test]
     fn color_mix_uses_premultiplied_alpha_against_transparent() {
         let value = color("color-mix(in srgb, #d4d4d4 70%, transparent)").expect("color mix");
-        let V::Color { value } = value else {
+        let V::Color { value, .. } = value else {
             panic!("expected color")
         };
         assert!(value.starts_with("#d4d4d4"), "{value}");
@@ -1543,12 +1789,26 @@ mod tests {
     }
 
     #[test]
-    fn oklab_color_mix_with_transparent_keeps_opaque_chroma_and_scales_alpha() {
+    fn oklab_color_mix_with_transparent_keeps_interpolation_space_and_scales_alpha() {
         let value = color("color-mix(in oklab, #ffffff 6%, transparent)").expect("color mix");
+        let V::Color { value, css } = value else {
+            panic!("expected color")
+        };
+        assert_eq!(value, "#ffffff0f");
+        let css = css.expect("oklab color-mix keeps its interpolation space");
+        assert!(css.starts_with("oklab("), "{css}");
+        assert!(css.ends_with(" / 0.06)"), "{css}");
+    }
+
+    #[test]
+    fn oklab_color_mix_preserves_exact_oklch_input_components() {
+        let value = color("color-mix(in oklab, oklch(96.8% .007 247.896) 25%, transparent)")
+            .expect("color mix");
         assert_eq!(
             value,
             V::Color {
-                value: "#ffffff0f".into()
+                value: "#f1f5f940".into(),
+                css: Some("oklab(0.968 -0.00263402 -0.00648552 / 0.25)".into())
             }
         );
     }

@@ -76,7 +76,8 @@ fn one_built_css_file_is_used() {
     assert_eq!(
         color(&model).value,
         V::Color {
-            value: "#00ff00".into()
+            value: "#00ff00".into(),
+            css: None,
         }
     );
     assert_eq!(
@@ -120,7 +121,8 @@ fn an_unterminated_first_file_does_not_hide_second_file_rules() {
     assert_eq!(
         color(&model).value,
         V::Color {
-            value: "#0000ff".into()
+            value: "#0000ff".into(),
+            css: None,
         },
         "the second stylesheet's rule must still win in document order"
     );
@@ -173,7 +175,8 @@ fn linked_stylesheet_then_lazy_chunk_css_win_in_that_order() {
     assert_eq!(
         color(&model).value,
         V::Color {
-            value: "#0000ff".into()
+            value: "#0000ff".into(),
+            css: None,
         }
     );
     assert!(
@@ -253,7 +256,8 @@ fn vite_manifest_can_identify_lazy_chunk_css() {
     assert_eq!(
         color(&model).value,
         V::Color {
-            value: "#0000ff".into()
+            value: "#0000ff".into(),
+            css: None,
         }
     );
 }
@@ -283,7 +287,8 @@ fn html_link_order_beats_file_name_order() {
     assert_eq!(
         color(&model).value,
         V::Color {
-            value: "#0000ff".into()
+            value: "#0000ff".into(),
+            css: None,
         }
     );
 }
@@ -427,7 +432,8 @@ fn exact_concatenation_in_hidden_build_output_proves_constituent_order() {
     assert_eq!(
         color(&model).value,
         V::Color {
-            value: "#0000ff".into()
+            value: "#0000ff".into(),
+            css: None,
         }
     );
     let files = model
@@ -490,7 +496,8 @@ fn built_css_ignores_source_build_time_stylesheets_and_emits_no_css_parse_diagno
     assert_eq!(
         color(&model).value,
         V::Color {
-            value: "#00aa55".into()
+            value: "#00aa55".into(),
+            css: None,
         }
     );
     assert!(
@@ -613,7 +620,8 @@ fn one_unparseable_built_stylesheet_marks_only_that_sheet_incomplete_and_keeps_o
     assert_eq!(
         color(&model).value,
         V::Color {
-            value: "#00aa55".into()
+            value: "#00aa55".into(),
+            css: None,
         }
     );
     let evidence = &model
@@ -633,5 +641,243 @@ fn one_unparseable_built_stylesheet_marks_only_that_sheet_incomplete_and_keeps_o
                     .any(|s| s.href == "dist/assets/base.css")
         }),
         "only broken.css should be marked incomplete: {evidence:#?}"
+    );
+}
+
+#[test]
+fn exact_concatenation_links_constituent_font_evidence_to_the_loaded_artifact() {
+    let dir = tempfile::tempdir().expect("temp");
+    let font_face =
+        "@font-face{font-family:Contained Proof;src:url(font.woff2) format(\"woff2\")}\n";
+    let plain = ".card{color:#0000ff}\n";
+    write(dir.path(), "dist/assets/part-one.css", font_face);
+    write(dir.path(), "dist/assets/part-two.css", plain);
+    write(
+        dir.path(),
+        "dist/assets/bundle.css",
+        &format!("{font_face}{plain}"),
+    );
+    write(dir.path(), "dist/assets/font.woff2", "wOF2fixture");
+    write(
+        dir.path(),
+        "dist/index.html",
+        r#"<!doctype html><html><head><link rel="stylesheet" href="/assets/bundle.css"></head><body></body></html>"#,
+    );
+
+    let model = extract_fixture(dir.path());
+    let document = model.document_style.as_ref().expect("document style");
+    assert_eq!(document.stylesheet_containers.len(), 2);
+    let proof = document
+        .stylesheet_containers
+        .iter()
+        .find(|proof| proof.stylesheet == "dist/assets/part-one.css")
+        .expect("part-one containment proof");
+    assert_eq!(proof.artifact, "dist/assets/bundle.css");
+    assert_eq!(proof.artifact_sha256.len(), 64);
+    assert_eq!(proof.stylesheet_sha256.len(), 64);
+    assert_eq!(document.font_faces.len(), 1, "{:#?}", document.font_faces);
+    let face = &document.font_faces[0];
+    assert_eq!(face.stylesheet.as_deref(), Some("dist/assets/part-one.css"));
+    assert_eq!(
+        face.screen_evidence
+            .as_ref()
+            .map(|evidence| &evidence.status),
+        Some(&m::FontFaceScreenApplicability::Applies),
+        "the linked combined artifact represents its proven constituent"
+    );
+    assert!(
+        document
+            .font_faces
+            .iter()
+            .all(|face| face.stylesheet.as_deref() != Some("dist/assets/bundle.css")),
+        "the redundant combined artifact must not duplicate constituent font faces"
+    );
+}
+
+#[test]
+fn initial_local_sheets_do_not_consume_the_imported_sheet_bound() {
+    let dir = tempfile::tempdir().expect("temp");
+    for index in 0..17 {
+        write(
+            dir.path(),
+            &format!("dist/assets/sheet-{index}.css"),
+            &format!(".card{{margin:{index}px}}\n"),
+        );
+    }
+    write(
+        dir.path(),
+        "dist/index.html",
+        r#"<!doctype html><html><head></head><body></body></html>"#,
+    );
+    let model = extract_fixture(dir.path());
+    assert!(
+        !model.diagnostics.iter().any(|diagnostic| diagnostic
+            .message
+            .contains("stylesheet import bound exceeded")),
+        "initial local sheets must not hit the imported-sheet bound: {:?}",
+        model.diagnostics
+    );
+}
+
+#[test]
+fn imported_sheets_still_have_a_bound() {
+    let dir = tempfile::tempdir().expect("temp");
+    let imports = (0..17)
+        .map(|index| format!("@import \"../../src/imports/sheet-{index}.css\";"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    write(dir.path(), "dist/assets/root.css", &imports);
+    for index in 0..17 {
+        write(
+            dir.path(),
+            &format!("src/imports/sheet-{index}.css"),
+            ".card{color:#0000ff}\n",
+        );
+    }
+    let model = extract_fixture(dir.path());
+    assert!(
+        model.diagnostics.iter().any(|diagnostic| diagnostic
+            .message
+            .contains("stylesheet import bound exceeded")),
+        "the seventeenth imported sheet must remain bounded: {:?}",
+        model.diagnostics
+    );
+}
+
+#[test]
+fn exact_font_rule_and_asset_inclusion_links_compiler_transformed_output() {
+    let dir = tempfile::tempdir().expect("temp");
+    write(
+        dir.path(),
+        "dist/assets/part.css",
+        "@font-face {\n  font-family: Transform Proof;\n  font-style: normal;\n  font-weight: 400;\n  font-display: swap;\n  unicode-range: U+00-FF, U+100-1FF;\n  src: url(\"font.woff2\") format(\"woff2\");\n}\n.original-class { color: red; }\n",
+    );
+    write(
+        dir.path(),
+        "dist/assets/bundle.css",
+        "@font-face{font-family:Transform Proof;font-style:normal;font-weight:400;font-display:swap;unicode-range:U+00-FF,U+100-1FF;src:url(font.woff2) format(\"woff2\")}.compiled_class{color:red}",
+    );
+    write(dir.path(), "dist/assets/font.woff2", "wOF2fixture");
+    write(
+        dir.path(),
+        "dist/index.html",
+        r#"<!doctype html><html><head><link rel="stylesheet" href="/assets/bundle.css"></head><body></body></html>"#,
+    );
+    let model = extract_fixture(dir.path());
+    let face = model
+        .document_style
+        .as_ref()
+        .and_then(|document| document.font_faces.first())
+        .expect("font face");
+    assert_eq!(
+        face.screen_evidence
+            .as_ref()
+            .map(|evidence| &evidence.status),
+        Some(&m::FontFaceScreenApplicability::Applies),
+        "the linked artifact reproduces the face rule and identical asset bytes"
+    );
+}
+
+#[test]
+fn generated_nested_html_links_mounted_font_output_to_constituent_evidence() {
+    let dir = tempfile::tempdir().expect("temp");
+    write(
+        dir.path(),
+        ".next/dev/static/chunks/part.css",
+        "@font-face {\n  font-family: Nested Proof;\n  font-style: normal;\n  font-weight: 400;\n  font-display: swap;\n  unicode-range: U+00-FF, U+100-1FF;\n  src: url(\"../media/font.woff2\") format(\"woff2\");\n}\n",
+    );
+    write(
+        dir.path(),
+        ".next/static/chunks/bundle.css",
+        "@font-face{font-family:Nested Proof;font-style:normal;font-weight:400;font-display:swap;unicode-range:U+00-FF,U+100-1FF;src:url(../media/font.woff2) format(\"woff2\")}",
+    );
+    write(
+        dir.path(),
+        ".next/dev/static/chunks/plain.css",
+        ".plain{color:#000000}\n",
+    );
+    write(
+        dir.path(),
+        ".next/dev/static/chunks/root-of-the-server.css",
+        "@font-face {\n  font-family: Nested Proof;\n  font-style: normal;\n  font-weight: 400;\n  font-display: swap;\n  unicode-range: U+00-FF, U+100-1FF;\n  src: url(\"../media/font.woff2\") format(\"woff2\");\n}\n.plain{color:#000000}\n",
+    );
+    write(
+        dir.path(),
+        ".next/dev/static/media/font.woff2",
+        "wOF2fixture",
+    );
+    write(dir.path(), ".next/static/media/font.woff2", "wOF2fixture");
+    write(
+        dir.path(),
+        ".next/server/app/index.html",
+        r#"<!doctype html><html><head><link rel="stylesheet" href="/_next/static/chunks/bundle.css"></head><body></body></html>"#,
+    );
+    let model = extract_fixture(dir.path());
+    let document = model.document_style.as_ref().expect("document style");
+    let face = document
+        .font_faces
+        .iter()
+        .find(|face| face.stylesheet.as_deref() == Some(".next/dev/static/chunks/part.css"))
+        .expect("constituent font face");
+    assert_eq!(
+        face.screen_evidence
+            .as_ref()
+            .map(|evidence| &evidence.status),
+        Some(&m::FontFaceScreenApplicability::Applies),
+        "the generated document's mounted artifact reproduces the face and asset: {face:#?}"
+    );
+    assert_eq!(
+        document.font_faces.len(),
+        1,
+        "the mounted compiler artifact is evidence for the source face, not another owner"
+    );
+    assert!(
+        document.style_evidence.is_empty(),
+        "unrepresented compiler output must not become static cascade evidence"
+    );
+}
+
+#[test]
+fn generated_html_is_evidence_even_when_its_stylesheet_is_not_retained() {
+    let dir = tempfile::tempdir().expect("temp");
+    let first = ".a{color:#ff0000}\n";
+    let second = ".b{color:#0000ff}\n";
+    write(
+        dir.path(),
+        ".next/dev/static/chunks/first.single.css",
+        &format!("{first}/*# sourceMappingURL=first.single.css.map*/"),
+    );
+    write(
+        dir.path(),
+        ".next/dev/static/chunks/second.single.css",
+        &format!("{second}/*# sourceMappingURL=second.single.css.map*/"),
+    );
+    write(
+        dir.path(),
+        ".next/dev/static/chunks/root-of-the-server.css",
+        &format!("{first}{second}/*# sourceMappingURL=root-of-the-server.css.map*/"),
+    );
+    write(
+        dir.path(),
+        ".next/static/chunks/linked.css",
+        ".linked{color:#00ff00}\n",
+    );
+    write(
+        dir.path(),
+        ".next/server/app/index.html",
+        r#"<!doctype html><html><head><link rel="stylesheet" href="/_next/static/chunks/linked.css"></head><body></body></html>"#,
+    );
+    let model = extract_fixture(dir.path());
+    assert!(
+        model
+            .files
+            .iter()
+            .any(|file| file.path == ".next/server/app/index.html"),
+        "the generated document is owner evidence even when the exact-concatenation lane retains no linked artifact: {:?}",
+        model
+            .files
+            .iter()
+            .map(|file| &file.path)
+            .collect::<Vec<_>>()
     );
 }

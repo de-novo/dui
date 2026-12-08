@@ -52,7 +52,10 @@ fn color_value(style: &m::DocumentElementStyle, property: P) -> &V {
 fn expect_color(style: &m::DocumentElementStyle, property: P, hex: &str) {
     assert_eq!(
         color_value(style, property),
-        &V::Color { value: hex.into() },
+        &V::Color {
+            value: hex.into(),
+            css: None
+        },
         "{property:?} {:#?}",
         style.style
     );
@@ -122,6 +125,7 @@ fn imported_theme_utilities_resolve_document_contrast() {
                 && declaration.value
                     == V::Color {
                         value: "#ffffff66".into(),
+                        css: None,
                     }
         }),
         "indicator {:#?}",
@@ -212,7 +216,8 @@ fn unknown_root_override_media_and_component_scope_stay_unproven() {
         } => assert_eq!(
             refinement.as_ref(),
             &V::Color {
-                value: "#112233".into()
+                value: "#112233".into(),
+                css: None,
             }
         ),
         other => panic!("brand override must not become a committed color: {other:#?}"),
@@ -224,7 +229,8 @@ fn unknown_root_override_media_and_component_scope_stay_unproven() {
         } => assert_eq!(
             refinement.as_ref(),
             &V::Color {
-                value: "#445566".into()
+                value: "#445566".into(),
+                css: None,
             }
         ),
         other => panic!("width-conditional ink must stay unresolved: {other:#?}"),
@@ -260,13 +266,15 @@ fn dark_theme_overlay_is_selectable_and_absent_or_cyclic_tokens_are_not_guessed(
     assert_eq!(
         dark(P::Background).map(|declaration| &declaration.value),
         Some(&V::Color {
-            value: "#020618".into()
+            value: "#020618".into(),
+            css: None,
         })
     );
     assert_eq!(
         dark(P::Color).map(|declaration| &declaration.value),
         Some(&V::Color {
-            value: "#f8fafc".into()
+            value: "#f8fafc".into(),
+            css: None,
         })
     );
 
@@ -469,7 +477,10 @@ fn scheme_decl(
 fn expect_scheme(style: &m::DocumentElementStyle, property: P, scheme: m::ColorScheme, hex: &str) {
     assert_eq!(
         scheme_decl(style, property, scheme).map(|declaration| &declaration.value),
-        Some(&V::Color { value: hex.into() }),
+        Some(&V::Color {
+            value: hex.into(),
+            css: None
+        }),
         "{property:?} {scheme:?} {:#?}",
         style.style
     );

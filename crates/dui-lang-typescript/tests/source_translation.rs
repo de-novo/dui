@@ -158,6 +158,7 @@ fn scoped_custom_properties_resolve_through_the_cascade() {
                 && declaration.value
                     == m::StyleValue::Color {
                         value: "#16745c".into(),
+                        css: None,
                     }
         }),
         "inner scoped variable must override the inherited value: {:#?}",
@@ -242,6 +243,11 @@ html{font-family:var(--demo-font,'Demo Sans',sans-serif)}"#,
     )
     .expect("built css");
     fs::write(
+        dir.path().join("dist/index.html"),
+        r#"<!doctype html><html><head><link rel="stylesheet" href="/assets/index.css"></head><body><div id="root"></div></body></html>"#,
+    )
+    .expect("built html");
+    fs::write(
         dir.path().join("App.tsx"),
         r#"export default function App() { return <main>Hello</main>; }
 "#,
@@ -254,6 +260,13 @@ html{font-family:var(--demo-font,'Demo Sans',sans-serif)}"#,
     assert_eq!(face.family, "Demo Sans");
     assert_eq!(face.weight.as_deref(), Some("400 900"));
     assert_eq!(face.display.as_deref(), Some("swap"));
+    assert_eq!(
+        face.screen_evidence
+            .as_ref()
+            .map(|evidence| evidence.status),
+        Some(m::FontFaceScreenApplicability::Applies),
+        "an unconditional entry stylesheet is screen evidence: {face:#?}"
+    );
     let root_family = document
         .root
         .as_ref()
@@ -324,25 +337,25 @@ fn cached_public_remote_fonts_are_materialized_without_network() {
     let cache = tempfile::tempdir().expect("font cache");
     // SAFETY: this test process never restores or mutates the variable concurrently; the
     // extraction tests either have no remote font or tolerate a cache miss.
-    unsafe { std::env::set_var("DUI_FONT_CACHE", cache.path()) };
+    unsafe { std::env::set_var("DUI_REMOTE_CACHE", cache.path()) };
     let url = "https://fonts.example.test/demo.woff2";
     let font = [b"wOF2".as_slice(), &[9u8; 256]].concat();
     let sha256 = format!("{:x}", Sha256::digest(&font));
-    fs::create_dir_all(cache.path().join("blobs")).expect("blob dir");
-    fs::create_dir_all(cache.path().join("index")).expect("index dir");
-    fs::write(cache.path().join("blobs").join(&sha256), &font).expect("blob");
-    let key = format!(
-        "{:x}",
-        Sha256::digest(format!("font-fetch-v1\n{url}").as_bytes())
-    );
-    fs::write(
-        cache.path().join("index").join(format!("{key}.json")),
-        format!(
-            r#"{{"version":1,"url":"{url}","finalUrl":"{url}","sha256":"{sha256}","bytes":{}}}"#,
-            font.len()
-        ),
+    dui_built_css::remote::store(
+        cache.path(),
+        &dui_built_css::remote::RemoteResource {
+            url: url.to_owned(),
+            final_url: url.to_owned(),
+            status: 200,
+            content_type: Some("font/woff2".into()),
+            access_control_allow_origin: Some("*".into()),
+            sha256: sha256.clone(),
+            bytes: font.clone(),
+            fetched_at: "2026-12-08T00:00:00Z".into(),
+            replayed: false,
+        },
     )
-    .expect("cache metadata");
+    .expect("cache entry");
     fs::create_dir_all(dir.path().join("dist/assets")).expect("assets");
     fs::write(
         dir.path().join("dist/assets/index.css"),
@@ -522,7 +535,8 @@ body{min-height:100svh;background-color:var(--surface);color:var(--ink)}
     assert_eq!(
         effective_document,
         &m::StyleValue::Color {
-            value: "#020618".into()
+            value: "#020618".into(),
+            css: None,
         },
         "scheme-scoped root variables must resolve the selectable dark document state"
     );
@@ -570,10 +584,10 @@ body{min-height:100svh;background-color:var(--surface);color:var(--ink)}
             declarations(property).iter().any(|declaration| {
                 declaration.when.as_ref().and_then(|when| when.color_scheme)
                     == Some(m::ColorScheme::Dark)
-                    && declaration.value
-                        == m::StyleValue::Color {
-                            value: expected.into(),
-                        }
+                    && matches!(
+                        &declaration.value,
+                        m::StyleValue::Color { value, .. } if value == expected
+                    )
             }),
             "missing selectable dark {property:?} state {expected}: {:#?}",
             declarations(property)
@@ -2254,7 +2268,8 @@ fn bare_package_stylesheet_uses_exports_and_marks_build_time_css_unresolved() {
             .any(|entry| entry.property == m::StyleProperty::Background
                 && entry.value
                     == m::StyleValue::Color {
-                        value: "#112233".into()
+                        value: "#112233".into(),
+                        css: None,
                     })
     );
 
@@ -2605,6 +2620,7 @@ fn built_css_recovers_standard_css_constructs_and_applies_following_rules() {
                     && d.value
                         == m::StyleValue::Color {
                             value: "#123456".into(),
+                            css: None,
                         }
             }),
             "{name}: missing .card color: {:#?}",
@@ -2631,6 +2647,7 @@ fn built_css_recovers_standard_css_constructs_and_applies_following_rules() {
                     && d.value
                         == m::StyleValue::Color {
                             value: "#112233".into(),
+                            css: None,
                         }
             }),
             "{name}: missing .icon color: {:#?}",
@@ -2693,6 +2710,7 @@ fn built_css_skips_remote_imports_and_records_a_diagnostic() {
                     && declaration.value
                         == (m::StyleValue::Color {
                             value: "#123456".into(),
+                            css: None,
                         })
             }),
             "rules after the remote import must still apply: {:#?}",
@@ -2888,6 +2906,7 @@ fn unparseable_rule_in_built_css_maps_with_affected_rule_unknown_and_siblings_in
                 && d.value
                     == m::StyleValue::Color {
                         value: "#123456".into(),
+                        css: None,
                     }
         }),
         "sibling valid rule must still resolve: {:#?}",

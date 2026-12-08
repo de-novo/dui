@@ -48,6 +48,11 @@ fn rule(
     if longhands.is_empty() {
         rule["declarations"][0]["longhands"] = json!([{"cssProperty":css_property,"value":value}]);
     }
+    if css_property.starts_with("--") {
+        let raw = rule["declarations"][0]["longhands"][0]["value"].clone();
+        rule["declarations"][0]["from"]["text"] =
+            json!(format!("{css_property}:{}", custom_value_raw_text(&raw)));
+    }
     rule
 }
 
@@ -638,7 +643,7 @@ fn closed_dynamic_class_expressions_add_matching_missing_declarations() {
         .find(|declaration| declaration.property == sm::StyleProperty::Color)
         .map(|declaration| &declaration.value);
     assert!(
-        matches!(color, Some(sm::StyleValue::Color { value }) if value == "#123456"),
+        matches!(color, Some(sm::StyleValue::Color { value, .. }) if value == "#123456"),
         "the selected finite lookup class must add its proven color: {target:#?}"
     );
     assert!(
@@ -1635,6 +1640,36 @@ fn rtl_and_unproven_direction_keep_logical_rows_residual() {
     );
 }
 
+fn custom_value_raw_text(value: &Value) -> String {
+    match value.get("kind").and_then(Value::as_str) {
+        Some("length") => format!(
+            "{}{}",
+            value
+                .get("value")
+                .and_then(Value::as_f64)
+                .unwrap_or_default(),
+            value.get("unit").and_then(Value::as_str).unwrap_or("px")
+        ),
+        Some("number") | Some("keyword") | Some("color") => value
+            .get("value")
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+            .or_else(|| {
+                value
+                    .get("value")
+                    .and_then(Value::as_f64)
+                    .map(|v| v.to_string())
+            })
+            .unwrap_or_default(),
+        Some("unresolved") => value
+            .get("text")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned(),
+        _ => String::new(),
+    }
+}
+
 fn custom_rule(
     id: &str,
     class_name: &str,
@@ -1649,7 +1684,7 @@ fn custom_rule(
     } else {
         json!({"compounds":[class(&[class_name])]})
     };
-    rule(
+    let mut out = rule(
         id,
         "test",
         ast,
@@ -1660,7 +1695,10 @@ fn custom_rule(
         name,
         vec![json!({"cssProperty":name,"value":value})],
         json!(null),
-    )
+    );
+    out["declarations"][0]["from"]["text"] =
+        json!(format!("{name}:{}", custom_value_raw_text(&value)));
+    out
 }
 
 fn var_width_rule(id: &str, order: u32, text: &str) -> Value {
@@ -1863,7 +1901,7 @@ fn omitted_border_color_currentcolor_uses_the_computed_color() {
         .find(|declaration| declaration.property == sm::StyleProperty::BorderTopColor)
         .map(|declaration| &declaration.value);
     assert!(
-        matches!(border_color, Some(sm::StyleValue::Color { value }) if value == "#112233"),
+        matches!(border_color, Some(sm::StyleValue::Color { value, .. }) if value == "#112233"),
         "{target:#?}"
     );
 }
@@ -3750,7 +3788,7 @@ fn var_shorthand_substitutes_in_element_environment_before_decomposition() {
         "{target:#?}"
     );
     assert!(
-        matches!(border_value(&target, sm::StyleProperty::BorderTopColor), Some(sm::StyleValue::Color { value }) if value == "#112233"),
+        matches!(border_value(&target, sm::StyleProperty::BorderTopColor), Some(sm::StyleValue::Color { value, .. }) if value == "#112233"),
         "{target:#?}"
     );
 }
@@ -3773,7 +3811,7 @@ fn var_shorthand_applies_omitted_longhand_resets_after_substitution() {
         "{target:#?}"
     );
     assert!(
-        matches!(border_value(&target, sm::StyleProperty::BorderTopColor), Some(sm::StyleValue::Color { value }) if value == "#112233"),
+        matches!(border_value(&target, sm::StyleProperty::BorderTopColor), Some(sm::StyleValue::Color { value, .. }) if value == "#112233"),
         "{target:#?}"
     );
 }
@@ -4001,7 +4039,7 @@ fn decomposed_background_shorthand_resets_color_and_tile_scalars() {
     let target = target(&expanded.model);
     assert!(target.style.iter().any(|declaration| {
         declaration.property == sm::StyleProperty::Background
-            && matches!(&declaration.value, sm::StyleValue::Color { value } if value == "#00000000")
+            && matches!(&declaration.value, sm::StyleValue::Color { value, .. } if value == "#00000000")
     }), "{target:#?}");
     assert!(
         !target.style.iter().any(|declaration| matches!(
@@ -4120,6 +4158,60 @@ fn independent_translate_property_is_completed_as_a_transform() {
         matches!(transform.map(|declaration| &declaration.value), Some(sm::StyleValue::Transforms { operations }) if operations.len() == 1),
         "{target:#?}"
     );
+}
+
+#[test]
+fn substituted_translate_components_evaluate_math_functions() {
+    let calc = "calc(calc(1 / 2 * 100%) * -1)";
+    let custom_x = custom_rule(
+        "r000001",
+        "card",
+        1,
+        false,
+        None,
+        "--tw-translate-x",
+        json!({"kind":"unresolved","text":calc,"reason":"test raw custom property"}),
+    );
+    let custom_y = custom_rule(
+        "r000002",
+        "card",
+        2,
+        false,
+        None,
+        "--tw-translate-y",
+        json!({"kind":"unresolved","text":calc,"reason":"test raw custom property"}),
+    );
+    let translate_rule = rule(
+        "r000003",
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        3,
+        false,
+        "translate",
+        vec![
+            json!({"cssProperty":"translate","value":{"kind":"unresolved","text":"var(--tw-translate-x) var(--tw-translate-y)","reason":"CSS custom property depends on the element cascade environment"}}),
+        ],
+        json!(null),
+    );
+    let target_node = element("target@0", "svg", "card", vec![], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let expanded = expand(
+        &model(root, vec![custom_x, custom_y, translate_rule], vec![]),
+        Some(800.0),
+    );
+    let target = target(&expanded.model);
+    let Some(sm::StyleValue::Transforms { operations }) = transform(&target) else {
+        panic!("expected a proven transform: {target:#?}")
+    };
+    let [sm::TransformOperation::Translate(translate)] = operations.as_slice() else {
+        panic!("expected one translate operation: {operations:?}")
+    };
+    for axis in [&translate.translate.x, &translate.translate.y] {
+        assert_eq!(axis.value, -50.0, "{target:#?}");
+        assert_eq!(axis.unit, sm::LengthUnit::Percent, "{target:#?}");
+    }
 }
 
 #[test]
@@ -4296,11 +4388,11 @@ fn inferred_rows_resolve_root_colour_variables_and_utility_colour() {
         .iter()
         .find(|d| d.property == sm::StyleProperty::BorderTopColor);
     assert!(
-        matches!(color.map(|d| &d.value), Some(sm::StyleValue::Color { value }) if value == "#eeeef0"),
+        matches!(color.map(|d| &d.value), Some(sm::StyleValue::Color { value, .. }) if value == "#eeeef0"),
         "{target:#?}"
     );
     assert!(
-        matches!(border.map(|d| &d.value), Some(sm::StyleValue::Color { value }) if value == "#ffffff17"),
+        matches!(border.map(|d| &d.value), Some(sm::StyleValue::Color { value, .. }) if value == "#ffffff17"),
         "{target:#?}"
     );
 }
@@ -5650,7 +5742,7 @@ fn shared_jsx_branch_location_still_finds_the_source_element_for_dynamic_classes
         .find(|declaration| declaration.property == sm::StyleProperty::Color)
         .map(|declaration| &declaration.value);
     assert!(
-        matches!(color, Some(sm::StyleValue::Color { value }) if value == "#123456"),
+        matches!(color, Some(sm::StyleValue::Color { value, .. }) if value == "#123456"),
         "the source element must be found even when its JSX branch shares the location: {target:#?}"
     );
 }
@@ -5890,7 +5982,7 @@ fn open_dynamic_class_evidence_does_not_keep_guessed_stylesheet_values() {
     assert!(
         !target.style.iter().any(|declaration| {
             declaration.property == sm::StyleProperty::Color
-                && matches!(&declaration.value, sm::StyleValue::Color { value } if value == "#ff0000")
+                && matches!(&declaration.value, sm::StyleValue::Color { value, .. } if value == "#ff0000")
         }),
         "a dynamic class that cannot be proven closed must not preserve a guessed concrete cascade value: {target:#?}"
     );
@@ -6101,7 +6193,7 @@ fn repeated_component_instances_each_keep_closed_dom_attribute_proof() {
         assert!(
             button.style.iter().any(|declaration| {
                 declaration.property == sm::StyleProperty::Color
-                    && matches!(&declaration.value, sm::StyleValue::Color { value } if value == expected_color)
+                    && matches!(&declaration.value, sm::StyleValue::Color { value, .. } if value == expected_color)
             }),
             "button {index} should resolve color {expected_color}: {button:#?}"
         );
@@ -6111,7 +6203,7 @@ fn repeated_component_instances_each_keep_closed_dom_attribute_proof() {
         assert!(
             svg.style.iter().any(|declaration| {
                 declaration.property == sm::StyleProperty::BorderTopColor
-                    && matches!(&declaration.value, sm::StyleValue::Color { value } if value == expected_color)
+                    && matches!(&declaration.value, sm::StyleValue::Color { value, .. } if value == expected_color)
             }),
             "svg {index} should resolve currentcolor border-top-color {expected_color}: {svg:#?}"
         );
@@ -6234,7 +6326,7 @@ fn repeated_component_instances_do_not_clobber_open_spread_across_siblings() {
     assert!(
         closed_button.style.iter().any(|declaration| {
             declaration.property == sm::StyleProperty::Color
-                && matches!(&declaration.value, sm::StyleValue::Color { value } if value == "#191919")
+                && matches!(&declaration.value, sm::StyleValue::Color { value, .. } if value == "#191919")
         }),
         "a closed sibling instance still proves color #191919: {closed_button:#?}"
     );
@@ -7172,5 +7264,50 @@ fn element_attached_declarations_follow_the_unreadable_sheet_bound() {
     assert_eq!(
         unreadable_reason(opacity(&applies)),
         Some(UNREADABLE_STYLESHEET)
+    );
+}
+
+#[test]
+fn custom_property_color_mix_keeps_interpolation_space() {
+    let mut custom = custom_rule(
+        "r1",
+        "shell",
+        1,
+        false,
+        None,
+        "--muted",
+        json!({"kind":"color","value":"#f1f5f9"}),
+    );
+    custom["declarations"][0]["from"]["text"] = json!("--muted:oklch(96.8% .007 247.896);");
+    let background_rule = rule(
+        "r2",
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        2,
+        false,
+        "background-color",
+        vec![
+            json!({"cssProperty":"background-color","value":{"kind":"unresolved","text":"color-mix(in oklab, var(--muted) 25%, transparent)","reason":"CSS custom property depends on the element cascade environment"}}),
+        ],
+        json!(null),
+    );
+    let target_decl = declaration("background", "background-color");
+    let target_node = element("target@0", "button", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let expanded = expand(
+        &model(root, vec![custom, background_rule], vec![]),
+        Some(800.0),
+    );
+    let target = target(&expanded.model);
+    let background = target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::Background)
+        .map(|declaration| &declaration.value);
+    assert!(
+        matches!(background, Some(sm::StyleValue::Color { value, css }) if value == "#f1f5f940" && css.as_deref() == Some("oklab(0.968 -0.00263402 -0.00648552 / 0.25)")),
+        "background keeps the exact oklab interpolation-space result with an sRGB fallback: {target:#?}"
     );
 }

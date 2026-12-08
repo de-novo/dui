@@ -6958,6 +6958,319 @@ fn browserless_expand_cli_models_visibility_and_records_unmodeled_winners() {
     );
 }
 
+fn seed_remote_cache(cache: &Path, url: &str, content_type: &str, body: &[u8]) -> String {
+    use sha2::{Digest, Sha256};
+    let sha256 = format!("{:x}", Sha256::digest(body));
+    dui_built_css::remote::store(
+        cache,
+        &dui_built_css::remote::RemoteResource {
+            url: url.to_owned(),
+            final_url: url.to_owned(),
+            status: 200,
+            content_type: Some(content_type.to_owned()),
+            access_control_allow_origin: Some("*".to_owned()),
+            sha256: sha256.clone(),
+            bytes: body.to_vec(),
+            fetched_at: "2026-12-08T00:00:00Z".to_owned(),
+            replayed: false,
+        },
+    )
+    .expect("seed remote cache");
+    sha256
+}
+
+/// `dui expand --execute --offline` with `DUI_REMOTE_CACHE` pointing at `cache`: remote
+/// stylesheets and fonts come only from the seeded cache, never from the network.
+fn run_expand_offline(root: &Path, out: &Path, cache: &Path, extra: &[&str]) -> (Value, String) {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_dui"));
+    command
+        .env("DUI_REMOTE_CACHE", cache)
+        .arg("--offline")
+        .arg("expand")
+        .arg(root.join("model/source-model.json"))
+        .arg("--component")
+        .arg("src/routes/login.tsx#LoginCard")
+        .arg("--inputs")
+        .arg(root.join("inputs.json"))
+        .arg("--width")
+        .arg("390")
+        .arg("--height")
+        .arg("844")
+        .arg("--out")
+        .arg(out)
+        .arg("--execute")
+        .args(extra);
+    let output = command.output().expect("dui expand runs");
+    (
+        serde_json::from_slice(&output.stdout).unwrap_or_else(|_| {
+            serde_json::json!({
+                "status":"not-json",
+                "stderr":String::from_utf8_lossy(&output.stderr)
+            })
+        }),
+        String::from_utf8_lossy(&output.stderr).to_string(),
+    )
+}
+
+const REMOTE_SHEET: &str = "https://styles.example.test/remote.css";
+const REMOTE_FONT: &str = "https://styles.example.test/files/remote.woff2";
+
+fn write_remote_stylesheet_fixture(root: &Path) {
+    write_fixture(root, &runtime_target_script(""));
+    fs::write(
+        root.join("project/dist/assets/first.css"),
+        ".runtime-order-target { font-size: 11px; }",
+    )
+    .expect("first css");
+    insert_head_fixture_markup(
+        root,
+        &format!(
+            r#"<link rel="stylesheet" href="/assets/first.css"><link rel="stylesheet" href="{REMOTE_SHEET}">"#
+        ),
+    );
+}
+
+fn diagnostics_with_code(model: &Value, code: &str) -> Vec<String> {
+    model["diagnostics"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|diagnostic| diagnostic["code"] == code)
+        .filter_map(|diagnostic| diagnostic["message"].as_str().map(str::to_owned))
+        .collect()
+}
+
+fn insert_fixture_font_faces(root: &Path) {
+    let model_path = root.join("model/source-model.json");
+    let mut model: Value =
+        serde_json::from_slice(&fs::read(&model_path).expect("source model")).expect("model json");
+    let location =
+        serde_json::json!({"file":"src/routes/login.tsx","line":1,"column":1,"start":0,"end":1});
+    let face = |family: &str, stylesheet: &str, stylesheet_sha256: Option<&str>| {
+        serde_json::json!({
+            "id": format!("{stylesheet}#font-face-0"),
+            "family": family,
+            "stylesheet": stylesheet,
+            "stylesheetSha256": stylesheet_sha256,
+            "sources": [{
+                "kind":"external",
+                "url": format!("https://fonts.example.test/{}.woff2", family.replace(' ', "-")),
+                "format":"woff2"
+            }],
+            "origin":"syntax",
+            "location": location,
+        })
+    };
+    model["documentStyle"] = serde_json::json!({
+        "fontFaces": [
+            face("Screen Evidence", "dist/assets/print-load.css", None),
+            face("Print Only Evidence", "dist/assets/print-plain.css", None),
+            face(
+                "Unknown Sheet Evidence",
+                "https://styles.example.invalid/unknown.css",
+                Some("1".repeat(64).as_str()),
+            ),
+        ]
+    });
+    fs::write(model_path, serde_json::to_vec(&model).expect("model json"))
+        .expect("source model with font faces");
+}
+
+#[test]
+fn stylesheet_load_outcomes_determine_screen_font_evidence() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_remote_stylesheet_fixture(directory.path());
+    insert_fixture_font_faces(directory.path());
+    fs::write(
+        directory.path().join("project/dist/assets/print-load.css"),
+        "@font-face{font-family:Screen Evidence;src:url(https://fonts.example.test/screen.woff2)}",
+    )
+    .expect("print load sheet");
+    fs::write(
+        directory.path().join("project/dist/assets/print-plain.css"),
+        "@font-face{font-family:Print Only Evidence;src:url(https://fonts.example.test/print.woff2)}",
+    )
+    .expect("print plain sheet");
+    insert_head_fixture_markup(
+        directory.path(),
+        r#"<link rel="stylesheet" href="/assets/print-load.css" media="print" onload="this.onload=null;this.removeAttribute('media')"><link rel="stylesheet" href="/assets/print-plain.css" media="print"><link rel="stylesheet" href="https://styles.example.invalid/unknown.css">"#,
+    );
+    let cache = directory.path().join("empty-remote-cache");
+    fs::create_dir_all(cache.join("entries")).expect("cache entries");
+    fs::create_dir_all(cache.join("blobs")).expect("cache blobs");
+    let out = directory.path().join("out/font-evidence.json");
+    let (response, stderr) = run_expand_offline(directory.path(), &out, &cache, &[]);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    let model: Value =
+        serde_json::from_slice(&fs::read(&out).expect("expanded output")).expect("expanded json");
+    let faces = model["documentStyle"]["fontFaces"]
+        .as_array()
+        .expect("font faces");
+    let status = |family: &str| {
+        faces
+            .iter()
+            .find(|face| face["family"] == family)
+            .map(|face| {
+                face["screenEvidence"]["status"]
+                    .as_str()
+                    .unwrap_or_default()
+                    .to_owned()
+            })
+    };
+    assert_eq!(
+        status("Screen Evidence"),
+        Some("applies".to_owned()),
+        "{faces:?}"
+    );
+    assert_eq!(
+        status("Print Only Evidence"),
+        Some("does-not-apply".to_owned()),
+        "{faces:?}"
+    );
+    assert_eq!(
+        status("Unknown Sheet Evidence"),
+        Some("unknown".to_owned()),
+        "{faces:?}"
+    );
+    assert!(
+        !diagnostics_with_code(&model, "screen-font-evidence-unknown").is_empty(),
+        "unknown evidence is diagnosed: {}",
+        model["diagnostics"]
+    );
+}
+
+#[test]
+fn remote_stylesheet_replays_from_the_cache_with_provenance_and_font_copies() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_remote_stylesheet_fixture(directory.path());
+    let cache = directory.path().join("remote-cache");
+    let sheet = format!(
+        ".runtime-order-target {{ font-size: 31px; }}\n@font-face {{ font-family: Remote; src: url(files/remote.woff2) format(\"woff2\"); }}"
+    );
+    let sheet_sha = seed_remote_cache(
+        &cache,
+        REMOTE_SHEET,
+        "text/css; charset=utf-8",
+        sheet.as_bytes(),
+    );
+    let font = [b"wOF2".as_slice(), &[7u8; 64]].concat();
+    let font_sha = seed_remote_cache(&cache, REMOTE_FONT, "font/woff2", &font);
+    let out = directory.path().join("out/remote-sheet.json");
+    let cascade = directory.path().join("remote-cascade.json");
+    let (response, stderr) = run_expand_offline(
+        directory.path(),
+        &out,
+        &cache,
+        &[
+            "--cascade-report",
+            cascade.to_str().expect("utf-8 cascade path"),
+        ],
+    );
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    // The remote sheet is read and wins as the later sheet.
+    assert_eq!(runtime_order_font_size(&out), Some(31.0));
+    let report: Value =
+        serde_json::from_slice(&fs::read(&cascade).expect("cascade report")).expect("cascade json");
+    assert!(
+        !report["rows"].to_string().contains("unreadable stylesheet"),
+        "a read remote sheet is not an unknown sheet"
+    );
+    let model: Value =
+        serde_json::from_slice(&fs::read(&out).expect("expanded output")).expect("expanded json");
+    let resources = model["executedDocument"]["remoteResources"]
+        .as_array()
+        .expect("remote resource provenance");
+    let summary: Vec<(String, String, String)> = resources
+        .iter()
+        .map(|resource| {
+            (
+                resource["url"].as_str().unwrap_or_default().to_owned(),
+                resource["kind"].as_str().unwrap_or_default().to_owned(),
+                resource["sha256"].as_str().unwrap_or_default().to_owned(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        summary,
+        vec![
+            (REMOTE_FONT.to_owned(), "font".to_owned(), font_sha.clone()),
+            (
+                REMOTE_SHEET.to_owned(),
+                "stylesheet".to_owned(),
+                sheet_sha.clone()
+            ),
+        ]
+    );
+    assert_eq!(resources[1]["fetchedAt"], "2026-12-08T00:00:00Z");
+    assert_eq!(resources[1]["contentType"], "text/css; charset=utf-8");
+    // The renderer's copies sit beside the expanded model, verified by hash.
+    for (sha, bytes) in [(&sheet_sha, sheet.as_bytes()), (&font_sha, font.as_slice())] {
+        assert_eq!(
+            fs::read(directory.path().join("out").join(format!("remote-{sha}")))
+                .expect("materialized remote copy"),
+            bytes
+        );
+    }
+    assert_eq!(response["materializedRemoteResources"], 2, "{response}");
+    assert!(diagnostics_with_code(&model, "remote-resource-unavailable").is_empty());
+}
+
+#[test]
+fn offline_remote_stylesheet_without_a_cache_entry_stays_unknown_with_its_reason() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_remote_stylesheet_fixture(directory.path());
+    let cache = directory.path().join("empty-cache");
+    let out = directory.path().join("offline-sheet.json");
+    let (response, stderr) = run_expand_offline(directory.path(), &out, &cache, &[]);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    // The unread sheet could override the local winner, so it is not proven.
+    assert_eq!(runtime_order_font_size(&out), None);
+    let model: Value =
+        serde_json::from_slice(&fs::read(&out).expect("expanded output")).expect("expanded json");
+    let unavailable = diagnostics_with_code(&model, "remote-resource-unavailable");
+    assert!(
+        unavailable
+            .iter()
+            .any(|message| message.starts_with(REMOTE_SHEET) && message.contains("offline")),
+        "{unavailable:?}"
+    );
+    assert!(model["executedDocument"]["remoteResources"].is_null());
+    assert!(
+        model["builtCssCascade"]["unknownSheets"]
+            .to_string()
+            .contains("offline"),
+        "the unknown sheet keeps the offline reason: {}",
+        model["builtCssCascade"]["unknownSheets"]
+    );
+}
+
+#[test]
+fn remote_non_css_response_is_refused_as_a_stylesheet() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_remote_stylesheet_fixture(directory.path());
+    let cache = directory.path().join("remote-cache");
+    seed_remote_cache(
+        &cache,
+        REMOTE_SHEET,
+        "text/plain",
+        b".runtime-order-target { font-size: 31px; }",
+    );
+    let out = directory.path().join("refused-remote.json");
+    let (response, stderr) = run_expand_offline(directory.path(), &out, &cache, &[]);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    // A cross-origin text/plain response is never a stylesheet, in any document mode.
+    assert_eq!(runtime_order_font_size(&out), Some(11.0));
+    let model: Value =
+        serde_json::from_slice(&fs::read(&out).expect("expanded output")).expect("expanded json");
+    let failed = diagnostics_with_code(&model, "stylesheet-load-failed");
+    assert!(
+        failed
+            .iter()
+            .any(|message| message.contains(REMOTE_SHEET) && message.contains("not text/css")),
+        "{failed:?}"
+    );
+}
+
 #[test]
 fn executed_image_bytes_come_from_the_served_build_output_through_the_document_base() {
     let directory = tempfile::tempdir().expect("tempdir");

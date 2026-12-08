@@ -2812,25 +2812,99 @@ fn runtime_sheet_css(css: &str, media: &str) -> String {
     }
 }
 
-/// Build the author cascade observed by the settled execution. The probe output is the
-/// ordering evidence: document owner nodes first, then adopted sheets. Every sheet is
-/// parsed through the same concatenated built-CSS path instead of being simulated.
-fn runtime_stylesheet_remote_import(url: &str) -> bool {
-    url.get(..5)
-        .is_some_and(|scheme| scheme.eq_ignore_ascii_case("http:"))
-        || url
-            .get(..6)
-            .is_some_and(|scheme| scheme.eq_ignore_ascii_case("https:"))
-}
-
-fn runtime_sheet_has_unresolved_import(path: &str, css: &str) -> bool {
+/// Whether a sheet's rules can change any cascade decision: style rules, layer order,
+/// registered custom properties, keyframes, or a feature the parser could not model. A sheet
+/// of only `@font-face` (and `@charset`) rules changes which fonts exist, not any cell.
+fn runtime_sheet_has_cascade_rules(path: &str, css: &str) -> bool {
     let Ok(file) = dui_css::StylesheetFile::parse(path, css.to_owned()) else {
         return true;
     };
-    dui_css::fonts::scan_fonts(&file)
-        .imports
-        .iter()
-        .any(|import| !runtime_stylesheet_remote_import(&import.url))
+    let table = dui_css::parse_file(&file).model;
+    !(table.rules.is_empty()
+        && table.layers.is_empty()
+        && table.registered_properties.is_empty()
+        && table.keyframes.is_empty()
+        && table.match_limits.is_empty())
+}
+
+const RUNTIME_IMPORT_DEPTH: usize = 4;
+
+/// Why the `@import` closure of a readable sheet is not represented exactly, if it is not.
+/// A remote import is resolved against the sheet's URL and read from the remote resources
+/// the shell passed to the executor (#935). A browser refuses a cross-origin response that is
+/// not `text/css`, so such an import contributes no rules. A fetched import whose rules could
+/// change a cell is not placed in the runtime table yet, so the sheet stays unknown; any
+/// other import that was not read is unknown too.
+fn runtime_sheet_import_gap(
+    sheet_url: Option<&url::Url>,
+    path: &str,
+    css: &str,
+    remote: &Map<String, Value>,
+    depth: usize,
+) -> Option<String> {
+    let Ok(file) = dui_css::StylesheetFile::parse(path, css.to_owned()) else {
+        return Some("the sheet could not be parsed for @import rules".to_owned());
+    };
+    for import in dui_css::fonts::scan_fonts(&file).imports {
+        let absolute = match sheet_url {
+            Some(base) => base.join(&import.url).ok(),
+            None => url::Url::parse(&import.url).ok(),
+        }
+        .filter(|url| matches!(url.scheme(), "http" | "https"))
+        .map(|mut url| {
+            url.set_fragment(None);
+            url
+        });
+        let entry = absolute
+            .as_ref()
+            .and_then(|url| remote.get(url.as_str()))
+            .and_then(Value::as_object);
+        let (Some(url), Some(entry)) = (absolute.as_ref(), entry) else {
+            return Some("an @import in the sheet is not resolved".to_owned());
+        };
+        if entry.get("status").and_then(Value::as_str) != Some("fetched") {
+            let reason = entry
+                .get("reason")
+                .and_then(Value::as_str)
+                .unwrap_or("it could not be read");
+            return Some(format!("remote @import {url} was not read: {reason}"));
+        }
+        let content_type = entry.get("contentType").and_then(Value::as_str);
+        if content_type
+            .map(dui_built_css::remote::mime_essence)
+            .as_deref()
+            != Some("text/css")
+        {
+            // A browser refuses it: no rules.
+            continue;
+        }
+        let body = entry
+            .get("body")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        let import_path = format!("{path}#import-{depth}");
+        if runtime_sheet_has_cascade_rules(&import_path, body) {
+            return Some(format!(
+                "remote @import {url} has rules that the browserless cascade does not place"
+            ));
+        }
+        if depth >= RUNTIME_IMPORT_DEPTH {
+            return Some(format!(
+                "remote @import {url} exceeds the import depth bound"
+            ));
+        }
+        let final_url = entry
+            .get("finalUrl")
+            .and_then(Value::as_str)
+            .and_then(|text| url::Url::parse(text).ok())
+            .unwrap_or_else(|| url.clone());
+        if let Some(gap) =
+            runtime_sheet_import_gap(Some(&final_url), &import_path, body, remote, depth + 1)
+        {
+            return Some(gap);
+        }
+    }
+    None
 }
 
 /// The standards-level bound on where an unknown sheet applies. The `media` value
@@ -2846,9 +2920,18 @@ fn unknown_sheet_media_bound(media: &str, load_pending: bool) -> Vec<sm::BuiltCs
     vec![dui_css::cascade::media_condition(media)]
 }
 
-fn runtime_stylesheet_cascade(execution: &Value) -> Option<sm::BuiltCssCascade> {
+/// Build the author cascade observed by the settled execution. The probe output is the
+/// ordering evidence: document owner nodes first, then adopted sheets. Every sheet is
+/// parsed through the same concatenated built-CSS path instead of being simulated.
+/// `remote` is the remote stylesheet input the shell gave the executor.
+fn runtime_stylesheet_cascade(
+    execution: &Value,
+    remote: &Map<String, Value>,
+) -> Option<sm::BuiltCssCascade> {
     let sheets = execution.get("stylesheets")?.as_array()?;
     let mut owned = Vec::<(String, String)>::new();
+    // Per entry of `owned`: the sheet position, its URL and its settled media.
+    let mut owned_sheets = Vec::<(u32, Option<String>, String)>::new();
     let mut unknown_sheets = Vec::<sm::BuiltCssUnknownSheet>::new();
     for (position, sheet) in sheets.iter().enumerate() {
         if sheet.get("disabled").and_then(Value::as_bool) == Some(true) {
@@ -2877,7 +2960,20 @@ fn runtime_stylesheet_cascade(execution: &Value) -> Option<sm::BuiltCssCascade> 
             serialized_css
         };
         let path = format!("browserless-runtime-stylesheet/{position:04}-{kind}.css");
-        let css_has_import = css.is_some_and(|css| runtime_sheet_has_unresolved_import(&path, css));
+        // Relative URLs in a sheet resolve against the sheet's own URL (its final URL after
+        // redirects for a remote sheet), and against the document for a `<style>` element.
+        let sheet_url = sheet
+            .get("finalUrl")
+            .or_else(|| sheet.get("resolvedHref"))
+            .or_else(|| execution.get("settledUrl"))
+            .and_then(Value::as_str)
+            .and_then(|text| url::Url::parse(text).ok());
+        let import_gap = if readable {
+            css.and_then(|css| runtime_sheet_import_gap(sheet_url.as_ref(), &path, css, remote, 0))
+        } else {
+            None
+        };
+        let css_has_import = import_gap.is_some();
         let media = sheet
             .get("media")
             .and_then(Value::as_str)
@@ -2892,8 +2988,8 @@ fn runtime_stylesheet_cascade(execution: &Value) -> Option<sm::BuiltCssCascade> 
             )
         } else if let Some(reason) = unsupported_reason {
             Some(reason.to_owned())
-        } else if css_has_import {
-            Some("an @import in the sheet is not resolved".to_owned())
+        } else if let Some(gap) = import_gap {
+            Some(gap)
         } else if css.is_none() {
             Some("the sheet's rules could not be read".to_owned())
         } else {
@@ -2922,6 +3018,13 @@ fn runtime_stylesheet_cascade(execution: &Value) -> Option<sm::BuiltCssCascade> 
             continue;
         };
         owned.push((path, runtime_sheet_css(css, media)));
+        let href = sheet
+            .get("resolvedHref")
+            .and_then(Value::as_str)
+            .or_else(|| sheet.get("href").and_then(Value::as_str))
+            .filter(|href| !href.is_empty())
+            .map(str::to_owned);
+        owned_sheets.push((position as u32, href, media.to_owned()));
     }
     let whole_document_unreadable = |reason: &str| {
         let mut table = empty_runtime_cascade();
@@ -2957,8 +3060,23 @@ fn runtime_stylesheet_cascade(execution: &Value) -> Option<sm::BuiltCssCascade> 
             ));
         };
         // Recoverable syntax errors are handled per rule by the same parser the map path
-        // uses for build CSS; they do not make the whole document unreadable. Sheet starts
-        // keep each sheet's CSS Namespaces scope while source order remains document-wide.
+        // uses for build CSS; they do not make the whole document unreadable.
+        // A browser parses every sheet on its own. A top-level node that runs across a sheet
+        // boundary in the concatenated parse means the rules after it were not read the way
+        // the browser reads them, so every sheet it spans is unknown.
+        for index in sheets_spanned_by_parse_errors(&file, &combined.segments) {
+            let Some((position, href, media)) = owned_sheets.get(index) else {
+                continue;
+            };
+            unknown_sheets.push(sm::BuiltCssUnknownSheet {
+                position: *position,
+                href: href.clone(),
+                reason: "css-parse: a syntax error, unclosed block or unterminated comment runs across this sheet's boundary, so its rules were not read as a browser reads them".to_owned(),
+                when: unknown_sheet_media_bound(media, false),
+            });
+        }
+        // Sheet starts keep each sheet's CSS Namespaces scope while source order remains
+        // document-wide.
         let sheet_starts: Vec<u32> = combined
             .segments
             .iter()
@@ -2970,8 +3088,44 @@ fn runtime_stylesheet_cascade(execution: &Value) -> Option<sm::BuiltCssCascade> 
         table.candidate_sets.clear();
         table
     };
+    unknown_sheets.sort_by_key(|sheet| sheet.position);
+    unknown_sheets.dedup_by_key(|sheet| sheet.position);
     table.unknown_sheets = unknown_sheets;
     Some(table)
+}
+
+/// Indexes of the concatenated segments whose parse is not their own. A browser parses each
+/// sheet on its own, so in a faithful concatenated parse every top-level node lies inside one
+/// segment. A node that runs across a boundary (a syntax error the parser could not recover
+/// from, an unclosed block or an unterminated comment) has taken text of the next sheet, so
+/// every segment it spans is reported.
+fn sheets_spanned_by_parse_errors(
+    file: &dui_css::StylesheetFile,
+    segments: &[dui_css::BuiltCssSegment],
+) -> BTreeSet<usize> {
+    let mut out = BTreeSet::new();
+    if segments.len() < 2 {
+        return out;
+    }
+    let segment_at = |byte: usize| {
+        segments
+            .iter()
+            .position(|segment| (byte as u32) < segment.end)
+            .unwrap_or(segments.len() - 1)
+    };
+    let root = file.tree.root_node();
+    let mut cursor = root.walk();
+    for node in root.children(&mut cursor) {
+        if node.end_byte() <= node.start_byte() {
+            continue;
+        }
+        let first = segment_at(node.start_byte());
+        let last = segment_at(node.end_byte() - 1);
+        if first != last {
+            out.extend(first..=last);
+        }
+    }
+    out
 }
 
 fn append_runtime_stylesheet_files(model: &mut SourceModel, execution: &Value) {
@@ -3167,14 +3321,477 @@ fn record_failed_stylesheet_loads(model: &mut SourceModel, execution: &Value) {
     }
 }
 
+/// The executed document's own sheets replace the map-time sheet evidence: readable sheets
+/// (checked against the replaced table) and unreadable ones alike. A map-time entry for a
+/// remote sheet the shell has since read (#935) would otherwise keep claiming the sheet is
+/// unread. The executed document's initial sheets are recorded next, readable or not.
 fn supersede_static_readable_stylesheets(model: &mut SourceModel) {
     let Some(document) = model.document_style.as_mut() else {
         return;
     };
+    document.external_stylesheets.clear();
     for evidence in &mut document.style_evidence {
         evidence
             .readable_stylesheets
             .retain(|sheet| sheet.cascade_file.is_some());
+        evidence.unreadable_stylesheets.clear();
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum FontMediaState {
+    No,
+    Unknown,
+    Yes,
+}
+
+impl FontMediaState {
+    fn or(self, other: Self) -> Self {
+        match (self, other) {
+            (Self::Yes, _) | (_, Self::Yes) => Self::Yes,
+            (Self::No, Self::No) => Self::No,
+            _ => Self::Unknown,
+        }
+    }
+    fn not(self) -> Self {
+        match self {
+            Self::Yes => Self::No,
+            Self::No => Self::Yes,
+            Self::Unknown => Self::Unknown,
+        }
+    }
+}
+
+fn media_list_parts(input: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    let mut start = 0usize;
+    let mut depth = 0usize;
+    let mut quote = None;
+    for (index, byte) in input.bytes().enumerate() {
+        if let Some(mark) = quote {
+            if byte == mark {
+                quote = None;
+            }
+            continue;
+        }
+        match byte {
+            b'"' | b'\'' => quote = Some(byte),
+            b'(' => depth += 1,
+            b')' => depth = depth.saturating_sub(1),
+            b',' if depth == 0 => {
+                out.push(&input[start..index]);
+                start = index + 1;
+            }
+            _ => {}
+        }
+    }
+    out.push(&input[start..]);
+    out
+}
+
+/// Evaluate the settled `media` attribute for the screen medium. This is deliberately
+/// tri-state: unsupported query logic stays unknown instead of guessing either branch.
+fn media_screen_state(
+    media: Option<&str>,
+    viewport_width: f64,
+    viewport_height: Option<f64>,
+) -> FontMediaState {
+    let Some(media) = media else {
+        return FontMediaState::Yes;
+    };
+    if media.trim().is_empty() {
+        return FontMediaState::Yes;
+    }
+    let mut state = FontMediaState::No;
+    for part in media_list_parts(media) {
+        let mut query = part.trim().to_ascii_lowercase();
+        if query.is_empty() {
+            state = state.or(FontMediaState::Unknown);
+            continue;
+        }
+        let mut negate = false;
+        if let Some(rest) = query.strip_prefix("not ") {
+            negate = true;
+            query = rest.trim().to_owned();
+        }
+        if let Some(rest) = query.strip_prefix("only ") {
+            query = rest.trim().to_owned();
+        }
+        let (medium, features) = if query.starts_with('(') {
+            ("all", query.as_str())
+        } else {
+            match query.split_once(char::is_whitespace) {
+                Some((medium, rest)) => (medium, rest.trim()),
+                None => (query.as_str(), ""),
+            }
+        };
+        let mut item = if medium == "print"
+            || (medium != "screen" && medium != "all" && !medium.starts_with('('))
+        {
+            // A sheet for another medium never applies to the screen medium.
+            FontMediaState::No
+        } else {
+            let features = features
+                .strip_prefix("and")
+                .map(str::trim)
+                .unwrap_or(features);
+            if features.is_empty() {
+                FontMediaState::Yes
+            } else {
+                let viewport = dui_expand::Viewport {
+                    width: viewport_width,
+                    height: viewport_height,
+                    initial_font_size: 16.0,
+                    color_scheme: None,
+                    media: dui_expand::MediaEnvironment::default(),
+                };
+                match dui_expand::media_query_match(
+                    &dui_css::cascade::media_condition(features),
+                    Some(viewport),
+                    None,
+                ) {
+                    dui_expand::MediaQueryMatch::DoesNotMatch => FontMediaState::No,
+                    dui_expand::MediaQueryMatch::Unknown => FontMediaState::Unknown,
+                    dui_expand::MediaQueryMatch::Matches => FontMediaState::Yes,
+                }
+            }
+        };
+        if negate {
+            item = item.not();
+        }
+        state = state.or(item);
+        if state == FontMediaState::Yes {
+            break;
+        }
+    }
+    state
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum FontSheetApplicability {
+    Applies,
+    DoesNotApply,
+    Unknown,
+}
+
+fn font_sheet_applicability(
+    sheet: &Value,
+    viewport_width: f64,
+    viewport_height: Option<f64>,
+) -> FontSheetApplicability {
+    if sheet.get("disabled").and_then(Value::as_bool) == Some(true)
+        || sheet.get("status").and_then(Value::as_str) == Some("failed")
+    {
+        return FontSheetApplicability::DoesNotApply;
+    }
+    if sheet.get("status").and_then(Value::as_str) != Some("readable") {
+        return FontSheetApplicability::Unknown;
+    }
+    match media_screen_state(
+        sheet.get("media").and_then(Value::as_str),
+        viewport_width,
+        viewport_height,
+    ) {
+        FontMediaState::Yes => FontSheetApplicability::Applies,
+        FontMediaState::No => FontSheetApplicability::DoesNotApply,
+        FontMediaState::Unknown => FontSheetApplicability::Unknown,
+    }
+}
+
+fn stylesheet_identity_candidates(sheet: &Value, project_root: &Path) -> BTreeSet<String> {
+    let canonical_project_root = project_root
+        .canonicalize()
+        .unwrap_or_else(|_| project_root.to_path_buf());
+    let mut out = BTreeSet::new();
+    for key in ["finalUrl", "resolvedHref", "href"] {
+        if let Some(value) = sheet.get(key).and_then(Value::as_str)
+            && !value.is_empty()
+        {
+            out.insert(value.to_owned());
+        }
+    }
+    if let Some(file) = sheet.get("file").and_then(Value::as_str)
+        && !file.is_empty()
+    {
+        out.insert(file.to_owned());
+        let path = Path::new(file);
+        if let Ok(relative) = path.strip_prefix(&canonical_project_root) {
+            out.insert(relative.to_string_lossy().replace('\\', "/"));
+        } else if let Ok(relative) = path.strip_prefix(project_root) {
+            out.insert(relative.to_string_lossy().replace('\\', "/"));
+        } else if path.is_relative() {
+            out.insert(path.to_string_lossy().replace('\\', "/"));
+        }
+    }
+    out
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+struct ExecutedFontFaceProof {
+    family: String,
+    style: String,
+    weight: String,
+    stretch: String,
+    display: String,
+    unicode_range: String,
+    asset_hashes: BTreeSet<String>,
+}
+
+fn font_value_norm(value: &str) -> String {
+    value
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_ascii_lowercase()
+}
+
+fn font_range_norm(value: &str) -> String {
+    value
+        .split_whitespace()
+        .collect::<String>()
+        .to_ascii_lowercase()
+}
+
+fn font_family_norm(value: &str) -> String {
+    let trimmed = value.trim();
+    let unquoted = if trimmed.len() >= 2
+        && matches!(trimmed.as_bytes()[0], b'"' | b'\'')
+        && trimmed.as_bytes()[trimmed.len() - 1] == trimmed.as_bytes()[0]
+    {
+        &trimmed[1..trimmed.len() - 1]
+    } else {
+        trimmed
+    };
+    unquoted.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn executed_font_asset_hashes(sheet: &Value, src: &str) -> Option<BTreeSet<String>> {
+    let file = sheet.get("file").and_then(Value::as_str)?;
+    let parent = Path::new(file).parent()?;
+    let entries = dui_css::fonts::parse_font_src(src);
+    if entries.is_empty() {
+        return None;
+    }
+    let mut hashes = BTreeSet::new();
+    for (url, _) in entries {
+        let url = url?;
+        if url.starts_with("data:")
+            || url.starts_with("http:")
+            || url.starts_with("https:")
+            || url.starts_with("//")
+        {
+            return None;
+        }
+        let path_text = url.split(['?', '#']).next().unwrap_or_default();
+        if path_text.is_empty() || path_text.contains('\0') {
+            return None;
+        }
+        let bytes = fs::read(parent.join(path_text)).ok()?;
+        hashes.insert(sha256_hex(&bytes));
+    }
+    (!hashes.is_empty()).then_some(hashes)
+}
+
+fn executed_font_face_proofs(sheet: &Value) -> Vec<ExecutedFontFaceProof> {
+    let Some(css) = sheet.get("cssText").and_then(Value::as_str) else {
+        return Vec::new();
+    };
+    let Ok(parsed) = dui_css::StylesheetFile::parse("executed-font-sheet.css", css.to_owned())
+    else {
+        return Vec::new();
+    };
+    dui_css::fonts::scan_fonts(&parsed)
+        .faces
+        .iter()
+        .filter_map(|rule| {
+            let descriptors = &rule.descriptors;
+            let src = descriptors.get("src")?;
+            let asset_hashes = executed_font_asset_hashes(sheet, src)?;
+            Some(ExecutedFontFaceProof {
+                family: font_family_norm(descriptors.get("font-family")?),
+                style: font_value_norm(
+                    descriptors
+                        .get("font-style")
+                        .map_or("normal", String::as_str),
+                ),
+                weight: font_value_norm(
+                    descriptors
+                        .get("font-weight")
+                        .map_or("normal", String::as_str),
+                ),
+                stretch: font_value_norm(
+                    descriptors
+                        .get("font-stretch")
+                        .map_or("normal", String::as_str),
+                ),
+                display: font_value_norm(
+                    descriptors
+                        .get("font-display")
+                        .map_or("auto", String::as_str),
+                ),
+                unicode_range: font_value_norm(
+                    descriptors
+                        .get("unicode-range")
+                        .map_or("u+0-10ffff", String::as_str),
+                ),
+                asset_hashes,
+            })
+        })
+        .collect()
+}
+
+fn model_font_face_proof(face: &sm::FontFace) -> Option<ExecutedFontFaceProof> {
+    let asset_hashes: BTreeSet<String> = face
+        .sources
+        .iter()
+        .filter_map(|source| match source {
+            sm::FontSource::Asset { sha256, .. } => Some(sha256.clone()),
+            _ => None,
+        })
+        .collect();
+    if asset_hashes.is_empty() || face.sources.len() != asset_hashes.len() {
+        return None;
+    }
+    Some(ExecutedFontFaceProof {
+        family: font_family_norm(&face.family),
+        style: font_value_norm(face.style.as_deref().unwrap_or("normal")),
+        weight: font_value_norm(face.weight.as_deref().unwrap_or("normal")),
+        stretch: font_value_norm(face.stretch.as_deref().unwrap_or("normal")),
+        display: font_value_norm(face.display.as_deref().unwrap_or("auto")),
+        unicode_range: font_range_norm(face.unicode_range.as_deref().unwrap_or("u+0-10ffff")),
+        asset_hashes,
+    })
+}
+
+/// Annotate every extracted font face with the executed sheet evidence that determines
+/// whether it is screen font evidence. The declaration itself stays in the model even when
+/// it does not apply or its applicability is unknown; renderers and measurement use it only
+/// when the status is `applies`.
+fn annotate_screen_font_face_evidence(
+    model: &mut SourceModel,
+    execution: &Value,
+    project_root: &Path,
+    viewport_width: f64,
+    viewport_height: Option<f64>,
+) {
+    let Some(sheets) = execution.get("stylesheets").and_then(Value::as_array) else {
+        return;
+    };
+    let evidence: Vec<(
+        FontSheetApplicability,
+        Option<String>,
+        BTreeSet<String>,
+        BTreeSet<String>,
+        Vec<ExecutedFontFaceProof>,
+    )> = sheets
+        .iter()
+        .map(|sheet| {
+            let mut hashes = BTreeSet::new();
+            for key in ["sheetSha256", "cssSha256", "sha256"] {
+                if let Some(value) = sheet.get(key).and_then(Value::as_str) {
+                    hashes.insert(value.to_owned());
+                }
+            }
+            for key in ["initialCssText", "initialText", "cssText"] {
+                if let Some(value) = sheet.get(key).and_then(Value::as_str)
+                    && !value.is_empty()
+                {
+                    hashes.insert(sha256_hex(value.as_bytes()));
+                }
+            }
+            (
+                font_sheet_applicability(sheet, viewport_width, viewport_height),
+                sheet
+                    .get("media")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned),
+                stylesheet_identity_candidates(sheet, project_root),
+                hashes,
+                executed_font_face_proofs(sheet),
+            )
+        })
+        .collect();
+    let Some(document) = model.document_style.as_mut() else {
+        return;
+    };
+    let mut unknown = Vec::new();
+    for face in &mut document.font_faces {
+        let matches: Vec<(FontSheetApplicability, Option<String>)> = evidence
+            .iter()
+            .filter(|(_, _, identities, hashes, font_proofs)| {
+                face.stylesheet
+                    .as_ref()
+                    .is_some_and(|stylesheet| identities.contains(stylesheet))
+                    || face
+                        .stylesheet_sha256
+                        .as_ref()
+                        .is_some_and(|sha| hashes.contains(sha))
+                    || face.stylesheet.as_ref().is_some_and(|stylesheet| {
+                        document.stylesheet_containers.iter().any(|proof| {
+                            proof.stylesheet == *stylesheet
+                                && (identities.contains(&proof.artifact)
+                                    || hashes.contains(&proof.artifact_sha256))
+                        })
+                    })
+                    || model_font_face_proof(face).is_some_and(|proof| font_proofs.contains(&proof))
+            })
+            .map(|(state, media, _, _, _)| (*state, media.clone()))
+            .collect();
+        if matches.is_empty() && face.screen_evidence.is_some() {
+            // Static extraction may already prove the owner (for example an unconditional
+            // inline stylesheet). An executed document that does not represent that proof
+            // cannot revoke it; it can only strengthen an unknown face below.
+            continue;
+        }
+        let applicable = matches
+            .iter()
+            .find(|(state, _)| *state == FontSheetApplicability::Applies);
+        let (status, media, reason) = if let Some((_, media)) = applicable {
+            (
+                sm::FontFaceScreenApplicability::Applies,
+                media.clone(),
+                None,
+            )
+        } else if !matches.is_empty()
+            && matches
+                .iter()
+                .all(|(state, _)| *state == FontSheetApplicability::DoesNotApply)
+        {
+            (
+                sm::FontFaceScreenApplicability::DoesNotApply,
+                matches.first().and_then(|(_, media)| media.clone()),
+                Some("the settled sheet does not apply to the screen medium".to_owned()),
+            )
+        } else {
+            let reason = if matches.is_empty() {
+                "its sheet is not represented in the executed document".to_owned()
+            } else {
+                "its sheet's settled screen applicability is unknown".to_owned()
+            };
+            unknown.push(format!("{} ({reason})", face.family));
+            (
+                sm::FontFaceScreenApplicability::Unknown,
+                matches.first().and_then(|(_, media)| media.clone()),
+                Some(reason),
+            )
+        };
+        face.screen_evidence = Some(sm::FontFaceScreenEvidence {
+            status,
+            media,
+            owner_has_event_handler: None,
+            reason,
+        });
+    }
+    if !unknown.is_empty() {
+        model.diagnostics.push(sm::Diagnostic {
+            code: "screen-font-evidence-unknown".into(),
+            message: format!(
+                "{} font face(s) have unknown screen applicability: {}",
+                unknown.len(),
+                unknown.join("; ")
+            ),
+            location: None,
+        });
     }
 }
 
@@ -3183,8 +3800,11 @@ fn apply_runtime_stylesheet_cascade(
     execution: &Value,
     project_root: &Path,
     html: &Path,
+    remote: &Map<String, Value>,
+    viewport_width: f64,
+    viewport_height: Option<f64>,
 ) {
-    let Some(table) = runtime_stylesheet_cascade(execution) else {
+    let Some(table) = runtime_stylesheet_cascade(execution, remote) else {
         record_initial_stylesheet_evidence(model, execution, project_root, html);
         record_failed_stylesheet_loads(model, execution);
         return;
@@ -3195,6 +3815,13 @@ fn apply_runtime_stylesheet_cascade(
     supersede_static_readable_stylesheets(model);
     record_initial_stylesheet_evidence(model, execution, project_root, html);
     record_failed_stylesheet_loads(model, execution);
+    annotate_screen_font_face_evidence(
+        model,
+        execution,
+        project_root,
+        viewport_width,
+        viewport_height,
+    );
     append_runtime_stylesheet_files(model, execution);
     let unknown = table.unknown_sheets.len();
     let unbounded = table
@@ -3379,6 +4006,10 @@ struct ProbeContext {
     memory_cap_bytes: u64,
     cancellation: Option<Arc<AtomicBool>>,
     _server_html_tempdir: Option<Arc<tempfile::TempDir>>,
+    /// Provenance of the remote stylesheets and fonts read for this document (#935).
+    remote_records: Arc<[sm::RemoteResource]>,
+    /// `url: reason` for each remote resource that could not be read.
+    remote_unavailable: Arc<[String]>,
 }
 
 fn state_input_provenance(
@@ -3609,14 +4240,37 @@ fn execute_probe_detailed(
             });
         }
     };
+    let empty_remote = Map::new();
+    let remote = context.state["environment"]["remoteResources"]
+        .as_object()
+        .unwrap_or(&empty_remote);
     apply_runtime_stylesheet_cascade(
         &mut converted,
         &execution.output,
         &context.project_root,
         &context.html,
+        remote,
+        f64::from(context.width),
+        Some(f64::from(context.height)),
     );
     converted.executed_document =
-        executed_document(&execution.output, &context.base_url, &context.artifact_root);
+        executed_document(&execution.output, &context.base_url, &context.artifact_root).map(
+            |mut document| {
+                document.remote_resources = context.remote_records.to_vec();
+                document
+            },
+        );
+    for unavailable in context.remote_unavailable.iter() {
+        if !converted.diagnostics.iter().any(|diagnostic| {
+            diagnostic.code == "remote-resource-unavailable" && &diagnostic.message == unavailable
+        }) {
+            converted.diagnostics.push(sm::Diagnostic {
+                code: "remote-resource-unavailable".into(),
+                message: unavailable.clone(),
+                location: None,
+            });
+        }
+    }
     Ok((execution.output, converted))
 }
 
@@ -3658,6 +4312,7 @@ fn executed_document(
     Some(sm::ExecutedDocument {
         url: url.to_string(),
         served_root: served_root.to_string(),
+        remote_resources: Vec::new(),
     })
 }
 
@@ -5834,6 +6489,20 @@ pub fn prepare_model(
     let (_state_name, mut worker_state) = worker_state(inputs, state);
     let input_provenance =
         state_input_provenance(mock_route_input, inputs, state, &execution, &worker_state);
+    // Remote stylesheets the initial document loads are read here, in the shell, before the
+    // confined executor runs (#935). Their bodies are executor input, so they are part of
+    // the worker state and therefore of the executed-expansion cache key.
+    let remote = crate::remote_resources::read_document_resources(&html, &artifact, &base_url);
+    if !remote.worker.is_empty()
+        && let Some(environment) = worker_state
+            .get_mut("environment")
+            .and_then(Value::as_object_mut)
+    {
+        environment.insert(
+            "remoteResources".into(),
+            Value::Object(remote.worker.clone()),
+        );
+    }
     if let Some(language) = options.language.as_deref()
         && let Some(environment) = worker_state
             .get_mut("environment")
@@ -5866,6 +6535,8 @@ pub fn prepare_model(
         memory_cap_bytes: memory,
         cancellation: options.cancellation.clone(),
         _server_html_tempdir: server_html_tempdir.map(Arc::new),
+        remote_records: remote.records.into(),
+        remote_unavailable: remote.unavailable.into(),
     };
     let mut executed_cache = expand_options
         .and_then(|expand_options| {
@@ -6271,6 +6942,67 @@ mod tests {
     }
 
     #[test]
+    fn a_bracketed_unquoted_font_url_does_not_hide_later_sheets() {
+        let execution = json!({
+            "stylesheets":[
+                {"kind":"style","status":"readable",
+                 "cssText":"@font-face{src:url(/f/G[wght].ttf) format('truetype');font-family:G}"},
+                {"kind":"style","status":"readable","cssText":".a{text-align:center}"}
+            ]
+        });
+        let Some(table) = runtime_stylesheet_cascade(&execution, &Map::new()) else {
+            panic!("sheets create the execution cascade")
+        };
+        assert!(
+            table.unknown_sheets.is_empty(),
+            "{:?}",
+            table.unknown_sheets
+        );
+        assert_eq!(table.rules.len(), 1);
+        assert_eq!(table.rules[0].selector, ".a");
+        assert!(table.rules[0].match_limits.is_empty());
+        assert_eq!(
+            table.rules[0].declarations[0].from.location.file,
+            "browserless-runtime-stylesheet/0001-style.css"
+        );
+    }
+
+    #[test]
+    fn a_parse_that_runs_across_a_sheet_boundary_makes_those_sheets_unknown() {
+        for first in [".a{color:red", "/* open", "@media print{.a{color:red}"] {
+            let execution = json!({
+                "stylesheets":[
+                    {"kind":"style","status":"readable","cssText":first},
+                    {"kind":"link","status":"readable","href":"/b.css","cssText":".b{text-align:center}"},
+                    {"kind":"style","status":"readable","cssText":".c{color:blue}"}
+                ]
+            });
+            let Some(table) = runtime_stylesheet_cascade(&execution, &Map::new()) else {
+                panic!("sheets create the execution cascade")
+            };
+            let positions: Vec<_> = table.unknown_sheets.iter().map(|s| s.position).collect();
+            assert!(positions.starts_with(&[0, 1]), "{first}: {positions:?}");
+            assert!(
+                table
+                    .unknown_sheets
+                    .iter()
+                    .all(|s| s.reason.starts_with("css-parse:")),
+                "{first}"
+            );
+        }
+        let balanced = json!({
+            "stylesheets":[
+                {"kind":"style","status":"readable","cssText":".a{color:red}"},
+                {"kind":"style","status":"readable","cssText":".b{text-align:center}"}
+            ]
+        });
+        let Some(table) = runtime_stylesheet_cascade(&balanced, &Map::new()) else {
+            panic!("sheets create the execution cascade")
+        };
+        assert!(table.unknown_sheets.is_empty());
+    }
+
+    #[test]
     fn unmodified_initial_style_uses_exact_document_text() {
         let execution = json!({
             "stylesheets":[{
@@ -6282,7 +7014,7 @@ mod tests {
                 "initialText":".x { font-size:   12px; }"
             }]
         });
-        let Some(table) = runtime_stylesheet_cascade(&execution) else {
+        let Some(table) = runtime_stylesheet_cascade(&execution, &Map::new()) else {
             panic!("initial sheet creates the execution cascade")
         };
         assert_eq!(table.rules.len(), 1);
@@ -6290,6 +7022,63 @@ mod tests {
             table.rules[0].declarations[0].from.text,
             "font-size:   12px;"
         );
+    }
+
+    #[test]
+    fn a_read_remote_sheet_replaces_the_map_time_unread_marker() {
+        let directory = tempfile::tempdir().expect("tempdir");
+        let project = directory.path();
+        std::fs::create_dir_all(project.join("dist")).expect("dist");
+        std::fs::write(project.join("dist/index.html"), "<!doctype html>").expect("html");
+        let remote = "https://fonts.example.invalid/f.css";
+        let mut model: SourceModel = serde_json::from_value(json!({
+            "schemaVersion":1,
+            "extractor":{"name":"test","version":"0"},
+            "files":[{"path":"src/test.tsx","language":"typescript","sha256":"0000000000000000000000000000000000000000000000000000000000000000"}],
+            "screens":[{"id":"route:/","name":"home","route":"/","component":"root","origin":"syntax",
+                "location":{"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1}}],
+            "components":[{
+                "id":"root","name":"root",
+                "location":{"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1},
+                "root":{"kind":"text","id":"root@0","parts":[{"kind":"literal","value":"test"}],"location":{"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1}}
+            }],
+            "documentStyle":{
+                "externalStylesheets":[remote],
+                "styleEvidence":[{
+                    "screen":"route:/",
+                    "observed":["stylesheet-link"],
+                    "unreadableStylesheets":[{"href":remote,"reason":"external stylesheet rules are unavailable without fetching"}]
+                }]
+            }
+        }))
+        .expect("valid test source model");
+        let execution = json!({
+            "stylesheets":[
+                {"kind":"link","status":"readable","initial":true,"media":"",
+                 "href":remote,"resolvedHref":remote,"source":"remote-resource",
+                 "cssText":"@font-face{font-family:A;src:url(a.woff2)}"}
+            ]
+        });
+        apply_runtime_stylesheet_cascade(
+            &mut model,
+            &execution,
+            project,
+            &project.join("dist/index.html"),
+            &Map::new(),
+            1440.0,
+            Some(920.0),
+        );
+        let document = model.document_style.as_ref().expect("document style");
+        assert!(document.external_stylesheets.is_empty());
+        let evidence = &document.style_evidence[0];
+        assert!(evidence.unreadable_stylesheets.is_empty(), "{evidence:?}");
+        assert_eq!(evidence.readable_stylesheets.len(), 1);
+        assert_eq!(
+            evidence.readable_stylesheets[0].href.as_deref(),
+            Some(remote)
+        );
+        let table = model.built_css_cascade.as_ref().expect("runtime cascade");
+        assert!(table.unknown_sheets.is_empty());
     }
 
     #[test]
@@ -6334,6 +7123,9 @@ mod tests {
             &execution,
             project,
             &project.join("dist/index.html"),
+            &Map::new(),
+            1440.0,
+            Some(920.0),
         );
         let document = model.document_style.as_ref().expect("document style");
         let evidence = &document.style_evidence[0];
@@ -6388,7 +7180,7 @@ mod tests {
                  "cssText":".y { color: blue; }"}
             ]
         });
-        let Some(table) = runtime_stylesheet_cascade(&execution) else {
+        let Some(table) = runtime_stylesheet_cascade(&execution, &Map::new()) else {
             panic!("sheets create the execution cascade")
         };
         // Readable rules still enter the table, including the readable part of a sheet
@@ -6410,19 +7202,180 @@ mod tests {
     }
 
     #[test]
-    fn stylesheet_import_evidence_distinguishes_remote_and_unresolved_local_imports() {
-        assert!(!runtime_sheet_has_unresolved_import(
-            "sheet.css",
-            "@import \"https://fonts.example.invalid/fonts.css\";.x{color:red}"
-        ));
-        assert!(runtime_sheet_has_unresolved_import(
-            "sheet.css",
-            "@import \"./missing.css\";.x{color:red}"
-        ));
-        assert!(!runtime_sheet_has_unresolved_import(
-            "sheet.css",
-            "/* @import is not a statement here */.x{color:red}"
-        ));
+    fn stylesheet_imports_resolve_through_the_remote_resources_the_executor_received() {
+        let sheet = url::Url::parse("https://dui.local/assets/app.css").expect("sheet url");
+        let remote = json!({
+            "https://fonts.example.invalid/fonts.css": {
+                "status": "fetched", "contentType": "text/css; charset=utf-8",
+                "finalUrl": "https://fonts.example.invalid/v2/fonts.css",
+                "body": "@import \"nested.css\";@font-face{font-family:A;src:url(a.woff2)}"
+            },
+            "https://fonts.example.invalid/v2/nested.css": {
+                "status": "fetched", "contentType": "text/css",
+                "body": "@font-face{font-family:B;src:url(b.woff2)}"
+            },
+            "https://cdn.example.invalid/rules.css": {
+                "status": "fetched", "contentType": "text/css", "body": ".x{color:red}"
+            },
+            "https://cdn.example.invalid/image.css": {
+                "status": "fetched", "contentType": "image/png", "body": ""
+            },
+            "https://cdn.example.invalid/offline.css": {
+                "status": "unavailable", "reason": "offline: the remote resource cache has no copy"
+            }
+        });
+        let remote = remote.as_object().expect("remote map");
+        let gap = |css: &str| runtime_sheet_import_gap(Some(&sheet), "sheet.css", css, remote, 0);
+        // A fetched font-only import (and its own import, resolved against its final URL)
+        // contributes no cascade rule.
+        assert_eq!(
+            gap("@import \"https://fonts.example.invalid/fonts.css\";.x{color:red}"),
+            None
+        );
+        // A browser refuses a cross-origin non-CSS response: no rules.
+        assert_eq!(
+            gap("@import url(https://cdn.example.invalid/image.css);"),
+            None
+        );
+        assert!(
+            gap("@import \"https://cdn.example.invalid/rules.css\";")
+                .is_some_and(|reason| reason.contains("does not place"))
+        );
+        assert!(
+            gap("@import \"https://cdn.example.invalid/offline.css\";")
+                .is_some_and(|reason| reason.contains("offline"))
+        );
+        // Unread imports, remote or local, stay unresolved.
+        assert!(gap("@import \"https://elsewhere.example.invalid/x.css\";").is_some());
+        assert!(gap("@import \"./missing.css\";.x{color:red}").is_some());
+        assert_eq!(
+            gap("/* @import is not a statement here */.x{color:red}"),
+            None
+        );
+    }
+
+    #[test]
+    fn screen_font_evidence_follows_settled_media_and_load_outcome() {
+        let cases = [
+            (
+                "a print sheet whose executed load handler made it screen-applicable",
+                "readable",
+                "",
+                sm::FontFaceScreenApplicability::Applies,
+            ),
+            (
+                "a print-only sheet with no handler",
+                "readable",
+                "print",
+                sm::FontFaceScreenApplicability::DoesNotApply,
+            ),
+            (
+                "a sheet whose load outcome is unknown",
+                "unreadable",
+                "",
+                sm::FontFaceScreenApplicability::Unknown,
+            ),
+        ];
+        for (label, status, media, applicability) in cases {
+            let directory = tempfile::tempdir().expect("tempdir");
+            let project = directory.path();
+            std::fs::create_dir_all(project.join("dist")).expect("dist");
+            std::fs::write(project.join("dist/index.html"), "<!doctype html>").expect("html");
+            let remote = "https://styles.example.invalid/face.css";
+            let mut model: SourceModel = serde_json::from_value(json!({
+                "schemaVersion":1,
+                "extractor":{"name":"test","version":"0"},
+                "files":[{"path":"src/test.tsx","language":"typescript","sha256":"0000000000000000000000000000000000000000000000000000000000000000"}],
+                "screens":[{"id":"route:/","name":"home","route":"/","component":"root","origin":"syntax",
+                    "location":{"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1}}],
+                "components":[{
+                    "id":"root","name":"root",
+                    "location":{"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1},
+                    "root":{"kind":"text","id":"root@0","parts":[{"kind":"literal","value":"test"}],"location":{"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1}}
+                }],
+                "documentStyle":{"fontFaces":[{
+                    "id":format!("{remote}#font-face-0"),
+                    "family":"Evidence Face",
+                    "stylesheet":remote,
+                    "sources":[{"kind":"external","url":"https://styles.example.invalid/face.woff2"}],
+                    "origin":"syntax",
+                    "location":{"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1}
+                }]}
+            }))
+            .expect("valid test source model");
+            let execution = json!({
+                "stylesheets":[{
+                    "kind":"link","status":status,"initial":true,"media":media,
+                    "href":remote,"resolvedHref":remote,
+                    "reason":"offline: the remote resource cache has no copy",
+                    "cssText":"@font-face{font-family:Evidence Face;src:url(face.woff2)}"
+                }]
+            });
+            apply_runtime_stylesheet_cascade(
+                &mut model,
+                &execution,
+                project,
+                &project.join("dist/index.html"),
+                &Map::new(),
+                1440.0,
+                Some(920.0),
+            );
+            let faces = &model
+                .document_style
+                .as_ref()
+                .expect("document style")
+                .font_faces;
+            assert_eq!(faces.len(), 1, "{label}: the font fact stays in the model");
+            assert_eq!(
+                faces[0]
+                    .screen_evidence
+                    .as_ref()
+                    .map(|evidence| evidence.status),
+                Some(applicability),
+                "{label}"
+            );
+            assert_eq!(
+                model
+                    .diagnostics
+                    .iter()
+                    .any(|diagnostic| diagnostic.code == "screen-font-evidence-unknown"),
+                applicability == sm::FontFaceScreenApplicability::Unknown,
+                "{label}: diagnostic state"
+            );
+            let table = model.built_css_cascade.as_ref().expect("runtime cascade");
+            if status == "unreadable" {
+                assert_eq!(table.unknown_sheets.len(), 1, "{label}");
+            } else {
+                assert!(table.unknown_sheets.is_empty(), "{label}");
+            }
+        }
+    }
+
+    #[test]
+    fn settled_media_from_executed_sheet_events_is_a_fact_not_an_unknown() {
+        let execution = json!({
+            "stylesheets": [
+                {"kind":"link","status":"readable","media":"",
+                 "href":"https://fonts.example.invalid/f.css",
+                 "cssText":"@font-face{font-family:A;src:url(a.woff2)}"},
+                {"kind":"link","status":"readable","media":"print",
+                 "href":"https://cdn.example.invalid/r.css",
+                 "cssText":".x{color:red}"},
+                {"kind":"style","status":"readable","cssText":".y{color:blue}"}
+            ]
+        });
+        let Some(table) = runtime_stylesheet_cascade(&execution, &Map::new()) else {
+            panic!("sheets create the execution cascade")
+        };
+        // The first link's handler ran in the worker and removed `media`; the second stayed
+        // print-only. Neither fact is an unknown sheet. The cascade still contains the
+        // print-bound rule so media evaluation can answer no without guessing.
+        assert!(
+            table.unknown_sheets.is_empty(),
+            "{:?}",
+            table.unknown_sheets
+        );
+        assert_eq!(table.rules.len(), 2);
     }
 
     #[test]
@@ -6596,5 +7549,126 @@ mod tests {
         let html = "<!doctype html><html><head><script type=\"module\" src=\"/a.js\"></script></head><body><div class=\"unclosed";
         let err = html_script_start_tags(html).expect_err("truncated HTML must fail");
         assert_eq!(err, "cannot parse HTML document completely");
+    }
+
+    #[test]
+    fn a_proven_constituent_is_represented_by_its_exact_executed_container() {
+        let directory = tempfile::tempdir().expect("tempdir");
+        let project = directory.path();
+        std::fs::create_dir_all(project.join("dist")).expect("dist");
+        std::fs::write(project.join("dist/index.html"), "<!doctype html>").expect("html");
+        let part = "@font-face{font-family:Contained;src:url(face.woff2)}\n";
+        let rest = ".x{color:red}\n";
+        let combined = format!("{part}{rest}");
+        let part_sha = sha256_hex(part.as_bytes());
+        let combined_sha = sha256_hex(combined.as_bytes());
+        let mut model: SourceModel = serde_json::from_value(json!({
+            "schemaVersion":1,
+            "extractor":{"name":"test","version":"0"},
+            "files":[{"path":"src/test.tsx","language":"typescript","sha256":"0000000000000000000000000000000000000000000000000000000000000000"}],
+            "screens":[{"id":"route:/","name":"home","route":"/","component":"root","origin":"syntax",
+                "location":{"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1}}],
+            "components":[{
+                "id":"root","name":"root",
+                "location":{"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1},
+                "root":{"kind":"text","id":"root@0","parts":[{"kind":"literal","value":"test"}],"location":{"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1}}
+            }],
+            "documentStyle":{
+                "stylesheetContainers":[{
+                    "stylesheet":"dist/assets/part.css",
+                    "stylesheetSha256":part_sha,
+                    "artifact":"dist/assets/combined.css",
+                    "artifactSha256":combined_sha
+                }],
+                "fontFaces":[{
+                    "id":"dist/assets/part.css#font-face-0",
+                    "family":"Contained",
+                    "stylesheet":"dist/assets/part.css",
+                    "sources":[{"kind":"external","url":"https://fonts.example.test/contained.woff2"}],
+                    "origin":"syntax",
+                    "location":{"file":"dist/assets/part.css","line":1,"column":1,"start":0,"end":10}
+                }]
+            }
+        }))
+        .expect("valid test source model");
+        let execution = json!({
+            "stylesheets":[{
+                "kind":"link","status":"readable","initial":true,"media":"",
+                "href":"/assets/combined.css","resolvedHref":"https://dui.local/assets/combined.css",
+                "cssText":combined
+            }]
+        });
+        apply_runtime_stylesheet_cascade(
+            &mut model,
+            &execution,
+            project,
+            &project.join("dist/index.html"),
+            &Map::new(),
+            1440.0,
+            Some(920.0),
+        );
+        let face = &model
+            .document_style
+            .as_ref()
+            .expect("document style")
+            .font_faces[0];
+        assert_eq!(
+            face.screen_evidence
+                .as_ref()
+                .map(|evidence| &evidence.status),
+            Some(&sm::FontFaceScreenApplicability::Applies),
+            "exact container bytes represent the proven constituent"
+        );
+    }
+
+    #[test]
+    fn an_exact_font_rule_and_asset_in_executed_output_represents_the_face() {
+        let directory = tempfile::tempdir().expect("tempdir");
+        let project = directory.path();
+        std::fs::create_dir_all(project.join("dist")).expect("dist");
+        std::fs::create_dir_all(project.join("mirror")).expect("mirror");
+        std::fs::write(project.join("dist/index.html"), "<!doctype html>").expect("html");
+        let font_bytes = b"wOF2fixture";
+        std::fs::write(project.join("mirror/font.woff2"), font_bytes).expect("font");
+        let font_sha = sha256_hex(font_bytes);
+        let css = "@font-face{font-family:Transform;unicode-range:U+00-FF,U+100-1FF;src:url(font.woff2) format(\"woff2\")}.compiled_class{color:red}";
+        std::fs::write(project.join("mirror/sheet.css"), css).expect("sheet");
+        let mut model: SourceModel = serde_json::from_value(json!({
+            "schemaVersion":1,"extractor":{"name":"test","version":"0"},
+            "files":[{"path":"src/test.tsx","language":"typescript","sha256":"0000000000000000000000000000000000000000000000000000000000000000"}],
+            "screens":[{"id":"route:/","name":"home","route":"/","component":"root","origin":"syntax","location":{"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1}}],
+            "components":[{"id":"root","name":"root","location":{"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1},"root":{"kind":"text","id":"root@0","parts":[{"kind":"literal","value":"test"}],"location":{"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1}}}],
+            "documentStyle":{"fontFaces":[{
+                "id":"owner#font-face-0","family":"Transform","unicodeRange":"U+00-FF, U+100-1FF",
+                "stylesheet":"dist/assets/owner.css",
+                "sources":[{"kind":"asset","path":"dist/assets/font.woff2","asset":"asset-test.woff2","sha256":font_sha,"bytes":11,"format":"woff2"}],
+                "origin":"syntax","location":{"file":"dist/assets/owner.css","line":1,"column":1,"start":0,"end":10}
+            }]}
+        })).expect("valid test source model");
+        let execution = json!({"stylesheets":[{
+            "kind":"link","status":"readable","initial":true,"media":"",
+            "href":"/sheet.css","resolvedHref":"https://dui.local/sheet.css",
+            "file":project.join("mirror/sheet.css").to_string_lossy(),"cssText":css
+        }]});
+        apply_runtime_stylesheet_cascade(
+            &mut model,
+            &execution,
+            project,
+            &project.join("dist/index.html"),
+            &Map::new(),
+            1440.0,
+            Some(920.0),
+        );
+        let face = &model
+            .document_style
+            .as_ref()
+            .expect("document style")
+            .font_faces[0];
+        assert_eq!(
+            face.screen_evidence
+                .as_ref()
+                .map(|evidence| &evidence.status),
+            Some(&sm::FontFaceScreenApplicability::Applies)
+        );
     }
 }

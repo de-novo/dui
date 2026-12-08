@@ -476,7 +476,7 @@ fn longhand_text(value: &m::StyleValue) -> String {
     match value {
         m::StyleValue::Unresolved { text, .. } => text.clone(),
         m::StyleValue::Keyword { value } => value.clone(),
-        m::StyleValue::Color { value } => value.clone(),
+        m::StyleValue::Color { value, .. } => value.clone(),
         m::StyleValue::Number { value } => value.to_string(),
         m::StyleValue::Length { value, unit } => format!("{value}{}", length_unit_text(*unit)),
         _ => "CSS value".into(),
@@ -1499,6 +1499,7 @@ fn document_style(
             external_stylesheets: vec![],
             style_evidence: vec![],
             font_faces: vec![],
+            stylesheet_containers: vec![],
             mount_ancestors,
         })
     }
@@ -1857,6 +1858,7 @@ pub fn extract_with_assets_in_root_entries<P: AsRef<Path>>(
             external_stylesheets: vec![],
             style_evidence: vec![],
             font_faces: vec![],
+            stylesheet_containers: vec![],
             mount_ancestors: vec![],
         });
         document.font_faces = font_intake.faces;
@@ -2230,6 +2232,110 @@ html, body { background: #112233; color: #abcdef; font-family: "Fixture Sans", s
         );
         let again = extract(dir.path(), Path::new("index.html")).expect("fresh");
         assert_eq!(model, again);
+    }
+
+    #[test]
+    fn initial_linked_stylesheets_do_not_consume_the_imported_sheet_bound() {
+        let dir = tempfile::tempdir().expect("temp");
+        let mut head = String::new();
+        for index in 0..33 {
+            let name = format!("sheet-{index}.css");
+            fs::write(dir.path().join(&name), ".card{color:#0000ff}").expect("css");
+            head.push_str(&format!(r#"<link rel="stylesheet" href="./{name}">"#));
+        }
+        fs::write(
+            dir.path().join("index.html"),
+            format!(
+                r#"<!doctype html><html><head>{head}</head><body><main class="card">Mark</main></body></html>"#
+            ),
+        )
+        .expect("html");
+        let model = extract(dir.path(), Path::new("index.html")).expect("extract");
+        assert!(
+            !model.diagnostics.iter().any(|diagnostic| diagnostic
+                .message
+                .contains("stylesheet nesting exceeds the bounded font scan")),
+            "initial linked sheets must not hit the imported-sheet bound: {:?}",
+            model.diagnostics
+        );
+    }
+
+    #[test]
+    fn static_font_face_screen_evidence_comes_from_owner_facts() {
+        let css = r#"@font-face{font-family:"Evidence Sans";src:url("./fixture-sans.woff2") format("woff2")}"#;
+        let case = |head: &str| {
+            let dir = tempfile::tempdir().expect("temp");
+            fs::write(dir.path().join("fixture-sans.woff2"), font_bytes()).expect("font");
+            fs::write(dir.path().join("style.css"), css).expect("css");
+            fs::write(
+                dir.path().join("index.html"),
+                format!(
+                    r#"<!doctype html><html><head>{head}</head><body><p>Evidence text</p></body></html>"#
+                ),
+            )
+            .expect("html");
+            let model = extract(dir.path(), Path::new("index.html")).expect("extract");
+            let face = model
+                .document_style
+                .as_ref()
+                .and_then(|document| document.font_faces.first())
+                .expect("font face")
+                .clone();
+            (face, model)
+        };
+
+        let (inline, _) = case(&format!("<style>{css}</style>"));
+        assert_eq!(
+            inline.screen_evidence.as_ref().map(|e| e.status),
+            Some(m::FontFaceScreenApplicability::Applies),
+            "{inline:#?}"
+        );
+        assert_eq!(
+            inline
+                .screen_evidence
+                .as_ref()
+                .and_then(|e| e.owner_has_event_handler),
+            Some(false)
+        );
+
+        let (print, _) = case(r#"<link rel="stylesheet" href="./style.css" media="print">"#);
+        assert_eq!(
+            print.screen_evidence.as_ref().map(|e| e.status),
+            Some(m::FontFaceScreenApplicability::DoesNotApply),
+            "{print:#?}"
+        );
+        assert!(
+            print
+                .screen_evidence
+                .as_ref()
+                .and_then(|e| e.reason.as_deref())
+                .is_some_and(|reason| reason.contains("screen medium"))
+        );
+
+        let (gated, model) = case(
+            r#"<link rel="stylesheet" href="./style.css" media="print" onload="this.removeAttribute('media')">"#,
+        );
+        let evidence = gated.screen_evidence.as_ref().expect("screen evidence");
+        assert_eq!(
+            evidence.status,
+            m::FontFaceScreenApplicability::Unknown,
+            "{gated:#?}"
+        );
+        assert_eq!(evidence.owner_has_event_handler, Some(true));
+        assert!(
+            evidence
+                .reason
+                .as_deref()
+                .is_some_and(|reason| reason.contains("event handler")),
+            "{evidence:#?}"
+        );
+        assert!(
+            !model
+                .diagnostics
+                .iter()
+                .any(|diagnostic| diagnostic.message.contains("event handler")),
+            "the owner fact is carried on the face, not guessed as a diagnostic: {model:#?}"
+        );
     }
 
     #[test]

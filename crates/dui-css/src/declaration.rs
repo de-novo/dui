@@ -3,6 +3,11 @@
 use crate::value::{color, length, spacing, spacing_value};
 use dui_core::source_model::{self as m, StyleProperty as P, StyleValue as V};
 
+fn numeric_or_calc_length(raw: &str) -> Option<m::Length> {
+    crate::value::numeric_length(raw)
+        .or_else(|| crate::evaluation::calc_length(raw, &std::collections::BTreeMap::new()))
+}
+
 fn split_top_level_commas(text: &str) -> Option<Vec<&str>> {
     let mut out = Vec::new();
     let mut start = 0usize;
@@ -192,11 +197,11 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
             "flex-shrink" => (vec![P::Shrink], crate::value::grow_factor(raw)),
             "translate" => (
                 vec![P::Transform],
-                crate::value::translate_value(raw, crate::value::numeric_length),
+                crate::value::translate_value(raw, numeric_or_calc_length),
             ),
             "transform" => (
                 vec![P::Transform],
-                crate::value::transform_value(raw, crate::value::numeric_length),
+                crate::value::transform_value(raw, numeric_or_calc_length),
             ),
             "aspect-ratio" => (vec![P::AspectRatio], crate::value::aspect_ratio(raw)),
             "appearance" | "-webkit-appearance" => (
@@ -323,6 +328,39 @@ mod tests {
                 "{invalid}: {value:?}"
             );
         }
+    }
+
+    #[test]
+    fn translate_and_transform_evaluate_length_math_functions() {
+        let calc = "calc(calc(1 / 2 * 100%) * -1)";
+        for property in ["translate", "transform"] {
+            let raw = if property == "translate" {
+                format!("{calc} {calc}")
+            } else {
+                format!("translate({calc}, {calc})")
+            };
+            let Some((_, V::Transforms { operations })) = declaration(property, &raw) else {
+                panic!("{property} must evaluate calc lengths: {raw}")
+            };
+            let [m::TransformOperation::Translate(translate)] = operations.as_slice() else {
+                panic!("expected one translate operation for {property}: {operations:?}")
+            };
+            assert_eq!(translate.translate.x.value, -50.0);
+            assert_eq!(translate.translate.x.unit, m::LengthUnit::Percent);
+            assert_eq!(translate.translate.y.value, -50.0);
+            assert_eq!(translate.translate.y.unit, m::LengthUnit::Percent);
+        }
+
+        let Some((_, V::Transforms { operations })) =
+            declaration("translate", "0 calc(.25rem * -52)")
+        else {
+            panic!("translate must evaluate number and length products")
+        };
+        let [m::TransformOperation::Translate(translate)] = operations.as_slice() else {
+            panic!("expected one translate operation: {operations:?}")
+        };
+        assert_eq!(translate.translate.y.value, -13.0);
+        assert_eq!(translate.translate.y.unit, m::LengthUnit::Rem);
     }
 
     #[test]
