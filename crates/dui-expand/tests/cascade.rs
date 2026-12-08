@@ -383,6 +383,128 @@ fn grid_column_and_row_shorthand_spans_reach_the_expanded_model() {
     );
 }
 
+fn style_declaration(
+    target: &sm::Element,
+    property: sm::StyleProperty,
+) -> Option<&sm::StyleDeclaration> {
+    target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == property)
+}
+
+fn px_length(declaration: Option<&sm::StyleDeclaration>) -> Option<f64> {
+    match declaration.map(|declaration| &declaration.value) {
+        Some(sm::StyleValue::Length { value, unit }) if *unit == sm::LengthUnit::Px => Some(*value),
+        _ => None,
+    }
+}
+
+#[test]
+fn environment_variables_resolve_in_expanded_lengths() {
+    let target_node = element(
+        "target@0",
+        "div",
+        "card",
+        vec![],
+        vec![
+            declaration("paddingStart", "padding-inline-start"),
+            declaration("paddingEnd", "padding-inline-end"),
+        ],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(
+        root,
+        vec![grid_rule(
+            "r1",
+            1,
+            "padding",
+            "env(safe-area-inset-top, 8px)",
+        )],
+        vec![],
+    );
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    for property in [
+        sm::StyleProperty::PaddingTop,
+        sm::StyleProperty::PaddingBottom,
+        sm::StyleProperty::PaddingStart,
+        sm::StyleProperty::PaddingEnd,
+    ] {
+        let declaration = style_declaration(&target, property);
+        assert_eq!(px_length(declaration), Some(0.0), "{target:#?}");
+        assert_eq!(
+            declaration.and_then(|declaration| declaration.provenance),
+            Some(sm::StyleDeclarationProvenance::Environment),
+            "{target:#?}"
+        );
+    }
+
+    let logical = grid_target("padding-inline-start", "env(safe-area-inset-left, 8px)");
+    assert_eq!(
+        px_length(style_declaration(&logical, sm::StyleProperty::PaddingStart)),
+        Some(0.0),
+        "{logical:#?}"
+    );
+
+    let fallback = grid_target("padding-top", "env(project-safe-pad, 8px)");
+    assert_eq!(
+        px_length(style_declaration(&fallback, sm::StyleProperty::PaddingTop)),
+        Some(8.0),
+        "{fallback:#?}"
+    );
+
+    let calc = grid_target("padding-top", "calc(8px + env(safe-area-inset-top))");
+    assert_eq!(
+        px_length(style_declaration(&calc, sm::StyleProperty::PaddingTop)),
+        Some(8.0),
+        "{calc:#?}"
+    );
+
+    let invalid = grid_target("padding-top", "env(project-safe-pad)");
+    let invalid_declaration = style_declaration(&invalid, sm::StyleProperty::PaddingTop);
+    assert!(
+        matches!(
+            invalid_declaration.map(|declaration| &declaration.value),
+            Some(sm::StyleValue::Unresolved { .. })
+        ),
+        "{invalid:#?}"
+    );
+    assert_eq!(
+        invalid_declaration.and_then(|declaration| declaration.provenance),
+        None
+    );
+}
+
+#[test]
+fn environment_variables_resolve_through_var_fallbacks_and_values() {
+    let (_, fallback_target) = custom_width_case(vec![var_width_rule(
+        "r1",
+        1,
+        "var(--missing, env(safe-area-inset-top, 8px))",
+    )]);
+    assert!(
+        matches!(width(&fallback_target), Some(sm::StyleValue::Length { value, .. }) if *value == 0.0),
+        "{fallback_target:#?}"
+    );
+
+    let custom = custom_rule(
+        "r1",
+        "shell",
+        1,
+        false,
+        None,
+        "--pad",
+        json!({"kind":"unresolved","text":"calc(8px + env(safe-area-inset-top))","reason":"CSS custom property depends on the element cascade environment"}),
+    );
+    let width_rule = var_width_rule("r2", 2, "var(--pad)");
+    let (_, target) = custom_width_case(vec![custom, width_rule]);
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 8.0),
+        "{target:#?}"
+    );
+}
+
 #[test]
 fn grid_area_spans_reach_row_and_column_model_properties() {
     let target = grid_target("grid-area", "span 2 / 1 / 2 / span 3");

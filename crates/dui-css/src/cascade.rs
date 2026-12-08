@@ -3490,6 +3490,31 @@ mod tests {
     }
 
     #[test]
+    fn max_size_none_is_the_specified_keyword() {
+        for property in ["max-width", "max-height"] {
+            let declaration = expand_declaration(
+                property,
+                "none",
+                false,
+                source(&format!("{property}: none;")),
+            );
+            let value = &declaration
+                .longhands
+                .iter()
+                .find(|longhand| longhand.css_property == property)
+                .expect(property)
+                .value;
+            assert_eq!(
+                value,
+                &m::StyleValue::Keyword {
+                    value: "none".into()
+                },
+                "{property}"
+            );
+        }
+    }
+
+    #[test]
     fn legacy_name_alias_cascades_as_the_standard_property_in_declaration_order() {
         let file = crate::parse_stylesheet(
             "bundle.css",

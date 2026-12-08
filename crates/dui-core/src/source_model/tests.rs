@@ -877,3 +877,21 @@ fn route_outlet_role_and_provenance_validate_and_require_role() {
         "expected roleProvenance error, got {errors:?}"
     );
 }
+
+#[test]
+fn only_maximum_sizes_accept_the_none_keyword() {
+    let none = StyleValue::Keyword {
+        value: "none".into(),
+    };
+    for property in [StyleProperty::MaxWidth, StyleProperty::MaxHeight] {
+        assert!(validate::accepts(property, &none), "{property:?}");
+    }
+    for property in [
+        StyleProperty::Width,
+        StyleProperty::Height,
+        StyleProperty::MinWidth,
+        StyleProperty::MinHeight,
+    ] {
+        assert!(!validate::accepts(property, &none), "{property:?}");
+    }
+}

@@ -9,6 +9,13 @@
   "sourceModelCommit": "3196e51e78eb72a7e26c2e68812df016bac42a3a",
   "cells": [
     {
+      "cell": "style.display=none",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for display",
+      "fixture": "adapters/render-web/fixtures/cells/style.display--none.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.display=none"
+    },
+    {
       "cell": "style.display=grid",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for display",
@@ -119,13 +126,6 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for display",
       "fixture": "adapters/render-web/fixtures/cells/style.display--list-item.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.display=list-item"
-    },
-    {
-      "cell": "style.display=none",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for display",
-      "fixture": "adapters/render-web/fixtures/cells/style.display--none.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.display=none"
     },
     {
       "cell": "style.display=inherit",
@@ -3991,6 +3991,13 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.maxWidth=fit"
     },
     {
+      "cell": "style.maxWidth=none",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for maxWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.maxWidth--none.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxWidth=none"
+    },
+    {
       "cell": "style.maxWidth=inherit",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for maxWidth",
@@ -4411,6 +4418,13 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for maxHeight",
       "fixture": "adapters/render-web/fixtures/cells/style.maxHeight--fit.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.maxHeight=fit"
+    },
+    {
+      "cell": "style.maxHeight=none",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for maxHeight",
+      "fixture": "adapters/render-web/fixtures/cells/style.maxHeight--none.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxHeight=none"
     },
     {
       "cell": "style.maxHeight=inherit",

@@ -23,6 +23,7 @@
 > 또한 비-sRGB 보간 공간에서 계산된 입증 색상의 `StyleValue::Color.css` 정확한 CSS computed-value 직렬화와 sRGB fallback 규칙은 아직 동기화되지 않았습니다.
 > 또한 스타일시트 load/error 내용 속성 핸들러 실행, 글꼴 `screenEvidence` 화면 적용 가능성 증거, 알 수 없는 글꼴에 의존하는 텍스트를 미해결로 유지하는 규칙은 아직 동기화되지 않았습니다.
 > 또한 스타일시트와 인라인 `style` declaration list가 parse time에 Chromium support baseline으로 알 수 없는 비 custom property 이름을 버리는 규칙(#956)은 아직 동기화되지 않았습니다.
+> 또한 확장 캡처 환경에서 CSS `env()` 길이를 평가하는 규칙, 직사각형 viewport의 safe-area inset `0px` 규칙, fallback/invalid 규칙과 선언별 `provenance: "environment"`(#955)는 아직 동기화되지 않았습니다.
 [English](../en/source-model.md) | [简体中文](../zh-CN/source-model.md) | 한국어
 
 > 이 문서는 [영어 원문](../en/source-model.md)의 한국어 번역이 및 계층 배경 채움 `fillLayers`와 유계 순수 식 `function`/`call`/`builtin`과 정적 리소스 `staticAsset`, 파일 지원 상태, 렌더 범위 객체 리터럴이다. 내용이 다르면 영어가 기준이다. 또한 정적 HTML 문서 스크립트 실행과 boot-data 면제 분류는 동기화되지 않았다.
@@ -263,7 +264,7 @@ TypeScript 어댑터는 쿼리 슬롯을 결정적인 데이터 샘플로 초기
 | | `grow` | number |
 | Spacing | `gap`, `paddingTop`, `paddingBottom`, `paddingStart`, `paddingEnd` | length |
 | | `marginTop`, `marginBottom`, `marginStart`, `marginEnd` | length, `auto` |
-| Size | `width`, `height`, `minWidth`, `maxWidth`, `minHeight`, `maxHeight` | length, `auto`, `fill`, `fit` |
+| Size | `width`, `height`, `minWidth`, `maxWidth`, `minHeight`, `maxHeight` | length, `auto`, `fill`, `fit`; `none`은 `maxWidth`와 `maxHeight`에만 |
 | Color | `color`, `background`, `borderColor` | color |
 | | `opacity` | number |
 | Typography | `fontFamily` | 아무 keyword |
