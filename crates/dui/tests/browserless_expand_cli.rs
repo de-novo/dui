@@ -2298,6 +2298,114 @@ document.head.appendChild(second);
 }
 
 #[test]
+fn inline_svg_style_participates_in_document_order_and_namespaces() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        &runtime_style_script(
+            r#"
+const shell = document.createElement('div');
+const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+svg.setAttribute('viewBox', '0 0 10 10');
+const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+const svgStyle = document.createElementNS('http://www.w3.org/2000/svg', 'style');
+svgStyle.textContent = '@namespace url(http://www.w3.org/2000/svg); .svg-order-target { font-size: 23px; } text { letter-spacing: 2px; }';
+defs.appendChild(svgStyle);
+svg.appendChild(defs);
+const svgText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+svgText.setAttribute('id', 'svg-order-target');
+svgText.setAttribute('class', 'svg-order-target');
+svgText.textContent = 'SVG text';
+svg.appendChild(svgText);
+shell.appendChild(svg);
+const htmlStyle = document.createElement('style');
+htmlStyle.textContent = '.svg-order-target { font-size: 11px; opacity: 0.5; } text { margin-top: 5px; }';
+shell.appendChild(htmlStyle);
+const htmlText = document.createElement('text');
+htmlText.setAttribute('id', 'html-type-probe');
+htmlText.textContent = 'HTML text';
+shell.appendChild(htmlText);
+window.__duiTarget = shell;
+"#,
+        ),
+    );
+    let out = directory.path().join("svg-inline-style.json");
+    let report = directory.path().join("svg-inline-style-execution.json");
+    let (response, stderr) = run_expand(
+        directory.path(),
+        &out,
+        &[
+            "--execute",
+            "--execution-report",
+            report.to_str().expect("utf-8 report path"),
+        ],
+    );
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let svg_text = element_with_id(&root, "svg-order-target").expect("svg text");
+    let html_text = element_with_id(&root, "html-type-probe").expect("html text");
+    let length = |element: &Value, property: &str| {
+        style_entries(element, property)
+            .into_iter()
+            .find_map(style_length_px)
+    };
+    let number = |element: &Value, property: &str| {
+        style_entries(element, property)
+            .into_iter()
+            .find_map(|entry| entry["value"]["value"].as_f64())
+    };
+    assert_eq!(
+        length(svg_text, "fontSize"),
+        Some(11.0),
+        "the later HTML sheet wins the shared declaration: {}",
+        serde_json::to_string_pretty(svg_text).unwrap_or_default()
+    );
+    assert_eq!(
+        length(svg_text, "letterSpacing"),
+        Some(2.0),
+        "the SVG sheet's own winner is resolved: {}",
+        serde_json::to_string_pretty(svg_text).unwrap_or_default()
+    );
+    assert_eq!(number(svg_text, "opacity"), Some(0.5), "{svg_text}");
+    assert_eq!(
+        length(html_text, "marginTop"),
+        Some(5.0),
+        "the HTML sheet's type selector still matches an HTML element after the SVG sheet: {}",
+        serde_json::to_string_pretty(html_text).unwrap_or_default()
+    );
+    assert!(
+        style_entries(html_text, "letterSpacing")
+            .into_iter()
+            .all(|entry| style_length_px(entry) != Some(2.0)),
+        "the SVG sheet's namespace must not qualify the HTML element: {}",
+        serde_json::to_string_pretty(html_text).unwrap_or_default()
+    );
+    let execution: Value = serde_json::from_slice(&fs::read(&report).expect("execution report"))
+        .expect("execution report json");
+    let sheets = execution["stylesheets"]
+        .as_array()
+        .expect("stylesheet evidence");
+    let svg_sheet = sheets
+        .iter()
+        .find(|sheet| {
+            sheet["kind"] == "style"
+                && sheet["ownerXpath"]
+                    .as_str()
+                    .is_some_and(|xpath| xpath.contains("/svg"))
+        })
+        .expect("svg style sheet evidence");
+    assert_eq!(svg_sheet["status"], "readable", "{svg_sheet}");
+    assert_eq!(svg_sheet["source"], "element-text", "{svg_sheet}");
+    assert!(
+        svg_sheet["cssText"]
+            .as_str()
+            .unwrap_or_default()
+            .contains(".svg-order-target"),
+        "{svg_sheet}"
+    );
+}
+
+#[test]
 fn unreadable_runtime_stylesheet_degrades_cascade_winners_to_unresolved() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_fixture(
