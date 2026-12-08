@@ -5040,8 +5040,9 @@ host.appendChild(view);
         wrong_comp_res["execution"]["reason"]
     );
 
-    // Case 3: Parameterized routeTemplate without concrete inputs stays unresolved with explicit reason;
-    // with mocked state inputs it executes with mock provenance.
+    // Case 3: Parameterized routeTemplate uses the deterministic mock route input with mock
+    // provenance when no concrete input is selected; explicit mocked state inputs can still
+    // choose a concrete URL.
     let template_dir = tempfile::tempdir().expect("template tempdir");
     let template_js = r#"
 window.addEventListener('hashchange', () => {});
@@ -5068,20 +5069,40 @@ fetch('/api/item/42').then((r) => r.json()).then((data) => {
         )],
         "./",
     );
-    let unresolved_out = template_dir.path().join("unresolved-template.json");
-    let (unresolved_res, _) = run_expand_component(
+    let deterministic_out = template_dir.path().join("deterministic-template.json");
+    let deterministic_report = template_dir.path().join("deterministic-report.json");
+    let (deterministic_res, deterministic_err) = run_expand_component(
         &template_dir.path().join("model/source-model.json"),
         "src/app/detail.component.ts#DetailComponent",
-        &unresolved_out,
-        &["--execute"],
+        &deterministic_out,
+        &[
+            "--execute",
+            "--execution-report",
+            deterministic_report.to_str().expect("report path"),
+        ],
     );
-    assert_eq!(unresolved_res["execution"]["status"], "execution-failed");
-    assert!(
-        unresolved_res["execution"]["reason"]
-            .as_str()
-            .is_some_and(|r| r.contains("execution-input-missing") && r.contains("/items/:id")),
-        "unexpected reason: {}",
-        unresolved_res["execution"]["reason"]
+    assert_eq!(
+        deterministic_res["status"], "ok",
+        "{deterministic_err} {deterministic_res}"
+    );
+    assert_eq!(
+        deterministic_res["execution"]["status"], "executed",
+        "{deterministic_res}"
+    );
+    let deterministic_report: Value =
+        serde_json::from_slice(&fs::read(&deterministic_report).expect("report"))
+            .expect("report json");
+    assert_eq!(
+        deterministic_report["routeProvenance"]["expectedRoute"],
+        "/items/mock"
+    );
+    assert_eq!(
+        deterministic_report["routeProvenance"]["settledRoute"],
+        "/items/mock"
+    );
+    assert_eq!(
+        deterministic_report["routeProvenance"]["inputProvenance"],
+        "mock"
     );
 
     let inputs_path = template_dir.path().join("inputs.json");

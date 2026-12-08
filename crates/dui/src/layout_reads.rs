@@ -202,6 +202,22 @@ fn collect_boxes<'a>(
     }
 }
 
+/// Positions and containing contexts in which a float cannot move anything. CSS 2.1
+/// §9.5 takes floats out of normal flow only for in-flow boxes; absolutely positioned
+/// boxes are already out of flow, and Flexbox §3/Grid §4 make floats inapplicable to
+/// flex and grid items. A `none` value is no float at all.
+fn float_cannot_affect_layout(position: Option<&str>, parent_display: Option<&str>) -> bool {
+    matches!(position, Some("absolute" | "fixed"))
+        || matches!(
+            parent_display,
+            Some("flex" | "inline-flex" | "grid" | "inline-grid")
+        )
+}
+
+fn float_value_is_none(text: &str) -> bool {
+    declaration_value_text(text).eq_ignore_ascii_case("none")
+}
+
 /// Unresolved style evidence on the element itself that can change geometry, each with
 /// the modeled property it names (`None` for unmodeled properties and other evidence).
 /// `scroll_container` says whether the element may be a scroll container; properties that
@@ -218,6 +234,7 @@ fn own_geometry_unknowns(
     node: Option<&BoxNode>,
     scroll_container: bool,
     ignored_unmodeled: &std::collections::BTreeSet<String>,
+    float_inapplicable: bool,
 ) -> Vec<(Option<sm::StyleProperty>, String)> {
     let mut out = Vec::new();
     if let Some(node) = node {
@@ -236,7 +253,9 @@ fn own_geometry_unknowns(
             && !ignored_unmodeled.contains(css_property)
     };
     for unmodeled in &element.unmodeled_style {
-        if affects_layout(&unmodeled.css_property) {
+        let float_no_effect = unmodeled.css_property == "float"
+            && (float_inapplicable || float_value_is_none(&unmodeled.text));
+        if affects_layout(&unmodeled.css_property) && !float_no_effect {
             out.push((
                 None,
                 format!(
@@ -491,12 +510,14 @@ fn folded(
     element: &sm::Element,
     proof: Proof,
     ignored_unmodeled: &std::collections::BTreeSet<String>,
+    float_inapplicable: bool,
 ) -> LocalProof {
     let column = ["col", "colgroup"]
         .iter()
         .any(|tag| element.tag.eq_ignore_ascii_case(tag));
     let unknown = column
-        || !own_geometry_unknowns(element, None, true, ignored_unmodeled).is_empty()
+        || !own_geometry_unknowns(element, None, true, ignored_unmodeled, float_inapplicable)
+            .is_empty()
         || element.style.iter().any(|declaration| {
             dui_layout::property_affects_geometry(declaration.property)
                 && value_unresolved(&declaration.value)
@@ -667,6 +688,24 @@ impl<'a> Context<'a> {
                     None
                 }
             })
+    }
+
+    /// Whether `float` cannot apply to this box. Position evidence may come from a
+    /// resolved keyword declaration or the layout facts; the flex/grid-item exception
+    /// is accepted only from an explicit parent display keyword, because an absent or
+    /// unresolved parent display cannot prove that exception.
+    fn float_inapplicable(&self, id: &str) -> bool {
+        let Some(entry) = self.elements.get(id) else {
+            return false;
+        };
+        let position = self
+            .style_keyword(id, sm::StyleProperty::Position)
+            .or(Some(self.position(id)));
+        let parent_display = entry
+            .parent
+            .as_deref()
+            .and_then(|parent| self.style_keyword(parent, sm::StyleProperty::Display));
+        float_cannot_affect_layout(position, parent_display)
     }
 
     fn computed_list_values(&self, id: &str) -> Option<ListStyleValues> {
@@ -980,7 +1019,7 @@ impl<'a> Context<'a> {
         };
         entry.element.unmodeled_style.iter().any(|unmodeled| {
             unmodeled.css_property == "float"
-                && simple_css_keyword(&unmodeled.text).as_deref() != Some("none")
+                && !float_value_is_none(&unmodeled.text)
                 && self.in_flow(id)
                 && !entry.parent.as_deref().is_some_and(|parent| {
                     self.display_value(parent)
@@ -1125,6 +1164,7 @@ impl<'a> Context<'a> {
         let inside_svg = entry.inside_svg;
         let node = self.boxes.get(id).copied();
         let ignored_unmodeled = self.unmodeled_no_effect_properties(id);
+        let float_inapplicable = self.float_inapplicable(id);
         if let Some(parent) = parent {
             match self.local_proof(&parent).proof {
                 Proof::Hidden => return inherited(Proof::Hidden),
@@ -1145,6 +1185,7 @@ impl<'a> Context<'a> {
                     element,
                     Proof::Unproven("an ancestor was not laid out".to_owned()),
                     &ignored_unmodeled,
+                    float_inapplicable,
                 );
             }
         }
@@ -1175,6 +1216,7 @@ impl<'a> Context<'a> {
                     element,
                     Proof::Unproven("element was not laid out".to_owned()),
                     &ignored_unmodeled,
+                    float_inapplicable,
                 );
             }
         }
@@ -1183,13 +1225,19 @@ impl<'a> Context<'a> {
                 element,
                 Proof::Unproven("element was not laid out".to_owned()),
                 &ignored_unmodeled,
+                float_inapplicable,
             );
         };
         if !finite(node) {
             return own(Proof::Unproven("box is not finite".to_owned()));
         }
-        let unknowns =
-            own_geometry_unknowns(element, Some(node), self.may_scroll(id), &ignored_unmodeled);
+        let unknowns = own_geometry_unknowns(
+            element,
+            Some(node),
+            self.may_scroll(id),
+            &ignored_unmodeled,
+            float_inapplicable,
+        );
         if let Some((_, reason)) = unknowns.first() {
             let visual_only = unknowns.iter().all(|(property, _)| {
                 matches!(
@@ -1710,6 +1758,21 @@ mod tests {
         assert_eq!(snap(99.5, 0.0), 100.0);
         assert_eq!(round_half_up(2.5), 3.0);
         assert_eq!(round_half_up(-2.5), -2.0);
+    }
+
+    #[test]
+    fn float_applicability_uses_only_specified_out_of_flow_contexts() {
+        assert!(float_value_is_none("float:none!important"));
+        assert!(!float_value_is_none("float:inline-start;"));
+        assert!(float_cannot_affect_layout(Some("absolute"), Some("block")));
+        assert!(float_cannot_affect_layout(Some("fixed"), None));
+        assert!(float_cannot_affect_layout(Some("static"), Some("flex")));
+        assert!(float_cannot_affect_layout(
+            Some("static"),
+            Some("inline-grid")
+        ));
+        assert!(!float_cannot_affect_layout(Some("static"), Some("block")));
+        assert!(!float_cannot_affect_layout(Some("relative"), Some("block")));
     }
 
     #[test]

@@ -2052,7 +2052,15 @@ fn parse_flex(raw: &str) -> Option<[&str; 3]> {
     let mut basis = None;
     for word in words {
         if word.parse::<f64>().is_ok() {
-            if grow.is_none() {
+            // CSS Flexbox 1 §7.1.1: a unitless zero is a flex factor unless two flex
+            // factors already precede it; only then can it be the zero length basis.
+            let zero_basis = word.parse::<f64>().ok() == Some(0.0)
+                && grow.is_some()
+                && shrink.is_some()
+                && basis.is_none();
+            if zero_basis {
+                basis = Some(word);
+            } else if grow.is_none() {
                 grow = Some(word);
             } else if shrink.is_none() {
                 shrink = Some(word);
@@ -3909,6 +3917,25 @@ mod tests {
         assert_eq!(
             declaration.longhands[0].value,
             m::StyleValue::Number { value: 0.0 }
+        );
+    }
+
+    #[test]
+    fn flex_unitless_zero_after_two_factors_is_the_basis() {
+        let declaration = expand_declaration("flex", "1 0 0", false, source("flex:1 0 0;"));
+        let values = declaration
+            .longhands
+            .iter()
+            .map(|longhand| (longhand.css_property.as_str(), &longhand.value))
+            .collect::<std::collections::BTreeMap<_, _>>();
+        assert_eq!(values["flex-grow"], &m::StyleValue::Number { value: 1.0 });
+        assert_eq!(values["flex-shrink"], &m::StyleValue::Number { value: 0.0 });
+        assert_eq!(
+            values["flex-basis"],
+            &m::StyleValue::Length {
+                value: 0.0,
+                unit: m::LengthUnit::Px
+            }
         );
     }
 
