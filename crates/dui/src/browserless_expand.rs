@@ -3064,7 +3064,14 @@ fn runtime_stylesheet_cascade(
                 when: unknown_sheet_media_bound(media, false),
             });
         }
-        let mut parsed = dui_css::parse_file(&file);
+        // Sheet starts keep each sheet's CSS Namespaces scope while source order remains
+        // document-wide.
+        let sheet_starts: Vec<u32> = combined
+            .segments
+            .iter()
+            .map(|segment| segment.start)
+            .collect();
+        let mut parsed = dui_css::parse_concatenated_file(&file, &sheet_starts);
         dui_css::finish_concatenated_cascade(&mut parsed, &combined.segments, &combined.line_maps);
         let mut table = parsed.model;
         table.candidate_sets.clear();

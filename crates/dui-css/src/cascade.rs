@@ -31,7 +31,34 @@ struct WalkState<'a> {
     error_ranges: Vec<(usize, usize)>,
     /// Default namespace from a leading `@namespace <uri>;` statement (CSS Namespaces 3 §2).
     default_namespace: Option<String>,
+    /// Top-level byte offsets at which concatenated sheets start. Namespace declarations are
+    /// scoped to one sheet, so this state resets at each boundary (CSS Namespaces 3 §3.2).
+    sheet_starts: Vec<usize>,
+    active_sheet: Option<usize>,
+    /// Whether the active sheet has already seen a non-ignored at-rule or style rule.
+    namespace_closed: bool,
     out: &'a mut CascadeTable,
+}
+
+impl WalkState<'_> {
+    fn begin_sheet_for_byte(&mut self, byte: usize) {
+        if self.sheet_starts.is_empty() {
+            return;
+        }
+        let index = self
+            .sheet_starts
+            .partition_point(|start| *start <= byte)
+            .checked_sub(1);
+        let Some(index) = index else {
+            return;
+        };
+        if self.active_sheet == Some(index) {
+            return;
+        }
+        self.active_sheet = Some(index);
+        self.default_namespace = None;
+        self.namespace_closed = false;
+    }
 }
 
 impl WalkState<'_> {
@@ -43,6 +70,22 @@ impl WalkState<'_> {
 }
 
 pub fn parse_file<S: Stylesheet + ?Sized>(file: &S) -> CascadeTable {
+    parse_file_impl(file, Vec::new())
+}
+
+/// Parse concatenated sheets without letting one sheet's `@namespace` scope into the next.
+/// `sheet_starts` is the ordered byte offset of every sheet in the concatenated text.
+pub fn parse_concatenated_file<S: Stylesheet + ?Sized>(
+    file: &S,
+    sheet_starts: &[u32],
+) -> CascadeTable {
+    let mut starts: Vec<usize> = sheet_starts.iter().map(|start| *start as usize).collect();
+    starts.sort_unstable();
+    starts.dedup();
+    parse_file_impl(file, starts)
+}
+
+fn parse_file_impl<S: Stylesheet + ?Sized>(file: &S, sheet_starts: Vec<usize>) -> CascadeTable {
     let mut out = CascadeTable {
         model: m::BuiltCssCascade {
             version: 1,
@@ -71,6 +114,9 @@ pub fn parse_file<S: Stylesheet + ?Sized>(file: &S) -> CascadeTable {
         order: 0,
         error_ranges,
         default_namespace: None,
+        sheet_starts,
+        active_sheet: None,
+        namespace_closed: false,
         out: &mut out,
     };
     walk(file, root, &Context::default(), &mut state);
@@ -96,10 +142,17 @@ fn walk_children<S: Stylesheet + ?Sized>(
     kids: &[Ast<'_>],
     context: &Context,
     state: &mut WalkState<'_>,
+    stylesheet_root: bool,
 ) {
     let mut i = 0usize;
     while i < kids.len() {
+        if stylesheet_root {
+            state.begin_sheet_for_byte(kids[i].start_byte());
+        }
         if let Some(dotted) = parse_dotted_layer_at(file.src(), kids, i) {
+            if stylesheet_root {
+                state.namespace_closed = true;
+            }
             match dotted {
                 DottedLayer::Statement {
                     names,
@@ -130,9 +183,37 @@ fn walk_children<S: Stylesheet + ?Sized>(
             }
             continue;
         }
+        if stylesheet_root && !namespace_position_is_preserved(file, kids[i]) {
+            state.namespace_closed = true;
+        }
         walk(file, kids[i], context, state);
         i += 1;
     }
+}
+
+/// Whether a top-level node may precede `@namespace` without making it misplaced.
+/// CSS Namespaces 3 §3.1 allows only `@charset` and `@import` before it; comments are
+/// ignored by CSS syntax. Other at-rules and style rules close the namespace position.
+fn namespace_position_is_preserved<S: Stylesheet + ?Sized>(file: &S, node: Ast<'_>) -> bool {
+    if matches!(
+        node.kind(),
+        "charset_statement" | "import_statement" | "namespace_statement" | "comment"
+    ) {
+        return true;
+    }
+    if !matches!(node.kind(), "at_rule" | "postcss_statement") {
+        return false;
+    }
+    let keyword = file
+        .text(node)
+        .trim_start()
+        .split(|c: char| c.is_ascii_whitespace() || c == '{' || c == ';')
+        .next()
+        .unwrap_or("");
+    matches!(
+        keyword.to_ascii_lowercase().as_str(),
+        "@charset" | "@import" | "@namespace"
+    )
 }
 
 fn walk<S: Stylesheet + ?Sized>(
@@ -142,7 +223,11 @@ fn walk<S: Stylesheet + ?Sized>(
     state: &mut WalkState<'_>,
 ) {
     match node.kind() {
-        "stylesheet" | "block" => {
+        "stylesheet" => {
+            let kids = children(node);
+            walk_children(file, &kids, context, state, true);
+        }
+        "block" => {
             let kids = children(node);
             if let Some(parent_selector) = &context.parent_selector {
                 emit_block_declarations(
@@ -154,7 +239,7 @@ fn walk<S: Stylesheet + ?Sized>(
                     state,
                 );
             }
-            walk_children(file, &kids, context, state);
+            walk_children(file, &kids, context, state, false);
         }
         "media_statement" => {
             let text = file.text(node);
@@ -205,7 +290,7 @@ fn walk<S: Stylesheet + ?Sized>(
             let mut nested = context.clone();
             nested.limits.insert(name.into());
             let kids = children(node);
-            walk_children(file, &kids, &nested, state);
+            walk_children(file, &kids, &nested, state, false);
         }
         "rule_set" => rule_set(file, node, context, state),
         "at_rule" | "postcss_statement" => {
@@ -264,7 +349,7 @@ fn walk<S: Stylesheet + ?Sized>(
                     nested.limits.insert(keyword.into());
                 }
                 let kids = children(node);
-                walk_children(file, &kids, &nested, state);
+                walk_children(file, &kids, &nested, state, false);
             }
         }
         "keyframes_statement" => keyframes_statement(file, node, state),
@@ -293,7 +378,7 @@ fn walk<S: Stylesheet + ?Sized>(
                 }
             }
             let kids = children(node);
-            walk_children(file, &kids, &nested, state);
+            walk_children(file, &kids, &nested, state, false);
         }
     }
 }
@@ -381,6 +466,17 @@ fn collect_declarations<S: Stylesheet + ?Sized>(
     (declarations, had_parse_error)
 }
 
+fn apply_default_namespace(ast: &mut m::CssSelectorAst, namespace: &str) {
+    for compound in &mut ast.compounds {
+        compound.namespace = Some(namespace.to_owned());
+        for pseudo in &mut compound.pseudo_classes {
+            for selector in &mut pseudo.selectors {
+                apply_default_namespace(selector, namespace);
+            }
+        }
+    }
+}
+
 fn emit_block_declarations<S: Stylesheet + ?Sized>(
     file: &S,
     selector_group: &str,
@@ -403,9 +499,7 @@ fn emit_block_declarations<S: Stylesheet + ?Sized>(
             ast.parse_error = true;
         }
         if let Some(namespace) = &state.default_namespace {
-            for compound in &mut ast.compounds {
-                compound.namespace = Some(namespace.clone());
-            }
+            apply_default_namespace(&mut ast, namespace);
         }
         for important in [false, true] {
             let selected: Vec<_> = declarations
@@ -465,7 +559,7 @@ fn namespace_statement(text: &str, context: &Context, state: &mut WalkState<'_>)
         && context.parent_selector.is_none()
         && context.when.is_empty()
         && context.limits.is_empty();
-    if !top_level || state.order > 0 {
+    if !top_level || state.namespace_closed {
         return;
     }
     let body = strip_css_comments(text);
@@ -2887,6 +2981,109 @@ mod tests {
                 table.model.rules
             );
         }
+    }
+
+    #[test]
+    fn concatenated_sheets_keep_namespace_scopes_separate() {
+        let first = "@namespace url(http://www.w3.org/2000/svg);\ntext { display: block; }";
+        let second = "text { margin: 0; }";
+        let third = "@namespace url(http://www.w3.org/1999/xhtml);\np { margin: 0; }";
+        let sources = [
+            crate::StylesheetSource {
+                path: "first.css",
+                src: first,
+                order_tied: false,
+                order_group: 0,
+            },
+            crate::StylesheetSource {
+                path: "second.css",
+                src: second,
+                order_tied: false,
+                order_group: 1,
+            },
+            crate::StylesheetSource {
+                path: "third.css",
+                src: third,
+                order_tied: false,
+                order_group: 2,
+            },
+        ];
+        let combined = crate::combine_sources(&sources).expect("combine namespace sheets");
+        let file = crate::StylesheetFile::parse("combined.css", combined.src)
+            .expect("parse concatenated namespace sheets");
+        let starts: Vec<u32> = combined
+            .segments
+            .iter()
+            .map(|segment| segment.start)
+            .collect();
+        let table = parse_concatenated_file(&file, &starts);
+        let namespaces: Vec<Option<&str>> = table
+            .model
+            .rules
+            .iter()
+            .map(|rule| rule.selector_ast.compounds[0].namespace.as_deref())
+            .collect();
+        assert_eq!(
+            namespaces,
+            vec![
+                Some("http://www.w3.org/2000/svg"),
+                None,
+                Some("http://www.w3.org/1999/xhtml"),
+            ],
+            "{:#?}",
+            table.model.rules
+        );
+        let orders: Vec<u32> = table
+            .model
+            .rules
+            .iter()
+            .map(|rule| rule.source_order)
+            .collect();
+        assert!(
+            orders.windows(2).all(|pair| pair[0] < pair[1]),
+            "{orders:?}"
+        );
+    }
+
+    #[test]
+    fn default_namespace_reaches_functional_selector_arguments() {
+        let file = crate::StylesheetFile::parse(
+            "ns.css",
+            "@namespace url(http://www.w3.org/2000/svg);\n:is(text, g) [fill] { display: block; }"
+                .to_owned(),
+        )
+        .expect("parse namespace sheet");
+        let table = parse_file(&file);
+        let nested = &table.model.rules[0].selector_ast.compounds[0].pseudo_classes[0].selectors;
+        assert!(
+            nested.iter().all(|selector| selector
+                .compounds
+                .iter()
+                .all(
+                    |compound| compound.namespace.as_deref() == Some("http://www.w3.org/2000/svg")
+                )),
+            "{nested:#?}"
+        );
+    }
+
+    #[test]
+    fn namespace_after_a_non_import_at_rule_is_ignored() {
+        let file = crate::StylesheetFile::parse(
+            "ns.css",
+            "@layer reset;\n@namespace url(http://www.w3.org/2000/svg);\ntext { display: block; }"
+                .to_owned(),
+        )
+        .expect("parse namespace sheet");
+        let table = parse_file(&file);
+        assert!(
+            table.model.rules.iter().all(|rule| rule
+                .selector_ast
+                .compounds
+                .iter()
+                .all(|compound| compound.namespace.is_none())),
+            "{:#?}",
+            table.model.rules
+        );
     }
 
     #[test]
