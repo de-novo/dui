@@ -67,6 +67,18 @@ impl WalkState<'_> {
             .iter()
             .any(|(err_start, err_end)| *err_start >= start && *err_end <= end)
     }
+
+    fn into_progress(self) -> (LayerTree, usize, u32) {
+        (self.layers, self.serial, self.order)
+    }
+}
+
+/// One independently parsed stylesheet in document order. Order metadata is cascade evidence
+/// supplied by the caller; parsing itself never crosses into another sheet.
+pub struct IndependentStylesheet<'a, S: Stylesheet + ?Sized> {
+    pub file: &'a S,
+    pub order_tied: bool,
+    pub order_group: u32,
 }
 
 pub fn parse_file<S: Stylesheet + ?Sized>(file: &S) -> CascadeTable {
@@ -85,8 +97,8 @@ pub fn parse_concatenated_file<S: Stylesheet + ?Sized>(
     parse_file_impl(file, starts)
 }
 
-fn parse_file_impl<S: Stylesheet + ?Sized>(file: &S, sheet_starts: Vec<usize>) -> CascadeTable {
-    let mut out = CascadeTable {
+fn empty_cascade_table() -> CascadeTable {
+    CascadeTable {
         model: m::BuiltCssCascade {
             version: 1,
             support_baseline: Some(m::BuiltCssSupportBaseline {
@@ -102,7 +114,76 @@ fn parse_file_impl<S: Stylesheet + ?Sized>(file: &S, sheet_starts: Vec<usize>) -
             unknown_sheets: vec![],
         },
         ids: BTreeMap::new(),
+    }
+}
+
+fn finish_cascade_table(
+    mut out: CascadeTable,
+    layers: LayerTree,
+    tied_rule_ranges: &[(usize, usize, bool, u32)],
+    tied_keyframes_ranges: &[(usize, usize, bool, u32)],
+) -> CascadeTable {
+    let tied_minimums = |ranges: &[(usize, usize, bool, u32)], order_at: &dyn Fn(usize) -> u32| {
+        let mut minimums = BTreeMap::new();
+        for (start, end, tied, group) in ranges {
+            if !tied {
+                continue;
+            }
+            for index in *start..*end {
+                let order = order_at(index);
+                minimums
+                    .entry(*group)
+                    .and_modify(|current: &mut u32| *current = (*current).min(order))
+                    .or_insert(order);
+            }
+        }
+        minimums
     };
+    let rule_minimums = tied_minimums(tied_rule_ranges, &|index| {
+        out.model.rules[index].source_order
+    });
+    for (start, end, tied, group) in tied_rule_ranges {
+        if !tied {
+            continue;
+        }
+        for index in *start..*end {
+            if let Some(order) = rule_minimums.get(group) {
+                out.model.rules[index].source_order = *order;
+            }
+        }
+    }
+    let keyframes_minimums = tied_minimums(tied_keyframes_ranges, &|index| {
+        out.model.keyframes[index].source_order
+    });
+    for (start, end, tied, group) in tied_keyframes_ranges {
+        if !tied {
+            continue;
+        }
+        for index in *start..*end {
+            if let Some(order) = keyframes_minimums.get(group) {
+                out.model.keyframes[index].source_order = *order;
+            }
+        }
+    }
+    let layer_names = layers.ordered_names();
+    out.model.layers = layer_names
+        .iter()
+        .enumerate()
+        .map(|(order, name)| m::BuiltCssLayer {
+            name: name.clone(),
+            order: order as u32,
+        })
+        .collect();
+    let mut all = BTreeSet::new();
+    for rule in &out.model.rules {
+        all.extend(rule.match_limits.iter().cloned());
+    }
+    out.model.match_limits = all.into_iter().collect();
+    out
+}
+
+fn parse_file_impl<S: Stylesheet + ?Sized>(file: &S, sheet_starts: Vec<usize>) -> CascadeTable {
+    let mut out = empty_cascade_table();
     let root = file.tree().root_node();
     let error_ranges = unrecoverable_errors(file.src(), root)
         .into_iter()
@@ -120,21 +201,62 @@ fn parse_file_impl<S: Stylesheet + ?Sized>(file: &S, sheet_starts: Vec<usize>) -
         out: &mut out,
     };
     walk(file, root, &Context::default(), &mut state);
-    let layer_names = state.layers.ordered_names();
-    out.model.layers = layer_names
-        .iter()
-        .enumerate()
-        .map(|(order, name)| m::BuiltCssLayer {
-            name: name.clone(),
-            order: order as u32,
-        })
-        .collect();
-    let mut all = BTreeSet::new();
-    for rule in &out.model.rules {
-        all.extend(rule.match_limits.iter().cloned());
+    let progress = state.into_progress();
+    finish_cascade_table(out, progress.0, &[], &[])
+}
+
+/// Parse independent sheets as one document-ordered cascade without letting a parse error,
+/// unclosed block or unterminated comment consume text from the next sheet. Layer state and
+/// source order are document-wide; namespace state stays per sheet because each file has its
+/// own tree.
+pub fn parse_independent_files<S: Stylesheet + ?Sized>(
+    inputs: &[IndependentStylesheet<'_, S>],
+) -> CascadeTable {
+    let mut out = empty_cascade_table();
+    let mut layers = LayerTree::default();
+    let mut serial = 0usize;
+    let mut order = 0u32;
+    let mut rule_ranges = Vec::new();
+    let mut keyframes_ranges = Vec::new();
+    for input in inputs {
+        let file = input.file;
+        let rules_start = out.model.rules.len();
+        let keyframes_start = out.model.keyframes.len();
+        let root = file.tree().root_node();
+        let error_ranges = unrecoverable_errors(file.src(), root)
+            .into_iter()
+            .map(|node| (node.start_byte(), node.end_byte()))
+            .collect();
+        let mut state = WalkState {
+            layers,
+            serial,
+            order,
+            error_ranges,
+            default_namespace: None,
+            sheet_starts: Vec::new(),
+            active_sheet: None,
+            namespace_closed: false,
+            out: &mut out,
+        };
+        walk(file, root, &Context::default(), &mut state);
+        let progress = state.into_progress();
+        layers = progress.0;
+        serial = progress.1;
+        order = progress.2;
+        rule_ranges.push((
+            rules_start,
+            out.model.rules.len(),
+            input.order_tied,
+            input.order_group,
+        ));
+        keyframes_ranges.push((
+            keyframes_start,
+            out.model.keyframes.len(),
+            input.order_tied,
+            input.order_group,
+        ));
     }
-    out.model.match_limits = all.into_iter().collect();
-    out
+    finish_cascade_table(out, layers, &rule_ranges, &keyframes_ranges)
 }
 
 fn walk_children<S: Stylesheet + ?Sized>(
@@ -3148,6 +3270,55 @@ mod tests {
             orders.windows(2).all(|pair| pair[0] < pair[1]),
             "{orders:?}"
         );
+    }
+
+    #[test]
+    fn independent_sheets_keep_an_unclosed_block_from_hiding_the_next_file() {
+        let first = crate::StylesheetFile::parse("first.css", ".first{color:red".to_owned())
+            .expect("parse first sheet");
+        let second = crate::StylesheetFile::parse("second.css", ".second{color:blue}".to_owned())
+            .expect("parse second sheet");
+        let table = parse_independent_files(&[
+            IndependentStylesheet {
+                file: &first,
+                order_tied: false,
+                order_group: 0,
+            },
+            IndependentStylesheet {
+                file: &second,
+                order_tied: false,
+                order_group: 1,
+            },
+        ]);
+        let selectors: Vec<_> = table
+            .model
+            .rules
+            .iter()
+            .map(|rule| rule.selector.as_str())
+            .collect();
+        assert!(
+            selectors.contains(&".second"),
+            "the second sheet's rule must survive the first sheet's unclosed block: {selectors:?}"
+        );
+        let second_rule = table
+            .model
+            .rules
+            .iter()
+            .find(|rule| rule.selector == ".second")
+            .expect("second sheet rule");
+        assert_eq!(second_rule.declarations[0].from.location.file, "second.css");
+        let orders: Vec<u32> = table
+            .model
+            .rules
+            .iter()
+            .map(|rule| rule.source_order)
+            .collect();
+        assert_eq!(orders, {
+            let mut sorted = orders.clone();
+            sorted.sort_unstable();
+            sorted.dedup();
+            sorted
+        });
     }
 
     #[test]

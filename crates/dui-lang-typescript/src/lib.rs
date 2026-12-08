@@ -3626,15 +3626,15 @@ fn document_supplement_key(
 }
 
 fn built_sheet_key(
-    file: &File,
+    files_sha256: &str,
     input: &built_css::BuiltCssInput,
     width: Option<u32>,
     root_attribute: Option<(&str, &str)>,
     theme_classes: style::built::ThemeClasses,
 ) -> String {
     let mut hasher = Sha256::new();
-    hash_part(&mut hasher, "built-sheet-v2");
-    hash_part(&mut hasher, &file.sha256);
+    hash_part(&mut hasher, "built-sheet-v3");
+    hash_part(&mut hasher, files_sha256);
     for ordered in &input.files {
         hash_part(&mut hasher, &ordered.path.to_string_lossy());
         hash_part(&mut hasher, &ordered.order_group.to_string());
@@ -4614,7 +4614,7 @@ fn extract_in_context_impl<'a>(
     let built_bundle = if artifact.is_empty() {
         None
     } else if let Some(input) = built_css {
-        match built_css::concatenate(&files, input) {
+        match built_css::load(&files, input) {
             Ok(bundle) => Some(bundle),
             Err(reason) => {
                 diagnostics.push(m::Diagnostic {
@@ -4638,8 +4638,7 @@ fn extract_in_context_impl<'a>(
         .as_ref()
         .zip(built_css)
         .and_then(|(bundle, input)| {
-            let file = bundle.file.clone();
-            let key = built_sheet_key(&file, input, width, root_attribute, theme_classes);
+            let key = built_sheet_key(&bundle.sha256, input, width, root_attribute, theme_classes);
             if let Some(cached) = cache
                 .built_sheet
                 .as_ref()
@@ -4648,11 +4647,16 @@ fn extract_in_context_impl<'a>(
                 return Some(cached.sheet.clone());
             }
             match (syntax::CachedSheetTryBuilder {
-                file,
-                sheet_builder: |file| {
-                    let mut sheet =
-                        style::built::Sheet::new(file, width, root_attribute, theme_classes)?;
-                    sheet.finish_concatenated_files(&bundle.segments, &bundle.line_maps);
+                built: bundle.clone(),
+                sheet_builder: |built| {
+                    let (files, order) = built.inputs();
+                    let sheet = style::built::Sheet::independent(
+                        &files,
+                        &order,
+                        width,
+                        root_attribute,
+                        theme_classes,
+                    )?;
                     Ok::<_, String>(sheet)
                 },
             }
