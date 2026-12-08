@@ -635,7 +635,7 @@ fn expand_command_with_os_language(
             "component": component,
             "output": out_path,
             "execution": execution_preparation.failure.as_ref().map_or_else(
-                || if execute.enabled { json!({"status":"executed","evidence":execution_preparation.evidence}) } else { json!({"status":"off"}) },
+                || if execute.enabled { json!({"status":"executed","evidence":execution_preparation.evidence,"verification":browserless_expand::executed_verification(&expanded_model)}) } else { json!({"status":"off"}) },
                 |reason| {
                     let mut entry = json!({"status":"execution-failed","reason":reason,"fallback":"static-labelled"});
                     if let Some(evidence) = execution_preparation.evidence.as_ref() {

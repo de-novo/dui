@@ -1259,6 +1259,172 @@ box.setAttribute('data-measured', String(box.offsetLeft));
     );
 }
 
+/// Neutral fixture for #922: a text cell measures its own overflow with `scrollWidth` and, on
+/// overflow, swaps itself for wrapper markup and rewrites a status line elsewhere. dui answers
+/// `scrollWidth` with NaN, so the comparison is false and neither mutation happens. The cell
+/// was committed before the read and never changes afterwards, and so was the status line, so
+/// only a document-wide taint keeps their branch-dependent values out of the facts.
+fn overflow_switch_script(measure: &str) -> String {
+    format!(
+        r#"
+const style = document.createElement('style');
+style.textContent = '.cell {{ padding-left: 12px; overflow: hidden; white-space: nowrap; width: 40px; }} .tip {{ padding-left: 0px; overflow: visible; }} .status {{ margin-top: 3px; }}';
+document.head.appendChild(style);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const status = document.createElement('p');
+status.className = 'status';
+status.textContent = 'fits';
+const cell = document.createElement('div');
+cell.className = 'cell';
+cell.textContent = 'A long text value that is wider than its cell';
+root.append(status, cell);
+document.body.appendChild(root);
+if ({measure}) {{
+  const tip = document.createElement('span');
+  tip.className = 'tip';
+  tip.textContent = cell.textContent;
+  cell.replaceWith(tip);
+  status.textContent = 'overflows';
+}}
+"#
+    )
+}
+
+fn find_element_by_class<'a>(node: &'a Value, class: &str) -> Option<&'a Value> {
+    if node["props"]["class"]["value"].as_str() == Some(class) {
+        return Some(node);
+    }
+    node.get("children")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .find_map(|child| find_element_by_class(child, class))
+}
+
+fn collect_elements<'a>(node: &'a Value, out: &mut Vec<&'a Value>) {
+    if node.get("kind").and_then(Value::as_str) == Some("element") {
+        out.push(node);
+    }
+    for child in node
+        .get("children")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        collect_elements(child, out);
+    }
+}
+
+#[test]
+fn unknown_layout_read_makes_the_settled_screen_unverified() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        &overflow_switch_script("cell.offsetWidth < cell.scrollWidth"),
+    );
+    let out = directory.path().join("layout-taint.json");
+    let report = directory.path().join("layout-taint-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["execution"]["status"], "executed");
+    let report = report_json(&report);
+    let answers = &report["measurementReads"]["nonFiniteAnswers"];
+    assert!(
+        answers["count"].as_u64().is_some_and(|count| count >= 1),
+        "{answers}"
+    );
+    assert_eq!(answers["first"]["api"], "scrollWidth", "{answers}");
+    assert!(
+        answers["first"]["xpath"]
+            .as_str()
+            .is_some_and(|xpath| xpath.ends_with("/main[1]/div[1]")),
+        "{answers}"
+    );
+
+    let model: Value =
+        serde_json::from_slice(&fs::read(&out).expect("expanded output")).expect("expanded json");
+    assert!(
+        model["diagnostics"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .any(|diagnostic| diagnostic["code"] == "layout-read-unknown"
+                && diagnostic["message"]
+                    .as_str()
+                    .is_some_and(|message| message.contains("scrollWidth"))),
+        "{}",
+        model["diagnostics"]
+    );
+    assert_eq!(
+        response["execution"]["verification"]["status"], "unverified",
+        "{response}"
+    );
+    assert_eq!(
+        response["execution"]["verification"]["reason"], "layout-read-unknown",
+        "{response}"
+    );
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let mut elements = Vec::new();
+    collect_elements(&root, &mut elements);
+    assert!(!elements.is_empty());
+    for element in &elements {
+        assert_eq!(
+            element["props"]["data-dui-layout-read"]["value"], "unknown",
+            "every settled element is tainted: {element}"
+        );
+    }
+    // The screen is unverified, not unresolved: the observed declarations stay as decided, so
+    // the executed screen is still drawn styled. The NaN branch kept the plain cell.
+    let cell = find_element_by_class(&root, "cell").expect("NaN branch keeps the plain cell");
+    let padding = style_entries(cell, "paddingStart")
+        .into_iter()
+        .find_map(style_length_px);
+    assert_eq!(padding, Some(12.0), "{cell}");
+    assert!(
+        !serde_json::to_string(&root)
+            .expect("root json")
+            .contains("layout read unknown"),
+        "no declaration is rewritten: {root}"
+    );
+    let status = find_element_by_class(&root, "status").expect("status line");
+    assert!(!style_entries(status, "marginTop").is_empty(), "{status}");
+}
+
+#[test]
+fn finite_layout_reads_leave_the_settled_document_untainted() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    // Same component, but the branch reads only a box the layout bridge proves.
+    write_fixture(
+        directory.path(),
+        &overflow_switch_script("cell.getBoundingClientRect().width > 1000"),
+    );
+    let out = directory.path().join("layout-known.json");
+    let report = directory.path().join("layout-known-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["execution"]["status"], "executed");
+    let report = report_json(&report);
+    assert_eq!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{}",
+        report["measurementReads"]
+    );
+    let expanded = fs::read_to_string(&out).expect("expanded output");
+    assert!(!expanded.contains("data-dui-layout-read"), "{expanded}");
+    assert!(!expanded.contains("layout-read-unknown"), "{expanded}");
+    assert!(
+        response["execution"]["verification"].is_null(),
+        "{response}"
+    );
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let cell = find_element_by_class(&root, "cell").expect("plain cell");
+    let padding = style_entries(cell, "paddingStart")
+        .into_iter()
+        .find_map(style_length_px);
+    assert_eq!(padding, Some(12.0), "{cell}");
+}
+
 #[test]
 fn layout_bridge_scales_bounding_rects_but_not_resize_observer_content_boxes() {
     let directory = tempfile::tempdir().expect("tempdir");

@@ -11,6 +11,7 @@
 
 > 2026-12-07: 영어판에 화면 범위 스타일 증거 incomplete를 기존 unresolved 표시로 보여주는 설명이 추가되었다.
 > 2026-12-07: 영어판에 SvelteKit 및 Angular 프레임워크 라우트 인벤토리 설명이 추가되었다.
+> 2026-12-08: 영어판에 실행 결과 `unverified (layout-read-unknown)` 카드 라벨과 화면 전체 표시 설명(#922)이 추가되었다.
 [English](../en/web-viewer.md) | [简体中文](../zh-CN/web-viewer.md) | 한국어
 
 ## 1. 범위와 진입점
