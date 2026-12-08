@@ -4,9 +4,9 @@
 //! executing scripts, starting a server, or opening a browser. Framework integrations should call
 //! this crate instead of duplicating HTML parsing in Next/Vue/Astro adapters.
 
+use dui_core::served_content::{StylesheetResponseDecision, stylesheet_response_decision};
 use dui_core::{html_parser, source_model as m};
 use dui_css::properties::DIRECT;
-use dui_css::served_content::{StylesheetResponseDecision, stylesheet_response_decision};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::{

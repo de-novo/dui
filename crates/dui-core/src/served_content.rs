@@ -1,6 +1,6 @@
 //! Served-content-type facts and the browser stylesheet response decision.
 
-use dui_core::html_parser::HtmlDocumentMode;
+use crate::html_parser::HtmlDocumentMode;
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::OnceLock;

@@ -6,7 +6,6 @@ license.workspace = true
 publish = false
 
 [dependencies]
-serde_json.workspace = true
 dui-core.workspace = true
 sha2.workspace = true
 tree-sitter.workspace = true

@@ -147,8 +147,8 @@ pub(crate) fn document_resources(project: &Path, artifact: Option<&Path>) -> Doc
                         out.stylesheet_links.insert(absolute, location);
                     }
                 } else if let Some(path) = normalize_local_path(&html_path, href) {
-                    use dui_css::served_content::StylesheetResponseDecision;
-                    match dui_css::served_content::stylesheet_response_decision(
+                    use dui_core::served_content::StylesheetResponseDecision;
+                    match dui_core::served_content::stylesheet_response_decision(
                         &path,
                         href,
                         Some(document_mode),

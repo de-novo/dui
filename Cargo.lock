@@ -282,7 +282,6 @@ name = "dui-css"
 version = "0.2.0"
 dependencies = [
  "dui-core",
- "serde_json",
  "sha2",
  "tree-sitter",
  "tree-sitter-css",

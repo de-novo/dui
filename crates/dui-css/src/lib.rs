@@ -13,7 +13,6 @@ pub mod fill;
 pub mod fonts;
 pub mod properties;
 pub mod property_effects;
-pub mod served_content;
 mod source;
 pub mod supports;
 pub mod syntax;
