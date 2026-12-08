@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
 pub const SUPPORT_ENGINE: &str = "chromium";
-pub const SUPPORT_DATA_VERSION: &str = "chromium-support-v1.2026-12-03";
+pub const SUPPORT_DATA_VERSION: &str = "chromium-support-v1.2026-12-08";
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum SupportFact {
@@ -46,6 +46,7 @@ impl SupportFact {
 struct SupportData {
     declarations: BTreeMap<String, bool>,
     selectors: BTreeMap<String, bool>,
+    properties: BTreeMap<String, bool>,
 }
 
 fn boolean_section(text: &str, section: &str) -> BTreeMap<String, bool> {
@@ -90,6 +91,7 @@ fn load_support_data() -> SupportData {
     SupportData {
         declarations: boolean_section(text, "declarations"),
         selectors: boolean_section(text, "selectors"),
+        properties: boolean_section(text, "properties"),
     }
 }
 
@@ -409,6 +411,42 @@ fn evaluate(text: &str, depth: usize) -> SupportFact {
     SupportFact::Unknown
 }
 
+/// Normalize one declaration property name when the fixed Chromium support baseline
+/// accepts it. CSS escapes are decoded before the ASCII-case-insensitive standard-property
+/// lookup. Custom properties keep their source case-sensitive spelling and need no table
+/// entry, preserving the cascade's existing escaped-name evidence. `None` means Chrome
+/// would drop the declaration at parse time.
+pub fn declaration_property_name(raw_name: &str) -> Option<String> {
+    let raw_name = raw_name.trim();
+    if !crate::syntax::is_css_ident_with_escapes(raw_name) {
+        return None;
+    }
+    if raw_name.starts_with("--") {
+        return Some(raw_name.to_owned());
+    }
+    let decoded = crate::value::css_ident(raw_name)?;
+    if decoded.starts_with("--") {
+        return Some(decoded);
+    }
+    let normalized = decoded.to_ascii_lowercase();
+    if support_data().properties.is_empty()
+        || support_data()
+            .properties
+            .get(&normalized)
+            .copied()
+            .unwrap_or(false)
+    {
+        Some(normalized)
+    } else {
+        None
+    }
+}
+
+/// Whether the fixed Chromium support baseline accepts this declaration property name.
+pub fn known_declaration_property(raw_name: &str) -> bool {
+    declaration_property_name(raw_name).is_some()
+}
+
 /// Evaluate one `@supports` precondition against the fixed Chromium support baseline.
 /// Malformed logic, unlisted features and unlisted selector arguments are unknown.
 pub fn evaluate_supports(query: &str) -> SupportFact {
@@ -454,6 +492,40 @@ mod tests {
             evaluate_supports("(display: grid) or (definitely-unknown-dui-feature: value)"),
             SupportFact::Yes,
         );
+    }
+
+    #[test]
+    fn chromium_property_names_come_from_the_support_baseline() {
+        for accepted in [
+            "width",
+            "accent-color",
+            "float",
+            "-webkit-user-select",
+            "-webkit-margin-start",
+        ] {
+            assert!(known_declaration_property(accepted), "{accepted}");
+        }
+        assert!(
+            known_declaration_property("WIDTH"),
+            "names are ASCII case-insensitive"
+        );
+        assert!(known_declaration_property("--fixture-custom"));
+        assert_eq!(
+            declaration_property_name("\\77 idth").as_deref(),
+            Some("width")
+        );
+        assert_eq!(
+            declaration_property_name("\\2d\\2d fixture-custom").as_deref(),
+            Some("--fixture-custom")
+        );
+        for dropped in [
+            "webkit-user-select",
+            "-moz-user-select",
+            "-webkit-backdrop-filter",
+            "definitely-unknown-dui-property",
+        ] {
+            assert!(!known_declaration_property(dropped), "{dropped}");
+        }
     }
 
     #[test]
