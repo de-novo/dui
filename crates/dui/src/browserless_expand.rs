@@ -3327,6 +3327,114 @@ fn supersede_static_readable_stylesheets(model: &mut SourceModel) {
     }
 }
 
+/// Stylesheet owner identities used to correlate document font faces with the executed
+/// sheets that declared them. URLs are exact evidence; no host, suffix or file-name matching.
+fn stylesheet_identity_candidates(sheet: &Value, project_root: &Path) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    for key in ["resolvedHref", "finalUrl", "href"] {
+        if let Some(value) = sheet.get(key).and_then(Value::as_str) {
+            if !value.is_empty() {
+                out.insert(value.to_owned());
+            }
+        }
+    }
+    if let Some(file) = sheet.get("file").and_then(Value::as_str) {
+        out.insert(file.to_owned());
+        if let Some(relative) = project_relative_evidence_path(file, project_root) {
+            out.insert(relative);
+        }
+    }
+    out
+}
+
+/// A font face is screen evidence only when its containing sheet is proven to apply on
+/// screen. Complex media queries stay unproven here rather than being evaluated against a
+/// guessed environment; `print` is never the screen medium.
+fn stylesheet_media_proven_screen(media: &str) -> bool {
+    matches!(
+        media.trim().to_ascii_lowercase().as_str(),
+        "" | "all" | "screen" | "only screen"
+    )
+}
+
+/// Font extraction runs ahead of execution, so it can collect `@font-face` rules from a
+/// sheet even when execution later proves that the sheet does not apply on screen (for
+/// example a print sheet) or cannot prove its settled state (an unreadable sheet, an
+/// unexecuted load/error handler, an unresolved import, or a parse-crossing error). Loading
+/// those faces anyway would invent a screen font the model did not prove. Remove exactly the
+/// faces correlated with such sheets and leave a diagnostic; unrelated faces are unchanged.
+fn strip_font_faces_without_screen_proven_sheet(
+    model: &mut SourceModel,
+    execution: &Value,
+    project_root: &Path,
+    table: &sm::BuiltCssCascade,
+) {
+    let Some(document) = model.document_style.as_mut() else {
+        return;
+    };
+    if document.font_faces.is_empty() {
+        return;
+    }
+    let Some(sheets) = execution.get("stylesheets").and_then(Value::as_array) else {
+        return;
+    };
+    let unknown_positions: BTreeSet<u32> = table
+        .unknown_sheets
+        .iter()
+        .map(|sheet| sheet.position)
+        .collect();
+    let mut unproven_identities = BTreeSet::new();
+    for (position, sheet) in sheets.iter().enumerate() {
+        let readable = sheet.get("status").and_then(Value::as_str) == Some("readable");
+        let disabled = sheet.get("disabled").and_then(Value::as_bool) == Some(true);
+        let unsupported = sheet
+            .get("unsupportedReason")
+            .and_then(Value::as_str)
+            .is_some();
+        let unexecuted_handler =
+            sheet.get("unexecutedEventHandler").and_then(Value::as_bool) == Some(true);
+        let media = sheet
+            .get("media")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        let proven_on_screen = readable
+            && !disabled
+            && !unsupported
+            && !unexecuted_handler
+            && stylesheet_media_proven_screen(media)
+            && !unknown_positions.contains(&(position as u32));
+        if !proven_on_screen {
+            unproven_identities.extend(stylesheet_identity_candidates(sheet, project_root));
+        }
+    }
+    if unproven_identities.is_empty() {
+        return;
+    }
+    let before = document.font_faces.len();
+    let mut examples = Vec::new();
+    document.font_faces.retain(|face| {
+        let remove = face
+            .stylesheet
+            .as_ref()
+            .is_some_and(|stylesheet| unproven_identities.contains(stylesheet));
+        if remove && examples.len() < 3 {
+            examples.push(face.family.clone());
+        }
+        !remove
+    });
+    let removed = before - document.font_faces.len();
+    if removed > 0 {
+        model.diagnostics.push(sm::Diagnostic {
+            code: "font-face-sheet-unproven".into(),
+            message: format!(
+                "{removed} font face(s) are not screen evidence because their containing stylesheet is absent, unreadable, media-bound away from screen, or has an unproven settled state ({})",
+                examples.join(", ")
+            ),
+            location: None,
+        });
+    }
+}
+
 fn apply_runtime_stylesheet_cascade(
     model: &mut SourceModel,
     execution: &Value,
@@ -3346,6 +3454,7 @@ fn apply_runtime_stylesheet_cascade(
     record_initial_stylesheet_evidence(model, execution, project_root, html);
     record_failed_stylesheet_loads(model, execution);
     append_runtime_stylesheet_files(model, execution);
+    strip_font_faces_without_screen_proven_sheet(model, execution, project_root, &table);
     let unknown = table.unknown_sheets.len();
     let unbounded = table
         .unknown_sheets
@@ -6450,6 +6559,54 @@ mod tests {
         assert_eq!(
             selected_route_for_component(&model, "home.ts#Home", None),
             Ok(Some("/home".to_owned()))
+        );
+    }
+
+    #[test]
+    fn font_faces_from_a_sheet_not_proven_on_screen_are_not_render_evidence() {
+        let mut model = screens_model(&[]);
+        model.document_style = serde_json::from_value(json!({
+            "fontFaces":[
+                {
+                    "id":"print-sheet#font-face-0","family":"ScreenTest","stylesheet":"https://fonts.example.test/print.css",
+                    "sources":[{"kind":"external","url":"https://fonts.example.test/test.woff2"}],
+                    "origin":"syntax","location":{"file":"index.html","line":1,"column":1,"start":0,"end":1}
+                },
+                {
+                    "id":"screen-sheet#font-face-0","family":"ScreenProven","stylesheet":"https://fonts.example.test/screen.css",
+                    "sources":[{"kind":"external","url":"https://fonts.example.test/proven.woff2"}],
+                    "origin":"syntax","location":{"file":"index.html","line":1,"column":1,"start":0,"end":1}
+                }
+            ]
+        }))
+        .ok();
+        let execution = json!({
+            "stylesheets":[
+                {"kind":"link","status":"readable","resolvedHref":"https://fonts.example.test/print.css","finalUrl":"https://fonts.example.test/print.css","media":"print","unexecutedEventHandler":true,"cssText":"@font-face{font-family:ScreenTest;src:url(test.woff2)}"},
+                {"kind":"link","status":"readable","resolvedHref":"https://fonts.example.test/screen.css","finalUrl":"https://fonts.example.test/screen.css","media":"screen","cssText":"@font-face{font-family:ScreenProven;src:url(proven.woff2)}"}
+            ]
+        });
+        let table = empty_runtime_cascade();
+        strip_font_faces_without_screen_proven_sheet(
+            &mut model,
+            &execution,
+            Path::new("."),
+            &table,
+        );
+        let faces = &model
+            .document_style
+            .as_ref()
+            .expect("document style")
+            .font_faces;
+        assert_eq!(faces.len(), 1, "{faces:#?}");
+        assert_eq!(faces[0].family, "ScreenProven");
+        assert!(
+            model
+                .diagnostics
+                .iter()
+                .any(|diagnostic| diagnostic.code == "font-face-sheet-unproven"),
+            "{:?}",
+            model.diagnostics
         );
     }
 
