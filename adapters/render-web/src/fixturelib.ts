@@ -99,7 +99,7 @@ export function scalarCss(value: Json | undefined, view: View): string | undefin
     return `clamp(${lengthCss(value.min, view)}, ${lengthCss(value.preferred, view)}, ${lengthCss(value.max, view)})`;
   }
   if (value.kind === "number") return String(value.value);
-  if (value.kind === "color") return value.value;
+  if (value.kind === "color") return String(value.css ?? value.value);
   if (value.kind === "keyword") return value.value;
   return undefined;
 }
@@ -266,7 +266,7 @@ function pushNumber(css: string[], property: string, value: Json | undefined): v
 }
 
 function pushColor(css: string[], property: string, value: Json | undefined): void {
-  if (value?.kind === "color") push(css, property, value.value);
+  if (value?.kind === "color") push(css, property, String(value.css ?? value.value));
 }
 
 function pushKeyword(css: string[], property: string, value: Json | undefined): void {

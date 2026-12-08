@@ -524,7 +524,7 @@ pub fn shadow_color(raw: &str, vars: &BTreeMap<&str, Option<&str>>) -> Option<St
     } else {
         crate::value::color(raw)
     }?;
-    let V::Color { value } = parsed else {
+    let V::Color { value, .. } = parsed else {
         return None;
     };
     Some(value)

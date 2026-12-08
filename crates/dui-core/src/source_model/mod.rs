@@ -1882,9 +1882,14 @@ pub enum StyleValue {
         preferred: Length,
         max: Length,
     },
-    /// Lowercase sRGB hex, `#rrggbb` or `#rrggbbaa`.
+    /// Lowercase sRGB hex, `#rrggbb` or `#rrggbbaa`. `css` is the exact CSS
+    /// computed-value serialization when a color was computed in a non-sRGB
+    /// interpolation space; it is evidence for CSS renderers, while `value`
+    /// remains the platform-neutral sRGB approximation.
     Color {
         value: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        css: Option<String>,
     },
     Number {
         #[serde(serialize_with = "number")]

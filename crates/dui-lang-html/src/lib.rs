@@ -469,7 +469,7 @@ fn longhand_text(value: &m::StyleValue) -> String {
     match value {
         m::StyleValue::Unresolved { text, .. } => text.clone(),
         m::StyleValue::Keyword { value } => value.clone(),
-        m::StyleValue::Color { value } => value.clone(),
+        m::StyleValue::Color { value, .. } => value.clone(),
         m::StyleValue::Number { value } => value.to_string(),
         m::StyleValue::Length { value, unit } => format!("{value}{}", length_unit_text(*unit)),
         _ => "CSS value".into(),

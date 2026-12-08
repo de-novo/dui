@@ -322,7 +322,7 @@ fn parse_color(raw: &str) -> Option<String> {
     if raw.eq_ignore_ascii_case("transparent") {
         return Some("#00000000".into());
     }
-    if let super::V::Color { value } = color(raw)? {
+    if let super::V::Color { value, .. } = color(raw)? {
         return Some(value);
     }
     let lower = raw.to_ascii_lowercase();

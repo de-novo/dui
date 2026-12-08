@@ -269,7 +269,7 @@ fn prove(collected: &Collected) -> Vec<(Target, m::StyleDeclaration)> {
 
 fn same_outcome(base: &m::StyleDeclaration, scheme: &m::StyleDeclaration) -> bool {
     match (&base.value, &scheme.value) {
-        (V::Color { value: left }, V::Color { value: right }) => left == right,
+        (V::Color { value: left, .. }, V::Color { value: right, .. }) => left == right,
         (
             V::Unresolved {
                 text: left_text,
@@ -377,7 +377,7 @@ fn trace_error(fact: &DeclFact, vars: &Variables) -> Option<ResolveError> {
 
 fn color_refinement(fact: &DeclFact, vars: &Variables) -> Option<Box<V>> {
     match color_of(fact, vars, true) {
-        Some(V::Color { value }) => Some(Box::new(V::Color { value })),
+        Some(V::Color { value, css }) => Some(Box::new(V::Color { value, css })),
         _ => None,
     }
 }
@@ -385,10 +385,10 @@ fn color_refinement(fact: &DeclFact, vars: &Variables) -> Option<Box<V>> {
 fn color_of(fact: &DeclFact, vars: &Variables, refinement: bool) -> Option<V> {
     let mut stack = Vec::new();
     let resolved = resolve_text(&fact.raw, fact.target, vars, refinement, &mut stack, 0).ok()?;
-    let V::Color { value } = super::color(&resolved)? else {
+    let V::Color { value, css } = super::color(&resolved)? else {
         return None;
     };
-    Some(V::Color { value })
+    Some(V::Color { value, css })
 }
 
 fn style_declaration(

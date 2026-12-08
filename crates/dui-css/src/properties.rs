@@ -193,15 +193,12 @@ pub fn alpha_mix(raw: &str, vars: &BTreeMap<&str, Option<&str>>) -> Option<V> {
         .strip_suffix(')')?
         .split(',')
         .map(str::trim);
-    if !matches!(args.next()?, "in srgb" | "in oklab" | "in oklch") {
+    let space = args.next()?;
+    if !matches!(space, "in srgb" | "in oklab" | "in oklch") {
         return None;
     }
     let (base, weight) = args.next()?.rsplit_once(' ')?;
-    if args.next()? != "transparent" || args.next().is_some() {
-        return None;
-    }
-    let fraction = weight.strip_suffix('%')?.parse::<f64>().ok()? / 100.;
-    if !(0.0..=1.0).contains(&fraction) {
+    if args.next()? != "transparent" || args.next().is_some() || !weight.ends_with('%') {
         return None;
     }
     let base = if let Some(key) = base.strip_prefix("var(").and_then(|v| v.strip_suffix(')')) {
@@ -209,10 +206,7 @@ pub fn alpha_mix(raw: &str, vars: &BTreeMap<&str, Option<&str>>) -> Option<V> {
     } else {
         base
     };
-    let V::Color { value } = crate::value::color(base)? else {
-        return None;
-    };
-    crate::value::with_alpha(&value, fraction)
+    crate::value::color(&format!("color-mix({space}, {base} {weight}, transparent)"))
 }
 pub fn css_words(raw: &str) -> Vec<&str> {
     let mut out = Vec::new();

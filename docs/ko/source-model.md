@@ -19,6 +19,7 @@
 > 또한 브라우저리스 실행 환경의 기록 전용 `CanvasRenderingContext2D`/`OffscreenCanvas` 2D 컨텍스트, 미지원 컨텍스트(`webgl` 등)의 `null` 반환 및 기록, 결정적/미해결 `measureText`, 투명 `getImageData`와 결정적 빈 `toDataURL`/`toBlob`, 그리고 각 `<canvas>`의 `unrenderable (canvas drawing not rasterized)` 및 배치 크기 보고 규칙은 아직 동기화되지 않았습니다.
 > 또한 레이아웃 브리지가 측정 읽기를 읽기 시점 xpath가 아닌 노드 동일성(`measurementReads.lookups`의 읽기 시점/정착 xpath)으로 응답하는 규칙과 그 고정점 조건은 아직 동기화되지 않았습니다.
 > 또한 근사 렌더러가 `unrenderable` 캔버스를 자체 박스 크기의 레이블 플레이스홀더로 그리는 규칙은 아직 동기화되지 않았습니다.
+> 또한 비-sRGB 보간 공간에서 계산된 입증 색상의 `StyleValue::Color.css` 정확한 CSS computed-value 직렬화와 sRGB fallback 규칙은 아직 동기화되지 않았습니다.
 [English](../en/source-model.md) | [简体中文](../zh-CN/source-model.md) | 한국어
 
 > 이 문서는 [영어 원문](../en/source-model.md)의 한국어 번역이 및 계층 배경 채움 `fillLayers`와 유계 순수 식 `function`/`call`/`builtin`과 정적 리소스 `staticAsset`, 파일 지원 상태, 렌더 범위 객체 리터럴이다. 내용이 다르면 영어가 기준이다. 또한 정적 HTML 문서 스크립트 실행과 boot-data 면제 분류는 동기화되지 않았다.

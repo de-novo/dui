@@ -4587,7 +4587,7 @@ fn style_value_css_text(value: &sm::StyleValue) -> Option<String> {
             css_length_text(preferred),
             css_length_text(max)
         )),
-        sm::StyleValue::Color { value } => Some(value.clone()),
+        sm::StyleValue::Color { value, .. } => Some(value.clone()),
         sm::StyleValue::Number { value } => Some(css_number(*value)),
         sm::StyleValue::Keyword { value } => Some(value.clone()),
         sm::StyleValue::Unresolved { text, .. } => Some(text.clone()),
@@ -4666,14 +4666,16 @@ fn custom_value_from_winner(
     from: &sm::StyleSource,
     element: usize,
 ) -> CustomEnvironmentValue {
-    // CSS custom properties carry token streams. In particular a lexical unitless zero is
-    // a number token even though ordinary length parsing also accepts it as a zero length.
-    // Preserve that one ambiguous lexical form; other values already round-trip through
-    // their typed representation.
+    // CSS custom properties carry token streams, not the typed value of the property that
+    // eventually consumes them. Preserve the stylesheet token stream for substitution:
+    // canonicalizing it here can lose information (for example the exact color notation
+    // and precision inside a later color-mix). A value containing var() still uses
+    // the typed cascade result because that substitution is scoped to the declaring element.
+    // The typed value remains available for cascade equivalence and consumers of the
+    // custom property itself.
     if from.syntax == sm::StyleSyntax::Stylesheet
         && let Some(raw) = custom_declaration_raw_text(&from.text)
-        && matches!(raw, "0" | "+0" | "-0" | "0.0" | "+0.0" | "-0.0")
-        && matches!(value, sm::StyleValue::Length { value, .. } if *value == 0.0)
+        && !raw.to_ascii_lowercase().contains("var(")
     {
         return custom_value_from_raw(raw, Some(element));
     }
@@ -5799,6 +5801,7 @@ fn parse_color_text(text: &str) -> Option<sm::StyleValue> {
         .or_else(|| color_mix_rgba(text))
         .map(|color| sm::StyleValue::Color {
             value: css_color_hex(color),
+            css: None,
         })
 }
 
@@ -5898,7 +5901,7 @@ fn parse_box_shadow_text(text: &str) -> Option<sm::StyleValue> {
                 }
                 lengths.push(value);
             } else if color.is_none()
-                && let Some(sm::StyleValue::Color { value: hex }) = parse_color_text(token)
+                && let Some(sm::StyleValue::Color { value: hex, .. }) = parse_color_text(token)
             {
                 color = canonical_shadow_color(&hex);
                 if color.is_none() {
@@ -6591,6 +6594,7 @@ fn current_color_value(
                 sm::StyleValue::Keyword { ref value } if value.eq_ignore_ascii_case("initial") => {
                     return Some(sm::StyleValue::Color {
                         value: "#000000".into(),
+                        css: None,
                     });
                 }
                 value if accepts_style_value(sm::StyleProperty::Color, &value) => {
@@ -6610,6 +6614,7 @@ fn current_color_value(
     }
     Some(sm::StyleValue::Color {
         value: "#000000".into(),
+        css: None,
     })
 }
 
@@ -7101,6 +7106,7 @@ fn fill_scalar_value(
             if property == P::DotColor {
                 Some(sm::StyleValue::Color {
                     value: ink.color.clone(),
+                    css: None,
                 })
             } else {
                 ink.start.as_ref().map(|length| sm::StyleValue::Length {
@@ -7323,7 +7329,7 @@ fn shadow_scalar_value(property: sm::StyleProperty, text: &str) -> Option<Option
         return None;
     }
     let color = match parse_color_text(tokens[0]) {
-        Some(sm::StyleValue::Color { value }) => value,
+        Some(sm::StyleValue::Color { value, .. }) => value,
         _ => return None,
     };
     let mut lengths = Vec::new();
@@ -7350,7 +7356,10 @@ fn shadow_scalar_value(property: sm::StyleProperty, text: &str) -> Option<Option
                 unit: sm::LengthUnit::Px,
             }
         }
-        P::ShadowColor => sm::StyleValue::Color { value: color },
+        P::ShadowColor => sm::StyleValue::Color {
+            value: color,
+            css: None,
+        },
         _ => unreachable!(),
     };
     Some(Some(scalar))

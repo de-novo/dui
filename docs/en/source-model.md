@@ -460,7 +460,7 @@ When a platform cannot express a value, the renderer must not substitute a visua
 | --- | --- |
 | `length` | `value` and `unit`: `px`, `rem`, `em`, `ch`, `ex`, `cap`, `ic`, `lh`, `rlh`, `percent`, `pt`, `dp`, `sp`, `vw`, `vh`, `svw`, `svh`, `lvw`, `lvh`, `dvw`, `dvh`, `vmin`, `vmax` |
 | `clamp` | literal length operands `min`, `preferred` and `max` |
-| `color` | `value`: lowercase sRGB `#rrggbb` or `#rrggbbaa` |
+| `color` | `value`: lowercase sRGB `#rrggbb` or `#rrggbbaa`; optional `css`: the exact CSS computed-value serialization when a proven color was computed in a non-sRGB interpolation space. `value` remains the platform-neutral sRGB approximation and CSS renderers use `css` when present |
 | `number` | `value` |
 | `keyword` | `value` from the property's list |
 | `tracks` | nonempty ordered `tracks`. Each track is a length, `{fr: number}`, keyword `auto`, `min-content` or `max-content`, or a `{min, max}` pair of tracks |

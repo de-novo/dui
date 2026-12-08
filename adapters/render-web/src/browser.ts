@@ -380,7 +380,7 @@ function scalarCss(value: Json | undefined, input: Required<RenderInput>): strin
   if (value.kind === "length") return lengthCss(value, input);
   if (value.kind === "clamp") return clampCss(value, input);
   if (value.kind === "number") return String(value.value);
-  if (value.kind === "color") return String(value.value);
+  if (value.kind === "color") return String(value.css ?? value.value);
   if (value.kind === "keyword") return String(value.value);
   if (value.kind === "cssText") return String(value.value);
   return undefined;
@@ -1184,7 +1184,7 @@ function applyResolvedStyle(
   };
   const setColor = (cssProperty: string, property: string) => {
     const value = values[property];
-    if (value?.kind === "color") style.setProperty(cssProperty, value.value);
+    if (value?.kind === "color") style.setProperty(cssProperty, String(value.css ?? value.value));
     else if (value?.kind === "cssText") style.setProperty(cssProperty, value.value);
     else if (value?.kind === "keyword" && value.value === "inherit")
       style.setProperty(cssProperty, "inherit");

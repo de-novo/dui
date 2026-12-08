@@ -5316,7 +5316,7 @@ mod tests {
             .find(|d| d.property == dui_core::source_model::StyleProperty::Color)
             .map(|d| &d.value);
         match color {
-            Some(dui_core::source_model::StyleValue::Color { value }) => {
+            Some(dui_core::source_model::StyleValue::Color { value, .. }) => {
                 assert_eq!(value, "#0000ff")
             }
             other => panic!("expected resolved cascade color, got {other:?}"),
@@ -5364,7 +5364,7 @@ mod tests {
             .find(|d| d.property == dui_core::source_model::StyleProperty::Color)
             .map(|d| &d.value);
         match color {
-            Some(dui_core::source_model::StyleValue::Color { value }) => {
+            Some(dui_core::source_model::StyleValue::Color { value, .. }) => {
                 assert_eq!(value, "#0000ff")
             }
             other => panic!("expected resolved cascade color, got {other:?}"),
@@ -5536,7 +5536,7 @@ mod tests {
             Some("x"),
         );
         match resolved_color(&el) {
-            Some(dui_core::source_model::StyleValue::Color { value }) => {
+            Some(dui_core::source_model::StyleValue::Color { value, .. }) => {
                 assert_eq!(value, "#336699")
             }
             other => panic!("expected registered initial color, got {other:?}"),
@@ -5554,7 +5554,7 @@ mod tests {
             Some("x"),
         );
         match resolved_color(&el) {
-            Some(dui_core::source_model::StyleValue::Color { value }) => {
+            Some(dui_core::source_model::StyleValue::Color { value, .. }) => {
                 assert_eq!(value, "#00ff00")
             }
             other => panic!("expected class custom property to beat universal, got {other:?}"),
@@ -5613,7 +5613,7 @@ mod tests {
             Some("x"),
         );
         match resolved_color(&el) {
-            Some(dui_core::source_model::StyleValue::Color { value }) => {
+            Some(dui_core::source_model::StyleValue::Color { value, .. }) => {
                 assert_eq!(value, "#00ff00")
             }
             other => panic!("expected initial custom property fallback color, got {other:?}"),
@@ -5640,7 +5640,7 @@ mod tests {
                 d.when.is_none()
                     && matches!(
                         &d.value,
-                        dui_core::source_model::StyleValue::Color { value } if value == "#ffffff"
+                        dui_core::source_model::StyleValue::Color { value, .. } if value == "#ffffff"
                     )
             }),
             "expected unconditional root dark base color, got {colors:?}"
@@ -5651,7 +5651,7 @@ mod tests {
                     d.when.as_ref().and_then(|when| when.color_scheme) == Some(scheme)
                         && matches!(
                             &d.value,
-                            dui_core::source_model::StyleValue::Color { value } if value == hex
+                            dui_core::source_model::StyleValue::Color { value, .. } if value == hex
                         )
                 }),
                 "expected {scheme:?} themed color {hex}, got {colors:?}"
@@ -5954,7 +5954,7 @@ mod tests {
             Some("x"),
         );
         match resolved_color(&el) {
-            Some(dui_core::source_model::StyleValue::Color { value }) => {
+            Some(dui_core::source_model::StyleValue::Color { value, .. }) => {
                 assert_eq!(value, "#00ff00")
             }
             other => panic!("expected outer fallback after invalid nested var, got {other:?}"),

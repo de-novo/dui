@@ -671,9 +671,12 @@ impl<'a> Check<'a> {
                     }
                 }
             }
-            StyleValue::Color { value } => {
+            StyleValue::Color { value, css } => {
                 if !is_hex_color(value) {
                     self.error(format!("{pointer}/value"), "must be #rrggbb or #rrggbbaa");
+                }
+                if let Some(css) = css {
+                    self.non_empty(format!("{pointer}/css"), css);
                 }
             }
             StyleValue::Keyword { value } => self.non_empty(format!("{pointer}/value"), value),

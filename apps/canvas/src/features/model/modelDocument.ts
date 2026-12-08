@@ -105,7 +105,7 @@ type Value =
       max: ModelLength;
     }
   | { kind: "number"; value: number }
-  | { kind: "color"; value: string }
+  | { kind: "color"; value: string; css?: string }
   | { kind: "keyword"; value: string }
   | { kind: "fillLayers"; layers: FillLayer[] }
   | { kind: "transforms"; operations: TransformOperation[] }
@@ -522,7 +522,8 @@ function cssValue(v: Value, env: LengthEnvironment): string | undefined {
     const parts = [v.min, v.preferred, v.max].map((part) => cssLength(part, env));
     return parts.every((part) => part !== undefined) ? `clamp(${parts.join(", ")})` : undefined;
   }
-  if (v.kind === "number" || v.kind === "color") return String(v.value);
+  if (v.kind === "number") return String(v.value);
+  if (v.kind === "color") return String(v.css ?? v.value);
   if (v.kind === "keyword") {
     const keywords: Record<string, string> = {
       spaceBetween: "space-between",
