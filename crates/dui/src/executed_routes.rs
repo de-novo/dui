@@ -196,6 +196,50 @@ fn router_candidates(source_root: &Path, model: &sm::SourceModel) -> Vec<RouterC
     out
 }
 
+fn model_relative_path(root: &Path, path: &Path) -> Option<String> {
+    let full = if path.is_absolute() {
+        path.to_path_buf()
+    } else {
+        root.join(path)
+    };
+    let full = full.canonicalize().ok().unwrap_or(full);
+    let root = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
+    full.strip_prefix(root)
+        .ok()
+        .and_then(|path| path.to_str())
+        .map(|path| path.replace(std::path::MAIN_SEPARATOR, "/"))
+}
+
+fn reachable_router_candidates(
+    source_root: &Path,
+    entry: &Path,
+    model: &sm::SourceModel,
+    candidates: Vec<RouterCandidate>,
+) -> Vec<RouterCandidate> {
+    let Some(start) = model_relative_path(source_root, entry) else {
+        return Vec::new();
+    };
+    let files: std::collections::BTreeMap<&str, &sm::SourceFile> = model
+        .files
+        .iter()
+        .map(|file| (file.path.as_str(), file))
+        .collect();
+    let mut reachable = BTreeSet::new();
+    let mut pending = vec![start];
+    while let Some(path) = pending.pop() {
+        if !reachable.insert(path.clone()) {
+            continue;
+        }
+        if let Some(file) = files.get(path.as_str()) {
+            pending.extend(file.imports.iter().cloned());
+        }
+    }
+    candidates
+        .into_iter()
+        .filter(|candidate| reachable.contains(&candidate.path))
+        .collect()
+}
+
 fn application_root_candidate(
     source_root: &Path,
     entry: &Path,
@@ -1080,7 +1124,12 @@ pub(crate) fn apply(
     entry: &Path,
     model: &mut sm::SourceModel,
 ) -> ExecutedRouteReport {
-    let candidates = router_candidates(source_root, model);
+    let candidates = reachable_router_candidates(
+        source_root,
+        entry,
+        model,
+        router_candidates(source_root, model),
+    );
     if candidates.is_empty() {
         return ExecutedRouteReport::default();
     }
