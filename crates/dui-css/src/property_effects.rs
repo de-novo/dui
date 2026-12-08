@@ -288,12 +288,12 @@ mod tests {
                 "{property} should not degrade paint or layout"
             );
         }
-        for property in [
-            "filter",
-            "clip-path",
-            "mix-blend-mode",
-            "unknown-future-prop",
-        ] {
+        let clip_path = classify("clip-path");
+        assert!(
+            clip_path.affects_paint && !clip_path.affects_layout && clip_path.degrades(),
+            "clip-path is paint-only in the spec-derived effects table"
+        );
+        for property in ["filter", "mix-blend-mode", "unknown-future-prop"] {
             let effect = classify(property);
             assert!(
                 effect.affects_paint && effect.affects_layout && effect.degrades(),
