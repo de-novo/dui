@@ -651,15 +651,66 @@
       "affectsPaint": true,
       "affectsLayout": true,
       "scrollContainerOnly": true,
+      "layoutDependsOn": "classic-scrollbars",
       "category": "scrollbar",
-      "spec": "CSS Scrollbars Styling Module Level 1 §3 (scrollbar-width): applies to scroll containers and sets the thickness of their scrollbars, which can change the scrollbar gutter; it has no effect on elements that are not scroll containers."
+      "spec": "CSS Scrollbars Styling Module Level 1 §3 (scrollbar-width): applies to scroll containers and sets the thickness of their scrollbars, which can change the scrollbar gutter; it has no effect on elements that are not scroll containers. CSS Overflow Module Level 3 (scrollbar gutter definition): only classic scrollbars are placed in the scrollbar gutter and take space; overlay scrollbars take none, so the thickness changes no layout with them."
     },
     "scrollbar-gutter": {
       "affectsPaint": false,
       "affectsLayout": true,
       "scrollContainerOnly": true,
+      "layoutDependsOn": "classic-scrollbars",
       "category": "scrollbar",
-      "spec": "CSS Overflow Module Level 3 §5.1 (scrollbar-gutter): applies to scroll containers and reserves space for the scrollbar gutter; it has no effect on elements that are not scroll containers."
+      "spec": "CSS Overflow Module Level 3 §5.1 (scrollbar-gutter): applies to scroll containers and reserves space for the scrollbar gutter; it has no effect on elements that are not scroll containers. The scrollbar gutter definition in the same module: the gutter is the space classic scrollbars occupy; overlay scrollbars are not placed in a gutter and reserve no space."
+    },
+    "text-size-adjust": {
+      "affectsPaint": true,
+      "affectsLayout": true,
+      "layoutDependsOn": "text-inflation",
+      "category": "text-inflation",
+      "spec": "CSS Mobile Text Size Adjustment Module Level 1 (text-size-adjust): controls the automatic text size adjustment (text inflation) a user agent may apply; it changes text size only where the user agent performs that adjustment."
+    },
+    "-webkit-text-size-adjust": {
+      "affectsPaint": true,
+      "affectsLayout": true,
+      "layoutDependsOn": "text-inflation",
+      "category": "text-inflation",
+      "spec": "CSS Mobile Text Size Adjustment Module Level 1 (prefixed text-size-adjust): controls the automatic text size adjustment (text inflation) a user agent may apply; it changes text size only where the user agent performs that adjustment."
+    },
+    "font-feature-settings": {
+      "affectsPaint": true,
+      "affectsLayout": true,
+      "layoutDependsOn": "font-shaping",
+      "category": "font-shaping",
+      "spec": "CSS Fonts Module Level 4 (font-feature-settings): low-level control of OpenType font features, which select and position glyphs; its layout effect is limited to the advances of the element's text."
+    },
+    "font-variation-settings": {
+      "affectsPaint": true,
+      "affectsLayout": true,
+      "layoutDependsOn": "font-shaping",
+      "category": "font-shaping",
+      "spec": "CSS Fonts Module Level 4 (font-variation-settings): low-level control of variable font axis values, which change glyph outlines and metrics; its layout effect is limited to the advances of the element's text."
+    },
+    "font-variant-numeric": {
+      "affectsPaint": true,
+      "affectsLayout": true,
+      "layoutDependsOn": "font-shaping",
+      "category": "font-shaping",
+      "spec": "CSS Fonts Module Level 4 (font-variant-numeric): selects alternate glyphs for numbers, fractions and ordinal markers; its layout effect is limited to the advances of the element's text."
+    },
+    "font-variant-ligatures": {
+      "affectsPaint": true,
+      "affectsLayout": true,
+      "layoutDependsOn": "font-shaping",
+      "category": "font-shaping",
+      "spec": "CSS Fonts Module Level 4 (font-variant-ligatures): enables or disables ligature and contextual glyph substitution; its layout effect is limited to the advances of the element's text."
+    },
+    "font-kerning": {
+      "affectsPaint": true,
+      "affectsLayout": true,
+      "layoutDependsOn": "font-shaping",
+      "category": "font-shaping",
+      "spec": "CSS Fonts Module Level 4 (font-kerning): controls the use of the font's kerning information, which adjusts the spacing between glyphs; its layout effect is limited to the advances of the element's text."
     }
   }
 }
