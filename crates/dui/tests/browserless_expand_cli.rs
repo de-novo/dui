@@ -1539,6 +1539,76 @@ if (clip.offsetWidth < clip.scrollWidth) status.setAttribute('data-overflow', 'y
     assert!(!expanded.contains("data-overflow"), "{expanded}");
 }
 
+/// Layout is not local: a box whose own styles are all proven still moves when an earlier
+/// sibling's size is unknown. The unknown taints its whole layout scope, so a read of the
+/// later box answers NaN. An unknown inside an absolutely positioned subtree changes no box
+/// outside it, so the same read stays answered when the unknown moves there.
+#[test]
+fn unknown_box_taints_its_layout_scope_but_not_outside_an_out_of_flow_subtree() {
+    let script = |unknown_class: &str| {
+        format!(
+            r#"
+const style = document.createElement('style');
+style.textContent = '.frame {{ position: relative; }} .unknown {{ width: 40px; height: 10px; zoom: 2; }} .layer {{ position: absolute; top: 0; left: 0; width: 30px; height: 30px; }} .probe {{ width: 20px; height: 6px; }}';
+document.head.appendChild(style);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+root.className = 'frame';
+const layer = document.createElement('div');
+layer.className = 'layer';
+const first = document.createElement('div');
+first.className = '{unknown_class}';
+const inner = document.createElement('div');
+inner.className = 'unknown';
+layer.appendChild(inner);
+const probe = document.createElement('div');
+probe.className = 'probe';
+root.append(layer, first, probe);
+document.body.appendChild(root);
+const top = probe.getBoundingClientRect().top;
+if (top === top) probe.setAttribute('data-top', String(probe.offsetTop));
+"#
+        )
+    };
+    // The earlier in-flow sibling carries the unknown: the probe's position is not proven.
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(directory.path(), &script("unknown"));
+    let out = directory.path().join("tainted.json");
+    let report = directory.path().join("tainted-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    let report = report_json(&report);
+    let answers = &report["measurementReads"]["nonFiniteAnswers"];
+    assert_eq!(
+        answers["first"]["api"], "getBoundingClientRect",
+        "{answers}"
+    );
+    assert_eq!(
+        response["execution"]["verification"]["reason"], "layout-read-unknown",
+        "{response}"
+    );
+    let expanded = fs::read_to_string(&out).expect("expanded output");
+    assert!(!expanded.contains("data-top"), "{expanded}");
+
+    // Only the absolutely positioned layer holds the unknown: the probe is answered, and
+    // its offsetTop is what Chrome reports (the empty sibling above it has no height).
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(directory.path(), &script("plain"));
+    let out = directory.path().join("isolated.json");
+    let report = directory.path().join("isolated-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    let report = report_json(&report);
+    assert_eq!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{}",
+        report["measurementReads"]
+    );
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let probe = find_element_by_class(&root, "probe").expect("probe");
+    assert_eq!(probe["props"]["data-top"]["value"], "0", "{probe}");
+}
+
 #[test]
 fn layout_bridge_scales_bounding_rects_but_not_resize_observer_content_boxes() {
     let directory = tempfile::tempdir().expect("tempdir");

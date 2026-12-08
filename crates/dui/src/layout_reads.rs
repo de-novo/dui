@@ -14,7 +14,15 @@
 //!   layout, and no other unresolved style evidence;
 //! - the element is not inside SVG content (SVG shapes have no CSS box);
 //! - no ancestor has an unknown `display`, or a `display` that `dui-layout` does not lay
-//!   out the children of (`contents`).
+//!   out the children of (`contents`);
+//! - no other box of the same layout is unknown. Layout is not local: an unknown size
+//!   moves the following siblings, resizes auto-sized ancestors and, through them, every
+//!   box that shares their formatting contexts, and an unknown containing block moves its
+//!   descendants. So every element whose own geometry is unknown (or that `dui-layout`
+//!   leaves out of the layout) taints its layout scope: the subtree of its nearest
+//!   absolutely or fixed positioned ancestor-or-self, whose size and position the
+//!   surrounding flow does not depend on, or the whole document when there is none.
+//!   Every box inside a tainted scope is unproven.
 //!
 //! An element (or one of its ancestors) whose `display: none` is proven has no box, so it
 //! answers zeros as Chrome does. Values derived from a proven box carry further proof
@@ -80,7 +88,21 @@ struct Context<'a> {
     children: BTreeMap<String, Vec<String>>,
     boxes: BTreeMap<String, &'a BoxNode>,
     facts: &'a LayoutFacts,
+    /// Proofs from the element and its ancestors alone.
+    local_proofs: BTreeMap<String, LocalProof>,
+    /// Roots of layout scopes that hold an unknown box, with the first reason found.
+    tainted_scopes: BTreeMap<String, String>,
     proofs: BTreeMap<String, Proof>,
+}
+
+/// A proof from the element and its ancestors alone, before other boxes of the same
+/// layout are considered. `source` says the unknown is the element's own (its geometry
+/// or its presence in the layout), so it taints its layout scope; an unknown inherited
+/// from an ancestor, or SVG content, does not add a new one.
+#[derive(Clone, Debug)]
+struct LocalProof {
+    proof: Proof,
+    source: bool,
 }
 
 fn literal_text(parts: &[sm::Expr]) -> Option<String> {
@@ -219,65 +241,166 @@ impl<'a> Context<'a> {
         self.fact(id).and_then(|fact| fact.display.as_deref())
     }
 
+    /// The final proof: the local proof, unless a layout scope holding the element is
+    /// tainted by another unknown box.
     fn proof(&mut self, id: &str) -> Proof {
         if let Some(proof) = self.proofs.get(id) {
             return proof.clone();
         }
-        let proof = self.compute_proof(id);
+        let proof = match self.local_proof(id).proof {
+            Proof::Proven => match self.tainting_scope(id) {
+                Some(reason) => {
+                    Proof::Unproven(format!("another box of its layout is unproven ({reason})"))
+                }
+                None => Proof::Proven,
+            },
+            other => other,
+        };
         self.proofs.insert(id.to_owned(), proof.clone());
         proof
     }
 
-    fn compute_proof(&mut self, id: &str) -> Proof {
+    /// The reason of the first tainted layout scope that holds `id` (the element or an
+    /// ancestor roots it).
+    fn tainting_scope(&self, id: &str) -> Option<String> {
+        let mut current = Some(id.to_owned());
+        while let Some(candidate) = current {
+            if let Some(reason) = self.tainted_scopes.get(&candidate) {
+                return Some(reason.clone());
+            }
+            current = self
+                .elements
+                .get(&candidate)
+                .and_then(|entry| entry.parent.clone());
+        }
+        None
+    }
+
+    /// The root of the layout scope an own unknown of `id` can change: the nearest
+    /// ancestor-or-self whose `position` is proven `absolute` or `fixed` (an out-of-flow
+    /// box changes no box outside its subtree when its content does), or the document
+    /// root.
+    fn layout_scope(&self, id: &str) -> String {
+        let mut current = id.to_owned();
+        loop {
+            let position_unknown = self.boxes.get(&current).is_some_and(|node| {
+                node.unresolved.iter().any(|entry| {
+                    dui_layout::unresolved_entry_property(entry)
+                        .is_none_or(|property| property == sm::StyleProperty::Position)
+                })
+            });
+            if !position_unknown && matches!(self.position(&current), "absolute" | "fixed") {
+                return current;
+            }
+            match self
+                .elements
+                .get(&current)
+                .and_then(|entry| entry.parent.clone())
+            {
+                Some(parent) => current = parent,
+                None => return current,
+            }
+        }
+    }
+
+    /// Mark the layout scope of every element with an own unknown as tainted.
+    fn taint_scopes(&mut self) {
+        let ids = self.elements.keys().cloned().collect::<Vec<_>>();
+        for id in ids {
+            let local = self.local_proof(&id);
+            if !local.source {
+                continue;
+            }
+            let reason = match local.proof {
+                Proof::Unproven(reason) => reason,
+                Proof::NoBox => "display: contents children are not laid out".to_owned(),
+                Proof::Hidden | Proof::Proven => continue,
+            };
+            let scope = self.layout_scope(&id);
+            self.tainted_scopes.entry(scope).or_insert(reason);
+        }
+    }
+
+    fn local_proof(&mut self, id: &str) -> LocalProof {
+        if let Some(proof) = self.local_proofs.get(id) {
+            return proof.clone();
+        }
+        let proof = self.compute_local_proof(id);
+        self.local_proofs.insert(id.to_owned(), proof.clone());
+        proof
+    }
+
+    fn compute_local_proof(&mut self, id: &str) -> LocalProof {
+        let own = |proof: Proof| LocalProof {
+            proof,
+            source: true,
+        };
+        let inherited = |proof: Proof| LocalProof {
+            proof,
+            source: false,
+        };
         let Some(entry) = self.elements.get(id) else {
-            return Proof::Unproven("element is not in the settled model".to_owned());
+            return inherited(Proof::Unproven(
+                "element is not in the settled model".to_owned(),
+            ));
         };
         let element = entry.element;
         let parent = entry.parent.clone();
         let inside_svg = entry.inside_svg;
         let node = self.boxes.get(id).copied();
         if let Some(parent) = parent {
-            match self.proof(&parent) {
-                Proof::Hidden => return Proof::Hidden,
+            match self.local_proof(&parent).proof {
+                Proof::Hidden => return inherited(Proof::Hidden),
                 Proof::NoBox => {
-                    return Proof::Unproven(
+                    return inherited(Proof::Unproven(
                         "an ancestor's children are not laid out (display: contents)".to_owned(),
-                    );
+                    ));
                 }
                 Proof::Unproven(_) | Proof::Proven => {}
             }
             if display_unresolved(self.boxes.get(&parent).copied()) {
-                return Proof::Unproven("an ancestor's display is unresolved".to_owned());
+                return inherited(Proof::Unproven(
+                    "an ancestor's display is unresolved".to_owned(),
+                ));
             }
             if self.fact(&parent).is_none() && self.boxes.get(&parent).is_none() {
-                return Proof::Unproven("an ancestor was not laid out".to_owned());
+                return inherited(Proof::Unproven("an ancestor was not laid out".to_owned()));
             }
         }
         if inside_svg {
-            return Proof::Unproven("SVG content has no CSS box".to_owned());
+            return inherited(Proof::Unproven("SVG content has no CSS box".to_owned()));
         }
         if display_unresolved(node) {
-            return Proof::Unproven("display is unresolved".to_owned());
+            return own(Proof::Unproven("display is unresolved".to_owned()));
         }
         match self.display(id) {
-            Some("none") => return Proof::Hidden,
-            Some("contents") => return Proof::NoBox,
+            Some("none") => return inherited(Proof::Hidden),
+            // The element itself has no box, and `dui-layout` leaves out the children
+            // Chrome lays out in its place, so the boxes around it are unknown too.
+            Some("contents") => {
+                return LocalProof {
+                    proof: Proof::NoBox,
+                    source: true,
+                };
+            }
             Some("table-column" | "table-column-group") => {
-                return Proof::Unproven("table column boxes are not laid out".to_owned());
+                return own(Proof::Unproven(
+                    "table column boxes are not laid out".to_owned(),
+                ));
             }
             Some(_) => {}
-            None => return Proof::Unproven("element was not laid out".to_owned()),
+            None => return own(Proof::Unproven("element was not laid out".to_owned())),
         }
         let Some(node) = node else {
-            return Proof::Unproven("element was not laid out".to_owned());
+            return own(Proof::Unproven("element was not laid out".to_owned()));
         };
         if !finite(node) {
-            return Proof::Unproven("box is not finite".to_owned());
+            return own(Proof::Unproven("box is not finite".to_owned()));
         }
         if let Some(reason) = own_geometry_unknown(element, Some(node), self.may_scroll(id)) {
-            return Proof::Unproven(reason);
+            return own(Proof::Unproven(reason));
         }
-        Proof::Proven
+        inherited(Proof::Proven)
     }
 
     fn proven_box(&mut self, id: &str) -> Option<&'a BoxNode> {
@@ -661,10 +784,13 @@ pub(crate) fn measurement_boxes(
         children: BTreeMap::new(),
         boxes: BTreeMap::new(),
         facts,
+        local_proofs: BTreeMap::new(),
+        tainted_scopes: BTreeMap::new(),
         proofs: BTreeMap::new(),
     };
     collect_elements(component_root, None, false, &mut ctx);
     collect_boxes(&tree.root, &mut ctx.boxes);
+    ctx.taint_scopes();
     let ids = ctx
         .elements
         .iter()
