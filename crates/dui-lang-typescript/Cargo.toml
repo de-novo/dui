@@ -23,3 +23,4 @@ ouroboros.workspace = true
 
 [dev-dependencies]
 dui-expand.workspace = true
+insta.workspace = true
