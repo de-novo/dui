@@ -9470,6 +9470,9 @@ fn inherited_context(
     color_scheme: Option<sm::ColorScheme>,
 ) -> (InheritedContext, InheritedFontContext) {
     let mut context = BTreeMap::new();
+    // An applicable unknown author sheet may declare any inherited property on any
+    // ancestor, so the initial value seeded at the root is not proven while one applies.
+    let unknown_sheets_apply = !applicable_unknown_sheets(table, viewport, color_scheme).is_empty();
     for property in INHERITED_PROPERTIES {
         // Visibility and tab-size are never seeded from their initial values: only a proven
         // ancestor declaration may supply them, so an unproven chain stays absent.
@@ -9477,6 +9480,15 @@ fn inherited_context(
             && !matches!(css_property, "visibility" | "tab-size")
             && let Some(value) = initial_inherited_value(css_property)
         {
+            let value = if unknown_sheets_apply {
+                sm::StyleValue::Unresolved {
+                    text: format!("{css_property}: initial"),
+                    reason: UNREADABLE_STYLESHEET_REASON.into(),
+                    refinement: None,
+                }
+            } else {
+                value
+            };
             context.insert(
                 property,
                 (value, inherited_initial_source(css_property, tree)),
@@ -11075,25 +11087,37 @@ fn stylesheet_hash_matches_location(
         .any(|source| source.path == location.file && &source.sha256 == sheet_hash)
 }
 
+/// A sheet is represented when a cascade declaration comes from it, or when the cascade
+/// was built from the sheet's own serialized text (`cascadeFile`, a model file). The
+/// latter covers a sheet with no style rules, such as one holding only `@font-face`:
+/// it contributes nothing to any cell, which is a fact, not missing evidence.
 fn stylesheet_represented_in_cascade(
     sheet: &sm::ReadableStylesheet,
     source_model: &sm::SourceModel,
 ) -> bool {
-    source_model
-        .built_css_cascade
-        .as_ref()
-        .is_some_and(|cascade| {
-            cascade.rules.iter().any(|rule| {
-                rule.declarations.iter().any(|declaration| {
-                    declaration_matches_stylesheet(sheet, &declaration.from.location)
-                        || stylesheet_hash_matches_location(
-                            sheet,
-                            &declaration.from.location,
-                            source_model,
-                        )
+    let built_from_sheet = sheet.cascade_file.as_ref().is_some_and(|cascade_file| {
+        source_model.built_css_cascade.is_some()
+            && source_model
+                .files
+                .iter()
+                .any(|file| &file.path == cascade_file)
+    });
+    built_from_sheet
+        || source_model
+            .built_css_cascade
+            .as_ref()
+            .is_some_and(|cascade| {
+                cascade.rules.iter().any(|rule| {
+                    rule.declarations.iter().any(|declaration| {
+                        declaration_matches_stylesheet(sheet, &declaration.from.location)
+                            || stylesheet_hash_matches_location(
+                                sheet,
+                                &declaration.from.location,
+                                source_model,
+                            )
+                    })
                 })
             })
-        })
 }
 
 fn readable_sheet_is_marked_unreadable(
