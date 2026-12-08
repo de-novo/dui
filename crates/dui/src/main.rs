@@ -815,7 +815,8 @@ TOOLS
 
 GLOBAL OPTIONS
   --offline                               Read remote stylesheets and fonts only from the cache
-                                          (~/.dui/cache/remote-resources/v1 or $DUI_REMOTE_CACHE)
+                                          (~/.dui/cache/remote-resources/v1 or $DUI_REMOTE_CACHE);
+                                          DUI_OFFLINE=1 does the same
 ";
 
 struct ViewInvocation {

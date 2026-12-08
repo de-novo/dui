@@ -46,8 +46,10 @@ pub fn set_offline(offline: bool) {
     OFFLINE.store(offline, Ordering::SeqCst);
 }
 
+/// True under `--offline` or when `DUI_OFFLINE` is set to a value other than `0`.
 pub fn offline() -> bool {
     OFFLINE.load(Ordering::SeqCst)
+        || std::env::var_os("DUI_OFFLINE").is_some_and(|value| !value.is_empty() && value != "0")
 }
 
 /// One remote response body with its provenance.
