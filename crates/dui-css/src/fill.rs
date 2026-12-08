@@ -145,6 +145,11 @@ fn parse_gradient(prefix: &str, inner: &str, repeating: bool) -> Option<m::FillP
             }
             angle = if x == 0.0 && y == 0.0 {
                 return None;
+            } else if x != 0.0 && y != 0.0 {
+                // A corner-directed gradient angle depends on the box aspect ratio.
+                // The neutral value is a single fixed angle, so it cannot represent
+                // this grammar without guessing.
+                return None;
             } else {
                 y.atan2(x).to_degrees() + 90.0
             };
@@ -765,6 +770,18 @@ mod tests {
                 width: Some(_),
                 height: Some(_)
             })
+        ));
+    }
+
+    #[test]
+    fn corner_directed_linear_gradients_stay_unresolved() {
+        assert_eq!(
+            parse_layers("linear-gradient(to right bottom, #000, #fff)"),
+            None
+        );
+        assert!(matches!(
+            parse_layers("linear-gradient(to right, #000, #fff)").expect("side gradient")[0].paint,
+            m::FillPaint::LinearGradient { angle: 90.0, .. }
         ));
     }
 
