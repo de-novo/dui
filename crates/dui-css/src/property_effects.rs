@@ -281,10 +281,6 @@ mod tests {
             "transition",
             "transition-duration",
             "will-change",
-            "-webkit-overflow-scrolling",
-            "scroll-timeline",
-            "scroll-timeline-name",
-            "scroll-timeline-axis",
         ] {
             let effect = classify(property);
             assert!(
@@ -292,7 +288,12 @@ mod tests {
                 "{property} should not degrade paint or layout"
             );
         }
-        for property in ["filter", "mix-blend-mode", "unknown-future-prop"] {
+        for property in [
+            "filter",
+            "clip-path",
+            "mix-blend-mode",
+            "unknown-future-prop",
+        ] {
             let effect = classify(property);
             assert!(
                 effect.affects_paint && effect.affects_layout && effect.degrades(),
@@ -308,7 +309,6 @@ mod tests {
             "text-overflow",
             "fill",
             "text-decoration-color",
-            "clip-path",
             "background-blend-mode",
         ] {
             let effect = classify(property);

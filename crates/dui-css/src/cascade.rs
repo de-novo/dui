@@ -1792,16 +1792,6 @@ fn shorthand_targets(name: &str) -> Option<Vec<&'static str>> {
             "border-left-style",
             "border-left-color",
         ]),
-        "border-inline-start" => Some(vec![
-            "border-inline-start-width",
-            "border-inline-start-style",
-            "border-inline-start-color",
-        ]),
-        "border-inline-end" => Some(vec![
-            "border-inline-end-width",
-            "border-inline-end-style",
-            "border-inline-end-color",
-        ]),
         "flex" => Some(vec!["flex-grow", "flex-shrink", "flex-basis"]),
         "flex-flow" => Some(vec!["flex-direction", "flex-wrap"]),
         "place-items" => Some(vec!["align-items", "justify-items"]),
@@ -2498,40 +2488,6 @@ pub fn expand_declaration(
                 }
             } else {
                 longhands.push(longhand(name, value));
-            }
-        }
-        name if matches!(name, "border-inline-start" | "border-inline-end") => {
-            let parts = parse_border_parts(value);
-            let targets = shorthand_targets(name).unwrap_or_default();
-            let Some(parts) = parts else {
-                push_shorthand_failure(
-                    &mut longhands,
-                    &targets.iter().map(|v| (*v).to_owned()).collect::<Vec<_>>(),
-                );
-                return m::BuiltCssDeclaration {
-                    css_property: name.into(),
-                    important,
-                    longhands,
-                    omitted_longhand_resets: resets,
-                    from,
-                };
-            };
-            let side = name.strip_prefix("border-").expect("logical border side");
-            let explicit = [
-                ("width", parts.width, "medium"),
-                ("style", parts.style, "none"),
-                ("color", parts.color, "currentcolor"),
-            ];
-            for (part, found, initial) in explicit {
-                let property = format!("border-{side}-{part}");
-                if let Some(token) = found {
-                    longhands.push(longhand(&property, token));
-                } else {
-                    resets.push(m::BuiltCssLonghand {
-                        css_property: property,
-                        value: typed_value(part, initial),
-                    });
-                }
             }
         }
         name if name == "border"

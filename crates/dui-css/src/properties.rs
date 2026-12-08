@@ -173,24 +173,6 @@ pub fn edge_properties(name: &str) -> Option<Vec<P>> {
                     return Some(vec![general[i], props[i]]);
                 }
             }
-            // Logical inline borders are mapped through the physical LTR edges supported
-            // by the cascade proof layer. Non-LTR writing modes stay unresolved there.
-            for (logical, physical_index) in [("border-inline-start", 3), ("border-inline-end", 1)]
-            {
-                let props = EDGES[physical_index].1;
-                if name == logical {
-                    return Some(general.into_iter().chain(props).collect());
-                }
-                if let Some(suffix) = name.strip_prefix(logical) {
-                    let i = match suffix {
-                        "-width" => 0,
-                        "-color" => 1,
-                        "-style" => 2,
-                        _ => continue,
-                    };
-                    return Some(vec![general[i], props[i]]);
-                }
-            }
             return None;
         }
     };

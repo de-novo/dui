@@ -251,7 +251,6 @@ fn own_geometry_unknowns(
     node: Option<&BoxNode>,
     scroll_container: bool,
     float_inapplicable: bool,
-    list_style_inapplicable: bool,
 ) -> Vec<(Option<sm::StyleProperty>, String)> {
     let mut out = Vec::new();
     if let Some(node) = node {
@@ -271,9 +270,7 @@ fn own_geometry_unknowns(
     for unmodeled in &element.unmodeled_style {
         let float_no_effect = unmodeled.css_property == "float"
             && (float_inapplicable || float_value_is_none(&unmodeled.text));
-        let list_style_no_effect =
-            unmodeled.css_property.starts_with("list-style") && list_style_inapplicable;
-        if affects_layout(&unmodeled.css_property) && !float_no_effect && !list_style_no_effect {
+        if affects_layout(&unmodeled.css_property) && !float_no_effect {
             out.push((
                 None,
                 format!(
@@ -303,24 +300,12 @@ fn own_geometry_unknowns(
 /// It changes other boxes only through that measurement, so it taints its layout scope
 /// when its own declarations hold a geometry unknown. Table columns are the exception:
 /// `dui-layout` drops them although their widths can size the table.
-fn folded(
-    element: &sm::Element,
-    proof: Proof,
-    float_inapplicable: bool,
-    list_style_inapplicable: bool,
-) -> LocalProof {
+fn folded(element: &sm::Element, proof: Proof, float_inapplicable: bool) -> LocalProof {
     let column = ["col", "colgroup"]
         .iter()
         .any(|tag| element.tag.eq_ignore_ascii_case(tag));
     let unknown = column
-        || !own_geometry_unknowns(
-            element,
-            None,
-            true,
-            float_inapplicable,
-            list_style_inapplicable,
-        )
-        .is_empty()
+        || !own_geometry_unknowns(element, None, true, float_inapplicable).is_empty()
         || element.style.iter().any(|declaration| {
             dui_layout::property_affects_geometry(declaration.property)
                 && value_unresolved(&declaration.value)
@@ -398,35 +383,6 @@ impl<'a> Context<'a> {
                 .and_then(|entry| entry.parent.clone());
         }
         None
-    }
-
-    /// Whether any descendant box can create a list marker. `list-style` is inherited,
-    /// so a declaration on an ancestor matters only when the subtree actually contains a
-    /// list-item box; otherwise it cannot move or size anything (CSS 2.1 §12.5).
-    fn subtree_has_list_item(&self, id: &str) -> bool {
-        let Some(entry) = self.elements.get(id) else {
-            return true;
-        };
-        let Some(display) = style_keyword(entry.element, sm::StyleProperty::Display) else {
-            // The expanded model normally carries a resolved display. Without it the
-            // element may still be a list-item, so the proof stays conservative.
-            return true;
-        };
-        if display == "list-item" {
-            return true;
-        }
-        if display == "none" {
-            return false;
-        }
-        self.children.get(id).is_some_and(|children| {
-            children
-                .iter()
-                .any(|child| self.subtree_has_list_item(child))
-        })
-    }
-
-    fn list_style_inapplicable(&self, id: &str) -> bool {
-        !self.subtree_has_list_item(id)
     }
 
     fn float_inapplicable(&self, id: &str) -> bool {
@@ -508,7 +464,6 @@ impl<'a> Context<'a> {
             taints: Taint::None,
         };
         let float_inapplicable = self.float_inapplicable(id);
-        let list_style_inapplicable = self.list_style_inapplicable(id);
         let Some(entry) = self.elements.get(id) else {
             return inherited(Proof::Unproven(
                 "element is not in the settled model".to_owned(),
@@ -538,7 +493,6 @@ impl<'a> Context<'a> {
                     element,
                     Proof::Unproven("an ancestor was not laid out".to_owned()),
                     float_inapplicable,
-                    list_style_inapplicable,
                 );
             }
         }
@@ -569,7 +523,6 @@ impl<'a> Context<'a> {
                     element,
                     Proof::Unproven("element was not laid out".to_owned()),
                     float_inapplicable,
-                    list_style_inapplicable,
                 );
             }
         }
@@ -578,19 +531,13 @@ impl<'a> Context<'a> {
                 element,
                 Proof::Unproven("element was not laid out".to_owned()),
                 float_inapplicable,
-                list_style_inapplicable,
             );
         };
         if !finite(node) {
             return own(Proof::Unproven("box is not finite".to_owned()));
         }
-        let unknowns = own_geometry_unknowns(
-            element,
-            Some(node),
-            self.may_scroll(id),
-            float_inapplicable,
-            list_style_inapplicable,
-        );
+        let unknowns =
+            own_geometry_unknowns(element, Some(node), self.may_scroll(id), float_inapplicable);
         if let Some((_, reason)) = unknowns.first() {
             let visual_only = unknowns.iter().all(|(property, _)| {
                 matches!(
