@@ -870,6 +870,7 @@ function styleAnimationSettleTest(): void {
         "@keyframes pulse{from{width:30px}to{width:90px}}",
         ".moving-infinite{display:block;height:20px;width:30px;animation:pulse 1s linear infinite}",
         ".dui-motion{display:block;height:20px}",
+        ".moving-scroll{display:block;height:20px;width:40px;animation:pulse linear infinite;animation-timeline:scroll(root)}",
       ].join("\n"),
     );
     const element = (id: string, className: string, style: Json[] = []): Json => ({
@@ -912,6 +913,7 @@ function styleAnimationSettleTest(): void {
               element("moving-finite", "moving-finite"),
               element("moving-infinite", "moving-infinite"),
               element("dui-motion", "dui-motion"),
+              element("moving-scroll", "moving-scroll"),
             ],
             location,
           },
@@ -987,6 +989,11 @@ function styleAnimationSettleTest(): void {
         reason: "infinite CSS animation has no settled end state; shown at its start time",
       },
     ]);
+    assert.notEqual(
+      boxes.get("moving-scroll")?.styleAnimation,
+      "unresolved",
+      "a scroll-driven animation follows the scroll position and is not settled in time",
+    );
     assert.equal(first.report.styleAnimations.running, 0, JSON.stringify(first.report));
     assert.equal(
       boxes.get("dui-motion")?.width,
