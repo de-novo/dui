@@ -389,6 +389,11 @@ fn execute_work(work: &ExecutionWork, cancel: &Arc<AtomicBool>) -> Value {
         &model_path,
         &work.asset_root,
     );
+    let verification = if failed.is_some() {
+        None
+    } else {
+        browserless_expand::executed_verification(&expanded_model)
+    };
     let language = expand_options.values.environment.language.clone();
     let language_source = expand_options.values.environment.language_source;
     json!({
@@ -397,6 +402,7 @@ fn execute_work(work: &ExecutionWork, cancel: &Arc<AtomicBool>) -> Value {
             "status":if failed.is_some() { "execution-failed" } else { "executed" },
             "result":if failed.is_some() { "static" } else { "executed" },
             "reason":failed,
+            "verification":verification,
             "modelRevision":work.revision,
             "language":language,
             "languageSource":language_source,

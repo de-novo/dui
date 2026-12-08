@@ -11,6 +11,7 @@
 
 > 2026-12-07：英文版新增屏幕级样式证据 incomplete 在现有 unresolved 标记中的显示说明。
 > 2026-12-07：英文版新增 SvelteKit 与 Angular 框架路由清单说明。
+> 2026-12-08：英文版新增执行结果 `unverified (layout-read-unknown)` 的卡片标签与整屏标记说明（#922）。
 [English](../en/web-viewer.md) | 简体中文 | [한국어](../ko/web-viewer.md)
 
 ## 1. 范围与入口

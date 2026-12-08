@@ -43,6 +43,7 @@ export type Messages = {
   openModel: string;
   approximateModel: string;
   executedModel: string;
+  executedUnverifiedModel: (reason: string) => string;
   executionPendingStatic: string;
   executionFailedModel: (reason: string) => string;
   executionDisabledModel: string;
@@ -272,6 +273,7 @@ export const MESSAGES: Record<UiLocale, Messages> = {
     openModel: "Open source model",
     approximateModel: "Approximate model",
     executedModel: "Executed",
+    executedUnverifiedModel: (reason) => `Executed — unverified (${reason})`,
     executionPendingStatic: "Static — execution pending",
     executionFailedModel: (reason) => `Static — execution failed (${reason})`,
     executionDisabledModel: "Static — execution disabled",
@@ -523,6 +525,7 @@ export const MESSAGES: Record<UiLocale, Messages> = {
     openModel: "打开源模型",
     approximateModel: "近似模型",
     executedModel: "已执行",
+    executedUnverifiedModel: (reason) => `已执行 — 未验证（${reason}）`,
     executionPendingStatic: "静态结果 — 正在后台执行",
     executionFailedModel: (reason) => `静态结果 — 执行失败（${reason}）`,
     executionDisabledModel: "静态结果 — 执行已停用",
@@ -764,6 +767,7 @@ export const MESSAGES: Record<UiLocale, Messages> = {
     openModel: "소스 모델 열기",
     approximateModel: "근사 모델",
     executedModel: "실행됨",
+    executedUnverifiedModel: (reason) => `실행됨 — 미검증(${reason})`,
     executionPendingStatic: "정적 결과 — 백그라운드 실행 중",
     executionFailedModel: (reason) => `정적 결과 — 실행 실패(${reason})`,
     executionDisabledModel: "정적 결과 — 실행 비활성화됨",

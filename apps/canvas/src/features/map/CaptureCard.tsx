@@ -142,7 +142,9 @@ export function CaptureCard({
   const modelCard = !screenDiff && modelRender ? modelRender : undefined;
   const executionLabel = modelCard
     ? execution.status === "executed"
-      ? t.executedModel
+      ? execution.verification
+        ? t.executedUnverifiedModel(execution.verification.reason)
+        : t.executedModel
       : execution.status === "execution-failed"
         ? t.executionFailedModel(execution.reason ?? "unknown")
         : execution.status === "disabled"
