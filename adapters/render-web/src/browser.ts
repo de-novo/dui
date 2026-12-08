@@ -2182,6 +2182,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     pendingImageLoads -= 1;
     if (pendingImageLoads === 0) resolveImagesSettled();
   };
+  const lazyImages: { image: HTMLImageElement; settle: () => void }[] = [];
   const executedDocument = executedDocumentUrl(model);
   const resourceLoads: Promise<void>[] = [];
   const labelLayer = document.createElement("div");
@@ -2261,6 +2262,8 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       replaceImageWithPlaceholder(image, node);
       settle();
     };
+    if (counted && image.getAttribute("loading")?.toLowerCase() === "lazy")
+      lazyImages.push({ image, settle });
     image.addEventListener("error", failed, { once: true });
     image.addEventListener("load", settle, { once: true });
     window.addEventListener(
@@ -2503,6 +2506,11 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       return motions.find((entry) => entry.motion.id === id)?.started === true;
     },
   };
+  // A lazy image this page does not render (for example inside `display: none`) never
+  // intersects the viewport, so the browser never fetches it (HTML "lazy loading" steps). It
+  // is drawn exactly as the browser draws it, with no box, and stops holding the capture.
+  for (const { image, settle } of lazyImages)
+    if (!image.complete && image.getClientRects().length === 0) settle();
   if (pendingImageLoads === 0) resolveImagesSettled();
   (window as any).__duiRenderSettled = Promise.all([
     imagesSettled,
