@@ -4090,7 +4090,8 @@
     "styleDeclarationProvenance": {
       "type": "string",
       "enum": [
-        "viewport"
+        "viewport",
+        "environment"
       ]
     },
     "fillLayersValue": {
