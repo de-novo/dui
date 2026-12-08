@@ -127,7 +127,11 @@ fn valid_digest(digest: &str) -> bool {
 /// Read the cached response for `url` (already normalized). A missing, unreadable or
 /// hash-mismatched entry is a miss.
 pub fn cached(root: &Path, url: &str) -> Option<RemoteResource> {
-    let entry = fs::read(root.join("entries").join(format!("{}.json", entry_key(url)))).ok()?;
+    let entry = fs::read(
+        root.join("entries")
+            .join(format!("{}.json", entry_key(url))),
+    )
+    .ok()?;
     let entry: serde_json::Value = serde_json::from_slice(&entry).ok()?;
     if entry.get("version").and_then(serde_json::Value::as_u64) != Some(ENTRY_VERSION)
         || entry.get("url").and_then(serde_json::Value::as_str) != Some(url)
@@ -207,9 +211,9 @@ pub fn store(root: &Path, resource: &RemoteResource) -> Result<(), String> {
         if blobs_size(root).saturating_add(resource.bytes.len() as u64) > MAX_CACHE_BYTES {
             return Err("the remote resource cache is full".into());
         }
-        let temporary = root
-            .join("blobs")
-            .join(format!(".{}-{}.tmp", resource.sha256, std::process::id()));
+        let temporary =
+            root.join("blobs")
+                .join(format!(".{}-{}.tmp", resource.sha256, std::process::id()));
         fs::write(&temporary, &resource.bytes).map_err(|error| error.to_string())?;
         fs::rename(&temporary, &blob).map_err(|error| error.to_string())?;
     }
@@ -296,7 +300,7 @@ fn check_url_policy(url: &url::Url) -> Result<(), String> {
             }
             Ok(())
         }
-        Some(_) => Ok(()),
+        Some(url::Host::Ipv4(_) | url::Host::Ipv6(_)) => Ok(()),
     }
 }
 
@@ -480,7 +484,10 @@ mod tests {
         assert_eq!(hit.fetched_at, original.fetched_at);
         assert_eq!(hit.mime_essence().as_deref(), Some("text/css"));
         fs::write(dir.path().join("blobs").join(&original.sha256), b"changed").expect("tamper");
-        assert!(cached(dir.path(), url).is_none(), "a tampered blob is a miss");
+        assert!(
+            cached(dir.path(), url).is_none(),
+            "a tampered blob is a miss"
+        );
     }
 
     #[test]

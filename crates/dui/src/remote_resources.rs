@@ -34,12 +34,6 @@ pub struct RemoteDocumentResources {
     pub unavailable: Vec<String>,
 }
 
-impl RemoteDocumentResources {
-    pub fn is_empty(&self) -> bool {
-        self.worker.is_empty() && self.records.is_empty() && self.unavailable.is_empty()
-    }
-}
-
 /// Decode the character references an attribute value may carry. Only the references a URL
 /// can contain are decoded; anything else stays literal, so a mismatch leaves the resource
 /// unread rather than misread.
@@ -445,12 +439,13 @@ pub fn materialize_remote_assets(model: &Value, out_path: Option<&Path>) -> usiz
         let Ok(Some(bytes)) = remote::cached_blob(sha256) else {
             continue;
         };
-        let written = tempfile::NamedTempFile::new_in(&destination)
-            .ok()
-            .and_then(|mut temporary| {
-                std::io::Write::write_all(&mut temporary, &bytes).ok()?;
-                temporary.persist(&path).ok()
-            });
+        let written =
+            tempfile::NamedTempFile::new_in(&destination)
+                .ok()
+                .and_then(|mut temporary| {
+                    std::io::Write::write_all(&mut temporary, &bytes).ok()?;
+                    temporary.persist(&path).ok()
+                });
         if written.is_some() {
             available += 1;
         }
@@ -510,10 +505,7 @@ mod tests {
 @font-face { font-family: B; src: url(data:font/woff2;base64,AA==) format("woff2"); }"#,
         );
         assert_eq!(
-            imports
-                .iter()
-                .map(url::Url::as_str)
-                .collect::<Vec<_>>(),
+            imports.iter().map(url::Url::as_str).collect::<Vec<_>>(),
             vec!["https://fonts.example.test/css/more.css"]
         );
         assert_eq!(

@@ -2451,11 +2451,18 @@ fn runtime_sheet_import_gap(
             return Some(format!("remote @import {url} was not read: {reason}"));
         }
         let content_type = entry.get("contentType").and_then(Value::as_str);
-        if content_type.map(dui_built_css::remote::mime_essence).as_deref() != Some("text/css") {
+        if content_type
+            .map(dui_built_css::remote::mime_essence)
+            .as_deref()
+            != Some("text/css")
+        {
             // A browser refuses it: no rules.
             continue;
         }
-        let body = entry.get("body").and_then(Value::as_str).unwrap_or_default();
+        let body = entry
+            .get("body")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
         let import_path = format!("{path}#import-{depth}");
         if runtime_sheet_has_cascade_rules(&import_path, body) {
             return Some(format!(
@@ -2463,7 +2470,9 @@ fn runtime_sheet_import_gap(
             ));
         }
         if depth >= RUNTIME_IMPORT_DEPTH {
-            return Some(format!("remote @import {url} exceeds the import depth bound"));
+            return Some(format!(
+                "remote @import {url} exceeds the import depth bound"
+            ));
         }
         let final_url = entry
             .get("finalUrl")
@@ -5892,7 +5901,10 @@ mod tests {
             None
         );
         // A browser refuses a cross-origin non-CSS response: no rules.
-        assert_eq!(gap("@import url(https://cdn.example.invalid/image.css);"), None);
+        assert_eq!(
+            gap("@import url(https://cdn.example.invalid/image.css);"),
+            None
+        );
         assert!(
             gap("@import \"https://cdn.example.invalid/rules.css\";")
                 .is_some_and(|reason| reason.contains("does not place"))
@@ -5904,7 +5916,10 @@ mod tests {
         // Unread imports, remote or local, stay unresolved.
         assert!(gap("@import \"https://elsewhere.example.invalid/x.css\";").is_some());
         assert!(gap("@import \"./missing.css\";.x{color:red}").is_some());
-        assert_eq!(gap("/* @import is not a statement here */.x{color:red}"), None);
+        assert_eq!(
+            gap("/* @import is not a statement here */.x{color:red}"),
+            None
+        );
     }
 
     #[test]

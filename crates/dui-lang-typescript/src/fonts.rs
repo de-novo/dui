@@ -374,10 +374,6 @@ impl Url {
         Some(hostport.split(':').next().unwrap_or(""))
     }
 
-    fn port_or_known_default(&self) -> Option<u16> {
-        port_text(self.authority().rsplit('@').next()?).and_then(|p| p.parse().ok())
-    }
-
     fn origin(&self) -> String {
         let start = self.text.find("://").map(|i| i + 3).unwrap_or(0);
         let end = self.text[start..]

@@ -154,8 +154,7 @@ impl<'a> Check<'a> {
             );
             for (index, resource) in document.remote_resources.iter().enumerate() {
                 let pointer = format!("/executedDocument/remoteResources/{index}");
-                if !(resource.url.starts_with("https://") || resource.url.starts_with("http://"))
-                {
+                if !(resource.url.starts_with("https://") || resource.url.starts_with("http://")) {
                     self.error(format!("{pointer}/url"), "must be an HTTP(S) URL");
                 }
                 self.non_empty(format!("{pointer}/finalUrl"), &resource.final_url);

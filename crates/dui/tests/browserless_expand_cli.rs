@@ -5069,7 +5069,12 @@ fn remote_stylesheet_replays_from_the_cache_with_provenance_and_font_copies() {
     let sheet = format!(
         ".runtime-order-target {{ font-size: 31px; }}\n@font-face {{ font-family: Remote; src: url(files/remote.woff2) format(\"woff2\"); }}"
     );
-    let sheet_sha = seed_remote_cache(&cache, REMOTE_SHEET, "text/css; charset=utf-8", sheet.as_bytes());
+    let sheet_sha = seed_remote_cache(
+        &cache,
+        REMOTE_SHEET,
+        "text/css; charset=utf-8",
+        sheet.as_bytes(),
+    );
     let font = [b"wOF2".as_slice(), &[7u8; 64]].concat();
     let font_sha = seed_remote_cache(&cache, REMOTE_FONT, "font/woff2", &font);
     let out = directory.path().join("out/remote-sheet.json");
@@ -5078,7 +5083,10 @@ fn remote_stylesheet_replays_from_the_cache_with_provenance_and_font_copies() {
         directory.path(),
         &out,
         &cache,
-        &["--cascade-report", cascade.to_str().expect("utf-8 cascade path")],
+        &[
+            "--cascade-report",
+            cascade.to_str().expect("utf-8 cascade path"),
+        ],
     );
     assert_eq!(response["status"], "ok", "{stderr} {response}");
     // The remote sheet is read and wins as the later sheet.
@@ -5108,7 +5116,11 @@ fn remote_stylesheet_replays_from_the_cache_with_provenance_and_font_copies() {
         summary,
         vec![
             (REMOTE_FONT.to_owned(), "font".to_owned(), font_sha.clone()),
-            (REMOTE_SHEET.to_owned(), "stylesheet".to_owned(), sheet_sha.clone()),
+            (
+                REMOTE_SHEET.to_owned(),
+                "stylesheet".to_owned(),
+                sheet_sha.clone()
+            ),
         ]
     );
     assert_eq!(resources[1]["fetchedAt"], "2026-12-08T00:00:00Z");
