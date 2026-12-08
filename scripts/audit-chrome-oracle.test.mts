@@ -1231,3 +1231,103 @@ test("audit flags compounded inherited em font-size as wrong and matches resolve
     rmSync(stage, { recursive: true, force: true });
   }
 });
+
+test("audit compares observed form-control state with a reference that records it", () => {
+  const stage = mkdtempSync(join(tmpdir(), "dui-audit-control-"));
+  try {
+    const modelPath = join(stage, "model.json");
+    const chromePath = join(stage, "chrome.json");
+    const outPath = join(stage, "audit.json");
+    const literal = (value: string) => ({ kind: "literal", value });
+    const input = (props: Record<string, unknown>) => ({
+      kind: "element",
+      tag: "input",
+      style: [],
+      props,
+      children: [],
+    });
+    const model = {
+      documentStyle: { rootFontSize: { unit: "px", value: 16 } },
+      components: [
+        {
+          id: "test#Root",
+          root: {
+            kind: "element",
+            tag: "body",
+            style: [],
+            props: {},
+            children: [
+              input({
+                "data-dui-control-value": literal("admin@example.com"),
+                "data-dui-control-value-source": literal("property"),
+              }),
+              input({
+                "data-dui-control-value": literal(""),
+                "data-dui-control-value-source": literal("markup"),
+              }),
+              input({ placeholder: literal("unobserved") }),
+              input({}),
+            ],
+          },
+        },
+      ],
+    };
+    const control = (index: number, value: Record<string, unknown> | undefined) => ({
+      index,
+      tag: "input",
+      xpath: `/html[1]/body[1]/input[${index - 1}]`,
+      rendered: true,
+      text: {},
+      computed: {},
+      ...(value ? { control: value } : {}),
+    });
+    const chrome = {
+      viewport: { width: 1440, height: 900 },
+      elements: [
+        { index: 0, tag: "html", xpath: "/html[1]", rendered: true, text: {} },
+        {
+          index: 1,
+          tag: "body",
+          xpath: "/html[1]/body[1]",
+          rendered: true,
+          text: {},
+          computed: {},
+        },
+        control(2, { value: "admin@example.com" }),
+        control(3, { value: "typed in Chrome" }),
+        control(4, { value: "" }),
+        control(5, undefined),
+      ],
+    };
+    writeFileSync(modelPath, JSON.stringify(model));
+    writeFileSync(chromePath, JSON.stringify(chrome));
+    const script = resolve(import.meta.dirname, "audit-chrome-oracle.mts");
+    const result = spawnSync(
+      process.execPath,
+      [
+        script,
+        "--model",
+        modelPath,
+        "--component",
+        "test#Root",
+        "--chrome",
+        chromePath,
+        "--out",
+        outPath,
+      ],
+      { encoding: "utf8" },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    const report = JSON.parse(readFileSync(outPath, "utf8"));
+    const rows = report.rows
+      .filter((row: Record<string, unknown>) => row.property === "control.value")
+      .map((row: Record<string, unknown>) => [row.elementIndex, row.outcome, row.chrome, row.dui]);
+    assert.deepEqual(rows, [
+      [1, "match", "admin@example.com", "admin@example.com"],
+      [2, "wrong", "typed in Chrome", ""],
+      [3, "unresolved", "", "unresolved"],
+    ]);
+  } finally {
+    rmSync(stage, { recursive: true, force: true });
+  }
+});
