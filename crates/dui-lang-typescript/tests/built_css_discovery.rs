@@ -793,6 +793,16 @@ fn generated_nested_html_links_mounted_font_output_to_constituent_evidence() {
     );
     write(
         dir.path(),
+        ".next/dev/static/chunks/plain.css",
+        ".plain{color:#000000}\n",
+    );
+    write(
+        dir.path(),
+        ".next/dev/static/chunks/root-of-the-server.css",
+        "@font-face {\n  font-family: Nested Proof;\n  font-style: normal;\n  font-weight: 400;\n  font-display: swap;\n  unicode-range: U+00-FF, U+100-1FF;\n  src: url(\"../media/font.woff2\") format(\"woff2\");\n}\n.plain{color:#000000}\n",
+    );
+    write(
+        dir.path(),
         ".next/dev/static/media/font.woff2",
         "wOF2fixture",
     );
@@ -815,5 +825,50 @@ fn generated_nested_html_links_mounted_font_output_to_constituent_evidence() {
             .map(|evidence| &evidence.status),
         Some(&m::FontFaceScreenApplicability::Applies),
         "the generated document's mounted artifact reproduces the face and asset: {face:#?}"
+    );
+}
+
+#[test]
+fn generated_html_is_evidence_even_when_its_stylesheet_is_not_retained() {
+    let dir = tempfile::tempdir().expect("temp");
+    let first = ".a{color:#ff0000}\n";
+    let second = ".b{color:#0000ff}\n";
+    write(
+        dir.path(),
+        ".next/dev/static/chunks/first.single.css",
+        &format!("{first}/*# sourceMappingURL=first.single.css.map*/"),
+    );
+    write(
+        dir.path(),
+        ".next/dev/static/chunks/second.single.css",
+        &format!("{second}/*# sourceMappingURL=second.single.css.map*/"),
+    );
+    write(
+        dir.path(),
+        ".next/dev/static/chunks/root-of-the-server.css",
+        &format!("{first}{second}/*# sourceMappingURL=root-of-the-server.css.map*/"),
+    );
+    write(
+        dir.path(),
+        ".next/static/chunks/linked.css",
+        ".linked{color:#00ff00}\n",
+    );
+    write(
+        dir.path(),
+        ".next/server/app/index.html",
+        r#"<!doctype html><html><head><link rel="stylesheet" href="/_next/static/chunks/linked.css"></head><body></body></html>"#,
+    );
+    let model = extract_fixture(dir.path());
+    assert!(
+        model
+            .files
+            .iter()
+            .any(|file| file.path == ".next/server/app/index.html"),
+        "the generated document is owner evidence even when the exact-concatenation lane retains no linked artifact: {:?}",
+        model
+            .files
+            .iter()
+            .map(|file| &file.path)
+            .collect::<Vec<_>>()
     );
 }

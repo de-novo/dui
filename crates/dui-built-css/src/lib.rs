@@ -556,9 +556,10 @@ pub fn discover(project: &Path) -> Option<BuiltCssInput> {
         };
         let (stylesheet_links, _) = scan_html(&html);
         let links_stylesheet = stylesheet_links.iter().any(|href| {
-            local_asset_candidates(project, &build_root, &html_path, href)
-                .into_iter()
-                .any(|candidate| match_css(project, &candidate).is_some())
+            // Retention is a cascade-ordering decision made later. HTML evidence only needs the
+            // linked local artifact to exist in the build output; a redundant combined stylesheet
+            // or an otherwise unretained artifact still proves that this document is generated output.
+            !local_asset_candidates(project, &build_root, &html_path, href).is_empty()
         });
         if links_stylesheet && let Ok(relative) = html_path.strip_prefix(project) {
             html_files.push(relative.to_path_buf());
