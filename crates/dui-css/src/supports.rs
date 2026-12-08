@@ -413,12 +413,16 @@ fn evaluate(text: &str, depth: usize) -> SupportFact {
 
 /// Normalize one declaration property name when the fixed Chromium support baseline
 /// accepts it. CSS escapes are decoded before the ASCII-case-insensitive standard-property
-/// lookup. Custom properties keep their decoded case-sensitive spelling and need no table
-/// entry. `None` means Chrome would drop the declaration at parse time.
+/// lookup. Custom properties keep their source case-sensitive spelling and need no table
+/// entry, preserving the cascade's existing escaped-name evidence. `None` means Chrome
+/// would drop the declaration at parse time.
 pub fn declaration_property_name(raw_name: &str) -> Option<String> {
     let raw_name = raw_name.trim();
     if !crate::syntax::is_css_ident_with_escapes(raw_name) {
         return None;
+    }
+    if raw_name.starts_with("--") {
+        return Some(raw_name.to_owned());
     }
     let decoded = crate::value::css_ident(raw_name)?;
     if decoded.starts_with("--") {
