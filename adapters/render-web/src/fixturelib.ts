@@ -293,6 +293,12 @@ export function referenceCssFor(
     case "overflowX":
       push(css, property === "overflowX" ? "overflow-x" : property, scalar);
       break;
+    case "float":
+      pushKeyword(css, "float", value);
+      break;
+    case "clear":
+      pushKeyword(css, "clear", value);
+      break;
     case "overflowY":
       push(css, "overflow-y", scalar);
       break;

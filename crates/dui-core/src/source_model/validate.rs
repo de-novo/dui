@@ -2461,6 +2461,8 @@ impl FeatureScan {
                 | P::JustifySelf
                 | P::AlignSelf
                 | P::AlignContent
+                | P::Float
+                | P::Clear
         ) {
             self.mark(ReaderFeature::StyleProperty(property), pointer);
         }
@@ -3238,6 +3240,25 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
             false,
             false,
             Some(&["start", "center", "end", "justify", "left", "right"]),
+        ),
+        P::Float => (
+            false,
+            false,
+            false,
+            Some(&["left", "right", "none", "inline-start", "inline-end"]),
+        ),
+        P::Clear => (
+            false,
+            false,
+            false,
+            Some(&[
+                "left",
+                "right",
+                "both",
+                "none",
+                "inline-start",
+                "inline-end",
+            ]),
         ),
         P::WritingDirection => (false, false, false, Some(&["ltr", "rtl"])),
         P::ColorScheme => (false, false, false, Some(&["normal", "light", "dark"])),

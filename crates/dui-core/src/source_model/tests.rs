@@ -626,7 +626,7 @@ fn reader_rejects_bad_shapes() {
         (
             "unknown style property",
             Box::new(|d| {
-                d["components"][0]["root"]["style"][0]["property"] = json!("float");
+                d["components"][0]["root"]["style"][0]["property"] = json!("accent-color");
             }),
         ),
         (
