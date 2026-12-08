@@ -2931,6 +2931,8 @@ impl FeatureScan {
 pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
     use StyleProperty as P;
     const SIZE: &[&str] = &["auto", "fill", "fit"];
+    // CSS Box Sizing: `none` is the initial value of the maximum sizes and means no limit.
+    const MAX_SIZE: &[&str] = &["auto", "fill", "fit", "none"];
     match property {
         P::GridTemplateColumns | P::GridTemplateRows => {
             return matches!(
@@ -3165,9 +3167,8 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         P::MarginTop | P::MarginBottom | P::MarginStart | P::MarginEnd => {
             (true, false, false, Some(&["auto"]))
         }
-        P::Width | P::Height | P::MinWidth | P::MaxWidth | P::MinHeight | P::MaxHeight => {
-            (true, false, false, Some(SIZE))
-        }
+        P::Width | P::Height | P::MinWidth | P::MinHeight => (true, false, false, Some(SIZE)),
+        P::MaxWidth | P::MaxHeight => (true, false, false, Some(MAX_SIZE)),
         P::AspectRatio => (false, true, false, Some(&["auto"])),
         P::Color | P::Background | P::BorderColor => (false, false, true, Some(&[])),
         P::FontFamily => (false, false, false, None),

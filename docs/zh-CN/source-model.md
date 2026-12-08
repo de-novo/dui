@@ -261,7 +261,7 @@ TypeScript 适配器可以用确定性的示例数据初始化查询槽位。它
 | | `grow` | number |
 | Spacing | `gap`、`paddingTop`、`paddingBottom`、`paddingStart`、`paddingEnd` | length |
 | | `marginTop`、`marginBottom`、`marginStart`、`marginEnd` | length、`auto` |
-| Size | `width`、`height`、`minWidth`、`maxWidth`、`minHeight`、`maxHeight` | length、`auto`、`fill`、`fit` |
+| Size | `width`、`height`、`minWidth`、`maxWidth`、`minHeight`、`maxHeight` | length、`auto`、`fill`、`fit`；`none` 仅用于 `maxWidth` 和 `maxHeight` |
 | Color | `color`、`background`、`borderColor` | color |
 | | `opacity` | number |
 | Typography | `fontFamily` | 任意 keyword |
