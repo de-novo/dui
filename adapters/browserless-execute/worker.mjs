@@ -1212,10 +1212,18 @@ const imageNetworkLedger = new Set();
 function imageEvidenceState(element) {
   return imageStates.get(element) ?? { status: 'pending', intersection: 'unknown', reason: 'not-requested' };
 }
+// The URL a loaded image was fetched from, resolved against the document base URL (which
+// honours `<base href>`) as a browser resolves `src`.
+function loadedImageUrl(state) {
+  if (state.status !== 'loaded' || !state.src) return undefined;
+  const documentBase = window.document?.baseURI || baseUrl;
+  try { return new URL(state.src, documentBase).href; } catch { return undefined; }
+}
 function serializedImageEvidence(element) {
   const state = imageEvidenceState(element);
   return {
     src: state.src,
+    url: loadedImageUrl(state),
     srcset: state.srcset,
     loading: state.loading,
     status: state.status,

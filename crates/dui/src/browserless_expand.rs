@@ -1126,6 +1126,15 @@ fn rewrite_url_value(value: &str, base_url: &str) -> String {
     value.to_owned()
 }
 
+/// The same-origin path the executor loaded an image from (see `ExecutedDocument`).
+pub(crate) const EXECUTED_IMAGE_PATH_PROP: &str = "data-dui-image-path";
+
+fn same_origin_path(value: &str, base_url: &str) -> Option<String> {
+    let base = url::Url::parse(base_url).ok()?;
+    let parsed = url::Url::parse(value).ok()?;
+    (parsed.origin() == base.origin()).then(|| parsed.path().to_owned())
+}
+
 fn execution_image_evidence(execution: &Value) -> std::collections::BTreeMap<String, Value> {
     execution
         .get("images")
@@ -1239,6 +1248,18 @@ fn convert_node(
                         props.insert(
                             "data-dui-image-reason".into(),
                             literal(Value::String(reason.to_owned())),
+                        );
+                    }
+                    // The executor resolved and loaded this URL against the document base;
+                    // a same-origin one is a path into the served build output.
+                    if let Some(path) = image
+                        .get("url")
+                        .and_then(Value::as_str)
+                        .and_then(|url| same_origin_path(url, base_url))
+                    {
+                        props.insert(
+                            EXECUTED_IMAGE_PATH_PROP.into(),
+                            literal(Value::String(path)),
                         );
                     }
                 }

@@ -154,7 +154,26 @@ struct InlineItem {
     vertical_end: f64,
     vertical_extras: f64,
     intrinsic: Option<(f64, f64)>,
+    replaced: Option<ReplacedInline>,
     style: TextStyle,
+}
+
+/// Used size of an inline-level replaced element (CSS 2.1 §10.3.2, §10.6.2). Percentages of
+/// the containing block width stay symbolic until line layout knows that width.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct ReplacedInline {
+    width: f64,
+    height: f64,
+    ratio: Option<f64>,
+    height_auto: bool,
+    percent_width: Option<f64>,
+    percent_max_width: Option<f64>,
+    border_box: bool,
+    horizontal_extras: f64,
+    vertical_extras: f64,
+    /// `vertical-align: baseline`: the bottom margin edge sits on the baseline, and the
+    /// parent's strut (ascent, descent) stays in the line box.
+    strut: Option<(f64, f64)>,
 }
 
 #[derive(Clone, Debug)]
@@ -186,6 +205,7 @@ struct InlineToken {
     space: bool,
     preserved_space: bool,
     hard_break: bool,
+    replaced: Option<ReplacedInline>,
 }
 
 #[derive(Clone, Debug)]
@@ -1979,6 +1999,403 @@ fn inline_level(node: &sm::Node, inherited: &ComputedStyle, env: LayoutEnvironme
     }
 }
 
+/// Replaced elements that can sit in an inline formatting context as atomic boxes sized
+/// from their natural dimensions and CSS sizes (HTML §15.4.1, CSS 2.1 §10.3.2).
+fn inline_replaced_tag(tag: &str) -> bool {
+    matches!(tag, "img" | "canvas" | "svg")
+}
+
+const REPLACED_SIZE_UNKNOWN: &str = "replaced element size is unknown";
+
+enum ReplacedLength {
+    Auto,
+    Px(f64),
+    Percent(f64),
+    Unknown,
+}
+
+fn replaced_length(
+    value: Option<&sm::StyleValue>,
+    env: LayoutEnvironment,
+    font_size: f64,
+) -> ReplacedLength {
+    match value {
+        None => ReplacedLength::Auto,
+        Some(sm::StyleValue::Keyword { value }) if matches!(value.as_str(), "auto" | "none") => {
+            ReplacedLength::Auto
+        }
+        Some(sm::StyleValue::Length {
+            value,
+            unit: sm::LengthUnit::Percent,
+        }) if value.is_finite() && *value >= 0.0 => ReplacedLength::Percent(value / 100.0),
+        Some(sm::StyleValue::Token {
+            resolved: Some(resolved),
+            ..
+        }) => replaced_length(Some(resolved), env, font_size),
+        Some(sm::StyleValue::Clamp {
+            min,
+            preferred,
+            max,
+        }) if [min, preferred, max]
+            .iter()
+            .any(|length| length.unit == sm::LengthUnit::Percent) =>
+        {
+            ReplacedLength::Unknown
+        }
+        Some(value @ (sm::StyleValue::Length { .. } | sm::StyleValue::Clamp { .. })) => {
+            value_length_px(value, env, font_size, 0.0)
+                .filter(|px| px.is_finite() && *px >= 0.0)
+                .map_or(ReplacedLength::Unknown, ReplacedLength::Px)
+        }
+        Some(sm::StyleValue::Number { value }) if *value == 0.0 => ReplacedLength::Px(0.0),
+        Some(_) => ReplacedLength::Unknown,
+    }
+}
+
+/// An HTML dimension attribute (`width`/`height` on `img`, presentation attributes on
+/// `svg`) maps to the CSS size when the author style leaves that size unset.
+fn dimension_attribute(element: &sm::Element, name: &str) -> ReplacedLength {
+    let Some(expr) = element.props.get(name) else {
+        return ReplacedLength::Auto;
+    };
+    match literal_expr(expr).and_then(|value| value.trim().parse::<f64>().ok()) {
+        Some(value) if value.is_finite() && value >= 0.0 => ReplacedLength::Px(value),
+        _ => ReplacedLength::Unknown,
+    }
+}
+
+fn positive_pair(width: Option<f64>, height: Option<f64>) -> Option<(f64, f64)> {
+    match (width, height) {
+        (Some(width), Some(height))
+            if width.is_finite() && height.is_finite() && width > 0.0 && height > 0.0 =>
+        {
+            Some((width, height))
+        }
+        _ => None,
+    }
+}
+
+/// Used content size of an inline-level replaced element (CSS 2.1 §10.3.2, §10.4, §10.6.2,
+/// §10.7; CSS Sizing 4 `aspect-ratio`). Percentages of the containing block width stay
+/// symbolic for line layout. Anything that cannot be proven returns the reason.
+fn replaced_inline_size(
+    element: &sm::Element,
+    style: &ComputedStyle,
+    env: LayoutEnvironment,
+    font_size: f64,
+    horizontal_extras: f64,
+    vertical_extras: f64,
+) -> Result<ReplacedInline, String> {
+    let tag = element.tag.as_str();
+    let presentational = matches!(tag, "img" | "svg");
+    let natural = match tag {
+        "img" => positive_pair(
+            number_prop(element, "intrinsicWidth"),
+            number_prop(element, "intrinsicHeight"),
+        ),
+        "canvas" => replaced_intrinsic(element),
+        _ => None,
+    };
+    let attribute_ratio = match tag {
+        "img" => positive_pair(
+            number_prop(element, "width"),
+            number_prop(element, "height"),
+        ),
+        "svg" => element
+            .props
+            .get("viewBox")
+            .and_then(literal_expr)
+            .and_then(|view_box| {
+                let parts: Vec<f64> = view_box
+                    .split(|ch: char| ch.is_whitespace() || ch == ',')
+                    .filter(|part| !part.is_empty())
+                    .filter_map(|part| part.parse().ok())
+                    .collect();
+                (parts.len() == 4)
+                    .then(|| positive_pair(Some(parts[2]), Some(parts[3])))
+                    .flatten()
+            }),
+        _ => None,
+    };
+    let ratio = number(&style.values, sm::StyleProperty::AspectRatio)
+        .filter(|ratio| ratio.is_finite() && *ratio > 0.0)
+        .or_else(|| natural.or(attribute_ratio).map(|(w, h)| w / h));
+    let specified = |property: sm::StyleProperty, attribute: &str| match style.values.get(&property)
+    {
+        Some(value) => replaced_length(Some(value), env, font_size),
+        None if presentational => dimension_attribute(element, attribute),
+        None => ReplacedLength::Auto,
+    };
+    let border_box = keyword(&style.values, sm::StyleProperty::BoxSizing) == Some("border-box");
+    let content = |px: f64, extras: f64| {
+        if border_box {
+            (px - extras).max(0.0)
+        } else {
+            px
+        }
+    };
+    let mut percent_width = None;
+    let mut width = match specified(sm::StyleProperty::Width, "width") {
+        ReplacedLength::Px(px) => Some(content(px, horizontal_extras)),
+        ReplacedLength::Auto => None,
+        ReplacedLength::Percent(fraction) => {
+            percent_width = Some(fraction);
+            None
+        }
+        ReplacedLength::Unknown => return Err("width is not a proven length".to_owned()),
+    };
+    let width_auto = width.is_none();
+    let mut height = match specified(sm::StyleProperty::Height, "height") {
+        ReplacedLength::Px(px) => Some(content(px, vertical_extras)),
+        ReplacedLength::Auto => None,
+        ReplacedLength::Percent(_) | ReplacedLength::Unknown => {
+            return Err("height is not a proven length".to_owned());
+        }
+    };
+    let height_auto = height.is_none();
+    if width.is_none() {
+        width = height
+            .zip(ratio)
+            .map(|(height, ratio)| height * ratio)
+            .or(natural.map(|(width, _)| width));
+    }
+    if height.is_none() {
+        height = width
+            .zip(ratio)
+            .map(|(width, ratio)| width / ratio)
+            .or(natural.map(|(_, height)| height));
+    }
+    let (Some(mut width), Some(mut height)) = (width, height) else {
+        return Err("no natural size and no definite CSS size".to_owned());
+    };
+    let mut percent_max_width = None;
+    let mut max_width = None;
+    match replaced_length(
+        style.values.get(&sm::StyleProperty::MaxWidth),
+        env,
+        font_size,
+    ) {
+        ReplacedLength::Px(px) => max_width = Some(content(px, horizontal_extras)),
+        ReplacedLength::Percent(fraction) => percent_max_width = Some(fraction),
+        ReplacedLength::Auto => {}
+        ReplacedLength::Unknown => return Err("max-width is not a proven length".to_owned()),
+    }
+    let definite = |property: sm::StyleProperty, extras: f64| -> Result<Option<f64>, String> {
+        match replaced_length(style.values.get(&property), env, font_size) {
+            ReplacedLength::Px(px) => Ok(Some(content(px, extras))),
+            ReplacedLength::Auto => Ok(None),
+            ReplacedLength::Percent(_) | ReplacedLength::Unknown => {
+                let name = serde_json::to_string(&property)
+                    .unwrap_or_else(|_| "size".to_owned())
+                    .trim_matches('"')
+                    .to_owned();
+                Err(format!("{name} is not a proven length"))
+            }
+        }
+    };
+    let min_width = definite(sm::StyleProperty::MinWidth, horizontal_extras)?;
+    let max_height = definite(sm::StyleProperty::MaxHeight, vertical_extras)?;
+    let min_height = definite(sm::StyleProperty::MinHeight, vertical_extras)?;
+    let ratio = ratio.or_else(|| (height > 0.0).then(|| width / height));
+    if let Some(limit) = max_width.filter(|limit| width > *limit) {
+        width = limit;
+        if height_auto && let Some(ratio) = ratio {
+            height = width / ratio;
+        }
+    }
+    if let Some(limit) = min_width.filter(|limit| width < *limit) {
+        width = limit;
+        if height_auto && let Some(ratio) = ratio {
+            height = width / ratio;
+        }
+    }
+    if let Some(limit) = max_height.filter(|limit| height > *limit) {
+        height = limit;
+        if width_auto && let Some(ratio) = ratio {
+            width = height * ratio;
+        }
+    }
+    if let Some(limit) = min_height.filter(|limit| height < *limit) {
+        height = limit;
+        if width_auto && let Some(ratio) = ratio {
+            width = height * ratio;
+        }
+    }
+    let baseline = !matches!(
+        keyword(&style.values, sm::StyleProperty::VerticalAlign),
+        Some("middle" | "top" | "bottom" | "text-top" | "text-bottom")
+    );
+    Ok(ReplacedInline {
+        width,
+        height,
+        ratio,
+        height_auto,
+        percent_width,
+        percent_max_width,
+        border_box,
+        horizontal_extras,
+        vertical_extras,
+        strut: baseline.then_some((0.0, 0.0)),
+    })
+}
+
+fn inline_box_extras(
+    style: &ComputedStyle,
+    env: LayoutEnvironment,
+    font_size: f64,
+) -> (f64, f64, f64, f64) {
+    let sum = |properties: [sm::StyleProperty; 2]| -> f64 {
+        properties
+            .iter()
+            .map(|property| horizontal_style_px(&style.values, *property, env, font_size))
+            .sum()
+    };
+    (
+        sum([
+            sm::StyleProperty::PaddingStart,
+            sm::StyleProperty::BorderLeftWidth,
+        ]),
+        sum([
+            sm::StyleProperty::PaddingEnd,
+            sm::StyleProperty::BorderRightWidth,
+        ]),
+        sum([
+            sm::StyleProperty::PaddingTop,
+            sm::StyleProperty::BorderTopWidth,
+        ]),
+        sum([
+            sm::StyleProperty::PaddingBottom,
+            sm::StyleProperty::BorderBottomWidth,
+        ]),
+    )
+}
+
+/// Append an inline-level replaced element as one atomic inline box (U+FFFC stands for
+/// the object in the line-breaking text). A size that cannot be proven stays a zero box
+/// marked unresolved; it is never silently dropped.
+fn append_replaced(
+    element: &sm::Element,
+    style: &ComputedStyle,
+    env: LayoutEnvironment,
+    items: &mut Vec<InlineItem>,
+    chars: &mut Vec<InlineChar>,
+    containing_item: Option<usize>,
+) {
+    let display = keyword(&style.values, sm::StyleProperty::Display)
+        .unwrap_or_else(|| default_display(&element.tag));
+    if display == "none" {
+        return;
+    }
+    if let Some(container) = containing_item.filter(|item| items[*item].atomic) {
+        // An inline-block's own content size is not built from nested replaced boxes yet.
+        let reason = format!("{REPLACED_SIZE_UNKNOWN}: nested inside an inline-block");
+        if !items[container].unresolved.contains(&reason) {
+            items[container].unresolved.push(reason);
+        }
+        return;
+    }
+    let item_text_style = text_style(style, env);
+    let font_size = item_text_style.font.size;
+    let (horizontal_start, horizontal_end, vertical_start, vertical_end) =
+        inline_box_extras(style, env, font_size);
+    let mut unresolved = style.unresolved.clone();
+    let size = if matches!(display, "inline" | "inline-block") {
+        replaced_inline_size(
+            element,
+            style,
+            env,
+            font_size,
+            horizontal_start + horizontal_end,
+            vertical_start + vertical_end,
+        )
+    } else {
+        Err(format!("display {display} inside inline content"))
+    };
+    let replaced = match size {
+        Ok(replaced) => Some(replaced),
+        Err(reason) => {
+            unresolved.push(format!("{REPLACED_SIZE_UNKNOWN}: {reason}"));
+            None
+        }
+    };
+    items.push(InlineItem {
+        id: element.id.clone(),
+        tag: Some(element.tag.clone()),
+        unresolved,
+        atomic: true,
+        horizontal_start,
+        horizontal_end,
+        vertical_start,
+        vertical_end,
+        vertical_extras: vertical_start + vertical_end,
+        intrinsic: Some(replaced.map_or((0.0, 0.0), |replaced| (replaced.width, replaced.height))),
+        replaced,
+        style: item_text_style.clone(),
+    });
+    chars.push(InlineChar {
+        ch: '\u{fffc}',
+        item: Some(items.len() - 1),
+        node_id: None,
+        style: item_text_style,
+    });
+}
+
+/// Resolve the symbolic percentage sizes of inline replaced boxes against the line's
+/// containing block width. `None` (max-content) keeps the percentage-free size.
+fn fit_replaced_tokens(
+    tokens: &[InlineToken],
+    width: Option<f64>,
+) -> std::borrow::Cow<'_, [InlineToken]> {
+    let Some(containing) = width.filter(|width| width.is_finite()) else {
+        return std::borrow::Cow::Borrowed(tokens);
+    };
+    let symbolic = |token: &InlineToken| {
+        token.replaced.is_some_and(|replaced| {
+            replaced.percent_width.is_some() || replaced.percent_max_width.is_some()
+        })
+    };
+    if !tokens.iter().any(symbolic) {
+        return std::borrow::Cow::Borrowed(tokens);
+    }
+    let containing = containing.max(0.0);
+    let mut fitted = tokens.to_vec();
+    for token in fitted.iter_mut().filter(|token| symbolic(token)) {
+        let Some(replaced) = token.replaced else {
+            continue;
+        };
+        let content = |fraction: f64| {
+            let px = fraction * containing;
+            if replaced.border_box {
+                (px - replaced.horizontal_extras).max(0.0)
+            } else {
+                px
+            }
+        };
+        let mut width = replaced.percent_width.map_or(replaced.width, content);
+        if let Some(fraction) = replaced.percent_max_width {
+            width = width.min(content(fraction));
+        }
+        let height = match replaced.ratio {
+            Some(ratio) if replaced.height_auto => width / ratio,
+            _ => replaced.height,
+        };
+        let outer_width = width + replaced.horizontal_extras;
+        let outer_height = height + replaced.vertical_extras;
+        if let Some(segment) = token
+            .segments
+            .iter_mut()
+            .find(|segment| segment.item.is_some())
+        {
+            segment.width = outer_width;
+            segment.height = outer_height;
+            segment.layout_ascent = outer_height;
+        }
+        token.width = outer_width;
+        token.line_height = outer_height;
+    }
+    std::borrow::Cow::Owned(fitted)
+}
+
 fn cjk_line_break_char(ch: char) -> bool {
     matches!(
         ch,
@@ -2044,6 +2461,10 @@ fn inline_content_for(
                 }
                 sm::Node::Element(element) => {
                     let style = compute_style(&element.style, inherited, env);
+                    if inline_replaced_tag(&element.tag) {
+                        append_replaced(element, &style, env, items, chars, containing_item);
+                        continue;
+                    }
                     let item = containing_item.or_else(|| {
                         let display = keyword(&style.values, sm::StyleProperty::Display)
                             .unwrap_or_else(|| default_display(&element.tag));
@@ -2138,6 +2559,7 @@ fn inline_content_for(
                             vertical_end,
                             vertical_extras,
                             intrinsic,
+                            replaced: None,
                             style: item_text_style.clone(),
                         });
                         Some(items.len() - 1)
@@ -2267,6 +2689,7 @@ fn inline_content_for(
             }),
             segments,
             space,
+            replaced: None,
         }
     }
 
@@ -2342,6 +2765,7 @@ fn inline_content_for(
     let mut tokens = Vec::new();
     let mut word: Vec<InlineChar> = Vec::new();
     let mut index = 0usize;
+    let mut strut: Option<(f64, f64)> = None;
     while index < normalized.len() {
         if let Some(item_index) = normalized[index]
             .item
@@ -2389,6 +2813,7 @@ fn inline_content_for(
             }
             let item_style = item.style.clone();
             if let Some((width, _)) = item.intrinsic {
+                let replaced = item.replaced;
                 token.segments.clear();
                 token.segments.push(InlineSegment {
                     item: Some(item_index),
@@ -2403,6 +2828,36 @@ fn inline_content_for(
                 });
                 token.width = width + item.horizontal_start + item.horizontal_end;
                 token.line_height = outer_height;
+                if let Some(mut replaced) = replaced {
+                    if replaced.strut.is_some() {
+                        let (strut_ascent, strut_descent) = *strut.get_or_insert_with(|| {
+                            let probe = InlineChar {
+                                ch: 'x',
+                                item: None,
+                                node_id: None,
+                                style: text_style(inherited, env),
+                            };
+                            measured_token(&[probe], measurer, false)
+                                .segments
+                                .first()
+                                .map(|segment| (segment.layout_ascent, segment.layout_descent))
+                                .unwrap_or((0.0, 0.0))
+                        });
+                        replaced.strut = Some((strut_ascent, strut_descent));
+                        token.segments.push(InlineSegment {
+                            item: None,
+                            node_id: None,
+                            text: String::new(),
+                            width: 0.0,
+                            height: 0.0,
+                            ascent: 0.0,
+                            layout_ascent: strut_ascent,
+                            layout_descent: strut_descent,
+                            style: item_style.clone(),
+                        });
+                    }
+                    token.replaced = Some(replaced);
+                }
                 tokens.push(token);
                 index = end;
                 continue;
@@ -3386,6 +3841,17 @@ impl<'a> Builder<'a> {
             } else {
                 (Vec::new(), Vec::new())
             };
+            // A line box holding a replaced box of unknown size has an unknown height.
+            if items.iter().any(|item| {
+                item.unresolved
+                    .iter()
+                    .any(|reason| reason.starts_with(REPLACED_SIZE_UNKNOWN))
+            }) {
+                let reason = format!("inline content: {REPLACED_SIZE_UNKNOWN}");
+                if !style.unresolved.contains(&reason) {
+                    style.unresolved.push(reason);
+                }
+            }
             let align = keyword(&style.values, sm::StyleProperty::TextAlign).map(str::to_owned);
             // CSS 2.1 §10.6.3 and §9.4.2: a box without children lays out no line box, so a
             // non-replaced block container, flex or grid container (block-level or atomic
@@ -3772,14 +4238,18 @@ fn measure_inline_tokens(
         return (0.0, 0.0);
     }
     if min_content && !no_wrap {
-        let width = tokens
+        // Compressible replaced boxes with percentage sizes contribute zero to min-content
+        // (CSS Sizing 3 §5.2.2).
+        let fitted = fit_replaced_tokens(tokens, Some(0.0));
+        let width = fitted
             .iter()
             .filter(|token| !token.space || token.preserved_space)
             .map(|token| token.width)
             .fold(0.0f64, f64::max);
         return measure_inline_tokens(tokens, Some(width), false, false, fallback_line_height);
     }
-    let lines = layout_inline_tokens(tokens, width_limit, no_wrap, fallback_line_height);
+    let tokens = fit_replaced_tokens(tokens, width_limit);
+    let lines = layout_inline_tokens(&tokens, width_limit, no_wrap, fallback_line_height);
     let width = lines.iter().map(|line| line.width).fold(0.0f64, f64::max);
     let height = lines.iter().map(|line| line.line_height).sum();
     (width, height)
@@ -3793,11 +4263,26 @@ fn inline_item_bounds(
     align: Option<&str>,
     no_wrap: bool,
 ) -> Vec<Option<(f64, f64, f64, f64)>> {
+    let tokens = fit_replaced_tokens(tokens, Some(width));
+    let tokens = tokens.as_ref();
     let lines = layout_inline_tokens(tokens, Some(width), no_wrap, container_line_height);
     let width_limit = width.max(0.0);
     let mut bounds = vec![None::<(f64, f64, f64, f64)>; item_count];
     let mut line_y = 0.0;
     for line in &lines {
+        let (line_ascent, line_descent) = line
+            .entries
+            .iter()
+            .filter_map(|entry| entry.token)
+            .flat_map(|token| &tokens[token].segments)
+            .fold((0.0f64, 0.0f64), |(ascent, descent), segment| {
+                (
+                    ascent.max(segment.layout_ascent),
+                    descent.max(segment.layout_descent),
+                )
+            });
+        let line_baseline =
+            line_y + (line.line_height - line_ascent - line_descent).max(0.0) / 2.0 + line_ascent;
         let mut cursor = match align {
             Some("center") => (width_limit - line.width) / 2.0,
             Some("right") | Some("end") => width_limit - line.width,
@@ -3808,9 +4293,16 @@ fn inline_item_bounds(
             if let Some(token_index) = entry.token {
                 let token = &tokens[token_index];
                 let mut segment_x = cursor;
+                let baseline_replaced = token
+                    .replaced
+                    .is_some_and(|replaced| replaced.strut.is_some());
                 for segment in &token.segments {
                     if let Some(item) = segment.item {
-                        let segment_y = line_y + (line.line_height - segment.height).max(0.0) / 2.0;
+                        let segment_y = if baseline_replaced {
+                            line_baseline - segment.layout_ascent
+                        } else {
+                            line_y + (line.line_height - segment.height).max(0.0) / 2.0
+                        };
                         let right = segment_x + segment.width;
                         let bottom = segment_y + segment.height;
                         bounds[item] = Some(match bounds[item] {
@@ -3840,6 +4332,8 @@ fn inline_text_fragments(
     align: Option<&str>,
     no_wrap: bool,
 ) -> Vec<TextLineFragment> {
+    let tokens = fit_replaced_tokens(tokens, Some(width));
+    let tokens = tokens.as_ref();
     let lines = layout_inline_tokens(tokens, Some(width), no_wrap, container_line_height);
     let width_limit = width.max(0.0);
     let mut fragments = Vec::new();
@@ -4964,6 +5458,7 @@ mod tests {
             space,
             preserved_space: false,
             hard_break: false,
+            replaced: None,
         }
     }
 
@@ -6781,5 +7276,219 @@ mod tests {
         let styled_box = box_by_id(&tree, "styled-canvas");
         assert!((styled_box.width - 420.0).abs() < 0.01, "{styled_box:?}");
         assert!((styled_box.height - 180.0).abs() < 0.01, "{styled_box:?}");
+    }
+
+    #[test]
+    // An inline-level replaced element inside a block lays out as an atomic inline box sized
+    // from its natural dimensions (CSS 2.1 §10.3.2, §10.6.2; HTML §15.4.3 maps `width` and
+    // `height` attributes to presentational hints and the natural aspect ratio).
+    fn inline_replaced_image_in_a_block_gets_its_attribute_size() {
+        fn literal(value: &str) -> sm::Expr {
+            sm::Expr::Literal {
+                value: serde_json::Value::String(value.to_owned()),
+            }
+        }
+        fn image(id: &str, display: Option<&str>) -> sm::Element {
+            let mut image = element(id, "img", Vec::new());
+            image.props.insert("width".to_owned(), literal("160"));
+            image.props.insert("height".to_owned(), literal("120"));
+            if let Some(display) = display {
+                image
+                    .style
+                    .push(declaration(sm::StyleProperty::Display, keyword(display)));
+            }
+            image.style.extend([
+                declaration(
+                    sm::StyleProperty::MaxWidth,
+                    length(100.0, sm::LengthUnit::Percent),
+                ),
+                declaration(sm::StyleProperty::Height, keyword("auto")),
+            ]);
+            image
+        }
+        let default_wrap = element(
+            "default-wrap",
+            "div",
+            vec![sm::Node::Element(image("default-image", None))],
+        );
+        let inline_wrap = element(
+            "inline-wrap",
+            "div",
+            vec![sm::Node::Element(image("inline-image", Some("inline")))],
+        );
+        let mut flex_item = element(
+            "flex-item",
+            "div",
+            vec![sm::Node::Element(image("flex-image", Some("inline")))],
+        );
+        flex_item.style.extend([
+            declaration(sm::StyleProperty::Display, keyword("block")),
+            declaration(
+                sm::StyleProperty::Shrink,
+                sm::StyleValue::Number { value: 0.0 },
+            ),
+        ]);
+        let mut flex_text = element("flex-text", "div", vec![text("flex-text-content", "text")]);
+        flex_text.style.push(declaration(
+            sm::StyleProperty::Grow,
+            sm::StyleValue::Number { value: 1.0 },
+        ));
+        let mut flex_row = element(
+            "flex-row",
+            "div",
+            vec![sm::Node::Element(flex_item), sm::Node::Element(flex_text)],
+        );
+        flex_row
+            .style
+            .push(declaration(sm::StyleProperty::Display, keyword("flex")));
+        let mut middle_image = image("middle-image", Some("inline"));
+        middle_image.style.push(declaration(
+            sm::StyleProperty::VerticalAlign,
+            keyword("middle"),
+        ));
+        let middle_wrap = element("middle-wrap", "div", vec![sm::Node::Element(middle_image)]);
+        let mut narrow_wrap = element(
+            "narrow-wrap",
+            "div",
+            vec![sm::Node::Element(image("narrow-image", Some("inline")))],
+        );
+        narrow_wrap
+            .style
+            .push(declaration(sm::StyleProperty::Width, px(100.0)));
+        let unknown_wrap = element(
+            "unknown-wrap",
+            "div",
+            vec![sm::Node::Element(element(
+                "unknown-image",
+                "img",
+                Vec::new(),
+            ))],
+        );
+        let root = element(
+            "root",
+            "div",
+            vec![
+                sm::Node::Element(default_wrap),
+                sm::Node::Element(inline_wrap),
+                sm::Node::Element(flex_row),
+                sm::Node::Element(middle_wrap),
+                sm::Node::Element(narrow_wrap),
+                sm::Node::Element(unknown_wrap),
+            ],
+        );
+        let tree = layout_test_tree(root);
+        for id in [
+            "default-image",
+            "inline-image",
+            "flex-image",
+            "middle-image",
+        ] {
+            let image_box = box_by_id(&tree, id);
+            assert!(
+                (image_box.width - 160.0).abs() < 0.01,
+                "{id}: {image_box:?}"
+            );
+            assert!(
+                (image_box.height - 120.0).abs() < 0.01,
+                "{id}: {image_box:?}"
+            );
+            assert!(image_box.unresolved.is_empty(), "{id}: {image_box:?}");
+        }
+        // Baseline-aligned: the image's bottom sits on the baseline, so the parent's strut
+        // descent stays below it and the image starts at the top of the line box.
+        for id in ["default-wrap", "inline-wrap", "flex-item"] {
+            let wrap = box_by_id(&tree, id);
+            assert!(wrap.height > 120.0, "{id}: {wrap:?}");
+        }
+        let inline_wrap = box_by_id(&tree, "inline-wrap");
+        assert!((box_by_id(&tree, "inline-image").y - inline_wrap.y).abs() < 0.01);
+        assert!((box_by_id(&tree, "flex-item").width - 160.0).abs() < 0.01);
+        // `vertical-align: middle` keeps the line box at the image height.
+        let middle_wrap = box_by_id(&tree, "middle-wrap");
+        assert!((middle_wrap.height - 120.0).abs() < 0.01, "{middle_wrap:?}");
+        // `max-width: 100%` resolves against the containing block once it is known.
+        let narrow = box_by_id(&tree, "narrow-image");
+        assert!((narrow.width - 100.0).abs() < 0.01, "{narrow:?}");
+        assert!((narrow.height - 75.0).abs() < 0.01, "{narrow:?}");
+        // No natural size and no CSS size: the box exists and is unresolved, never a
+        // silent zero.
+        let unknown = box_by_id(&tree, "unknown-image");
+        assert!(
+            unknown
+                .unresolved
+                .iter()
+                .any(|reason| reason.starts_with(REPLACED_SIZE_UNKNOWN)),
+            "{unknown:?}"
+        );
+        assert!(
+            !box_by_id(&tree, "unknown-wrap").unresolved.is_empty(),
+            "the line box height depends on the unknown size"
+        );
+    }
+
+    #[test]
+    fn inline_replaced_sizes_follow_css_and_presentational_hints() {
+        fn literal(value: &str) -> sm::Expr {
+            sm::Expr::Literal {
+                value: serde_json::Value::String(value.to_owned()),
+            }
+        }
+        // CSS sizes beat the dimension attributes; the attribute ratio sizes the auto height.
+        let mut scaled = element("scaled", "img", Vec::new());
+        scaled.props.insert("width".to_owned(), literal("400"));
+        scaled.props.insert("height".to_owned(), literal("200"));
+        scaled.style.extend([
+            declaration(sm::StyleProperty::Width, px(100.0)),
+            declaration(sm::StyleProperty::Height, keyword("auto")),
+        ]);
+        // Without a CSS height the height attribute still applies.
+        let mut hinted = element("hinted", "img", Vec::new());
+        hinted.props.insert("width".to_owned(), literal("400"));
+        hinted.props.insert("height".to_owned(), literal("200"));
+        hinted
+            .style
+            .push(declaration(sm::StyleProperty::Width, px(100.0)));
+        // A loaded image's natural ratio wins over the attribute ratio.
+        let mut natural = element("natural", "img", Vec::new());
+        natural.props.insert("width".to_owned(), literal("90"));
+        natural
+            .props
+            .insert("intrinsicWidth".to_owned(), literal("300"));
+        natural
+            .props
+            .insert("intrinsicHeight".to_owned(), literal("100"));
+        // An inline svg sized by CSS with a view box ratio.
+        let mut icon = element("icon", "svg", Vec::new());
+        icon.props
+            .insert("viewBox".to_owned(), literal("0 0 24 12"));
+        icon.style
+            .push(declaration(sm::StyleProperty::Height, px(16.0)));
+        let root = element(
+            "root",
+            "div",
+            vec![
+                sm::Node::Element(scaled),
+                text("gap-0", " "),
+                sm::Node::Element(hinted),
+                text("gap", " "),
+                sm::Node::Element(natural),
+                text("gap-2", " "),
+                sm::Node::Element(icon),
+            ],
+        );
+        let tree = layout_test_tree(root);
+        let scaled = box_by_id(&tree, "scaled");
+        assert!((scaled.width - 100.0).abs() < 0.01, "{scaled:?}");
+        assert!((scaled.height - 50.0).abs() < 0.01, "{scaled:?}");
+        let hinted = box_by_id(&tree, "hinted");
+        assert!((hinted.width - 100.0).abs() < 0.01, "{hinted:?}");
+        assert!((hinted.height - 200.0).abs() < 0.01, "{hinted:?}");
+        let natural = box_by_id(&tree, "natural");
+        assert!((natural.width - 90.0).abs() < 0.01, "{natural:?}");
+        assert!((natural.height - 30.0).abs() < 0.01, "{natural:?}");
+        let icon = box_by_id(&tree, "icon");
+        assert!((icon.width - 32.0).abs() < 0.01, "{icon:?}");
+        assert!((icon.height - 16.0).abs() < 0.01, "{icon:?}");
+        assert!(icon.x > natural.x + natural.width, "{icon:?} {natural:?}");
     }
 }
