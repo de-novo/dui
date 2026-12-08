@@ -253,6 +253,7 @@ fn error_response(work: &ExecutionWork, reason: &str) -> Value {
             "status":"execution-failed",
             "result":"static",
             "reason":reason,
+            "resourceLimit":dui_render_browserless::budget::resource_limit_of(reason),
             "modelRevision":work.revision,
         }
     })
@@ -402,6 +403,7 @@ fn execute_work(work: &ExecutionWork, cancel: &Arc<AtomicBool>) -> Value {
             "status":if failed.is_some() { "execution-failed" } else { "executed" },
             "result":if failed.is_some() { "static" } else { "executed" },
             "reason":failed,
+            "resourceLimit":failed.and_then(dui_render_browserless::budget::resource_limit_of),
             "verification":verification,
             "modelRevision":work.revision,
             "language":language,

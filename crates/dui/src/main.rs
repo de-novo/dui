@@ -647,6 +647,12 @@ fn expand_command_with_os_language(
                 || if execute.enabled { json!({"status":"executed","evidence":execution_preparation.evidence,"verification":browserless_expand::executed_verification(&expanded_model)}) } else { json!({"status":"off"}) },
                 |reason| {
                     let mut entry = json!({"status":"execution-failed","reason":reason,"fallback":"static-labelled"});
+                    // A resource limit says nothing about the model: the same input completes
+                    // inside its budget. Name it, so a reader never compares the fallback as a
+                    // model change.
+                    if let Some(limit) = dui_render_browserless::budget::resource_limit_of(reason) {
+                        entry["resourceLimit"] = json!(limit);
+                    }
                     if let Some(evidence) = execution_preparation.evidence.as_ref() {
                         entry["evidence"] = evidence.clone();
                     }

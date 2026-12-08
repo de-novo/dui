@@ -47,6 +47,7 @@
 > 也未同步存在构建产物 CSS 时仅以 built CSS 作为层叠证据、无构建产物时按包解析裸 CSS `@import` 以及构建期专用 CSS 语法记为 `"stylesheet needs a build"` 的规则（#850）。
 
 > 也未同步新增的 `visibility`、`tabSize` 样式属性，以及将模型词汇表之外的 CSS 胜出声明记录到 `unmodeledStyle` 并依据带规范引用的数据表（`crates/dui-css/rules/css-property-effects.v1.json`）将可能影响绘制或布局的属性以 `"unmodeled property <name>"` 降级到 `unresolvedStyle` 的规则（#917）。
+> 也未同步以 CPU 时间（而非挂钟时间）计量执行工作预算的规则、挂钟兜底上限、`cpuMs` 证据以及 `resourceLimit` 标签（[#948](https://github.com/de-novo/dui/issues/948)）。
 
 > 状态：schema 版本 1，2026-11-27 决定（[#353](https://github.com/de-novo/dui/issues/353)）。[默认流水线](roadmap.md#default-pipeline)的第 1 阶段。相关：[架构](architecture.md) · [领域模型](domain-model.md) · [路线图](roadmap.md)。
 
