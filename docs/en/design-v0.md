@@ -185,11 +185,13 @@ interface RenderCell {        // one canvas cell = state × width (× axes)
 
 type VerificationStatus =
   | { kind: "verified" }                          // passed verification
-  | { kind: "unverified"; reason: "render-failed" | "assert-failed" | "not-injectable" | "not-rendered" }
+  | { kind: "unverified"; reason: "render-failed" | "assert-failed" | "not-injectable" | "not-rendered" | "layout-read-unknown" }
   | { kind: "unrenderable"; reason: "no-render-env" | "system-ui" | string }; // cannot be rendered in this environment; see "Rendering limits"
 ```
 
 `unverified` = every `unverified` kind. On the canvas it shows as a grey hatched cell with the reason.
+
+`layout-read-unknown` (decided 2026-12-08, [#922](https://github.com/de-novo/dui/issues/922)): browserless execution handed application code a layout answer it could not prove (`NaN`) before the screen settled, so any part of the settled screen may sit on a branch the real engine never takes. The executed screen is still drawn with its observed styles under one whole-screen `unverified (layout-read-unknown)` marker, and no part of it is compared with a reference. See [Source model](source-model.md).
 
 `unrenderable` is a separate status, not a kind of `unverified`: the cell can't be drawn at all in the current render environment. It shows on the canvas as "unrenderable (reason)".
 

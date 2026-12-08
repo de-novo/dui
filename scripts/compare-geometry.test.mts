@@ -1,4 +1,8 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { test } from "node:test";
 import { analyzeGeometry, type GeometryInput, type Rect } from "./geometry-root-causes.mts";
 
@@ -134,4 +138,128 @@ test("an independent parent frame can expose a nested candidate", () => {
   ]);
   assert.equal(result.get("parent"), "root-cause");
   assert.equal(result.get("child"), "root-cause");
+});
+
+test("an unverified (layout-read-unknown) screen has no compared geometry, not even lucky within-4px rows", () => {
+  const stage = mkdtempSync(join(tmpdir(), "dui-geometry-layout-unverified-"));
+  try {
+    const modelPath = join(stage, "model.json");
+    const chromePath = join(stage, "chrome.json");
+    const boxesPath = join(stage, "boxes.json");
+    const outPath = join(stage, "geometry.json");
+    const text = (value: string) => [{ kind: "text", parts: [{ kind: "literal", value }] }];
+    const model = (diagnostics: unknown[]) => ({
+      diagnostics,
+      components: [
+        {
+          id: "test#Root",
+          root: {
+            kind: "element",
+            id: "body",
+            tag: "body",
+            style: [],
+            props: {},
+            children: [
+              {
+                kind: "element",
+                id: "cell",
+                tag: "div",
+                style: [],
+                props: {},
+                children: text("long text"),
+              },
+              {
+                kind: "element",
+                id: "line",
+                tag: "p",
+                style: [],
+                props: {},
+                children: text("line"),
+              },
+            ],
+          },
+        },
+      ],
+    });
+    const chrome = {
+      viewport: { width: 400, height: 300 },
+      elements: [
+        { index: 0, tag: "html", xpath: "/html[1]", rendered: true, text: {} },
+        {
+          index: 1,
+          tag: "body",
+          xpath: "/html[1]/body[1]",
+          rendered: true,
+          text: {},
+          rect: { x: 0, y: 0, width: 400, height: 300 },
+        },
+        {
+          index: 2,
+          tag: "div",
+          xpath: "/html[1]/body[1]/div[1]",
+          rendered: true,
+          text: { own: "long text", inner: "long text" },
+          rect: { x: 0, y: 0, width: 100, height: 20 },
+        },
+        {
+          index: 3,
+          tag: "p",
+          xpath: "/html[1]/body[1]/p[1]",
+          rendered: true,
+          text: { own: "line", inner: "line" },
+          rect: { x: 0, y: 20, width: 100, height: 20 },
+        },
+      ],
+    };
+    // Every box happens to match Chrome exactly; an unverified screen must still compare none.
+    const boxes = [
+      { id: "body", x: 0, y: 0, width: 400, height: 300 },
+      { id: "cell", x: 0, y: 0, width: 100, height: 20 },
+      { id: "line", x: 0, y: 20, width: 100, height: 20 },
+    ];
+    writeFileSync(chromePath, JSON.stringify(chrome));
+    writeFileSync(boxesPath, JSON.stringify(boxes));
+    const script = resolve(import.meta.dirname, "compare-geometry.mts");
+    const geometry = (diagnostics: unknown[]) => {
+      writeFileSync(modelPath, JSON.stringify(model(diagnostics)));
+      const result = spawnSync(
+        process.execPath,
+        [
+          script,
+          "--model",
+          modelPath,
+          "--component",
+          "test#Root",
+          "--chrome",
+          chromePath,
+          "--boxes",
+          boxesPath,
+          "--out",
+          outPath,
+        ],
+        { encoding: "utf8" },
+      );
+      assert.equal(result.status, 0, result.stderr);
+      return JSON.parse(readFileSync(outPath, "utf8"));
+    };
+    const verified = geometry([]);
+    assert.equal(verified.verification, undefined);
+    assert.ok(verified.summary.compared >= 2, JSON.stringify(verified.rows));
+    assert.equal(verified.summary.within4px.all.count, verified.summary.compared);
+    assert.equal(verified.summary.unverifiedLayoutReadUnknown, 0);
+
+    const report = geometry([{ code: "layout-read-unknown", message: "scrollWidth x1" }]);
+    assert.deepEqual(report.verification, { status: "unverified", reason: "layout-read-unknown" });
+    assert.equal(report.summary.compared, 0, JSON.stringify(report.rows));
+    assert.equal(report.summary.within4px.all.count, 0);
+    assert.equal(report.summary.background.compared, 0);
+    assert.equal(report.summary.unverifiedLayoutReadUnknown, report.rows.length);
+    assert.ok(report.rows.length >= 2);
+    for (const row of report.rows) {
+      assert.equal(row.unverified, "layout read unknown", JSON.stringify(row));
+      assert.equal(row.renderer, undefined, JSON.stringify(row));
+    }
+  } finally {
+    rmSync(stage, { recursive: true, force: true });
+  }
 });
