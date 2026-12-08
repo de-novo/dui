@@ -1063,6 +1063,93 @@ async function main(): Promise<void> {
     assert.equal(documentMetrics.outerBodyHeight, 844);
     await cdp.closePage(documentPage.page);
 
+    // #922: a screen whose execution received a non-finite layout answer is unverified. Its
+    // observed styles stay drawn and one whole-screen marker states the reason, also when the
+    // unresolved labels are hidden.
+    const unverifiedScreenModel = (diagnostics: Json[]): Json => ({
+      schemaVersion: 1,
+      extractor: { name: "render-web-test", version: "0" },
+      files: [{ path: "src/Test.tsx", language: "typescript", sha256: "0".repeat(64) }],
+      components: [
+        {
+          id: "root",
+          name: "root",
+          location,
+          root: {
+            kind: "element",
+            id: "tainted-cell",
+            tag: "div",
+            props: { "data-dui-layout-read": { kind: "literal", value: "unknown" } },
+            style: [
+              declaration("paddingStart", { kind: "length", value: 12, unit: "px" }),
+              declaration("overflowX", { kind: "keyword", value: "hidden" }),
+            ],
+            children: [text("tainted-text", "cell")],
+            location,
+          },
+        },
+      ],
+      diagnostics,
+    });
+    const unverifiedMessage =
+      "Application code received 1 non-finite layout answer(s) before settle (scrollWidth x1).";
+    for (const unresolvedLabels of [true, false]) {
+      const unverifiedPage = await openModel(
+        cdp,
+        scratch,
+        `unverified-screen-${unresolvedLabels}`,
+        unverifiedScreenModel([{ code: "layout-read-unknown", message: unverifiedMessage }]),
+        { component: "root", unresolvedLabels },
+      );
+      const unverified = (await cdp.evaluate(
+        unverifiedPage.page,
+        `(() => {
+          const cell = document.querySelector('[data-dui-node="tainted-cell"]');
+          const markers = [...document.querySelectorAll('.dui-unverified-screen')];
+          const marker = markers[0];
+          const rect = marker?.getBoundingClientRect();
+          return {
+            markers: markers.length,
+            reason: marker?.dataset.duiVerificationReason,
+            label: marker?.querySelector('.dui-unverified-screen-label')?.textContent,
+            title: marker?.querySelector('.dui-unverified-screen-label')?.title,
+            width: rect?.width,
+            height: rect?.height,
+            visible: marker ? getComputedStyle(marker).display !== 'none' : false,
+            paddingLeft: cell ? getComputedStyle(cell).paddingLeft : undefined,
+            overflowX: cell ? getComputedStyle(cell).overflowX : undefined,
+            insideTree: Boolean(marker?.closest('[data-dui-node]')),
+          };
+        })()`,
+      )) as Json;
+      assert.equal(unverified.markers, 1, JSON.stringify(unverified));
+      assert.equal(unverified.reason, "layout-read-unknown");
+      assert.equal(unverified.label, "unverified (layout-read-unknown)");
+      assert.equal(unverified.title, unverifiedMessage);
+      assert.equal(unverified.width, 390);
+      assert.equal(unverified.height, 844);
+      assert.equal(unverified.visible, true);
+      assert.equal(unverified.insideTree, false);
+      assert.equal(unverified.paddingLeft, "12px");
+      assert.equal(unverified.overflowX, "hidden");
+      await cdp.closePage(unverifiedPage.page);
+    }
+    const verifiedPage = await openModel(
+      cdp,
+      scratch,
+      "verified-screen",
+      unverifiedScreenModel([]),
+      { component: "root", unresolvedLabels: true },
+    );
+    assert.equal(
+      await cdp.evaluate(
+        verifiedPage.page,
+        "document.querySelectorAll('.dui-unverified-screen').length",
+      ),
+      0,
+    );
+    await cdp.closePage(verifiedPage.page);
+
     const clipModel: Json = {
       schemaVersion: 1,
       extractor: { name: "render-web-test", version: "0" },

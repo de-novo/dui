@@ -119,11 +119,161 @@ fn build_version(root: &Path) -> String {
     }
 }
 
+fn unquote_toml_string(raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    let inner = trimmed.strip_prefix('"')?.strip_suffix('"')?;
+    let mut out = String::with_capacity(inner.len());
+    let mut chars = inner.chars();
+    while let Some(ch) = chars.next() {
+        if ch == '\\' {
+            match chars.next()? {
+                '"' => out.push('"'),
+                '\\' => out.push('\\'),
+                'n' => out.push('\n'),
+                't' => out.push('\t'),
+                'r' => out.push('\r'),
+                other => out.push(other),
+            }
+        } else {
+            out.push(ch);
+        }
+    }
+    Some(out)
+}
+
+fn parse_toml_string_array(raw: &str) -> Option<Vec<String>> {
+    let inner = raw.trim().strip_prefix('[')?.strip_suffix(']')?.trim();
+    if inner.is_empty() {
+        return Some(Vec::new());
+    }
+    let mut out = Vec::new();
+    let mut current = String::new();
+    let mut in_quotes = false;
+    let mut escaped = false;
+    for ch in inner.chars() {
+        if in_quotes {
+            current.push(ch);
+            if escaped {
+                escaped = false;
+            } else if ch == '\\' {
+                escaped = true;
+            } else if ch == '"' {
+                in_quotes = false;
+            }
+        } else if ch == '"' {
+            in_quotes = true;
+            current.push(ch);
+        } else if ch == ',' {
+            if !current.trim().is_empty() {
+                out.push(unquote_toml_string(&current)?);
+            }
+            current.clear();
+        } else {
+            current.push(ch);
+        }
+    }
+    if !current.trim().is_empty() {
+        out.push(unquote_toml_string(&current)?);
+    }
+    Some(out)
+}
+
+fn json_escape(value: &str) -> String {
+    let mut out = String::with_capacity(value.len() + 2);
+    out.push('"');
+    for ch in value.chars() {
+        match ch {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            other => out.push(other),
+        }
+    }
+    out.push('"');
+    out
+}
+
+fn compile_stacks_build_configs(root: &Path, out_dir: &Path) {
+    let stacks_path = root.join("stacks.toml");
+    println!("cargo:rerun-if-changed={}", stacks_path.display());
+    let text = fs::read_to_string(&stacks_path).expect("read stacks.toml");
+    let mut configs: Vec<Vec<(String, String)>> = Vec::new();
+    let mut current_stack_id = String::new();
+    let mut in_build_config = false;
+    for raw_line in text.lines() {
+        let line = raw_line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        if line == "[[stack]]" {
+            in_build_config = false;
+            current_stack_id.clear();
+            continue;
+        }
+        if line == "[stack.build_config]" {
+            in_build_config = true;
+            configs.push(vec![(
+                "stack_id".to_owned(),
+                json_escape(&current_stack_id),
+            )]);
+            continue;
+        }
+        if line.starts_with('[') {
+            in_build_config = false;
+            continue;
+        }
+        let Some((key, value)) = line.split_once('=') else {
+            continue;
+        };
+        let key = key.trim();
+        let value = value.trim();
+        if !in_build_config {
+            if key == "id"
+                && let Some(parsed) = unquote_toml_string(value)
+            {
+                current_stack_id = parsed;
+            }
+            continue;
+        }
+        let json_val = if value.starts_with('[') {
+            let items = parse_toml_string_array(value)
+                .unwrap_or_else(|| panic!("invalid string array for {key} in stacks.toml"));
+            let encoded: Vec<String> = items.iter().map(|item| json_escape(item)).collect();
+            format!("[{}]", encoded.join(","))
+        } else {
+            let text = unquote_toml_string(value)
+                .unwrap_or_else(|| panic!("invalid string value for {key} in stacks.toml"));
+            json_escape(&text)
+        };
+        if let Some(entry) = configs.last_mut() {
+            entry.push((key.to_owned(), json_val));
+        }
+    }
+    let rendered: Vec<String> = configs
+        .iter()
+        .map(|fields| {
+            let pairs: Vec<String> = fields
+                .iter()
+                .map(|(k, v)| format!("{}:{}", json_escape(k), v))
+                .collect();
+            format!("{{{}}}", pairs.join(","))
+        })
+        .collect();
+    fs::write(
+        out_dir.join("stacks-build-configs.json"),
+        format!("[{}]\n", rendered.join(",")),
+    )
+    .expect("write stacks-build-configs.json");
+}
+
 fn main() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let out_dir = PathBuf::from(env::var_os("OUT_DIR").expect("OUT_DIR"));
     println!("cargo:rerun-if-env-changed=DUI_VERSION");
     println!("cargo:rustc-env=DUI_VERSION={}", build_version(&root));
+    compile_stacks_build_configs(&root, &out_dir);
 
     for path in [
         "adapters",

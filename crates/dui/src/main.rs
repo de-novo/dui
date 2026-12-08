@@ -9,6 +9,7 @@ mod browserless_execution;
 mod browserless_expand;
 mod chromium;
 mod coverage;
+mod declared_shell;
 mod design_audit;
 mod electron;
 mod executed_routes;
@@ -395,6 +396,11 @@ fn expand_command_with_os_language(
                 return Err(failure(2, "missing value for --execute-base-url"));
             };
             execute.base_url = Some(value.to_owned());
+        } else if arg == "--execute-route" {
+            let Some(value) = iter.next().and_then(|v| v.to_str()) else {
+                return Err(failure(2, "missing value for --execute-route"));
+            };
+            execute.route = Some(value.to_owned());
         } else if arg == "--execute-timeout-ms" {
             let Some(value) = iter.next().and_then(|v| v.to_str()) else {
                 return Err(failure(2, "missing value for --execute-timeout-ms"));
@@ -638,7 +644,7 @@ fn expand_command_with_os_language(
             "component": component,
             "output": out_path,
             "execution": execution_preparation.failure.as_ref().map_or_else(
-                || if execute.enabled { json!({"status":"executed","evidence":execution_preparation.evidence}) } else { json!({"status":"off"}) },
+                || if execute.enabled { json!({"status":"executed","evidence":execution_preparation.evidence,"verification":browserless_expand::executed_verification(&expanded_model)}) } else { json!({"status":"off"}) },
                 |reason| {
                     let mut entry = json!({"status":"execution-failed","reason":reason,"fallback":"static-labelled"});
                     if let Some(evidence) = execution_preparation.evidence.as_ref() {

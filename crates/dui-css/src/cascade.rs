@@ -2713,6 +2713,7 @@ pub fn expand_declaration(
                 value: raw_unresolved(value, reason),
             });
         }
+        "-webkit-appearance" => longhands.push(longhand("appearance", value)),
         _ => longhands.push(longhand(name, value)),
     }
     if longhands.is_empty() {

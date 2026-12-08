@@ -1,5 +1,9 @@
 use serde_json::Value;
-use std::{fs, path::Path, process::Command};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    process::Command,
+};
 
 fn write_fixture(root: &Path, script: &str) {
     let project = root.join("project");
@@ -1257,6 +1261,172 @@ box.setAttribute('data-measured', String(box.offsetLeft));
         "{}",
         report["layoutBridge"]
     );
+}
+
+/// Neutral fixture for #922: a text cell measures its own overflow with `scrollWidth` and, on
+/// overflow, swaps itself for wrapper markup and rewrites a status line elsewhere. dui answers
+/// `scrollWidth` with NaN, so the comparison is false and neither mutation happens. The cell
+/// was committed before the read and never changes afterwards, and so was the status line, so
+/// only a document-wide taint keeps their branch-dependent values out of the facts.
+fn overflow_switch_script(measure: &str) -> String {
+    format!(
+        r#"
+const style = document.createElement('style');
+style.textContent = '.cell {{ padding-left: 12px; overflow: hidden; white-space: nowrap; width: 40px; }} .tip {{ padding-left: 0px; overflow: visible; }} .status {{ margin-top: 3px; }}';
+document.head.appendChild(style);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const status = document.createElement('p');
+status.className = 'status';
+status.textContent = 'fits';
+const cell = document.createElement('div');
+cell.className = 'cell';
+cell.textContent = 'A long text value that is wider than its cell';
+root.append(status, cell);
+document.body.appendChild(root);
+if ({measure}) {{
+  const tip = document.createElement('span');
+  tip.className = 'tip';
+  tip.textContent = cell.textContent;
+  cell.replaceWith(tip);
+  status.textContent = 'overflows';
+}}
+"#
+    )
+}
+
+fn find_element_by_class<'a>(node: &'a Value, class: &str) -> Option<&'a Value> {
+    if node["props"]["class"]["value"].as_str() == Some(class) {
+        return Some(node);
+    }
+    node.get("children")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .find_map(|child| find_element_by_class(child, class))
+}
+
+fn collect_elements<'a>(node: &'a Value, out: &mut Vec<&'a Value>) {
+    if node.get("kind").and_then(Value::as_str) == Some("element") {
+        out.push(node);
+    }
+    for child in node
+        .get("children")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        collect_elements(child, out);
+    }
+}
+
+#[test]
+fn unknown_layout_read_makes_the_settled_screen_unverified() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        &overflow_switch_script("cell.offsetWidth < cell.scrollWidth"),
+    );
+    let out = directory.path().join("layout-taint.json");
+    let report = directory.path().join("layout-taint-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["execution"]["status"], "executed");
+    let report = report_json(&report);
+    let answers = &report["measurementReads"]["nonFiniteAnswers"];
+    assert!(
+        answers["count"].as_u64().is_some_and(|count| count >= 1),
+        "{answers}"
+    );
+    assert_eq!(answers["first"]["api"], "scrollWidth", "{answers}");
+    assert!(
+        answers["first"]["xpath"]
+            .as_str()
+            .is_some_and(|xpath| xpath.ends_with("/main[1]/div[1]")),
+        "{answers}"
+    );
+
+    let model: Value =
+        serde_json::from_slice(&fs::read(&out).expect("expanded output")).expect("expanded json");
+    assert!(
+        model["diagnostics"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .any(|diagnostic| diagnostic["code"] == "layout-read-unknown"
+                && diagnostic["message"]
+                    .as_str()
+                    .is_some_and(|message| message.contains("scrollWidth"))),
+        "{}",
+        model["diagnostics"]
+    );
+    assert_eq!(
+        response["execution"]["verification"]["status"], "unverified",
+        "{response}"
+    );
+    assert_eq!(
+        response["execution"]["verification"]["reason"], "layout-read-unknown",
+        "{response}"
+    );
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let mut elements = Vec::new();
+    collect_elements(&root, &mut elements);
+    assert!(!elements.is_empty());
+    for element in &elements {
+        assert_eq!(
+            element["props"]["data-dui-layout-read"]["value"], "unknown",
+            "every settled element is tainted: {element}"
+        );
+    }
+    // The screen is unverified, not unresolved: the observed declarations stay as decided, so
+    // the executed screen is still drawn styled. The NaN branch kept the plain cell.
+    let cell = find_element_by_class(&root, "cell").expect("NaN branch keeps the plain cell");
+    let padding = style_entries(cell, "paddingStart")
+        .into_iter()
+        .find_map(style_length_px);
+    assert_eq!(padding, Some(12.0), "{cell}");
+    assert!(
+        !serde_json::to_string(&root)
+            .expect("root json")
+            .contains("layout read unknown"),
+        "no declaration is rewritten: {root}"
+    );
+    let status = find_element_by_class(&root, "status").expect("status line");
+    assert!(!style_entries(status, "marginTop").is_empty(), "{status}");
+}
+
+#[test]
+fn finite_layout_reads_leave_the_settled_document_untainted() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    // Same component, but the branch reads only a box the layout bridge proves.
+    write_fixture(
+        directory.path(),
+        &overflow_switch_script("cell.getBoundingClientRect().width > 1000"),
+    );
+    let out = directory.path().join("layout-known.json");
+    let report = directory.path().join("layout-known-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["execution"]["status"], "executed");
+    let report = report_json(&report);
+    assert_eq!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{}",
+        report["measurementReads"]
+    );
+    let expanded = fs::read_to_string(&out).expect("expanded output");
+    assert!(!expanded.contains("data-dui-layout-read"), "{expanded}");
+    assert!(!expanded.contains("layout-read-unknown"), "{expanded}");
+    assert!(
+        response["execution"]["verification"].is_null(),
+        "{response}"
+    );
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let cell = find_element_by_class(&root, "cell").expect("plain cell");
+    let padding = style_entries(cell, "paddingStart")
+        .into_iter()
+        .find_map(style_length_px);
+    assert_eq!(padding, Some(12.0), "{cell}");
 }
 
 #[test]
@@ -3474,6 +3644,1032 @@ root.replaceChildren(gate);
             .as_str()
             .is_some_and(|reason| reason.contains("execution-proof-missing")),
         "{response}"
+    );
+}
+
+fn write_route_inventory_shell_fixture(
+    root: &Path,
+    angular_json: &str,
+    shell_rel: Option<&str>,
+    module_js: &str,
+    routes_and_components: &[(&str, &str, &str)],
+    base_href: &str,
+) -> PathBuf {
+    let project = root.join("project");
+    fs::create_dir_all(project.join("src/app")).expect("src/app");
+    fs::write(project.join("angular.json"), angular_json).expect("angular.json");
+    if let Some(shell_rel) = shell_rel {
+        let shell_path = project.join(shell_rel);
+        let shell_dir = shell_path.parent().expect("shell parent");
+        fs::create_dir_all(shell_dir).expect("shell dir");
+        fs::write(shell_dir.join("setup.js"), "export const ready = true;\n").expect("setup.js");
+        fs::write(shell_dir.join("main.js"), module_js).expect("main.js");
+        fs::write(
+            &shell_path,
+            format!(
+                r#"<!doctype html><html lang="en"><head><meta charset="utf-8"><base href="{base_href}"><title>Shell Fixture</title></head><body><app-root><div class="loading">Loading...</div></app-root><script type="module" src="setup.js"></script><script type="module" src="main.js"></script></body></html>"#
+            ),
+        )
+        .expect("shell html");
+    }
+    let mut files = Vec::new();
+    let mut screens = Vec::new();
+    let mut components = Vec::new();
+    for (route, file_rel, export_name) in routes_and_components {
+        let file_path = project.join(file_rel);
+        fs::create_dir_all(file_path.parent().expect("component dir")).expect("comp dir");
+        fs::write(&file_path, format!("export class {export_name} {{}}\n"))
+            .expect("component file");
+        let loc =
+            serde_json::json!({"file": file_rel, "line": 1, "column": 1, "start": 0, "end": 0});
+        let comp_id = format!("{file_rel}#{export_name}");
+        files.push(serde_json::json!({
+            "path": file_rel,
+            "language": "typescript",
+            "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+            "imports": []
+        }));
+        let is_template = route.contains(':') || route.contains('[');
+        let mut screen = serde_json::json!({
+            "id": format!("route:{route}"),
+            "name": export_name,
+            "component": comp_id,
+            "origin": "syntax",
+            "location": loc,
+        });
+        if is_template {
+            screen["routeTemplate"] = serde_json::json!(route);
+        } else {
+            screen["route"] = serde_json::json!(route);
+        }
+        screens.push(screen);
+        components.push(serde_json::json!({
+            "id": comp_id,
+            "name": export_name,
+            "location": loc,
+            "slots": [],
+            "root": {
+                "kind": "placeholder",
+                "id": format!("{comp_id}@0"),
+                "reason": "route inventory evidence",
+                "subject": "unexpanded component",
+                "location": loc
+            }
+        }));
+    }
+    let model_dir = root.join("model");
+    fs::create_dir_all(&model_dir).expect("model dir");
+    let model = serde_json::json!({
+        "schemaVersion": 1,
+        "extractor": {"name": "dui-route-inventory-angular", "version": "1"},
+        "files": files,
+        "screens": screens,
+        "components": components,
+        "diagnostics": []
+    });
+    fs::write(
+        model_dir.join("source-model.json"),
+        serde_json::to_vec_pretty(&model).expect("model json"),
+    )
+    .expect("source-model.json");
+    fs::write(
+        model_dir.join("snapshot.json"),
+        serde_json::to_vec(&serde_json::json!({"projectRoot": project})).expect("snapshot json"),
+    )
+    .expect("snapshot.json");
+    project
+}
+
+fn run_expand_component(
+    model_path: &Path,
+    component: &str,
+    out: &Path,
+    extra: &[&str],
+) -> (Value, String) {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_dui"));
+    command
+        .arg("expand")
+        .arg(model_path)
+        .arg("--component")
+        .arg(component)
+        .arg("--width")
+        .arg("1440")
+        .arg("--height")
+        .arg("920")
+        .arg("--out")
+        .arg(out)
+        .args(extra);
+    let output = command.output().expect("dui expand runs");
+    (
+        serde_json::from_slice(&output.stdout).unwrap_or_else(|_| {
+            serde_json::json!({
+                "status": "not-json",
+                "stderr": String::from_utf8_lossy(&output.stderr)
+            })
+        }),
+        String::from_utf8_lossy(&output.stderr).to_string(),
+    )
+}
+
+#[test]
+fn shell_discovery_locates_nested_declared_output_path_and_builder_schema_subdir() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    let angular_json = r#"{
+  "version": 1,
+  "projects": {
+    "nested-client": {
+      "projectType": "application",
+      "root": "",
+      "architect": {
+        "build": {
+          "builder": "@example/builder:app",
+          "options": {
+            "outputPath": "dist/nested-client",
+            "index": "src/index.html"
+          }
+        }
+      }
+    }
+  }
+}"#;
+    let module_js = r#"
+window.addEventListener('hashchange', () => {});
+const host = document.querySelector('app-root');
+host.replaceChildren();
+const outlet = document.createElement('router-outlet');
+const view = document.createElement('section');
+view.id = 'tables-view';
+const route = window.location.hash.replace(/^#/, '') || window.location.pathname;
+view.textContent = `rendered:${route}`;
+host.appendChild(outlet);
+host.appendChild(view);
+"#;
+    let project = write_route_inventory_shell_fixture(
+        directory.path(),
+        angular_json,
+        Some("dist/nested-client/web-out/index.html"),
+        module_js,
+        &[(
+            "/components/tables",
+            "src/app/tables.component.ts",
+            "TablesComponent",
+        )],
+        "./",
+    );
+    // Provide the declared builder's own schema (no hardcoded "browser" directory name).
+    let builder_dir = project.join("node_modules/@example/builder");
+    fs::create_dir_all(&builder_dir).expect("builder dir");
+    fs::write(
+        builder_dir.join("package.json"),
+        r#"{"name":"@example/builder","builders":"builders.json"}"#,
+    )
+    .expect("builder package.json");
+    fs::write(
+        builder_dir.join("builders.json"),
+        r#"{"builders":{"app":{"schema":"./schema.json"}}}"#,
+    )
+    .expect("builders.json");
+    fs::write(
+        builder_dir.join("schema.json"),
+        r#"{"properties":{"outputPath":{"oneOf":[{"type":"object","properties":{"base":{"type":"string"},"browser":{"type":"string","default":"web-out"}}},{"type":"string"}]}}}"#,
+    )
+    .expect("schema.json");
+
+    let out = directory.path().join("nested-out.json");
+    let report_path = directory.path().join("nested-report.json");
+    let (response, stderr) = run_expand_component(
+        &directory.path().join("model/source-model.json"),
+        "src/app/tables.component.ts#TablesComponent",
+        &out,
+        &[
+            "--execute",
+            "--execute-root",
+            project.join("dist").to_str().expect("dist path"),
+            "--execution-report",
+            report_path.to_str().expect("report path"),
+        ],
+    );
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["execution"]["status"], "executed", "{response}");
+    let expanded = fs::read_to_string(&out).expect("expanded json");
+    assert_eq!(
+        expanded_text_by_id(
+            &expanded,
+            "src/app/tables.component.ts#TablesComponent",
+            "tables-view"
+        )
+        .as_deref(),
+        Some("rendered:/components/tables"),
+        "{expanded}"
+    );
+    let report: Value =
+        serde_json::from_slice(&fs::read(&report_path).expect("report")).expect("report json");
+    assert_eq!(
+        report["shellDiscovery"]["selected"]["html"],
+        "dist/nested-client/web-out/index.html"
+    );
+    assert_eq!(
+        report["routeProvenance"]["expectedRoute"],
+        "/components/tables"
+    );
+    assert_eq!(
+        report["routeProvenance"]["settledRoute"],
+        "/components/tables"
+    );
+    assert_eq!(report["routeProvenance"]["routingMode"], "hash");
+    assert_eq!(report["routing"]["hashchangeListeners"], 1);
+}
+
+#[test]
+fn observed_routing_mode_distinguishes_hash_path_and_unresolved_builds() {
+    let angular_json = r#"{
+  "version": 1,
+  "projects": {
+    "app": {
+      "projectType": "application",
+      "root": "",
+      "architect": {
+        "build": {
+          "options": {
+            "outputPath": { "base": "dist/app", "browser": "client" },
+            "index": "src/index.html"
+          }
+        }
+      }
+    }
+  }
+}"#;
+
+    // 1. Path-routed build: registers popstate, resolves relative scripts via <base href="/">.
+    let path_dir = tempfile::tempdir().expect("path tempdir");
+    let path_js = r#"
+window.addEventListener('popstate', () => {});
+const host = document.querySelector('app-root');
+host.replaceChildren();
+const view = document.createElement('main');
+view.id = 'route-view';
+view.textContent = `path:${window.location.pathname}`;
+host.appendChild(view);
+"#;
+    write_route_inventory_shell_fixture(
+        path_dir.path(),
+        angular_json,
+        Some("dist/app/client/index.html"),
+        path_js,
+        &[(
+            "/section/page",
+            "src/app/page.component.ts",
+            "PageComponent",
+        )],
+        "/",
+    );
+    let path_out = path_dir.path().join("path-out.json");
+    let path_report = path_dir.path().join("path-report.json");
+    let (path_res, path_err) = run_expand_component(
+        &path_dir.path().join("model/source-model.json"),
+        "src/app/page.component.ts#PageComponent",
+        &path_out,
+        &[
+            "--execute",
+            "--execution-report",
+            path_report.to_str().expect("path report"),
+        ],
+    );
+    assert_eq!(path_res["status"], "ok", "{path_err} {path_res}");
+    assert_eq!(path_res["execution"]["status"], "executed", "{path_res}");
+    let path_expanded = fs::read_to_string(&path_out).expect("path expanded");
+    assert_eq!(
+        expanded_text_by_id(
+            &path_expanded,
+            "src/app/page.component.ts#PageComponent",
+            "route-view"
+        )
+        .as_deref(),
+        Some("path:/section/page")
+    );
+    let path_rep: Value =
+        serde_json::from_slice(&fs::read(&path_report).expect("path report")).expect("report");
+    assert_eq!(path_rep["routeProvenance"]["routingMode"], "path");
+    assert_eq!(path_rep["routing"]["observedMode"], "path");
+    assert_eq!(path_rep["routing"]["popstateListeners"], 1);
+    assert_eq!(path_rep["routing"]["hashchangeListeners"], 0);
+
+    // 2. Hash-routed build: registers hashchange, relative <base href="./">.
+    let hash_dir = tempfile::tempdir().expect("hash tempdir");
+    let hash_js = r#"
+window.addEventListener('hashchange', () => {});
+const host = document.querySelector('app-root');
+host.replaceChildren();
+const view = document.createElement('main');
+view.id = 'route-view';
+view.textContent = `hash:${window.location.hash}`;
+host.appendChild(view);
+"#;
+    write_route_inventory_shell_fixture(
+        hash_dir.path(),
+        angular_json,
+        Some("dist/app/client/index.html"),
+        hash_js,
+        &[(
+            "/section/page",
+            "src/app/page.component.ts",
+            "PageComponent",
+        )],
+        "./",
+    );
+    let hash_out = hash_dir.path().join("hash-out.json");
+    let hash_report = hash_dir.path().join("hash-report.json");
+    let (hash_res, hash_err) = run_expand_component(
+        &hash_dir.path().join("model/source-model.json"),
+        "src/app/page.component.ts#PageComponent",
+        &hash_out,
+        &[
+            "--execute",
+            "--execution-report",
+            hash_report.to_str().expect("hash report"),
+        ],
+    );
+    assert_eq!(hash_res["status"], "ok", "{hash_err} {hash_res}");
+    assert_eq!(hash_res["execution"]["status"], "executed", "{hash_res}");
+    let hash_expanded = fs::read_to_string(&hash_out).expect("hash expanded");
+    assert_eq!(
+        expanded_text_by_id(
+            &hash_expanded,
+            "src/app/page.component.ts#PageComponent",
+            "route-view"
+        )
+        .as_deref(),
+        Some("hash:#/section/page")
+    );
+    let hash_rep: Value =
+        serde_json::from_slice(&fs::read(&hash_report).expect("hash report")).expect("report");
+    assert_eq!(hash_rep["routeProvenance"]["routingMode"], "hash");
+    assert_eq!(hash_rep["routing"]["observedMode"], "hash");
+    assert_eq!(hash_rep["routing"]["hashchangeListeners"], 1);
+
+    // 3. Unresolved routing mode: registers neither hashchange nor popstate on a relative-base
+    // multi-segment route -> never guesses `#/`, reports routing mode as unresolved.
+    let unresolved_dir = tempfile::tempdir().expect("unresolved tempdir");
+    let unresolved_js = r#"
+const host = document.querySelector('app-root');
+host.replaceChildren();
+const view = document.createElement('main');
+view.textContent = 'no router evidence';
+host.appendChild(view);
+"#;
+    write_route_inventory_shell_fixture(
+        unresolved_dir.path(),
+        angular_json,
+        Some("dist/app/client/index.html"),
+        unresolved_js,
+        &[(
+            "/section/page",
+            "src/app/page.component.ts",
+            "PageComponent",
+        )],
+        "./",
+    );
+    let unresolved_out = unresolved_dir.path().join("unresolved-out.json");
+    let (unresolved_res, unresolved_err) = run_expand_component(
+        &unresolved_dir.path().join("model/source-model.json"),
+        "src/app/page.component.ts#PageComponent",
+        &unresolved_out,
+        &["--execute"],
+    );
+    assert_eq!(
+        unresolved_res["status"], "ok",
+        "{unresolved_err} {unresolved_res}"
+    );
+    assert_eq!(
+        unresolved_res["execution"]["status"], "execution-failed",
+        "must not guess hash routing without DOM evidence: {unresolved_res}"
+    );
+    assert!(
+        unresolved_res["execution"]["reason"]
+            .as_str()
+            .is_some_and(|r| r.contains("execution-routing-unresolved")),
+        "expected explicit unresolved routing mode reason, got: {}",
+        unresolved_res["execution"]["reason"]
+    );
+}
+
+#[test]
+fn shell_discovery_reports_explicit_reason_when_declared_shell_is_missing() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    let angular_json = r#"{
+  "version": 1,
+  "projects": {
+    "missing-app": {
+      "projectType": "application",
+      "root": "",
+      "architect": {
+        "build": {
+          "options": {
+            "outputPath": {
+              "base": "dist/missing-app",
+              "browser": "client-out"
+            },
+            "index": "src/index.html"
+          }
+        }
+      }
+    }
+  }
+}"#;
+    let project = write_route_inventory_shell_fixture(
+        directory.path(),
+        angular_json,
+        None,
+        "",
+        &[(
+            "/overview",
+            "src/app/overview.component.ts",
+            "OverviewComponent",
+        )],
+        "/",
+    );
+    // Place an unrelated stray HTML file inside dist/ to prove dui does NOT walk and guess.
+    fs::create_dir_all(project.join("dist/stray-other")).expect("stray dir");
+    fs::write(
+        project.join("dist/stray-other/index.html"),
+        "<!doctype html><html><body><div id='stray'>wrong</div></body></html>",
+    )
+    .expect("stray html");
+
+    let out = directory.path().join("missing-out.json");
+    let (response, stderr) = run_expand_component(
+        &directory.path().join("model/source-model.json"),
+        "src/app/overview.component.ts#OverviewComponent",
+        &out,
+        &[
+            "--execute",
+            "--execute-root",
+            project.join("dist").to_str().expect("dist path"),
+        ],
+    );
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(
+        response["execution"]["status"], "execution-failed",
+        "{response}"
+    );
+    let reason = response["execution"]["reason"].as_str().unwrap_or_default();
+    assert!(
+        reason.contains("execution-input-missing")
+            && reason.contains("dist/missing-app/client-out/index.html"),
+        "expected explicit missing declared shell reason, got: {reason}"
+    );
+}
+
+#[test]
+fn shell_discovery_selects_deterministically_from_multiple_declared_shells_and_reports_choice() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    let angular_json = r#"{
+  "version": 1,
+  "defaultProject": "beta-app",
+  "projects": {
+    "alpha-app": {
+      "projectType": "application",
+      "root": "projects/alpha",
+      "architect": {
+        "build": {
+          "options": {
+            "outputPath": {
+              "base": "dist/alpha-app",
+              "browser": "out"
+            },
+            "index": "src/index.html"
+          }
+        }
+      }
+    },
+    "beta-app": {
+      "projectType": "application",
+      "root": "projects/beta",
+      "architect": {
+        "build": {
+          "options": {
+            "outputPath": {
+              "base": "dist/beta-app",
+              "browser": "out"
+            },
+            "index": "src/index.html"
+          }
+        }
+      }
+    }
+  }
+}"#;
+    let beta_js = r#"
+window.addEventListener('popstate', () => {});
+const host = document.querySelector('app-root');
+host.replaceChildren();
+const view = document.createElement('section');
+view.id = 'selected-shell';
+view.textContent = 'from-beta-default';
+host.appendChild(view);
+"#;
+    let project = write_route_inventory_shell_fixture(
+        directory.path(),
+        angular_json,
+        Some("dist/beta-app/out/index.html"),
+        beta_js,
+        &[("/home", "src/app/home.component.ts", "HomeComponent")],
+        "/",
+    );
+    // Also populate alpha-app's declared shell so both shells exist.
+    fs::create_dir_all(project.join("dist/alpha-app/out")).expect("alpha dir");
+    fs::write(
+        project.join("dist/alpha-app/out/main.js"),
+        r#"window.addEventListener('popstate', () => {}); const host = document.querySelector('app-root'); host.replaceChildren(); const v = document.createElement('section'); v.id = 'selected-shell'; v.textContent = 'from-alpha'; host.appendChild(v);"#,
+    )
+    .expect("alpha js");
+    fs::write(
+        project.join("dist/alpha-app/out/index.html"),
+        r#"<!doctype html><html><head><base href="/"></head><body><app-root>Loading...</app-root><script type="module" src="main.js"></script></body></html>"#,
+    )
+    .expect("alpha html");
+
+    let out = directory.path().join("multi-out.json");
+    let report_path = directory.path().join("multi-report.json");
+    let (response, stderr) = run_expand_component(
+        &directory.path().join("model/source-model.json"),
+        "src/app/home.component.ts#HomeComponent",
+        &out,
+        &[
+            "--execute",
+            "--execute-root",
+            project.join("dist").to_str().expect("dist path"),
+            "--execution-report",
+            report_path.to_str().expect("report path"),
+        ],
+    );
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["execution"]["status"], "executed", "{response}");
+    let expanded = fs::read_to_string(&out).expect("expanded json");
+    assert_eq!(
+        expanded_text_by_id(
+            &expanded,
+            "src/app/home.component.ts#HomeComponent",
+            "selected-shell"
+        )
+        .as_deref(),
+        Some("from-beta-default"),
+        "{expanded}"
+    );
+    let report: Value =
+        serde_json::from_slice(&fs::read(&report_path).expect("report")).expect("report json");
+    assert_eq!(report["shellDiscovery"]["declaredCount"], 2);
+    assert_eq!(report["shellDiscovery"]["reason"], "default-project");
+    assert_eq!(report["shellDiscovery"]["selected"]["project"], "beta-app");
+    assert_eq!(
+        report["shellDiscovery"]["selected"]["html"],
+        "dist/beta-app/out/index.html"
+    );
+    let expanded_val: Value = serde_json::from_str(&expanded).expect("expanded value");
+    assert!(
+        expanded_val["diagnostics"]
+            .as_array()
+            .expect("diagnostics")
+            .iter()
+            .any(|diag| diag["code"] == "browserless-shell-selection"),
+        "expected browserless-shell-selection diagnostic: {expanded_val}"
+    );
+}
+
+#[test]
+fn wrong_route_redirect_or_wrong_component_is_never_accepted() {
+    let angular_json = r#"{
+  "version": 1,
+  "projects": {
+    "app": {
+      "projectType": "application",
+      "root": "",
+      "architect": {
+        "build": {
+          "options": {
+            "outputPath": {
+              "base": "dist/app",
+              "browser": "client"
+            },
+            "index": "src/index.html"
+          }
+        }
+      }
+    }
+  }
+}"#;
+
+    // Case 1: App redirects /secret to #/login (settled route != requested route).
+    let redirect_dir = tempfile::tempdir().expect("redirect tempdir");
+    let redirect_js = r#"
+window.addEventListener('hashchange', () => {});
+window.location.hash = '#/login';
+const host = document.querySelector('app-root');
+host.replaceChildren();
+const outlet = document.createElement('router-outlet');
+const view = document.createElement('section');
+view.textContent = 'Redirected to login';
+host.appendChild(outlet);
+host.appendChild(view);
+"#;
+    write_route_inventory_shell_fixture(
+        redirect_dir.path(),
+        angular_json,
+        Some("dist/app/client/index.html"),
+        redirect_js,
+        &[("/secret", "src/app/secret.component.ts", "SecretComponent")],
+        "./",
+    );
+    let redirect_out = redirect_dir.path().join("redirect-out.json");
+    let (redirect_res, redirect_err) = run_expand_component(
+        &redirect_dir.path().join("model/source-model.json"),
+        "src/app/secret.component.ts#SecretComponent",
+        &redirect_out,
+        &["--execute"],
+    );
+    assert_eq!(
+        redirect_res["status"], "ok",
+        "{redirect_err} {redirect_res}"
+    );
+    assert_eq!(
+        redirect_res["execution"]["status"], "execution-failed",
+        "redirected wrong route must never be accepted: {redirect_res}"
+    );
+    assert!(
+        redirect_res["execution"]["reason"]
+            .as_str()
+            .is_some_and(|r| r.contains("execution-route-mismatch") && r.contains("/login")),
+        "unexpected reason: {}",
+        redirect_res["execution"]["reason"]
+    );
+
+    // Case 2: Location stays on /secret, but app mounts a conflicting component marker.
+    let wrong_comp_dir = tempfile::tempdir().expect("wrong comp tempdir");
+    let wrong_comp_js = r#"
+window.addEventListener('hashchange', () => {});
+const host = document.querySelector('app-root');
+host.replaceChildren();
+const outlet = document.createElement('router-outlet');
+const view = document.createElement('section');
+view.setAttribute('data-dui-component', 'src/app/other.component.ts#OtherComponent');
+view.textContent = 'Wrong screen';
+host.appendChild(outlet);
+host.appendChild(view);
+"#;
+    write_route_inventory_shell_fixture(
+        wrong_comp_dir.path(),
+        angular_json,
+        Some("dist/app/client/index.html"),
+        wrong_comp_js,
+        &[("/secret", "src/app/secret.component.ts", "SecretComponent")],
+        "./",
+    );
+    let wrong_comp_out = wrong_comp_dir.path().join("wrong-comp-out.json");
+    let (wrong_comp_res, wrong_comp_err) = run_expand_component(
+        &wrong_comp_dir.path().join("model/source-model.json"),
+        "src/app/secret.component.ts#SecretComponent",
+        &wrong_comp_out,
+        &["--execute"],
+    );
+    assert_eq!(
+        wrong_comp_res["status"], "ok",
+        "{wrong_comp_err} {wrong_comp_res}"
+    );
+    assert_eq!(
+        wrong_comp_res["execution"]["status"], "execution-failed",
+        "conflicting component marker must never be accepted: {wrong_comp_res}"
+    );
+    assert!(
+        wrong_comp_res["execution"]["reason"]
+            .as_str()
+            .is_some_and(|r| r.contains("execution-route-mismatch") && r.contains("OtherComponent")),
+        "unexpected reason: {}",
+        wrong_comp_res["execution"]["reason"]
+    );
+
+    // Case 3: Parameterized routeTemplate without concrete inputs stays unresolved with explicit reason;
+    // with mocked state inputs it executes with mock provenance.
+    let template_dir = tempfile::tempdir().expect("template tempdir");
+    let template_js = r#"
+window.addEventListener('hashchange', () => {});
+const host = document.querySelector('app-root');
+host.replaceChildren();
+const outlet = document.createElement('router-outlet');
+const view = document.createElement('section');
+view.id = 'detail-view';
+host.appendChild(outlet);
+host.appendChild(view);
+fetch('/api/item/42').then((r) => r.json()).then((data) => {
+  view.textContent = `item:${data.title}`;
+});
+"#;
+    write_route_inventory_shell_fixture(
+        template_dir.path(),
+        angular_json,
+        Some("dist/app/client/index.html"),
+        template_js,
+        &[(
+            "/items/:id",
+            "src/app/detail.component.ts",
+            "DetailComponent",
+        )],
+        "./",
+    );
+    let unresolved_out = template_dir.path().join("unresolved-template.json");
+    let (unresolved_res, _) = run_expand_component(
+        &template_dir.path().join("model/source-model.json"),
+        "src/app/detail.component.ts#DetailComponent",
+        &unresolved_out,
+        &["--execute"],
+    );
+    assert_eq!(unresolved_res["execution"]["status"], "execution-failed");
+    assert!(
+        unresolved_res["execution"]["reason"]
+            .as_str()
+            .is_some_and(|r| r.contains("execution-input-missing") && r.contains("/items/:id")),
+        "unexpected reason: {}",
+        unresolved_res["execution"]["reason"]
+    );
+
+    let inputs_path = template_dir.path().join("inputs.json");
+    fs::write(
+        &inputs_path,
+        serde_json::to_vec(&serde_json::json!({
+            "version": 1,
+            "defaultState": "selected",
+            "states": {
+                "selected": {
+                    "slots": {},
+                    "expressions": {},
+                    "execution": {
+                        "url": "/items/42",
+                        "resources": {
+                            "/api/item/42": {
+                                "contentType": "application/json",
+                                "body": {"title": "Mocked Item"}
+                            }
+                        }
+                    }
+                }
+            }
+        }))
+        .expect("inputs json"),
+    )
+    .expect("inputs.json");
+    let mocked_out = template_dir.path().join("mocked-template.json");
+    let mocked_report = template_dir.path().join("mocked-report.json");
+    let (mocked_res, mocked_err) = run_expand_component(
+        &template_dir.path().join("model/source-model.json"),
+        "src/app/detail.component.ts#DetailComponent",
+        &mocked_out,
+        &[
+            "--inputs",
+            inputs_path.to_str().expect("inputs path"),
+            "--execute",
+            "--execution-report",
+            mocked_report.to_str().expect("report path"),
+        ],
+    );
+    assert_eq!(mocked_res["status"], "ok", "{mocked_err} {mocked_res}");
+    assert_eq!(
+        mocked_res["execution"]["status"], "executed",
+        "{mocked_res}"
+    );
+    let mocked_expanded = fs::read_to_string(&mocked_out).expect("mocked expanded");
+    assert_eq!(
+        expanded_text_by_id(
+            &mocked_expanded,
+            "src/app/detail.component.ts#DetailComponent",
+            "detail-view"
+        )
+        .as_deref(),
+        Some("item:Mocked Item")
+    );
+    let report: Value =
+        serde_json::from_slice(&fs::read(&mocked_report).expect("report")).expect("report json");
+    assert_eq!(report["routeProvenance"]["inputProvenance"], "mock");
+    assert_eq!(report["network"]["answered"][0]["provenance"], "mock");
+}
+
+#[test]
+fn hash_routed_entry_mount_redirecting_to_login_is_rejected() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let project = dir.path().join("project");
+    fs::create_dir_all(project.join("dist/assets")).expect("assets dir");
+    fs::create_dir_all(project.join("src")).expect("src dir");
+    fs::write(
+        project.join("src/page.tsx"),
+        "export function ProtectedPage() { return <div>Protected</div>; }\n",
+    )
+    .expect("page.tsx");
+    fs::write(
+        project.join("dist/index.html"),
+        r#"<!doctype html><html><head><title>App</title></head><body><div id="root"><div class="loader">Loading...</div></div><script type="module" src="/assets/index.js"></script></body></html>"#,
+    )
+    .expect("index.html");
+    fs::write(
+        project.join("dist/assets/index.js"),
+        r#"
+window.addEventListener('hashchange', () => {});
+window.history.replaceState(null, '', '#/login');
+const root = document.getElementById('root');
+root.replaceChildren();
+const login = document.createElement('div');
+login.textContent = 'Username Password Sign in';
+root.appendChild(login);
+"#,
+    )
+    .expect("index.js");
+
+    let model_dir = dir.path().join("model");
+    fs::create_dir_all(&model_dir).expect("model dir");
+    let loc =
+        serde_json::json!({"file": "src/page.tsx", "line": 1, "column": 1, "start": 0, "end": 60});
+    let model = serde_json::json!({
+        "schemaVersion": 1,
+        "extractor": {"name": "dui-lang-typescript", "version": "1"},
+        "files": [{
+            "path": "src/page.tsx",
+            "language": "typescript",
+            "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+            "imports": []
+        }],
+        "screens": [{
+            "id": "route:/x",
+            "name": "Protected",
+            "route": "/x",
+            "component": "src/page.tsx#ProtectedPage",
+            "origin": "syntax",
+            "location": loc
+        }],
+        "components": [{
+            "id": "src/page.tsx#ProtectedPage",
+            "name": "ProtectedPage",
+            "location": loc,
+            "slots": [],
+            "root": {
+                "kind": "element",
+                "id": "src/page.tsx#ProtectedPage@0",
+                "tag": "div",
+                "props": {},
+                "propSources": [],
+                "classEvidence": null,
+                "children": [],
+                "location": loc
+            }
+        }],
+        "diagnostics": []
+    });
+    fs::write(
+        model_dir.join("source-model.json"),
+        serde_json::to_vec_pretty(&model).expect("model json"),
+    )
+    .expect("source-model.json");
+    fs::write(
+        model_dir.join("snapshot.json"),
+        serde_json::to_vec(&serde_json::json!({"projectRoot": project})).expect("snapshot"),
+    )
+    .expect("snapshot.json");
+
+    let out = dir.path().join("redirected-element.json");
+    let (response, stderr) = run_expand_component(
+        &model_dir.join("source-model.json"),
+        "src/page.tsx#ProtectedPage",
+        &out,
+        &["--execute"],
+    );
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(
+        response["execution"]["status"], "execution-failed",
+        "hash redirect #/x -> #/login must never be accepted: {response}"
+    );
+    assert!(
+        response["execution"]["reason"]
+            .as_str()
+            .is_some_and(|r| r.contains("execution-proof-missing")),
+        "unexpected reason: {}",
+        response["execution"]["reason"]
+    );
+}
+
+#[test]
+fn hash_routed_app_rejects_path_form_request_and_requires_hash_url() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let project = dir.path().join("project");
+    fs::create_dir_all(project.join("dist/assets")).expect("assets dir");
+    fs::create_dir_all(project.join("src")).expect("src dir");
+    fs::write(
+        project.join("src/segments.tsx"),
+        "export function SegmentsPage() { return <div>Segments</div>; }\n",
+    )
+    .expect("segments.tsx");
+    fs::write(
+        project.join("dist/index.html"),
+        r#"<!doctype html><html><head><title>App</title></head><body><div id="root"></div><script type="module" src="/assets/index.js"></script></body></html>"#,
+    )
+    .expect("index.html");
+    fs::write(
+        project.join("dist/assets/index.js"),
+        r#"
+window.addEventListener('hashchange', () => {});
+const root = document.getElementById('root');
+const view = document.createElement('div');
+view.id = 'active-view';
+view.textContent = window.location.hash === '#/segments' ? 'Segments View' : 'Default Dashboard';
+root.appendChild(view);
+"#,
+    )
+    .expect("index.js");
+
+    let model_dir = dir.path().join("model");
+    fs::create_dir_all(&model_dir).expect("model dir");
+    let loc = serde_json::json!({"file": "src/segments.tsx", "line": 1, "column": 1, "start": 0, "end": 60});
+    let model = serde_json::json!({
+        "schemaVersion": 1,
+        "extractor": {"name": "dui-lang-typescript", "version": "1"},
+        "files": [{
+            "path": "src/segments.tsx",
+            "language": "typescript",
+            "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+            "imports": []
+        }],
+        "screens": [{
+            "id": "route:/segments",
+            "name": "Segments",
+            "route": "/segments",
+            "component": "src/segments.tsx#SegmentsPage",
+            "origin": "syntax",
+            "location": loc
+        }],
+        "components": [{
+            "id": "src/segments.tsx#SegmentsPage",
+            "name": "SegmentsPage",
+            "location": loc,
+            "slots": [],
+            "root": {
+                "kind": "element",
+                "id": "src/segments.tsx#SegmentsPage@0",
+                "tag": "div",
+                "props": {},
+                "propSources": [],
+                "classEvidence": null,
+                "children": [],
+                "location": loc
+            }
+        }],
+        "diagnostics": []
+    });
+    fs::write(
+        model_dir.join("source-model.json"),
+        serde_json::to_vec_pretty(&model).expect("model json"),
+    )
+    .expect("source-model.json");
+    fs::write(
+        model_dir.join("snapshot.json"),
+        serde_json::to_vec(&serde_json::json!({"projectRoot": project})).expect("snapshot"),
+    )
+    .expect("snapshot.json");
+
+    let path_out = dir.path().join("path-form.json");
+    let (path_res, path_err) = run_expand_component(
+        &model_dir.join("source-model.json"),
+        "src/segments.tsx#SegmentsPage",
+        &path_out,
+        &[
+            "--execute",
+            "--execute-base-url",
+            "https://dui.local/segments",
+        ],
+    );
+    assert_eq!(path_res["status"], "ok", "{path_err} {path_res}");
+    assert_eq!(
+        path_res["execution"]["status"], "execution-failed",
+        "path-form URL on a hash-routed app must not be accepted: {path_res}"
+    );
+    assert!(
+        path_res["execution"]["reason"]
+            .as_str()
+            .is_some_and(|r| r.contains("execution-proof-missing")),
+        "unexpected reason: {}",
+        path_res["execution"]["reason"]
+    );
+
+    let hash_out = dir.path().join("hash-form.json");
+    let (hash_res, hash_err) = run_expand_component(
+        &model_dir.join("source-model.json"),
+        "src/segments.tsx#SegmentsPage",
+        &hash_out,
+        &["--execute"],
+    );
+    assert_eq!(hash_res["status"], "ok", "{hash_err} {hash_res}");
+    assert_eq!(
+        hash_res["execution"]["status"], "executed",
+        "auto hash-URL retry should execute the requested route: {hash_res}"
+    );
+    let expanded = fs::read_to_string(&hash_out).expect("expanded");
+    assert_eq!(
+        expanded_text_by_id(&expanded, "src/segments.tsx#SegmentsPage", "active-view").as_deref(),
+        Some("Segments View")
     );
 }
 

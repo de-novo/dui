@@ -17,6 +17,9 @@ import {
   chromeAlignmentElements,
   chromeParentMap,
   collectModelElements,
+  LAYOUT_READ_UNKNOWN,
+  LAYOUT_READ_UNKNOWN_REASON,
+  layoutReadUnknownScreen,
   literalValue,
   modelAlignmentElements,
 } from "./oracle-alignment.mts";
@@ -661,6 +664,16 @@ function normalizeBackgroundPattern(text: string): string {
 }
 
 function backgroundPatternComparable(expected: string, actual: string): boolean {
+  // With no image layers there is nothing to size, so a computed background-size
+  // has no rendered effect. Compare only the image list then, matching the
+  // missing-layer check that ignores a Chrome `none` image.
+  const [expectedImages] = expected.split("\n");
+  const [actualImages] = actual.split("\n");
+  if (
+    normalizeBackgroundPattern(expectedImages ?? "") === "none" &&
+    normalizeBackgroundPattern(actualImages ?? "") === "none"
+  )
+    return true;
   return normalizeBackgroundPattern(expected) === normalizeBackgroundPattern(actual);
 }
 
@@ -1295,6 +1308,7 @@ function main(): void {
     notComparable: 0,
     missing: 0,
     dropped: 0,
+    unverifiedLayoutReadUnknown: 0,
   };
   const targetScreens = new Set(
     (model.screens ?? [])
@@ -1690,10 +1704,38 @@ ${dom.computed.backgroundSize}`
       }
     }
   }
+  // An executed screen whose application code received a non-finite layout answer (#922) is
+  // `unverified (layout-read-unknown)`: any node may sit on a branch Chrome never takes, so no
+  // row of it is a fact. Every row is excluded from the comparison counts (not match, wrong,
+  // unresolved, missing or not-comparable) and counted once as unverified instead.
+  const unverified = layoutReadUnknownScreen(model, component);
+  if (unverified) {
+    for (const row of rows) {
+      if (row.outcome === undefined) continue;
+      row.outcomeIfVerified = row.outcome;
+      row.outcome = "unverified";
+      row.reason = LAYOUT_READ_UNKNOWN_REASON;
+      delete row.comparedValue;
+      counts.unverifiedLayoutReadUnknown += 1;
+    }
+    // Row outcome counts only; styleEvidenceIncomplete(Sheets) is screen evidence and stays.
+    for (const key of [
+      "match",
+      "wrong",
+      "unresolved",
+      "styleEvidenceMissing",
+      "notComparable",
+      "missing",
+      "dropped",
+    ] as const) {
+      counts[key] = 0;
+    }
+  }
   const report = {
     model: options.model,
     chrome: options.chrome,
     component: options.component,
+    ...(unverified ? { verification: { status: "unverified", reason: LAYOUT_READ_UNKNOWN } } : {}),
     counts,
     alignment: {
       ...alignment,
@@ -1722,7 +1764,7 @@ ${dom.computed.backgroundSize}`
   const output = JSON.stringify(report, null, 2);
   if (options.out) writeFileSync(options.out, `${output}\n`);
   console.log(
-    `match ${counts.match}; wrong ${counts.wrong}; unresolved ${counts.unresolved}; styleEvidenceMissing ${counts.styleEvidenceMissing}; styleEvidenceIncomplete ${counts.styleEvidenceIncomplete}; not-comparable ${counts.notComparable}; missing ${counts.missing}; dropped ${counts.dropped}; paired ${alignment.paired}/${modelWithParents.length}; unpaired model ${alignment.unpairedModel}, chrome ${alignment.unpairedChrome}; tag mismatches ${alignment.tagMismatches.length}; low confidence ${alignment.lowConfidence.length}; mean confidence ${alignment.meanConfidence.toFixed(2)}`,
+    `match ${counts.match}; wrong ${counts.wrong}; unresolved ${counts.unresolved}; unverified (layout read unknown) ${counts.unverifiedLayoutReadUnknown}; styleEvidenceMissing ${counts.styleEvidenceMissing}; styleEvidenceIncomplete ${counts.styleEvidenceIncomplete}; not-comparable ${counts.notComparable}; missing ${counts.missing}; dropped ${counts.dropped}; paired ${alignment.paired}/${modelWithParents.length}; unpaired model ${alignment.unpairedModel}, chrome ${alignment.unpairedChrome}; tag mismatches ${alignment.tagMismatches.length}; low confidence ${alignment.lowConfidence.length}; mean confidence ${alignment.meanConfidence.toFixed(2)}`,
   );
   for (const row of report.wrong.slice(0, 80)) {
     console.log(
