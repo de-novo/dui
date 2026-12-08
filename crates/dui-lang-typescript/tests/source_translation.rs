@@ -158,6 +158,7 @@ fn scoped_custom_properties_resolve_through_the_cascade() {
                 && declaration.value
                     == m::StyleValue::Color {
                         value: "#16745c".into(),
+                        css: None,
                     }
         }),
         "inner scoped variable must override the inherited value: {:#?}",
@@ -522,7 +523,8 @@ body{min-height:100svh;background-color:var(--surface);color:var(--ink)}
     assert_eq!(
         effective_document,
         &m::StyleValue::Color {
-            value: "#020618".into()
+            value: "#020618".into(),
+            css: None,
         },
         "scheme-scoped root variables must resolve the selectable dark document state"
     );
@@ -573,6 +575,7 @@ body{min-height:100svh;background-color:var(--surface);color:var(--ink)}
                     && declaration.value
                         == m::StyleValue::Color {
                             value: expected.into(),
+                            css: None,
                         }
             }),
             "missing selectable dark {property:?} state {expected}: {:#?}",
@@ -2254,7 +2257,8 @@ fn bare_package_stylesheet_uses_exports_and_marks_build_time_css_unresolved() {
             .any(|entry| entry.property == m::StyleProperty::Background
                 && entry.value
                     == m::StyleValue::Color {
-                        value: "#112233".into()
+                        value: "#112233".into(),
+                        css: None,
                     })
     );
 
@@ -2605,6 +2609,7 @@ fn built_css_recovers_standard_css_constructs_and_applies_following_rules() {
                     && d.value
                         == m::StyleValue::Color {
                             value: "#123456".into(),
+                            css: None,
                         }
             }),
             "{name}: missing .card color: {:#?}",
@@ -2631,6 +2636,7 @@ fn built_css_recovers_standard_css_constructs_and_applies_following_rules() {
                     && d.value
                         == m::StyleValue::Color {
                             value: "#112233".into(),
+                            css: None,
                         }
             }),
             "{name}: missing .icon color: {:#?}",
@@ -2693,6 +2699,7 @@ fn built_css_skips_remote_imports_and_records_a_diagnostic() {
                     && declaration.value
                         == (m::StyleValue::Color {
                             value: "#123456".into(),
+                            css: None,
                         })
             }),
             "rules after the remote import must still apply: {:#?}",
@@ -2888,6 +2895,7 @@ fn unparseable_rule_in_built_css_maps_with_affected_rule_unknown_and_siblings_in
                 && d.value
                     == m::StyleValue::Color {
                         value: "#123456".into(),
+                        css: None,
                     }
         }),
         "sibling valid rule must still resolve: {:#?}",

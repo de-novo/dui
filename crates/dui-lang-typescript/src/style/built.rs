@@ -6076,7 +6076,8 @@ mod tests {
         assert_eq!(
             resolved_color(&sub_vs_parent),
             Some(dui_core::source_model::StyleValue::Color {
-                value: "#0000ff".into()
+                value: "#0000ff".into(),
+                css: None,
             })
         );
 
@@ -6089,7 +6090,8 @@ mod tests {
         assert_eq!(
             resolved_color(&nested),
             Some(dui_core::source_model::StyleValue::Color {
-                value: "#00aa55".into()
+                value: "#00aa55".into(),
+                css: None,
             })
         );
 
@@ -6102,7 +6104,8 @@ mod tests {
         assert_eq!(
             resolved_color(&anonymous),
             Some(dui_core::source_model::StyleValue::Color {
-                value: "#336699".into()
+                value: "#336699".into(),
+                css: None,
             })
         );
     }
@@ -6148,7 +6151,8 @@ mod tests {
         assert_eq!(
             resolved_color(&el),
             Some(dui_core::source_model::StyleValue::Color {
-                value: "#123456".into()
+                value: "#123456".into(),
+                css: None,
             })
         );
     }

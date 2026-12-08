@@ -76,7 +76,8 @@ fn one_built_css_file_is_used() {
     assert_eq!(
         color(&model).value,
         V::Color {
-            value: "#00ff00".into()
+            value: "#00ff00".into(),
+            css: None,
         }
     );
     assert_eq!(
@@ -125,7 +126,8 @@ fn linked_stylesheet_then_lazy_chunk_css_win_in_that_order() {
     assert_eq!(
         color(&model).value,
         V::Color {
-            value: "#0000ff".into()
+            value: "#0000ff".into(),
+            css: None,
         }
     );
     assert!(
@@ -205,7 +207,8 @@ fn vite_manifest_can_identify_lazy_chunk_css() {
     assert_eq!(
         color(&model).value,
         V::Color {
-            value: "#0000ff".into()
+            value: "#0000ff".into(),
+            css: None,
         }
     );
 }
@@ -235,7 +238,8 @@ fn html_link_order_beats_file_name_order() {
     assert_eq!(
         color(&model).value,
         V::Color {
-            value: "#0000ff".into()
+            value: "#0000ff".into(),
+            css: None,
         }
     );
 }
@@ -379,7 +383,8 @@ fn exact_concatenation_in_hidden_build_output_proves_constituent_order() {
     assert_eq!(
         color(&model).value,
         V::Color {
-            value: "#0000ff".into()
+            value: "#0000ff".into(),
+            css: None,
         }
     );
     let files = model
@@ -442,7 +447,8 @@ fn built_css_ignores_source_build_time_stylesheets_and_emits_no_css_parse_diagno
     assert_eq!(
         color(&model).value,
         V::Color {
-            value: "#00aa55".into()
+            value: "#00aa55".into(),
+            css: None,
         }
     );
     assert!(
@@ -565,7 +571,8 @@ fn one_unparseable_built_stylesheet_marks_only_that_sheet_incomplete_and_keeps_o
     assert_eq!(
         color(&model).value,
         V::Color {
-            value: "#00aa55".into()
+            value: "#00aa55".into(),
+            css: None,
         }
     );
     let evidence = &model
