@@ -25,6 +25,9 @@ import {
   bodySubtreeElements,
   chromeAlignmentElements,
   collectModelElements,
+  LAYOUT_READ_UNKNOWN,
+  LAYOUT_READ_UNKNOWN_REASON,
+  layoutReadUnknownScreen,
   modelAlignmentElements,
   type Json,
 } from "./oracle-alignment.mts";
@@ -385,6 +388,7 @@ function main(): void {
       const element = modelElements[pair.modelIndex];
       oracleByModelId.set(String(element.id), chromeElements[pair.chromeIndex]);
     }
+    const unverified = layoutReadUnknownScreen(model, component);
     let rendererMissing = 0;
     for (const pair of alignment.pairs) {
       if (!pair.tagMatch) continue;
@@ -394,6 +398,18 @@ function main(): void {
       const oracleVisible =
         oracle.rendered === true && numeric(oracleRect.width) > 0 && numeric(oracleRect.height) > 0;
       if (!oracleVisible) continue;
+      // An unverified (layout-read-unknown) screen (#922) is never compared: no box of it is a
+      // fact, so none counts as within 4px, missing or drifted.
+      if (unverified) {
+        rows.push({
+          nodeId: element.id,
+          tag: element.tag,
+          unverified: LAYOUT_READ_UNKNOWN_REASON,
+          oracle: oracleRect,
+          alignmentConfidence: pair.confidence,
+        });
+        continue;
+      }
       const actual = boxById.get(String(element.id));
       if (!actual) {
         rendererMissing += 1;
@@ -471,7 +487,8 @@ function main(): void {
         alignmentConfidence: pair.confidence,
       });
     }
-    const compared = rows.filter((row) => !row.missingRendererBox);
+    const compared = rows.filter((row) => !row.missingRendererBox && !row.unverified);
+    const unverifiedCount = rows.filter((row) => row.unverified !== undefined).length;
     const geometryAnalyses = analyzeGeometry(
       compared
         .map((row) => geometryInputs.get(String(row.nodeId)))
@@ -544,6 +561,9 @@ function main(): void {
       model: options.model,
       chrome: options.chrome,
       component: options.component,
+      ...(unverified
+        ? { verification: { status: "unverified", reason: LAYOUT_READ_UNKNOWN } }
+        : {}),
       viewport: { width, height },
       boxes: boxesOut,
       alignment: {
@@ -561,6 +581,7 @@ function main(): void {
         visibleOracleElements: rows.length,
         compared: compared.length,
         rendererMissing,
+        unverifiedLayoutReadUnknown: unverifiedCount,
         within2px: axisShare(2),
         within4px: axisShare(4),
         rootCauseCount: rootCauseRows.length,
@@ -581,7 +602,7 @@ function main(): void {
     if (options.out) writeFileSync(options.out, `${output}\n`);
     const pct = (share: number) => `${(share * 100).toFixed(1)}%`;
     console.log(
-      `geometry compared ${compared.length}/${rows.length}; within 2px all ${pct(report.summary.within2px.all.share)} (x ${pct(report.summary.within2px.x.share)}, y ${pct(report.summary.within2px.y.share)}, width ${pct(report.summary.within2px.width.share)}, height ${pct(report.summary.within2px.height.share)}); within 4px all ${pct(report.summary.within4px.all.share)}; root causes ${rootCauseRows.length}; inherited drift ${inheritedDriftRows.length}; backgrounds matching ${backgroundRows.length - backgroundMismatches.length}/${backgroundRows.length}; paired ${alignment.paired}/${alignment.modelElements}; tag mismatches ${alignment.tagMismatches.length}; low confidence ${alignment.lowConfidence.length}`,
+      `geometry compared ${compared.length}/${rows.length}; unverified (layout read unknown) ${unverifiedCount}; within 2px all ${pct(report.summary.within2px.all.share)} (x ${pct(report.summary.within2px.x.share)}, y ${pct(report.summary.within2px.y.share)}, width ${pct(report.summary.within2px.width.share)}, height ${pct(report.summary.within2px.height.share)}); within 4px all ${pct(report.summary.within4px.all.share)}; root causes ${rootCauseRows.length}; inherited drift ${inheritedDriftRows.length}; backgrounds matching ${backgroundRows.length - backgroundMismatches.length}/${backgroundRows.length}; paired ${alignment.paired}/${alignment.modelElements}; tag mismatches ${alignment.tagMismatches.length}; low confidence ${alignment.lowConfidence.length}`,
     );
     for (const row of topRootCauses.slice(0, 10)) {
       console.log(

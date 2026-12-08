@@ -800,6 +800,26 @@ const measurementReads = [];
 let measurementReadCount = 0;
 let measurementReadsTruncated = 0;
 const unresolvedMeasurementElements = new WeakMap();
+// Layout taint (#922). A read answered with a non-finite value (NaN) hands application code
+// a number Chrome never returns. Every comparison with it is false, so the code silently takes
+// one branch, and from then on anything it commits, or declines to commit, may differ from
+// Chrome. The value can be stored and used later, by any code, on any node, and it can also
+// make the code *skip* a mutation, so no narrower observed scope (same task, later mutations,
+// inserted subtree) bounds what it influenced. Once such an answer was handed out before
+// settle, the whole settled screen is therefore unverified (layout-read-unknown). Reads that withhold an event
+// instead of answering (an IntersectionObserver entry that is never delivered, an unloaded
+// lazy image) hand out no fabricated value; the settled tree is the state before that event
+// and keeps its existing handling.
+const nonFiniteLayoutAnswers = { count: 0, apis: {}, first: null };
+function noteNonFiniteLayoutAnswer(element, api) {
+  nonFiniteLayoutAnswers.count += 1;
+  nonFiniteLayoutAnswers.apis[api] = (nonFiniteLayoutAnswers.apis[api] ?? 0) + 1;
+  if (!nonFiniteLayoutAnswers.first) {
+    let readXpath = null;
+    try { readXpath = element?.nodeType === 1 ? xpath(element) : null; } catch { readXpath = null; }
+    nonFiniteLayoutAnswers.first = { api, xpath: readXpath, readIndex: measurementReadCount };
+  }
+}
 function finiteMeasurement(box) {
   return box && ['x', 'y', 'width', 'height'].every((key) => Number.isFinite(box[key]));
 }
@@ -904,6 +924,7 @@ function measuredRect(element, api) {
   const box = useVisual && found.box.visualStatus === 'unresolved' ? null : found.box;
   if (!box) {
     recordMeasurementRead(element, api, { ...found, box });
+    noteNonFiniteLayoutAnswer(element, api);
     return unknownRect();
   }
   const visual = useVisual && box.visualStatus !== 'unresolved';
@@ -920,6 +941,7 @@ function measuredNumber(element, api, pick) {
   const found = measurementBoxFor(element);
   const value = found.box ? pick(found.box) : NaN;
   recordMeasurementRead(element, api, found, roundedMeasurement(value));
+  if (!Number.isFinite(value)) noteNonFiniteLayoutAnswer(element, api);
   return value;
 }
 function installMeasurementBridge() {
@@ -962,6 +984,7 @@ function installMeasurementBridge() {
         get() {
           const found = measurementBoxFor(this);
           recordMeasurementRead(this, name, { ...found, box: null });
+          noteNonFiniteLayoutAnswer(this, name);
           return NaN;
         },
       });
@@ -997,6 +1020,7 @@ function installMeasurementBridge() {
           )
         : unknownRect();
       recordMeasurementRead(element, 'ResizeObserver', found, rectMeasurementAnswer(contentRect));
+      if (!box) noteNonFiniteLayoutAnswer(element, 'ResizeObserver');
       const borderBoxSize = [{ inlineSize: box?.width ?? NaN, blockSize: box?.height ?? NaN }];
       const contentBoxSize = [{ inlineSize: contentRect.width, blockSize: contentRect.height }];
       try {
@@ -2350,6 +2374,7 @@ function createRecordingContext2DClass(tagName) {
             { key: xpath(internal.canvas), box: null },
           );
         }
+        noteNonFiniteLayoutAnswer(internal.canvas, 'CanvasRenderingContext2D.measureText');
         return new RecordingTextMetrics(CANVAS_TOKEN, NaN, NaN);
       }
       const widthValue = deterministicTextWidth(text, fontSize, letterSpacingPx);
@@ -4961,6 +4986,11 @@ const result = {
     reads: measurementReads,
     lookupCount: boxLookupCount,
     lookups: settledBoxLookups(),
+    nonFiniteAnswers: {
+      count: nonFiniteLayoutAnswers.count,
+      apis: nonFiniteLayoutAnswers.apis,
+      first: nonFiniteLayoutAnswers.first,
+    },
   },
   timerDrain,
   settle: { quietMs: SETTLE_QUIET_MS, virtualTime: settleTime, pendingTimers: virtualTimers.size },

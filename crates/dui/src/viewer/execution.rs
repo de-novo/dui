@@ -390,6 +390,11 @@ fn execute_work(work: &ExecutionWork, cancel: &Arc<AtomicBool>) -> Value {
         &model_path,
         &work.asset_root,
     );
+    let verification = if failed.is_some() {
+        None
+    } else {
+        browserless_expand::executed_verification(&expanded_model)
+    };
     let language = expand_options.values.environment.language.clone();
     let language_source = expand_options.values.environment.language_source;
     json!({
@@ -399,6 +404,7 @@ fn execute_work(work: &ExecutionWork, cancel: &Arc<AtomicBool>) -> Value {
             "result":if failed.is_some() { "static" } else { "executed" },
             "reason":failed,
             "resourceLimit":failed.and_then(dui_render_browserless::budget::resource_limit_of),
+            "verification":verification,
             "modelRevision":work.revision,
             "language":language,
             "languageSource":language_source,
