@@ -399,6 +399,93 @@ mod tests {
         assert_eq!(posix_locale("zh-Hant-TW"), "zh_Hant_TW.UTF-8");
     }
 
+    #[test]
+    fn stylesheet_load_and_error_handlers_execute_and_settle_media() {
+        let directory = tempfile::tempdir().expect("fixture");
+        let build = directory.path().join("build");
+        fs::create_dir_all(&build).expect("build");
+        fs::write(build.join("print-load.css"), "body { color: red; }").expect("sheet");
+        fs::write(build.join("print-plain.css"), "body { color: blue; }").expect("sheet");
+        fs::write(build.join("dynamic.css"), "body { color: green; }").expect("sheet");
+        let html = build.join("index.html");
+        fs::write(
+            &html,
+            r#"<!doctype html><html><head>
+<link rel="stylesheet" href="/print-load.css" media="print" onload="this.onload=null;this.removeAttribute('media')">
+<link rel="stylesheet" href="/print-plain.css" media="print">
+<link rel="stylesheet" href="/missing.css" media="print" onerror="this.setAttribute('data-error-ran','yes')">
+<script type="module">
+const link = document.createElement('link');
+link.rel = 'stylesheet';
+link.href = '/dynamic.css';
+link.media = 'print';
+link.setAttribute('onload', "this.media='all'");
+document.head.appendChild(link);
+</script>
+</head><body><main>fixture</main></body></html>"#,
+        )
+        .expect("html");
+        let job = BrowserlessExecutionJob {
+            artifact_root: build.clone(),
+            html,
+            module: None,
+            project_root: None,
+            base_url: "https://dui.local/".into(),
+            width: 800,
+            height: 600,
+            state: serde_json::json!({"environment":{"resources":{}}}),
+            bootstrap_js: None,
+            measurement_feedback: None,
+            probe_global: None,
+            document_scripts: true,
+            shell_classic_scripts: false,
+            timeout: Duration::from_secs(10),
+            memory_cap_bytes: 512 * 1024 * 1024,
+            output_size_cap_bytes: 64 * 1024 * 1024,
+            cancellation: None,
+        };
+        let mut renderer = BrowserlessRenderer::new();
+        let output = renderer.execute_browserless(&job).expect("execution");
+        assert_eq!(output.output["settled"], true, "{}", output.output);
+        let sheets = output.output["stylesheets"]
+            .as_array()
+            .expect("stylesheets");
+        let media = |href: &str| {
+            sheets
+                .iter()
+                .find(|sheet| sheet["href"] == href)
+                .map(|sheet| (sheet["status"].clone(), sheet["media"].clone()))
+        };
+        assert_eq!(
+            media("/print-load.css"),
+            Some((serde_json::json!("readable"), serde_json::json!(""))),
+            "{sheets:?}"
+        );
+        assert_eq!(
+            media("/print-plain.css"),
+            Some((serde_json::json!("readable"), serde_json::json!("print"))),
+            "{sheets:?}"
+        );
+        assert_eq!(
+            media("/dynamic.css"),
+            Some((serde_json::json!("readable"), serde_json::json!("all"))),
+            "{sheets:?}"
+        );
+        assert_eq!(
+            media("/missing.css").map(|(status, _)| status),
+            Some(serde_json::json!("unreadable")),
+            "{sheets:?}"
+        );
+        assert!(
+            output.output["html"]
+                .as_str()
+                .expect("html")
+                .contains("data-error-ran=\"yes\""),
+            "{}",
+            output.output["html"]
+        );
+    }
+
     fn server_fixture(entry_source: &str) -> (tempfile::TempDir, BrowserlessServerRenderJob) {
         let directory = tempfile::tempdir().expect("fixture");
         let build = directory.path().join("build");

@@ -2,6 +2,8 @@
 //!
 //! Adapters own file discovery and reading. This crate receives already loaded text and, when
 //! available, the tree-sitter tree produced from exactly that text.
+use std::borrow::Cow;
+
 use dui_core::source_model::Location;
 use tree_sitter::{Node as Ast, Parser, Tree};
 
@@ -73,11 +75,202 @@ pub fn parse_stylesheet(
         .set_language(&tree_sitter_css::LANGUAGE.into())
         .map_err(|error| error.to_string())?;
     let tree = parser
-        .parse(src.as_bytes(), None)
+        .parse(parser_input(&src).as_bytes(), None)
         .ok_or("parse interrupted")?;
     Ok(StylesheetFile {
         path: path.into(),
         src,
         tree,
     })
+}
+
+/// The text tree-sitter-css should parse for `src`.
+///
+/// tree-sitter-css has no url-token (CSS Syntax Level 3, "consume a url token"). It splits the
+/// body of an unquoted `url(…)` into ordinary values, so a valid body that contains `[`, `]`,
+/// `{`, `}` or `;` (for example a variable-font file name such as `Font[wght].ttf`) can end the
+/// surrounding rule early and swallow the rules after it. A browser reads that body as one
+/// token.
+///
+/// The returned text replaces every byte of each valid unquoted url-token body with `x`. The
+/// length is unchanged, so every node keeps the byte range it has in `src`, and callers keep
+/// reading declaration text from `src` itself. A quoted `url("…")`, a bad url (a quote, `(`,
+/// inner whitespace or a non-printable code point in the body) and `url(` inside a comment or a
+/// string are left as they are.
+pub fn parser_input(src: &str) -> Cow<'_, str> {
+    let bytes = src.as_bytes();
+    let mut masked: Option<Vec<u8>> = None;
+    let mut i = 0usize;
+    while i < bytes.len() {
+        match bytes[i] {
+            b'/' if bytes.get(i + 1) == Some(&b'*') => {
+                i = find_subslice(bytes, i + 2, b"*/").map_or(bytes.len(), |end| end + 2);
+            }
+            quote @ (b'"' | b'\'') => i = skip_string(bytes, i + 1, quote),
+            b'\\' => i += 2,
+            _ if starts_url_token(bytes, i) => {
+                let open = i + 4;
+                match url_token_body(bytes, open) {
+                    Some((start, end, close)) => {
+                        if end > start {
+                            let out = masked.get_or_insert_with(|| bytes.to_vec());
+                            out[start..end].fill(b'x');
+                        }
+                        i = close + 1;
+                    }
+                    None => i = open,
+                }
+            }
+            _ => i += 1,
+        }
+    }
+    match masked.map(String::from_utf8) {
+        Some(Ok(text)) => Cow::Owned(text),
+        // Only whole UTF-8 sequences inside a url body are replaced by ASCII bytes, so the
+        // result is always UTF-8; fall back to the source if that ever does not hold.
+        Some(Err(_)) | None => Cow::Borrowed(src),
+    }
+}
+
+fn find_subslice(bytes: &[u8], from: usize, needle: &[u8]) -> Option<usize> {
+    bytes
+        .get(from..)?
+        .windows(needle.len())
+        .position(|window| window == needle)
+        .map(|offset| from + offset)
+}
+
+/// The index just past a string token that starts after its opening `quote`. A newline ends a
+/// bad string; an escaped character, including an escaped newline, stays inside.
+fn skip_string(bytes: &[u8], mut i: usize, quote: u8) -> usize {
+    while i < bytes.len() {
+        match bytes[i] {
+            b'\\' => i += 2,
+            b'\n' | b'\r' | b'\x0c' => return i,
+            byte if byte == quote => return i + 1,
+            _ => i += 1,
+        }
+    }
+    bytes.len()
+}
+
+fn is_name_byte(byte: u8) -> bool {
+    byte.is_ascii_alphanumeric() || byte == b'_' || byte == b'-' || byte >= 0x80
+}
+
+/// `url(` as a whole identifier followed directly by `(`, matched ASCII case-insensitively.
+fn starts_url_token(bytes: &[u8], i: usize) -> bool {
+    bytes
+        .get(i..i + 4)
+        .is_some_and(|head| head.eq_ignore_ascii_case(b"url("))
+        && (i == 0 || !is_name_byte(bytes[i - 1]) && bytes[i - 1] != b'\\')
+}
+
+fn is_css_whitespace(byte: u8) -> bool {
+    matches!(byte, b' ' | b'\t' | b'\n' | b'\r' | b'\x0c')
+}
+
+/// For the text after `url(`, the body range and the index of the closing `)` when it is a
+/// valid url-token. `None` for a function with a string argument or a bad url.
+fn url_token_body(bytes: &[u8], open: usize) -> Option<(usize, usize, usize)> {
+    let mut i = open;
+    while i < bytes.len() && is_css_whitespace(bytes[i]) {
+        i += 1;
+    }
+    if matches!(bytes.get(i), Some(b'"' | b'\'')) {
+        return None;
+    }
+    let start = i;
+    while i < bytes.len() {
+        match bytes[i] {
+            b')' => return Some((start, i, i)),
+            byte if is_css_whitespace(byte) => {
+                let end = i;
+                while i < bytes.len() && is_css_whitespace(bytes[i]) {
+                    i += 1;
+                }
+                return (bytes.get(i) == Some(&b')')).then_some((start, end, i));
+            }
+            b'"' | b'\'' | b'(' | 0x00..=0x08 | 0x0b | 0x0e..=0x1f | 0x7f => return None,
+            b'\\' => {
+                if matches!(bytes.get(i + 1), None | Some(b'\n' | b'\r' | b'\x0c')) {
+                    return None;
+                }
+                i += 2;
+            }
+            _ => i += 1,
+        }
+    }
+    None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parser_input_masks_only_valid_unquoted_url_bodies() {
+        let src = "a{src:url(/f/G[wght].ttf) format('x')}b{c:URL( d;e{} )}";
+        assert_eq!(
+            parser_input(src),
+            "a{src:url(xxxxxxxxxxxxxx) format('x')}b{c:URL( xxxxx )}"
+        );
+        for kept in [
+            "a{b:url('q[1].png')}",
+            "a{b:url(\"q[1].png\")}",
+            "a{b:url(a b)}",
+            "a{b:url(a'b)}",
+            "a{b:url(a(b)}",
+            "a{b:myurl(q[1])}",
+            "/* url(q[1]) */a{}",
+            "a{content:\"url(q[1])\"}",
+            "a{b:url(q[1]",
+        ] {
+            assert_eq!(parser_input(kept), kept, "{kept}");
+        }
+        let escaped = "a{b:url(q\\)[1])}";
+        assert_eq!(parser_input(escaped), "a{b:url(xxxxxx)}");
+        let wide = "a{b:url(é[1].png)}";
+        let masked = parser_input(wide);
+        assert_eq!(masked.len(), wide.len());
+        assert!(masked.starts_with("a{b:url(x") && masked.ends_with("x)}"));
+    }
+
+    #[test]
+    fn a_semicolon_inside_an_unquoted_url_stays_in_the_value() {
+        // CSS Syntax Level 3: `;` is an ordinary code point inside a url-token, so the
+        // declaration is valid and its value is the whole token.
+        let css = ".icon{background-image:url(../media/icon-a.svg;)}";
+        let file = StylesheetFile::parse("x.css", css.into()).expect("parse");
+        assert!(!file.tree().root_node().has_error());
+        let table = crate::parse_file(&file);
+        assert_eq!(table.model.rules.len(), 1);
+        let declarations = &table.model.rules[0].declarations;
+        assert_eq!(declarations.len(), 1, "{declarations:?}");
+        assert_eq!(declarations[0].css_property, "background-image");
+        assert_eq!(
+            declarations[0].from.text,
+            "background-image:url(../media/icon-a.svg;)"
+        );
+        assert!(table.model.match_limits.is_empty());
+    }
+
+    #[test]
+    fn a_bracketed_url_body_does_not_swallow_the_next_rule() {
+        let css = "@font-face{src:url(/f/G[wght].ttf) format('truetype');font-family:X}\n.a{text-align:center}";
+        let file = StylesheetFile::parse("x.css", css.into()).expect("parse");
+        assert!(
+            !file.tree().root_node().has_error(),
+            "{}",
+            file.tree().root_node().to_sexp()
+        );
+        let table = crate::parse_file(&file);
+        assert_eq!(table.model.rules.len(), 1);
+        assert_eq!(table.model.rules[0].selector, ".a");
+        assert!(
+            table.model.match_limits.is_empty(),
+            "{:?}",
+            table.model.match_limits
+        );
+    }
 }

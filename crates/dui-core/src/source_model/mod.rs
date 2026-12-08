@@ -97,6 +97,39 @@ pub struct SourceModel {
 pub struct ExecutedDocument {
     pub url: String,
     pub served_root: String,
+    /// Remote stylesheets and font files the executed document loads, as dui read them.
+    /// A renderer answers these URLs from the recorded copies, never from the network;
+    /// any other remote stylesheet or font stays unloaded and visibly unresolved.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub remote_resources: Vec<RemoteResource>,
+}
+
+/// What a remote resource is to the document that loads it.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum RemoteResourceKind {
+    Stylesheet,
+    Font,
+}
+
+/// One remote response with its provenance. `sha256` addresses the exact bytes dui read;
+/// `asset` names the content-addressed copy published beside the model
+/// (`remote-<sha256>`). `fetchedAt` is the time of the network fetch that produced the
+/// cached copy, so replaying the cache reproduces the same record.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct RemoteResource {
+    pub url: String,
+    pub final_url: String,
+    pub kind: RemoteResourceKind,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub content_type: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub access_control_allow_origin: Option<String>,
+    pub sha256: String,
+    pub bytes: u64,
+    pub fetched_at: String,
+    pub asset: String,
 }
 
 /// One JSON input value whose provenance is a type-derived mock.
@@ -997,6 +1030,22 @@ pub struct Placeholder {
     pub location: Location,
 }
 
+/// Exact byte-concatenation evidence for one retained stylesheet. `stylesheet` is a
+/// constituent artifact; `artifact` is the combined artifact whose exact bytes contain it.
+/// This is build-output provenance only: it does not itself say the combined artifact applies.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct StylesheetContainerProof {
+    /// Project-relative retained constituent stylesheet.
+    pub stylesheet: String,
+    /// Lowercase hex SHA-256 of the exact constituent bytes.
+    pub stylesheet_sha256: String,
+    /// Project-relative combined artifact containing the constituent.
+    pub artifact: String,
+    /// Lowercase hex SHA-256 of the exact combined artifact bytes.
+    pub artifact_sha256: String,
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct DocumentStyle {
@@ -1032,6 +1081,11 @@ pub struct DocumentStyle {
     /// content-addressed archive assets; the renderer never fetches a remote font itself.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub font_faces: Vec<FontFace>,
+    /// Exact byte-concatenation proofs from build output, keyed by the retained constituent
+    /// stylesheet they describe. A consumer may treat the constituent as represented when the
+    /// combined artifact itself is the loaded sheet.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub stylesheet_containers: Vec<StylesheetContainerProof>,
     /// Static mount ancestor chain from the entry HTML document, ordered outermost-first
     /// from `html` through the element passed to the UI root mount. Absent means the chain
     /// is unproven; present entries are facts of the parsed document, with `closed`
@@ -1109,6 +1163,7 @@ impl DocumentStyle {
             && self.external_stylesheets.is_empty()
             && self.style_evidence.is_empty()
             && self.font_faces.is_empty()
+            && self.stylesheet_containers.is_empty()
             && self.mount_ancestors.is_empty()
     }
 
@@ -1228,6 +1283,183 @@ pub struct ClassDisplay {
     pub declaration: StyleDeclaration,
 }
 
+/// Whether the sheet owning a font face was proven applicable to the screen medium.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum FontFaceScreenApplicability {
+    Applies,
+    DoesNotApply,
+    Unknown,
+}
+
+/// Execution-derived screen applicability evidence for one font face. Extraction keeps the
+/// font-face fact even when this evidence is absent or unknown; consumers must not install
+/// or measure the face unless the status is `applies`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FontFaceScreenEvidence {
+    pub status: FontFaceScreenApplicability,
+    /// Settled owner media when execution recorded one, or the static owner media otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub media: Option<String>,
+    /// Whether the owning HTML style/link element carries an event-handler content attribute.
+    /// Static extraction records this machine-readable fact so expansion does not infer it from
+    /// a human-facing reason string. Execution-derived evidence may omit it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner_has_event_handler: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum StaticFontMediaState {
+    Yes,
+    No,
+    Environment,
+}
+
+impl StaticFontMediaState {
+    fn or(self, other: Self) -> Self {
+        match (self, other) {
+            (Self::Yes, _) | (_, Self::Yes) => Self::Yes,
+            (Self::Environment, _) | (_, Self::Environment) => Self::Environment,
+            _ => Self::No,
+        }
+    }
+
+    fn not(self) -> Self {
+        match self {
+            Self::Yes => Self::No,
+            Self::No => Self::Yes,
+            Self::Environment => Self::Environment,
+        }
+    }
+}
+
+fn media_list_parts(input: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    let mut start = 0usize;
+    let mut depth = 0usize;
+    let mut quote = None;
+    for (index, byte) in input.bytes().enumerate() {
+        match byte {
+            b'\\' if quote.is_some() => {}
+            b'"' | b'\'' => {
+                if quote == Some(byte) {
+                    quote = None;
+                } else if quote.is_none() {
+                    quote = Some(byte);
+                }
+            }
+            b'(' if quote.is_none() => depth += 1,
+            b')' if quote.is_none() => depth = depth.saturating_sub(1),
+            b',' if quote.is_none() && depth == 0 => {
+                out.push(&input[start..index]);
+                start = index + 1;
+            }
+            _ => {}
+        }
+    }
+    out.push(&input[start..]);
+    out
+}
+
+fn static_font_media_query_state(query: &str) -> StaticFontMediaState {
+    let mut query = query.trim().to_ascii_lowercase();
+    if query.is_empty() {
+        return StaticFontMediaState::Environment;
+    }
+    let mut negate = false;
+    if let Some(rest) = query.strip_prefix("not ") {
+        negate = true;
+        query = rest.trim().to_owned();
+    }
+    if let Some(rest) = query.strip_prefix("only ") {
+        query = rest.trim().to_owned();
+    }
+    let (medium, features) = if query.starts_with('(') {
+        ("all", query.as_str())
+    } else {
+        match query.split_once(char::is_whitespace) {
+            Some((medium, rest)) => (medium, rest.trim()),
+            None => (query.as_str(), ""),
+        }
+    };
+    let state = if features.is_empty() {
+        if medium == "screen" || medium == "all" {
+            StaticFontMediaState::Yes
+        } else {
+            // Print, speech, and media types outside the screen medium do not apply to it.
+            StaticFontMediaState::No
+        }
+    } else {
+        StaticFontMediaState::Environment
+    };
+    if negate { state.not() } else { state }
+}
+
+fn static_font_media_state(media: Option<&str>) -> StaticFontMediaState {
+    let Some(media) = media else {
+        return StaticFontMediaState::Yes;
+    };
+    if media.trim().is_empty() {
+        return StaticFontMediaState::Yes;
+    }
+    let mut state = StaticFontMediaState::No;
+    for part in media_list_parts(media) {
+        state = state.or(static_font_media_query_state(part));
+        if state == StaticFontMediaState::Yes {
+            break;
+        }
+    }
+    state
+}
+
+/// Screen applicability provable from the static owner of a stylesheet, before any execution.
+/// Event-handler content attributes can rewrite owner state only at runtime, so they make the
+/// answer unknown. A feature-bearing media query is also unknown here; expansion may refine it
+/// against the target viewport, while a handler-gated sheet must remain unknown statically.
+pub fn static_font_sheet_screen_evidence(
+    media: Option<&str>,
+    owner_has_event_handler: bool,
+) -> FontFaceScreenEvidence {
+    let media = media.map(str::to_owned);
+    if owner_has_event_handler {
+        return FontFaceScreenEvidence {
+            status: FontFaceScreenApplicability::Unknown,
+            media,
+            owner_has_event_handler: Some(true),
+            reason: Some(
+                "the stylesheet owner has an event handler whose effect requires execution"
+                    .to_owned(),
+            ),
+        };
+    }
+    match static_font_media_state(media.as_deref()) {
+        StaticFontMediaState::Yes => FontFaceScreenEvidence {
+            status: FontFaceScreenApplicability::Applies,
+            media,
+            owner_has_event_handler: Some(false),
+            reason: None,
+        },
+        StaticFontMediaState::No => FontFaceScreenEvidence {
+            status: FontFaceScreenApplicability::DoesNotApply,
+            media,
+            owner_has_event_handler: Some(false),
+            reason: Some("the stylesheet media does not apply to the screen medium".to_owned()),
+        },
+        StaticFontMediaState::Environment => FontFaceScreenEvidence {
+            status: FontFaceScreenApplicability::Unknown,
+            media,
+            owner_has_event_handler: Some(false),
+            reason: Some(
+                "the stylesheet media query requires the target viewport or unsupported media features"
+                    .to_owned(),
+            ),
+        },
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct FontFace {
@@ -1249,6 +1481,10 @@ pub struct FontFace {
     /// Lowercase hex SHA-256 of the stylesheet bytes used for a remote face.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stylesheet_sha256: Option<String>,
+    /// Screen applicability established by executing the owning sheet's load outcome.
+    /// Absence means no such proof exists; it is not permission to use the face.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub screen_evidence: Option<FontFaceScreenEvidence>,
     pub sources: Vec<FontSource>,
     pub origin: Origin,
     pub location: Location,
@@ -1851,9 +2087,14 @@ pub enum StyleValue {
         preferred: Length,
         max: Length,
     },
-    /// Lowercase sRGB hex, `#rrggbb` or `#rrggbbaa`.
+    /// Lowercase sRGB hex, `#rrggbb` or `#rrggbbaa`. `css` is the exact CSS
+    /// computed-value serialization when a color was computed in a non-sRGB
+    /// interpolation space; it is evidence for CSS renderers, while `value`
+    /// remains the platform-neutral sRGB approximation.
     Color {
         value: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        css: Option<String>,
     },
     Number {
         #[serde(serialize_with = "number")]

@@ -7,6 +7,7 @@
 > 也未同步顶层 `sessionReads` 编译器/语法事实、类型化会话 mock 来源，以及行为式认证会话重试规则。
 > 也未同步 `builtCssCascade.keyframes`、关键帧 `propertiesUnknown` 、媒体查询布尔形式 `booleanFeatures` 以及 `builtCssCascade.unknownSheets` 的 additive schema 规则。
 > 也未同步执行后表单控件 IDL 状态（`data-dui-control-*`、`markup`/`property` 来源）及其对 `:checked`、`:indeterminate`、`:placeholder-shown` 和 Chrome 审计的规则。
+> 也未同步远程样式表和字体输入（`executedDocument.remoteResources`、`environment.remoteResources`、`remote-resource-unavailable` 诊断、远程 `@import` 解析、未执行的 `onload`/`onerror` 属性规则、`$DUI_REMOTE_CACHE` 与 `--offline`、未加引号的 `url(…)` 按单个 url 记号解析、跨样式表边界的解析错误使相关样式表成为未知样式表（`css-parse:`），#935）。
 > 也未同步已执行 `img` 通过 `data-dui-image-path` 从 `executedDocument.servedRoot` 读取字节的规则、GIF/WebP 固有尺寸，以及 render-web 不把固有尺寸写成 `width`/`height` 属性的规则。
 
 > 也未同步屏幕级 `documentStyle.styleEvidence`、缺失样式证据的 userAgent unresolved 降级，以及初始不可读样式表的 incomplete 标记规则。
@@ -20,6 +21,8 @@
 > 也未同步无浏览器执行环境中仅记录不光栅化的 `CanvasRenderingContext2D`/`OffscreenCanvas` 2D 上下文、不支持上下文类型（如 `webgl`）返回 `null` 并记录、确定性/未解析 `measureText`、透明 `getImageData` 与确定性空 `toDataURL`/`toBlob`，以及每个 `<canvas>` 报告为 `unrenderable (canvas drawing not rasterized)` 并附带布局尺寸的规则。
 > 也未同步布局桥按节点身份（`measurementReads.lookups` 中的读取时/稳定 xpath）而非读取时 xpath 回答测量读取的规则及其不动点条件。
 > 也未同步近似渲染器将 `unrenderable` 画布绘制为其自身盒尺寸的带标签占位符的规则。
+> 也未同步非 sRGB 插值空间中已证明颜色的 `StyleValue::Color.css` 精确 CSS computed-value 序列化及 sRGB fallback 规则。
+> 也未同步样式表 load/error 内容属性处理器执行、字体 `screenEvidence` 屏幕适用性证据及未知字体依赖文本保持未解析的规则。
 [English](../en/source-model.md) | 简体中文 | [한국어](../ko/source-model.md)
 
 > 本文是[英文原文](../en/source-model.md)的简体中文翻译；也未同步分层背景填充 `fillLayers` 和有界纯表达式 `function`/`call`/`builtin`，以及静态资源 `staticAsset`、文件后盾状态和渲染作用域对象字面量。如有出入，以英文为准，以及 `@de-novo/canvas` 2D 相机适配规则；也未同步一次性静态 JSON 读取的 settled firstVisit 数据、静态 meta 证据、`number.toFixed` 与纯函数标量 invoke 结果；也未同步资源元素 load/error Promise 链经回调 prop/ref 触发父级 setState 的受控 settled firstVisit 证明。 也未同步已安装包 JavaScript 模块解析、选择性再导出跟随、通用 createElement/jsx 元素构造与包组件有界展开。也未同步静态 HTML 文档脚本执行与免 boot-data 分类。

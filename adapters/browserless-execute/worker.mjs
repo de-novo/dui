@@ -42,6 +42,9 @@ if (!htmlPath) {
 const started = performance.now();
 const html = readFileSync(htmlPath, 'utf8');
 const state = statePath ? JSON.parse(readFileSync(statePath, 'utf8')) : {};
+// Remote stylesheets the shell read before execution (#935), keyed by absolute URL. This
+// process never uses the network: a remote URL is answered only from this input.
+const remoteResources = state.environment?.remoteResources ?? {};
 const rootReal = realpathSync(root);
 
 function insideRoot(file, base = rootReal) {
@@ -54,6 +57,10 @@ function insideRoot(file, base = rootReal) {
   return real === base || real.startsWith(base + path.sep);
 }
 
+// jsdom can ask for a subresource while the JSDOM constructor is still returning, before
+// this module's `window` binding is initialized. Resource resolution therefore uses this
+// earlier var binding, assigned right after construction, and falls back to the input base URL.
+var windowForResources;
 // jsdom fetches linked stylesheets (and their imports) through this interceptor, but it
 // does not check the response's MIME type. The stylesheet decision is made here, the way
 // a browser makes it, so a refused sheet never enters jsdom's CSSOM and its owner fires
@@ -79,6 +86,14 @@ const localResourceInterceptor = requestInterceptor(async (request, { element } 
   if (declared && typeof declared === 'object' && typeof declared.body === 'string') {
     return new Response(declared.body, { status: 200 });
   }
+  const remote = stylesheetFetchOwner(element) ? remoteResourceEntry(request.url) : undefined;
+  if (remote) {
+    const decision = remoteStylesheetDecision(remote, request.url);
+    if (decision.outcome === 'accepted') {
+      return new Response(remote.body, { status: 200, headers: { 'content-type': decision.contentType } });
+    }
+    if (decision.outcome === 'refused') throw new Error(decision.reason);
+  }
   return new Response(null, { status: 404 });
 });
 
@@ -89,9 +104,106 @@ const dom = new JSDOM(html, {
   resources: { interceptors: [localResourceInterceptor] },
 });
 const { window } = dom;
+windowForResources = window;
 const context = dom.getInternalVMContext();
-const missingBrowserApis = [];
 const errors = [];
+
+// Errors the module loader raises itself because a requested module file cannot be
+// loaded (missing, or outside the artifact root). They carry a structured phase so the
+// host never classifies failures by message text.
+const moduleLoadErrors = new WeakSet();
+function moduleLoadError(message) {
+  const error = new Error(message);
+  moduleLoadErrors.add(error);
+  return error;
+}
+
+// Event handler content attributes are input JavaScript, so the confined worker compiles
+// and runs them instead of treating their effects as unknown. jsdom parses the attributes
+// but, under `runScripts: "outside-only"`, never turns them into IDL event handlers. The
+// compilation below follows the HTML handler shape: one `event` argument, the element as
+// `this`, and the document/element scope chain. Compilation and execution stay inside the
+// same vm context as every other document script.
+const eventHandlerAttributes = new WeakMap();
+function eventHandlerRecord(element) {
+  let record = eventHandlerAttributes.get(element);
+  if (!record) {
+    record = new Map();
+    eventHandlerAttributes.set(element, record);
+  }
+  return record;
+}
+function compileEventHandlerAttribute(element, attributeName) {
+  if (!element || element.nodeType !== 1) return;
+  const name = String(attributeName).toLowerCase();
+  if (!name.startsWith('on') || name.length <= 2) return;
+  const source = element.getAttribute(name);
+  if (source === null) return;
+  const record = eventHandlerRecord(element);
+  const prior = record.get(name);
+  if (prior?.source === source) return;
+  const filename = `${path.resolve(htmlPath)}#${name}`;
+  try {
+    // HTML's event-handler scope chain includes the document and the target element.
+    // `with` is required for that platform semantic; this is input execution, not a model.
+    const handler = vm.runInContext(
+      `(function(event){with(document){with(this){\n${source}\n}}})`,
+      context,
+      { filename },
+    );
+    element[name] = handler;
+    record.set(name, { source, status: 'compiled' });
+  } catch (error) {
+    element[name] = null;
+    record.set(name, { source, status: 'compile-error' });
+    errors.push(serializeError(error, { type: 'event-handler-compile-error', attribute: name }));
+  }
+}
+function compileEventHandlerAttributes(element) {
+  if (!element?.attributes) return;
+  for (const attribute of element.attributes) compileEventHandlerAttribute(element, attribute.name);
+}
+function compileEventHandlerTree(rootNode) {
+  if (!rootNode || rootNode.nodeType !== 1) return;
+  compileEventHandlerAttributes(rootNode);
+  if (rootNode.querySelectorAll) {
+    for (const element of rootNode.querySelectorAll('*')) compileEventHandlerAttributes(element);
+  }
+}
+for (const element of window.document.querySelectorAll('*')) compileEventHandlerAttributes(element);
+if (window.Element?.prototype) {
+  const originalSetAttribute = window.Element.prototype.setAttribute;
+  window.Element.prototype.setAttribute = function setAttribute(name, value) {
+    const result = originalSetAttribute.call(this, name, value);
+    compileEventHandlerAttribute(this, name);
+    return result;
+  };
+  const originalRemoveAttribute = window.Element.prototype.removeAttribute;
+  window.Element.prototype.removeAttribute = function removeAttribute(name) {
+    const result = originalRemoveAttribute.call(this, name);
+    const key = String(name).toLowerCase();
+    if (key.startsWith('on')) {
+      eventHandlerRecord(this).delete(key);
+      try { this[key] = null; } catch { /* readonly platform objects keep their own behaviour */ }
+    }
+    return result;
+  };
+}
+if (window.EventTarget?.prototype?.dispatchEvent) {
+  const originalDispatchEvent = window.EventTarget.prototype.dispatchEvent;
+  window.EventTarget.prototype.dispatchEvent = function dispatchEvent(event) {
+    if (this?.nodeType === 1 && event?.type) compileEventHandlerAttribute(this, `on${event.type}`);
+    return originalDispatchEvent.call(this, event);
+  };
+}
+const eventHandlerObserver = new window.MutationObserver((records) => {
+  for (const record of records) {
+    for (const node of record.addedNodes) compileEventHandlerTree(node);
+  }
+});
+eventHandlerObserver.observe(window.document, { childList: true, subtree: true });
+
+const missingBrowserApis = [];
 const uncaughtErrors = [];
 const network = { answered: [], pending: [], failed: [] };
 const clipboard = { writes: [], reads: [] };
@@ -157,15 +269,6 @@ if (window.History?.prototype) {
       return original.apply(this, arguments);
     };
   }
-}
-// Errors the module loader raises itself because a requested module file cannot be
-// loaded (missing, or outside the artifact root). They carry a structured phase so the
-// host never classifies failures by message text.
-const moduleLoadErrors = new WeakSet();
-function moduleLoadError(message) {
-  const error = new Error(message);
-  moduleLoadErrors.add(error);
-  return error;
 }
 function serializeError(error, extra = {}) {
   const isObject = error !== null && typeof error === 'object';
@@ -3129,9 +3232,35 @@ function stylesheetResponseDecision(file, href, document) {
     reason: `stylesheet ${href} is served as ${type}, not text/css; a ${mode} document refuses it, so it contributes no rules and its link fires error`,
   };
 }
+// The remote stylesheet input for a URL (fragment removed), or undefined.
+function remoteResourceEntry(urlText) {
+  let href;
+  try {
+    const url = new URL(urlText, baseUrl);
+    url.hash = '';
+    href = url.href;
+  } catch {
+    return undefined;
+  }
+  return Object.prototype.hasOwnProperty.call(remoteResources, href) ? remoteResources[href] : undefined;
+}
+// HTML "process the linked resource" for a remote stylesheet. Every remote response is
+// cross-origin, so the quirks-mode exception never applies: only text/css is a stylesheet.
+function remoteStylesheetDecision(entry, href) {
+  if (entry?.status !== 'fetched') {
+    return { outcome: 'unavailable', reason: `remote stylesheet ${href} was not read: ${entry?.reason ?? 'no copy'}` };
+  }
+  const type = typeof entry.contentType === 'string' ? entry.contentType : null;
+  if (type !== null && mimeEssence(type) === 'text/css') return { outcome: 'accepted', contentType: type };
+  return {
+    outcome: 'refused',
+    contentType: type ?? undefined,
+    reason: `remote stylesheet ${href} is served as ${type ?? 'no content type'}, not text/css; a browser refuses a cross-origin stylesheet that is not text/css, so it contributes no rules and its link fires error`,
+  };
+}
 function resolveLocal(urlText) {
   let url;
-  const documentBase = typeof window !== 'undefined' && window.document?.baseURI ? window.document.baseURI : baseUrl;
+  const documentBase = windowForResources?.document?.baseURI || baseUrl;
   try { url = new URL(urlText, documentBase); } catch { return null; }
   if (url.protocol === "file:") {
     try {
@@ -4154,10 +4283,9 @@ function cssomStylesheetText(sheet) {
   if (!rules) return { status: 'unreadable', reason: 'cssRules is null' };
   try {
     const parts = [...rules].map((rule) => rule.cssText);
-    const unsupported = [...rules].some((rule) => rule.type === 3)
-      ? '@import in a runtime stylesheet cannot be resolved by the browserless cascade'
-      : undefined;
-    return { status: 'readable', cssText: parts.join('\n'), ruleCount: parts.length, unsupportedReason: unsupported };
+    // `@import` rules stay in the serialized text; expansion resolves them against the
+    // remote stylesheet input or keeps the sheet unknown.
+    return { status: 'readable', cssText: parts.join('\n'), ruleCount: parts.length };
   } catch (error) {
     return { status: 'unreadable', reason: `cssRules could not be serialized: ${error instanceof Error ? error.message : String(error)}` };
   }
@@ -4231,6 +4359,32 @@ function linkedStylesheetEvidence(node, sheet) {
   if (declared !== null) return { status: 'readable', source: 'declared-resource', cssText: declared };
   const exact = resourceEntry(href) ?? resourceEntry(new URL(href, baseUrl).href);
   if (exact === 'failed') return { status: 'failed', source: 'declared-resource', reason: 'declared stylesheet resource failed' };
+  const remote = href ? remoteResourceEntry(href) : undefined;
+  if (remote) {
+    const absolute = new URL(href, baseUrl).href;
+    const decision = remoteStylesheetDecision(remote, absolute);
+    if (decision.outcome === 'accepted') {
+      return {
+        status: 'readable', source: 'remote-resource', contentType: decision.contentType,
+        finalUrl: remote.finalUrl, sha256: remote.sha256, cssText: remote.body,
+      };
+    }
+    if (decision.outcome === 'refused') {
+      return { status: 'failed', source: 'remote-resource', contentType: decision.contentType, reason: decision.reason };
+    }
+    return { status: 'unreadable', source: 'remote-resource', reason: decision.reason };
+  }
+  let remoteHref = false;
+  try {
+    const url = new URL(href, baseUrl);
+    remoteHref = (url.protocol === 'http:' || url.protocol === 'https:') && url.origin !== new URL(baseUrl).origin;
+  } catch { /* an invalid href is reported below */ }
+  if (remoteHref) {
+    return {
+      status: 'unreadable', source: sheet ? 'cssom' : 'unavailable-resource',
+      reason: 'remote stylesheet link was not read: dui reads the remote stylesheets that the initial document links or imports',
+    };
+  }
   return {
     status: 'unreadable', source: sheet ? 'cssom' : 'unavailable-resource',
     reason: 'stylesheet link does not resolve to a readable local artifact or declared resource',

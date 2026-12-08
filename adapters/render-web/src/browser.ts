@@ -17,6 +17,7 @@ type UnresolvedIssue = {
   property?: string;
   text: string;
   reason: string;
+  fontEvidence?: "unknown";
 };
 
 type ExpressionProblem = {
@@ -380,7 +381,7 @@ function scalarCss(value: Json | undefined, input: Required<RenderInput>): strin
   if (value.kind === "length") return lengthCss(value, input);
   if (value.kind === "clamp") return clampCss(value, input);
   if (value.kind === "number") return String(value.value);
-  if (value.kind === "color") return String(value.value);
+  if (value.kind === "color") return String(value.css ?? value.value);
   if (value.kind === "keyword") return String(value.value);
   if (value.kind === "cssText") return String(value.value);
   return undefined;
@@ -796,8 +797,92 @@ function computeStyleValues(
   return { values, unresolved };
 }
 
+function cssFontFamilyNames(raw: string): string[] {
+  const parts: string[] = [];
+  let current = "";
+  let quote: string | undefined;
+  let escaped = false;
+  const push = () => {
+    let part = current.trim();
+    if (
+      part.length >= 2 &&
+      ((part.startsWith('"') && part.endsWith('"')) || (part.startsWith("'") && part.endsWith("'")))
+    )
+      part = part.slice(1, -1);
+    part = part.replace(/\\(["'\\])/g, "$1").trim();
+    if (part) parts.push(part.toLowerCase());
+    current = "";
+  };
+  for (const character of raw) {
+    if (escaped) {
+      current += character;
+      escaped = false;
+      continue;
+    }
+    if (character === "\\") {
+      current += character;
+      escaped = true;
+      continue;
+    }
+    if (quote) {
+      current += character;
+      if (character === quote) quote = undefined;
+      continue;
+    }
+    if (character === '"' || character === "'") {
+      quote = character;
+      current += character;
+    } else if (character === ",") push();
+    else current += character;
+  }
+  push();
+  return parts;
+}
+
+function unprovenScreenFontFamilies(model: Json): Set<string> {
+  const families = new Set<string>();
+  for (const face of model.documentStyle?.fontFaces ?? []) {
+    if (typeof face.family !== "string" || !face.family) continue;
+    if (
+      face.screenEvidence?.status === "applies" ||
+      face.screenEvidence?.status === "does-not-apply"
+    )
+      continue;
+    families.add(face.family.toLowerCase());
+  }
+  return families;
+}
+
+function addUnprovenFontFamilyEvidence(
+  values: StyleValues,
+  unresolved: UnresolvedIssue[],
+  unprovenFamilies: Set<string>,
+): void {
+  if (!unprovenFamilies.size || values.fontFamily?.kind !== "keyword") return;
+  const used = cssFontFamilyNames(String(values.fontFamily.value)).filter((family) =>
+    unprovenFamilies.has(family),
+  );
+  if (!used.length) return;
+  const reason = `font face screen applicability is unknown for ${used.join(", ")}`;
+  if (!unresolved.some((issue) => issue.property === "fontFamily" && issue.reason === reason))
+    unresolved.push({
+      property: "fontFamily",
+      text: String(values.fontFamily.value),
+      reason,
+      fontEvidence: "unknown",
+    });
+}
+
 function unresolvedDataset(unresolved: UnresolvedIssue[]): string {
   return [...new Set(unresolved.map((issue) => issue.property ?? "unmappedStyle"))].join(" ");
+}
+
+function setFontEvidenceDataset(element: HTMLElement, unresolved: UnresolvedIssue[]): void {
+  if (unresolved.some((issue) => issue.fontEvidence === "unknown")) {
+    element.dataset.duiFontEvidence = "unknown";
+  } else {
+    delete element.dataset.duiFontEvidence;
+  }
 }
 
 function transformPercentAxes(value: Json | undefined): { x: boolean; y: boolean } {
@@ -1184,7 +1269,7 @@ function applyResolvedStyle(
   };
   const setColor = (cssProperty: string, property: string) => {
     const value = values[property];
-    if (value?.kind === "color") style.setProperty(cssProperty, value.value);
+    if (value?.kind === "color") style.setProperty(cssProperty, String(value.css ?? value.value));
     else if (value?.kind === "cssText") style.setProperty(cssProperty, value.value);
     else if (value?.kind === "keyword" && value.value === "inherit")
       style.setProperty(cssProperty, "inherit");
@@ -1469,7 +1554,12 @@ function applyResolvedStyle(
   // axis must not silently acquire it, because a center origin is a concrete guess.
   // Nor may the transform itself paint around the host's center default.
   const originIsKnown = !unknownOrigin && x !== undefined && y !== undefined;
-  if (transform && originIsKnown) style.transform = transform;
+  if (transform && originIsKnown) {
+    style.transform = transform;
+    // The model's transform already composes the independent `translate` property, so a
+    // page sheet that sets `translate` must not apply it a second time.
+    style.translate = "none";
+  }
   if ((values.transformOriginX || values.transformOriginY) && originIsKnown) {
     style.transformOrigin = `${x} ${y}`;
   }
@@ -2061,8 +2151,12 @@ function archivedFontSources(face: Json, input: Required<RenderInput>): string[]
 }
 
 function installDocumentFontFaces(model: Json, input: Required<RenderInput>): Promise<void> {
+  // A font-face declaration is not by itself proof that its sheet applies to this medium.
+  // Only faces execution proved screen-applicable may be installed; unknown and absent
+  // evidence stays unused rather than being force-loaded.
   const loads: Promise<unknown>[] = [];
   for (const face of model.documentStyle?.fontFaces ?? []) {
+    if (face.screenEvidence?.status !== "applies") continue;
     const family = typeof face.family === "string" ? face.family : "";
     const source = archivedFontSources(face, input).join(", ");
     if (!family || !source) continue;
@@ -2175,6 +2269,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
   ensureRendererCss();
   ensureBuiltCustomPropertyCss(model);
   const input = normalizeInput(rawInput);
+  const unprovenFonts = unprovenScreenFontFamilies(model);
   const fontsSettled = installDocumentFontFaces(model, input);
   applyDocumentRootFontSize(model, input);
   applyDocumentColorScheme(model, input);
@@ -2226,10 +2321,12 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
         tokens,
         customProperties,
       );
+      addUnprovenFontFamilyEvidence(computed.values, computed.unresolved, unprovenFonts);
       containUncertainPercentTransform(computed.values, computed.unresolved);
       const unresolved = elementUnresolvedIssues(entry.node, computed.unresolved);
       const hasUnresolvedVisibility = unresolved.some((issue) => issue.property === "visibility");
       entry.element.dataset.duiUnresolved = unresolvedDataset(unresolved);
+      setFontEvidenceDataset(entry.element, unresolved);
       entry.element.classList.toggle(
         "dui-unresolved",
         (input.unresolvedLabels && unresolved.length > 0) || hasUnresolvedVisibility,
@@ -2333,12 +2430,18 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       unresolved("href is not a valid URL");
       return;
     }
-    if (resolved.origin !== executedDocument.origin) return;
-    // Only stylesheets change what is drawn. Other same-origin links (icons, preloads) keep
-    // the document's URL and are not loaded or marked.
+    // Only stylesheets change what is drawn. Other links (icons, preloads) keep the
+    // document's URL and are not loaded or marked.
     if (!link.relList.contains("stylesheet")) return;
+    const remote = resolved.origin !== executedDocument.origin;
+    // A remote stylesheet loads only from the copy dui recorded for it, which the renderer
+    // answers when it serves the executed document's origin (#935). It is never fetched.
     if (window.location.origin !== executedDocument.origin) {
-      unresolved("the executed document origin is not served to this renderer");
+      unresolved(
+        remote
+          ? "remote stylesheets load only from recorded copies, which this renderer does not serve"
+          : "the executed document origin is not served to this renderer",
+      );
       return;
     }
     resourceLoads.push(
@@ -2353,7 +2456,9 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
         markResourceUnresolved(
           link,
           href,
-          "the served file could not be loaded",
+          remote
+            ? "no recorded copy of this remote stylesheet could be loaded"
+            : "the served file could not be loaded",
           input.unresolvedLabels,
         ),
       { once: true },
@@ -2443,6 +2548,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       tokens,
       customProperties,
     );
+    addUnprovenFontFamilyEvidence(computed.values, computed.unresolved, unprovenFonts);
     containUncertainPercentTransform(computed.values, computed.unresolved);
     const unresolved = elementUnresolvedIssues(node, computed.unresolved);
     const hasUnresolvedVisibility = unresolved.some((issue) => issue.property === "visibility");
@@ -2465,6 +2571,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     applyInlineStyleProp(element, node, scope);
     applyImageFallbackDimensions(renderedEntry);
     element.dataset.duiUnresolved = unresolvedDataset(unresolved);
+    setFontEvidenceDataset(element, unresolved);
     element.classList.toggle(
       "dui-unresolved",
       (input.unresolvedLabels && unresolved.length > 0) || hasUnresolvedVisibility,

@@ -4042,7 +4042,7 @@ mod tests {
                 declaration.omitted_longhand_resets.iter().any(|longhand| {
                     longhand.css_property == property
                         && match &longhand.value {
-                            m::StyleValue::Color { value } => value == initial,
+                            m::StyleValue::Color { value, .. } => value == initial,
                             m::StyleValue::Keyword { value } => value == initial,
                             m::StyleValue::FillLayers { layers } => {
                                 property == "background-image" && layers.is_empty()

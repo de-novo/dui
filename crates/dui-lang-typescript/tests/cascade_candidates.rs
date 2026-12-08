@@ -493,7 +493,7 @@ fn is_and_where_use_selectors_level_4_specificity() {
         .find(|declaration| declaration.property == P::Color)
         .expect("color");
     assert!(
-        matches!(&color.value, V::Color { value } if value == "#ff0000"),
+        matches!(&color.value, V::Color { value, .. } if value == "#ff0000"),
         ":is() must use its most specific argument: {color:#?}"
     );
     let row_gap = root

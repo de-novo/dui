@@ -146,6 +146,27 @@ impl<'a> Check<'a> {
         self.sorted("/tokens", &model.tokens, |token| &token.id);
         self.sorted("/edges", &model.edges, |edge| &edge.id);
         self.sorted("/motion", &model.motion, |motion| &motion.id);
+        if let Some(document) = model.executed_document.as_ref() {
+            self.sorted(
+                "/executedDocument/remoteResources",
+                &document.remote_resources,
+                |resource| &resource.url,
+            );
+            for (index, resource) in document.remote_resources.iter().enumerate() {
+                let pointer = format!("/executedDocument/remoteResources/{index}");
+                if !(resource.url.starts_with("https://") || resource.url.starts_with("http://")) {
+                    self.error(format!("{pointer}/url"), "must be an HTTP(S) URL");
+                }
+                self.non_empty(format!("{pointer}/finalUrl"), &resource.final_url);
+                self.non_empty(format!("{pointer}/fetchedAt"), &resource.fetched_at);
+                if !is_sha256(&resource.sha256) {
+                    self.error(format!("{pointer}/sha256"), "must be lowercase hex SHA-256");
+                }
+                if resource.asset != format!("remote-{}", resource.sha256) {
+                    self.error(format!("{pointer}/asset"), "must be remote-<sha256>");
+                }
+            }
+        }
 
         for (index, file) in model.files.iter().enumerate() {
             let pointer = format!("/files/{index}");
@@ -219,6 +240,7 @@ impl<'a> Check<'a> {
                 && document.color_scheme.is_none()
                 && document.external_stylesheets.is_empty()
                 && document.font_faces.is_empty()
+                && document.stylesheet_containers.is_empty()
                 && document.display_classes.is_empty()
                 && document.mount_ancestors.is_empty()
                 && document.style_evidence.is_empty()
@@ -360,6 +382,38 @@ impl<'a> Check<'a> {
             self.sorted("/documentStyle/fontFaces", &document.font_faces, |face| {
                 &face.id
             });
+            self.sorted(
+                "/documentStyle/stylesheetContainers",
+                &document.stylesheet_containers,
+                |proof| proof.stylesheet.as_str(),
+            );
+            for (index, proof) in document.stylesheet_containers.iter().enumerate() {
+                let pointer = format!("/documentStyle/stylesheetContainers/{index}");
+                if !is_relative_path(&proof.stylesheet) {
+                    self.error(
+                        format!("{pointer}/stylesheet"),
+                        "must be a project-relative path",
+                    );
+                }
+                if !is_relative_path(&proof.artifact) {
+                    self.error(
+                        format!("{pointer}/artifact"),
+                        "must be a project-relative path",
+                    );
+                }
+                if !is_sha256(&proof.stylesheet_sha256) {
+                    self.error(
+                        format!("{pointer}/stylesheetSha256"),
+                        "must be lowercase hex SHA-256",
+                    );
+                }
+                if !is_sha256(&proof.artifact_sha256) {
+                    self.error(
+                        format!("{pointer}/artifactSha256"),
+                        "must be lowercase hex SHA-256",
+                    );
+                }
+            }
             for (index, face) in document.font_faces.iter().enumerate() {
                 let pointer = format!("/documentStyle/fontFaces/{index}");
                 self.non_empty(format!("{pointer}/id"), &face.id);
@@ -389,6 +443,16 @@ impl<'a> Check<'a> {
                         format!("{pointer}/stylesheetSha256"),
                         "remote stylesheet provenance must include its content hash",
                     );
+                }
+                if let Some(evidence) = &face.screen_evidence {
+                    if let Some(reason) = &evidence.reason
+                        && reason.trim().is_empty()
+                    {
+                        self.error(
+                            format!("{pointer}/screenEvidence/reason"),
+                            "must not be empty",
+                        );
+                    }
                 }
                 if face.sources.is_empty() {
                     self.error(format!("{pointer}/sources"), "must not be empty");
@@ -650,9 +714,12 @@ impl<'a> Check<'a> {
                     }
                 }
             }
-            StyleValue::Color { value } => {
+            StyleValue::Color { value, css } => {
                 if !is_hex_color(value) {
                     self.error(format!("{pointer}/value"), "must be #rrggbb or #rrggbbaa");
+                }
+                if let Some(css) = css {
+                    self.non_empty(format!("{pointer}/css"), css);
                 }
             }
             StyleValue::Keyword { value } => self.non_empty(format!("{pointer}/value"), value),

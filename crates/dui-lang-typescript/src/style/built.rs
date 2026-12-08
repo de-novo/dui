@@ -2022,6 +2022,7 @@ impl<'a> Sheet<'a> {
             external_stylesheets: vec![],
             style_evidence: vec![],
             font_faces: vec![],
+            stylesheet_containers: vec![],
             mount_ancestors: vec![],
         })
     }
@@ -5293,7 +5294,7 @@ mod tests {
             .find(|d| d.property == dui_core::source_model::StyleProperty::Color)
             .map(|d| &d.value);
         match color {
-            Some(dui_core::source_model::StyleValue::Color { value }) => {
+            Some(dui_core::source_model::StyleValue::Color { value, .. }) => {
                 assert_eq!(value, "#0000ff")
             }
             other => panic!("expected resolved cascade color, got {other:?}"),
@@ -5341,7 +5342,7 @@ mod tests {
             .find(|d| d.property == dui_core::source_model::StyleProperty::Color)
             .map(|d| &d.value);
         match color {
-            Some(dui_core::source_model::StyleValue::Color { value }) => {
+            Some(dui_core::source_model::StyleValue::Color { value, .. }) => {
                 assert_eq!(value, "#0000ff")
             }
             other => panic!("expected resolved cascade color, got {other:?}"),
@@ -5382,6 +5383,15 @@ mod tests {
             ".icon{background-image:url(./icon-b.svg)}",
             ".icon{background-image:url(../icon-c.svg) !important}",
             ".icon{background-image:url( ../icon-d.svg )}",
+            // CSS Syntax Level 3: `;` is an ordinary code point inside an unquoted url-token,
+            // so a browser reads this declaration as valid.
+            ".icon{background-image:url(../media/icon-a.svg;)}",
+            // Token-level valid; only the value or descriptor grammar is wrong, which the
+            // syntax pass does not judge (the quoted forms behave the same).
+            "@font-face{src:url(\"../media/font.woff2\")bogus(\"woff2\")}",
+            "@font-face{src:url(../media/font.woff2)bogus(\"woff2\")}",
+            ".a{background-image:url(\"../media/icon.svg\") color:red}",
+            ".a{background-image:url(../media/icon.svg) color:red}",
         ]);
         assert_parse_error(&[
             ".icon{background-image:url(../media/icon-a.svg}",
@@ -5390,15 +5400,12 @@ mod tests {
             "@font-face{src:url(../media/font.woff2)format(\"woff2\";font-weight:400}",
             ".icon{background-image:url(../media/icon-a.svg))}",
             ".icon{background-image:url(../media/icon-a.svg);)}",
-            ".icon{background-image:url(../media/icon-a.svg;)}",
             ".icon{background-image:url (../media/icon-a.svg)}",
             ".a{color:red)format(\"woff2\")}",
             ".a{color:red;)}",
             ".a{color:foo(../media/icon.svg)}",
             ".a{background-image:url(\"../media/icon.svg\"}",
             ".a{background-image:url(\"../media/icon.svg\") )}",
-            "@font-face{src:url(../media/font.woff2)bogus(\"woff2\")}",
-            ".a{background-image:url(../media/icon.svg) color:red}",
         ]);
     }
 
@@ -5507,7 +5514,7 @@ mod tests {
             Some("x"),
         );
         match resolved_color(&el) {
-            Some(dui_core::source_model::StyleValue::Color { value }) => {
+            Some(dui_core::source_model::StyleValue::Color { value, .. }) => {
                 assert_eq!(value, "#336699")
             }
             other => panic!("expected registered initial color, got {other:?}"),
@@ -5525,7 +5532,7 @@ mod tests {
             Some("x"),
         );
         match resolved_color(&el) {
-            Some(dui_core::source_model::StyleValue::Color { value }) => {
+            Some(dui_core::source_model::StyleValue::Color { value, .. }) => {
                 assert_eq!(value, "#00ff00")
             }
             other => panic!("expected class custom property to beat universal, got {other:?}"),
@@ -5584,7 +5591,7 @@ mod tests {
             Some("x"),
         );
         match resolved_color(&el) {
-            Some(dui_core::source_model::StyleValue::Color { value }) => {
+            Some(dui_core::source_model::StyleValue::Color { value, .. }) => {
                 assert_eq!(value, "#00ff00")
             }
             other => panic!("expected initial custom property fallback color, got {other:?}"),
@@ -5611,7 +5618,7 @@ mod tests {
                 d.when.is_none()
                     && matches!(
                         &d.value,
-                        dui_core::source_model::StyleValue::Color { value } if value == "#ffffff"
+                        dui_core::source_model::StyleValue::Color { value, .. } if value == "#ffffff"
                     )
             }),
             "expected unconditional root dark base color, got {colors:?}"
@@ -5622,7 +5629,7 @@ mod tests {
                     d.when.as_ref().and_then(|when| when.color_scheme) == Some(scheme)
                         && matches!(
                             &d.value,
-                            dui_core::source_model::StyleValue::Color { value } if value == hex
+                            dui_core::source_model::StyleValue::Color { value, .. } if value == hex
                         )
                 }),
                 "expected {scheme:?} themed color {hex}, got {colors:?}"
@@ -5925,7 +5932,7 @@ mod tests {
             Some("x"),
         );
         match resolved_color(&el) {
-            Some(dui_core::source_model::StyleValue::Color { value }) => {
+            Some(dui_core::source_model::StyleValue::Color { value, .. }) => {
                 assert_eq!(value, "#00ff00")
             }
             other => panic!("expected outer fallback after invalid nested var, got {other:?}"),
@@ -6047,7 +6054,8 @@ mod tests {
         assert_eq!(
             resolved_color(&sub_vs_parent),
             Some(dui_core::source_model::StyleValue::Color {
-                value: "#0000ff".into()
+                value: "#0000ff".into(),
+                css: None,
             })
         );
 
@@ -6060,7 +6068,8 @@ mod tests {
         assert_eq!(
             resolved_color(&nested),
             Some(dui_core::source_model::StyleValue::Color {
-                value: "#00aa55".into()
+                value: "#00aa55".into(),
+                css: None,
             })
         );
 
@@ -6073,7 +6082,8 @@ mod tests {
         assert_eq!(
             resolved_color(&anonymous),
             Some(dui_core::source_model::StyleValue::Color {
-                value: "#336699".into()
+                value: "#336699".into(),
+                css: None,
             })
         );
     }
@@ -6119,7 +6129,8 @@ mod tests {
         assert_eq!(
             resolved_color(&el),
             Some(dui_core::source_model::StyleValue::Color {
-                value: "#123456".into()
+                value: "#123456".into(),
+                css: None,
             })
         );
     }

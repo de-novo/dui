@@ -192,6 +192,24 @@ fn compose_instance(
     })
 }
 
+fn copy_screen_style_evidence(
+    document: &mut sm::DocumentStyle,
+    screen: &str,
+    sources: &[sm::ScreenStyleEvidence],
+) {
+    for source in sources {
+        for kind in &source.observed {
+            document.record_style_evidence(screen, Some(kind.clone()), None);
+        }
+        for sheet in &source.unreadable_stylesheets {
+            document.record_style_evidence(screen, None, Some(sheet.clone()));
+        }
+        for sheet in &source.readable_stylesheets {
+            document.record_readable_stylesheet(screen, None, sheet.clone());
+        }
+    }
+}
+
 /// Attach Next.js App Router page modules and their nested layout chain as explicit route screens.
 /// Unsupported default-export shapes simply produce no composed route rather than invented UI.
 pub(crate) fn attach_route_model(
@@ -200,6 +218,14 @@ pub(crate) fn attach_route_model(
     routes: &[NextAppRoute],
     default_exports: &dui_lang_typescript::ModuleDefaultExports,
 ) -> Result<sm::SourceModel, String> {
+    let prior_style_evidence = model
+        .document_style
+        .as_ref()
+        .map(|document| document.style_evidence.clone())
+        .unwrap_or_default();
+    if let Some(document) = model.document_style.as_mut() {
+        document.style_evidence.clear();
+    }
     model.screens.clear();
     let (_, chains) = route_entries(project, routes);
     for route in routes {
@@ -250,9 +276,10 @@ pub(crate) fn attach_route_model(
             slots: vec![],
             root,
         });
+        let screen_id = format!("route:{}", route.path);
         model.screens.push(sm::Screen {
             route_template: None,
-            id: format!("route:{}", route.path),
+            id: screen_id.clone(),
             name: page_name,
             route: Some(route.path.clone()),
             component: component_id,
@@ -260,6 +287,19 @@ pub(crate) fn attach_route_model(
             origin: sm::Origin::Syntax,
             location: page_location,
         });
+        // The extracted document evidence is global to the generated documents; the pre-composition
+        // screen id is only the carrier required by the schema. Route composition replaces those
+        // component screens, so reunite the deduplicated document evidence with every composed route.
+        let evidence = prior_style_evidence.clone();
+        if !evidence.is_empty() {
+            copy_screen_style_evidence(
+                model
+                    .document_style
+                    .get_or_insert_with(sm::DocumentStyle::default),
+                &screen_id,
+                &evidence,
+            );
+        }
     }
     for edge in &mut model.edges {
         if let sm::EdgeTarget::Route { route } = &edge.to
