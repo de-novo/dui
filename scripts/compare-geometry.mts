@@ -345,7 +345,7 @@ function main(): void {
           String(numeric(chrome.scroll?.x)),
           "--scroll-y",
           String(numeric(chrome.scroll?.y)),
-          "--color-scheme",
+          "--media-color-scheme",
           referenceColorScheme.scheme,
           "--out",
           renderedPng,

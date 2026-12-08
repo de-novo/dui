@@ -33,6 +33,7 @@ async function main(): Promise<void> {
   const browserJs = readFileSync(resolve(adapterRoot, "dist/browser.js"), "utf8");
   const debugUnresolved = process.argv.includes("--debug-unresolved");
   const colorScheme = option("--color-scheme");
+  const mediaColorScheme = option("--media-color-scheme");
   const unresolvedLabels = !process.argv.includes("--no-unresolved-labels");
   // An executed model renders at its own document URL so its same-origin resources resolve
   // through the recorded served root exactly as they did during execution.
@@ -46,7 +47,10 @@ async function main(): Promise<void> {
     unresolvedLabels,
     assetBaseUrl: served ? `${MODEL_ASSET_ORIGIN}/` : pathToFileURL(`${modelDirectory}/`).href,
   };
-  const renderColorScheme = resolvedRenderColorScheme(model, input);
+  const renderColorScheme =
+    mediaColorScheme === "light" || mediaColorScheme === "dark"
+      ? mediaColorScheme
+      : resolvedRenderColorScheme(model, input);
   const html = pageHtml(model, input, browserJs, debugUnresolved);
   mkdirSync(dirname(out), { recursive: true });
   if (htmlOut) {
