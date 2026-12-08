@@ -6314,7 +6314,10 @@ fn prepare_inline_out_of_flow(builder: &mut Builder<'_>) -> Result<(), LayoutErr
             let Some(subtree) = item.subtree.as_ref() else {
                 continue;
             };
-            if subtree.out_of_flow.is_empty() {
+            if subtree.out_of_flow.is_empty()
+                || item.border_box_width.is_none()
+                || item.border_box_height.is_none()
+            {
                 continue;
             }
             let Some((left, top, right, bottom)) = bounds.get(item_index).copied().flatten() else {
