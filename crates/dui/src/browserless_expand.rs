@@ -2846,14 +2846,20 @@ fn record_failed_stylesheet_loads(model: &mut SourceModel, execution: &Value) {
     }
 }
 
+/// The executed document's own sheets replace the map-time sheet evidence: readable sheets
+/// (checked against the replaced table) and unreadable ones alike. A map-time entry for a
+/// remote sheet the shell has since read (#935) would otherwise keep claiming the sheet is
+/// unread. The executed document's initial sheets are recorded next, readable or not.
 fn supersede_static_readable_stylesheets(model: &mut SourceModel) {
     let Some(document) = model.document_style.as_mut() else {
         return;
     };
+    document.external_stylesheets.clear();
     for evidence in &mut document.style_evidence {
         evidence
             .readable_stylesheets
             .retain(|sheet| sheet.cascade_file.is_some());
+        evidence.unreadable_stylesheets.clear();
     }
 }
 
@@ -5749,6 +5755,61 @@ mod tests {
             table.rules[0].declarations[0].from.text,
             "font-size:   12px;"
         );
+    }
+
+    #[test]
+    fn a_read_remote_sheet_replaces_the_map_time_unread_marker() {
+        let directory = tempfile::tempdir().expect("tempdir");
+        let project = directory.path();
+        std::fs::create_dir_all(project.join("dist")).expect("dist");
+        std::fs::write(project.join("dist/index.html"), "<!doctype html>").expect("html");
+        let remote = "https://fonts.example.invalid/f.css";
+        let mut model: SourceModel = serde_json::from_value(json!({
+            "schemaVersion":1,
+            "extractor":{"name":"test","version":"0"},
+            "files":[{"path":"src/test.tsx","language":"typescript","sha256":"0000000000000000000000000000000000000000000000000000000000000000"}],
+            "screens":[{"id":"route:/","name":"home","route":"/","component":"root","origin":"syntax",
+                "location":{"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1}}],
+            "components":[{
+                "id":"root","name":"root",
+                "location":{"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1},
+                "root":{"kind":"text","id":"root@0","parts":[{"kind":"literal","value":"test"}],"location":{"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1}}
+            }],
+            "documentStyle":{
+                "externalStylesheets":[remote],
+                "styleEvidence":[{
+                    "screen":"route:/",
+                    "observed":["stylesheet-link"],
+                    "unreadableStylesheets":[{"href":remote,"reason":"external stylesheet rules are unavailable without fetching"}]
+                }]
+            }
+        }))
+        .expect("valid test source model");
+        let execution = json!({
+            "stylesheets":[
+                {"kind":"link","status":"readable","initial":true,"media":"",
+                 "href":remote,"resolvedHref":remote,"source":"remote-resource",
+                 "cssText":"@font-face{font-family:A;src:url(a.woff2)}"}
+            ]
+        });
+        apply_runtime_stylesheet_cascade(
+            &mut model,
+            &execution,
+            project,
+            &project.join("dist/index.html"),
+            &Map::new(),
+        );
+        let document = model.document_style.as_ref().expect("document style");
+        assert!(document.external_stylesheets.is_empty());
+        let evidence = &document.style_evidence[0];
+        assert!(evidence.unreadable_stylesheets.is_empty(), "{evidence:?}");
+        assert_eq!(evidence.readable_stylesheets.len(), 1);
+        assert_eq!(
+            evidence.readable_stylesheets[0].href.as_deref(),
+            Some(remote)
+        );
+        let table = model.built_css_cascade.as_ref().expect("runtime cascade");
+        assert!(table.unknown_sheets.is_empty());
     }
 
     #[test]
