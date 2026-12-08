@@ -24,6 +24,8 @@ struct Rule<'a> {
     theme_sensitive: bool,
     source: m::StyleSource,
     cascade_order: usize,
+    order_tied: bool,
+    order_group: u32,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -581,35 +583,66 @@ impl<'a> Sheet<'a> {
         root_attribute: Option<(&str, &str)>,
         theme_classes: ThemeClasses,
     ) -> Result<Self, String> {
-        Self::parse(f, width, root_attribute, true, theme_classes)
+        Self::independent(&[f], &[(false, 0)], width, root_attribute, theme_classes)
+    }
+
+    /// Parse independently loaded built stylesheets in document order. Each file has its own
+    /// parse tree, so malformed input cannot consume a rule from the next file.
+    pub(crate) fn independent(
+        files: &[&'a File],
+        order: &[(bool, u32)],
+        width: Option<u32>,
+        root_attribute: Option<(&str, &str)>,
+        theme_classes: ThemeClasses,
+    ) -> Result<Self, String> {
+        Self::parse(files, order, width, root_attribute, true, theme_classes)
     }
 
     /// Parse a source-owned stylesheet. Unlike a built bundle, its `@import` statements are
     /// already represented in the module graph, so the import node itself is not an error.
     pub(crate) fn source(f: &'a File) -> Result<Self, String> {
-        Self::parse(f, None, None, false, ThemeClasses::default())
+        Self::parse(
+            &[f],
+            &[(false, 0)],
+            None,
+            None,
+            false,
+            ThemeClasses::default(),
+        )
     }
 
     fn parse(
-        f: &'a File,
+        files: &[&'a File],
+        order: &[(bool, u32)],
         width: Option<u32>,
         root_attribute: Option<(&str, &str)>,
         require_bundle: bool,
         theme_classes: ThemeClasses,
     ) -> Result<Self, String> {
-        let root = f.tree.root_node();
-        let unrecoverable = dui_css::syntax::unrecoverable_errors(&f.src, root);
-        let error_ranges: Vec<(usize, usize)> = unrecoverable
+        if files.is_empty() || files.len() != order.len() {
+            return Err("built CSS input is empty or missing file order evidence".into());
+        }
+        let cascade_inputs: Vec<_> = files
             .iter()
-            .map(|node| (node.start_byte(), node.end_byte()))
+            .zip(order.iter())
+            .map(
+                |(file, (order_tied, order_group))| super::cascade::IndependentStylesheet {
+                    file: *file,
+                    order_tied: *order_tied,
+                    order_group: *order_group,
+                },
+            )
             .collect();
         let mut sheet = Self {
-            cascade: super::cascade::parse_file(f),
+            cascade: super::cascade::parse_independent_files(&cascade_inputs),
             complete_bundle: require_bundle,
             diagnostics: vec![],
             unparseable_stylesheets: vec![],
             display_classes: if require_bundle {
-                crate::compiled_display::class_rules(f)
+                files
+                    .iter()
+                    .flat_map(|file| crate::compiled_display::class_rules(*file))
+                    .collect()
             } else {
                 vec![]
             },
@@ -642,20 +675,6 @@ impl<'a> Sheet<'a> {
             dark_document_vars: BTreeMap::new(),
             light_document_vars: BTreeMap::new(),
         };
-        for err_node in &unrecoverable {
-            let loc = f.loc(*err_node);
-            let reason = "built stylesheet contains syntax the parser could not read";
-            sheet.unparseable_stylesheets.push(UnparseableStylesheet {
-                path: loc.file.clone(),
-                reason: reason.into(),
-                location: loc.clone(),
-            });
-            sheet.diagnostics.push(m::Diagnostic {
-                code: "unparseable-built-css".into(),
-                message: format!("{reason}: {}", loc.file),
-                location: Some(loc),
-            });
-        }
         let mut variable_ranks = BTreeMap::new();
         let mut scoped_variables = std::collections::BTreeSet::new();
         let mut ambiguous_variables = std::collections::BTreeSet::new();
@@ -688,317 +707,258 @@ impl<'a> Sheet<'a> {
             ),
         }
         let mut layer_tree = dui_css::syntax::LayerTree::default();
-        let mut stack: Vec<WorkItem<'_, 'a>> =
-            vec![WorkItem::Node(root, "", usize::MAX, None, false, None)];
-        let has_error_in = |start: usize, end: usize| -> bool {
-            error_ranges
+        for (file_index, f) in files.iter().copied().enumerate() {
+            let root = f.tree.root_node();
+            let unrecoverable = dui_css::syntax::unrecoverable_errors(&f.src, root);
+            for err_node in &unrecoverable {
+                let loc = f.loc(*err_node);
+                let reason = "built stylesheet contains syntax the parser could not read";
+                sheet.unparseable_stylesheets.push(UnparseableStylesheet {
+                    path: loc.file.clone(),
+                    reason: reason.into(),
+                    location: loc.clone(),
+                });
+                sheet.diagnostics.push(m::Diagnostic {
+                    code: "unparseable-built-css".into(),
+                    message: format!("{reason}: {}", loc.file),
+                    location: Some(loc),
+                });
+            }
+            let error_ranges: Vec<(usize, usize)> = unrecoverable
                 .iter()
-                .any(|(err_start, err_end)| *err_start >= start && *err_end <= end)
-        };
-        while let Some(item) = stack.pop() {
-            let (node, selector_start_override, selector, layer, layer_name, uncertain, when) =
-                match item {
-                    WorkItem::RegisterLayers(parent_layer, names) => {
-                        for name in names {
-                            layer_tree.register(parent_layer.as_deref(), &name);
+                .map(|node| (node.start_byte(), node.end_byte()))
+                .collect();
+            let (order_tied, order_group) = order[file_index];
+            let mut stack: Vec<WorkItem<'_, 'a>> =
+                vec![WorkItem::Node(root, "", usize::MAX, None, false, None)];
+            let has_error_in = |start: usize, end: usize| -> bool {
+                error_ranges
+                    .iter()
+                    .any(|(err_start, err_end)| *err_start >= start && *err_end <= end)
+            };
+            while let Some(item) = stack.pop() {
+                let (node, selector_start_override, selector, layer, layer_name, uncertain, when) =
+                    match item {
+                        WorkItem::RegisterLayers(parent_layer, names) => {
+                            for name in names {
+                                layer_tree.register(parent_layer.as_deref(), &name);
+                            }
+                            continue;
                         }
-                        continue;
-                    }
-                    WorkItem::EnterLayer(block, selector, parent_layer, name, uncertain, when) => {
-                        let (id, full) = layer_tree.register(parent_layer.as_deref(), &name);
-                        (block, None, selector, id, Some(full), uncertain, when)
-                    }
-                    WorkItem::RuleWithStart(
-                        node,
-                        start,
-                        selector,
-                        layer,
-                        layer_name,
-                        uncertain,
-                        when,
-                    ) => (
-                        node,
-                        Some(start),
-                        selector,
-                        layer,
-                        layer_name,
-                        uncertain,
-                        when,
-                    ),
-                    WorkItem::Node(node, selector, layer, layer_name, uncertain, when) => {
-                        (node, None, selector, layer, layer_name, uncertain, when)
-                    }
-                };
-            let parts = children(node);
-            match node.kind() {
-                "stylesheet" | "block" => {
-                    let mut next_items = Vec::new();
-                    let mut i = 0usize;
-                    while i < parts.len() {
-                        if let Some(dotted) =
-                            dui_css::syntax::parse_dotted_layer_at(&f.src, &parts, i)
-                        {
-                            match dotted {
-                                dui_css::syntax::DottedLayer::Statement {
-                                    names,
-                                    next_index,
-                                    trailing_rule,
-                                    ..
-                                } => {
-                                    next_items
-                                        .push(WorkItem::RegisterLayers(layer_name.clone(), names));
-                                    if let Some((rule_node, sel_start)) = trailing_rule {
-                                        next_items.push(WorkItem::RuleWithStart(
-                                            rule_node,
-                                            sel_start,
-                                            selector,
-                                            layer,
+                        WorkItem::EnterLayer(
+                            block,
+                            selector,
+                            parent_layer,
+                            name,
+                            uncertain,
+                            when,
+                        ) => {
+                            let (id, full) = layer_tree.register(parent_layer.as_deref(), &name);
+                            (block, None, selector, id, Some(full), uncertain, when)
+                        }
+                        WorkItem::RuleWithStart(
+                            node,
+                            start,
+                            selector,
+                            layer,
+                            layer_name,
+                            uncertain,
+                            when,
+                        ) => (
+                            node,
+                            Some(start),
+                            selector,
+                            layer,
+                            layer_name,
+                            uncertain,
+                            when,
+                        ),
+                        WorkItem::Node(node, selector, layer, layer_name, uncertain, when) => {
+                            (node, None, selector, layer, layer_name, uncertain, when)
+                        }
+                    };
+                let parts = children(node);
+                match node.kind() {
+                    "stylesheet" | "block" => {
+                        let mut next_items = Vec::new();
+                        let mut i = 0usize;
+                        while i < parts.len() {
+                            if let Some(dotted) =
+                                dui_css::syntax::parse_dotted_layer_at(&f.src, &parts, i)
+                            {
+                                match dotted {
+                                    dui_css::syntax::DottedLayer::Statement {
+                                        names,
+                                        next_index,
+                                        trailing_rule,
+                                        ..
+                                    } => {
+                                        next_items.push(WorkItem::RegisterLayers(
                                             layer_name.clone(),
+                                            names,
+                                        ));
+                                        if let Some((rule_node, sel_start)) = trailing_rule {
+                                            next_items.push(WorkItem::RuleWithStart(
+                                                rule_node,
+                                                sel_start,
+                                                selector,
+                                                layer,
+                                                layer_name.clone(),
+                                                uncertain,
+                                                when.clone(),
+                                            ));
+                                        }
+                                        i = next_index;
+                                    }
+                                    dui_css::syntax::DottedLayer::Block {
+                                        name,
+                                        block,
+                                        next_index,
+                                        ..
+                                    } => {
+                                        next_items.push(WorkItem::EnterLayer(
+                                            block,
+                                            selector,
+                                            layer_name.clone(),
+                                            name,
                                             uncertain,
                                             when.clone(),
                                         ));
+                                        i = next_index;
                                     }
-                                    i = next_index;
                                 }
-                                dui_css::syntax::DottedLayer::Block {
-                                    name,
-                                    block,
-                                    next_index,
-                                    ..
-                                } => {
-                                    next_items.push(WorkItem::EnterLayer(
-                                        block,
-                                        selector,
-                                        layer_name.clone(),
-                                        name,
-                                        uncertain,
-                                        when.clone(),
-                                    ));
-                                    i = next_index;
-                                }
+                                continue;
                             }
-                            continue;
-                        }
-                        next_items.push(WorkItem::Node(
-                            parts[i],
-                            selector,
-                            layer,
-                            layer_name.clone(),
-                            uncertain,
-                            when.clone(),
-                        ));
-                        i += 1;
-                    }
-                    stack.extend(next_items.into_iter().rev());
-                }
-                "import_statement" => {
-                    if require_bundle {
-                        match import_url(f, node) {
-                            Some((url, url_node)) if remote_import(url) => {
-                                sheet.diagnostics.push(m::Diagnostic {
-                                    code: "remote-stylesheet-import".into(),
-                                    message: url.into(),
-                                    location: Some(f.loc(url_node)),
-                                });
-                            }
-                            _ => {
-                                let loc = f.loc(node);
-                                let reason = "built stylesheet contains an unbundled local @import";
-                                sheet.unparseable_stylesheets.push(UnparseableStylesheet {
-                                    path: loc.file.clone(),
-                                    reason: reason.into(),
-                                    location: loc.clone(),
-                                });
-                                sheet.diagnostics.push(m::Diagnostic {
-                                    code: "unbundled-stylesheet-import".into(),
-                                    message: reason.into(),
-                                    location: Some(loc),
-                                });
-                            }
-                        }
-                    }
-                }
-                "media_statement" => {
-                    if let [query, body] = parts.as_slice() {
-                        if let Some(condition) = color_scheme_condition(f.text(*query)) {
-                            let condition = merge_width_condition(when.as_ref(), condition);
-                            stack.push(WorkItem::Node(
-                                *body,
+                            next_items.push(WorkItem::Node(
+                                parts[i],
                                 selector,
                                 layer,
-                                layer_name,
+                                layer_name.clone(),
                                 uncertain,
-                                Some(condition),
+                                when.clone(),
                             ));
-                            continue;
+                            i += 1;
                         }
-                        let matches = width.and_then(|w| width_query(f.text(*query), w));
-                        if width.is_some() {
-                            if matches != Some(false) {
+                        stack.extend(next_items.into_iter().rev());
+                    }
+                    "import_statement" => {
+                        if require_bundle {
+                            match import_url(f, node) {
+                                Some((url, url_node)) if remote_import(url) => {
+                                    sheet.diagnostics.push(m::Diagnostic {
+                                        code: "remote-stylesheet-import".into(),
+                                        message: url.into(),
+                                        location: Some(f.loc(url_node)),
+                                    });
+                                }
+                                _ => {
+                                    let loc = f.loc(node);
+                                    let reason =
+                                        "built stylesheet contains an unbundled local @import";
+                                    sheet.unparseable_stylesheets.push(UnparseableStylesheet {
+                                        path: loc.file.clone(),
+                                        reason: reason.into(),
+                                        location: loc.clone(),
+                                    });
+                                    sheet.diagnostics.push(m::Diagnostic {
+                                        code: "unbundled-stylesheet-import".into(),
+                                        message: reason.into(),
+                                        location: Some(loc),
+                                    });
+                                }
+                            }
+                        }
+                    }
+                    "media_statement" => {
+                        if let [query, body] = parts.as_slice() {
+                            if let Some(condition) = color_scheme_condition(f.text(*query)) {
+                                let condition = merge_width_condition(when.as_ref(), condition);
                                 stack.push(WorkItem::Node(
                                     *body,
                                     selector,
                                     layer,
                                     layer_name,
-                                    uncertain || matches.is_none(),
+                                    uncertain,
+                                    Some(condition),
+                                ));
+                                continue;
+                            }
+                            let matches = width.and_then(|w| width_query(f.text(*query), w));
+                            if width.is_some() {
+                                if matches != Some(false) {
+                                    stack.push(WorkItem::Node(
+                                        *body,
+                                        selector,
+                                        layer,
+                                        layer_name,
+                                        uncertain || matches.is_none(),
+                                        when.clone(),
+                                    ));
+                                }
+                            } else if let Some(condition) = width_condition(f.text(*query)) {
+                                let condition = merge_width_condition(when.as_ref(), condition);
+                                stack.push(WorkItem::Node(
+                                    *body,
+                                    selector,
+                                    layer,
+                                    layer_name,
+                                    uncertain,
+                                    Some(condition),
+                                ));
+                            } else {
+                                stack.push(WorkItem::Node(
+                                    *body,
+                                    selector,
+                                    layer,
+                                    layer_name,
+                                    true,
                                     when.clone(),
                                 ));
                             }
-                        } else if let Some(condition) = width_condition(f.text(*query)) {
-                            let condition = merge_width_condition(when.as_ref(), condition);
-                            stack.push(WorkItem::Node(
-                                *body,
-                                selector,
-                                layer,
-                                layer_name,
-                                uncertain,
-                                Some(condition),
-                            ));
                         } else {
-                            stack.push(WorkItem::Node(
-                                *body,
-                                selector,
-                                layer,
-                                layer_name,
-                                true,
-                                when.clone(),
-                            ));
+                            stack.extend(parts.into_iter().rev().map(|p| {
+                                WorkItem::Node(
+                                    p,
+                                    selector,
+                                    layer,
+                                    layer_name.clone(),
+                                    true,
+                                    when.clone(),
+                                )
+                            }));
                         }
-                    } else {
-                        stack.extend(parts.into_iter().rev().map(|p| {
-                            WorkItem::Node(
-                                p,
-                                selector,
-                                layer,
-                                layer_name.clone(),
-                                true,
-                                when.clone(),
-                            )
-                        }));
                     }
-                }
-                "declaration" => {
-                    let Some((prop_raw, raw)) = f.text(node).split_once(':') else {
-                        continue;
-                    };
-                    let prop = prop_raw.trim();
-                    if prop.is_empty() {
-                        continue;
-                    }
-                    let decl_uncertain =
-                        uncertain || has_error_in(node.start_byte(), node.end_byte());
-                    let important = parts.iter().any(|p| p.kind() == "important");
-                    let value = raw.trim_end_matches(';').trim();
-                    let value = value
-                        .strip_suffix("!important")
-                        .map(str::trim_end)
-                        .unwrap_or(value);
-                    let decl_uncertain =
-                        decl_uncertain || (!prop.starts_with("--") && value.is_empty());
-                    if matches!(prop, "writing-mode" | "-webkit-writing-mode" | "all") {
-                        sheet.horizontal_block = false;
-                    }
-                    if prop.starts_with("--") {
-                        sheet.custom_rules.entry(prop).or_default().push(Rule {
-                            selectors: selector,
-                            layer,
-                            uncertain: decl_uncertain,
-                            when: when.clone(),
-                            important,
-                            name: prop,
-                            value,
-                            fill_context: None,
-                            theme_sensitive: false,
-                            source: m::StyleSource {
-                                syntax: m::StyleSyntax::Stylesheet,
-                                text: f.text(node).into(),
-                                location: f.loc(node),
-                            },
-                            cascade_order: usize::MAX,
-                        });
-                        let root = selector.split(',').map(str::trim).any(|s| s == ":root")
-                            && selector
-                                .split(',')
-                                .map(str::trim)
-                                .all(|s| matches!(s, ":root" | ":host"));
-                        let root_value = root_attribute.and_then(|(key, value)| {
-                            let (name, raw) = selector
-                                .strip_prefix(":root[")?
-                                .strip_suffix(']')?
-                                .split_once('=')?;
-                            let raw = raw
-                                .strip_prefix('"')
-                                .and_then(|v| v.strip_suffix('"'))
-                                .or_else(|| {
-                                    raw.strip_prefix('\'').and_then(|v| v.strip_suffix('\''))
-                                })
-                                .unwrap_or(raw);
-                            (name == key && ident(raw)).then_some(raw == value)
-                        });
-                        if let Some((key, selected)) = root_attribute
-                            && let Some((attr, raw)) = selector
-                                .strip_prefix('[')
-                                .and_then(|s| s.strip_suffix(']'))
-                                .and_then(|s| s.split_once('='))
-                            && attr == key
-                            && ident(raw.trim_matches(['"', '\'']))
-                            && raw.trim_matches(['"', '\'']) != selected
-                        {
-                            scoped_variables.insert(prop);
+                    "declaration" => {
+                        let Some((prop_raw, raw)) = f.text(node).split_once(':') else {
+                            continue;
+                        };
+                        let prop = prop_raw.trim();
+                        if prop.is_empty() {
                             continue;
                         }
-                        if root_value == Some(false) {
-                            continue;
+                        let decl_uncertain =
+                            uncertain || has_error_in(node.start_byte(), node.end_byte());
+                        let important = parts.iter().any(|p| p.kind() == "important");
+                        let value = raw.trim_end_matches(';').trim();
+                        let value = value
+                            .strip_suffix("!important")
+                            .map(str::trim_end)
+                            .unwrap_or(value);
+                        let decl_uncertain =
+                            decl_uncertain || (!prop.starts_with("--") && value.is_empty());
+                        if matches!(prop, "writing-mode" | "-webkit-writing-mode" | "all") {
+                            sheet.horizontal_block = false;
                         }
-                        if root_attribute.is_some()
-                            && (root || root_value == Some(true))
-                            && !important
-                            && !decl_uncertain
-                        {
-                            let rank = (layer, root_value == Some(true));
-                            if variable_ranks
-                                .get(prop)
-                                .is_none_or(|previous| rank >= *previous)
-                            {
-                                variable_ranks.insert(prop, rank);
-                                sheet.vars.insert(prop, Some(value));
-                            }
-                        } else if root_attribute.is_some() {
-                            ambiguous_variables.insert(prop);
-                        } else if root && !decl_uncertain && !important {
-                            sheet.vars.insert(prop, Some(value));
-                        } else if selector
-                            .split(',')
-                            .map(str::trim)
-                            .any(|s| s.starts_with(":root["))
-                        {
-                            ambiguous_variables.insert(prop);
-                        } else {
-                            sheet.vars.entry(prop).or_insert(None);
-                        }
-                    } else {
-                        for property in affected(prop) {
-                            sheet.rules.entry(property).or_default().push(Rule {
+                        if prop.starts_with("--") {
+                            sheet.custom_rules.entry(prop).or_default().push(Rule {
                                 selectors: selector,
                                 layer,
                                 uncertain: decl_uncertain,
-                                important,
                                 when: when.clone(),
+                                important,
                                 name: prop,
                                 value,
-                                fill_context: if matches!(
-                                    prop,
-                                    "background-image"
-                                        | "background-size"
-                                        | "background-position"
-                                        | "background-repeat"
-                                        | "background-origin"
-                                        | "background-clip"
-                                ) {
-                                    sibling_fill_context(f, node)
-                                } else {
-                                    None
-                                },
+                                fill_context: None,
                                 theme_sensitive: false,
                                 source: m::StyleSource {
                                     syntax: m::StyleSyntax::Stylesheet,
@@ -1006,213 +966,314 @@ impl<'a> Sheet<'a> {
                                     location: f.loc(node),
                                 },
                                 cascade_order: usize::MAX,
+                                order_tied,
+                                order_group,
                             });
+                            let root = selector.split(',').map(str::trim).any(|s| s == ":root")
+                                && selector
+                                    .split(',')
+                                    .map(str::trim)
+                                    .all(|s| matches!(s, ":root" | ":host"));
+                            let root_value = root_attribute.and_then(|(key, value)| {
+                                let (name, raw) = selector
+                                    .strip_prefix(":root[")?
+                                    .strip_suffix(']')?
+                                    .split_once('=')?;
+                                let raw = raw
+                                    .strip_prefix('"')
+                                    .and_then(|v| v.strip_suffix('"'))
+                                    .or_else(|| {
+                                        raw.strip_prefix('\'').and_then(|v| v.strip_suffix('\''))
+                                    })
+                                    .unwrap_or(raw);
+                                (name == key && ident(raw)).then_some(raw == value)
+                            });
+                            if let Some((key, selected)) = root_attribute
+                                && let Some((attr, raw)) = selector
+                                    .strip_prefix('[')
+                                    .and_then(|s| s.strip_suffix(']'))
+                                    .and_then(|s| s.split_once('='))
+                                && attr == key
+                                && ident(raw.trim_matches(['"', '\'']))
+                                && raw.trim_matches(['"', '\'']) != selected
+                            {
+                                scoped_variables.insert(prop);
+                                continue;
+                            }
+                            if root_value == Some(false) {
+                                continue;
+                            }
+                            if root_attribute.is_some()
+                                && (root || root_value == Some(true))
+                                && !important
+                                && !decl_uncertain
+                            {
+                                let rank = (layer, root_value == Some(true));
+                                if variable_ranks
+                                    .get(prop)
+                                    .is_none_or(|previous| rank >= *previous)
+                                {
+                                    variable_ranks.insert(prop, rank);
+                                    sheet.vars.insert(prop, Some(value));
+                                }
+                            } else if root_attribute.is_some() {
+                                ambiguous_variables.insert(prop);
+                            } else if root && !decl_uncertain && !important {
+                                sheet.vars.insert(prop, Some(value));
+                            } else if selector
+                                .split(',')
+                                .map(str::trim)
+                                .any(|s| s.starts_with(":root["))
+                            {
+                                ambiguous_variables.insert(prop);
+                            } else {
+                                sheet.vars.entry(prop).or_insert(None);
+                            }
+                        } else {
+                            for property in affected(prop) {
+                                sheet.rules.entry(property).or_default().push(Rule {
+                                    selectors: selector,
+                                    layer,
+                                    uncertain: decl_uncertain,
+                                    important,
+                                    when: when.clone(),
+                                    name: prop,
+                                    value,
+                                    fill_context: if matches!(
+                                        prop,
+                                        "background-image"
+                                            | "background-size"
+                                            | "background-position"
+                                            | "background-repeat"
+                                            | "background-origin"
+                                            | "background-clip"
+                                    ) {
+                                        sibling_fill_context(f, node)
+                                    } else {
+                                        None
+                                    },
+                                    theme_sensitive: false,
+                                    source: m::StyleSource {
+                                        syntax: m::StyleSyntax::Stylesheet,
+                                        text: f.text(node).into(),
+                                        location: f.loc(node),
+                                    },
+                                    cascade_order: usize::MAX,
+                                    order_tied,
+                                    order_group,
+                                });
+                            }
                         }
                     }
-                }
-                "keyframes_statement" => {}
-                "at_rule" if parts.first().is_some_and(|p| f.text(*p) == "@font-face") => {}
-                "at_rule" if parts.first().is_some_and(|p| f.text(*p) == "@property") => {
-                    // The syntax and inherits descriptors make a registration valid. Keep the
-                    // inheritance behavior even without initial-value: an unregistered
-                    // custom property inherits, while a registered one often does not.
-                    let text = f.text(node);
-                    if let Some(body_start) = text.find('{')
-                        && let Some(body_end) = text.rfind('}')
-                        && body_end > body_start
-                    {
-                        let name = text["@property".len()..body_start].trim();
-                        if name.starts_with("--") {
-                            let mut syntax = false;
-                            let mut inherits = None;
-                            let mut initial_value = None;
-                            for declaration in split_top_level(&text[body_start + 1..body_end], ';')
-                                .unwrap_or_default()
-                            {
-                                let Some((property, value)) = declaration.split_once(':') else {
-                                    continue;
-                                };
-                                match property.trim() {
-                                    "syntax" => syntax = !value.trim().is_empty(),
-                                    "inherits" => {
-                                        inherits = match value.trim() {
-                                            "true" => Some(true),
-                                            "false" => Some(false),
-                                            _ => None,
-                                        };
-                                    }
-                                    "initial-value" => {
-                                        let value = value.trim();
-                                        if !value.is_empty() {
-                                            initial_value = Some(value);
+                    "keyframes_statement" => {}
+                    "at_rule" if parts.first().is_some_and(|p| f.text(*p) == "@font-face") => {}
+                    "at_rule" if parts.first().is_some_and(|p| f.text(*p) == "@property") => {
+                        // The syntax and inherits descriptors make a registration valid. Keep the
+                        // inheritance behavior even without initial-value: an unregistered
+                        // custom property inherits, while a registered one often does not.
+                        let text = f.text(node);
+                        if let Some(body_start) = text.find('{')
+                            && let Some(body_end) = text.rfind('}')
+                            && body_end > body_start
+                        {
+                            let name = text["@property".len()..body_start].trim();
+                            if name.starts_with("--") {
+                                let mut syntax = false;
+                                let mut inherits = None;
+                                let mut initial_value = None;
+                                for declaration in
+                                    split_top_level(&text[body_start + 1..body_end], ';')
+                                        .unwrap_or_default()
+                                {
+                                    let Some((property, value)) = declaration.split_once(':')
+                                    else {
+                                        continue;
+                                    };
+                                    match property.trim() {
+                                        "syntax" => syntax = !value.trim().is_empty(),
+                                        "inherits" => {
+                                            inherits = match value.trim() {
+                                                "true" => Some(true),
+                                                "false" => Some(false),
+                                                _ => None,
+                                            };
                                         }
+                                        "initial-value" => {
+                                            let value = value.trim();
+                                            if !value.is_empty() {
+                                                initial_value = Some(value);
+                                            }
+                                        }
+                                        _ => {}
                                     }
-                                    _ => {}
+                                }
+                                if syntax && let Some(inherits) = inherits {
+                                    sheet.registered_vars.insert(
+                                        name,
+                                        RegisteredVar {
+                                            initial_value,
+                                            inherits,
+                                        },
+                                    );
                                 }
                             }
-                            if syntax && let Some(inherits) = inherits {
-                                sheet.registered_vars.insert(
-                                    name,
-                                    RegisteredVar {
-                                        initial_value,
-                                        inherits,
-                                    },
-                                );
-                            }
                         }
                     }
-                }
-                "rule_set" => {
-                    let Some(body) = parts.iter().copied().find(|p| p.kind() == "block") else {
-                        continue;
-                    };
-                    let sel_start = selector_start_override.unwrap_or_else(|| node.start_byte());
-                    if body.start_byte() <= sel_start {
-                        continue;
-                    }
-                    let nested = !selector.is_empty();
-                    let header_error = has_error_in(sel_start, body.start_byte());
-                    let direct_block_error = {
-                        let mut cursor = body.walk();
-                        body.children(&mut cursor).any(|raw_child| {
-                            (raw_child.is_error() || raw_child.is_missing())
-                                && has_error_in(raw_child.start_byte(), raw_child.end_byte())
-                        })
-                    };
-                    let rule_uncertain = uncertain || nested || header_error || direct_block_error;
-                    if selector_start_override.is_none()
-                        && let [selectors, _] = parts.as_slice()
-                        && selectors.kind() == "selectors"
-                        && !selectors.has_error()
-                        && !nested
-                    {
-                        let sel_text = f.text(*selectors);
-                        sheet.selectors.entry(sel_text).or_insert_with(|| {
-                            children(*selectors)
-                                .into_iter()
-                                .map(|node| Selector {
-                                    text: f.text(node),
-                                    subject: subject(f, node),
-                                })
-                                .collect()
-                        });
-                        stack.push(WorkItem::Node(
-                            body,
-                            sel_text,
-                            layer,
-                            layer_name,
-                            rule_uncertain,
-                            when.clone(),
-                        ));
-                    } else {
-                        let sel_text = f.src[sel_start..body.start_byte()].trim();
-                        if sel_text.is_empty() {
+                    "rule_set" => {
+                        let Some(body) = parts.iter().copied().find(|p| p.kind() == "block") else {
+                            continue;
+                        };
+                        let sel_start =
+                            selector_start_override.unwrap_or_else(|| node.start_byte());
+                        if body.start_byte() <= sel_start {
                             continue;
                         }
-                        sheet.selectors.entry(sel_text).or_insert_with(|| {
-                            dui_css::split_selector_list(sel_text)
-                                .into_iter()
-                                .map(|part| {
-                                    let (ast, _, _) = dui_css::parse_selector(part);
-                                    let subj = if !nested
-                                        && !header_error
-                                        && !ast.parse_error
-                                        && dui_css::selector_subject_is_pseudo_element(&ast)
-                                    {
-                                        Subject::PseudoElement
-                                    } else {
-                                        Subject::Unknown
-                                    };
-                                    Selector {
-                                        text: part,
-                                        subject: subj,
-                                    }
-                                })
-                                .collect()
-                        });
-                        stack.push(WorkItem::Node(
-                            body,
-                            sel_text,
-                            layer,
-                            layer_name,
-                            rule_uncertain,
-                            when.clone(),
-                        ));
-                    }
-                }
-                "at_rule"
-                    if parts
-                        .first()
-                        .is_some_and(|p| f.text(*p).eq_ignore_ascii_case("@layer")) =>
-                {
-                    let body = parts.iter().copied().find(|p| p.kind() == "block");
-                    let end = body.map_or(node.end_byte(), |p| p.start_byte());
-                    let stripped =
-                        dui_css::syntax::strip_css_comments(&f.src[parts[0].end_byte()..end]);
-                    let names = stripped.trim().trim_end_matches(';').trim();
-                    if let Some(body) = body {
-                        if names.is_empty() {
-                            let (id, full) = layer_tree.register_anonymous(layer_name.as_deref());
+                        let nested = !selector.is_empty();
+                        let header_error = has_error_in(sel_start, body.start_byte());
+                        let direct_block_error = {
+                            let mut cursor = body.walk();
+                            body.children(&mut cursor).any(|raw_child| {
+                                (raw_child.is_error() || raw_child.is_missing())
+                                    && has_error_in(raw_child.start_byte(), raw_child.end_byte())
+                            })
+                        };
+                        let rule_uncertain =
+                            uncertain || nested || header_error || direct_block_error;
+                        if selector_start_override.is_none()
+                            && let [selectors, _] = parts.as_slice()
+                            && selectors.kind() == "selectors"
+                            && !selectors.has_error()
+                            && !nested
+                        {
+                            let sel_text = f.text(*selectors);
+                            sheet.selectors.entry(sel_text).or_insert_with(|| {
+                                children(*selectors)
+                                    .into_iter()
+                                    .map(|node| Selector {
+                                        text: f.text(node),
+                                        subject: subject(f, node),
+                                    })
+                                    .collect()
+                            });
                             stack.push(WorkItem::Node(
                                 body,
-                                selector,
-                                id,
-                                Some(full),
-                                uncertain,
-                                when.clone(),
-                            ));
-                        } else if dui_css::syntax::is_layer_name(names) {
-                            let (id, full) = layer_tree.register(layer_name.as_deref(), names);
-                            stack.push(WorkItem::Node(
-                                body,
-                                selector,
-                                id,
-                                Some(full),
-                                uncertain,
+                                sel_text,
+                                layer,
+                                layer_name,
+                                rule_uncertain,
                                 when.clone(),
                             ));
                         } else {
-                            let loc = f.loc(node);
-                            let reason = "built stylesheet contains an unsupported @layer rule";
-                            sheet.unparseable_stylesheets.push(UnparseableStylesheet {
-                                path: loc.file.clone(),
-                                reason: reason.into(),
-                                location: loc.clone(),
-                            });
-                            sheet.diagnostics.push(m::Diagnostic {
-                                code: "unparseable-built-css".into(),
-                                message: format!("{reason}: {}", loc.file),
-                                location: Some(loc),
+                            let sel_text = f.src[sel_start..body.start_byte()].trim();
+                            if sel_text.is_empty() {
+                                continue;
+                            }
+                            sheet.selectors.entry(sel_text).or_insert_with(|| {
+                                dui_css::split_selector_list(sel_text)
+                                    .into_iter()
+                                    .map(|part| {
+                                        let (ast, _, _) = dui_css::parse_selector(part);
+                                        let subj = if !nested
+                                            && !header_error
+                                            && !ast.parse_error
+                                            && dui_css::selector_subject_is_pseudo_element(&ast)
+                                        {
+                                            Subject::PseudoElement
+                                        } else {
+                                            Subject::Unknown
+                                        };
+                                        Selector {
+                                            text: part,
+                                            subject: subj,
+                                        }
+                                    })
+                                    .collect()
                             });
                             stack.push(WorkItem::Node(
                                 body,
-                                selector,
+                                sel_text,
                                 layer,
                                 layer_name,
-                                true,
+                                rule_uncertain,
                                 when.clone(),
                             ));
                         }
-                    } else {
-                        for name in names.split(',').map(str::trim).filter(|n| !n.is_empty()) {
-                            if dui_css::syntax::is_layer_name(name) {
-                                layer_tree.register(layer_name.as_deref(), name);
+                    }
+                    "at_rule"
+                        if parts
+                            .first()
+                            .is_some_and(|p| f.text(*p).eq_ignore_ascii_case("@layer")) =>
+                    {
+                        let body = parts.iter().copied().find(|p| p.kind() == "block");
+                        let end = body.map_or(node.end_byte(), |p| p.start_byte());
+                        let stripped =
+                            dui_css::syntax::strip_css_comments(&f.src[parts[0].end_byte()..end]);
+                        let names = stripped.trim().trim_end_matches(';').trim();
+                        if let Some(body) = body {
+                            if names.is_empty() {
+                                let (id, full) =
+                                    layer_tree.register_anonymous(layer_name.as_deref());
+                                stack.push(WorkItem::Node(
+                                    body,
+                                    selector,
+                                    id,
+                                    Some(full),
+                                    uncertain,
+                                    when.clone(),
+                                ));
+                            } else if dui_css::syntax::is_layer_name(names) {
+                                let (id, full) = layer_tree.register(layer_name.as_deref(), names);
+                                stack.push(WorkItem::Node(
+                                    body,
+                                    selector,
+                                    id,
+                                    Some(full),
+                                    uncertain,
+                                    when.clone(),
+                                ));
+                            } else {
+                                let loc = f.loc(node);
+                                let reason = "built stylesheet contains an unsupported @layer rule";
+                                sheet.unparseable_stylesheets.push(UnparseableStylesheet {
+                                    path: loc.file.clone(),
+                                    reason: reason.into(),
+                                    location: loc.clone(),
+                                });
+                                sheet.diagnostics.push(m::Diagnostic {
+                                    code: "unparseable-built-css".into(),
+                                    message: format!("{reason}: {}", loc.file),
+                                    location: Some(loc),
+                                });
+                                stack.push(WorkItem::Node(
+                                    body,
+                                    selector,
+                                    layer,
+                                    layer_name,
+                                    true,
+                                    when.clone(),
+                                ));
+                            }
+                        } else {
+                            for name in names.split(',').map(str::trim).filter(|n| !n.is_empty()) {
+                                if dui_css::syntax::is_layer_name(name) {
+                                    layer_tree.register(layer_name.as_deref(), name);
+                                }
                             }
                         }
                     }
-                }
-                _ => {
-                    let unknown = uncertain || !matches!(node.kind(), "stylesheet" | "block");
-                    stack.extend(parts.into_iter().rev().map(|p| {
-                        WorkItem::Node(
-                            p,
-                            selector,
-                            layer,
-                            layer_name.clone(),
-                            unknown,
-                            when.clone(),
-                        )
-                    }));
+                    _ => {
+                        let unknown = uncertain || !matches!(node.kind(), "stylesheet" | "block");
+                        stack.extend(parts.into_iter().rev().map(|p| {
+                            WorkItem::Node(
+                                p,
+                                selector,
+                                layer,
+                                layer_name.clone(),
+                                unknown,
+                                when.clone(),
+                            )
+                        }));
+                    }
                 }
             }
         }
@@ -1222,13 +1283,23 @@ impl<'a> Sheet<'a> {
             .values_mut()
             .chain(sheet.custom_rules.values_mut())
         {
+            let mut tied_first = BTreeMap::new();
+            for (index, rule) in rules.iter().enumerate() {
+                if rule.order_tied {
+                    tied_first.entry(rule.order_group).or_insert(index);
+                }
+            }
             for (index, rule) in rules.iter_mut().enumerate() {
                 if rule.layer != usize::MAX
                     && let Some(&rank) = layer_ranks.get(rule.layer)
                 {
                     rule.layer = rank;
                 }
-                rule.cascade_order = index;
+                rule.cascade_order = if rule.order_tied {
+                    tied_first.get(&rule.order_group).copied().unwrap_or(index)
+                } else {
+                    index
+                };
             }
         }
         for (property, rules) in &sheet.rules {
@@ -1920,100 +1991,6 @@ impl<'a> Sheet<'a> {
             Self::put_custom_state(&mut vars, name, state);
         }
         vars
-    }
-
-    /// Assign cross-file cascade order and restore per-file source locations after parsing a
-    /// concatenated built stylesheet. Files whose relative order is unproven share one source-order
-    /// position. That deliberately loses even proven order inside that tied group; it is
-    /// conservative, deterministic, and never invents a winner.
-    pub(crate) fn finish_concatenated_files(
-        &mut self,
-        segments: &[crate::built_css::BuiltCssSegment],
-        line_maps: &[BTreeMap<usize, (u32, u32)>],
-    ) {
-        fn finish_rules<'a>(
-            rules: &mut Vec<Rule<'a>>,
-            segments: &[crate::built_css::BuiltCssSegment],
-        ) {
-            let groups: Vec<Option<(usize, bool, u32)>> = rules
-                .iter()
-                .map(|rule| {
-                    crate::built_css::segment_for(segments, rule.source.location.start).map(
-                        |index| {
-                            let segment = &segments[index];
-                            (index, segment.order_tied, segment.order_group)
-                        },
-                    )
-                })
-                .collect();
-            let mut tied_first = BTreeMap::new();
-            for (index, group) in groups.iter().enumerate() {
-                if let Some((_, true, order_group)) = group {
-                    tied_first.entry(*order_group).or_insert(index);
-                }
-            }
-            for (index, rule) in rules.iter_mut().enumerate() {
-                rule.cascade_order = match groups.get(index).copied().flatten() {
-                    Some((_, true, order_group)) => {
-                        tied_first.get(&order_group).copied().unwrap_or(index)
-                    }
-                    _ => index,
-                };
-            }
-        }
-        for rules in self.rules.values_mut() {
-            finish_rules(rules, segments);
-        }
-        for rules in self.custom_rules.values_mut() {
-            finish_rules(rules, segments);
-        }
-
-        let remap = |location: &mut m::Location| {
-            crate::built_css::remap_location(segments, location, line_maps);
-        };
-        for rules in self
-            .rules
-            .values_mut()
-            .chain(self.custom_rules.values_mut())
-        {
-            for rule in rules {
-                remap(&mut rule.source.location);
-            }
-        }
-        for diagnostic in &mut self.diagnostics {
-            if let Some(location) = &mut diagnostic.location {
-                remap(location);
-                if diagnostic.code == "unparseable-built-css"
-                    && let Some((prefix, _)) = diagnostic.message.split_once(": ")
-                {
-                    diagnostic.message = format!("{prefix}: {}", location.file);
-                }
-            }
-        }
-        let mut seen_unparseable_diag = BTreeSet::new();
-        self.diagnostics.retain(|diagnostic| {
-            if diagnostic.code != "unparseable-built-css" {
-                return true;
-            }
-            let file = diagnostic
-                .location
-                .as_ref()
-                .map(|loc| loc.file.clone())
-                .unwrap_or_default();
-            seen_unparseable_diag.insert((file, diagnostic.message.clone()))
-        });
-        let mut seen_unparseable = BTreeSet::new();
-        for entry in &mut self.unparseable_stylesheets {
-            remap(&mut entry.location);
-            entry.path = entry.location.file.clone();
-        }
-        self.unparseable_stylesheets
-            .retain(|entry| seen_unparseable.insert((entry.path.clone(), entry.reason.clone())));
-        for display in &mut self.display_classes {
-            remap(&mut display.declaration.from.location);
-        }
-
-        dui_css::finish_concatenated_cascade(&mut self.cascade, segments, line_maps);
     }
 
     pub(crate) fn diagnostics(&self) -> &[m::Diagnostic] {
