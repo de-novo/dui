@@ -3556,6 +3556,13 @@ fn annotate_screen_font_face_evidence(
                     hashes.insert(value.to_owned());
                 }
             }
+            for key in ["initialCssText", "initialText", "cssText"] {
+                if let Some(value) = sheet.get(key).and_then(Value::as_str)
+                    && !value.is_empty()
+                {
+                    hashes.insert(sha256_hex(value.as_bytes()));
+                }
+            }
             (
                 font_sheet_applicability(sheet, viewport_width, viewport_height),
                 sheet

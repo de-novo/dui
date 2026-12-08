@@ -117,7 +117,7 @@ impl ScanContext<'_> {
         intake
             .files
             .entry(project_path.to_owned())
-            .or_insert(bytes_hash);
+            .or_insert(bytes_hash.clone());
         let scan = dui_css::fonts::scan_fonts(&file);
         for import in &scan.imports {
             if remote_url(&import.url) {
@@ -185,7 +185,7 @@ impl ScanContext<'_> {
             }
         }
         for face in scan.faces {
-            self.face(intake, base_site_path, project_path, face);
+            self.face(intake, base_site_path, project_path, &bytes_hash, face);
         }
     }
 
@@ -194,6 +194,7 @@ impl ScanContext<'_> {
         intake: &mut FontIntake,
         base_site_path: &str,
         project_path: &str,
+        bytes_hash: &str,
         face: dui_css::fonts::FontFaceRule,
     ) {
         let Some(family) = face.descriptors.get("font-family").map(|raw| unquote(raw)) else {
@@ -312,7 +313,7 @@ impl ScanContext<'_> {
             display: face.descriptors.get("font-display").cloned(),
             unicode_range: face.descriptors.get("unicode-range").cloned(),
             stylesheet: Some(project_path.to_owned()),
-            stylesheet_sha256: None,
+            stylesheet_sha256: Some(bytes_hash.to_owned()),
             screen_evidence: None,
             sources,
             origin: m::Origin::Syntax,
@@ -400,7 +401,7 @@ pub(crate) fn intake(site_root: &Path, site_prefix: &str, dom: &Dom) -> FontInta
                     &dom.site_path,
                     &dom.path,
                     src,
-                    sha256(dom.src.as_bytes()),
+                    sha256(dom.src[start..end].as_bytes()),
                     0,
                 );
             }
