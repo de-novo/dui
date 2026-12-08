@@ -4165,11 +4165,37 @@ function cssomStylesheetText(sheet) {
 
 // CSSOM serialization is lossy: jsdom merges some longhand pairs into names that are not
 // CSS properties. A style element's own text is the lossless source of its rules unless
-// the sheet was changed through CSSOM (cssomModifiedSheets).
+// the sheet was changed through CSSOM (cssomModifiedSheets). SVG style elements are
+// stylesheets even where jsdom exposes no CSSStyleSheet object for them.
+function styleElementText(node) {
+  let text;
+  try {
+    text = node.textContent;
+  } catch (error) {
+    return { status: 'unreadable', reason: `style element text could not be observed: ${error instanceof Error ? error.message : String(error)}` };
+  }
+  if (typeof text !== 'string') return { status: 'unreadable', reason: 'style element textContent is not observable text' };
+  return { status: 'readable', cssText: text };
+}
+
 function styleElementEvidence(node, sheet) {
   const evidence = cssomStylesheetText(sheet);
-  if (evidence.status !== 'readable' || !sheet || cssomModifiedSheets.has(sheet)) return evidence;
-  return { ...evidence, cssText: node.textContent ?? '', source: 'element-text' };
+  const text = styleElementText(node);
+  if (text.status !== 'readable') return text;
+  if (!sheet || !cssomModifiedSheets.has(sheet)) {
+    return {
+      status: 'readable',
+      cssText: text.cssText,
+      ruleCount: evidence.ruleCount,
+      unsupportedReason: evidence.unsupportedReason,
+      source: 'element-text',
+    };
+  }
+  if (evidence.status === 'readable') return evidence;
+  return {
+    ...evidence,
+    reason: `${evidence.reason}; the sheet was modified through CSSOM, so the element text is not evidence of its current rules`,
+  };
 }
 
 function declaredStylesheetText(href) {

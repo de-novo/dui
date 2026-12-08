@@ -21,9 +21,9 @@ pub mod value;
 
 pub use candidate::{intern_candidate_set, temporary_candidate_set_id};
 pub use cascade::{
-    CascadeTable, css_property, expand_declaration, parse_file, parse_selector,
-    rule_targets_pseudo_element, selector_subject_is_pseudo_element, split_declarations,
-    split_selector_list, typed_value,
+    CascadeTable, css_property, expand_declaration, parse_concatenated_file, parse_file,
+    parse_selector, rule_targets_pseudo_element, selector_subject_is_pseudo_element,
+    split_declarations, split_selector_list, typed_value,
 };
 pub use combine::{
     BuiltCssSegment, CombinedCssSource, StylesheetSource, combine_sources,
