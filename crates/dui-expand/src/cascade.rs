@@ -6070,6 +6070,43 @@ fn decomposed_shorthand_value(
         .map(|longhand| longhand.value.clone())
 }
 
+/// Whether a substituted declaration value is the empty token stream. CSS comments do
+/// not produce component values (CSS Syntax 3 §3.1), so a comment-only custom property
+/// substitute is empty just like whitespace-only input.
+fn css_token_stream_empty(text: &str) -> bool {
+    let bytes = text.as_bytes();
+    let mut at = 0usize;
+    while at < bytes.len() {
+        if bytes[at].is_ascii_whitespace() {
+            at += 1;
+        } else if bytes[at] == b'/' && bytes.get(at + 1) == Some(&b'*') {
+            let mut end = at + 2;
+            while end + 1 < bytes.len() && !(bytes[end] == b'*' && bytes[end + 1] == b'/') {
+                end += 1;
+            }
+            if end + 1 >= bytes.len() {
+                return false;
+            }
+            at = end + 2;
+        } else {
+            return false;
+        }
+    }
+    true
+}
+
+/// The ordinary-property value produced by invalid-at-computed-value-time substitution
+/// when that value is known locally. CSS Cascading 5 §4.5 makes the property behave as
+/// `unset`; for the non-inherited sizing properties here that is the initial value.
+fn invalid_substitution_value(property: sm::StyleProperty) -> Option<sm::StyleValue> {
+    match property {
+        sm::StyleProperty::Width | sm::StyleProperty::Height => Some(sm::StyleValue::Keyword {
+            value: "auto".into(),
+        }),
+        _ => None,
+    }
+}
+
 fn resolve_custom_properties(
     decision: Decision,
     property: sm::StyleProperty,
@@ -6136,6 +6173,26 @@ fn resolve_custom_properties(
                     value: sm::StyleValue::Unresolved {
                         text,
                         reason: "Cannot determine style value locally from built CSS".into(),
+                        refinement: None,
+                    },
+                    from,
+                    rule_id,
+                    declaration_css_property,
+                };
+            }
+            if css_token_stream_empty(&text) {
+                if let Some(value) = invalid_substitution_value(property) {
+                    return Decision::Winner {
+                        value,
+                        from,
+                        rule_id,
+                        declaration_css_property,
+                    };
+                }
+                return Decision::Winner {
+                    value: sm::StyleValue::Unresolved {
+                        text,
+                        reason: "CSS custom property substitution makes the declaration invalid at computed-value time".into(),
                         refinement: None,
                     },
                     from,

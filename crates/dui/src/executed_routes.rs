@@ -5,7 +5,9 @@
 //! artifact in the existing confined worker, and converts only the resulting route-table evidence
 //! into source-model data.
 
-use crate::browserless_execution::{execute_browserless_probe, node_program, run_bounded};
+use crate::browserless_execution::{
+    execute_browserless_probe_with_state, node_program, run_bounded,
+};
 use dui_core::source_model as sm;
 use serde_json::{Value, json};
 use std::{
@@ -40,6 +42,9 @@ pub(crate) struct ExecutedRouteReport {
     pub screens: usize,
     pub unresolved: usize,
     pub redirects: usize,
+    pub parameter_inputs: Vec<Value>,
+    pub capture_summaries: Vec<Value>,
+    pub session_input_provenance: Vec<(String, String)>,
 }
 
 fn subtree_contains_router_factory(node: tree_sitter::Node, src: &str) -> bool {
@@ -174,8 +179,11 @@ fn router_candidates(source_root: &Path, model: &sm::SourceModel) -> Vec<RouterC
         let Ok(src) = fs::read_to_string(&absolute) else {
             continue;
         };
-        if !ROUTE_FACTORIES.iter().any(|factory| src.contains(factory))
-            || !(src.contains("react-router") || src.contains("react-router-dom"))
+        if !(src.contains("react-router") || src.contains("react-router-dom"))
+            || !(ROUTE_FACTORIES.iter().any(|factory| src.contains(factory))
+                || src.contains("<Route")
+                || src.contains("<Routes")
+                || src.contains("useRoutes"))
         {
             continue;
         }
@@ -188,13 +196,94 @@ fn router_candidates(source_root: &Path, model: &sm::SourceModel) -> Vec<RouterC
     out
 }
 
+fn model_relative_path(root: &Path, path: &Path) -> Option<String> {
+    let full = if path.is_absolute() {
+        path.to_path_buf()
+    } else {
+        root.join(path)
+    };
+    let full = full.canonicalize().ok().unwrap_or(full);
+    let root = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
+    full.strip_prefix(root)
+        .ok()
+        .and_then(|path| path.to_str())
+        .map(|path| path.replace(std::path::MAIN_SEPARATOR, "/"))
+}
+
+fn reachable_router_candidates(
+    source_root: &Path,
+    entry: &Path,
+    model: &sm::SourceModel,
+    candidates: Vec<RouterCandidate>,
+) -> Vec<RouterCandidate> {
+    let Some(start) = model_relative_path(source_root, entry) else {
+        return Vec::new();
+    };
+    let files: std::collections::BTreeMap<&str, &sm::SourceFile> = model
+        .files
+        .iter()
+        .map(|file| (file.path.as_str(), file))
+        .collect();
+    let mut reachable = BTreeSet::new();
+    let mut pending = vec![start];
+    while let Some(path) = pending.pop() {
+        if !reachable.insert(path.clone()) {
+            continue;
+        }
+        if let Some(file) = files.get(path.as_str()) {
+            pending.extend(file.imports.iter().cloned());
+        }
+    }
+    candidates
+        .into_iter()
+        .filter(|candidate| reachable.contains(&candidate.path))
+        .collect()
+}
+
+fn application_root_candidate(
+    source_root: &Path,
+    entry: &Path,
+    model: &sm::SourceModel,
+    candidates: &[RouterCandidate],
+) -> Option<PathBuf> {
+    let entry = entry.canonicalize().ok()?;
+    let root = source_root
+        .canonicalize()
+        .unwrap_or_else(|_| source_root.to_path_buf());
+    let entry_relative = entry
+        .strip_prefix(&root)
+        .ok()
+        .and_then(|path| path.to_str())
+        .map(|path| path.replace(std::path::MAIN_SEPARATOR, "/"))?;
+    let imports = model
+        .files
+        .iter()
+        .find(|file| file.path == entry_relative)?
+        .imports
+        .iter()
+        .collect::<BTreeSet<_>>();
+    let matches: Vec<_> = candidates
+        .iter()
+        .filter(|candidate| imports.contains(&candidate.path))
+        .collect();
+    if matches.len() == 1 {
+        Some(matches[0].absolute.clone())
+    } else {
+        None
+    }
+}
+
 fn write_probe_files(
     directory: &Path,
     source_root: &Path,
+    entry: &Path,
+    root_candidate: Option<&Path>,
     candidates: &[RouterCandidate],
 ) -> Result<(), String> {
     let config = json!({
         "sourceRoot": source_root,
+        "entry": entry,
+        "rootCandidate": root_candidate,
         "routers": candidates.iter().map(|candidate| json!({
             "path": candidate.path,
             "absolute": candidate.absolute,
@@ -208,7 +297,7 @@ fn write_probe_files(
     .map_err(|e| e.to_string())?;
     fs::write(
         directory.join("index.html"),
-        "<!doctype html><html><body></body></html>",
+        "<!doctype html><html><body><div id=\"root\"></div></body></html>",
     )
     .map_err(|e| e.to_string())?;
     fs::write(directory.join("probe-runtime.mjs"), PROBE_RUNTIME).map_err(|e| e.to_string())?;
@@ -221,13 +310,45 @@ fn write_probe_files(
     Ok(())
 }
 
+fn inventory_execution_state(model: &sm::SourceModel) -> (Value, Value) {
+    let mut environment = json!({"language":"en-US"});
+    let mut evidence = json!({});
+    if let Some(derived) = crate::session_state::derive_storage_session(model) {
+        if !derived.storage.is_empty() {
+            environment["storage"] = json!(derived.storage);
+        }
+        if !derived.session_storage.is_empty() {
+            environment["sessionStorage"] = json!(derived.session_storage);
+        }
+        if !derived.cookies.is_empty() {
+            environment["cookies"] = json!(derived.cookies);
+        }
+        evidence = json!({"provenance":derived.provenance});
+    }
+    (json!({"environment":environment}), evidence)
+}
+
 fn execute_probe(
     project: &Path,
     source_root: &Path,
+    entry: &Path,
+    model: &sm::SourceModel,
     candidates: &[RouterCandidate],
 ) -> Result<Value, String> {
     let directory = tempfile::tempdir().map_err(|e| e.to_string())?;
-    write_probe_files(directory.path(), source_root, candidates)?;
+    let entry = if entry.is_absolute() {
+        entry.to_path_buf()
+    } else {
+        source_root.join(entry)
+    };
+    let root_candidate = application_root_candidate(source_root, &entry, model, candidates);
+    write_probe_files(
+        directory.path(),
+        source_root,
+        &entry,
+        root_candidate.as_deref(),
+        candidates,
+    )?;
     let build = directory.path().join("build-probe.mjs");
     let mut command = Command::new(node_program());
     command
@@ -251,20 +372,42 @@ fn execute_probe(
     }
     let artifact = directory.path().join("artifact");
     let html = directory.path().join("index.html");
-    let execution = execute_browserless_probe(
+    let (state, session_evidence) = inventory_execution_state(model);
+    let execution = execute_browserless_probe_with_state(
         artifact,
         html,
         Some("/probe-entry.js".into()),
         Some(source_root.to_path_buf()),
         Some(PROBE_GLOBAL.into()),
-        Duration::from_secs(10),
+        Duration::from_secs(30),
+        state,
     )
     .map_err(|error| format!("route probe execution failed: {error}"))?;
-    Ok(execution
+    let mut probe = execution
         .output
         .get("probe")
         .cloned()
-        .unwrap_or(Value::Null))
+        .unwrap_or(Value::Null);
+    if let Some(result) = probe.get_mut("result").and_then(Value::as_object_mut) {
+        if !session_evidence
+            .get("provenance")
+            .and_then(Value::as_object)
+            .is_none_or(|provenance| provenance.is_empty())
+        {
+            result.insert("mockSessionInputs".into(), session_evidence);
+        }
+        result.insert(
+            "executionEvidence".into(),
+            json!({
+                "errors": execution.output.get("errors").cloned().unwrap_or(Value::Null),
+                "moduleError": execution.output.get("moduleError").cloned().unwrap_or(Value::Null),
+                "uncaughtErrors": execution.output.get("uncaughtErrors").cloned().unwrap_or(Value::Null),
+                "missingBrowserApis": execution.output.get("missingBrowserApis").cloned().unwrap_or(Value::Null),
+                "settled": execution.output.get("settled").cloned().unwrap_or(Value::Null),
+            }),
+        );
+    }
+    Ok(probe)
 }
 
 fn project_relative(project_root: &Path, file: &str) -> Option<String> {
@@ -469,7 +612,10 @@ fn analyze_element(
             .map(str::to_owned);
         return Ok((None, Vec::new(), Some(target.unwrap_or_default())));
     }
-    let own = component_use(&type_ref, model, project_root)?;
+    let (own, own_error) = match component_use(&type_ref, model, project_root) {
+        Ok(own) => (own, None),
+        Err(error) => (None, Some(error)),
+    };
     let children = element
         .get("children")
         .and_then(Value::as_array)
@@ -502,6 +648,9 @@ fn analyze_element(
         return Ok((child, wrappers, redirect));
     }
     if let Some(error) = child_errors.into_iter().next() {
+        return Err(error);
+    }
+    if let Some(error) = own_error {
         return Err(error);
     }
     Ok((own, Vec::new(), None))
@@ -658,29 +807,20 @@ fn visit_route(
     model: &sm::SourceModel,
     project_root: &Path,
     location: &sm::Location,
+    nested_runtime_capture: bool,
 ) -> VisitResult {
     let path_value = route.get("path");
     let has_path = path_value.is_some();
     let path = path_value.and_then(Value::as_str).map(str::to_owned);
     let index = route.get("index").and_then(Value::as_bool) == Some(true);
-    let base = if let Some(path) = &path {
+    let executed_base = if let Some(path) = &path {
         join_route(parent, path)
     } else if index || !parent.is_empty() {
         normalize_route(parent)
     } else {
         parent.to_owned()
     };
-    if path.as_deref().is_some_and(wildcard_route) {
-        return VisitResult {
-            screens: Vec::new(),
-            redirects: Vec::new(),
-            unsupported: vec![(
-                base.clone(),
-                "wildcard routes are not named screens".into(),
-                location.clone(),
-            )],
-        };
-    }
+    let mut base = executed_base.clone();
     let mut own_component = None;
     let mut own_wrappers = Vec::new();
     let mut unresolved = Vec::new();
@@ -716,6 +856,21 @@ fn visit_route(
     if has_path && path.is_none() {
         unresolved.push("route path is not a string in the executed route object".into());
     }
+    if path.as_deref().is_some_and(wildcard_route) {
+        if nested_runtime_capture && executed_base.ends_with("/*") {
+            base = normalize_route(executed_base.trim_end_matches("/*"));
+        } else {
+            return VisitResult {
+                screens: Vec::new(),
+                redirects: Vec::new(),
+                unsupported: vec![(
+                    executed_base.clone(),
+                    "wildcard routes are not named screens".into(),
+                    location.clone(),
+                )],
+            };
+        }
+    }
     let mut result = VisitResult {
         screens: Vec::new(),
         redirects: Vec::new(),
@@ -743,6 +898,7 @@ fn visit_route(
                 model,
                 project_root,
                 location,
+                nested_runtime_capture,
             );
             exact_child |= nested.screens.iter().any(|screen| screen.route == base);
             result.screens.extend(nested.screens);
@@ -818,16 +974,44 @@ fn merge_executed_routes(
     for capture in captures {
         let location = route_location(model, capture, project_root);
         if let Some(routes) = capture.get("routes").and_then(Value::as_array) {
+            let nested_runtime_capture = capture
+                .get("base")
+                .and_then(Value::as_str)
+                .is_some_and(|base| base != "/");
             for route in routes {
-                let nested = visit_route(route, "", &[], model, project_root, &location);
+                let nested = visit_route(
+                    route,
+                    "",
+                    &[],
+                    model,
+                    project_root,
+                    &location,
+                    nested_runtime_capture,
+                );
                 visit.screens.extend(nested.screens);
                 visit.redirects.extend(nested.redirects);
                 visit.unsupported.extend(nested.unsupported);
             }
         }
     }
-    if visit.screens.is_empty() && visit.redirects.is_empty() && visit.unsupported.is_empty() {
-        return Err("executed router modules did not declare routes".into());
+    let unsupported_generators: Vec<_> = probe
+        .pointer("/result/unsupportedGenerators")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    if visit.screens.is_empty()
+        && visit.redirects.is_empty()
+        && visit.unsupported.is_empty()
+        && unsupported_generators.is_empty()
+    {
+        return Err(format!(
+            "executed router modules did not declare routes: probe {}",
+            serde_json::to_string(probe)
+                .unwrap_or_else(|_| "unserializable".into())
+                .chars()
+                .take(4000)
+                .collect::<String>()
+        ));
     }
     // Executed evidence replaces only syntax facts for routes present in the executed table.
     // JSX `<Route>` discovery and other routers keep their independent static facts.
@@ -912,6 +1096,21 @@ fn merge_executed_routes(
             location: Some(location.clone()),
         });
     }
+    for generator in &unsupported_generators {
+        let route = generator
+            .get("route")
+            .and_then(Value::as_str)
+            .unwrap_or("/");
+        let reason = generator
+            .get("reason")
+            .and_then(Value::as_str)
+            .unwrap_or("dynamic route generator is not deterministically enumerable");
+        model.diagnostics.push(sm::Diagnostic {
+            code: "unsupported-dynamic-route-generator".into(),
+            message: format!("{route}: {reason}"),
+            location: Some(fallback_location(model)),
+        });
+    }
     model.components.sort_by(|a, b| a.id.cmp(&b.id));
     model.screens.sort_by(|a, b| a.id.cmp(&b.id));
     Ok((seen.len(), unresolved, visit.redirects.len()))
@@ -922,9 +1121,15 @@ fn merge_executed_routes(
 pub(crate) fn apply(
     project: &Path,
     source_root: &Path,
+    entry: &Path,
     model: &mut sm::SourceModel,
 ) -> ExecutedRouteReport {
-    let candidates = router_candidates(source_root, model);
+    let candidates = reachable_router_candidates(
+        source_root,
+        entry,
+        model,
+        router_candidates(source_root, model),
+    );
     if candidates.is_empty() {
         return ExecutedRouteReport::default();
     }
@@ -932,13 +1137,71 @@ pub(crate) fn apply(
         attempted: true,
         ..ExecutedRouteReport::default()
     };
-    match execute_probe(project, source_root, &candidates) {
+    match execute_probe(project, source_root, entry, model, &candidates) {
         Ok(probe) => match merge_executed_routes(&probe, model, source_root) {
             Ok((screens, unresolved, redirects)) => {
                 report.executed = true;
                 report.screens = screens;
                 report.unresolved = unresolved;
                 report.redirects = redirects;
+                report.parameter_inputs = probe
+                    .pointer("/result/exploration/navigations")
+                    .and_then(Value::as_array)
+                    .map(|navigations| {
+                        navigations
+                            .iter()
+                            .filter(|navigation| navigation.get("parameterValue").is_some())
+                            .cloned()
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                report.capture_summaries = probe
+                    .pointer("/result/captures")
+                    .and_then(Value::as_array)
+                    .map(|captures| {
+                        captures
+                            .iter()
+                            .map(|capture| {
+                                let mut paths = Vec::new();
+                                fn scan(route: &Value, paths: &mut Vec<String>) {
+                                    if let Some(path) = route.get("path").and_then(Value::as_str) {
+                                        paths.push(path.to_owned());
+                                    }
+                                    if let Some(children) = route.get("children").and_then(Value::as_array) {
+                                        for child in children {
+                                            scan(child, paths);
+                                        }
+                                    }
+                                }
+                                for route in capture
+                                    .get("routes")
+                                    .and_then(Value::as_array)
+                                    .cloned()
+                                    .unwrap_or_default()
+                                {
+                                    scan(&route, &mut paths);
+                                }
+                                json!({
+                                    "factory":capture.get("factory").cloned().unwrap_or(Value::Null),
+                                    "base":capture.get("base").cloned().unwrap_or(Value::Null),
+                                    "paths":paths,
+                                })
+                            })
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                report.session_input_provenance = probe
+                    .pointer("/result/mockSessionInputs/provenance")
+                    .and_then(Value::as_object)
+                    .map(|provenance| {
+                        provenance
+                            .iter()
+                            .filter_map(|(key, value)| {
+                                value.as_str().map(|value| (key.clone(), value.to_owned()))
+                            })
+                            .collect()
+                    })
+                    .unwrap_or_default();
             }
             Err(reason) => {
                 report.reason = Some(reason.clone());
@@ -965,13 +1228,29 @@ const PROBE_RUNTIME: &str = r##"
 const internal = {
   captures: [],
   captureSet: new WeakSet(),
+  declarativeCaptures: [],
+  declarativeKeys: new Set(),
+  processedDeclarativeCaptures: 0,
+  candidates: [],
+  candidateSet: new Set(),
+  visitedRoutes: new Set(),
+  explorationStarted: false,
+  unsupportedGenerators: [],
+  unsupportedKeys: new Set(),
+  navigations: [],
+  routerMode: null,
   identities: new WeakMap(),
   libraryTypes: new WeakMap(),
   lazyLoaders: new WeakMap(),
   lazyResults: new WeakMap(),
   invocations: [],
   moduleErrors: [],
+  renderAttempts: [],
 };
+const MAX_DECLARATIVE_CAPTURES = 96;
+const MAX_ROUTE_NAVIGATIONS = 10;
+const MOCK_PARAMETER_VALUE = 'mock';
+const MOCK_PARAMETER_PROVENANCE = 'mock: deterministic route-template parameter value';
 const probe = { status: 'running' };
 globalThis.__duiRouteProbe = probe;
 function registrable(value) {
@@ -992,7 +1271,12 @@ export function registerLibraryComponent(name, value) {
   if (!registrable(value)) return;
   internal.libraryTypes.set(value, name);
 }
+export function noteRouterMode(mode) {
+  if (mode === 'hash' || mode === 'path') internal.routerMode = mode;
+}
 export function captureFactory(factory, args, stack) {
+  if (factory === 'createHashRouter') noteRouterMode('hash');
+  if (factory === 'createBrowserRouter' || factory === 'createMemoryRouter') noteRouterMode('path');
   const routes = args[0];
   if ((typeof routes !== 'object' || routes === null) || internal.captureSet.has(routes)) return;
   internal.captureSet.add(routes);
@@ -1011,6 +1295,269 @@ export async function invokeFactory(label, fn) {
 }
 function isElement(value) {
   return value !== null && typeof value === 'object' && 'type' in value && 'props' in value;
+}
+function normalizeRoutePath(value) {
+  let out = typeof value === 'string' && value.length ? value : '/';
+  if (!out.startsWith('/')) out = `/${out}`;
+  while (out.includes('//')) out = out.replaceAll('//', '/');
+  while (out.length > 1 && out.endsWith('/')) out = out.slice(0, -1);
+  return out;
+}
+function joinRoutePath(parent, child) {
+  if (typeof child !== 'string' || child.length === 0) return normalizeRoutePath(parent || '/');
+  if (child === '*' || child === '/*') {
+    const base = normalizeRoutePath(parent || '/');
+    return normalizeRoutePath(base === '/' ? '/*' : `${base}/*`);
+  }
+  if (child.startsWith('/')) return normalizeRoutePath(child);
+  const base = normalizeRoutePath(parent || '/');
+  return normalizeRoutePath(base === '/' ? `/${child}` : `${base}/${child}`);
+}
+function childList(value, out = []) {
+  if (Array.isArray(value)) {
+    for (const item of value) childList(item, out);
+  } else if (isElement(value)) {
+    out.push(value);
+  }
+  return out;
+}
+function unsupported(route, reason) {
+  const key = `${route}\0${reason}`;
+  if (internal.unsupportedKeys.has(key)) return;
+  internal.unsupportedKeys.add(key);
+  internal.unsupportedGenerators.push({ route: normalizeRoutePath(route), reason });
+}
+function isRouteElement(value) {
+  if (!isElement(value)) return false;
+  if (internal.libraryTypes.get(value.type) === 'Route') return true;
+  const props = value.props ?? {};
+  return Object.prototype.hasOwnProperty.call(props, 'path') || props.index === true;
+}
+function declarativeRoutes(children, base, depth = 0) {
+  if (depth > 40) {
+    unsupported(base, 'route element nesting exceeded the deterministic enumeration bound');
+    return [];
+  }
+  const out = [];
+  for (const child of childList(children)) {
+    const props = child.props ?? {};
+    if (!isRouteElement(child)) {
+      out.push(...declarativeRoutes(props.children, base, depth + 1));
+      continue;
+    }
+    let full = normalizeRoutePath(base || '/');
+    let valid = true;
+    if (Object.prototype.hasOwnProperty.call(props, 'path')) {
+      if (typeof props.path === 'string') full = joinRoutePath(base, props.path);
+      else {
+        valid = false;
+        unsupported(full, 'route path is not enumerable as a string at runtime');
+      }
+    }
+    if (props.index === true) full = normalizeRoutePath(base || '/');
+    const route = {};
+    if (valid && (typeof props.path === 'string' || props.index === true)) route.path = full;
+    if (props.index === true) route.index = true;
+    if (props.caseSensitive === true) route.caseSensitive = true;
+    if (isElement(props.element)) route.element = props.element;
+    if (typeof props.Component === 'function') route.Component = props.Component;
+    const nested = declarativeRoutes(props.children, full, depth + 1);
+    if (nested.length) route.children = nested;
+    out.push(route);
+  }
+  return out;
+}
+function routePathSignature(routes, out = []) {
+  for (const route of routes) {
+    out.push(typeof route.path === 'string' ? route.path : route.index ? '(index)' : '(layout)');
+    if (Array.isArray(route.children)) routePathSignature(route.children, out);
+  }
+  return out;
+}
+function routePatternMatches(pattern, location) {
+  const patternParts = normalizeRoutePath(pattern).split('/').filter(Boolean);
+  const locationParts = normalizeRoutePath(location).split('/').filter(Boolean);
+  let index = 0;
+  for (const part of patternParts) {
+    if (part === '*' || part.startsWith('*')) return true;
+    if (index >= locationParts.length) return false;
+    if ((part.startsWith(':') || part.startsWith('$')) && part.length > 1) {
+      if (!locationParts[index]) return false;
+    } else if (part !== locationParts[index]) return false;
+    index += 1;
+  }
+  return index === locationParts.length;
+}
+export function selectNestedRouteBase(routes, location, fallback = '/') {
+  const matches = [];
+  const scan = (items) => {
+    for (const route of items) {
+      if (typeof route.path === 'string' && routePatternMatches(route.path, location)) {
+        const normalized = normalizeRoutePath(route.path);
+        matches.push(normalized.endsWith('/*') ? normalizeRoutePath(normalized.slice(0, -2)) : normalized);
+      }
+      if (Array.isArray(route.children)) scan(route.children);
+    }
+  };
+  scan(routes);
+  matches.sort((a, b) => b.length - a.length || a.localeCompare(b));
+  return matches[0] || normalizeRoutePath(fallback || '/');
+}
+function scanParentBases(routes, location, out) {
+  for (const route of routes) {
+    if (typeof route.path === 'string' && route.path.endsWith('/*') && routePatternMatches(route.path, location)) {
+      const normalized = normalizeRoutePath(route.path);
+      out.push(normalizeRoutePath(normalized.slice(0, -2)));
+    }
+    if (Array.isArray(route.children)) scanParentBases(route.children, location, out);
+  }
+}
+function inferParentBase(location, excludeSignature, depth) {
+  const matches = [];
+  for (const capture of internal.captures) {
+    if (capture.childSignature === excludeSignature) continue;
+    if ((capture.depth ?? 0) >= depth) continue;
+    if (Array.isArray(capture.routes)) scanParentBases(capture.routes, location, matches);
+  }
+  matches.sort((a, b) => b.length - a.length || a.localeCompare(b));
+  return matches[0] || null;
+}
+function childSignature(value, out = []) {
+  if (Array.isArray(value)) {
+    for (const item of value) childSignature(item, out);
+  } else if (isElement(value)) {
+    const props = value.props ?? {};
+    out.push(typeof props.path === 'string' ? props.path : props.index === true ? '(index)' : '(layout)');
+    childSignature(props.children, out);
+  }
+  return out;
+}
+export function captureRoutes(children, context, stack, parent = { depth: 0, base: null }) {
+  const contextBase = normalizeRoutePath(parent?.base || context?.pathnameBase || '/');
+  const location = normalizeRoutePath(context?.location || globalThis.window?.location?.pathname || '/');
+  const signature = childSignature(children).join('\0');
+  const routes = declarativeRoutes(children, contextBase);
+  const info = {
+    routes,
+    base: contextBase,
+    childBase: selectNestedRouteBase(routes, location, contextBase),
+    depth: parent?.depth || 0,
+    location,
+  };
+  if (!routes.length) return info;
+  if (internal.declarativeCaptures.length >= MAX_DECLARATIVE_CAPTURES) {
+    unsupported(contextBase, 'runtime route registration exceeded the deterministic enumeration bound');
+    return info;
+  }
+  const key = `${contextBase}\0${routePathSignature(routes).join('\0')}`;
+  if (internal.declarativeKeys.has(key)) return info;
+  internal.declarativeKeys.add(key);
+  const capture = { factory: 'runtime-router', routes, stack, base: contextBase, location, childSignature: signature, depth: info.depth };
+  internal.declarativeCaptures.push(capture);
+  internal.captures.push(capture);
+  return info;
+}
+function concreteCandidate(path) {
+  const parts = normalizeRoutePath(path).split('/').filter(Boolean);
+  const concrete = [];
+  let wildcard = false;
+  for (const part of parts) {
+    if (part === '*' || part.startsWith('*')) {
+      wildcard = true;
+      break;
+    }
+    if ((part.startsWith(':') || part.startsWith('$')) && part.length > 1) concrete.push(MOCK_PARAMETER_VALUE);
+    else concrete.push(part);
+  }
+  return {
+    path: normalizeRoutePath(`/${concrete.join('/')}`),
+    parameterized: parts.some((part) => (part.startsWith(':') || part.startsWith('$')) && part.length > 1),
+    wildcard,
+  };
+}
+function addCandidate(path) {
+  const candidate = concreteCandidate(path);
+  if (!candidate.path || internal.candidateSet.has(candidate.path)) return;
+  internal.candidateSet.add(candidate.path);
+  internal.candidates.push({
+    path: candidate.path,
+    template: normalizeRoutePath(path),
+    parameterized: candidate.parameterized,
+    wildcard: candidate.wildcard,
+  });
+}
+function scanCandidates(routes) {
+  for (const route of routes) {
+    if (typeof route.path === 'string') addCandidate(route.path);
+    if (Array.isArray(route.children)) scanCandidates(route.children);
+  }
+}
+function processDeclarativeCaptures() {
+  while (internal.processedDeclarativeCaptures < internal.declarativeCaptures.length) {
+    const capture = internal.declarativeCaptures[internal.processedDeclarativeCaptures];
+    internal.processedDeclarativeCaptures += 1;
+    scanCandidates(capture.routes);
+  }
+}
+function currentRoutePath() {
+  const hash = globalThis.window?.location?.hash ?? '';
+  if (hash.startsWith('#/')) return normalizeRoutePath(hash.slice(1).split(/[?#]/)[0] || '/');
+  return normalizeRoutePath(globalThis.window?.location?.pathname || '/');
+}
+function dispatchNavigationEvents(hashMode) {
+  try {
+    globalThis.window?.dispatchEvent?.(new globalThis.window.Event('popstate'));
+    if (hashMode) globalThis.window?.dispatchEvent?.(new globalThis.window.Event('hashchange'));
+  } catch {
+  }
+}
+function driveRouteExploration() {
+  processDeclarativeCaptures();
+  if (!internal.explorationStarted) {
+    internal.explorationStarted = true;
+    internal.visitedRoutes.add(currentRoutePath());
+  }
+  const pending = internal.candidates.filter((candidate) => !internal.visitedRoutes.has(candidate.path));
+  pending.sort((a, b) => (b.wildcard - a.wildcard) || (a.parameterized - b.parameterized) || (a.path.split('/').length - b.path.split('/').length) || a.path.localeCompare(b.path));
+  const next = pending[0];
+  if (!next) return null;
+  if (internal.navigations.length >= MAX_ROUTE_NAVIGATIONS) {
+    unsupported(next.template, 'dynamic route generator exceeds the deterministic navigation bound');
+    return null;
+  }
+  internal.visitedRoutes.add(next.path);
+  const hashMode = internal.routerMode === 'hash';
+  const url = hashMode ? `/#${next.path}` : next.path;
+  try {
+    globalThis.window?.history?.pushState?.({}, '', url);
+    dispatchNavigationEvents(hashMode);
+    internal.navigations.push({
+      to: next.path,
+      template: next.template,
+      url,
+      mode: hashMode ? 'hash' : 'path',
+      ...(next.parameterized ? { parameterValue: MOCK_PARAMETER_VALUE, provenance: MOCK_PARAMETER_PROVENANCE } : {}),
+    });
+    return { to: next.path, mode: hashMode ? 'hash' : 'path' };
+  } catch (error) {
+    unsupported(next.template, `navigation to the deterministic route input failed: ${error instanceof Error ? error.message : String(error)}`);
+    return null;
+  }
+}
+export function renderApplication(React, createRoot, component) {
+  if ((typeof component !== 'function' && (component === null || typeof component !== 'object')) || typeof createRoot !== 'function') return false;
+  try {
+    const host = globalThis.document?.createElement?.('div');
+    if (!host || !globalThis.document?.body) return false;
+    host.setAttribute('data-dui-route-probe-root', '');
+    globalThis.document.body.appendChild(host);
+    createRoot(host).render(React.createElement(component));
+    internal.renderAttempts.push({ status: 'invoked' });
+    return true;
+  } catch (error) {
+    internal.renderAttempts.push({ status: 'error', error: error instanceof Error ? error.message : String(error) });
+    return false;
+  }
 }
 async function collectLazy(value, found, seen, depth = 0) {
   if (!value || typeof value !== 'object' || seen.has(value) || depth > 40) return;
@@ -1098,7 +1645,7 @@ function lazyResolution(loader) {
 }
 function simpleProps(props) {
   const out = {};
-  for (const key of ['to', 'replace', 'caseSensitive']) {
+  for (const key of ['to', 'replace', 'caseSensitive', 'path', 'index']) {
     const value = props?.[key];
     if (['string', 'number', 'boolean'].includes(typeof value)) out[key] = value;
   }
@@ -1135,24 +1682,39 @@ function serializeRoute(route, seen = new Set(), depth = 0) {
   seen.delete(route);
   return out;
 }
+function publishProbe() {
+  processDeclarativeCaptures();
+  probe.status = 'ok';
+  probe.result = {
+    captures: internal.captures.map((capture) => ({
+      factory: capture.factory,
+      stack: capture.stack,
+      base: capture.base,
+      location: capture.location,
+      routes: Array.isArray(capture.routes) ? capture.routes.map((route) => serializeRoute(route)) : [],
+    })),
+    invocations: internal.invocations,
+    moduleErrors: internal.moduleErrors,
+    unsupportedGenerators: internal.unsupportedGenerators,
+    exploration: {
+      navigations: internal.navigations,
+      candidates: internal.candidates,
+      bounded: MAX_ROUTE_NAVIGATIONS,
+      renderAttempts: internal.renderAttempts,
+    },
+  };
+}
 export async function finishProbe() {
   try {
     await resolveLazyLoaders();
-    probe.status = 'ok';
-    probe.result = {
-      captures: internal.captures.map((capture) => ({
-        factory: capture.factory,
-        stack: capture.stack,
-        routes: Array.isArray(capture.routes) ? capture.routes.map((route) => serializeRoute(route)) : [],
-      })),
-      invocations: internal.invocations,
-      moduleErrors: internal.moduleErrors,
-    };
+    publishProbe();
   } catch (error) {
     probe.status = 'error';
     probe.error = error instanceof Error ? error.message : String(error);
   }
 }
+Object.defineProperty(probe, '__duiProbeInternalDrive', { value: driveRouteExploration });
+Object.defineProperty(probe, '__duiProbeInternalFinalize', { value: publishProbe });
 "##;
 
 const PROBE_BUILD: &str = r##"
@@ -1182,17 +1744,51 @@ function bundleSpecifier(file) {
 function resolvePackage(spec) {
   try { return projectRequire.resolve(spec); } catch { return null; }
 }
-function writeRouterFacade(file, original) {
+function writeRouterFacade(file, original, domOriginal) {
   const runtime = bundleSpecifier(path.join(scratch, 'probe-runtime.mjs'));
   const originalModule = bundleSpecifier(original);
   const source = `import * as ns from ${JSON.stringify(originalModule)};
-import { captureFactory, registerLibraryComponent } from ${JSON.stringify(runtime)};
+import * as RouterReact from 'react';
+import { captureFactory, captureRoutes, noteRouterMode, registerLibraryComponent } from ${JSON.stringify(runtime)};
 export * from ${JSON.stringify(originalModule)};
+const RouteNestingContext = RouterReact.createContext({ depth: 0, base: null });
 if (ns.Navigate) registerLibraryComponent('Navigate', ns.Navigate);
+if (ns.Route) registerLibraryComponent('Route', ns.Route);
 function capture(factory, args) {
   captureFactory(factory, args, new Error().stack);
   return ns[factory](...args);
 }
+function routerContext() {
+  const context = { pathnameBase: '/', location: globalThis.window?.location?.pathname || '/' };
+  try {
+    if (typeof ns.useMatches === 'function') {
+      const matches = ns.useMatches() ?? [];
+      const match = matches[matches.length - 1];
+      if (match?.pathnameBase) context.pathnameBase = match.pathnameBase;
+      if (match?.pathname) context.location = match.pathname;
+    }
+  } catch {
+  }
+  return context;
+}
+export function Routes(props) {
+  const parent = RouterReact.useContext(RouteNestingContext);
+  const capture = captureRoutes(props?.children, routerContext(), new Error().stack, parent);
+  const rendered = ns.Routes(props);
+  return RouterReact.createElement(
+    RouteNestingContext.Provider,
+    { value: { depth: (capture?.depth ?? parent.depth) + 1, base: capture?.childBase ?? parent.base } },
+    rendered,
+  );
+}
+export function useRoutes(routes, location) {
+  const parent = RouterReact.useContext(RouteNestingContext);
+  captureRoutes(routes, routerContext(), new Error().stack, parent);
+  return ns.useRoutes(routes, location);
+}
+export function BrowserRouter(props) { noteRouterMode('path'); return ns.BrowserRouter(props); }
+export function HashRouter(props) { noteRouterMode('hash'); return ns.HashRouter(props); }
+export function MemoryRouter(props) { noteRouterMode('path'); return ns.MemoryRouter(props); }
 export function createBrowserRouter(...args) { return capture('createBrowserRouter', args); }
 export function createHashRouter(...args) { return capture('createHashRouter', args); }
 export function createMemoryRouter(...args) { return capture('createMemoryRouter', args); }
@@ -1218,20 +1814,34 @@ export default defaultExport;
   fs.writeFileSync(file, source);
 }
 const facades = {};
-for (const spec of ['react-router', 'react-router-dom', 'react-router/dom']) {
-  const original = resolvePackage(spec);
-  if (!original) continue;
-  const file = path.join(scratch, `facade-${spec.replaceAll(/[^a-z0-9]+/gi, '-')}.mjs`);
-  writeRouterFacade(file, original);
+function packageDirectory(file) {
+  let current = path.dirname(file);
+  while (current !== path.dirname(current)) {
+    if (fs.existsSync(path.join(current, 'package.json'))) return current;
+    current = path.dirname(current);
+  }
+  return null;
+}
+function addFacade(spec, file, original) {
   facades[spec] = file;
+}
+{
+  const original = resolvePackage('react-router');
+  if (original) {
+    const file = path.join(scratch, 'facade-router.mjs');
+    writeRouterFacade(file, original, resolvePackage('react-router/dom'));
+    for (const spec of ['react-router', 'react-router-dom']) addFacade(spec, file, original);
+  }
 }
 {
   const original = resolvePackage('react');
   if (original) {
     const file = path.join(scratch, 'facade-react.mjs');
     writeReactFacade(file, original);
-    facades.react = file;
+    addFacade('react', file, original);
   }
+  const domClient = resolvePackage('react-dom/client');
+  if (domClient) addFacade('react-dom/client', domClient, domClient);
 }
 function invokeStatements() {
   const lines = [];
@@ -1249,11 +1859,24 @@ try { Router${index} = await import(${JSON.stringify(bundleSpecifier(router.abso
 catch (error) { recordModuleError(${JSON.stringify(router.path)}, error); }`).join('\n');
   const registerCalls = registrations.map((file) => `registerModule(${JSON.stringify(file.relative)}, await import(${JSON.stringify(bundleSpecifier(file.absolute))}));`).join('\n');
   const routerCalls = config.routers.map((router, index) => `if (Router${index}) registerModule(${JSON.stringify(router.path)}, Router${index});`).join('\n');
-  return `import { finishProbe, invokeFactory, recordModuleError, registerModule } from ${JSON.stringify(runtime)};
+  const applicationImport = config.entry ? `let ApplicationEntry = null;
+try { ApplicationEntry = await import(${JSON.stringify(bundleSpecifier(path.resolve(config.entry)))}); }
+catch (error) { recordModuleError('application-entry', error); }` : 'let ApplicationEntry = null;';
+  const rootCandidateImport = config.rootCandidate ? `let RootCandidate = null;
+try { RootCandidate = await import(${JSON.stringify(bundleSpecifier(path.resolve(config.rootCandidate)))}); }
+catch (error) { recordModuleError('application-root-candidate', error); }` : 'let RootCandidate = null;';
+  return `import { finishProbe, invokeFactory, recordModuleError, registerModule, renderApplication } from ${JSON.stringify(runtime)};
+import * as ProbeReact from 'react';
+import { createRoot as probeCreateRoot } from 'react-dom/client';
+${applicationImport}
+${rootCandidateImport}
 ${routerImports}
 ${routerCalls}
 ${registerCalls}
 ${invokeStatements()}
+let rendered = false;
+if (ApplicationEntry?.default) rendered = renderApplication(ProbeReact, probeCreateRoot, ApplicationEntry.default);
+if (!rendered && RootCandidate?.default) renderApplication(ProbeReact, probeCreateRoot, RootCandidate.default);
 await finishProbe();
 `;
 }
@@ -1319,8 +1942,9 @@ async function buildWithVite(viteEntry, registrations) {
   const facadePlugin = {
     name: 'dui-route-probe-facades',
     enforce: 'pre',
-    resolveId(id) {
-      return Object.prototype.hasOwnProperty.call(facades, id) ? { id: facades[id], moduleSideEffects: true } : null;
+    resolveId(id, importer) {
+      const facade = facades[id];
+      return facade ? { id: facade, moduleSideEffects: true } : null;
     },
   };
   await vite.build({
@@ -1330,6 +1954,12 @@ async function buildWithVite(viteEntry, registrations) {
     clearScreen: false,
     logLevel: 'silent',
     plugins: [facadePlugin],
+    resolve: {
+      alias: Object.entries(facades).map(([spec, file]) => ({
+        find: new RegExp(`^${spec.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`),
+        replacement: bundleSpecifier(file),
+      })),
+    },
     define: {
       'process.env.NODE_ENV': '"production"',
     },
@@ -1421,8 +2051,13 @@ mod tests {
     }
 
     fn write_router_fixture(root: &Path, vite_shim: bool) -> bool {
+        write_named_router_fixture(root, "react-router-object", vite_shim)
+    }
+
+    fn write_named_router_fixture(root: &Path, fixture_name: &str, vite_shim: bool) -> bool {
         let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../fixtures/react-router-object")
+            .join("../../fixtures")
+            .join(fixture_name)
             .canonicalize()
             .expect("react router fixture");
         fs::create_dir_all(root).expect("create fixture copy root");
@@ -1438,7 +2073,17 @@ mod tests {
             r#"
 export function lazy(loader) { return { fixtureLazy: true, loader }; }
 export function createElement(type, props, ...children) { return { type, props: { ...(props ?? {}), children } }; }
-const api = { lazy, createElement };
+export function createContext(defaultValue) {
+  const context = { current: defaultValue };
+  context.Provider = function Provider(props) {
+    const previous = context.current;
+    context.current = props?.value;
+    try { return props?.children; } finally { context.current = previous; }
+  };
+  return context;
+}
+export function useContext(context) { return context.current; }
+const api = { lazy, createElement, createContext, useContext };
 export default api;
 "#,
         );
@@ -1453,6 +2098,33 @@ export const jsxs = jsx;
         );
         write(
             root,
+            "node_modules/react-dom/package.json",
+            r#"{"name":"react-dom","type":"module","exports":{"./client":"./client.mjs"}}"#,
+        );
+        write(
+            root,
+            "node_modules/react-dom/client.mjs",
+            r#"
+function renderElement(value) {
+  if (Array.isArray(value)) return value.map(renderElement);
+  if (value && typeof value === 'object' && 'type' in value && 'props' in value && typeof value.type === 'function') {
+    return renderElement(value.type(value.props ?? {}));
+  }
+  return value;
+}
+export function createRoot() {
+  return {
+    render(element) {
+      const render = () => renderElement(element);
+      globalThis.__fixtureRender = render;
+      render();
+    },
+  };
+}
+"#,
+        );
+        write(
+            root,
             "node_modules/react-router/package.json",
             r#"{"name":"react-router","type":"module","exports":{".":"./index.mjs","./dom":"./index.mjs"}}"#,
         );
@@ -1460,13 +2132,89 @@ export const jsxs = jsx;
             root,
             "node_modules/react-router/index.mjs",
             r#"
+let matchStack = [];
+let listening = false;
+function readLocation() {
+  const hash = globalThis.window?.location?.hash ?? '';
+  if (hash.startsWith('#/')) return hash.slice(1).split(/[?#]/)[0] || '/';
+  return globalThis.window?.location?.pathname || '/';
+}
+function normalize(path) {
+  let out = path || '/';
+  if (!out.startsWith('/')) out = `/${out}`;
+  while (out.includes('//')) out = out.replaceAll('//', '/');
+  while (out.length > 1 && out.endsWith('/')) out = out.slice(0, -1);
+  return out;
+}
+function join(base, child) {
+  if (!child) return normalize(base);
+  if (child.startsWith('/')) return normalize(child);
+  return normalize((!base || base === '/') ? `/${child}` : `${base}/${child}`);
+}
+function childList(value, out = []) {
+  if (Array.isArray(value)) value.forEach((item) => childList(item, out));
+  else if (value && typeof value === 'object' && 'type' in value && 'props' in value) out.push(value);
+  return out;
+}
+function renderElement(value) {
+  if (Array.isArray(value)) return value.map(renderElement);
+  if (value && typeof value === 'object' && 'type' in value && 'props' in value && typeof value.type === 'function') {
+    return renderElement(value.type(value.props ?? {}));
+  }
+  return value;
+}
+function parts(path) { return normalize(path).split('/').filter(Boolean); }
+function exactMatch(pattern, current) {
+  const left = parts(pattern);
+  const right = parts(current);
+  if (left.length !== right.length) return false;
+  return left.every((part, index) => part.startsWith(':') || part.startsWith('$') || part === right[index]);
+}
+function matchRoute(route, base, current) {
+  const props = route.props ?? {};
+  if (props.index === true) return exactMatch(base, current) ? { pathname: current, pathnameBase: normalize(base) } : null;
+  if (typeof props.path !== 'string') return null;
+  const full = join(base, props.path);
+  if (/(^|\/)\*\??$/.test(full)) {
+    const prefix = normalize(full.replace(/(^|\/)\*\??$/, ''));
+    if (current === prefix || current.startsWith(`${prefix}/`)) return { pathname: current, pathnameBase: prefix };
+    return null;
+  }
+  return exactMatch(full, current) ? { pathname: current, pathnameBase: full } : null;
+}
+export function useMatches() {
+  const current = readLocation();
+  return matchStack.length ? [...matchStack] : [{ pathname: current, pathnameBase: '/' }];
+}
+export function BrowserRouter(props) {
+  if (!listening && globalThis.window?.addEventListener) {
+    listening = true;
+    globalThis.window.addEventListener('popstate', () => globalThis.__fixtureRender?.());
+    globalThis.window.addEventListener('hashchange', () => globalThis.__fixtureRender?.());
+  }
+  return renderElement(props?.children);
+}
+export function HashRouter(props) { return BrowserRouter(props); }
+export function MemoryRouter(props) { return BrowserRouter(props); }
+export function Routes(props) {
+  const current = readLocation();
+  const parent = useMatches()[useMatches().length - 1];
+  const base = parent?.pathnameBase || '/';
+  for (const route of childList(props?.children)) {
+    const match = matchRoute(route, base, current);
+    if (!match) continue;
+    matchStack.push(match);
+    try { return renderElement(route.props?.element); } finally { matchStack.pop(); }
+  }
+  return null;
+}
+export function useRoutes(routes) { return Routes({ children: routes }); }
 export function createBrowserRouter(routes) { return { routes }; }
 export function createHashRouter(routes) { return { routes }; }
 export function createMemoryRouter(routes) { return { routes }; }
 export function Navigate() { return null; }
 export function Outlet() { return null; }
 export function Route() { return null; }
-export function Routes() { return null; }
 "#,
         );
         if !vite_shim {
@@ -1529,7 +2277,12 @@ export function Routes() { return null; }
         }
         let mut model = dui_lang_typescript::extract(dir.path(), Path::new("src/main.tsx"))
             .expect("static extraction");
-        let report = apply(dir.path(), dir.path(), &mut model);
+        let report = apply(
+            dir.path(),
+            dir.path(),
+            Path::new("src/main.tsx"),
+            &mut model,
+        );
         assert!(report.executed, "execution failed: {:?}", report.reason);
         assert_eq!(
             report.unresolved, 1,
@@ -1628,13 +2381,82 @@ export function Routes() { return null; }
     }
 
     #[test]
+    fn runtime_registered_routes_are_enumerated_with_mock_inputs_and_unsupported_reasons() {
+        let dir = tempfile::tempdir().expect("fixture");
+        if !write_named_router_fixture(dir.path(), "react-router-runtime", true) {
+            eprintln!("skipping runtime route test: repository Vite dependency is not installed");
+            return;
+        }
+        let mut model = dui_lang_typescript::extract(dir.path(), Path::new("src/main.tsx"))
+            .expect("static extraction");
+        let report = apply(
+            dir.path(),
+            dir.path(),
+            Path::new("src/main.tsx"),
+            &mut model,
+        );
+        assert!(report.executed, "execution failed: {:?}", report.reason);
+        sm::validate(&model).expect("executed source model remains valid");
+        let mut concrete: Vec<_> = model
+            .screens
+            .iter()
+            .filter_map(|screen| screen.route.as_deref())
+            .collect();
+        concrete.sort_unstable();
+        assert_eq!(
+            concrete,
+            vec!["/orders", "/orders/create", "/reviews", "/segments"]
+        );
+        let mut templates: Vec<_> = model
+            .screens
+            .iter()
+            .filter_map(|screen| screen.route_template.as_deref())
+            .collect();
+        templates.sort_unstable();
+        assert_eq!(templates, vec!["/orders/:id", "/orders/:id/edit"]);
+        assert!(
+            model.diagnostics.iter().any(|diagnostic| {
+                diagnostic.code == "unsupported-dynamic-route-generator"
+                    && diagnostic
+                        .message
+                        .contains("route path is not enumerable as a string")
+            }),
+            "missing unsupported dynamic generator diagnostic: {:#?}",
+            model.diagnostics
+        );
+        let screen = |route: &str| {
+            model
+                .screens
+                .iter()
+                .find(|screen| {
+                    screen.route.as_deref() == Some(route)
+                        || screen.route_template.as_deref() == Some(route)
+                })
+                .expect(route)
+        };
+        assert_eq!(
+            screen("/orders").component,
+            "src/pages/OrderList.tsx#OrderList"
+        );
+        assert_eq!(
+            screen("/orders/:id").component,
+            "src/pages/OrderDetail.tsx#OrderDetail"
+        );
+    }
+
+    #[test]
     fn execution_failure_preserves_static_route_fallback() {
         let dir = tempfile::tempdir().expect("fixture");
         assert!(write_router_fixture(dir.path(), false));
         let mut model = dui_lang_typescript::extract(dir.path(), Path::new("src/main.tsx"))
             .expect("static extraction");
         let before = model.screens.clone();
-        let report = apply(dir.path(), dir.path(), &mut model);
+        let report = apply(
+            dir.path(),
+            dir.path(),
+            Path::new("src/main.tsx"),
+            &mut model,
+        );
         assert!(report.attempted);
         assert!(!report.executed);
         assert_eq!(model.screens, before);
