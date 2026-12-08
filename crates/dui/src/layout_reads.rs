@@ -1029,6 +1029,12 @@ impl<'a> Context<'a> {
         true
     }
 
+    fn out_of_flow_root(&self, id: &str) -> Option<String> {
+        self.chain(id)
+            .into_iter()
+            .find(|candidate| matches!(self.position(candidate), "absolute" | "fixed"))
+    }
+
     /// Layout dependency test. Ancestors and descendants always stay dependent: the
     /// containing-block chain sizes and positions descendants, and content can size an
     /// auto-sized ancestor. Outside that chain, block-flow dependencies follow sibling
@@ -1043,8 +1049,10 @@ impl<'a> Context<'a> {
         if taint == Taint::Subtree {
             return self.ancestor_or_self(unknown, read);
         }
-        if matches!(self.position(unknown), "absolute" | "fixed") {
-            return self.ancestor_or_self(unknown, read);
+        if let Some(root) = self.out_of_flow_root(unknown)
+            && !self.ancestor_or_self(&root, read)
+        {
+            return false;
         }
         if self.ancestor_or_self(unknown, read) || self.ancestor_or_self(read, unknown) {
             return true;
