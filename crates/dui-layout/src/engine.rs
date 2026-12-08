@@ -135,6 +135,9 @@ struct LeafContext {
     no_wrap: bool,
     measure_insets: Size<f64>,
     inline_tokens: Vec<InlineToken>,
+    /// The element has no content at all and lays out no line box: its content size is
+    /// zero rather than one empty line.
+    no_content: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -2888,6 +2891,7 @@ impl<'a> Builder<'a> {
             no_wrap,
             measure_insets,
             inline_tokens: inline_tokens.clone(),
+            no_content: false,
         };
         let node = self
             .tree
@@ -3383,7 +3387,30 @@ impl<'a> Builder<'a> {
                 (Vec::new(), Vec::new())
             };
             let align = keyword(&style.values, sm::StyleProperty::TextAlign).map(str::to_owned);
-            return vec![self.leaf(
+            // CSS 2.1 §10.6.3 and §9.4.2: a box without children lays out no line box, so a
+            // non-replaced block container, flex or grid container (block-level or atomic
+            // inline) has zero content size. An empty inline box keeps its font's line, a
+            // list item its marker line, and `br` its line break. Replaced elements and form
+            // controls have intrinsic or UA-defined content and are left as they are.
+            let no_content = no_children
+                && intrinsic.is_none()
+                && ![
+                    "br", "img", "svg", "video", "audio", "canvas", "iframe", "object", "embed",
+                    "input", "textarea", "select", "button", "meter", "progress",
+                ]
+                .iter()
+                .any(|tag| element.tag.eq_ignore_ascii_case(tag))
+                && matches!(
+                    display,
+                    "block"
+                        | "flow-root"
+                        | "flex"
+                        | "grid"
+                        | "inline-block"
+                        | "inline-flex"
+                        | "inline-grid"
+                );
+            let node = self.leaf(
                 element.id.clone(),
                 "element".to_owned(),
                 Some(element.tag.clone()),
@@ -3395,7 +3422,11 @@ impl<'a> Builder<'a> {
                 inline_tokens,
                 align,
                 parent,
-            )];
+            );
+            if no_content && let Some(context) = self.tree.get_node_context_mut(node) {
+                context.no_content = true;
+            }
+            return vec![node];
         }
         let previous_table = if role == Some(TableRole::Table) {
             let columns = measure_table_columns(element, &style, self.env, self.measurer);
@@ -4124,6 +4155,16 @@ fn compute_tree_layout(
                     let Some(context) = context else {
                         return Size::zero();
                     };
+                    if context.no_content {
+                        return Size {
+                            width: known_dimensions
+                                .width
+                                .unwrap_or(context.measure_insets.width as f32),
+                            height: known_dimensions
+                                .height
+                                .unwrap_or(context.measure_insets.height as f32),
+                        };
+                    }
                     if let Some((natural_width, natural_height)) = context.intrinsic {
                         let ratio = if natural_width > 0.0 && natural_height > 0.0 {
                             natural_height / natural_width
