@@ -2943,10 +2943,10 @@ fn record_initial_stylesheet_evidence(
                 document.record_readable_stylesheet(screen, Some(observed), readable.clone());
             }
         }
-        let unreadable_initial = matches!(
-            sheet.get("status").and_then(Value::as_str),
-            Some("unreadable" | "failed")
-        );
+        // A failed load (a declared failure, or a response the executor refused as a
+        // stylesheet) is a known fact: the sheet has no rules. It is not incomplete style
+        // evidence; `record_failed_stylesheet_loads` reports it.
+        let unreadable_initial = sheet.get("status").and_then(Value::as_str) == Some("unreadable");
         if unreadable_initial {
             let reason = sheet
                 .get("reason")
@@ -2985,16 +2985,67 @@ fn record_initial_stylesheet_evidence(
     }
 }
 
+/// Every stylesheet whose load failed contributes no rules. The executor gives the reason,
+/// for example the href and the content type of a response it refused as a stylesheet.
+fn record_failed_stylesheet_loads(model: &mut SourceModel, execution: &Value) {
+    let Some(sheets) = execution.get("stylesheets").and_then(Value::as_array) else {
+        return;
+    };
+    for sheet in sheets {
+        if sheet.get("status").and_then(Value::as_str) != Some("failed") {
+            continue;
+        }
+        let href = sheet
+            .get("resolvedHref")
+            .and_then(Value::as_str)
+            .or_else(|| sheet.get("href").and_then(Value::as_str))
+            .filter(|href| !href.is_empty())
+            .unwrap_or("stylesheet");
+        let reason = sheet
+            .get("reason")
+            .and_then(Value::as_str)
+            .unwrap_or("the stylesheet load failed");
+        let message = format!("{href}: {reason}");
+        if !model.diagnostics.iter().any(|diagnostic| {
+            diagnostic.code == "stylesheet-load-failed" && diagnostic.message == message
+        }) {
+            model.diagnostics.push(sm::Diagnostic {
+                code: "stylesheet-load-failed".into(),
+                message,
+                location: None,
+            });
+        }
+    }
+}
+
+fn supersede_static_readable_stylesheets(model: &mut SourceModel) {
+    let Some(document) = model.document_style.as_mut() else {
+        return;
+    };
+    for evidence in &mut document.style_evidence {
+        evidence
+            .readable_stylesheets
+            .retain(|sheet| sheet.cascade_file.is_some());
+    }
+}
+
 fn apply_runtime_stylesheet_cascade(
     model: &mut SourceModel,
     execution: &Value,
     project_root: &Path,
     html: &Path,
 ) {
-    record_initial_stylesheet_evidence(model, execution, project_root, html);
     let Some(table) = runtime_stylesheet_cascade(execution) else {
+        record_initial_stylesheet_evidence(model, execution, project_root, html);
+        record_failed_stylesheet_loads(model, execution);
         return;
     };
+    // The executed document's sheets replace the map-time cascade, so the map-time readable
+    // sheet evidence checked against that table goes with it. The executed document's own
+    // initial sheets are recorded next, each tied to the serialized file it was built from.
+    supersede_static_readable_stylesheets(model);
+    record_initial_stylesheet_evidence(model, execution, project_root, html);
+    record_failed_stylesheet_loads(model, execution);
     append_runtime_stylesheet_files(model, execution);
     let unknown = table.unknown_sheets.len();
     let unbounded = table
@@ -6104,6 +6155,82 @@ mod tests {
             table.rules[0].declarations[0].from.text,
             "font-size:   12px;"
         );
+    }
+
+    #[test]
+    fn executed_sheets_replace_static_readable_evidence_and_report_failed_loads() {
+        let directory = tempfile::tempdir().expect("tempdir");
+        let project = directory.path();
+        std::fs::create_dir_all(project.join("dist/assets")).expect("assets");
+        std::fs::write(project.join("dist/index.html"), "<!doctype html>").expect("html");
+        std::fs::write(project.join("dist/assets/app.css"), ".x{}").expect("css");
+        let mut model: SourceModel = serde_json::from_value(json!({
+            "schemaVersion":1,
+            "extractor":{"name":"test","version":"0"},
+            "files":[{"path":"src/test.tsx","language":"typescript","sha256":"0000000000000000000000000000000000000000000000000000000000000000"}],
+            "screens":[{"id":"route:/","name":"home","route":"/","component":"root","origin":"syntax",
+                "location":{"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1}}],
+            "components":[{
+                "id":"root","name":"root",
+                "location":{"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1},
+                "root":{"kind":"text","id":"root@0","parts":[{"kind":"literal","value":"test"}],"location":{"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1}}
+            }],
+            "documentStyle":{"styleEvidence":[{
+                "screen":"route:/",
+                "observed":["stylesheet-link"],
+                "readableStylesheets":[{"file":"assets/app.css"}]
+            }]}
+        }))
+        .expect("valid test source model");
+        let execution = json!({
+            "stylesheets":[
+                {"kind":"link","status":"readable","initial":true,"media":"",
+                 "href":"/assets/app.css","resolvedHref":"https://dui.local/assets/app.css",
+                 "file":project.join("dist/assets/app.css").to_string_lossy(),
+                 "cssText":".x{}"},
+                {"kind":"link","status":"failed","initial":true,"media":"print",
+                 "href":"/assets/face.ttf","resolvedHref":"https://dui.local/assets/face.ttf",
+                 "contentType":"font/ttf",
+                 "reason":"stylesheet https://dui.local/assets/face.ttf is served as font/ttf, not text/css"}
+            ]
+        });
+        apply_runtime_stylesheet_cascade(
+            &mut model,
+            &execution,
+            project,
+            &project.join("dist/index.html"),
+        );
+        let document = model.document_style.as_ref().expect("document style");
+        let evidence = &document.style_evidence[0];
+        assert_eq!(
+            evidence.readable_stylesheets,
+            vec![sm::ReadableStylesheet {
+                href: Some("https://dui.local/assets/app.css".into()),
+                file: Some("dist/assets/app.css".into()),
+                cascade_file: Some("browserless-runtime-stylesheet/0000-link.css".into()),
+                source_start: None,
+                source_end: None,
+            }],
+            "the executed document's sheet replaces the static entry"
+        );
+        assert!(
+            evidence.unreadable_stylesheets.is_empty(),
+            "a failed load is not incomplete evidence: {evidence:?}"
+        );
+        let table = model.built_css_cascade.as_ref().expect("runtime cascade");
+        assert!(table.unknown_sheets.is_empty());
+        let failed: Vec<_> = model
+            .diagnostics
+            .iter()
+            .filter(|diagnostic| diagnostic.code == "stylesheet-load-failed")
+            .collect();
+        assert_eq!(failed.len(), 1);
+        assert!(
+            failed[0]
+                .message
+                .contains("https://dui.local/assets/face.ttf")
+        );
+        assert!(failed[0].message.contains("font/ttf"));
     }
 
     #[test]

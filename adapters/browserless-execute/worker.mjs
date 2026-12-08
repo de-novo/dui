@@ -5,6 +5,11 @@ import vm from 'node:vm';
 import { readFileSync, writeFileSync, mkdirSync, existsSync, realpathSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
+// jsdom keeps the parser's document mode (no-quirks, limited-quirks or quirks) on the
+// document implementation; its public `compatMode` collapses it to doctype presence.
+import idlUtils from 'jsdom/lib/generated/idl/utils.js';
+// The executor's resource loader assigns content types from data, never from code branches.
+import servedContentTypeTable from '../../rules/served-content-types.v1.json' with { type: 'json' };
 
 function opt(name) {
   const i = process.argv.indexOf(name);
@@ -49,14 +54,26 @@ function insideRoot(file, base = rootReal) {
   return real === base || real.startsWith(base + path.sep);
 }
 
-const localResourceInterceptor = requestInterceptor(async (request) => {
+// jsdom fetches linked stylesheets (and their imports) through this interceptor, but it
+// does not check the response's MIME type. The stylesheet decision is made here, the way
+// a browser makes it, so a refused sheet never enters jsdom's CSSOM and its owner fires
+// `error` rather than `load`.
+const localResourceInterceptor = requestInterceptor(async (request, { element } = {}) => {
   const file = resolveLocal(request.url);
   if (file) {
+    let bytes;
     try {
-      return new Response(readFileSync(file), { status: 200 });
+      bytes = readFileSync(file);
     } catch {
       return new Response(null, { status: 404 });
     }
+    if (stylesheetFetchOwner(element)) {
+      // jsdom passes the element wrapper; this runs during parsing, before `window` is bound.
+      const decision = stylesheetResponseDecision(file, request.url, element.ownerDocument);
+      if (decision.outcome !== 'accepted') throw new Error(decision.reason);
+    }
+    const type = servedContentType(file);
+    return new Response(bytes, { status: 200, headers: type ? { 'content-type': type } : {} });
   }
   const declared = resourceEntry(request.url);
   if (declared && typeof declared === 'object' && typeof declared.body === 'string') {
@@ -636,15 +653,17 @@ async function drainVirtualTimers(maxCallbacks = 512) {
   return { fired, remaining: virtualTimers.size, virtualNow };
 }
 
-// Local script/stylesheet resource loads are answered from files. Unknown resources
-// never complete. The load event is asynchronous, as in a browser, so listeners
-// attached immediately after append still observe it.
+// Local preload resource loads are answered from files. Unknown resources never
+// complete. The load event is asynchronous, as in a browser, so listeners attached
+// immediately after append still observe it. Stylesheet links are not handled here:
+// jsdom fetches them through `localResourceInterceptor` and fires `load` or `error`
+// from that fetch's outcome.
 const resourceObserver = new window.MutationObserver((records) => {
   for (const record of records) {
     for (const node of record.addedNodes) {
       if (node?.nodeType !== 1 || node.localName !== "link") continue;
       const rel = node.getAttribute("rel") ?? "";
-      if (!["stylesheet", "modulepreload", "preload"].includes(rel)) continue;
+      if (!["modulepreload", "preload"].includes(rel)) continue;
       const href = node.getAttribute("href");
       const file = href ? resolveLocal(href) : null;
       if (!file) continue;
@@ -1261,7 +1280,7 @@ function requestImage(element, src, token) {
     try {
       const bytes = readFileSync(local);
       noteImageNetwork('answered', src, { source: 'local-file', file: local });
-      outcome = { loaded: true, dimensions: imageDimensions(bytes, contentType(local)) };
+      outcome = { loaded: true, dimensions: imageDimensions(bytes, servedContentType(local)) };
     } catch {
       outcome = { failed: true, reason: 'local-file-unreadable' };
     }
@@ -2615,7 +2634,9 @@ function notifyViewportScroll() {
 function setViewportScroll(x, y) {
   viewportScroll.x = Math.max(0, Number(x) || 0);
   viewportScroll.y = Math.max(0, Number(y) || 0);
-  try { window.dispatchEvent(new window.Event('scroll')); } catch { /* listener errors are reported by jsdom */ }
+  // CSSOM View: a viewport scroll fires `scroll` at the Document, bubbling to the Window,
+  // so listeners on either observe the document as the event target.
+  try { window.document.dispatchEvent(new window.Event('scroll', { bubbles: true })); } catch { /* listener errors are reported by jsdom */ }
   notifyViewportScroll();
 }
 define('scrollTo', (xOrOptions, yValue) => {
@@ -2995,14 +3016,58 @@ function provenanceFor(element) {
   return { label: 'unmapped-runtime', confidence: 'none' };
 }
 
-function contentType(file) {
-  if (file.endsWith('.json')) return 'application/json';
-  if (file.endsWith('.js') || file.endsWith('.mjs')) return 'text/javascript';
-  if (file.endsWith('.css')) return 'text/css';
-  if (file.endsWith('.png')) return 'image/png';
-  if (file.endsWith('.svg')) return 'image/svg+xml';
-  if (file.endsWith('.wasm')) return 'application/wasm';
-  return 'application/octet-stream';
+// The content type this executor's resource loader serves a local file with, from the
+// data table. `null` means the loader has no type for it: the response carries no
+// content type, and decisions that depend on one stay unknown.
+function servedContentType(file) {
+  const extension = path.extname(file).toLowerCase();
+  const table = servedContentTypeTable.extensions ?? {};
+  return extension && Object.prototype.hasOwnProperty.call(table, extension) ? table[extension] : null;
+}
+function mimeEssence(type) {
+  return String(type).split(';')[0].trim().toLowerCase();
+}
+// The HTML parser's document mode for a document, or null when jsdom does not expose it.
+function documentParsingMode(document) {
+  try {
+    const mode = idlUtils.implForWrapper(document)?._mode;
+    return mode === 'quirks' || mode === 'limited-quirks' || mode === 'no-quirks' ? mode : null;
+  } catch {
+    return null;
+  }
+}
+// jsdom only fetches on behalf of a `link` (an external stylesheet) or a `style` (its
+// imports) when it fetches a stylesheet.
+function stylesheetFetchOwner(element) {
+  return element?.localName === 'link' || element?.localName === 'style';
+}
+// HTML "process the linked resource" for a stylesheet: a response whose Content-Type is
+// not text/css is refused, unless the document is in quirks mode and the response is
+// same-origin (every file this loader serves is). A refused sheet contributes no rules and
+// its link fires `error`.
+function stylesheetResponseDecision(file, href, document) {
+  const type = servedContentType(file);
+  if (type === null) {
+    return {
+      outcome: 'unknown',
+      reason: `stylesheet ${href} is served from ${path.basename(file)} without a known content type, so whether a browser applies it is unproven`,
+    };
+  }
+  if (mimeEssence(type) === 'text/css') return { outcome: 'accepted', contentType: type };
+  const mode = documentParsingMode(document);
+  if (mode === 'quirks') return { outcome: 'accepted', contentType: type };
+  if (mode === null) {
+    return {
+      outcome: 'unknown',
+      contentType: type,
+      reason: `stylesheet ${href} is served as ${type} and the document's compat mode is unknown, so whether a browser applies it is unproven`,
+    };
+  }
+  return {
+    outcome: 'refused',
+    contentType: type,
+    reason: `stylesheet ${href} is served as ${type}, not text/css; a ${mode} document refuses it, so it contributes no rules and its link fires error`,
+  };
 }
 function resolveLocal(urlText) {
   let url;
@@ -3046,7 +3111,7 @@ function responseFor(file) {
   return withResponseUrl(
     new globalThis.Response(bytes, {
       status: 200,
-      headers: { 'content-type': contentType(file) },
+      headers: servedContentType(file) ? { 'content-type': servedContentType(file) } : {},
     }),
     pathToFileURL(file).href,
   );
@@ -3157,7 +3222,7 @@ if (typeof window.EventTarget !== 'undefined') {
       }
       if (local) {
         network.answered.push({ url: urlText, type: 'XMLHttpRequest', source: 'local-file', file: local });
-        queueMicrotask(() => this.__complete(200, readFileSync(local).toString('utf8'), contentType(local)));
+        queueMicrotask(() => this.__complete(200, readFileSync(local).toString('utf8'), servedContentType(local)));
         return;
       }
       if (declared.failed) {
@@ -4060,9 +4125,16 @@ function linkedStylesheetEvidence(node, sheet) {
   const href = node.getAttribute('href') ?? '';
   const file = href ? resolveLocal(href) : null;
   if (file) {
+    const decision = stylesheetResponseDecision(file, new URL(href, baseUrl).href, node.ownerDocument);
+    if (decision.outcome === 'refused') {
+      return { status: 'failed', source: 'local-file', file, contentType: decision.contentType, reason: decision.reason };
+    }
+    if (decision.outcome === 'unknown') {
+      return { status: 'unreadable', source: 'local-file', file, contentType: decision.contentType, reason: decision.reason };
+    }
     try {
       return {
-        status: 'readable', source: 'local-file', file,
+        status: 'readable', source: 'local-file', file, contentType: decision.contentType,
         cssText: readFileSync(file, 'utf8'),
       };
     } catch (error) {

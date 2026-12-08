@@ -1995,6 +1995,59 @@ fn runtime_cascade_file_matches_an_inline_sheet_despite_html_offsets() {
 }
 
 #[test]
+fn runtime_sheet_without_style_rules_is_represented_by_its_cascade_file() {
+    let target_decl = declaration("width", "width");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let represented =
+        stylesheet_rule_with_file("r1", 1, "browserless-runtime-stylesheet/0001-style.css");
+    let mut source = style_evidence_model(
+        root,
+        vec![represented],
+        json!({"href":"/assets/fonts.css","file":"dist/assets/fonts.css","cascadeFile":"browserless-runtime-stylesheet/0002-link.css"}),
+    );
+    source.files.push(sm::SourceFile {
+        path: "browserless-runtime-stylesheet/0002-link.css".into(),
+        language: sm::Language::Css,
+        sha256: "2222222222222222222222222222222222222222222222222222222222222222".into(),
+        imports: vec![],
+    });
+    source
+        .files
+        .sort_by(|left, right| left.path.cmp(&right.path));
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+        "a sheet the cascade was built from contributes nothing when it has no style rules: {target:#?}"
+    );
+    assert_eq!(expanded.report.built_css_cascade.style_evidence_missing, 0);
+}
+
+#[test]
+fn readable_sheet_without_a_built_cascade_file_stays_missing_evidence() {
+    let target_node = element("target@0", "button", "card", vec![], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let runtime_rule = stylesheet_rule_with_file(
+        "runtime1",
+        1,
+        "browserless-runtime-stylesheet/0001-style.css",
+    );
+    // The cascade file is named, but no model file holds the text it would be built from.
+    let source = style_evidence_model(
+        root,
+        vec![runtime_rule],
+        json!({"href":"/assets/app.css","file":"dist/assets/app.css","cascadeFile":"browserless-runtime-stylesheet/0007-link.css"}),
+    );
+    let expanded = expand(&source, Some(800.0));
+    assert!(
+        expanded.report.built_css_cascade.style_evidence_missing > 0,
+        "{:#?}",
+        expanded.report.built_css_cascade
+    );
+}
+
+#[test]
 fn content_identical_project_file_alias_counts_as_represented() {
     let target_decl = declaration("width", "width");
     let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
@@ -6682,6 +6735,44 @@ fn unreadable_sheet_keeps_an_overridable_winner_unresolved_with_its_reason() {
         "the row names the unread sheet: {:?}",
         row.reasons
     );
+}
+
+fn inherited_line_height_case(sheets: Value) -> Option<sm::StyleValue> {
+    let target_node = element(
+        "target@0",
+        "div",
+        "card",
+        vec![],
+        vec![declaration("lineHeight", "line-height")],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    // The only known rule matches no element, so no known rule declares line-height.
+    let unmatched = width_rule("r1", json!({"compounds":[class(&["other"])]}), 1, 42.0);
+    let source = with_unknown_sheets(model(root, vec![unmatched], vec![]), sheets);
+    let expanded = expand(&source, Some(800.0));
+    target(&expanded.model)
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::LineHeight)
+        .map(|declaration| declaration.value.clone())
+}
+
+#[test]
+fn unreadable_sheet_leaves_the_inherited_initial_value_unproven() {
+    assert!(
+        matches!(inherited_line_height_case(json!([])), Some(sm::StyleValue::Keyword { ref value }) if value == "normal"),
+        "without an unknown sheet the initial value is inherited"
+    );
+    // An unknown sheet may declare the inherited property on any ancestor.
+    assert_eq!(
+        unreadable_reason(inherited_line_height_case(unbounded_unknown_sheet()).as_ref()),
+        Some(UNREADABLE_STYLESHEET)
+    );
+    // A sheet whose media bound is proven false does not unprove it.
+    assert!(matches!(
+        inherited_line_height_case(narrow_media_unknown_sheet()),
+        Some(sm::StyleValue::Keyword { ref value }) if value == "normal"
+    ));
 }
 
 #[test]
