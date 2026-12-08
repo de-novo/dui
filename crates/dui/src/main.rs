@@ -9,6 +9,7 @@ mod browserless_execution;
 mod browserless_expand;
 mod chromium;
 mod coverage;
+mod declared_shell;
 mod design_audit;
 mod electron;
 mod executed_routes;
@@ -395,6 +396,11 @@ fn expand_command_with_os_language(
                 return Err(failure(2, "missing value for --execute-base-url"));
             };
             execute.base_url = Some(value.to_owned());
+        } else if arg == "--execute-route" {
+            let Some(value) = iter.next().and_then(|v| v.to_str()) else {
+                return Err(failure(2, "missing value for --execute-route"));
+            };
+            execute.route = Some(value.to_owned());
         } else if arg == "--execute-timeout-ms" {
             let Some(value) = iter.next().and_then(|v| v.to_str()) else {
                 return Err(failure(2, "missing value for --execute-timeout-ms"));
