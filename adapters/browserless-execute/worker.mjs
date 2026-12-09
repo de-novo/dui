@@ -834,6 +834,10 @@ async function drainVirtualTimers(maxCallbacks = 512) {
     runningAnimationFrame = false;
     runningCallbackStateTime = null;
   }
+  if (virtualTimers.size === 0 && settleTime === null) {
+    settleTime = lastMutationTime + SETTLE_QUIET_MS;
+    captureRequestedTimeSnapshot('settle', settleTime);
+  }
   return { fired, remaining: virtualTimers.size, virtualNow };
 }
 
