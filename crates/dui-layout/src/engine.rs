@@ -7257,6 +7257,33 @@ mod tests {
     }
 
     #[test]
+    fn percentless_calc_height_is_a_definite_percentage_basis_for_children() {
+        let mut inner = element("inner-percent", "div", Vec::new());
+        inner.style.push(declaration(
+            sm::StyleProperty::Height,
+            sm::StyleValue::Length {
+                value: 100.0,
+                unit: sm::LengthUnit::Percent,
+            },
+        ));
+        let mut child = element("calc-vh-em-parent", "div", vec![sm::Node::Element(inner)]);
+        child.style.push(declaration(
+            sm::StyleProperty::Height,
+            sm::StyleValue::Unresolved {
+                reason: "test unresolved calc".to_owned(),
+                text: "calc(-3em + 100vh)".to_owned(),
+                refinement: None,
+            },
+        ));
+        let root = element("root", "div", vec![sm::Node::Element(child)]);
+        let tree = layout_test_tree(root);
+        let child = box_by_id(&tree, "calc-vh-em-parent");
+        let inner = box_by_id(&tree, "inner-percent");
+        assert!((child.height - 452.0).abs() < 0.001, "{child:?}");
+        assert!((inner.height - 452.0).abs() < 0.001, "{inner:?}");
+    }
+
+    #[test]
     fn percent_font_calc_stays_unresolved_for_normal_flow() {
         let mut child = element("calc-percent", "div", Vec::new());
         child.style.extend([
