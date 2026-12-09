@@ -525,6 +525,7 @@ mod geometry_tests {
     #[test]
     fn unresolved_entries_name_their_property() {
         let declaration = sm::StyleDeclaration {
+            important: None,
             property: sm::StyleProperty::BorderTopColor,
             value: sm::StyleValue::Keyword {
                 value: "red".to_owned(),

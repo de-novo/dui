@@ -404,15 +404,18 @@ fn inline_style_declarations(
         let Some(name) = dui_css::supports::declaration_property_name(raw_name) else {
             continue;
         };
-        let mut value = value.trim().to_owned();
-        let lower = value.to_ascii_lowercase();
-        let important = lower.ends_with("!important");
-        if important {
-            value = value[..value.len() - "!important".len()].trim().to_owned();
-        }
+        let raw_value = value.trim();
+        let (value_without_importance, importance) =
+            dui_css::syntax::split_declaration_importance(raw_value);
+        let important = importance == Some(true);
+        let value = if important {
+            value_without_importance.to_owned()
+        } else {
+            raw_value.to_owned()
+        };
         let from = m::StyleSource {
             syntax: m::StyleSyntax::Inline,
-            text: format!("{name}: {value};"),
+            text: format!("{name}: {raw_value};"),
             location: location.clone(),
         };
         let declaration = dui_css::expand_declaration(&name, &value, important, from);
@@ -437,6 +440,7 @@ fn inline_style_declarations(
                         }
                     };
                 style.push(m::StyleDeclaration {
+                    important: importance,
                     property,
                     value,
                     when: None,
@@ -625,6 +629,7 @@ impl Build<'_> {
                             continue;
                         }
                         style.push(m::StyleDeclaration {
+                            important: None,
                             property,
                             value: m::StyleValue::Unresolved {
                                 text: longhand_text(&longhand.value),
@@ -2225,6 +2230,31 @@ mod tests {
             std::env::remove_var("DUI_REMOTE_CACHE");
             std::env::remove_var("DUI_OFFLINE");
         }
+    }
+
+    #[test]
+    fn inline_style_declarations_track_parsed_importance() {
+        let location = m::Location {
+            file: "index.html".into(),
+            line: 1,
+            column: 1,
+            start: 0,
+            end: 1,
+        };
+        let (style, unresolved, _) = inline_style_declarations(
+            "color: red !important; width: 10px; opacity: 0.5 !\\69 mportant",
+            &location,
+        );
+        assert!(unresolved.is_empty(), "{unresolved:#?}");
+        let importance = |property| {
+            style
+                .iter()
+                .find(|declaration| declaration.property == property)
+                .map(|declaration| declaration.important)
+        };
+        assert_eq!(importance(m::StyleProperty::Color), Some(Some(true)));
+        assert_eq!(importance(m::StyleProperty::Width), Some(Some(false)));
+        assert_eq!(importance(m::StyleProperty::Opacity), Some(Some(true)));
     }
 
     #[test]

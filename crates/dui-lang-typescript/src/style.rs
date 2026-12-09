@@ -152,13 +152,13 @@ fn css_property_name(name: &str) -> String {
     }
     css_name
 }
-fn inline(f: &File, pair: Ast<'_>) -> Option<(Vec<P>, V)> {
+fn inline(f: &File, pair: Ast<'_>, value_text: Option<&str>) -> Option<(Vec<P>, V)> {
     let name = f.name(pair, "key")?;
     let raw = field(pair, "value")?;
     if name == "flexGrow" {
         let source = f.text(raw);
         let value = match unwrap_expr(raw).kind() {
-            "string" => crate::literal(f, raw).and_then(|v| grow_factor(v.as_str()?)),
+            "string" => value_text.and_then(grow_factor),
             "number" | "unary_expression" => grow_factor(f.text(unwrap_expr(raw))),
             _ => None,
         }
@@ -173,7 +173,7 @@ fn inline(f: &File, pair: Ast<'_>) -> Option<(Vec<P>, V)> {
     let css_name = css_property_name(name);
     if let Some(props) = spacing(&css_name) {
         let value = match crate::literal(f, raw) {
-            Some(serde_json::Value::String(text)) => spacing_value(&css_name, &text)?,
+            Some(serde_json::Value::String(_)) => spacing_value(&css_name, value_text?)?,
             _ if matches!(raw.kind(), "number" | "unary_expression") => {
                 let n = f.text(raw).parse::<f64>().ok().filter(|v| v.is_finite())?;
                 if css_name.starts_with("padding") && n < 0. {
@@ -198,8 +198,10 @@ fn inline(f: &File, pair: Ast<'_>) -> Option<(Vec<P>, V)> {
                         value: n,
                         unit: m::LengthUnit::Px,
                     })
+                } else if v.is_string() {
+                    size_value(property, value_text?)
                 } else {
-                    size_value(property, v.as_str()?)
+                    None
                 }
             })
             .unwrap_or_else(|| V::Unresolved {
@@ -209,10 +211,7 @@ fn inline(f: &File, pair: Ast<'_>) -> Option<(Vec<P>, V)> {
             });
         return Some((vec![property], value));
     }
-    if let Some(parts) = alignment_shorthand(
-        &css_name,
-        literal.as_ref().and_then(|v| v.as_str()).unwrap_or(""),
-    ) {
+    if let Some(parts) = alignment_shorthand(&css_name, value_text.unwrap_or("")) {
         return Some((parts.iter().map(|(p, _)| *p).collect(), {
             let first = parts[0].1.clone();
             if parts.iter().all(|(_, value)| *value == first) {
@@ -222,11 +221,7 @@ fn inline(f: &File, pair: Ast<'_>) -> Option<(Vec<P>, V)> {
             }
         }));
     }
-    if let Some(mapped) = flex_keyword(
-        &css_name,
-        literal.as_ref().and_then(|v| v.as_str()),
-        f.text(raw),
-    ) {
+    if let Some(mapped) = flex_keyword(&css_name, value_text, f.text(raw)) {
         return Some(mapped);
     }
     if name == "letterSpacing" {
@@ -241,10 +236,7 @@ fn inline(f: &File, pair: Ast<'_>) -> Option<(Vec<P>, V)> {
                     value,
                     unit: m::LengthUnit::Px,
                 }),
-            _ => literal
-                .as_ref()
-                .and_then(|v| v.as_str())
-                .and_then(letter_spacing),
+            _ => value_text.and_then(letter_spacing),
         }
         .unwrap_or_else(|| V::Unresolved {
             text: f.text(raw).into(),
@@ -254,17 +246,12 @@ fn inline(f: &File, pair: Ast<'_>) -> Option<(Vec<P>, V)> {
         return Some((vec![P::LetterSpacing], value));
     }
     if name == "lineHeight" {
-        let value = line_height(
-            literal
-                .as_ref()
-                .and_then(|v| v.as_str())
-                .unwrap_or(f.text(raw)),
-        )
-        .unwrap_or_else(|| V::Unresolved {
-            text: f.text(raw).into(),
-            reason: "Unsupported line height".into(),
-            refinement: None,
-        });
+        let value =
+            line_height(value_text.unwrap_or(f.text(raw))).unwrap_or_else(|| V::Unresolved {
+                text: f.text(raw).into(),
+                reason: "Unsupported line height".into(),
+                refinement: None,
+            });
         return Some((vec![P::LineHeight], value));
     }
     let val = literal?;
@@ -276,7 +263,7 @@ fn inline(f: &File, pair: Ast<'_>) -> Option<(Vec<P>, V)> {
                     unit: m::LengthUnit::Px,
                 }
             } else {
-                uniform_gap(val.as_str()?)?
+                uniform_gap(value_text?)?
             };
             return Some((vec![P::Gap], value));
         }
@@ -289,14 +276,14 @@ fn inline(f: &File, pair: Ast<'_>) -> Option<(Vec<P>, V)> {
                 } else {
                     P::Background
                 }],
-                color(val.as_str()?)?,
+                color(value_text?)?,
             ));
         }
         "order" => {
             let n = val
                 .as_i64()
                 .and_then(|n| i32::try_from(n).ok())
-                .or_else(|| val.as_str()?.trim().parse::<i32>().ok())?;
+                .or_else(|| value_text?.trim().parse::<i32>().ok())?;
             return Some((
                 vec![P::Order],
                 V::Number {
@@ -317,13 +304,13 @@ fn inline(f: &File, pair: Ast<'_>) -> Option<(Vec<P>, V)> {
             ));
         }
         "visibility" => {
-            return dui_css::declaration("visibility", val.as_str()?);
+            return dui_css::declaration("visibility", value_text?);
         }
         "tabSize" => {
             if let Some(n) = val.as_f64().filter(|n| n.is_finite() && *n >= 0.0) {
                 return Some((vec![P::TabSize], V::Number { value: n }));
             }
-            return dui_css::declaration("tab-size", val.as_str()?);
+            return dui_css::declaration("tab-size", value_text?);
         }
         _ => return None,
     };
@@ -333,7 +320,7 @@ fn inline(f: &File, pair: Ast<'_>) -> Option<(Vec<P>, V)> {
             unit: m::LengthUnit::Px,
         }
     } else {
-        length(val.as_str()?)?
+        length(value_text?)?
     };
     Some((props, value))
 }
@@ -359,10 +346,14 @@ pub(crate) fn value_attribute(
     } else {
         "Unsupported style syntax"
     };
-    let mut record = |text: &str, location: m::Location, mapped: Option<(Vec<P>, V)>| {
+    let mut record = |text: &str,
+                      location: m::Location,
+                      mapped: Option<(Vec<P>, V)>,
+                      importance: Option<bool>| {
         if let Some((props, value)) = mapped {
             for property in props {
                 element.style.push(m::StyleDeclaration {
+                    important: importance,
                     property,
                     value: export_value(value.clone(), text),
                     when: None,
@@ -401,29 +392,48 @@ pub(crate) fn value_attribute(
                 }
                 loc.start += offset as u32;
                 loc.end = loc.start + word.len() as u32;
-                record(word, loc, None);
+                record(word, loc, None, None);
                 at = offset + word.len();
             }
             return;
         }
         if !class && first(value).is_some() && unwrap_expr(value).kind() == "object" {
             for pair in children(unwrap_expr(value)) {
-                let expanded = f.name(pair, "key").and_then(|name| {
-                    let val = crate::literal(f, field(pair, "value")?)?;
-                    shorthand(&css_property_name(name), val.as_str()?)
-                });
+                let literal = field(pair, "value").and_then(|raw| crate::literal(f, raw));
+                let (value_text, importance) = literal
+                    .as_ref()
+                    .and_then(|value| value.as_str())
+                    .map(|text| {
+                        let (stripped, importance) =
+                            dui_css::syntax::split_declaration_importance(text);
+                        (Some(stripped), importance)
+                    })
+                    .unwrap_or((None, Some(false)));
+                let expanded = f
+                    .name(pair, "key")
+                    .and_then(|name| shorthand(&css_property_name(name), value_text?));
                 if let Some(sides) = expanded {
                     for (property, value) in sides {
-                        record(f.text(pair), f.loc(pair), Some((vec![property], value)))
+                        record(
+                            f.text(pair),
+                            f.loc(pair),
+                            Some((vec![property], value)),
+                            importance,
+                        )
                     }
                 } else {
-                    record(f.text(pair), f.loc(pair), inline(f, pair))
+                    record(
+                        f.text(pair),
+                        f.loc(pair),
+                        inline(f, pair, value_text),
+                        importance,
+                    )
                 }
             }
             return;
         }
     }
-    record(source_text, source_location, None)
+    record(source_text, source_location, None, None)
 }
 
 pub fn attribute(f: &File, attr: Ast<'_>, stylesheet_needs_build: bool, element: &mut m::Element) {

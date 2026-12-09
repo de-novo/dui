@@ -5,8 +5,8 @@
 use super::{
     Component, Condition, Edge, EdgeTarget, Expr, FontSource, GridTrack, Location, Match, Motion,
     MotionEasing, MotionTrigger, Node, ReaderCapabilities, ReaderFeature, ReducedMotion,
-    RemoteResource, SCHEMA_VERSION, Slot, SourceModel, StyleDeclaration, StyleProperty, StyleValue,
-    TransformOperation, TypeRef,
+    RemoteResource, SCHEMA_VERSION, Slot, SourceModel, StyleDeclaration, StyleProperty,
+    StyleSyntax, StyleValue, TransformOperation, TypeRef,
 };
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt;
@@ -2266,6 +2266,12 @@ impl<'a> Check<'a> {
                 );
             }
         }
+        if declaration.important.is_some() && declaration.from.syntax != StyleSyntax::Inline {
+            self.error(
+                format!("{pointer}/important"),
+                "is only valid on an element-attached inline declaration",
+            );
+        }
         self.non_empty(format!("{pointer}/from/text"), &declaration.from.text);
         self.location(
             &format!("{pointer}/from/location"),
@@ -2337,6 +2343,12 @@ impl<'a> Check<'a> {
                     );
                 }
             }
+        }
+        if declaration.important.is_some() && declaration.from.syntax != StyleSyntax::Inline {
+            self.error(
+                format!("{pointer}/important"),
+                "is only valid on an element-attached inline declaration",
+            );
         }
         self.non_empty(format!("{pointer}/from/text"), &declaration.from.text);
         self.location(

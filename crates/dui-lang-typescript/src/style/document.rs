@@ -399,6 +399,7 @@ fn style_declaration(
     location: m::Location,
 ) -> m::StyleDeclaration {
     m::StyleDeclaration {
+        important: None,
         property,
         value,
         when: scheme.map(|color_scheme| m::Condition {
@@ -980,6 +981,7 @@ pub(crate) fn unresolved_for_build(
             return;
         }
         element.style.push(m::StyleDeclaration {
+            important: None,
             property,
             value: V::Unresolved {
                 text: text.clone(),

@@ -2956,6 +2956,7 @@ mod tests {
         value: &str,
     ) {
         element.style.push(sm::StyleDeclaration {
+            important: None,
             property,
             value: sm::StyleValue::Keyword {
                 value: value.to_owned(),
@@ -3536,6 +3537,7 @@ mod tests {
         rect.props.insert("width".to_owned(), literal("10"));
         rect.props.insert("height".to_owned(), literal("10"));
         rect.style.push(sm::StyleDeclaration {
+            important: None,
             property: sm::StyleProperty::Width,
             value: sm::StyleValue::Length {
                 value: 10.0,
@@ -3551,6 +3553,7 @@ mod tests {
             "presentation declaration"
         );
         rect.style.push(sm::StyleDeclaration {
+            important: None,
             property: sm::StyleProperty::Width,
             value: sm::StyleValue::Length {
                 value: 50.0,

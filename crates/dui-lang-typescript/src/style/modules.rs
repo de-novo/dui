@@ -175,6 +175,7 @@ fn rules(
                 }) {
                     for (property, value) in sides {
                         rule.declarations.push(m::StyleDeclaration {
+                            important: None,
                             property,
                             value: super::export_value(value, &from.text),
                             when: when.cloned(),

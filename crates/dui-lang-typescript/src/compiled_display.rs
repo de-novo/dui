@@ -233,6 +233,7 @@ pub(crate) fn class_rules(file: &syntax::File) -> Vec<m::ClassDisplay> {
                         m::ClassDisplay {
                             class_name: class.clone(),
                             declaration: m::StyleDeclaration {
+                                important: None,
                                 property: m::StyleProperty::Display,
                                 value: m::StyleValue::Keyword {
                                     value: value.into(),
