@@ -1,6 +1,7 @@
 # dui 소스 모델
 > 또한 never-settled 실행 보고서의 `settled` quiet-settle 의미, `completedWithoutFatalError` 필드, 모든 virtual timer/animation-frame mutation의 time-dependent/unverified 규칙은 아직 동기화되지 않았습니다.
 
+> 2026-12-10: 영어판에 HTML `align` 힌트의 `-webkit-left`/`-webkit-center`/`-webkit-right` 블록 하향 정렬 모델 설명(#937)이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 또한 실행기가 drain 진입, 각 timer/animation-frame callback 뒤, viewport scroll 위치 사이, snapshot/serialization 전에 host task boundary를 기다리는 단일 event-loop 규칙은 아직 동기화되지 않았습니다.
 > 또한 요소 부착 declaration의 선택적 `important` 불리언, inline `!important`의 캐스케이드 순서와 unreadable stylesheet 규칙은 아직 동기화되지 않았습니다 (#934).
 > 또한 실행기가 각 애플리케이션 작업 뒤 완전한 microtask checkpoint를 관찰한 다음 virtual timer를 선택하는 event-loop 순서 규칙은 아직 동기화되지 않았습니다.
