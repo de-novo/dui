@@ -971,12 +971,12 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>) {
                         );
                         return;
                     };
-                    browserless_expand::ExecuteTimeSelection::TimeMs(time_ms)
+                    crate::browserless_expand::ExecuteTimeSelection::TimeMs(time_ms)
                 }
                 Some(value) if value == "settle" => {
-                    browserless_expand::ExecuteTimeSelection::Settle
+                    crate::browserless_expand::ExecuteTimeSelection::Settle
                 }
-                _ => browserless_expand::ExecuteTimeSelection::Combined,
+                _ => crate::browserless_expand::ExecuteTimeSelection::Combined,
             };
             let body = session
                 .execution_service()
