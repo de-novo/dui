@@ -1,4 +1,5 @@
 # dui 소스 모델
+> 또한 never-settled 실행 보고서의 `settled` quiet-settle 의미, `completedWithoutFatalError` 필드, 모든 virtual timer/animation-frame mutation의 time-dependent 규칙은 아직 동기화되지 않았습니다.
 
 > 또한 실행기가 drain 진입, 각 timer/animation-frame callback 뒤, viewport scroll 위치 사이, snapshot/serialization 전에 host task boundary를 기다리는 단일 event-loop 규칙은 아직 동기화되지 않았습니다.
 > 또한 실행기가 각 애플리케이션 작업 뒤 완전한 microtask checkpoint를 관찰한 다음 virtual timer를 선택하는 event-loop 순서 규칙은 아직 동기화되지 않았습니다.

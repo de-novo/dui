@@ -1852,6 +1852,13 @@ fn json_u64(value: Option<&Value>) -> u64 {
     value.and_then(Value::as_u64).unwrap_or_default()
 }
 
+fn execution_completed_without_fatal_error(execution: &Value) -> bool {
+    execution
+        .get("completedWithoutFatalError")
+        .and_then(Value::as_bool)
+        == Some(true)
+}
+
 fn validate_static_document_execution(
     execution: &Value,
     allow_module_scripts: bool,
@@ -2050,7 +2057,7 @@ fn document_root_proof(
         .and_then(Value::as_array)
         .is_some_and(|modules| !modules.is_empty())
         || json_u64(mount.get("moduleScriptCount")) > 0;
-    if !executed_module || execution.get("settled").and_then(Value::as_bool) == Some(false) {
+    if !executed_module || !execution_completed_without_fatal_error(execution) {
         return false;
     }
     let initial_markup_replaced = mount
@@ -2160,7 +2167,7 @@ fn validate_executed_tree(
     if static_document {
         validate_static_document_execution(execution, allow_static_module_scripts)?;
     } else {
-        if execution.get("settled").and_then(Value::as_bool) == Some(false) {
+        if !execution_completed_without_fatal_error(execution) {
             let reason = execution
                 .pointer("/moduleError/message")
                 .and_then(Value::as_str)
@@ -4114,8 +4121,11 @@ fn structured_runtime_failure(output: &Value) -> Option<(String, Value)> {
     let module_error = output.get("moduleError").and_then(Value::as_object);
     let uncaught = output.get("uncaughtErrors").and_then(Value::as_array);
     let has_uncaught = uncaught.is_some_and(|items| !items.is_empty());
-    let unsettled = output.get("settled").and_then(Value::as_bool) == Some(false);
-    if failure.is_none() && module_error.is_none() && !has_uncaught && !unsettled {
+    let incomplete = output
+        .get("completedWithoutFatalError")
+        .and_then(Value::as_bool)
+        != Some(true);
+    if failure.is_none() && module_error.is_none() && !has_uncaught && !incomplete {
         return None;
     }
     let code = failure
@@ -4159,6 +4169,10 @@ fn structured_runtime_failure(output: &Value) -> Option<(String, Value)> {
         "partialDom": {
             "elementCount": output.get("elements").and_then(Value::as_array).map_or(0, Vec::len),
             "settled": output.get("settled").and_then(Value::as_bool).unwrap_or(false),
+            "completedWithoutFatalError": output
+                .get("completedWithoutFatalError")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
             "clientMounted": output
                 .get("mount")
                 .and_then(|mount| mount.get("clientMounted"))
@@ -5032,7 +5046,7 @@ fn observe_boot_routing_mode(context: &ProbeContext) -> Option<String> {
             .get("uncaughtErrors")
             .and_then(Value::as_array)
             .is_some_and(|errors| !errors.is_empty())
-        || execution.output.get("settled").and_then(Value::as_bool) == Some(false);
+        || !execution_completed_without_fatal_error(&execution.output);
     if boot_failed {
         return None;
     }

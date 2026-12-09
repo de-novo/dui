@@ -381,6 +381,7 @@ fn execute_is_explicit_deterministic_materializes_images_and_leaves_unknown_pend
         Some(2)
     );
     assert_eq!(report["settled"], true);
+    assert_eq!(report["completedWithoutFatalError"], true);
 }
 
 #[test]
@@ -6345,7 +6346,10 @@ throw new TypeError('sync module render failure');
             &fs::read(&report_path).expect("structured failure execution report"),
         )
         .expect("report json");
-        assert_eq!(report["settled"], false, "{label}: {report}");
+        assert_eq!(
+            report["completedWithoutFatalError"], false,
+            "{label}: {report}"
+        );
         assert_eq!(
             report["failure"]["code"], expected_code,
             "{label}: {report}"

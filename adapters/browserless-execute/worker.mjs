@@ -510,7 +510,6 @@ const SETTLE_QUIET_MS = 500;
 const TIME_STATE_MAX_COUNT = 8;
 const TIME_STATE_HORIZON_MS = 10000;
 let runningTimeDependentCallback = false;
-let runningRecurringCallback = false;
 // The callback function a virtual timer is running, through its microtask checkpoint.
 let runningTimerCallback = null;
 let runningAnimationFrame = false;
@@ -778,31 +777,34 @@ Object.defineProperty(deterministicPerformance, 'setResourceTimingBufferSize', {
 define('performance', deterministicPerformance);
 // Time-dependent DOM state: elements that a callback pending at settle (see
 // SETTLE_QUIET_MS) mutates or inserts (with the inserted subtrees) are recorded, so their values
-// are reported as time-dependent instead of as a fact about the screen. While the
-// document never goes quiet, recurring timers' changes are recorded separately.
+// are reported as time-dependent instead of as a fact about the screen. Every timer or
+// animation-frame mutation is also recorded: when the document never goes quiet, the executor
+// cannot prove that such a value is independent of the drain bound.
 const timeMutatedElements = new WeakSet();
 const timeInsertedNodes = new WeakSet();
-const recurringMutatedElements = new WeakSet();
-const recurringInsertedNodes = new WeakSet();
+const timerMutatedElements = new WeakSet();
+const timerInsertedNodes = new WeakSet();
+function attributeMutationRecord(record, mutated, inserted) {
+  if (record.type === 'childList') {
+    for (const added of record.addedNodes) {
+      if (added.nodeType === 1) inserted.add(added);
+      else if (added.parentElement) mutated.add(added.parentElement);
+    }
+    for (const removed of record.removedNodes) {
+      if (removed.nodeType !== 1 && record.target.nodeType === 1) mutated.add(record.target);
+    }
+  } else if (record.type === 'characterData') {
+    if (record.target.parentElement) mutated.add(record.target.parentElement);
+  } else if (record.target.nodeType === 1) {
+    mutated.add(record.target);
+  }
+}
 function attributeTimeMutations(records) {
   if (records.length) lastMutationTime = virtualNow;
-  const mutated = runningTimeDependentCallback ? timeMutatedElements : runningRecurringCallback ? recurringMutatedElements : null;
-  const inserted = runningTimeDependentCallback ? timeInsertedNodes : runningRecurringCallback ? recurringInsertedNodes : null;
-  if (!mutated || !inserted) return;
+  if (runningTimerCallback === null) return;
   for (const record of records) {
-    if (record.type === 'childList') {
-      for (const added of record.addedNodes) {
-        if (added.nodeType === 1) inserted.add(added);
-        else if (added.parentElement) mutated.add(added.parentElement);
-      }
-      for (const removed of record.removedNodes) {
-        if (removed.nodeType !== 1 && record.target.nodeType === 1) mutated.add(record.target);
-      }
-    } else if (record.type === 'characterData') {
-      if (record.target.parentElement) mutated.add(record.target.parentElement);
-    } else if (record.target.nodeType === 1) {
-      mutated.add(record.target);
-    }
+    attributeMutationRecord(record, timerMutatedElements, timerInsertedNodes);
+    if (runningTimeDependentCallback) attributeMutationRecord(record, timeMutatedElements, timeInsertedNodes);
   }
 }
 // Observed only while a timer callback and its microtask run, so boot work pays nothing.
@@ -841,7 +843,6 @@ async function drainVirtualTimers(maxRecurringCallbacks = 512, maxCallbacks = 81
     fired += 1;
     if (chosen.timer.recurring) recurringFired += 1;
     runningTimeDependentCallback = settleTime !== null && virtualNow >= settleTime;
-    runningRecurringCallback = Boolean(chosen.timer.recurring);
     runningAnimationFrame = Boolean(chosen.timer.animationFrame);
     runningCallbackStateTime = typeof chosen.timer.stateTime === 'number' ? chosen.timer.stateTime : virtualNow;
     runningTimerCallback = chosen.timer.callback;
@@ -860,7 +861,6 @@ async function drainVirtualTimers(maxRecurringCallbacks = 512, maxCallbacks = 81
       await captureRequestedTimeSnapshot('time', runningCallbackStateTime);
     }
     runningTimeDependentCallback = false;
-    runningRecurringCallback = false;
     runningAnimationFrame = false;
     runningCallbackStateTime = null;
     runningTimerCallback = null;
@@ -4727,14 +4727,16 @@ function serializeNode(node, insertedByTimer = false, exactTimeState = false) {
   }
   if (node.nodeType !== 1) return null;
   // A subtree a late callback inserted is time-dependent as a whole; an element whose
-  // attributes or text it changed is time-dependent itself.
+  // attributes or text it changed is time-dependent itself. A never-settled document has no
+  // quiet settle time, so every observed timer or animation-frame mutation is dependent on
+  // where the drain bound stopped that unfinished timeline.
   const neverSettled = settleTime === null && virtualTimers.size > 0;
   const inserted = !exactTimeState && (insertedByTimer
     || timeInsertedNodes.has(node)
-    || (neverSettled && recurringInsertedNodes.has(node)));
+    || (neverSettled && timerInsertedNodes.has(node)));
   const timeDependent = !exactTimeState && (inserted
     || timeMutatedElements.has(node)
-    || (neverSettled && recurringMutatedElements.has(node)));
+    || (neverSettled && timerMutatedElements.has(node)));
   const attrs = {};
   for (const attr of node.attributes) attrs[attr.name] = attr.value;
   const measurementReadsForNode = unresolvedMeasurementElements.get(node);
@@ -5724,7 +5726,8 @@ const result = {
     pathHistoryCalls: routingEvidence.pathHistoryCalls,
     hashRouteChanged,
   },
-  settled: fatalError === null,
+  settled: settleTime !== null,
+  completedWithoutFatalError: fatalError === null,
   failure: fatalError
     ? {
         code: failureCode,
@@ -5810,4 +5813,4 @@ const result = {
 mkdirSync(path.dirname(out), { recursive: true });
 writeFileSync(out, `${JSON.stringify(result, null, 2)}\n`);
 window.close();
-console.log(JSON.stringify({ out, settled: result.settled, elements: elements.length, wallMs: result.metrics.wallMs, maxRssBytes: result.metrics.maxRssBytes, moduleError: moduleError?.message, pendingNetwork: network.pending.length }));
+console.log(JSON.stringify({ out, settled: result.settled, completedWithoutFatalError: result.completedWithoutFatalError, elements: elements.length, wallMs: result.metrics.wallMs, maxRssBytes: result.metrics.maxRssBytes, moduleError: moduleError?.message, pendingNetwork: network.pending.length }));
