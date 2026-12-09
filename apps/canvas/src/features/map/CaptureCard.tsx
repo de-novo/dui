@@ -11,7 +11,7 @@ import {
 } from "../model/ApproximateModelFrame";
 import type { Model, SourceModelRenderer } from "../model/modelDocument";
 import type { SourceInputRenderContext, SourceInputs } from "../model/sourceInputs";
-import { useExecutedExpansion } from "../model/useExecutedExpansion";
+import { executionRouteForScreen, useExecutedExpansion } from "../model/useExecutedExpansion";
 import { SourceStatePicker } from "../model/StatePicker";
 import { defaultModelViewportHeight } from "../../model/selection";
 import {
@@ -124,6 +124,7 @@ export function CaptureCard({
   const execution = useExecutedExpansion({
     runKey: afterRunKey,
     component: screen.component,
+    route: executionRouteForScreen(sourceModel, screen),
     width: logicalModelWidth,
     height: logicalModelHeight,
     state: requestedState,

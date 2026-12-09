@@ -22,6 +22,30 @@ type ResultForKey = {
   value: ExecutedExpansion;
 };
 
+/** The concrete route declared for this exact viewer screen, when the frozen/hot model proves it. */
+export function executionRouteForScreen(
+  sourceModel: Model | undefined,
+  screen: { id: string; path: string; component?: string },
+): string | undefined {
+  if (!sourceModel || !screen.component) return undefined;
+  const screens = sourceModel.screens ?? [];
+  const byId = screens.filter(
+    (candidate) => candidate.id === screen.id && candidate.component === screen.component,
+  );
+  if (byId.length === 1 && typeof byId[0].route === "string" && byId[0].route) {
+    return byId[0].route;
+  }
+  if (
+    screen.path.startsWith("/") &&
+    screens.some(
+      (candidate) => candidate.component === screen.component && candidate.route === screen.path,
+    )
+  ) {
+    return screen.path;
+  }
+  return undefined;
+}
+
 /**
  * Poll one background browserless expansion. The hook deliberately returns no replacement
  * while the job is pending: callers keep painting their already available static expansion.
@@ -29,6 +53,7 @@ type ResultForKey = {
 export function useExecutedExpansion({
   runKey,
   component,
+  route,
   width,
   height,
   state,
@@ -36,6 +61,7 @@ export function useExecutedExpansion({
 }: {
   runKey?: string;
   component?: string;
+  route?: string;
   width: number;
   height?: number;
   state?: string | null;
@@ -49,6 +75,7 @@ export function useExecutedExpansion({
   const requestKey = JSON.stringify([
     runKey,
     component,
+    route ?? null,
     width,
     height ?? null,
     state ?? null,
@@ -73,6 +100,7 @@ export function useExecutedExpansion({
           component: executionComponent,
           width: String(width),
         });
+        if (route) params.set("route", route);
         if (height && Number.isFinite(height) && height > 0) {
           params.set("height", String(height));
         }
@@ -155,7 +183,7 @@ export function useExecutedExpansion({
       controller.abort();
       if (timer !== undefined) window.clearTimeout(timer);
     };
-  }, [executable, runKey, component, width, height, state, revision, requestKey]);
+  }, [executable, runKey, component, route, width, height, state, revision, requestKey]);
 
   if (!executionEnabled) {
     return { status: "disabled", reason: "execution-disabled-by-static-export" };

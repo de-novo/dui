@@ -305,6 +305,7 @@ fn expand_command_with_os_language(
 ) -> Reply {
     let mut model_path: Option<&Path> = None;
     let mut component: Option<String> = None;
+    let mut screen_id: Option<String> = None;
     let mut inputs_path: Option<&Path> = None;
     let mut state: Option<String> = None;
     let mut width: Option<f64> = None;
@@ -323,6 +324,11 @@ fn expand_command_with_os_language(
                 return Err(failure(2, "missing value for --component"));
             };
             component = Some(value.to_owned());
+        } else if arg == "--screen" {
+            let Some(value) = iter.next().and_then(|v| v.to_str()) else {
+                return Err(failure(2, "missing value for --screen"));
+            };
+            screen_id = Some(value.to_owned());
         } else if arg == "--inputs" {
             let Some(value) = iter.next() else {
                 return Err(failure(2, "missing value for --inputs"));
@@ -501,19 +507,53 @@ fn expand_command_with_os_language(
         } else {
             return Err(failure(
                 2,
-                "expected expand MODEL --component ID [--inputs FILE] [--state NAME] [--width PX] [--height PX] [--font-size PX] [--media-env NAME=VALUE] [--language TAG] [--resource-availability RESOURCE=STATE] [--out FILE] [--cascade-report FILE] [--execute …]",
+                "expected expand MODEL (--component ID | --screen ID) [--inputs FILE] [--state NAME] [--width PX] [--height PX] [--font-size PX] [--media-env NAME=VALUE] [--language TAG] [--resource-availability RESOURCE=STATE] [--out FILE] [--cascade-report FILE] [--execute …]",
             ));
         }
     }
     let Some(model_path) = model_path else {
         return Err(failure(2, "expand requires a schema-v1 model path"));
     };
-    let Some(component) = component else {
-        return Err(failure(2, "expand requires --component ID"));
-    };
     let model_bytes = fs::read(model_path).map_err(|e| failure(2, &e.to_string()))?;
     let model: dui_core::source_model::SourceModel =
         serde_json::from_slice(&model_bytes).map_err(|e| failure(2, &e.to_string()))?;
+    let component = match (component, screen_id) {
+        (Some(_), Some(_)) => {
+            return Err(failure(2, "--screen cannot be combined with --component"));
+        }
+        (Some(component), None) => component,
+        (None, Some(screen_id)) => {
+            let matches: Vec<_> = model
+                .screens
+                .iter()
+                .filter(|screen| screen.id == screen_id)
+                .collect();
+            let [screen] = matches.as_slice() else {
+                return Err(failure(
+                    2,
+                    &format!("screen {screen_id} does not exist in the source model"),
+                ));
+            };
+            if let Some(route) = screen.route.as_deref() {
+                let route = browserless_expand::normalize_route_path(route);
+                if let Some(requested) = execute.route.as_deref()
+                    && browserless_expand::normalize_route_path(requested) != route
+                {
+                    return Err(failure(
+                        2,
+                        &format!(
+                            "--execute-route {requested} conflicts with screen {screen_id} route {route}"
+                        ),
+                    ));
+                }
+                execute.route = Some(route);
+            }
+            screen.component.clone()
+        }
+        (None, None) => {
+            return Err(failure(2, "expand requires --component ID or --screen ID"));
+        }
+    };
     let archive_inputs = inputs_path
         .map(|path| Path::new(path).to_path_buf())
         .or_else(|| {

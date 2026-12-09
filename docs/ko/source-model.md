@@ -1,4 +1,5 @@
 # dui 소스 모델
+> 또한 `--screen` 화면 주소 확장과 viewer/card 실행이 공유 라우트 화면의 concrete route를 전달하는 규칙은 아직 동기화되지 않았습니다.
 > 또한 never-settled 실행 보고서의 `settled` quiet-settle 의미, `completedWithoutFatalError` 필드, 모든 virtual timer/animation-frame mutation의 time-dependent/unverified 규칙은 아직 동기화되지 않았습니다.
 
 > 2026-12-10: 영어판에 HTML `align` 힌트의 `-webkit-left`/`-webkit-center`/`-webkit-right` 블록 하향 정렬 모델 설명(#937)이 추가되었다. 이 번역은 아직 반영하지 않았다.

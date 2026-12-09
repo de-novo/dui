@@ -57,6 +57,7 @@ pub(crate) struct ExecutionWork {
     pub model: Arc<SourceModel>,
     pub revision: u64,
     pub component: String,
+    pub route: Option<String>,
     pub state: Option<String>,
     pub time: browserless_expand::ExecuteTimeSelection,
     pub width: f64,
@@ -233,6 +234,7 @@ fn job_key(work: &ExecutionWork) -> String {
     json!([
         work.revision,
         work.component,
+        work.route,
         work.state,
         time,
         work.width,
@@ -325,6 +327,7 @@ fn execute_work(work: &ExecutionWork, cancel: &Arc<AtomicBool>) -> Value {
     };
     let execute = browserless_expand::ExecuteOptions {
         enabled: true,
+        route: work.route.clone(),
         execute_time: work.time,
         language: expand_options.values.environment.language.clone(),
         cancellation: Some(cancel.clone()),
@@ -454,11 +457,75 @@ mod tests {
             model: Arc::new(test_model()),
             revision,
             component: component.to_owned(),
+            route: None,
             state: None,
             time: browserless_expand::ExecuteTimeSelection::Combined,
             width: 390.0,
             height: Some(844.0),
         }
+    }
+
+    fn shared_route_model() -> SourceModel {
+        let mut model = test_model();
+        let location = model.components[0].location.clone();
+        model.screens = ["/alpha", "/beta"]
+            .into_iter()
+            .map(|route| dui_core::source_model::Screen {
+                id: format!("route:{route}"),
+                name: route.trim_start_matches('/').to_owned(),
+                route: Some(route.to_owned()),
+                route_template: None,
+                component: "root".to_owned(),
+                layout_chain: Vec::new(),
+                origin: dui_core::source_model::Origin::Syntax,
+                location: location.clone(),
+            })
+            .collect();
+        model
+    }
+
+    #[test]
+    fn screen_route_is_part_of_the_job_key_and_reaches_preparation() {
+        let cancel = Arc::new(AtomicBool::new(false));
+        let mut alpha = work(0, "root");
+        alpha.model = Arc::new(shared_route_model());
+        alpha.route = Some("/alpha".to_owned());
+        let mut beta = alpha.clone();
+        beta.route = Some("/beta".to_owned());
+        assert_ne!(job_key(&alpha), job_key(&beta));
+
+        let directory = tempfile::tempdir().expect("tempdir");
+        let project = directory.path().join("project");
+        let archive = directory.path().join("archive");
+        fs::create_dir_all(&project).expect("project");
+        fs::create_dir_all(&archive).expect("archive");
+        fs::write(
+            archive.join("snapshot.json"),
+            serde_json::to_vec(&json!({"projectRoot": project})).expect("snapshot json"),
+        )
+        .expect("snapshot");
+        alpha.archive_root = archive.clone();
+        beta.archive_root = archive;
+
+        let mut unrouted = alpha.clone();
+        unrouted.route = None;
+        let unrouted_response = execute_work(&unrouted, &cancel);
+        let unrouted_reason = unrouted_response["execution"]["reason"]
+            .as_str()
+            .unwrap_or_default();
+        assert!(
+            unrouted_reason.contains("screen of 2 routes"),
+            "component-only work must still fail closed: {unrouted_reason}"
+        );
+
+        let routed_response = execute_work(&alpha, &cancel);
+        let routed_reason = routed_response["execution"]["reason"]
+            .as_str()
+            .unwrap_or_default();
+        assert!(
+            !routed_reason.contains("screen of 2 routes"),
+            "the screen route must reach execution preparation: {routed_reason}"
+        );
     }
 
     #[test]

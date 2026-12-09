@@ -826,7 +826,7 @@ fn module_inside_artifact(artifact: &Path, module: &str) -> bool {
     path == artifact || path.starts_with(artifact)
 }
 
-fn normalize_route_path(raw: &str) -> String {
+pub(crate) fn normalize_route_path(raw: &str) -> String {
     let trimmed = raw.trim().split(['?', '#']).next().unwrap_or(raw).trim();
     let mut out = if trimmed.starts_with('/') {
         trimmed.to_owned()

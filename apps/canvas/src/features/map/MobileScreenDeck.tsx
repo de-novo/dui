@@ -17,7 +17,7 @@ import {
 import type { Model, SourceModelRenderer } from "../model/modelDocument";
 import type { SourceInputRenderContext, SourceInputs } from "../model/sourceInputs";
 import { SourceStatePicker } from "../model/StatePicker";
-import { useExecutedExpansion } from "../model/useExecutedExpansion";
+import { executionRouteForScreen, useExecutedExpansion } from "../model/useExecutedExpansion";
 import { liveCell, useLiveFrame } from "./liveFrames";
 import { defaultModelViewportHeight } from "../../model/selection";
 import { memo, useContext, useState } from "react";
@@ -87,6 +87,7 @@ const MobileApproximateCard = memo(
     const execution = useExecutedExpansion({
       runKey,
       component: screen.component,
+      route: executionRouteForScreen(model, screen),
       width,
       height,
       state: requestedState,
