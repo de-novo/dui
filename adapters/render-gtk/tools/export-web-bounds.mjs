@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL, fileURLToPath } from "node:url";
 import { ChromeCdp } from "../../render-web/dist/chrome.js";
-import { pageHtml } from "../../render-web/dist/render-page.js";
+import { pageHtml, resolvedRenderColorScheme } from "../../render-web/dist/render-page.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const webRoot = path.resolve(here, "../../render-web");
@@ -30,7 +30,7 @@ fs.mkdirSync(path.dirname(outPath), { recursive: true });
 fs.writeFileSync(htmlPath, html);
 const cdp = await ChromeCdp.launch();
 try {
-  const page = await cdp.page(width, height);
+  const page = await cdp.page(width, height, resolvedRenderColorScheme(model, input));
   await cdp.navigate(page, pathToFileURL(htmlPath).href);
   await cdp.evaluate(
     page,

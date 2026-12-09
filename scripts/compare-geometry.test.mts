@@ -384,3 +384,125 @@ test("only the explicit font-evidence marker excludes a geometry row", () => {
     rmSync(stage, { recursive: true, force: true });
   }
 });
+
+test("renderer placeholders are background-not-comparable, never mismatches", () => {
+  const stage = mkdtempSync(join(tmpdir(), "dui-geometry-placeholder-"));
+  try {
+    const modelPath = join(stage, "model.json");
+    const chromePath = join(stage, "chrome.json");
+    const boxesPath = join(stage, "boxes.json");
+    const outPath = join(stage, "geometry.json");
+    writeFileSync(
+      modelPath,
+      JSON.stringify({
+        components: [
+          {
+            id: "test#Root",
+            root: {
+              kind: "element",
+              id: "body",
+              tag: "body",
+              style: [],
+              props: {},
+              children: [
+                {
+                  kind: "element",
+                  id: "canvas-node",
+                  tag: "canvas",
+                  style: [],
+                  props: {},
+                  children: [],
+                },
+              ],
+            },
+          },
+        ],
+      }),
+    );
+    writeFileSync(
+      chromePath,
+      JSON.stringify({
+        viewport: { width: 400, height: 300 },
+        elements: [
+          { index: 0, tag: "html", xpath: "/html[1]", rendered: true, text: {} },
+          {
+            index: 1,
+            tag: "body",
+            xpath: "/html[1]/body[1]",
+            rendered: true,
+            text: {},
+            rect: { x: 0, y: 0, width: 400, height: 300 },
+            computed: { backgroundColor: "rgba(0, 0, 0, 0)", backgroundImage: "none" },
+          },
+          {
+            index: 2,
+            tag: "canvas",
+            xpath: "/html[1]/body[1]/canvas[1]",
+            rendered: true,
+            text: {},
+            rect: { x: 0, y: 0, width: 300, height: 150 },
+            computed: { backgroundColor: "rgba(0, 0, 0, 0)", backgroundImage: "none" },
+          },
+        ],
+      }),
+    );
+    writeFileSync(
+      boxesPath,
+      JSON.stringify([
+        {
+          id: "body",
+          x: 0,
+          y: 0,
+          width: 400,
+          height: 300,
+          background: { color: "rgba(0, 0, 0, 0)", image: "none" },
+        },
+        {
+          id: "canvas-node",
+          x: 0,
+          y: 0,
+          width: 300,
+          height: 150,
+          rendererPlaceholder: true,
+          rendererPlaceholderReason: "unrenderable (canvas drawing not rasterized)",
+          background: {
+            color: "rgb(245, 245, 245)",
+            image: "repeating-linear-gradient(135deg, red 0px, blue 6px)",
+          },
+        },
+      ]),
+    );
+    const result = spawnSync(
+      process.execPath,
+      [
+        resolve(import.meta.dirname, "compare-geometry.mts"),
+        "--model",
+        modelPath,
+        "--component",
+        "test#Root",
+        "--chrome",
+        chromePath,
+        "--boxes",
+        boxesPath,
+        "--out",
+        outPath,
+      ],
+      { encoding: "utf8" },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /backgrounds not comparable 1/);
+    assert.match(result.stdout, /does not record its emulated color scheme/);
+    const report = JSON.parse(readFileSync(outPath, "utf8"));
+    assert.equal(report.colorScheme.scheme, "light");
+    assert.equal(report.colorScheme.source, "reference-capture-default");
+    assert.equal(report.summary.background.compared, 1);
+    assert.equal(report.summary.background.matching, 1);
+    assert.equal(report.summary.background.mismatched, 0);
+    assert.equal(report.summary.background.notComparable, 1);
+    const canvas = report.rows.find((row: Record<string, unknown>) => row.nodeId === "canvas-node");
+    assert.equal(canvas.background.comparable, false);
+    assert.equal(canvas.background.reason, "unrenderable (canvas drawing not rasterized)");
+  } finally {
+    rmSync(stage, { recursive: true, force: true });
+  }
+});

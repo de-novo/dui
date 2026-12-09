@@ -3,7 +3,7 @@
 // Usage:
 //   node scripts/compare-geometry.mts --model expanded.json --component COMPONENT \
 //     --chrome chrome.json [--out report.json] [--boxes-out boxes.json] \
-//     [--width PX] [--height PX] [--alignment identity|order] [--boxes boxes.json]
+//     [--width PX] [--height PX] [--alignment identity|order] [--boxes boxes.json] [--color-scheme light|dark]
 // The script builds adapters/render-web when needed, renders the expanded model in
 // Chrome as an explicit verification step, exports every [data-dui-node] box, pairs
 // model and oracle elements with the shared identity aligner, and reports per-axis
@@ -24,6 +24,7 @@ import {
   alignElements,
   bodySubtreeElements,
   chromeAlignmentElements,
+  chromeReferenceColorScheme,
   collectModelElements,
   LAYOUT_READ_UNKNOWN,
   LAYOUT_READ_UNKNOWN_REASON,
@@ -301,7 +302,7 @@ function main(): void {
   const options = args(process.argv.slice(2));
   if (!options.model || !options.component || !options.chrome) {
     console.error(
-      "usage: node scripts/compare-geometry.mts --model expanded.json --component COMPONENT --chrome chrome.json [--out report.json] [--boxes-out boxes.json] [--boxes boxes.json] [--width PX] [--height PX] [--alignment identity|order]",
+      "usage: node scripts/compare-geometry.mts --model expanded.json --component COMPONENT --chrome chrome.json [--out report.json] [--boxes-out boxes.json] [--boxes boxes.json] [--width PX] [--height PX] [--alignment identity|order] [--color-scheme light|dark]",
     );
     process.exit(2);
   }
@@ -317,6 +318,7 @@ function main(): void {
 
   const model = readJson(options.model);
   const chrome = readJson(options.chrome);
+  const referenceColorScheme = chromeReferenceColorScheme(chrome, options["color-scheme"]);
   const component = (model.components ?? []).find((item: Json) => item.id === options.component);
   if (!component) throw new Error(`component not found: ${options.component}`);
   const width = Number(options.width ?? chrome.viewport?.width ?? 390);
@@ -343,6 +345,8 @@ function main(): void {
           String(numeric(chrome.scroll?.x)),
           "--scroll-y",
           String(numeric(chrome.scroll?.y)),
+          "--media-color-scheme",
+          referenceColorScheme.scheme,
           "--out",
           renderedPng,
           "--boxes-out",
@@ -477,7 +481,13 @@ function main(): void {
           : undefined,
         independentParentFrame: insideSvg(element) && parent !== undefined ? true : undefined,
       });
-      const renderedBackground = backgroundComparison(actual.background, oracle.computed);
+      const renderedBackground =
+        actual.rendererPlaceholder === true
+          ? {
+              comparable: false,
+              reason: String(actual.rendererPlaceholderReason ?? "renderer placeholder"),
+            }
+          : backgroundComparison(actual.background, oracle.computed);
       rows.push({
         nodeId: element.id,
         tag: element.tag,
@@ -542,7 +552,12 @@ function main(): void {
         renderer: row.renderer,
         oracle: row.oracle,
       }));
-    const backgroundRows = compared.filter((row) => row.background !== undefined);
+    const backgroundNotComparableRows = compared.filter(
+      (row) => row.background?.comparable === false,
+    );
+    const backgroundRows = compared.filter(
+      (row) => row.background !== undefined && row.background?.comparable !== false,
+    );
     const backgroundMismatches = backgroundRows.filter((row) => row.background?.equal === false);
     const backgroundPropertyCounts: Json = {};
     for (const row of backgroundMismatches) {
@@ -579,6 +594,7 @@ function main(): void {
         ? { verification: { status: "unverified", reason: LAYOUT_READ_UNKNOWN } }
         : {}),
       viewport: { width, height },
+      colorScheme: referenceColorScheme,
       boxes: boxesOut,
       alignment: {
         mode: alignment.mode,
@@ -606,6 +622,7 @@ function main(): void {
           compared: backgroundRows.length,
           matching: backgroundRows.length - backgroundMismatches.length,
           mismatched: backgroundMismatches.length,
+          notComparable: backgroundNotComparableRows.length,
           properties: backgroundPropertyCounts,
         },
       },
@@ -617,7 +634,7 @@ function main(): void {
     if (options.out) writeFileSync(options.out, `${output}\n`);
     const pct = (share: number) => `${(share * 100).toFixed(1)}%`;
     console.log(
-      `geometry compared ${compared.length}/${rows.length}; unverified (layout read unknown) ${unverifiedLayoutReadUnknownCount}; within 2px all ${pct(report.summary.within2px.all.share)} (x ${pct(report.summary.within2px.x.share)}, y ${pct(report.summary.within2px.y.share)}, width ${pct(report.summary.within2px.width.share)}, height ${pct(report.summary.within2px.height.share)}); within 4px all ${pct(report.summary.within4px.all.share)}; root causes ${rootCauseRows.length}; inherited drift ${inheritedDriftRows.length}; backgrounds matching ${backgroundRows.length - backgroundMismatches.length}/${backgroundRows.length}; paired ${alignment.paired}/${alignment.modelElements}; tag mismatches ${alignment.tagMismatches.length}; low confidence ${alignment.lowConfidence.length}`,
+      `geometry compared ${compared.length}/${rows.length}; unverified (layout read unknown) ${unverifiedLayoutReadUnknownCount}; within 2px all ${pct(report.summary.within2px.all.share)} (x ${pct(report.summary.within2px.x.share)}, y ${pct(report.summary.within2px.y.share)}, width ${pct(report.summary.within2px.width.share)}, height ${pct(report.summary.within2px.height.share)}); within 4px all ${pct(report.summary.within4px.all.share)}; root causes ${rootCauseRows.length}; inherited drift ${inheritedDriftRows.length}; backgrounds matching ${backgroundRows.length - backgroundMismatches.length}/${backgroundRows.length}; backgrounds not comparable ${backgroundNotComparableRows.length}; color scheme ${referenceColorScheme.scheme} (${referenceColorScheme.detail}); paired ${alignment.paired}/${alignment.modelElements}; tag mismatches ${alignment.tagMismatches.length}; low confidence ${alignment.lowConfidence.length}`,
     );
     for (const row of topRootCauses.slice(0, 10)) {
       console.log(
