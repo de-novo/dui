@@ -2837,6 +2837,10 @@
         "value": {
           "$ref": "#/$defs/styleValue"
         },
+        "important": {
+          "type": "boolean",
+          "description": "CSS importance of an element-attached declaration. Absent means the source is not such a declaration list or importance was not proven."
+        },
         "when": {
           "$ref": "#/$defs/condition"
         },

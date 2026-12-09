@@ -2227,6 +2227,7 @@ impl<'a> Sheet<'a> {
                 (when, Some(scheme)) => scheme_condition(when.as_ref(), scheme),
             };
             declarations.push(m::StyleDeclaration {
+                important: None,
                 property,
                 value,
                 when,
@@ -2335,6 +2336,7 @@ impl<'a> Sheet<'a> {
                 })
         };
         Some(m::StyleDeclaration {
+            important: None,
             property,
             value,
             when: color_scheme.map(|scheme| m::Condition {
@@ -3395,6 +3397,7 @@ impl<'a> Sheet<'a> {
                         refinement: None,
                     });
                 m::StyleDeclaration {
+                    important: None,
                     property,
                     value: super::export_value(value, &rule.source.text),
                     when,
@@ -3412,6 +3415,7 @@ impl<'a> Sheet<'a> {
                 el.style.push(declaration);
             } else if let Some((_, first)) = exact.first().copied() {
                 el.style.push(m::StyleDeclaration {
+                    important: None,
                     property,
                     value: V::Unresolved {
                         text: first.source.text.clone(),
@@ -3451,6 +3455,7 @@ impl<'a> Sheet<'a> {
             // then retain the positive media-dependent possibilities as conditions.
             let (_, first) = exact.first().copied().expect("media candidates exist");
             el.style.push(m::StyleDeclaration {
+                important: None,
                 property,
                 value: V::Unresolved {
                     text: first.source.text.clone(),
@@ -3487,6 +3492,7 @@ impl<'a> Sheet<'a> {
                         refinement: None,
                     });
                 el.style.push(m::StyleDeclaration {
+                    important: None,
                     property,
                     value: super::export_value(value, &rule.source.text),
                     when: rule.when.clone(),
@@ -3593,6 +3599,7 @@ impl<'a> Sheet<'a> {
         })
         .flatten();
         el.style.push(m::StyleDeclaration {
+            important: None,
             property,
             value: base_value.clone(),
             when: base_when.clone(),
@@ -3635,6 +3642,7 @@ impl<'a> Sheet<'a> {
                     })
                 {
                     el.style.push(m::StyleDeclaration {
+                        important: None,
                         property,
                         value: V::Unresolved {
                             text: themed_rule.source.text.clone(),
@@ -3659,6 +3667,7 @@ impl<'a> Sheet<'a> {
                 continue;
             }
             el.style.push(m::StyleDeclaration {
+                important: None,
                 property,
                 value: themed_value,
                 when: Some(when),

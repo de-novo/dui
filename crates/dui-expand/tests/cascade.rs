@@ -3590,6 +3590,7 @@ fn proven_root_font(source: &mut sm::SourceModel, value: f64) {
     source.document_style = Some(sm::DocumentStyle {
         root: Some(sm::DocumentElementStyle {
             style: vec![sm::StyleDeclaration {
+                important: None,
                 property: sm::StyleProperty::FontSize,
                 value: sm::StyleValue::Length {
                     value,
@@ -7290,6 +7291,69 @@ fn element_attached_declarations_follow_the_unreadable_sheet_bound() {
     assert_eq!(
         unreadable_reason(opacity(&applies)),
         Some(UNREADABLE_STYLESHEET)
+    );
+}
+
+#[test]
+fn inline_important_is_proven_beside_an_unreadable_sheet_while_inline_normal_is_not() {
+    let inline_color = json!({
+        "property":"color","value":{"kind":"color","value":"#ff0000"},"important":true,
+        "from":{"syntax":"inline","text":"color: red","location":location()},
+    });
+    let inline_width = json!({
+        "property":"width","value":{"kind":"length","value":10,"unit":"px"},"important":false,
+        "from":{"syntax":"inline","text":"width: 10px","location":location()},
+    });
+    let target_node = element(
+        "target@0",
+        "div",
+        "card",
+        vec![],
+        vec![inline_color, inline_width],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let unmatched = width_rule("r1", json!({"compounds":[class(&["other"])]}), 1, 42.0);
+    let mut source = with_unknown_sheets(
+        model(root, vec![unmatched], vec![]),
+        unbounded_unknown_sheet(),
+    );
+    source.extractor.name = "dui-lang-html".into();
+    let target = target(&expand(&source, Some(800.0)).model);
+    let color = target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::Color)
+        .map(|declaration| &declaration.value);
+    assert!(
+        matches!(color, Some(sm::StyleValue::Color { value, .. }) if value == "#ff0000"),
+        "author rules cannot outrank inline !important: {color:?}"
+    );
+    assert_eq!(
+        unreadable_reason(width(&target)),
+        Some(UNREADABLE_STYLESHEET)
+    );
+}
+
+#[test]
+fn inline_important_stays_unresolved_when_a_user_agent_important_candidate_can_apply() {
+    let inline_display = json!({
+        "property":"display","value":{"kind":"keyword","value":"block"},"important":true,
+        "from":{"syntax":"inline","text":"display: block","location":location()},
+    });
+    let mut target_node = element("target@0", "input", "card", vec![], vec![inline_display]);
+    target_node["props"]["type"] = json!({"kind":"literal","value":"hidden"});
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let unmatched = width_rule("r1", json!({"compounds":[class(&["other"])]}), 1, 42.0);
+    let mut source = with_unknown_sheets(
+        model(root, vec![unmatched], vec![]),
+        unbounded_unknown_sheet(),
+    );
+    source.extractor.name = "dui-lang-html".into();
+    let target = target(&expand(&source, Some(800.0)).model);
+    assert_eq!(
+        unreadable_reason(display_of(&target).as_ref()),
+        Some(UNREADABLE_STYLESHEET),
+        "the hidden-input user-agent !important rule cannot be ruled out: {target:#?}"
     );
 }
 
