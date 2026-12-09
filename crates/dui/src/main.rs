@@ -827,7 +827,7 @@ TOOLS
   dui --version                           Print version and release tag
 
 GLOBAL OPTIONS
-  --offline                               Read remote stylesheets and fonts only from the cache
+  --offline                               Read remote resources only from the cache
                                           (~/.dui/cache/remote-resources/v1 or $DUI_REMOTE_CACHE);
                                           DUI_OFFLINE=1 does the same
 ";
@@ -917,7 +917,7 @@ fn run() -> Reply {
 }
 
 fn run_with(mut args: Vec<std::ffi::OsString>) -> Reply {
-    // `--offline` applies to every command that reads remote stylesheets or fonts: only
+    // `--offline` applies to every command that reads remote resources: only
     // cached copies are replayed, and nothing is requested from the network (#935).
     if args.iter().any(|arg| arg == "--offline") {
         dui_built_css::remote::set_offline(true);
