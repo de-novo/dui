@@ -69,8 +69,12 @@ const RENDERER_CSS = `
 .dui-unverified-screen-label{position:absolute;left:0;top:0;max-width:calc(100% - 8px);box-sizing:border-box;padding:1px 6px;border:0 dashed #737373;border-width:0 1px 1px 0;color:#262626;background-color:#f5f5f5;background-image:repeating-linear-gradient(135deg,transparent 0,transparent 5px,rgba(0,0,0,.07) 5px,rgba(0,0,0,.07) 6px);font:11px/1.5 ui-monospace,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 `;
 
-/** Diagnostic code that makes an executed screen `unverified (layout-read-unknown)` (#922). */
-const LAYOUT_READ_UNKNOWN = "layout-read-unknown";
+/** Diagnostic codes that make an executed screen unverified (#922 layout reads, #1001
+ * never-settled combined output). */
+const UNVERIFIED_EXECUTION_DIAGNOSTICS = new Set([
+  "layout-read-unknown",
+  "never-settled-time-dependent",
+]);
 
 /**
  * One whole-screen marker for a screen the model labels unverified. The observed styles stay
@@ -78,21 +82,22 @@ const LAYOUT_READ_UNKNOWN = "layout-read-unknown";
  * rendered tree, takes no layout space and is never hidden with the unresolved labels.
  */
 function unverifiedScreenMarker(model: Json): HTMLElement | undefined {
-  const diagnostic = (model.diagnostics ?? []).find(
-    (entry: Json) => entry?.code === LAYOUT_READ_UNKNOWN,
+  const diagnostic = (model.diagnostics ?? []).find((entry: Json) =>
+    UNVERIFIED_EXECUTION_DIAGNOSTICS.has(entry?.code),
   );
   if (!diagnostic) return undefined;
+  const reason = String(diagnostic.code);
   const detail = typeof diagnostic.message === "string" ? diagnostic.message : "";
   const frame = document.createElement("div");
   frame.className = "dui-unverified-screen";
   frame.dataset.duiVerification = "unverified";
-  frame.dataset.duiVerificationReason = LAYOUT_READ_UNKNOWN;
+  frame.dataset.duiVerificationReason = reason;
   frame.setAttribute("role", "note");
-  frame.setAttribute("aria-label", `Unverified screen: ${LAYOUT_READ_UNKNOWN}`);
+  frame.setAttribute("aria-label", `Unverified screen: ${reason}`);
   if (detail) frame.setAttribute("aria-description", detail);
   const label = document.createElement("span");
   label.className = "dui-unverified-screen-label";
-  label.textContent = `unverified (${LAYOUT_READ_UNKNOWN})`;
+  label.textContent = `unverified (${reason})`;
   if (detail) label.title = detail;
   frame.append(label);
   return frame;
