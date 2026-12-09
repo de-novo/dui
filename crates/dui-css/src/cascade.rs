@@ -4621,4 +4621,38 @@ mod tests {
         );
         assert!(b.when[0].unsupported.is_empty(), "{:#?}", b.when[0]);
     }
+    #[test]
+    fn columns_shorthand_expands_width_count_and_omitted_auto() {
+        let declaration =
+            expand_declaration("columns", "12em 3", false, source("columns: 12em 3;"));
+        let longhands: Vec<(&str, &m::StyleValue)> = declaration
+            .longhands
+            .iter()
+            .map(|longhand| (longhand.css_property.as_str(), &longhand.value))
+            .collect();
+        assert_eq!(longhands.len(), 2, "{longhands:?}");
+        assert_eq!(longhands[0].0, "column-width");
+        assert!(matches!(
+            longhands[0].1,
+            m::StyleValue::Length { value, unit: m::LengthUnit::Em } if (*value - 12.0).abs() < 0.0001
+        ));
+        assert_eq!(longhands[1].0, "column-count");
+        assert!(matches!(
+            longhands[1].1,
+            m::StyleValue::Number { value } if (*value - 3.0).abs() < 0.0001
+        ));
+
+        let count_only = expand_declaration("columns", "3", false, source("columns: 3;"));
+        assert!(count_only.longhands.iter().any(|longhand| {
+            longhand.css_property == "column-width"
+                && matches!(&longhand.value, m::StyleValue::Keyword { value } if value == "auto")
+        }));
+        let invalid = expand_declaration("columns", "3 4 5", false, source("columns: 3 4 5;"));
+        assert!(
+            invalid
+                .longhands
+                .iter()
+                .all(|longhand| { matches!(&longhand.value, m::StyleValue::Unresolved { .. }) })
+        );
+    }
 }
