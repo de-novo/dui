@@ -793,9 +793,14 @@ function attributeTimeMutations(records) {
 // Observed only while a timer callback and its microtask run, so boot work pays nothing.
 const timeObserver = new window.MutationObserver(attributeTimeMutations);
 const timeObserverOptions = { childList: true, subtree: true, attributes: true, characterData: true };
-async function drainVirtualTimers(maxCallbacks = 512) {
+async function drainVirtualTimers(maxRecurringCallbacks = 512) {
   let fired = 0;
-  while (virtualTimers.size && fired < maxCallbacks) {
+  let recurringFired = 0;
+  // Finite one-shot work must finish before a later virtual time is chosen; an
+  // arbitrary count cap would reorder real application work behind unrelated
+  // timers. The explicit count bound is reserved for recurring callbacks,
+  // which can otherwise keep the virtual event loop nonempty forever.
+  while (virtualTimers.size && recurringFired < maxRecurringCallbacks) {
     let chosen = null;
     for (const [id, timer] of virtualTimers) {
       if (!chosen || timer.time < chosen.timer.time || (timer.time === chosen.timer.time && id < chosen.id)) chosen = { id, timer };
@@ -813,6 +818,7 @@ async function drainVirtualTimers(maxCallbacks = 512) {
       virtualTimers.set(chosen.id, chosen.timer);
     }
     fired += 1;
+    if (chosen.timer.recurring) recurringFired += 1;
     runningTimeDependentCallback = settleTime !== null && virtualNow >= settleTime;
     runningRecurringCallback = Boolean(chosen.timer.recurring);
     runningAnimationFrame = Boolean(chosen.timer.animationFrame);
@@ -847,7 +853,7 @@ async function drainVirtualTimers(maxCallbacks = 512) {
     settleTime = lastMutationTime + SETTLE_QUIET_MS;
     captureRequestedTimeSnapshot('settle', settleTime);
   }
-  return { fired, remaining: virtualTimers.size, virtualNow };
+  return { fired, recurringFired, remaining: virtualTimers.size, virtualNow };
 }
 
 // Local preload resource loads are answered from files. Unknown resources never
@@ -5428,7 +5434,7 @@ try {
 
 // Applications often split rendering between microtasks and task-queue scheduler
 // work. Alternate a host task yield with virtual-timer draining. A continuous
-// interval reaches the explicit callback bound instead of hanging the process.
+// interval reaches the explicit recurring-callback bound instead of hanging the process.
 let timerDrain = { fired: 0, remaining: 0, virtualNow: 0 };
 let viewportScrollThrough = { scrolled: false, positions: 0, scrollHeight: 0 };
 try {
