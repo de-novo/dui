@@ -3501,6 +3501,7 @@ function ineligibleRemoteRequestReason(fact, urlText) {
   if (fact.hasBody) return 'the request carries a body';
   if (fact.credentials === 'include' && fact.explicitCredentials !== false) return 'the request would carry credentials';
   if (credentialHeaderPresent(fact.headers)) return 'the request carries an Authorization or Cookie header';
+  if ((fact.headers ?? []).length > 0) return 'the request sets author headers, which the fixed replay request does not carry (a browser may also send a CORS preflight)';
   return null;
 }
 function pendingRemoteRequest(type, url, fact, reason) {

@@ -516,16 +516,16 @@ pub fn sort_remote_records(records: &mut Vec<sm::RemoteResource>) {
     records.dedup_by(|left, right| left.url == right.url && left.kind == right.kind);
 }
 
-fn header_has_credentials(entry: &Value) -> bool {
-    entry
-        .get("headers")
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-        .filter_map(|header| header.get("name").and_then(Value::as_str))
-        .any(|name| {
-            name.eq_ignore_ascii_case("authorization") || name.eq_ignore_ascii_case("cookie")
-        })
+/// The shell replays one fixed request shape, so a request whose author set any header is
+/// not the request the shell would make: a credential header carries identity, and any other
+/// non-safelisted header would make a browser send a CORS preflight whose outcome is not
+/// modeled. Such a request stays pending with its reason.
+fn request_has_author_headers(entry: &Value) -> bool {
+    match entry.get("headers") {
+        None | Some(Value::Null) => false,
+        Some(Value::Array(headers)) => !headers.is_empty(),
+        Some(_) => true,
+    }
 }
 
 fn declared_resource_exists(
@@ -573,7 +573,7 @@ fn eligible_runtime_request(
         return None;
     }
     if entry.get("withCredentials").and_then(Value::as_bool) == Some(true)
-        || header_has_credentials(entry)
+        || request_has_author_headers(entry)
         || declared_resource_exists(declared, raw, &url)
     {
         return None;
@@ -938,6 +938,14 @@ mod tests {
             (
                 "cookie header",
                 json!({"type":"fetch","url":"https://cdn.example/x","method":"GET","headers":[{"name":"cookie","value":"a=b"}]}),
+            ),
+            (
+                "author header the fixed replay request does not carry",
+                json!({"type":"fetch","url":"https://cdn.example/x","method":"GET","headers":[{"name":"X-Requested-With","value":"XMLHttpRequest"}]}),
+            ),
+            (
+                "safelisted-looking accept header still changes the request shape",
+                json!({"type":"XMLHttpRequest","url":"https://cdn.example/x","method":"GET","headers":[{"name":"Accept","value":"application/json"}]}),
             ),
         ] {
             assert!(eligible(&entry).is_none(), "{name} must be ineligible");
