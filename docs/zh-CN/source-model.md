@@ -1,6 +1,7 @@
 # dui 源码模型
 
 > 也未同步执行器在 drain 入口、每个 timer/animation-frame 回调之后、viewport 滚动位置之间以及 snapshot/serialization 前都等待 host task boundary 的单一 event-loop 规则。
+> 也未同步元素附属 declaration 的可选 `important` 布尔值、inline `!important` 的层叠顺序，以及 unreadable stylesheet 规则（#934）。
 > 也未同步执行器在每个应用程序任务之后观察完整 microtask checkpoint、再选择下一个 virtual timer 的 event-loop 顺序规则。
 > 也未同步执行时间状态规则（`executedDocument.time`、`time:` 来源、最多 8 个状态、settle 后 10000 ms 范围、zero-delay continuation 归属，以及 `--execute-time-ms` 和 viewer `time` 选择）。
 > ⚠️ 本译文可能已过时，请以[英文原文](../en/source-model.md)为准。

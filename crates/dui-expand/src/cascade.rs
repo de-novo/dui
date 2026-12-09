@@ -9243,6 +9243,7 @@ fn apply_decisions(node: &mut sm::Node, decisions: &BTreeMap<String, Vec<Cascade
                         Decision::Winner { value, from, .. } => {
                             if *index == usize::MAX {
                                 additions.push(sm::StyleDeclaration {
+                                    important: None,
                                     property: *property,
                                     value: value.clone(),
                                     when: None,
@@ -9285,6 +9286,7 @@ fn apply_decisions(node: &mut sm::Node, decisions: &BTreeMap<String, Vec<Cascade
                                     )
                                 };
                                 additions.push(sm::StyleDeclaration {
+                                    important: None,
                                     property: *property,
                                     value: sm::StyleValue::Unresolved {
                                         text,
@@ -9315,6 +9317,7 @@ fn apply_decisions(node: &mut sm::Node, decisions: &BTreeMap<String, Vec<Cascade
                 for (index, (value, from)) in replacements {
                     if let Some(declaration) = element.style.get_mut(index) {
                         declaration.value = value;
+                        declaration.important = None;
                         declaration.when = None;
                         declaration.from = from;
                         declaration.cascade = None;
@@ -10783,6 +10786,7 @@ fn resolve_inherited_keywords_node(
                                 own_font_size = None;
                             }
                             element.style.push(sm::StyleDeclaration {
+                                important: None,
                                 property,
                                 value: value.clone(),
                                 when: None,
@@ -10795,6 +10799,7 @@ fn resolve_inherited_keywords_node(
                             && let Some((reason, from)) = parent_unresolved_visibility
                         {
                             element.style.push(sm::StyleDeclaration {
+                                important: None,
                                 property,
                                 value: sm::StyleValue::Unresolved {
                                     text: "inherit".into(),
@@ -11167,6 +11172,7 @@ fn upsert_grid_span(
         return;
     }
     element.style.push(sm::StyleDeclaration {
+        important: None,
         property,
         value: sm::StyleValue::Number { value: span },
         when: None,
@@ -11383,6 +11389,10 @@ fn decide_with_merged_table(
         degrade_element_attached_declarations(
             root,
             &unknown_sheets,
+            table,
+            &tree,
+            viewport,
+            color_scheme,
             &mut report.rows,
             &mut counts,
             &mut residue,
@@ -11395,21 +11405,62 @@ fn decide_with_merged_table(
     report
 }
 
+fn user_agent_important_could_apply(
+    table: &sm::BuiltCssCascade,
+    property: sm::StyleProperty,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> bool {
+    let Some(css_property) = style_css_property(property) else {
+        return true;
+    };
+    let css_properties = BTreeSet::from([css_property.to_owned()]);
+    table.rules.iter().enumerate().any(|(rule_index, rule)| {
+        rule.important
+            && contribution(rule, &css_properties, None)
+                .is_some_and(|candidate| candidate.from.syntax == sm::StyleSyntax::UserAgent)
+            && rule_state_uncached(rule, rule_index, tree, element, viewport, color_scheme).0
+                != Tri::No
+    })
+}
+
 /// Element-attached declarations (the `style` attribute) and presentation hints never
 /// pass through the rule-table proof, but an unknown sheet's `!important` rules
-/// outrank them. Importance of an element-attached declaration is not modelled, so
-/// every such concrete value becomes unresolved with the unknown sheets named.
+/// outrank element-attached normal declarations. An element-attached important
+/// declaration outranks every author declaration, so only a user-agent important
+/// candidate that cannot be ruled out keeps it unresolved (CSS Cascade 5 §6.1).
 fn degrade_element_attached_declarations(
     node: &mut sm::Node,
     sheets: &[&sm::BuiltCssUnknownSheet],
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
     rows: &mut Vec<BuiltCssCascadeRowReport>,
     counts: &mut (u64, u64, u64),
     residue: &mut BTreeMap<String, u64>,
 ) {
     if let sm::Node::Element(element) = node {
+        let element_index = tree.by_id.get(&element.id).copied();
         for declaration in &mut element.style {
             if declaration.from.syntax != sm::StyleSyntax::Inline
                 || matches!(declaration.value, sm::StyleValue::Unresolved { .. })
+            {
+                continue;
+            }
+            if declaration.important == Some(true)
+                && element_index.is_some_and(|index| {
+                    !user_agent_important_could_apply(
+                        table,
+                        declaration.property,
+                        tree,
+                        index,
+                        viewport,
+                        color_scheme,
+                    )
+                })
             {
                 continue;
             }
@@ -11440,7 +11491,17 @@ fn degrade_element_attached_declarations(
         }
     }
     for child in node.children_mut() {
-        degrade_element_attached_declarations(child, sheets, rows, counts, residue);
+        degrade_element_attached_declarations(
+            child,
+            sheets,
+            table,
+            tree,
+            viewport,
+            color_scheme,
+            rows,
+            counts,
+            residue,
+        );
     }
 }
 
@@ -11928,6 +11989,7 @@ fn adjust_select_line_height(element: &mut sm::Element) {
                 .style
                 .retain(|declaration| declaration.property != sm::StyleProperty::LineHeight);
             element.style.push(sm::StyleDeclaration {
+                important: None,
                 property: sm::StyleProperty::LineHeight,
                 value: sm::StyleValue::Keyword {
                     value: "normal".into(),
@@ -12034,6 +12096,7 @@ fn adjust_select_overflow(element: &mut sm::Element) {
                 }
                 if !seen {
                     element.style.push(sm::StyleDeclaration {
+                        important: None,
                         property,
                         value: clip.clone(),
                         when: None,

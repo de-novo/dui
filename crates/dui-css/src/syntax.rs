@@ -150,6 +150,158 @@ pub fn is_escaped_dashed_ident(s: &str) -> bool {
     s.starts_with("--") && s.contains('\\') && is_css_ident_with_escapes(s)
 }
 
+enum ImportanceToken {
+    Bang { start: usize },
+    Ident { text: String },
+    Other,
+}
+
+fn consume_comment_token(src: &str, start: usize) -> usize {
+    let mut pos = start + 2;
+    while pos < src.len() {
+        if src[pos..].starts_with("*/") {
+            return pos + 2;
+        }
+        let Some(c) = src[pos..].chars().next() else {
+            break;
+        };
+        pos += c.len_utf8();
+    }
+    pos
+}
+
+fn consume_string_token(src: &str, start: usize) -> usize {
+    let Some(quote) = src[start..].chars().next() else {
+        return src.len();
+    };
+    let mut pos = start + quote.len_utf8();
+    while pos < src.len() {
+        let Some(c) = src[pos..].chars().next() else {
+            break;
+        };
+        pos += c.len_utf8();
+        if c == '\\' {
+            if let Some(next) = src[pos..].chars().next() {
+                pos += next.len_utf8();
+            }
+            continue;
+        }
+        if c == quote || matches!(c, '\n' | '\r' | '\x0c') {
+            break;
+        }
+    }
+    pos
+}
+
+fn consume_ident_token(src: &str, start: usize) -> Option<usize> {
+    let mut pos = start;
+    if src[pos..].starts_with("--") {
+        pos += 2;
+    } else {
+        if src[pos..].starts_with('-') {
+            pos += 1;
+        }
+        let c = src.get(pos..)?.chars().next()?;
+        if c == '\\' {
+            pos = consume_css_escape(src, pos)?;
+        } else if is_css_ident_start(c) {
+            pos += c.len_utf8();
+        } else {
+            return None;
+        }
+    }
+    while pos < src.len() {
+        let Some(c) = src[pos..].chars().next() else {
+            break;
+        };
+        if c == '\\' {
+            pos = consume_css_escape(src, pos)?;
+        } else if is_css_ident_char(c) {
+            pos += c.len_utf8();
+        } else {
+            break;
+        }
+    }
+    Some(pos)
+}
+
+fn importance_tokens(src: &str) -> Option<Vec<ImportanceToken>> {
+    let mut tokens = Vec::new();
+    let mut pos = 0usize;
+    while pos < src.len() {
+        let c = src[pos..].chars().next()?;
+        if c.is_ascii_whitespace() {
+            pos += c.len_utf8();
+            continue;
+        }
+        if src[pos..].starts_with("/*") {
+            pos = consume_comment_token(src, pos);
+            continue;
+        }
+        if matches!(c, '"' | '\'') {
+            pos = consume_string_token(src, pos);
+            tokens.push(ImportanceToken::Other);
+            continue;
+        }
+        if c == '!' {
+            tokens.push(ImportanceToken::Bang { start: pos });
+            pos += 1;
+            continue;
+        }
+        if let Some(end) = consume_ident_token(src, pos) {
+            let raw = &src[pos..end];
+            if src[end..].starts_with('(') {
+                tokens.push(ImportanceToken::Other);
+            } else {
+                tokens.push(ImportanceToken::Ident {
+                    text: unescape_css(raw),
+                });
+            }
+            pos = end;
+            continue;
+        }
+        tokens.push(ImportanceToken::Other);
+        pos += c.len_utf8();
+    }
+    Some(tokens)
+}
+
+/// Split a parsed CSS declaration value into its value part and proven importance.
+/// CSS Cascade counts the last two non-whitespace tokens `!` and `important`
+/// (ASCII case-insensitive, after CSS escape decoding) as declaration metadata.
+/// `None` for the importance means the token stream could not be proven.
+pub fn split_declaration_importance(value: &str) -> (&str, Option<bool>) {
+    let Some(tokens) = importance_tokens(value) else {
+        return (value, None);
+    };
+    enum Tail<'a> {
+        Bang { start: usize },
+        Ident(&'a str),
+        Other,
+    }
+    let mut significant = tokens.iter().rev().map(|token| match token {
+        ImportanceToken::Bang { start } => Tail::Bang { start: *start },
+        ImportanceToken::Ident { text, .. } => Tail::Ident(text),
+        ImportanceToken::Other => Tail::Other,
+    });
+    let Some(Tail::Ident(ident)) = significant.next() else {
+        return (value, Some(false));
+    };
+    if !ident.eq_ignore_ascii_case("important") {
+        return (value, Some(false));
+    }
+    let Some(Tail::Bang { start: bang_start }) = significant.next() else {
+        return (value, Some(false));
+    };
+    (value[..bang_start].trim_end(), Some(true))
+}
+
+/// Reason for a style-object value (a script object handed to a UI runtime, not CSS
+/// text) whose string ends in `!important`. CSS importance is declaration syntax; a
+/// runtime that assigns the value through the CSSOM may drop it as invalid, and another
+/// may strip the suffix and apply it as important. Which one happens is not a CSS fact.
+pub const STYLE_OBJECT_IMPORTANT_REASON: &str = "a style-object value ending in !important is applied by the UI runtime, which may drop it or apply it as important";
+
 pub fn strip_css_comments(src: &str) -> Cow<'_, str> {
     if !src.contains("/*") {
         return Cow::Borrowed(src);
@@ -963,4 +1115,38 @@ pub fn unrecoverable_errors<'a>(src: &str, root: Ast<'a>) -> Vec<Ast<'a>> {
 
 pub fn has_structural_error(src: &str, root: Ast<'_>) -> bool {
     !unrecoverable_errors(src, root).is_empty()
+}
+
+#[cfg(test)]
+mod importance_tests {
+    use super::split_declaration_importance;
+
+    #[test]
+    fn declaration_importance_uses_css_tokens() {
+        assert_eq!(
+            split_declaration_importance("red !important"),
+            ("red", Some(true))
+        );
+        assert_eq!(
+            split_declaration_importance("red! IMPORTANT"),
+            ("red", Some(true))
+        );
+        assert_eq!(
+            split_declaration_importance("red !/**/important"),
+            ("red", Some(true))
+        );
+        assert_eq!(
+            split_declaration_importance("red !\\69 mportant"),
+            ("red", Some(true))
+        );
+        assert_eq!(
+            split_declaration_importance("red !important solid"),
+            ("red !important solid", Some(false))
+        );
+        assert_eq!(
+            split_declaration_importance("red !important 0"),
+            ("red !important 0", Some(false))
+        );
+        assert_eq!(split_declaration_importance("red"), ("red", Some(false)));
+    }
 }

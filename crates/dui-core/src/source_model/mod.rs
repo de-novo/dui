@@ -1917,6 +1917,10 @@ pub enum BuiltCssCascadeIncompleteness {
 pub struct StyleDeclaration {
     pub property: StyleProperty,
     pub value: StyleValue,
+    /// CSS importance when this fact comes from an element-attached declaration list.
+    /// Absent means the source is not such a list or importance was not proven.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub important: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub when: Option<Condition>,
     /// Expansion-only evidence for a value evaluated exactly from the expansion
