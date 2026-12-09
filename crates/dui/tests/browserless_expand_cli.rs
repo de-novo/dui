@@ -7310,3 +7310,197 @@ fn executed_image_bytes_come_from_the_served_build_output_through_the_document_b
     assert_eq!(props["intrinsicWidth"]["value"], 3, "{image}");
     assert_eq!(props["intrinsicHeight"]["value"], 2, "{image}");
 }
+
+const REMOTE_RUNTIME_PRIMARY: &str = "https://cdn.example.test/runtime-primary.json";
+const REMOTE_RUNTIME_FALLBACK: &str = "https://cdn.example.test/runtime-fallback.json";
+
+fn runtime_remote_fallback_script() -> String {
+    r#"
+const main = document.createElement('main');
+main.id = 'executed-card';
+main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+main.textContent = 'runtime remote fixture';
+document.body.appendChild(main);
+let primarySettled = false;
+fetch('__PRIMARY__').then((response) => response.json()).then(() => {
+  primarySettled = true;
+  main.setAttribute('data-primary', 'loaded');
+}).catch(() => {});
+setTimeout(() => {
+  if (!primarySettled) fetch('__FALLBACK__').then((response) => response.json()).catch(() => {});
+}, 0);
+"#
+    .replace("__PRIMARY__", REMOTE_RUNTIME_PRIMARY)
+    .replace("__FALLBACK__", REMOTE_RUNTIME_FALLBACK)
+}
+
+fn run_expand_offline_with_home(
+    root: &Path,
+    out: &Path,
+    cache: &Path,
+    home: &Path,
+    extra: &[&str],
+) -> (Value, String) {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_dui"));
+    command
+        .env("DUI_REMOTE_CACHE", cache)
+        .env("HOME", home)
+        .arg("--offline")
+        .arg("expand")
+        .arg(root.join("model/source-model.json"))
+        .arg("--component")
+        .arg("src/routes/login.tsx#LoginCard")
+        .arg("--inputs")
+        .arg(root.join("inputs.json"))
+        .arg("--width")
+        .arg("390")
+        .arg("--height")
+        .arg("844")
+        .arg("--out")
+        .arg(out)
+        .arg("--execute")
+        .args(extra);
+    let output = command.output().expect("dui expand runs");
+    (
+        serde_json::from_slice(&output.stdout).unwrap_or_else(|_| {
+            serde_json::json!({
+                "status":"not-json",
+                "stderr":String::from_utf8_lossy(&output.stderr)
+            })
+        }),
+        String::from_utf8_lossy(&output.stderr).to_string(),
+    )
+}
+
+fn read_expanded(out: &Path) -> Value {
+    serde_json::from_slice(&fs::read(out).expect("expanded output")).expect("expanded json")
+}
+
+fn remote_resource_urls(model: &Value) -> Vec<String> {
+    model["executedDocument"]["remoteResources"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|resource| resource["url"].as_str().map(str::to_owned))
+        .collect()
+}
+
+#[test]
+fn runtime_remote_provenance_replay_and_execution_cache_are_exact() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(directory.path(), &runtime_remote_fallback_script());
+    let cache = directory.path().join("remote-cache");
+    let primary_sha = seed_remote_cache(
+        &cache,
+        REMOTE_RUNTIME_PRIMARY,
+        "application/json",
+        br#"{"primary":true}"#,
+    );
+    let fallback_sha = seed_remote_cache(
+        &cache,
+        REMOTE_RUNTIME_FALLBACK,
+        "application/json",
+        br#"{"fallback":true}"#,
+    );
+    let home = directory.path().join("home");
+    fs::create_dir_all(&home).expect("isolated home");
+    let report = directory.path().join("execution-report.json");
+    let first = directory.path().join("runtime-remote-1.json");
+    let (response, stderr) = run_expand_offline_with_home(
+        directory.path(),
+        &first,
+        &cache,
+        &home,
+        &[
+            "--execution-report",
+            report.to_str().expect("utf-8 report path"),
+        ],
+    );
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+
+    let model = read_expanded(&first);
+    let urls = remote_resource_urls(&model);
+    assert_eq!(urls, vec![REMOTE_RUNTIME_PRIMARY.to_owned()], "{urls:?}");
+    assert!(
+        !urls.iter().any(|url| url == REMOTE_RUNTIME_FALLBACK),
+        "the fallback response stays in the cache but out of final-round provenance"
+    );
+    assert!(
+        directory
+            .path()
+            .join(format!("remote-{primary_sha}"))
+            .exists(),
+        "the consumed response body is materialized"
+    );
+    assert!(
+        !directory
+            .path()
+            .join(format!("remote-{fallback_sha}"))
+            .exists(),
+        "an unconsumed fallback body is not copied beside the model"
+    );
+    let report_json: Value =
+        serde_json::from_slice(&fs::read(&report).expect("execution report")).expect("report json");
+    let rounds = report_json["metrics"]["runtimeResourceRounds"]
+        .as_array()
+        .expect("runtime round evidence");
+    assert_eq!(rounds.len(), 2, "{rounds:?}");
+    assert!(
+        rounds.iter().all(|round| round["cpuMs"].as_u64().is_some()),
+        "every runtime round reports its own executor CPU time: {rounds:?}"
+    );
+
+    let first_bytes = fs::read(&first).expect("first expanded bytes");
+    let second = directory.path().join("runtime-remote-2.json");
+    let (response, stderr) =
+        run_expand_offline_with_home(directory.path(), &second, &cache, &home, &[]);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(
+        first_bytes,
+        fs::read(&second).expect("second expanded bytes"),
+        "offline cache replay is byte-identical for the same executor input"
+    );
+
+    let empty_cache = directory.path().join("empty-cache");
+    fs::create_dir_all(&empty_cache).expect("empty cache");
+    let missing = directory.path().join("runtime-remote-missing.json");
+    let (response, stderr) =
+        run_expand_offline_with_home(directory.path(), &missing, &empty_cache, &home, &[]);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    let missing_model = read_expanded(&missing);
+    assert!(
+        !remote_resource_urls(&missing_model)
+            .iter()
+            .any(|url| url == REMOTE_RUNTIME_PRIMARY),
+        "an executed-expansion cache hit must not skip the remote input read"
+    );
+}
+
+#[test]
+fn execution_without_eligible_remote_requests_runs_exactly_one_runtime_round() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(directory.path(), successful_script());
+    let home = directory.path().join("home");
+    fs::create_dir_all(&home).expect("isolated home");
+    let cache = directory.path().join("empty-cache");
+    fs::create_dir_all(&cache).expect("empty cache");
+    let report = directory.path().join("one-round-report.json");
+    let out = directory.path().join("one-round.json");
+    let (response, stderr) = run_expand_offline_with_home(
+        directory.path(),
+        &out,
+        &cache,
+        &home,
+        &[
+            "--execution-report",
+            report.to_str().expect("utf-8 report path"),
+        ],
+    );
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    let report_json: Value =
+        serde_json::from_slice(&fs::read(&report).expect("execution report")).expect("report json");
+    let rounds = report_json["metrics"]["runtimeResourceRounds"]
+        .as_array()
+        .expect("runtime round evidence");
+    assert_eq!(rounds.len(), 1, "{rounds:?}");
+}

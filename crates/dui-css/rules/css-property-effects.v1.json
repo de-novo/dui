@@ -641,6 +641,13 @@
       "category": "paint",
       "spec": "Filter Effects Module Level 2 §3 (prefixed backdrop-filter): Chromium alias of backdrop-filter; a value other than none creates a containing block for absolute and fixed position descendants, and does not change the element's own box."
     },
+    "filter": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "containsPositioned": true,
+      "category": "paint",
+      "spec": "Filter Effects Module Level 1 §2 and §5 (filter): filter effects apply after elements have been sized and positioned; a value other than none creates a containing block for absolute and fixed positioned descendants, and does not change the element's own box."
+    },
     "object-fit": {
       "affectsPaint": true,
       "affectsLayout": false,

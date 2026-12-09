@@ -385,12 +385,14 @@ fn materialize_node(
             if let Some(asset) = archived {
                 if let Some(dimensions) = materializer.copy_archived(&asset) {
                     if let Some((width, height)) = dimensions {
-                        props
-                            .entry("intrinsicWidth")
-                            .or_insert_with(|| literal_expr(serde_json::json!(width)));
-                        props
-                            .entry("intrinsicHeight")
-                            .or_insert_with(|| literal_expr(serde_json::json!(height)));
+                        props.insert(
+                            "intrinsicWidth".into(),
+                            literal_expr(serde_json::json!(width)),
+                        );
+                        props.insert(
+                            "intrinsicHeight".into(),
+                            literal_expr(serde_json::json!(height)),
+                        );
                     }
                     outcome.linked += 1;
                 } else {
@@ -409,12 +411,14 @@ fn materialize_node(
             {
                 props.insert("assetSrc".into(), literal_expr(Value::String(asset)));
                 if let Some((width, height)) = dimensions {
-                    props
-                        .entry("intrinsicWidth")
-                        .or_insert_with(|| literal_expr(serde_json::json!(width)));
-                    props
-                        .entry("intrinsicHeight")
-                        .or_insert_with(|| literal_expr(serde_json::json!(height)));
+                    props.insert(
+                        "intrinsicWidth".into(),
+                        literal_expr(serde_json::json!(width)),
+                    );
+                    props.insert(
+                        "intrinsicHeight".into(),
+                        literal_expr(serde_json::json!(height)),
+                    );
                 }
                 outcome.linked += 1;
             }

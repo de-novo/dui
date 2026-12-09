@@ -293,7 +293,12 @@ mod tests {
             clip_path.affects_paint && !clip_path.affects_layout && clip_path.degrades(),
             "clip-path is paint-only in the spec-derived effects table"
         );
-        for property in ["filter", "mix-blend-mode", "unknown-future-prop"] {
+        let filter = classify("filter");
+        assert!(
+            filter.affects_paint && !filter.affects_layout && filter.degrades(),
+            "filter is paint-only after layout in Filter Effects 1 §2"
+        );
+        for property in ["mix-blend-mode", "unknown-future-prop"] {
             let effect = classify(property);
             assert!(
                 effect.affects_paint && effect.affects_layout && effect.degrades(),
