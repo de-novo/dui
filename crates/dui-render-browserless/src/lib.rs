@@ -600,8 +600,12 @@ setTimeout(() => {
         let html = build.join("index.html");
         fs::write(
             &html,
-            r#"<!doctype html><html><head><script type="module">
-const target = document.getElementById('target');
+            r#"<!doctype html><html><head></head><body><div id="target">target</div></body></html>"#,
+        )
+        .expect("html");
+        fs::write(
+            build.join("app.js"),
+            r#"const target = document.getElementById('target');
 const observer = new IntersectionObserver((entries) => {
   if (!entries.length || !entries[0].isIntersecting) return;
   Promise.resolve()
@@ -613,17 +617,17 @@ const observer = new IntersectionObserver((entries) => {
       document.body.appendChild(marker);
     });
   setTimeout(() => {
-    document.body.setAttribute('data-late-timer', 'yes');
+    document.body.setAttribute('data-' + 'late-timer', 'yes');
   }, 1000);
 });
 observer.observe(target);
-</script></head><body><div id="target">target</div></body></html>"#,
+"#,
         )
-        .expect("html");
+        .expect("module");
         let job = BrowserlessExecutionJob {
             artifact_root: build.clone(),
             html,
-            module: None,
+            module: Some("app.js".into()),
             project_root: None,
             base_url: "https://dui.local/".into(),
             width: 800,
