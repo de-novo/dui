@@ -561,6 +561,11 @@ function captureExecutionTimeSnapshot(kind, timeMs) {
     canvases: collectCanvases(),
     tree: serializeDocumentTree(true),
     stylesheets: collectStylesheets(),
+    measurementReadCount,
+    measurementReadsTruncated,
+    measurementReads: measurementReads.slice(),
+    boxLookupCount,
+    boxLookups: settledBoxLookups(),
   };
   selectedTimeSnapshot = snapshot;
 }
@@ -5711,11 +5716,11 @@ const result = {
   stylesheets,
   measurementReads: {
     round: layoutMeasurements.round,
-    count: measurementReadCount,
-    truncated: measurementReadsTruncated,
-    reads: measurementReads,
-    lookupCount: boxLookupCount,
-    lookups: settledBoxLookups(),
+    count: selectedSnapshot?.measurementReadCount ?? measurementReadCount,
+    truncated: selectedSnapshot?.measurementReadsTruncated ?? measurementReadsTruncated,
+    reads: selectedSnapshot?.measurementReads ?? measurementReads,
+    lookupCount: selectedSnapshot?.boxLookupCount ?? boxLookupCount,
+    lookups: selectedSnapshot?.boxLookups ?? settledBoxLookups(),
     nonFiniteAnswers: {
       count: nonFiniteLayoutAnswers.count,
       apis: nonFiniteLayoutAnswers.apis,

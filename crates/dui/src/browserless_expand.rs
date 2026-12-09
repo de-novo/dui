@@ -4203,10 +4203,11 @@ fn execute_probe_detailed(
         .pointer("/timeStates/selectionError")
         .and_then(Value::as_str)
     {
+        let evidence = execution.output.get("timeStates").cloned();
         return Err(ProbeFailure {
             reason: format!("execution-time-state-unavailable: {selection_error}"),
             output: Some(execution.output),
-            evidence: execution.output.get("timeStates").cloned(),
+            evidence,
             observed_routing_mode: observed_mode,
             module_error: false,
         });
