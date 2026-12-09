@@ -1466,7 +1466,7 @@ function requestImage(element, src, token) {
         noteImageNetwork('answered', absolute, { source: 'remote-resource', sha256: remote.sha256, finalUrl: remote.finalUrl });
         outcome = { loaded: true, dimensions: imageDimensions(decision.bytes, decision.contentType) };
       } else if (decision.outcome === 'refused') {
-        noteImageNetwork('failed', absolute, { source: 'remote-resource', reason: decision.reason });
+        noteImageNetwork('failed', absolute, { source: 'remote-resource', reason: decision.reason, sha256: remote.sha256, finalUrl: remote.finalUrl });
         outcome = { failed: true, reason: decision.reason };
       } else {
         noteImageNetwork('pending', absolute, { source: 'remote-resource', ...fact, reason: decision.reason });
@@ -1646,7 +1646,7 @@ function processExternalResource(element) {
     noteExternalResourceNetwork('answered', absolute, type, { source: 'remote-resource', sha256: remote.sha256, finalUrl: remote.finalUrl });
     scheduleVirtual(() => finishExternalResource(element, token, { loaded: true }), 0, [], false);
   } else if (decision.outcome === 'refused') {
-    noteExternalResourceNetwork('failed', absolute, type, { source: 'remote-resource', reason: decision.reason });
+    noteExternalResourceNetwork('failed', absolute, type, { source: 'remote-resource', reason: decision.reason, sha256: remote.sha256, finalUrl: remote.finalUrl });
     scheduleVirtual(() => finishExternalResource(element, token, { failed: true, reason: decision.reason }), 0, [], false);
   } else {
     noteExternalResourceNetwork('pending', absolute, type, { source: 'remote-resource', ...fact, reason: decision.reason });
@@ -3676,7 +3676,7 @@ async function controlledFetch(input, init = {}) {
       return opaqueResponse();
     }
     if (decision.outcome === 'refused') {
-      network.failed.push({ url: absolute, type: 'fetch', source: 'remote-resource', reason: decision.reason });
+      network.failed.push({ url: absolute, type: 'fetch', source: 'remote-resource', reason: decision.reason, sha256: remote.sha256, finalUrl: remote.finalUrl });
       throw new TypeError(decision.reason);
     }
     pendingRemoteRequest('fetch', absolute, fact, decision.reason);
@@ -3784,7 +3784,7 @@ if (typeof window.EventTarget !== 'undefined') {
           return;
         }
         if (decision.outcome === 'refused') {
-          network.failed.push({ url: absolute, type: 'XMLHttpRequest', source: 'remote-resource', reason: decision.reason });
+          network.failed.push({ url: absolute, type: 'XMLHttpRequest', source: 'remote-resource', reason: decision.reason, sha256: remote.sha256, finalUrl: remote.finalUrl });
           queueMicrotask(() => this.__dispatch('error'));
           return;
         }

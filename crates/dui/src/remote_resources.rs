@@ -434,6 +434,78 @@ fn is_runtime_kind(kind: sm::RemoteResourceKind) -> bool {
     )
 }
 
+fn absolute_without_fragment(raw: &str) -> Option<String> {
+    let mut url = url::Url::parse(raw).ok()?;
+    url.set_fragment(None);
+    Some(url.to_string())
+}
+
+/// Provenance for the responses one execution actually consumed. Runtime responses can be
+/// fetched speculatively for requests an earlier round parked; an application fallback that
+/// the final round never fires must not become model provenance merely because its bytes are
+/// in the cache. Stylesheet and font records are initial-document input and stay as before.
+pub fn records_read_by_execution(
+    records: &[sm::RemoteResource],
+    execution_output: &Value,
+) -> Vec<sm::RemoteResource> {
+    let mut consumed =
+        std::collections::BTreeSet::<(String, sm::RemoteResourceKind, Option<String>)>::new();
+    for status in ["answered", "failed"] {
+        for entry in execution_output
+            .pointer(&format!("/network/{status}"))
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+        {
+            if entry.get("source").and_then(Value::as_str) != Some("remote-resource") {
+                continue;
+            }
+            let Some(kind) = entry
+                .get("type")
+                .and_then(Value::as_str)
+                .and_then(runtime_kind)
+            else {
+                continue;
+            };
+            let Some(url) = entry
+                .get("url")
+                .and_then(Value::as_str)
+                .and_then(absolute_without_fragment)
+            else {
+                continue;
+            };
+            let sha256 = entry
+                .get("sha256")
+                .and_then(Value::as_str)
+                .map(str::to_owned);
+            consumed.insert((url, kind, sha256));
+        }
+    }
+    let mut out = records
+        .iter()
+        .filter(|resource| {
+            if !is_runtime_kind(resource.kind) {
+                return true;
+            }
+            let Some(url) = absolute_without_fragment(&resource.url) else {
+                return false;
+            };
+            consumed
+                .iter()
+                .any(|(consumed_url, consumed_kind, consumed_sha)| {
+                    *consumed_url == url
+                        && *consumed_kind == resource.kind
+                        && consumed_sha
+                            .as_deref()
+                            .is_none_or(|sha256| sha256 == resource.sha256)
+                })
+        })
+        .cloned()
+        .collect::<Vec<_>>();
+    sort_remote_records(&mut out);
+    out
+}
+
 pub fn sort_remote_records(records: &mut Vec<sm::RemoteResource>) {
     records.sort_by(|left, right| {
         left.url
@@ -794,5 +866,165 @@ mod tests {
                 "https://cdn.example.test/a.ttf"
             ]]
         );
+    }
+
+    fn runtime_output(entries: Vec<Value>) -> Value {
+        json!({"network": {"pending": entries, "answered": [], "failed": []}})
+    }
+
+    fn runtime_request(url: &str) -> Value {
+        json!({
+            "type": "img",
+            "url": url,
+            "method": "GET",
+            "mode": "no-cors",
+            "credentials": "include",
+            "explicitCredentials": false,
+            "headers": [],
+            "hasBody": false,
+        })
+    }
+
+    fn runtime_state(resources: Value) -> Value {
+        json!({"environment": {"resources": resources, "remoteResources": {}}})
+    }
+
+    fn runtime_record(url: &str, bytes: u64) -> sm::RemoteResource {
+        sm::RemoteResource {
+            url: url.into(),
+            final_url: url.into(),
+            kind: sm::RemoteResourceKind::Img,
+            content_type: Some("image/png".into()),
+            access_control_allow_origin: None,
+            sha256: "0".repeat(64),
+            bytes,
+            fetched_at: "2026-12-09T00:00:00Z".into(),
+            asset: format!("remote-{}", "0".repeat(64)),
+        }
+    }
+
+    #[test]
+    fn runtime_request_fact_refusals_are_exact() {
+        let base = url::Url::parse("https://app.example/").expect("base");
+        let eligible = |entry: &Value| eligible_runtime_request(entry, &base, None);
+        assert!(eligible(&runtime_request("https://cdn.example/image.png")).is_some());
+
+        for (name, entry) in [
+            (
+                "post",
+                json!({"type":"img","url":"https://cdn.example/x","method":"POST"}),
+            ),
+            (
+                "body",
+                json!({"type":"img","url":"https://cdn.example/x","method":"GET","hasBody":true}),
+            ),
+            ("same origin", runtime_request("https://app.example/x")),
+            (
+                "explicit credentials include",
+                json!({"type":"fetch","url":"https://cdn.example/x","method":"GET","credentials":"include","explicitCredentials":true}),
+            ),
+            (
+                "xhr withCredentials",
+                json!({"type":"XMLHttpRequest","url":"https://cdn.example/x","method":"GET","withCredentials":true}),
+            ),
+            (
+                "crossorigin use-credentials",
+                json!({"type":"img","url":"https://cdn.example/x","method":"GET","credentials":"include","explicitCredentials":true,"mode":"cors"}),
+            ),
+            (
+                "authorization header",
+                json!({"type":"fetch","url":"https://cdn.example/x","method":"GET","headers":[{"name":"Authorization","value":"Bearer x"}]}),
+            ),
+            (
+                "cookie header",
+                json!({"type":"fetch","url":"https://cdn.example/x","method":"GET","headers":[{"name":"cookie","value":"a=b"}]}),
+            ),
+        ] {
+            assert!(eligible(&entry).is_none(), "{name} must be ineligible");
+        }
+    }
+
+    #[test]
+    fn declared_runtime_mock_wins_over_remote_intake() {
+        let url = "https://cdn.example/data.json";
+        let output = runtime_output(vec![json!({
+            "type":"fetch","url":url,"method":"GET","mode":"cors","credentials":"same-origin","headers":[],"hasBody":false
+        })]);
+        let state = runtime_state(json!({url: {"body":"{}","contentType":"application/json"}}));
+        let intake = read_runtime_resources(&output, "https://app.example/", &state, &[]);
+        assert!(intake.worker.is_empty(), "a declared mock is never fetched");
+        assert!(intake.records.is_empty());
+    }
+
+    #[test]
+    fn private_and_reserved_runtime_addresses_are_refused_before_network() {
+        for url in [
+            "http://127.0.0.1/image.png",
+            "https://10.0.0.2/image.png",
+            "https://[::1]/image.png",
+            "https://localhost/image.png",
+        ] {
+            let output = runtime_output(vec![runtime_request(url)]);
+            let state = runtime_state(json!({}));
+            let intake = read_runtime_resources(&output, "https://app.example/", &state, &[]);
+            let reason = intake.worker[url]["reason"].as_str().unwrap_or_default();
+            assert!(
+                reason.contains("private or reserved") || reason.contains("local resource hosts"),
+                "{url}: {reason}"
+            );
+        }
+    }
+
+    #[test]
+    fn runtime_resource_count_and_byte_bounds_are_enforced_before_network() {
+        let base = "https://app.example/";
+        let state = runtime_state(json!({}));
+        let url = "https://cdn.example/new.png";
+        let output = runtime_output(vec![runtime_request(url)]);
+
+        let many = (0..MAX_RUNTIME_RESOURCES)
+            .map(|index| runtime_record(&format!("https://cdn.example/{index}.png"), 1))
+            .collect::<Vec<_>>();
+        let intake = read_runtime_resources(&output, base, &state, &many);
+        assert!(
+            intake.worker[url]["reason"]
+                .as_str()
+                .is_some_and(|reason| reason.contains("bound was exceeded")),
+            "{}",
+            intake.worker[url]
+        );
+
+        let full = vec![runtime_record(
+            "https://cdn.example/existing.png",
+            MAX_TOTAL_RUNTIME_RESOURCE_BYTES,
+        )];
+        let intake = read_runtime_resources(&output, base, &state, &full);
+        assert!(
+            intake.worker[url]["reason"]
+                .as_str()
+                .is_some_and(|reason| reason.contains("bound was exceeded")),
+            "{}",
+            intake.worker[url]
+        );
+    }
+
+    #[test]
+    fn runtime_provenance_lists_only_responses_the_execution_consumed() {
+        let primary = "https://cdn.example/primary.json";
+        let fallback = "https://cdn.example/fallback.json";
+        let mut primary_record = runtime_record(primary, 2);
+        primary_record.kind = sm::RemoteResourceKind::Fetch;
+        primary_record.sha256 = "1".repeat(64);
+        let mut fallback_record = runtime_record(fallback, 2);
+        fallback_record.kind = sm::RemoteResourceKind::Fetch;
+        fallback_record.sha256 = "2".repeat(64);
+        let execution = json!({"network": {
+            "pending": [],
+            "answered": [{"url": primary, "type": "fetch", "source": "remote-resource", "sha256": "1".repeat(64)}],
+            "failed": []
+        }});
+        let records = records_read_by_execution(&[primary_record, fallback_record], &execution);
+        assert_eq!(records.len(), 1);
+        assert_eq!(records[0].url, primary);
     }
 }

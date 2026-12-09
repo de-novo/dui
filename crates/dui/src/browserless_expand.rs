@@ -4274,7 +4274,10 @@ fn execute_probe_detailed(
     converted.executed_document =
         executed_document(&execution.output, &context.base_url, &context.artifact_root).map(
             |mut document| {
-                document.remote_resources = context.remote_records.to_vec();
+                document.remote_resources = crate::remote_resources::records_read_by_execution(
+                    context.remote_records.as_ref(),
+                    &execution.output,
+                );
                 document
             },
         );
@@ -5011,6 +5014,39 @@ fn context_with_runtime_resource_intake(
     next
 }
 
+fn count_network_entries(output: &Value, status: &str, remote_only: bool) -> usize {
+    output
+        .pointer(&format!("/network/{status}"))
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter(|entry| {
+            !remote_only || entry.get("source").and_then(Value::as_str) == Some("remote-resource")
+        })
+        .count()
+}
+
+fn runtime_round_evidence(output: &Value, round: usize) -> Value {
+    json!({
+        "round": round + 1,
+        "cpuMs": output.pointer("/metrics/cpuMs").cloned().unwrap_or(Value::Null),
+        "pendingRequestCount": count_network_entries(output, "pending", false),
+        "answeredRemoteResourceCount": count_network_entries(output, "answered", true),
+        "failedRemoteResourceCount": count_network_entries(output, "failed", true),
+    })
+}
+
+fn attach_runtime_round_evidence(output: &mut Value, rounds: &[Value]) {
+    let metrics = output
+        .get_mut("metrics")
+        .and_then(Value::as_object_mut)
+        .expect("browserless execution metrics object");
+    metrics.insert(
+        "runtimeResourceRounds".into(),
+        Value::Array(rounds.to_vec()),
+    );
+}
+
 fn execute_context_with_runtime_resources(
     context: &ProbeContext,
     model: &SourceModel,
@@ -5020,8 +5056,9 @@ fn execute_context_with_runtime_resources(
     detect_hash_routing: bool,
 ) -> Result<(ProbeContext, Value, SourceModel), ProbeFailure> {
     let mut active = context.clone();
+    let mut rounds = Vec::new();
     for round in 0..RUNTIME_RESOURCE_MAX_ROUNDS {
-        let (returned, output, mut converted) = execute_context_with_session_recovery(
+        let (returned, mut output, mut converted) = execute_context_with_session_recovery(
             &active,
             model,
             component,
@@ -5030,7 +5067,9 @@ fn execute_context_with_runtime_resources(
             detect_hash_routing,
         )?;
         active = returned;
+        rounds.push(runtime_round_evidence(&output, round));
         if round + 1 == RUNTIME_RESOURCE_MAX_ROUNDS {
+            attach_runtime_round_evidence(&mut output, &rounds);
             return Ok((active, output, converted));
         }
         let intake = crate::remote_resources::read_runtime_resources(
@@ -5043,9 +5082,13 @@ fn execute_context_with_runtime_resources(
             if !intake.records.is_empty() || !intake.unavailable.is_empty() {
                 active = context_with_runtime_resource_intake(&active, intake);
                 if let Some(document) = converted.executed_document.as_mut() {
-                    document.remote_resources = active.remote_records.to_vec();
+                    document.remote_resources = crate::remote_resources::records_read_by_execution(
+                        active.remote_records.as_ref(),
+                        &output,
+                    );
                 }
             }
+            attach_runtime_round_evidence(&mut output, &rounds);
             return Ok((active, output, converted));
         }
         active = context_with_runtime_resource_intake(&active, intake);
