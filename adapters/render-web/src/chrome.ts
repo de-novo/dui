@@ -153,7 +153,11 @@ export class ChromeCdp {
     this.listeners.set(key, set);
   }
 
-  async page(width: number, height: number): Promise<ChromePage> {
+  async page(
+    width: number,
+    height: number,
+    colorScheme: "light" | "dark" = "light",
+  ): Promise<ChromePage> {
     const created = await this.send("Target.createTarget", { url: "about:blank" });
     const targetId = String(created.targetId);
     const attached = await this.send("Target.attachToTarget", { targetId, flatten: true });
@@ -161,6 +165,13 @@ export class ChromeCdp {
     const page = { targetId, sessionId };
     await this.send("Page.enable", {}, sessionId);
     await this.send("Runtime.enable", {}, sessionId);
+    // Pin the media feature before any navigation or renderer script runs. Without this
+    // target-scoped emulation headless Chrome inherits the host OS appearance.
+    await this.send(
+      "Emulation.setEmulatedMedia",
+      { features: [{ name: "prefers-color-scheme", value: colorScheme }] },
+      sessionId,
+    );
     await this.send(
       "Emulation.setDeviceMetricsOverride",
       {

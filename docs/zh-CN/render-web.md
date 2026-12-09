@@ -10,6 +10,8 @@
 
 此平台列的官方渲染器是 Google Chrome。检查装置会在 `rules/render/web.json` 中记录准确的 Chrome 版本和机器环境。夹具在设备缩放因子 1 的无头 390×844 和 1440×920 视口中捕获。这里使用 Chrome 是因为它是 Web 平台渲染器；此路径与 #502 比较路径分离。
 
+每次渲染在导航前都会通过 Chrome DevTools Protocol 固定 `prefers-color-scheme`。模拟值依次取调用方显式给出的 `colorScheme`、扩展证明的文档色彩方案，以及文档色彩方案无法证明时渲染器记录的同一个可见 light 回退。因此渲染不会跟随宿主机 OS 外观。几何比较按其 Chrome 参考记录的色彩方案渲染；如果既有参考没有序列化该输入，测量装置会说明已知的参考捕获默认值（light）。绘制成渲染器 placeholder（`.dui-placeholder`）的盒子会带着 placeholder 原因记为 background-not-comparable，而不是背景不匹配。
+
 ## 证明方式
 
 每个生成的夹具都通过 `adapters/render-web/model-validator` 中的小型 Rust 验证器接受 `dui-core` 验证。随后 `src/browser.ts` 中的 DOM 渲染器在 Chrome 中绘制模型。装置在每个视口通过 Chrome DevTools Protocol 捕获 PNG，并把适配器输出与独立的静态 HTML 参考区域比较。颜色比较允许 RGB 通道最大差异为 2；几何在捕获比例下精确比较。条件、role、layer、motion、token、继承、unresolved placeholder、长度单位、网格轨道和 transform 夹具会添加该单元所需的交互或环境输入。
