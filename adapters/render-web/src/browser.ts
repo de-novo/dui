@@ -1323,6 +1323,238 @@ function neutralizeUnprovenReplacedSize(
   });
 }
 
+type MulticolState = {
+  container: Record<string, string>;
+  children: Map<HTMLElement, Record<string, string>>;
+};
+
+const MULTICOL_STATES = new WeakMap<HTMLElement, MulticolState>();
+
+function numericStyleNumber(value: Json | undefined): number | undefined {
+  return value?.kind === "number" && Number.isFinite(Number(value.value)) ? Number(value.value) : undefined;
+}
+
+function multicolLengthPx(value: Json | undefined, input: Required<RenderInput>): number | undefined {
+  if (value?.kind !== "length") return undefined;
+  const px = lengthInPx(value, input);
+  return Number.isFinite(px) && px >= 0 ? px : undefined;
+}
+
+function cssPixels(css: string | undefined): number {
+  return Number.parseFloat(css ?? "0") || 0;
+}
+
+function inlineStyles(element: HTMLElement, properties: string[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const property of properties) out[property] = element.style.getPropertyValue(property);
+  return out;
+}
+
+function restoreInlineStyles(element: HTMLElement, values: Record<string, string>): void {
+  for (const [property, value] of Object.entries(values)) element.style.setProperty(property, value);
+}
+
+function resetMulticolContainer(container: HTMLElement): void {
+  const state = MULTICOL_STATES.get(container);
+  if (!state) return;
+  restoreInlineStyles(container, state.container);
+  for (const [child, values] of state.children) restoreInlineStyles(child, values);
+  MULTICOL_STATES.delete(container);
+}
+
+function multicolColumnCountWidth(
+  availableWidth: number,
+  count: number | undefined,
+  width: number | undefined,
+  gap: number,
+): [number, number] | undefined {
+  if (count === undefined && width === undefined) return undefined;
+  const denominator = Math.max(0, (width ?? 0) + gap);
+  const fit = denominator <= 0 ? 1 : Math.max(1, Math.floor((availableWidth + gap) / denominator));
+  const usedCount =
+    count !== undefined && width !== undefined
+      ? Math.max(1, Math.min(Math.round(count), fit))
+      : count !== undefined
+        ? Math.max(1, Math.round(count))
+        : fit;
+  return [usedCount, Math.max(0, (availableWidth + gap) / usedCount - gap)];
+}
+
+function markMulticolUnsupported(container: HTMLElement, reason: string): void {
+  container.dataset.duiMulticolUnresolved = reason;
+  container.classList.add("dui-unresolved");
+}
+
+/**
+ * Manually place whole, unfragmented block children into multicol columns. This deliberately
+ * does not use the browser's own `columns` implementation: unsupported fragmentation cases keep
+ * their normal boxes and are marked unresolved instead of being approximated.
+ */
+function layoutMulticolContainers(root: ParentNode, input: Required<RenderInput>): void {
+  const containers = [
+    ...root.querySelectorAll<HTMLElement>("[data-dui-multicol-count], [data-dui-multicol-width]"),
+  ];
+  for (const container of containers) resetMulticolContainer(container);
+  for (const container of containers) {
+    delete container.dataset.duiMulticolUnresolved;
+    const count = Number.parseFloat(container.dataset.duiMulticolCount ?? "");
+    const width = Number.parseFloat(container.dataset.duiMulticolWidth ?? "");
+    const fill = container.dataset.duiMulticolFill || "balance";
+    if (!(fill === "balance" || fill === "balance-all")) {
+      markMulticolUnsupported(container, "column-fill auto requires sequential fragmentation");
+      continue;
+    }
+    const computed = getComputedStyle(container);
+    if (!["block", "inline-block", "list-item", "flow-root"].includes(computed.display)) {
+      markMulticolUnsupported(container, "multi-column layout applies only to block containers here");
+      continue;
+    }
+    if (container.style.getPropertyValue("height")) {
+      markMulticolUnsupported(container, "a definite multicol height constrains fragmentation");
+      continue;
+    }
+    const borderLeft = cssPixels(computed.borderLeftWidth);
+    const borderRight = cssPixels(computed.borderRightWidth);
+    const borderTop = cssPixels(computed.borderTopWidth);
+    const borderBottom = cssPixels(computed.borderBottomWidth);
+    const paddingLeft = cssPixels(computed.paddingLeft);
+    const paddingRight = cssPixels(computed.paddingRight);
+    const paddingTop = cssPixels(computed.paddingTop);
+    const paddingBottom = cssPixels(computed.paddingBottom);
+    const contentWidth = Math.max(0, container.clientWidth - paddingLeft - paddingRight);
+    const gapValue = container.dataset.duiMulticolGap;
+    const gap = gapValue ? Number.parseFloat(gapValue) : cssPixels(computed.fontSize) || 16;
+    const columns = multicolColumnCountWidth(
+      contentWidth,
+      Number.isFinite(count) ? count : undefined,
+      Number.isFinite(width) ? width : undefined,
+      gap,
+    );
+    if (!columns) continue;
+    const [columnCount, columnWidth] = columns;
+    if (columnCount <= 1) continue;
+    const childElements = [...container.children].filter(
+      (child): child is HTMLElement => child instanceof HTMLElement && !child.classList.contains("dui-unresolved-label"),
+    );
+    const whitespaceOnlyText = [...container.childNodes].every(
+      (node) => node.nodeType !== Node.TEXT_NODE || !(node.textContent ?? "").trim(),
+    );
+    if (!whitespaceOnlyText || childElements.length === 0) {
+      markMulticolUnsupported(container, "text or anonymous content would fragment across columns");
+      continue;
+    }
+    let unsupported = false;
+    for (const child of childElements) {
+      const childDisplay = getComputedStyle(child).display;
+      const childPosition = getComputedStyle(child).position;
+      const monolithic = ["IMG", "SVG", "VIDEO", "AUDIO", "CANVAS", "IFRAME", "OBJECT", "EMBED", "INPUT", "TEXTAREA", "SELECT"].includes(child.tagName);
+      const avoid = ["avoid", "avoid-column"].includes(child.dataset.duiBreakInside ?? "");
+      if (child.dataset.duiColumnSpan === "all") {
+        markMulticolUnsupported(container, "column-span all is not representable without fragmentation");
+        unsupported = true;
+      } else if (child.hasAttribute("data-dui-multicol-count") || child.hasAttribute("data-dui-multicol-width")) {
+        markMulticolUnsupported(container, "nested multi-column layout");
+        unsupported = true;
+      } else if (!(avoid || monolithic)) {
+        markMulticolUnsupported(container, "breakable block content would fragment across columns");
+        unsupported = true;
+      } else if (!["block", "flow-root", "list-item"].includes(childDisplay) || childPosition !== "static") {
+        markMulticolUnsupported(container, "only static in-flow block-level children are proven");
+        unsupported = true;
+      }
+    }
+    if (unsupported) continue;
+
+    const state: MulticolState = {
+      container: inlineStyles(container, ["height", "overflow"]),
+      children: new Map(),
+    };
+    MULTICOL_STATES.set(container, state);
+    const originalContentWidth = contentWidth;
+    for (const child of childElements) {
+      state.children.set(child, inlineStyles(child, ["position", "left", "top", "width"]));
+      const childComputed = getComputedStyle(child);
+      const marginLeft = cssPixels(childComputed.marginLeft);
+      const marginRight = cssPixels(childComputed.marginRight);
+      const automatic = !child.style.getPropertyValue("width") && child.offsetWidth >= originalContentWidth - 1;
+      if (automatic) {
+        const borderBox = Math.max(0, columnWidth - marginLeft - marginRight);
+        const inset =
+          childComputed.boxSizing === "border-box"
+            ? 0
+            : cssPixels(childComputed.paddingLeft) +
+              cssPixels(childComputed.paddingRight) +
+              cssPixels(childComputed.borderLeftWidth) +
+              cssPixels(childComputed.borderRightWidth);
+        child.style.width = `${Math.max(0, borderBox - inset)}px`;
+      }
+    }
+    // Force the width pass to settle before measuring child heights.
+    void container.offsetHeight;
+    const containerRect = container.getBoundingClientRect();
+    const contentX = containerRect.left + borderLeft + paddingLeft;
+    const contentY = containerRect.top + borderTop + paddingTop;
+    const measurements = childElements.map((child) => {
+      const childComputed = getComputedStyle(child);
+      return {
+        child,
+        rect: child.getBoundingClientRect(),
+        marginLeft: cssPixels(childComputed.marginLeft),
+        marginTop: cssPixels(childComputed.marginTop),
+        height:
+          cssPixels(childComputed.marginTop) + child.offsetHeight + cssPixels(childComputed.marginBottom),
+      };
+    });
+    const total = measurements.reduce((sum, item) => sum + item.height, 0);
+    let low = measurements.reduce((maximum, item) => Math.max(maximum, item.height), 0);
+    let high = Math.max(total, low);
+    for (let iteration = 0; iteration < 48; iteration += 1) {
+      const middle = (low + high) / 2;
+      let usedColumns = 1;
+      let usedHeight = 0;
+      for (const item of measurements) {
+        if (usedHeight > 0 && usedHeight + item.height > middle + 0.0001) {
+          usedColumns += 1;
+          usedHeight = 0;
+        }
+        usedHeight += item.height;
+      }
+      if (usedColumns <= columnCount) high = middle;
+      else low = middle;
+    }
+    const limit = high;
+    const assignments = new Map<HTMLElement, { column: number; y: number }>();
+    let column = 0;
+    let columnY = 0;
+    let maximumColumnHeight = 0;
+    for (const item of measurements) {
+      if (columnY > 0 && columnY + item.height > limit + 0.0001 && column + 1 < columnCount) {
+        column += 1;
+        columnY = 0;
+      }
+      assignments.set(item.child, { column, y: columnY });
+      columnY += item.height;
+      maximumColumnHeight = Math.max(maximumColumnHeight, columnY);
+    }
+    for (const item of measurements) {
+      const assignment = assignments.get(item.child);
+      if (!assignment) continue;
+      const targetX = contentX + assignment.column * (columnWidth + gap) + item.marginLeft;
+      const targetY = contentY + assignment.y + item.marginTop;
+      item.child.style.position = "relative";
+      item.child.style.left = `${targetX - item.rect.left}px`;
+      item.child.style.top = `${targetY - item.rect.top}px`;
+    }
+    const contentHeight = maximumColumnHeight;
+    const cssHeight =
+      computed.boxSizing === "border-box"
+        ? contentHeight + paddingTop + paddingBottom + borderTop + borderBottom
+        : contentHeight;
+    container.style.height = `${cssHeight}px`;
+    container.style.overflow = "visible";
+  }
+}
+
 function applyResolvedStyle(
   element: HTMLElement,
   values: StyleValues,
@@ -1642,6 +1874,24 @@ function applyResolvedStyle(
   if ((values.transformOriginX || values.transformOriginY) && originIsKnown) {
     style.transformOrigin = `${x} ${y}`;
   }
+  const columnCount = numericStyleNumber(values.columnCount);
+  const columnWidth = multicolLengthPx(values.columnWidth, input);
+  if (columnCount !== undefined) element.dataset.duiMulticolCount = String(columnCount);
+  else delete element.dataset.duiMulticolCount;
+  if (columnWidth !== undefined) element.dataset.duiMulticolWidth = String(columnWidth);
+  else delete element.dataset.duiMulticolWidth;
+  const columnGap = multicolLengthPx(values.columnGap ?? values.gap, input);
+  if (columnGap !== undefined) element.dataset.duiMulticolGap = String(columnGap);
+  else delete element.dataset.duiMulticolGap;
+  const columnFill = keywordCss(values.columnFill);
+  if (columnFill) element.dataset.duiMulticolFill = columnFill;
+  else delete element.dataset.duiMulticolFill;
+  const breakInside = keywordCss(values.breakInside);
+  if (breakInside) element.dataset.duiBreakInside = breakInside;
+  else delete element.dataset.duiBreakInside;
+  const columnSpan = keywordCss(values.columnSpan);
+  if (columnSpan) element.dataset.duiColumnSpan = columnSpan;
+  else delete element.dataset.duiColumnSpan;
   setKeyword("isolation", "isolation");
 }
 
@@ -2457,6 +2707,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       );
       updateUnresolvedLabel(entry.label, unresolved, input.unresolvedLabels);
     }
+    layoutMulticolContainers(mount, input);
     markRegionPlaceholders(mount);
     positionUnresolvedLabels(rendered, labelLayer, mount);
     propagateCanvasBackground(model, rootElement, scope, tokens);

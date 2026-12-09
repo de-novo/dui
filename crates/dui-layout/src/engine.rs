@@ -7190,7 +7190,7 @@ fn apply_multicol_postprocess(
     }
 
     let mut unsupported = false;
-    for child in &node.children {
+    for child in &mut node.children {
         let child_facts = facts.get(&child.id);
         let span_all = child_facts.is_some_and(|facts| facts.column_span.as_deref() == Some("all"));
         let nested = child_facts
