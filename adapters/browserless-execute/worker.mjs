@@ -1554,7 +1554,7 @@ function externalResourceSpec(element) {
   if (!element || element.nodeType !== 1) return null;
   if (element.localName === 'link') {
     const rel = (element.getAttribute('rel') ?? '').toLowerCase().split(/\s+/).filter(Boolean);
-    if (!rel.includes('icon')) return null;
+    if (!rel.some((token) => token === 'icon')) return null;
     const href = element.getAttribute('href') ?? '';
     return { type: 'icon', url: href };
   }
@@ -3495,7 +3495,7 @@ function credentialHeaderPresent(headers) {
 function ineligibleRemoteRequestReason(fact, urlText) {
   let url;
   try { url = new URL(urlText); } catch { return 'the request URL is invalid'; }
-  if (!['http:', 'https:'].includes(url.protocol)) return 'the request URL is not http(s)';
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return 'the request URL is not http(s)';
   if (url.origin === executedOrigin()) return 'the request is same-origin to the executed document';
   if (fact.method !== 'GET') return `the request method ${fact.method} is not GET`;
   if (fact.hasBody) return 'the request carries a body';
