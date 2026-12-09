@@ -1331,10 +1331,15 @@ type MulticolState = {
 const MULTICOL_STATES = new WeakMap<HTMLElement, MulticolState>();
 
 function numericStyleNumber(value: Json | undefined): number | undefined {
-  return value?.kind === "number" && Number.isFinite(Number(value.value)) ? Number(value.value) : undefined;
+  return value?.kind === "number" && Number.isFinite(Number(value.value))
+    ? Number(value.value)
+    : undefined;
 }
 
-function multicolLengthPx(value: Json | undefined, input: Required<RenderInput>): number | undefined {
+function multicolLengthPx(
+  value: Json | undefined,
+  input: Required<RenderInput>,
+): number | undefined {
   if (value?.kind !== "length") return undefined;
   const px = lengthInPx(value, input);
   return Number.isFinite(px) && px >= 0 ? px : undefined;
@@ -1353,7 +1358,8 @@ function inlineStyles(element: HTMLElement, properties: string[]): Record<string
 }
 
 function restoreInlineStyles(element: HTMLElement, values: Record<string, string>): void {
-  for (const [property, value] of Object.entries(values)) element.style.setProperty(property, value);
+  for (const [property, value] of Object.entries(values))
+    element.style.setProperty(property, value);
 }
 
 function resetMulticolContainer(container: HTMLElement): void {
@@ -1389,7 +1395,11 @@ function appendDatasetReason(element: HTMLElement, reason: string): void {
   element.classList.add("dui-unresolved");
 }
 
-function markMulticolUnsupported(container: HTMLElement, reason: string, child?: HTMLElement): void {
+function markMulticolUnsupported(
+  container: HTMLElement,
+  reason: string,
+  child?: HTMLElement,
+): void {
   container.dataset.duiMulticolUnresolved = reason;
   appendDatasetReason(container, reason);
   if (child) appendDatasetReason(child, reason);
@@ -1400,7 +1410,7 @@ function markMulticolUnsupported(container: HTMLElement, reason: string, child?:
  * does not use the browser's own `columns` implementation: unsupported fragmentation cases keep
  * their normal boxes and are marked unresolved instead of being approximated.
  */
-function layoutMulticolContainers(root: ParentNode, input: Required<RenderInput>): void {
+function layoutMulticolContainers(root: ParentNode): void {
   const containers = [
     ...root.querySelectorAll<HTMLElement>("[data-dui-multicol-count], [data-dui-multicol-width]"),
   ];
@@ -1416,7 +1426,10 @@ function layoutMulticolContainers(root: ParentNode, input: Required<RenderInput>
     }
     const computed = getComputedStyle(container);
     if (!["block", "inline-block", "list-item", "flow-root"].includes(computed.display)) {
-      markMulticolUnsupported(container, "multi-column layout applies only to block containers here");
+      markMulticolUnsupported(
+        container,
+        "multi-column layout applies only to block containers here",
+      );
       continue;
     }
     if (container.style.getPropertyValue("height")) {
@@ -1424,7 +1437,6 @@ function layoutMulticolContainers(root: ParentNode, input: Required<RenderInput>
       continue;
     }
     const borderLeft = cssPixels(computed.borderLeftWidth);
-    const borderRight = cssPixels(computed.borderRightWidth);
     const borderTop = cssPixels(computed.borderTopWidth);
     const borderBottom = cssPixels(computed.borderBottomWidth);
     const paddingLeft = cssPixels(computed.paddingLeft);
@@ -1444,7 +1456,8 @@ function layoutMulticolContainers(root: ParentNode, input: Required<RenderInput>
     const [columnCount, columnWidth] = columns;
     if (columnCount <= 1) continue;
     const childElements = [...container.children].filter(
-      (child): child is HTMLElement => child instanceof HTMLElement && !child.classList.contains("dui-unresolved-label"),
+      (child): child is HTMLElement =>
+        child instanceof HTMLElement && !child.classList.contains("dui-unresolved-label"),
     );
     const whitespaceOnlyText = [...container.childNodes].every(
       (node) => node.nodeType !== Node.TEXT_NODE || !(node.textContent ?? "").trim(),
@@ -1458,22 +1471,57 @@ function layoutMulticolContainers(root: ParentNode, input: Required<RenderInput>
       const childComputedStyle = getComputedStyle(child);
       const childDisplay = childComputedStyle.display;
       const childPosition = childComputedStyle.position;
-      const monolithicTags = ["IMG", "SVG", "VIDEO", "AUDIO", "CANVAS", "IFRAME", "OBJECT", "EMBED", "INPUT", "TEXTAREA", "SELECT"];
-      const monolithic = monolithicTags.includes(child.tagName) || monolithicTags.includes(child.dataset.duiReplacedTag ?? "");
+      const monolithicTags = [
+        "IMG",
+        "SVG",
+        "VIDEO",
+        "AUDIO",
+        "CANVAS",
+        "IFRAME",
+        "OBJECT",
+        "EMBED",
+        "INPUT",
+        "TEXTAREA",
+        "SELECT",
+      ];
+      const monolithic =
+        monolithicTags.includes(child.tagName) ||
+        monolithicTags.includes(child.dataset.duiReplacedTag ?? "");
       const avoid = ["avoid", "avoid-column"].includes(child.dataset.duiBreakInside ?? "");
       if (child.dataset.duiColumnSpan === "all") {
-        markMulticolUnsupported(container, "column-span all is not representable without fragmentation", child);
+        markMulticolUnsupported(
+          container,
+          "column-span all is not representable without fragmentation",
+          child,
+        );
         unsupported = true;
-      } else if (child.hasAttribute("data-dui-multicol-count") || child.hasAttribute("data-dui-multicol-width")) {
+      } else if (
+        child.hasAttribute("data-dui-multicol-count") ||
+        child.hasAttribute("data-dui-multicol-width")
+      ) {
         markMulticolUnsupported(container, "nested multi-column layout", child);
         unsupported = true;
       } else if (!(avoid || monolithic)) {
-        markMulticolUnsupported(container, "breakable block content would fragment across columns", child);
+        markMulticolUnsupported(
+          container,
+          "breakable block content would fragment across columns",
+          child,
+        );
         unsupported = true;
-      } else if (!["block", "flow-root", "list-item"].includes(childDisplay) || childPosition !== "static") {
-        markMulticolUnsupported(container, "only static in-flow block-level children are proven", child);
+      } else if (
+        !["block", "flow-root", "list-item"].includes(childDisplay) ||
+        childPosition !== "static"
+      ) {
+        markMulticolUnsupported(
+          container,
+          "only static in-flow block-level children are proven",
+          child,
+        );
         unsupported = true;
-      } else if (cssPixels(childComputedStyle.marginTop) < 0 || cssPixels(childComputedStyle.marginBottom) < 0) {
+      } else if (
+        cssPixels(childComputedStyle.marginTop) < 0 ||
+        cssPixels(childComputedStyle.marginBottom) < 0
+      ) {
         markMulticolUnsupported(container, "negative vertical child margins are not proven", child);
         unsupported = true;
       }
@@ -1491,7 +1539,8 @@ function layoutMulticolContainers(root: ParentNode, input: Required<RenderInput>
       const childComputed = getComputedStyle(child);
       const marginLeft = cssPixels(childComputed.marginLeft);
       const marginRight = cssPixels(childComputed.marginRight);
-      const automatic = !child.style.getPropertyValue("width") && child.offsetWidth >= originalContentWidth - 1;
+      const automatic =
+        !child.style.getPropertyValue("width") && child.offsetWidth >= originalContentWidth - 1;
       if (automatic) {
         const borderBox = Math.max(0, columnWidth - marginLeft - marginRight);
         const inset =
@@ -1521,7 +1570,8 @@ function layoutMulticolContainers(root: ParentNode, input: Required<RenderInput>
         height: child.offsetHeight,
       };
     });
-    const verticalGap = (previousBottom: number, nextTop: number) => Math.max(previousBottom, nextTop);
+    const verticalGap = (previousBottom: number, nextTop: number) =>
+      Math.max(previousBottom, nextTop);
     const distribute = (limit: number) => {
       const assignments = new Map<HTMLElement, { column: number; y: number }>();
       let column = 0;
@@ -1556,11 +1606,15 @@ function layoutMulticolContainers(root: ParentNode, input: Required<RenderInput>
       return { assignments, maximum, overflowed };
     };
     const singleColumnHeight = measurements.reduce((sum, item) => {
-      const margin = item.index === 0 ? Math.max(0, item.marginTop) : verticalGap(measurements[item.index - 1].marginBottom, item.marginTop);
+      const margin =
+        item.index === 0
+          ? Math.max(0, item.marginTop)
+          : verticalGap(measurements[item.index - 1].marginBottom, item.marginTop);
       return sum + margin + item.height;
     }, 0);
     let low = measurements.reduce(
-      (maximum, item) => Math.max(maximum, item.height + (item.index === 0 ? Math.max(0, item.marginTop) : 0)),
+      (maximum, item) =>
+        Math.max(maximum, item.height + (item.index === 0 ? Math.max(0, item.marginTop) : 0)),
       0,
     );
     let high = Math.max(singleColumnHeight, low);
@@ -2741,7 +2795,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       );
       updateUnresolvedLabel(entry.label, unresolved, input.unresolvedLabels);
     }
-    layoutMulticolContainers(mount, input);
+    layoutMulticolContainers(mount);
     markRegionPlaceholders(mount);
     positionUnresolvedLabels(rendered, labelLayer, mount);
     propagateCanvasBackground(model, rootElement, scope, tokens);
@@ -2933,7 +2987,8 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
         ? placeholder(`unrenderable (${canvasReason})`, String(node.location?.file ?? ""), "canvas")
         : createElementForTag(node.kind === "layer" ? "div" : roleTag(node), parentNamespace);
     element.dataset.duiNode = node.id;
-    if (missingImageBytes && typeof node.tag === "string") element.dataset.duiReplacedTag = node.tag.toUpperCase();
+    if (missingImageBytes && typeof node.tag === "string")
+      element.dataset.duiReplacedTag = node.tag.toUpperCase();
     if (node.id) targets.set(node.id, element);
     applyProps(element, node, scope);
     if (missingImageBytes || canvasReason) element.classList.add("dui-placeholder");
