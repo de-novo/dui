@@ -19,6 +19,17 @@ use std::{
     time::Duration,
 };
 
+/// Virtual-time execution selection. The default is the legacy combined document; exact
+/// states are opt-in so a default execution reuses the same worker input and cache key as
+/// before time states existed.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum ExecuteTimeSelection {
+    #[default]
+    Combined,
+    Settle,
+    TimeMs(u64),
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct ExecuteOptions {
     pub enabled: bool,
@@ -30,8 +41,8 @@ pub struct ExecuteOptions {
     /// The route whose screen to execute when the component is the screen of several routes.
     pub route: Option<String>,
     pub timeout_ms: Option<u64>,
-    /// Exact virtual execution time in milliseconds; `None` selects the settled state.
-    pub execute_time_ms: Option<u64>,
+    /// Optional exact virtual execution time. `Combined` is the default legacy view.
+    pub execute_time: ExecuteTimeSelection,
     pub memory_mebibytes: Option<u64>,
     pub report_path: Option<PathBuf>,
     pub language: Option<String>,
@@ -6690,10 +6701,15 @@ pub fn prepare_model(
         }
     };
     let (_state_name, mut worker_state) = worker_state(inputs, state);
-    worker_state["executionTime"] = match options.execute_time_ms {
-        Some(time_ms) => json!({"selection":"time","timeMs":time_ms}),
-        None => json!({"selection":"settle"}),
-    };
+    match options.execute_time {
+        ExecuteTimeSelection::Combined => {}
+        ExecuteTimeSelection::Settle => {
+            worker_state["executionTime"] = json!({"selection":"settle"});
+        }
+        ExecuteTimeSelection::TimeMs(time_ms) => {
+            worker_state["executionTime"] = json!({"selection":"time","timeMs":time_ms});
+        }
+    }
     let input_provenance =
         state_input_provenance(mock_route_input, inputs, state, &execution, &worker_state);
     // Remote stylesheets the initial document loads are read here, in the shell, before the

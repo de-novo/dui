@@ -500,8 +500,9 @@ const virtualTimers = new Map();
 // The screen is settled once the document has been quiet for SETTLE_QUIET_MS of virtual
 // time. A timer still pending at that moment changes the document at a time a reader may
 // or may not have reached (an auto-hide delay, a carousel interval). That due time is an
-// execution-state dimension: the settled state remains the default, and a bounded set of
-// later virtual times is offered with `time:` provenance.
+// execution-state dimension: the default output is the combined final document with
+// time-dependent unknowns, and a bounded set of exact virtual times is offered with
+// `time:` provenance.
 const SETTLE_QUIET_MS = 500;
 // Time-state work is bounded twice: by the number of offered states (including settle)
 // and by the virtual horizon after settle. Anything past either bound is explicit
@@ -514,7 +515,8 @@ let runningAnimationFrame = false;
 let runningCallbackStateTime = null;
 let lastMutationTime = 0;
 let settleTime = null;
-const requestedExecutionTime = state.executionTime && typeof state.executionTime === 'object' ? state.executionTime : { selection: 'settle' };
+const requestedExecutionTime = state.executionTime && typeof state.executionTime === 'object' ? state.executionTime : { selection: 'combined' };
+const requestedSettleState = requestedExecutionTime.selection === 'settle';
 const requestedTimeMs = (() => {
   if (requestedExecutionTime.selection !== 'time') return null;
   const value = Number(requestedExecutionTime.timeMs);
@@ -570,8 +572,8 @@ function captureExecutionTimeSnapshot(kind, timeMs) {
   selectedTimeSnapshot = snapshot;
 }
 function captureRequestedTimeSnapshot(kind, timeMs) {
-  if (requestedTimeMs === null) {
-    if (kind === 'settle') captureExecutionTimeSnapshot(kind, timeMs);
+  if (kind === 'settle' && (requestedSettleState || requestedTimeMs === timeMs)) {
+    captureExecutionTimeSnapshot(kind, timeMs);
     return;
   }
   if (kind === 'time' && timeMs === requestedTimeMs) captureExecutionTimeSnapshot(kind, timeMs);
@@ -5636,15 +5638,15 @@ const timeStateOptions = settleTime === null
       })),
     ];
 let timeStateSelectionError = null;
-if (requestedTimeMs !== null) {
+if (requestedSettleState) {
   if (settleTime === null) timeStateSelectionError = 'screen-never-settled';
-  else if (requestedTimeMs <= settleTime) timeStateSelectionError = 'time-before-or-at-settle';
-  else if (requestedTimeMs - settleTime > TIME_STATE_HORIZON_MS) timeStateSelectionError = 'beyond-virtual-horizon';
-  else if (!offeredPostSettleTimes.includes(requestedTimeMs)) timeStateSelectionError = 'not-an-offered-due-time';
+  else if (!selectedTimeSnapshot) timeStateSelectionError = 'settled-state-not-captured';
+} else if (requestedTimeMs !== null) {
+  if (settleTime === null) timeStateSelectionError = 'screen-never-settled';
+  else if (requestedTimeMs < settleTime) timeStateSelectionError = 'time-before-settle';
+  else if (requestedTimeMs > settleTime && requestedTimeMs - settleTime > TIME_STATE_HORIZON_MS) timeStateSelectionError = 'beyond-virtual-horizon';
+  else if (requestedTimeMs > settleTime && !offeredPostSettleTimes.includes(requestedTimeMs)) timeStateSelectionError = 'not-an-offered-due-time';
   else if (!selectedTimeSnapshot) timeStateSelectionError = 'time-state-not-captured';
-}
-if (requestedTimeMs === null && settleTime !== null && !selectedTimeSnapshot) {
-  timeStateSelectionError = 'settled-state-not-captured';
 }
 const selectedSnapshot = timeStateSelectionError === null ? selectedTimeSnapshot : null;
 const elements = selectedSnapshot?.elements ?? finalElements;

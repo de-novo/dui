@@ -58,7 +58,7 @@ pub(crate) struct ExecutionWork {
     pub revision: u64,
     pub component: String,
     pub state: Option<String>,
-    pub time_ms: Option<u64>,
+    pub time: browserless_expand::ExecuteTimeSelection,
     pub width: f64,
     pub height: Option<f64>,
 }
@@ -225,11 +225,16 @@ fn trim_completed(state: &mut ServiceState) {
 }
 
 fn job_key(work: &ExecutionWork) -> String {
+    let time = match work.time {
+        browserless_expand::ExecuteTimeSelection::Combined => Value::Null,
+        browserless_expand::ExecuteTimeSelection::Settle => json!("settle"),
+        browserless_expand::ExecuteTimeSelection::TimeMs(time_ms) => json!(time_ms),
+    };
     json!([
         work.revision,
         work.component,
         work.state,
-        work.time_ms,
+        time,
         work.width,
         work.height,
     ])
@@ -320,7 +325,7 @@ fn execute_work(work: &ExecutionWork, cancel: &Arc<AtomicBool>) -> Value {
     };
     let execute = browserless_expand::ExecuteOptions {
         enabled: true,
-        execute_time_ms: work.time_ms,
+        execute_time: work.time,
         language: expand_options.values.environment.language.clone(),
         cancellation: Some(cancel.clone()),
         ..browserless_expand::ExecuteOptions::default()
@@ -450,7 +455,7 @@ mod tests {
             revision,
             component: component.to_owned(),
             state: None,
-            time_ms: None,
+            time: browserless_expand::ExecuteTimeSelection::Combined,
             width: 390.0,
             height: Some(844.0),
         }

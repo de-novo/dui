@@ -406,7 +406,7 @@ fn expand_command_with_os_language(
             let Some(value) = iter.next().and_then(|v| v.to_str()) else {
                 return Err(failure(2, "missing value for --execute-time-ms"));
             };
-            execute.execute_time_ms = Some(
+            execute.execute_time = browserless_expand::ExecuteTimeSelection::TimeMs(
                 value
                     .parse::<u64>()
                     .map_err(|_| failure(2, "invalid --execute-time-ms"))?,

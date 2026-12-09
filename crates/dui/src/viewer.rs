@@ -961,7 +961,7 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>) {
                 .get("state")
                 .filter(|value| !value.is_empty())
                 .cloned();
-            let time_ms = match query.get("time") {
+            let time = match query.get("time") {
                 Some(value) if !value.is_empty() && value != "settle" => {
                     let Ok(time_ms) = value.parse::<u64>() else {
                         send_json(
@@ -971,9 +971,12 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>) {
                         );
                         return;
                     };
-                    Some(time_ms)
+                    browserless_expand::ExecuteTimeSelection::TimeMs(time_ms)
                 }
-                _ => None,
+                Some(value) if value == "settle" => {
+                    browserless_expand::ExecuteTimeSelection::Settle
+                }
+                _ => browserless_expand::ExecuteTimeSelection::Combined,
             };
             let body = session
                 .execution_service()
@@ -984,7 +987,7 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>) {
                     revision: current_revision,
                     component: component.clone(),
                     state: state_name,
-                    time_ms,
+                    time,
                     width,
                     height,
                 });
