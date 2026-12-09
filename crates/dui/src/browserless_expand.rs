@@ -5139,6 +5139,7 @@ struct VisualRect {
     y: f64,
     width: f64,
     height: f64,
+    matrix: Option<Affine>,
 }
 
 fn transform_length_px(
@@ -5385,6 +5386,7 @@ fn collect_visual_rects(
             y: min_y,
             width: max_x - min_x,
             height: max_y - min_y,
+            matrix: Some(world),
         };
         [rect.x, rect.y, rect.width, rect.height]
             .iter()
@@ -5627,6 +5629,14 @@ fn measurement_feedback(
                     y: rect.y,
                     width: rect.width,
                     height: rect.height,
+                    matrix: rect.matrix.map(|matrix| crate::layout_reads::VisualMatrix {
+                        a: matrix.a,
+                        b: matrix.b,
+                        c: matrix.c,
+                        d: matrix.d,
+                        e: matrix.e,
+                        f: matrix.f,
+                    }),
                 }),
             )
         })

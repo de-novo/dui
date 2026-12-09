@@ -2350,13 +2350,10 @@ fn svg_default_object_size(element: &sm::Element) -> Option<(f64, f64)> {
         (None, Some(height), Some(ratio)) if height > 0.0 => (height * ratio, height),
         (Some(width), None, _) if width > 0.0 => (width, 150.0),
         (None, Some(height), _) if height > 0.0 => (300.0, height),
-        (None, None, Some(ratio)) => {
-            if 300.0 / ratio <= 150.0 {
-                (300.0, 300.0 / ratio)
-            } else {
-                (150.0 * ratio, 150.0)
-            }
-        }
+        // A ratio-only outer SVG has a percentage intrinsic width in CSS layout. In an
+        // unconstrained/max-content negotiation that width falls back to the 300px default
+        // object width, and the ratio determines the height.
+        (None, None, Some(ratio)) => (300.0, 300.0 / ratio),
         _ => (300.0, 150.0),
     })
 }
@@ -2476,6 +2473,12 @@ fn replaced_inline_size(
             let Some((default_width, default_height)) = svg_default_object_size(element) else {
                 return Err("no intrinsic SVG size".to_owned());
             };
+            // SVG 2 §8.12: a ratio-only SVG's automatic width negotiates as a percentage
+            // width in normal flow. Keep it symbolic so line layout resolves it against the
+            // containing block; shrink-to-fit atomic containers reject that circular proof.
+            if ratio.is_some() && percent_width.is_none() {
+                percent_width = Some(1.0);
+            }
             width = Some(default_width);
             height = Some(default_height);
         } else {
