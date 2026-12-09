@@ -17,11 +17,9 @@ import {
   chromeAlignmentElements,
   chromeParentMap,
   collectModelElements,
-  LAYOUT_READ_UNKNOWN,
-  LAYOUT_READ_UNKNOWN_REASON,
-  layoutReadUnknownScreen,
   literalValue,
   modelAlignmentElements,
+  unverifiedExecutionScreen,
 } from "./oracle-alignment.mts";
 import {
   declarationCovers,
@@ -1345,6 +1343,7 @@ function main(): void {
     missing: 0,
     dropped: 0,
     unverifiedLayoutReadUnknown: 0,
+    unverifiedNeverSettledTimeDependent: 0,
   };
   const targetScreens = new Set(
     (model.screens ?? [])
@@ -1761,19 +1760,18 @@ ${dom.computed.backgroundSize}`
       }
     }
   }
-  // An executed screen whose application code received a non-finite layout answer (#922) is
-  // `unverified (layout-read-unknown)`: any node may sit on a branch Chrome never takes, so no
-  // row of it is a fact. Every row is excluded from the comparison counts (not match, wrong,
-  // unresolved, missing or not-comparable) and counted once as unverified instead.
-  const unverified = layoutReadUnknownScreen(model, component);
+  // Screen-level execution evidence (#922 layout reads, #1001 never-settled output) means no row
+  // is a fact. Every row is excluded from the comparison counts (not match, wrong, unresolved,
+  // missing or not-comparable) and counted once as unverified instead.
+  const unverified = unverifiedExecutionScreen(model, component);
   if (unverified) {
     for (const row of rows) {
       if (row.outcome === undefined) continue;
       row.outcomeIfVerified = row.outcome;
       row.outcome = "unverified";
-      row.reason = LAYOUT_READ_UNKNOWN_REASON;
+      row.reason = unverified.rowReason;
       delete row.comparedValue;
-      counts.unverifiedLayoutReadUnknown += 1;
+      counts[unverified.countKey] += 1;
     }
     // Row outcome counts only; styleEvidenceIncomplete(Sheets) is screen evidence and stays.
     for (const key of [
@@ -1792,7 +1790,7 @@ ${dom.computed.backgroundSize}`
     model: options.model,
     chrome: options.chrome,
     component: options.component,
-    ...(unverified ? { verification: { status: "unverified", reason: LAYOUT_READ_UNKNOWN } } : {}),
+    ...(unverified ? { verification: { status: "unverified", reason: unverified.reason } } : {}),
     counts,
     alignment: {
       ...alignment,
@@ -1821,7 +1819,7 @@ ${dom.computed.backgroundSize}`
   const output = JSON.stringify(report, null, 2);
   if (options.out) writeFileSync(options.out, `${output}\n`);
   console.log(
-    `match ${counts.match}; wrong ${counts.wrong}; unresolved ${counts.unresolved}; unverified (layout read unknown) ${counts.unverifiedLayoutReadUnknown}; styleEvidenceMissing ${counts.styleEvidenceMissing}; styleEvidenceIncomplete ${counts.styleEvidenceIncomplete}; not-comparable ${counts.notComparable}; missing ${counts.missing}; dropped ${counts.dropped}; paired ${alignment.paired}/${modelWithParents.length}; unpaired model ${alignment.unpairedModel}, chrome ${alignment.unpairedChrome}; tag mismatches ${alignment.tagMismatches.length}; low confidence ${alignment.lowConfidence.length}; mean confidence ${alignment.meanConfidence.toFixed(2)}`,
+    `match ${counts.match}; wrong ${counts.wrong}; unresolved ${counts.unresolved}; unverified (layout read unknown) ${counts.unverifiedLayoutReadUnknown}; unverified (never-settled time-dependent) ${counts.unverifiedNeverSettledTimeDependent}; styleEvidenceMissing ${counts.styleEvidenceMissing}; styleEvidenceIncomplete ${counts.styleEvidenceIncomplete}; not-comparable ${counts.notComparable}; missing ${counts.missing}; dropped ${counts.dropped}; paired ${alignment.paired}/${modelWithParents.length}; unpaired model ${alignment.unpairedModel}, chrome ${alignment.unpairedChrome}; tag mismatches ${alignment.tagMismatches.length}; low confidence ${alignment.lowConfidence.length}; mean confidence ${alignment.meanConfidence.toFixed(2)}`,
   );
   for (const row of report.wrong.slice(0, 80)) {
     console.log(

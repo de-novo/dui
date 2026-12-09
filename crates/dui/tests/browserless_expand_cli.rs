@@ -3233,6 +3233,14 @@ fn assert_never_settled_target_is_time_dependent(root: &Path, label: &str) {
         response["execution"]["status"], "executed",
         "{label}: {response}"
     );
+    assert_eq!(
+        response["execution"]["verification"]["status"], "unverified",
+        "{label}: the combined output of a never-settled execution is not verification evidence: {response}"
+    );
+    assert_eq!(
+        response["execution"]["verification"]["reason"], "never-settled-time-dependent",
+        "{label}: {response}"
+    );
     let raw: Value = serde_json::from_slice(&fs::read(report).expect("execution report"))
         .expect("execution report json");
     assert_eq!(raw["settled"], false, "{label}: {raw}");
