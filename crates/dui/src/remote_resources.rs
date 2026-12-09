@@ -8,6 +8,7 @@
 //! provenance, offline replay). The executor receives the stylesheet bodies as data; the
 //! renderer receives every body as a content-addressed asset beside the expanded model.
 //! Nothing is guessed: a resource that cannot be read is passed on with its reason.
+use base64::{Engine as _, engine::general_purpose::STANDARD};
 use dui_built_css::remote;
 use dui_core::html_parser::{self, HtmlDocument, HtmlNodeKind};
 use dui_core::source_model as sm;
@@ -396,6 +397,281 @@ pub fn read_document_resources(
         out.unavailable.extend(reasons);
     }
     out.records = records.into_values().collect();
+    out.unavailable.sort();
+    out.unavailable.dedup();
+    out
+}
+
+/// Bounds for runtime resource reads. They are deliberately independent of the stylesheet
+/// and font budgets: one is initial document input, the other is application runtime input.
+pub const MAX_RUNTIME_RESOURCES: usize = 96;
+pub const MAX_RUNTIME_RESOURCE_BYTES: u64 = 8 * 1024 * 1024;
+pub const MAX_TOTAL_RUNTIME_RESOURCE_BYTES: u64 = 32 * 1024 * 1024;
+
+fn runtime_kind(value: &str) -> Option<sm::RemoteResourceKind> {
+    match value {
+        "fetch" => Some(sm::RemoteResourceKind::Fetch),
+        "XMLHttpRequest" | "xmlhttprequest" | "xml-http-request" => {
+            Some(sm::RemoteResourceKind::XmlHttpRequest)
+        }
+        "img" | "image" => Some(sm::RemoteResourceKind::Img),
+        "svg-image" => Some(sm::RemoteResourceKind::SvgImage),
+        "svg-use" => Some(sm::RemoteResourceKind::SvgUse),
+        "icon" => Some(sm::RemoteResourceKind::Icon),
+        _ => None,
+    }
+}
+
+fn is_runtime_kind(kind: sm::RemoteResourceKind) -> bool {
+    matches!(
+        kind,
+        sm::RemoteResourceKind::Fetch
+            | sm::RemoteResourceKind::XmlHttpRequest
+            | sm::RemoteResourceKind::Img
+            | sm::RemoteResourceKind::SvgImage
+            | sm::RemoteResourceKind::SvgUse
+            | sm::RemoteResourceKind::Icon
+    )
+}
+
+pub fn sort_remote_records(records: &mut Vec<sm::RemoteResource>) {
+    records.sort_by(|left, right| {
+        left.url
+            .cmp(&right.url)
+            .then_with(|| left.kind.cmp(&right.kind))
+            .then_with(|| left.sha256.cmp(&right.sha256))
+    });
+    records.dedup_by(|left, right| left.url == right.url && left.kind == right.kind);
+}
+
+fn header_has_credentials(entry: &Value) -> bool {
+    entry
+        .get("headers")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|header| header.get("name").and_then(Value::as_str))
+        .any(|name| {
+            name.eq_ignore_ascii_case("authorization") || name.eq_ignore_ascii_case("cookie")
+        })
+}
+
+fn declared_resource_exists(
+    resources: Option<&Map<String, Value>>,
+    raw: &str,
+    absolute: &url::Url,
+) -> bool {
+    let Some(resources) = resources else {
+        return false;
+    };
+    let mut keys = vec![
+        raw.to_owned(),
+        absolute.to_string(),
+        absolute.path().to_owned(),
+    ];
+    if let Some(query) = absolute.query() {
+        keys.push(format!("{}?{query}", absolute.path()));
+    }
+    keys.iter().any(|key| resources.contains_key(key))
+}
+
+fn eligible_runtime_request(
+    entry: &Value,
+    base: &url::Url,
+    declared: Option<&Map<String, Value>>,
+) -> Option<(url::Url, sm::RemoteResourceKind)> {
+    let kind = runtime_kind(entry.get("type").and_then(Value::as_str)?)?;
+    let raw = entry.get("url").and_then(Value::as_str)?;
+    let mut url = base.join(raw).or_else(|_| url::Url::parse(raw)).ok()?;
+    url.set_fragment(None);
+    if !matches!(url.scheme(), "http" | "https") || !cross_origin(&url, base) {
+        return None;
+    }
+    if entry.get("method").and_then(Value::as_str).unwrap_or("GET") != "GET"
+        || entry.get("hasBody").and_then(Value::as_bool) == Some(true)
+    {
+        return None;
+    }
+    let credentials = entry.get("credentials").and_then(Value::as_str);
+    let explicit = entry
+        .get("explicitCredentials")
+        .and_then(Value::as_bool)
+        .unwrap_or(true);
+    if credentials == Some("include") && explicit {
+        return None;
+    }
+    if entry.get("withCredentials").and_then(Value::as_bool) == Some(true)
+        || header_has_credentials(entry)
+        || declared_resource_exists(declared, raw, &url)
+    {
+        return None;
+    }
+    Some((url, kind))
+}
+
+fn record_with_kind(
+    template: &sm::RemoteResource,
+    kind: sm::RemoteResourceKind,
+) -> sm::RemoteResource {
+    sm::RemoteResource {
+        kind,
+        ..template.clone()
+    }
+}
+
+fn record_from_worker_entry(
+    url: &str,
+    entry: &Value,
+    kind: sm::RemoteResourceKind,
+) -> Option<sm::RemoteResource> {
+    let sha256 = entry.get("sha256").and_then(Value::as_str)?.to_owned();
+    Some(sm::RemoteResource {
+        url: url.to_owned(),
+        final_url: entry
+            .get("finalUrl")
+            .and_then(Value::as_str)
+            .unwrap_or(url)
+            .to_owned(),
+        kind,
+        content_type: entry
+            .get("contentType")
+            .and_then(Value::as_str)
+            .map(str::to_owned),
+        access_control_allow_origin: entry
+            .get("accessControlAllowOrigin")
+            .and_then(Value::as_str)
+            .map(str::to_owned),
+        sha256: sha256.clone(),
+        bytes: entry
+            .get("bytes")
+            .and_then(Value::as_u64)
+            .unwrap_or_default(),
+        fetched_at: entry
+            .get("fetchedAt")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned(),
+        asset: format!("remote-{sha256}"),
+    })
+}
+
+/// Read newly discovered runtime requests after one execution. Only requests that are
+/// eligible from Fetch-standard facts reach the shared bounded intake; everything else is
+/// left for the executor to report as pending with its reason.
+pub fn read_runtime_resources(
+    execution_output: &Value,
+    base_url: &str,
+    worker_state: &Value,
+    prior_records: &[sm::RemoteResource],
+) -> RemoteDocumentResources {
+    let mut out = RemoteDocumentResources::default();
+    let Ok(base) = url::Url::parse(base_url) else {
+        return out;
+    };
+    let declared = worker_state
+        .pointer("/environment/resources")
+        .and_then(Value::as_object);
+    let existing = worker_state
+        .pointer("/environment/remoteResources")
+        .and_then(Value::as_object);
+    let mut wanted: BTreeMap<String, BTreeSet<sm::RemoteResourceKind>> = BTreeMap::new();
+    for entry in execution_output
+        .pointer("/network/pending")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        if let Some((url, kind)) = eligible_runtime_request(entry, &base, declared) {
+            wanted.entry(url.to_string()).or_default().insert(kind);
+        }
+    }
+    if wanted.is_empty() {
+        return out;
+    }
+
+    let mut known_pairs = BTreeSet::new();
+    let mut known_urls = BTreeSet::new();
+    let mut total_bytes = 0u64;
+    let mut counted_blobs = BTreeSet::new();
+    for resource in prior_records {
+        if !is_runtime_kind(resource.kind) {
+            continue;
+        }
+        known_pairs.insert((resource.url.clone(), resource.kind));
+        known_urls.insert(resource.url.clone());
+        if counted_blobs.insert(resource.sha256.clone()) {
+            total_bytes = total_bytes.saturating_add(resource.bytes);
+        }
+    }
+    let mut runtime_count = known_urls.len();
+    let mut records = Vec::new();
+    for (url, kinds) in wanted {
+        if let Some(entry) = existing.and_then(|entries| entries.get(&url)) {
+            if entry.get("status").and_then(Value::as_str) == Some("fetched") {
+                for kind in kinds {
+                    if known_pairs.insert((url.clone(), kind)) {
+                        if let Some(template) = prior_records
+                            .iter()
+                            .find(|resource| resource.url == url)
+                            .map(|template| record_with_kind(template, kind))
+                            .or_else(|| record_from_worker_entry(&url, entry, kind))
+                        {
+                            records.push(template);
+                        }
+                    }
+                }
+            }
+            continue;
+        }
+        let unavailable = |out: &mut RemoteDocumentResources, reason: String| {
+            out.unavailable.push(format!("{url}: {reason}"));
+            out.worker
+                .insert(url.clone(), json!({"status":"unavailable","reason":reason}));
+        };
+        if runtime_count >= MAX_RUNTIME_RESOURCES || total_bytes >= MAX_TOTAL_RUNTIME_RESOURCE_BYTES
+        {
+            unavailable(
+                &mut out,
+                "the runtime remote resource bound was exceeded".to_owned(),
+            );
+            continue;
+        }
+        match remote::fetch(&url, MAX_RUNTIME_RESOURCE_BYTES) {
+            Ok(resource) => {
+                let bytes = resource.bytes.len() as u64;
+                if total_bytes.saturating_add(bytes) > MAX_TOTAL_RUNTIME_RESOURCE_BYTES {
+                    unavailable(
+                        &mut out,
+                        "the runtime remote resource byte bound was exceeded".to_owned(),
+                    );
+                    continue;
+                }
+                runtime_count += 1;
+                total_bytes = total_bytes.saturating_add(bytes);
+                for kind in kinds {
+                    if known_pairs.insert((url.clone(), kind)) {
+                        records.push(record(&resource, kind));
+                    }
+                }
+                out.worker.insert(
+                    url,
+                    json!({
+                        "status":"fetched",
+                        "bodyBase64":STANDARD.encode(&resource.bytes),
+                        "contentType":resource.content_type,
+                        "accessControlAllowOrigin":resource.access_control_allow_origin,
+                        "finalUrl":resource.final_url,
+                        "sha256":resource.sha256,
+                        "bytes":bytes,
+                        "fetchedAt":resource.fetched_at,
+                    }),
+                );
+            }
+            Err(reason) => unavailable(&mut out, reason),
+        }
+    }
+    sort_remote_records(&mut records);
+    out.records = records;
     out.unavailable.sort();
     out.unavailable.dedup();
     out

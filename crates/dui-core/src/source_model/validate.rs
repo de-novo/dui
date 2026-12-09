@@ -147,11 +147,28 @@ impl<'a> Check<'a> {
         self.sorted("/edges", &model.edges, |edge| &edge.id);
         self.sorted("/motion", &model.motion, |motion| &motion.id);
         if let Some(document) = model.executed_document.as_ref() {
-            self.sorted(
-                "/executedDocument/remoteResources",
-                &document.remote_resources,
-                |resource| &resource.url,
-            );
+            for (index, pair) in document.remote_resources.windows(2).enumerate() {
+                if let [left, right] = pair {
+                    let ordering = left
+                        .url
+                        .cmp(&right.url)
+                        .then_with(|| left.kind.cmp(&right.kind));
+                    if ordering != std::cmp::Ordering::Less {
+                        let message = if left.url == right.url && left.kind == right.kind {
+                            format!(
+                                "duplicate remote resource {:?} kind {:?}",
+                                left.url, left.kind
+                            )
+                        } else {
+                            "must be sorted by url and kind".to_owned()
+                        };
+                        self.error(
+                            format!("/executedDocument/remoteResources/{index}"),
+                            message,
+                        );
+                    }
+                }
+            }
             for (index, resource) in document.remote_resources.iter().enumerate() {
                 let pointer = format!("/executedDocument/remoteResources/{index}");
                 if !(resource.url.starts_with("https://") || resource.url.starts_with("http://")) {

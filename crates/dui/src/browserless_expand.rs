@@ -1242,6 +1242,24 @@ fn convert_node(
                             literal(Value::String(intersection.to_owned())),
                         );
                     }
+                    if image.get("status").and_then(Value::as_str) == Some("loaded") {
+                        for (source, prop) in [
+                            ("naturalWidth", "intrinsicWidth"),
+                            ("naturalHeight", "intrinsicHeight"),
+                        ] {
+                            if let Some(value) = image.get(source).and_then(Value::as_f64)
+                                && value > 0.0
+                            {
+                                props.insert(
+                                    prop.into(),
+                                    literal(Value::Number(
+                                        Number::from_f64(value)
+                                            .expect("positive finite image dimension"),
+                                    )),
+                                );
+                            }
+                        }
+                    }
                     if let Some(reason) = image.get("reason").and_then(Value::as_str) {
                         props.insert(
                             "data-dui-image-reason".into(),
@@ -4957,6 +4975,84 @@ fn observe_boot_routing_mode(context: &ProbeContext) -> Option<String> {
     Some(mode)
 }
 
+const RUNTIME_RESOURCE_MAX_ROUNDS: usize = 3;
+
+fn context_with_runtime_resource_intake(
+    context: &ProbeContext,
+    intake: crate::remote_resources::RemoteDocumentResources,
+) -> ProbeContext {
+    let mut next = context.clone();
+    if !intake.worker.is_empty() {
+        let environment = next.state["environment"]
+            .as_object_mut()
+            .expect("worker environment");
+        let remote = environment
+            .entry("remoteResources")
+            .or_insert_with(|| json!({}))
+            .as_object_mut()
+            .expect("worker remote resources object");
+        for (url, entry) in intake.worker {
+            remote.insert(url, entry);
+        }
+    }
+    if !intake.records.is_empty() {
+        let mut records = next.remote_records.to_vec();
+        records.extend(intake.records);
+        crate::remote_resources::sort_remote_records(&mut records);
+        next.remote_records = records.into();
+    }
+    if !intake.unavailable.is_empty() {
+        let mut unavailable = next.remote_unavailable.to_vec();
+        unavailable.extend(intake.unavailable);
+        unavailable.sort();
+        unavailable.dedup();
+        next.remote_unavailable = unavailable.into();
+    }
+    next
+}
+
+fn execute_context_with_runtime_resources(
+    context: &ProbeContext,
+    model: &SourceModel,
+    component: &str,
+    inputs: Option<&Value>,
+    input_provenance: &str,
+    detect_hash_routing: bool,
+) -> Result<(ProbeContext, Value, SourceModel), ProbeFailure> {
+    let mut active = context.clone();
+    for round in 0..RUNTIME_RESOURCE_MAX_ROUNDS {
+        let (returned, output, mut converted) = execute_context_with_session_recovery(
+            &active,
+            model,
+            component,
+            inputs,
+            input_provenance,
+            detect_hash_routing,
+        )?;
+        active = returned;
+        if round + 1 == RUNTIME_RESOURCE_MAX_ROUNDS {
+            return Ok((active, output, converted));
+        }
+        let intake = crate::remote_resources::read_runtime_resources(
+            &output,
+            &active.base_url,
+            &active.state,
+            active.remote_records.as_ref(),
+        );
+        if intake.worker.is_empty() {
+            if !intake.records.is_empty() || !intake.unavailable.is_empty() {
+                active = context_with_runtime_resource_intake(&active, intake);
+                if let Some(document) = converted.executed_document.as_mut() {
+                    document.remote_resources = active.remote_records.to_vec();
+                }
+            }
+            return Ok((active, output, converted));
+        }
+        active = context_with_runtime_resource_intake(&active, intake);
+    }
+    unreachable!("runtime resource round loop always returns")
+}
+
 fn execute_context_with_session_recovery(
     context: &ProbeContext,
     model: &SourceModel,
@@ -6575,7 +6671,7 @@ pub fn prepare_model(
         && execution.get("routingMode").is_none()
         && !context.base_url.contains("#/");
     let (active_context, mut execution_output, mut executed_model) =
-        match execute_context_with_session_recovery(
+        match execute_context_with_runtime_resources(
             &context,
             model,
             component,
@@ -6596,12 +6692,27 @@ pub fn prepare_model(
                 });
             }
         };
-    if active_context.base_url != context.base_url {
-        executed_cache = expand_options
-            .and_then(|expand_options| {
-                execution_cache_key(&active_context, model_sha256, inputs, state, expand_options)
-            })
-            .and_then(|(key, key_hash)| executed_cache_path(&key_hash).map(|path| (key, path)));
+    // Runtime resource input is discovered only by executing once. The cache key used before
+    // that execution cannot contain it, so the authoritative key is the final context's key.
+    // A hit here still has the exact responses in `workerStateSha256`; a miss is written below.
+    executed_cache = expand_options
+        .and_then(|expand_options| {
+            execution_cache_key(&active_context, model_sha256, inputs, state, expand_options)
+        })
+        .and_then(|(key, key_hash)| executed_cache_path(&key_hash).map(|path| (key, path)));
+    if let Some((key, path)) = executed_cache.as_ref()
+        && let Some(entry) = read_executed_cache(path, key)
+    {
+        write_execution_report(options.report_path.as_deref(), &entry.execution_output)?;
+        return Ok(ExecutionPreparation {
+            model: model.clone(),
+            evidence: entry.execution_output.get("metrics").cloned(),
+            failure: None,
+            expanded: Some(PreparedExpansion::Cached {
+                model: entry.expanded_model,
+                report: entry.expand_report,
+            }),
+        });
     }
     collect_execution_dependency_files(&execution_output, &mut execution_dependencies);
 

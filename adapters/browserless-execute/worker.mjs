@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Sandboxed browserless execution worker. Generic: project-specific bootstrap data is an explicit input.
 import { JSDOM, requestInterceptor } from 'jsdom';
+import { corsDecision, imageResponseDecision, mimeEssence, remoteBodyBytes } from './remote-rules.mjs';
 import vm from 'node:vm';
 import { readFileSync, writeFileSync, mkdirSync, existsSync, realpathSync, readdirSync } from 'node:fs';
 import path from 'node:path';
@@ -1340,7 +1341,7 @@ function noteImageNetwork(status, url, extra = {}) {
   const key = `${status}\0${url}\0${extra.source ?? ''}`;
   if (imageNetworkLedger.has(key)) return;
   imageNetworkLedger.add(key);
-  network[status].push({ url, type: 'image', ...extra });
+  network[status].push({ url, type: 'img', ...extra });
 }
 function pngImageDimensions(bytes) {
   if (bytes.length < 24 || bytes[0] !== 0x89 || bytes[1] !== 0x50) return null;
@@ -1450,8 +1451,35 @@ function requestImage(element, src, token) {
     noteImageNetwork('answered', src, { source: 'declared' });
     outcome = { loaded: true, dimensions: null };
   } else {
-    noteImageNetwork('pending', src, { source: declaredExact === 'unknown' ? 'declared-unknown' : 'unavailable' });
-    return;
+    const absolute = absoluteRequestUrl(src);
+    const fact = elementRequestFacts(element, 'img');
+    const ineligible = absolute ? ineligibleRemoteRequestReason(fact, absolute) : 'the request URL is invalid';
+    const remote = absolute && !ineligible ? remoteResourceEntry(absolute) : undefined;
+    if (remote) {
+      const decision = imageResponseDecision(remote, absolute, {
+        initiator: 'img',
+        mode: fact.mode,
+        credentialsMode: fact.credentials,
+        origin: executedOrigin(),
+      });
+      if (decision.outcome === 'accepted') {
+        noteImageNetwork('answered', absolute, { source: 'remote-resource', sha256: remote.sha256, finalUrl: remote.finalUrl });
+        outcome = { loaded: true, dimensions: imageDimensions(decision.bytes, decision.contentType) };
+      } else if (decision.outcome === 'refused') {
+        noteImageNetwork('failed', absolute, { source: 'remote-resource', reason: decision.reason });
+        outcome = { failed: true, reason: decision.reason };
+      } else {
+        noteImageNetwork('pending', absolute, { source: 'remote-resource', ...fact, reason: decision.reason });
+        return;
+      }
+    } else {
+      noteImageNetwork('pending', absolute ?? src, {
+        source: declaredExact === 'unknown' ? 'declared-unknown' : 'unavailable',
+        ...fact,
+        reason: ineligible ?? (declaredExact === 'unknown' ? 'declared resource availability is unknown' : 'no recorded remote response'),
+      });
+      return;
+    }
   }
   scheduleVirtual(() => settleImage(element, token, outcome), 0, [], false);
 }
@@ -1520,6 +1548,132 @@ if (window.HTMLImageElement) {
   });
   for (const image of window.document.querySelectorAll('img')) processImage(image);
 }
+const externalResourceStates = new WeakMap();
+const externalResourceLedger = new Set();
+function externalResourceSpec(element) {
+  if (!element || element.nodeType !== 1) return null;
+  if (element.localName === 'link') {
+    const rel = (element.getAttribute('rel') ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+    if (!rel.includes('icon')) return null;
+    const href = element.getAttribute('href') ?? '';
+    return { type: 'icon', url: href };
+  }
+  if (element.localName === 'image') {
+    const href = element.getAttribute('href') ?? element.getAttribute('xlink:href') ?? '';
+    return { type: 'svg-image', url: href };
+  }
+  if (element.localName === 'use') {
+    const href = element.getAttribute('href') ?? element.getAttribute('xlink:href') ?? '';
+    return { type: 'svg-use', url: href };
+  }
+  return null;
+}
+function noteExternalResourceNetwork(status, url, type, extra = {}) {
+  const key = `${status}\0${url}\0${type}\0${extra.source ?? ''}`;
+  if (externalResourceLedger.has(key)) return;
+  externalResourceLedger.add(key);
+  network[status].push({ url, type, ...extra });
+}
+function finishExternalResource(element, token, outcome) {
+  const state = externalResourceStates.get(element);
+  if (!state || state.token !== token) return;
+  if (outcome.loaded) {
+    state.status = 'loaded';
+    element.dispatchEvent(new window.Event('load'));
+  } else if (outcome.failed) {
+    state.status = 'failed';
+    state.reason = outcome.reason ?? 'failed';
+    element.dispatchEvent(new window.Event('error'));
+  }
+}
+function processExternalResource(element) {
+  const spec = externalResourceSpec(element);
+  if (!spec) return;
+  const raw = spec.url.trim();
+  const prior = externalResourceStates.get(element);
+  if (prior?.url === raw) return;
+  const token = (prior?.token ?? 0) + 1;
+  externalResourceStates.set(element, { token, url: raw, status: 'pending', reason: raw ? 'pending' : 'no-url' });
+  if (!raw || raw.startsWith('#')) return;
+  const type = spec.type;
+  const fail = (reason, source = 'unavailable') => {
+    noteExternalResourceNetwork('failed', raw, type, { source, reason });
+    scheduleVirtual(() => finishExternalResource(element, token, { failed: true, reason }), 0, [], false);
+  };
+  const load = (source, extra = {}) => {
+    noteExternalResourceNetwork('answered', raw, type, { source, ...extra });
+    scheduleVirtual(() => finishExternalResource(element, token, { loaded: true }), 0, [], false);
+  };
+  const declaredExact = resourceEntry(raw);
+  const declared = answerDeclaredResource(raw);
+  if (declared.failed) return fail('declared-failure', 'declared');
+  if (declared.response || declaredExact === 'loaded') return load('declared', { provenance: 'mock' });
+  if (raw.startsWith('data:image/')) return load('data-url');
+  const local = resolveLocal(raw);
+  if (local) {
+    try {
+      const bytes = readFileSync(local);
+      const contentType = servedContentType(local);
+      if (!imageContentTypeAcceptedForWorker(contentType)) return fail(`local resource is served as ${contentType ?? 'no content type'}, not an image type`, 'local-file');
+      return load('local-file', { file: local, bytes: bytes.length });
+    } catch {
+      return fail('local-file-unreadable', 'local-file');
+    }
+  }
+  const absolute = absoluteRequestUrl(raw);
+  const fact = elementRequestFacts(element, type);
+  const ineligible = absolute ? ineligibleRemoteRequestReason(fact, absolute) : 'the request URL is invalid';
+  if (!absolute || ineligible || !crossOriginUrl(absolute)) {
+    noteExternalResourceNetwork('pending', absolute ?? raw, type, {
+      source: declaredExact === 'unknown' ? 'declared-unknown' : 'unavailable',
+      ...fact,
+      reason: ineligible ?? (declaredExact === 'unknown' ? 'declared resource availability is unknown' : 'no recorded remote response'),
+    });
+    return;
+  }
+  const remote = remoteResourceEntry(absolute);
+  if (!remote) {
+    noteExternalResourceNetwork('pending', absolute, type, { source: 'unavailable', ...fact, reason: 'no recorded remote response' });
+    return;
+  }
+  const decision = imageResponseDecision(remote, absolute, {
+    initiator: type,
+    mode: fact.mode,
+    credentialsMode: fact.credentials,
+    origin: executedOrigin(),
+  });
+  if (decision.outcome === 'accepted') {
+    noteExternalResourceNetwork('answered', absolute, type, { source: 'remote-resource', sha256: remote.sha256, finalUrl: remote.finalUrl });
+    scheduleVirtual(() => finishExternalResource(element, token, { loaded: true }), 0, [], false);
+  } else if (decision.outcome === 'refused') {
+    noteExternalResourceNetwork('failed', absolute, type, { source: 'remote-resource', reason: decision.reason });
+    scheduleVirtual(() => finishExternalResource(element, token, { failed: true, reason: decision.reason }), 0, [], false);
+  } else {
+    noteExternalResourceNetwork('pending', absolute, type, { source: 'remote-resource', ...fact, reason: decision.reason });
+  }
+}
+function imageContentTypeAcceptedForWorker(contentType) {
+  return typeof contentType === 'string' && contentType.split(';', 1)[0].trim().toLowerCase().startsWith('image/');
+}
+function scanExternalResources(rootNode) {
+  if (!rootNode) return;
+  if (rootNode.nodeType === 1) processExternalResource(rootNode);
+  if (rootNode.querySelectorAll) for (const element of rootNode.querySelectorAll('link,image,use')) processExternalResource(element);
+}
+const externalResourceObserver = new window.MutationObserver((records) => {
+  for (const record of records) {
+    if (record.type === 'attributes') processExternalResource(record.target);
+    for (const node of record.addedNodes ?? []) scanExternalResources(node);
+  }
+});
+externalResourceObserver.observe(window.document, {
+  childList: true,
+  subtree: true,
+  attributes: true,
+  attributeFilter: ['href', 'xlink:href', 'rel'],
+});
+scanExternalResources(window.document);
+
 // SVG and canvas text measurement are deterministic host measurements. They use the
 // same public-shape approximation as the model layout measurer, and every use is
 // recorded as deterministic rather than presented as browser evidence.
@@ -3187,9 +3341,6 @@ function servedContentType(file) {
   const table = servedContentTypeTable.extensions ?? {};
   return extension && Object.prototype.hasOwnProperty.call(table, extension) ? table[extension] : null;
 }
-function mimeEssence(type) {
-  return String(type).split(';')[0].trim().toLowerCase();
-}
 // The HTML parser's document mode for a document, or null when jsdom does not expose it.
 function documentParsingMode(document) {
   try {
@@ -3257,6 +3408,146 @@ function remoteStylesheetDecision(entry, href) {
     contentType: type ?? undefined,
     reason: `remote stylesheet ${href} is served as ${type ?? 'no content type'}, not text/css; a browser refuses a cross-origin stylesheet that is not text/css, so it contributes no rules and its link fires error`,
   };
+}
+
+function documentBaseUrl() {
+  return windowForResources?.document?.baseURI || baseUrl;
+}
+function absoluteRequestUrl(urlText) {
+  try {
+    const url = new URL(String(urlText), documentBaseUrl());
+    url.hash = '';
+    return url.href;
+  } catch {
+    return null;
+  }
+}
+function executedOrigin() {
+  try { return new URL(window.location?.href ?? baseUrl).origin; } catch { return new URL(baseUrl).origin; }
+}
+function crossOriginUrl(urlText) {
+  try { return new URL(urlText).origin !== executedOrigin(); } catch { return false; }
+}
+function appendHeaderFacts(out, headers) {
+  if (!headers) return;
+  try {
+    if (typeof headers.entries === 'function') {
+      for (const [name, value] of headers.entries()) out.push({ name: String(name), value: String(value) });
+      return;
+    }
+  } catch { return; }
+  if (Array.isArray(headers)) {
+    for (const pair of headers) if (Array.isArray(pair) && pair.length >= 2) out.push({ name: String(pair[0]), value: String(pair[1]) });
+    return;
+  }
+  if (typeof headers === 'object') {
+    for (const [name, value] of Object.entries(headers)) out.push({ name, value: String(value) });
+  }
+}
+function fetchRequestFacts(input, init) {
+  const headers = [];
+  appendHeaderFacts(headers, input?.headers);
+  appendHeaderFacts(headers, init?.headers);
+  const hasOwnBody = init && Object.prototype.hasOwnProperty.call(init, 'body');
+  const body = hasOwnBody ? init.body : input?.body;
+  const method = String(init?.method ?? input?.method ?? 'GET').toUpperCase();
+  const mode = String(init?.mode ?? input?.mode ?? 'cors');
+  const credentials = String(init?.credentials ?? input?.credentials ?? 'same-origin');
+  return {
+    method,
+    mode,
+    credentials,
+    headers,
+    hasBody: body !== undefined && body !== null,
+    explicitCredentials: credentials === 'include',
+  };
+}
+function elementRequestFacts(element, initiator) {
+  const crossorigin = element.getAttribute?.('crossorigin');
+  if (crossorigin !== null && crossorigin !== undefined) {
+    const useCredentials = crossorigin.toLowerCase() === 'use-credentials';
+    return {
+      initiator,
+      method: 'GET',
+      mode: 'cors',
+      credentials: useCredentials ? 'include' : 'same-origin',
+      headers: [],
+      hasBody: false,
+      explicitCredentials: useCredentials,
+    };
+  }
+  return {
+    initiator,
+    method: 'GET',
+    mode: 'no-cors',
+    credentials: 'include',
+    headers: [],
+    hasBody: false,
+    explicitCredentials: false,
+  };
+}
+function credentialHeaderPresent(headers) {
+  return (headers ?? []).some((header) => {
+    const name = String(header?.name ?? '').toLowerCase();
+    return name === 'authorization' || name === 'cookie';
+  });
+}
+function ineligibleRemoteRequestReason(fact, urlText) {
+  let url;
+  try { url = new URL(urlText); } catch { return 'the request URL is invalid'; }
+  if (!['http:', 'https:'].includes(url.protocol)) return 'the request URL is not http(s)';
+  if (url.origin === executedOrigin()) return 'the request is same-origin to the executed document';
+  if (fact.method !== 'GET') return `the request method ${fact.method} is not GET`;
+  if (fact.hasBody) return 'the request carries a body';
+  if (fact.credentials === 'include' && fact.explicitCredentials !== false) return 'the request would carry credentials';
+  if (credentialHeaderPresent(fact.headers)) return 'the request carries an Authorization or Cookie header';
+  return null;
+}
+function pendingRemoteRequest(type, url, fact, reason) {
+  network.pending.push({
+    url,
+    type,
+    method: fact.method,
+    mode: fact.mode,
+    credentials: fact.credentials,
+    headers: fact.headers,
+    hasBody: fact.hasBody,
+    explicitCredentials: fact.explicitCredentials,
+    init: { method: fact.method },
+    ...(reason ? { reason } : {}),
+  });
+}
+function defineResponseFacts(response, facts) {
+  for (const [name, value] of Object.entries(facts)) {
+    Object.defineProperty(response, name, { value, configurable: true, enumerable: true });
+  }
+  return response;
+}
+function opaqueResponse() {
+  const response = new globalThis.Response(null, { status: 200 });
+  return defineResponseFacts(response, {
+    type: 'opaque',
+    url: '',
+    status: 0,
+    statusText: '',
+    ok: false,
+    redirected: false,
+    headers: new globalThis.Headers(),
+  });
+}
+function remoteScriptResponse(entry, url) {
+  const bytes = remoteBodyBytes(entry) ?? Buffer.alloc(0);
+  const headers = {};
+  if (typeof entry.contentType === 'string') headers['content-type'] = entry.contentType;
+  const finalUrl = typeof entry.finalUrl === 'string' ? entry.finalUrl : url;
+  const response = withResponseUrl(
+    new globalThis.Response(bytes, { status: 200, headers }),
+    finalUrl,
+  );
+  return defineResponseFacts(response, {
+    type: 'cors',
+    redirected: finalUrl !== url,
+  });
 }
 function resolveLocal(urlText) {
   let url;
@@ -3341,21 +3632,57 @@ function answerDeclaredResource(urlText) {
 }
 async function controlledFetch(input, init = {}) {
   const urlText = typeof input === 'string' ? input : input?.url ?? String(input);
-  const declared = answerDeclaredResource(new URL(urlText, baseUrl).href) ;
+  const absolute = absoluteRequestUrl(urlText);
+  if (!absolute) throw new TypeError(`fetch URL cannot be parsed: ${urlText}`);
+  const declared = answerDeclaredResource(absolute);
   const local = resolveLocal(urlText);
   if (declared.response) {
-    network.answered.push({ url: urlText, source: 'declared', provenance: 'mock' });
+    network.answered.push({ url: absolute, type: 'fetch', source: 'declared', provenance: 'mock' });
     return declared.response;
   }
   if (local) {
-    network.answered.push({ url: urlText, source: 'local-file', file: local });
+    network.answered.push({ url: absolute, type: 'fetch', source: 'local-file', file: local });
     return responseFor(local);
   }
   if (declared.failed) {
-    network.failed.push({ url: urlText, source: 'declared' });
+    network.failed.push({ url: absolute, type: 'fetch', source: 'declared' });
     throw new TypeError('fetch failed (declared resource failure)');
   }
-  network.pending.push({ url: urlText, init: { method: init?.method ?? input?.method ?? 'GET' } });
+  const fact = fetchRequestFacts(input, init);
+  const ineligible = ineligibleRemoteRequestReason(fact, absolute);
+  if (ineligible) {
+    pendingRemoteRequest('fetch', absolute, fact, ineligible);
+    return new Promise(() => {});
+  }
+  if (fact.mode === 'same-origin' && crossOriginUrl(absolute)) {
+    const reason = `fetch ${absolute} is cross-origin while its request mode is same-origin; a browser rejects it with a network error`;
+    network.failed.push({ url: absolute, type: 'fetch', source: 'remote-resource', reason });
+    throw new TypeError(reason);
+  }
+  const remote = remoteResourceEntry(absolute);
+  if (remote) {
+    const decision = corsDecision(remote, absolute, {
+      initiator: 'fetch',
+      mode: fact.mode,
+      credentialsMode: fact.credentials,
+      origin: executedOrigin(),
+    });
+    if (decision.outcome === 'accepted') {
+      network.answered.push({ url: absolute, type: 'fetch', source: 'remote-resource', sha256: remote.sha256, finalUrl: remote.finalUrl });
+      return remoteScriptResponse(remote, absolute);
+    }
+    if (decision.outcome === 'opaque') {
+      network.answered.push({ url: absolute, type: 'fetch', source: 'remote-resource', sha256: remote.sha256, opaque: true });
+      return opaqueResponse();
+    }
+    if (decision.outcome === 'refused') {
+      network.failed.push({ url: absolute, type: 'fetch', source: 'remote-resource', reason: decision.reason });
+      throw new TypeError(decision.reason);
+    }
+    pendingRemoteRequest('fetch', absolute, fact, decision.reason);
+    return new Promise(() => {});
+  }
+  pendingRemoteRequest('fetch', absolute, fact, 'no recorded remote response');
   return new Promise(() => {});
 }
 define('fetch', controlledFetch);
@@ -3381,7 +3708,13 @@ if (typeof window.EventTarget !== 'undefined') {
       this.__duiUrl = String(url);
       this.readyState = 1;
     }
-    setRequestHeader() {}
+    setRequestHeader(name, value) {
+      const headerName = String(name);
+      const lower = headerName.toLowerCase();
+      const existing = (this.__duiHeaders ??= []).find((header) => header.name.toLowerCase() === lower);
+      if (existing) existing.value += `, ${String(value)}`;
+      else this.__duiHeaders.push({ name: headerName, value: String(value) });
+    }
     getAllResponseHeaders() { return this.__duiContentType ? `content-type: ${this.__duiContentType}\r\n` : ''; }
     getResponseHeader(name) { return String(name).toLowerCase() === 'content-type' ? (this.__duiContentType ?? null) : null; }
     __dispatch(type) {
@@ -3399,28 +3732,66 @@ if (typeof window.EventTarget !== 'undefined') {
       this.__dispatch('readystatechange');
       this.__dispatch('load');
     }
-    send() {
+    send(body = null) {
       const urlText = this.__duiUrl ?? '';
-      const absolute = new URL(urlText, baseUrl).href;
+      const absolute = absoluteRequestUrl(urlText);
+      if (!absolute) {
+        queueMicrotask(() => this.__dispatch('error'));
+        return;
+      }
       const declared = answerDeclaredResource(absolute);
       const local = resolveLocal(urlText);
       if (declared.response) {
-        network.answered.push({ url: urlText, type: 'XMLHttpRequest', source: 'declared', provenance: 'mock' });
+        network.answered.push({ url: absolute, type: 'XMLHttpRequest', source: 'declared', provenance: 'mock' });
         queueMicrotask(async () => this.__complete(200, await declared.response.text(), declared.response.headers.get('content-type')));
         return;
       }
       if (local) {
-        network.answered.push({ url: urlText, type: 'XMLHttpRequest', source: 'local-file', file: local });
+        network.answered.push({ url: absolute, type: 'XMLHttpRequest', source: 'local-file', file: local });
         queueMicrotask(() => this.__complete(200, readFileSync(local).toString('utf8'), servedContentType(local)));
         return;
       }
       if (declared.failed) {
-        network.failed.push({ url: urlText, type: 'XMLHttpRequest', source: 'declared' });
+        network.failed.push({ url: absolute, type: 'XMLHttpRequest', source: 'declared' });
         queueMicrotask(() => this.__dispatch('error'));
         return;
       }
-      network.pending.push({ url: urlText, type: 'XMLHttpRequest', method: this.__duiMethod ?? 'GET' });
-      // Unknown resources stay pending: no ready state or event is invented.
+      const fact = {
+        method: String(this.__duiMethod ?? 'GET').toUpperCase(),
+        mode: 'cors',
+        credentials: this.withCredentials ? 'include' : 'same-origin',
+        headers: [...(this.__duiHeaders ?? [])],
+        hasBody: body !== null && body !== undefined,
+        explicitCredentials: this.withCredentials === true,
+      };
+      const ineligible = ineligibleRemoteRequestReason(fact, absolute);
+      if (ineligible) {
+        pendingRemoteRequest('XMLHttpRequest', absolute, fact, ineligible);
+        return;
+      }
+      const remote = remoteResourceEntry(absolute);
+      if (remote) {
+        const decision = corsDecision(remote, absolute, {
+          initiator: 'XMLHttpRequest',
+          mode: 'cors',
+          credentialsMode: fact.credentials,
+          origin: executedOrigin(),
+        });
+        if (decision.outcome === 'accepted') {
+          const bytes = remoteBodyBytes(remote) ?? Buffer.alloc(0);
+          network.answered.push({ url: absolute, type: 'XMLHttpRequest', source: 'remote-resource', sha256: remote.sha256, finalUrl: remote.finalUrl });
+          queueMicrotask(() => this.__complete(200, bytes.toString('utf8'), remote.contentType));
+          return;
+        }
+        if (decision.outcome === 'refused') {
+          network.failed.push({ url: absolute, type: 'XMLHttpRequest', source: 'remote-resource', reason: decision.reason });
+          queueMicrotask(() => this.__dispatch('error'));
+          return;
+        }
+        pendingRemoteRequest('XMLHttpRequest', absolute, fact, decision.reason);
+        return;
+      }
+      pendingRemoteRequest('XMLHttpRequest', absolute, fact, 'no recorded remote response');
     }
     abort() {}
   }

@@ -162,7 +162,13 @@
         "kind": {
           "enum": [
             "stylesheet",
-            "font"
+            "font",
+            "fetch",
+            "xml-http-request",
+            "img",
+            "svg-image",
+            "svg-use",
+            "icon"
           ]
         },
         "contentType": {

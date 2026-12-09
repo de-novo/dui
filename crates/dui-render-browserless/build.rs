@@ -12,6 +12,11 @@ fn main() {
     println!("cargo:rerun-if-changed={}", worker.display());
     println!(
         "cargo:rerun-if-changed={}",
+        root.join("adapters/browserless-execute/remote-rules.mjs")
+            .display()
+    );
+    println!(
+        "cargo:rerun-if-changed={}",
         root.join("rules/served-content-types.v1.json").display()
     );
     println!("cargo:rerun-if-changed={}", esbuild.display());
