@@ -708,9 +708,6 @@ fn svg_presentation_attribute_values<'a>(
 
 const HTML_ALIGN_ATTRIBUTE: &str = "align";
 const HTML_ALIGN_UNRESOLVED_REASON: &str = "Cannot type the HTML align presentational hint value";
-const HTML_ALIGN_BLOCK_REASON: &str =
-    "unmodeled property: block-aligning -webkit text alignment also aligns block-level children";
-
 /// The HTML `align` presentational hint (HTML Standard 15.3.3 and 15.3.8) as the
 /// `text-align` value it maps to, measured on the Chromium baseline (2026-12-08):
 /// block containers and table sections and cells map left, right, center and middle to
@@ -763,13 +760,9 @@ fn html_presentation_rule(element: &ElementRecord) -> Option<sm::BuiltCssRule> {
         let (value, block_aligning) = html_align_text_align(&element.tag, raw)?;
         let mut declaration = presentation_declaration(element, css_property, Some(&value));
         for longhand in &mut declaration.longhands {
-            if block_aligning {
-                longhand.value = sm::StyleValue::Unresolved {
-                    text: value.clone(),
-                    reason: HTML_ALIGN_BLOCK_REASON.into(),
-                    refinement: None,
-                };
-            } else if let sm::StyleValue::Unresolved { reason, .. } = &mut longhand.value {
+            if !block_aligning
+                && let sm::StyleValue::Unresolved { reason, .. } = &mut longhand.value
+            {
                 *reason = HTML_ALIGN_UNRESOLVED_REASON.into();
             }
         }

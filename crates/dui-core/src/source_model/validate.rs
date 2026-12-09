@@ -3388,7 +3388,17 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
             false,
             false,
             false,
-            Some(&["start", "center", "end", "justify", "left", "right"]),
+            Some(&[
+                "start",
+                "center",
+                "end",
+                "justify",
+                "left",
+                "right",
+                "-webkit-left",
+                "-webkit-center",
+                "-webkit-right",
+            ]),
         ),
         P::Float => (
             false,
