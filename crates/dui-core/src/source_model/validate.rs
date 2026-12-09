@@ -5,7 +5,7 @@
 use super::{
     Component, Condition, Edge, EdgeTarget, Expr, FontSource, GridTrack, Location, Match, Motion,
     MotionEasing, MotionTrigger, Node, ReaderCapabilities, ReaderFeature, ReducedMotion,
-    SCHEMA_VERSION, Slot, SourceModel, StyleDeclaration, StyleProperty, StyleValue,
+    RemoteResource, SCHEMA_VERSION, Slot, SourceModel, StyleDeclaration, StyleProperty, StyleValue,
     TransformOperation, TypeRef,
 };
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -146,8 +146,12 @@ impl<'a> Check<'a> {
         self.sorted("/tokens", &model.tokens, |token| &token.id);
         self.sorted("/edges", &model.edges, |edge| &edge.id);
         self.sorted("/motion", &model.motion, |motion| &motion.id);
-        if let Some(document) = model.executed_document.as_ref() {
-            for (index, pair) in document.remote_resources.windows(2).enumerate() {
+        fn remote_resources(
+            validator: &mut Check<'_>,
+            resources: &[RemoteResource],
+            pointer_prefix: &str,
+        ) {
+            for (index, pair) in resources.windows(2).enumerate() {
                 if let [left, right] = pair {
                     let ordering = left
                         .url
@@ -162,27 +166,31 @@ impl<'a> Check<'a> {
                         } else {
                             "must be sorted by url and kind".to_owned()
                         };
-                        self.error(
-                            format!("/executedDocument/remoteResources/{index}"),
-                            message,
-                        );
+                        validator.error(format!("{pointer_prefix}/{index}"), message);
                     }
                 }
             }
-            for (index, resource) in document.remote_resources.iter().enumerate() {
-                let pointer = format!("/executedDocument/remoteResources/{index}");
+            for (index, resource) in resources.iter().enumerate() {
+                let pointer = format!("{pointer_prefix}/{index}");
                 if !(resource.url.starts_with("https://") || resource.url.starts_with("http://")) {
-                    self.error(format!("{pointer}/url"), "must be an HTTP(S) URL");
+                    validator.error(format!("{pointer}/url"), "must be an HTTP(S) URL");
                 }
-                self.non_empty(format!("{pointer}/finalUrl"), &resource.final_url);
-                self.non_empty(format!("{pointer}/fetchedAt"), &resource.fetched_at);
+                validator.non_empty(format!("{pointer}/finalUrl"), &resource.final_url);
+                validator.non_empty(format!("{pointer}/fetchedAt"), &resource.fetched_at);
                 if !is_sha256(&resource.sha256) {
-                    self.error(format!("{pointer}/sha256"), "must be lowercase hex SHA-256");
+                    validator.error(format!("{pointer}/sha256"), "must be lowercase hex SHA-256");
                 }
                 if resource.asset != format!("remote-{}", resource.sha256) {
-                    self.error(format!("{pointer}/asset"), "must be remote-<sha256>");
+                    validator.error(format!("{pointer}/asset"), "must be remote-<sha256>");
                 }
             }
+        }
+        if let Some(document) = model.executed_document.as_ref() {
+            remote_resources(
+                self,
+                &document.remote_resources,
+                "/executedDocument/remoteResources",
+            );
         }
 
         for (index, file) in model.files.iter().enumerate() {
@@ -396,6 +404,11 @@ impl<'a> Check<'a> {
                     );
                 }
             }
+            remote_resources(
+                self,
+                &document.remote_resources,
+                "/documentStyle/remoteResources",
+            );
             self.sorted("/documentStyle/fontFaces", &document.font_faces, |face| {
                 &face.id
             });

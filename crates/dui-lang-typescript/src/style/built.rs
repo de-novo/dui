@@ -2020,6 +2020,7 @@ impl<'a> Sheet<'a> {
             root_font_size: None,
             color_scheme: None,
             external_stylesheets: vec![],
+            remote_resources: vec![],
             style_evidence: vec![],
             font_faces: vec![],
             stylesheet_containers: vec![],

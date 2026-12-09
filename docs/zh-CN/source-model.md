@@ -2,6 +2,7 @@
 
 > ⚠️ 本译文可能已过时，请以[英文原文](../en/source-model.md)为准。
 > 也未同步 browserless worker 的 V8 battery-saver 模式及大 jsdom 应用在机器负载下 CPU 预算消耗的测量策略说明（#975）。
+> 2026-12-09：英文版新增静态远程样式表证据说明（#969）。本译文尚未同步。
 > 也未同步样式表与内联 `style` declaration list 在 parse time 按 Chromium support baseline 丢弃未知非 custom property 名称的规则（#956）。
 > 也未同步 CSS `env()` 在展开捕获环境中的长度求值、safe-area inset 的 `0px` 矩形视口规则、fallback/invalid 规则以及声明级 `provenance: "environment"`（#955）。
 > 也未同步 runtime storage/cookie read 观察值播种、三轮上限、哈希路由行为证据以及 `execution-routing-unresolved` 规则。

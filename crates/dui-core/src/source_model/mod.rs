@@ -1079,6 +1079,11 @@ pub struct DocumentStyle {
     /// resources such as web fonts; the renderer must not execute the document.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub external_stylesheets: Vec<String>,
+    /// Remote stylesheet responses static extraction read for the document, with the same
+    /// provenance shape as executed-document remote resources. The content-addressed asset
+    /// lets a renderer or audit replay the exact bytes without network access.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub remote_resources: Vec<RemoteResource>,
     /// Screen-scoped evidence about style-bearing input observed in served documents.
     /// Extraction writes the facts even when it cannot model the referenced styles.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -1167,6 +1172,7 @@ impl DocumentStyle {
             && self.root_font_size.is_none()
             && self.color_scheme.is_none()
             && self.external_stylesheets.is_empty()
+            && self.remote_resources.is_empty()
             && self.style_evidence.is_empty()
             && self.font_faces.is_empty()
             && self.stylesheet_containers.is_empty()

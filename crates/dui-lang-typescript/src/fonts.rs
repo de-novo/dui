@@ -19,9 +19,20 @@ const MAX_TOTAL_FONT_BYTES: u64 = 12 * 1024 * 1024;
 const MAX_CSS_BYTES: u64 = 1024 * 1024;
 const MAX_REMOTE_SHEETS: usize = 16;
 
+/// A document stylesheet link in first-seen document order. `key` is the absolute external
+/// URL or the resolved project-relative local stylesheet path.
+#[derive(Clone)]
+pub(crate) struct OrderedStylesheetLink {
+    pub key: String,
+    pub external: bool,
+    /// Zero-based position among the document's stylesheet owner nodes.
+    pub position: u32,
+}
+
 #[derive(Clone)]
 pub(crate) struct DocumentResources {
     pub external_stylesheets: Vec<String>,
+    pub ordered_stylesheets: Vec<OrderedStylesheetLink>,
     pub stylesheet_links: BTreeMap<String, m::Location>,
     pub local_stylesheets: Vec<(String, m::Location)>,
     pub stylesheet_evidence: BTreeMap<String, m::FontFaceScreenEvidence>,
@@ -206,6 +217,7 @@ pub(crate) fn document_resources(
 ) -> DocumentResources {
     let mut out = DocumentResources {
         external_stylesheets: vec![],
+        ordered_stylesheets: vec![],
         stylesheet_links: BTreeMap::new(),
         local_stylesheets: vec![],
         stylesheet_evidence: BTreeMap::new(),
@@ -230,6 +242,7 @@ pub(crate) fn document_resources(
         };
         let parsed_html = dui_core::html_parser::parse(&src);
         let document_mode = parsed_html.document_mode;
+        let mut sheet_position = 0u32;
         if out.html_file.is_none() {
             out.html_file = Some(m::SourceFile {
                 path: html_path.clone(),
@@ -249,9 +262,6 @@ pub(crate) fn document_resources(
             else {
                 continue;
             };
-            if tag != "link" {
-                continue;
-            }
             let attr = |name: &str| {
                 attrs
                     .iter()
@@ -259,14 +269,25 @@ pub(crate) fn document_resources(
                     .and_then(|attr| attr.value.as_deref())
             };
             let rel = attr("rel").unwrap_or_default();
-            let href = attr("href").unwrap_or_default();
-            if !rel
-                .split_ascii_whitespace()
-                .any(|v| v.eq_ignore_ascii_case("stylesheet"))
-                || href.is_empty()
-            {
+            let stylesheet_link = tag == "link"
+                && rel
+                    .split_ascii_whitespace()
+                    .any(|v| v.eq_ignore_ascii_case("stylesheet"));
+            let owner_position = if stylesheet_link || tag == "style" {
+                let position = sheet_position;
+                sheet_position = sheet_position.saturating_add(1);
+                Some(position)
+            } else {
+                None
+            };
+            if tag != "link" {
                 continue;
             }
+            let href = attr("href").unwrap_or_default();
+            if !stylesheet_link || href.is_empty() {
+                continue;
+            }
+            let position = owner_position.unwrap_or(0);
             let location = html_location(&html_path, &src, *start_tag_start, *start_tag_end);
             let evidence = m::static_font_sheet_screen_evidence(
                 attr("media"),
@@ -282,11 +303,29 @@ pub(crate) fn document_resources(
                 if !out.external_stylesheets.iter().any(|v| v == &absolute) {
                     out.external_stylesheets.push(absolute.clone());
                 }
+                if !out
+                    .ordered_stylesheets
+                    .iter()
+                    .any(|link| link.key == absolute)
+                {
+                    out.ordered_stylesheets.push(OrderedStylesheetLink {
+                        key: absolute.clone(),
+                        external: true,
+                        position,
+                    });
+                }
                 merge_stylesheet_evidence(&mut out.stylesheet_evidence, &absolute, &evidence);
                 out.stylesheet_links.entry(absolute).or_insert(location);
             } else if let Some(path) =
                 normalize_generated_document_path(project, output_root, &html_path, href)
             {
+                if !out.ordered_stylesheets.iter().any(|link| link.key == path) {
+                    out.ordered_stylesheets.push(OrderedStylesheetLink {
+                        key: path.clone(),
+                        external: false,
+                        position,
+                    });
+                }
                 use dui_core::served_content::StylesheetResponseDecision;
                 match dui_core::served_content::stylesheet_response_decision(
                     &path,
