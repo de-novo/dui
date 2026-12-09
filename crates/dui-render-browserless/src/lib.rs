@@ -560,6 +560,114 @@ setTimeout(() => {
         assert!(!html.contains("data-late"), "{html}");
     }
 
+    fn tree_node_with_id<'a>(node: &'a Value, id: &str) -> Option<&'a Value> {
+        if node
+            .get("attributes")
+            .and_then(|attributes| attributes.get("id"))
+            .and_then(Value::as_str)
+            == Some(id)
+        {
+            return Some(node);
+        }
+        if let Some(children) = node.get("children").and_then(Value::as_array) {
+            for child in children {
+                if let Some(found) = tree_node_with_id(child, id) {
+                    return Some(found);
+                }
+            }
+        }
+        None
+    }
+
+    #[test]
+    fn intersection_observer_continuations_finish_before_post_settle_timers() {
+        let directory = tempfile::tempdir().expect("fixture");
+        let build = directory.path().join("build");
+        fs::create_dir_all(&build).expect("build");
+        let measurements = directory.path().join("measurements.json");
+        fs::write(
+            &measurements,
+            serde_json::to_vec_pretty(&serde_json::json!({
+                "round": 1,
+                "boxes": {
+                    "/html[1]/body[1]/div[1]": {"x": 0, "y": 800, "width": 800, "height": 100}
+                },
+                "lookups": []
+            }))
+            .expect("measurements json"),
+        )
+        .expect("measurements");
+        let html = build.join("index.html");
+        fs::write(
+            &html,
+            r#"<!doctype html><html><head><script type="module">
+const target = document.getElementById('target');
+const observer = new IntersectionObserver((entries) => {
+  if (!entries.length || !entries[0].isIntersecting) return;
+  Promise.resolve()
+    .then(() => Promise.resolve())
+    .then(() => {
+      const marker = document.createElement('div');
+      marker.id = 'scroll-marker';
+      marker.textContent = 'scroll mutation';
+      document.body.appendChild(marker);
+    });
+  setTimeout(() => {
+    document.body.setAttribute('data-late-timer', 'yes');
+  }, 1000);
+});
+observer.observe(target);
+</script></head><body><div id="target">target</div></body></html>"#,
+        )
+        .expect("html");
+        let job = BrowserlessExecutionJob {
+            artifact_root: build.clone(),
+            html,
+            module: None,
+            project_root: None,
+            base_url: "https://dui.local/".into(),
+            width: 800,
+            height: 600,
+            state: serde_json::json!({"environment": {"resources": {}}}),
+            bootstrap_js: None,
+            measurement_feedback: Some(measurements),
+            probe_global: None,
+            document_scripts: true,
+            shell_classic_scripts: false,
+            timeout: Duration::from_secs(10),
+            memory_cap_bytes: 512 * 1024 * 1024,
+            output_size_cap_bytes: 64 * 1024 * 1024,
+            cancellation: None,
+        };
+        let mut renderer = BrowserlessRenderer::new();
+        let output = renderer.execute_browserless(&job).expect("execution");
+        assert_eq!(output.output["settled"], true, "{}", output.output);
+        assert_eq!(
+            output.output["viewportScrollThrough"]["scrolled"],
+            serde_json::json!(true),
+            "{}",
+            output.output["viewportScrollThrough"]
+        );
+        let html = output.output["html"].as_str().expect("html");
+        assert!(html.contains(r#"id="scroll-marker""#), "{html}");
+        assert!(html.contains("data-late-timer"), "{html}");
+        assert!(
+            output.output["timeStates"]["offered"]
+                .as_array()
+                .expect("offered time states")
+                .iter()
+                .any(|state| state["id"] == serde_json::json!("t1000")),
+            "{}",
+            output.output["timeStates"]
+        );
+        let marker = tree_node_with_id(&output.output["tree"], "scroll-marker")
+            .expect("scroll marker in serialized tree");
+        assert!(
+            marker.get("timeDependent").is_none(),
+            "scroll mutation was stamped as time-dependent: {marker}"
+        );
+    }
+
     fn run_timer_fixture(script: &str) -> serde_json::Value {
         let directory = tempfile::tempdir().expect("fixture");
         let build = directory.path().join("build");
