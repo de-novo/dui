@@ -4662,7 +4662,7 @@ fn extract_in_context_impl<'a>(
                 }
                 dui_built_css::remote::StylesheetIntake::Unreadable { reason, resource } => {
                     if let Some(resource) = resource {
-                        refused_no_rules = resource.mime_essence().as_deref() != Some("text/css");
+                        refused_no_rules = resource.stylesheet_refused();
                         remote_records.insert(
                             resource.url.clone(),
                             dui_built_css::remote::model_resource(

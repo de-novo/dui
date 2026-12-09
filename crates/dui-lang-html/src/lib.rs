@@ -1242,9 +1242,9 @@ fn ordered_css_inputs(
                                 reason,
                                 resource,
                             } => {
-                                let failed = resource.as_ref().is_some_and(|resource| {
-                                    resource.mime_essence().as_deref() != Some("text/css")
-                                });
+                                let failed = resource
+                                    .as_ref()
+                                    .is_some_and(|resource| resource.stylesheet_refused());
                                 if let Some(resource) = resource {
                                     records.insert(
                                         resource.url.clone(),

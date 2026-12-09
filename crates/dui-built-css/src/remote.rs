@@ -78,6 +78,19 @@ impl RemoteResource {
     pub fn mime_essence(&self) -> Option<String> {
         self.content_type.as_deref().map(mime_essence)
     }
+
+    /// True only when a browser certainly refuses this cross-origin response as a
+    /// stylesheet: the server sent a `Content-Type` whose essence is not `text/css`.
+    /// Chrome's stylesheet MIME check still applies a response with no or an empty
+    /// `Content-Type`, and one labelled `application/x-unknown-content-type`, so those
+    /// are not a proven refusal; their rules stay unknown.
+    pub fn stylesheet_refused(&self) -> bool {
+        self.mime_essence().is_some_and(|essence| {
+            !(essence.is_empty()
+                || essence == "text/css"
+                || essence == "application/x-unknown-content-type")
+        })
+    }
 }
 
 /// Convert intake provenance into the source-model remote-resource shape. The stylesheet
@@ -588,9 +601,19 @@ fn import_gap(
                 return Some(format!("remote @import {url} was not read: {reason}"));
             }
         };
-        if resource.mime_essence().as_deref() != Some("text/css") {
+        if resource.stylesheet_refused() {
             imported.push(resource);
             continue;
+        }
+        if resource.mime_essence().as_deref() != Some("text/css") {
+            let content_type = resource
+                .content_type
+                .clone()
+                .unwrap_or_else(|| "no content type".to_owned());
+            imported.push(resource);
+            return Some(format!(
+                "remote @import {url} content type is not proven ({content_type}); a browser may still apply it as CSS"
+            ));
         }
         let body = match utf8_css(&resource) {
             Ok(body) => body,
@@ -639,8 +662,15 @@ pub fn fetch_stylesheet(raw_url: &str) -> StylesheetIntake {
             .content_type
             .clone()
             .unwrap_or_else(|| "no content type".to_owned());
+        let reason = if resource.stylesheet_refused() {
+            format!("remote stylesheet content type is not text/css: {content_type}")
+        } else {
+            format!(
+                "remote stylesheet content type is not proven ({content_type}); a browser may still apply it as CSS"
+            )
+        };
         return StylesheetIntake::Unreadable {
-            reason: format!("remote stylesheet content type is not text/css: {content_type}"),
+            reason,
             resource: Some(resource),
         };
     }
@@ -769,6 +799,22 @@ mod tests {
             check_url_policy(&url::Url::parse("https://fonts.example.test/a.css").expect("url"))
                 .is_ok()
         );
+    }
+
+    #[test]
+    fn only_a_declared_non_css_content_type_is_a_proven_stylesheet_refusal() {
+        let typed = |content_type: Option<&str>| RemoteResource {
+            content_type: content_type.map(str::to_owned),
+            ..resource("https://styles.example.test/a.css", b".a{}")
+        };
+        assert!(!typed(Some("text/css; charset=utf-8")).stylesheet_refused());
+        assert!(!typed(Some("Text/CSS")).stylesheet_refused());
+        assert!(typed(Some("text/plain")).stylesheet_refused());
+        assert!(typed(Some("text/html; charset=utf-8")).stylesheet_refused());
+        // A browser still applies these, so their rules stay unknown rather than absent.
+        assert!(!typed(None).stylesheet_refused());
+        assert!(!typed(Some("")).stylesheet_refused());
+        assert!(!typed(Some("application/x-unknown-content-type")).stylesheet_refused());
     }
 
     #[test]

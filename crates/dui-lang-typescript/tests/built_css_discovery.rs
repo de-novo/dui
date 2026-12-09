@@ -886,6 +886,10 @@ fn generated_html_is_evidence_even_when_its_stylesheet_is_not_retained() {
 }
 
 fn seed_remote(cache: &Path, url: &str, content_type: &str, body: &[u8]) {
+    seed_remote_typed(cache, url, Some(content_type), body);
+}
+
+fn seed_remote_typed(cache: &Path, url: &str, content_type: Option<&str>, body: &[u8]) {
     use sha2::{Digest, Sha256};
     dui_built_css::remote::store(
         cache,
@@ -893,7 +897,7 @@ fn seed_remote(cache: &Path, url: &str, content_type: &str, body: &[u8]) {
             url: url.to_owned(),
             final_url: url.to_owned(),
             status: 200,
-            content_type: Some(content_type.to_owned()),
+            content_type: content_type.map(str::to_owned),
             access_control_allow_origin: Some("*".into()),
             sha256: format!("{:x}", Sha256::digest(body)),
             bytes: body.to_vec(),
@@ -1039,6 +1043,39 @@ fn uncached_offline_remote_stylesheet_stays_unknown_with_the_offline_reason() {
                 .any(|entry| entry.href == url && entry.reason.contains("offline"))
         }),
         "document evidence must keep the precise offline reason"
+    );
+}
+
+#[test]
+fn cached_remote_stylesheet_without_content_type_stays_unknown() {
+    let _guard = REMOTE_ENV_LOCK.lock().expect("remote env lock");
+    let dir = tempfile::tempdir().expect("temp project");
+    let cache = tempfile::tempdir().expect("remote cache");
+    let url = "https://styles.example.test/untyped.css";
+    remote_fixture(dir.path(), url);
+    seed_remote_typed(cache.path(), url, None, b".card { color: #0000ff; }");
+    remote_env(cache.path(), true);
+    let model = extract_fixture(dir.path());
+    clear_remote_env();
+    let cascade = model.built_css_cascade.as_ref().expect("cascade");
+    let sheet = cascade
+        .unknown_sheets
+        .iter()
+        .find(|sheet| sheet.href.as_deref() == Some(url))
+        .expect("a browser may apply an untyped response, so its rules stay unknown");
+    assert!(
+        sheet.reason.contains("content type is not proven"),
+        "precise reason: {}",
+        sheet.reason
+    );
+    assert!(
+        model
+            .diagnostics
+            .iter()
+            .all(|diagnostic| !(diagnostic.code == "stylesheet-load-failed"
+                && diagnostic.message.contains(url))),
+        "an untyped response is not a proven failed load: {:#?}",
+        model.diagnostics
     );
 }
 
