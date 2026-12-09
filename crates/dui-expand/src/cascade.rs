@@ -2839,17 +2839,59 @@ fn width_query_state(
     Some(state)
 }
 
+/// Evaluate the media-type conjunct of a simple query for the screen medium used by
+/// expansion. Media Queries 4 §3.1 makes every media type except `all` and `screen`
+/// (including types a browser does not know) false on a screen. Queries whose top-level
+/// logic the extractor could not represent stay unknown here.
+fn screen_media_type_state(query: &str) -> Tri {
+    let lower = query.trim().to_ascii_lowercase();
+    if lower.is_empty()
+        || lower.contains(',')
+        || lower.contains(" or ")
+        || lower.starts_with("not ")
+    {
+        return Tri::Maybe;
+    }
+    let query = lower
+        .strip_prefix("only ")
+        .map(str::trim_start)
+        .unwrap_or(lower.as_str());
+    if query.is_empty() || query.starts_with('(') {
+        return Tri::Yes;
+    }
+    let end = query
+        .find(|ch: char| ch.is_ascii_whitespace() || ch == '(')
+        .unwrap_or(query.len());
+    match &query[..end] {
+        "all" | "screen" => Tri::Yes,
+        _ => Tri::No,
+    }
+}
+
 pub(crate) fn media_state(
     condition: &sm::BuiltCssMediaCondition,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
 ) -> (Tri, Vec<String>) {
+    let media_type = screen_media_type_state(&condition.query);
     let mut state = Tri::Yes;
     let mut reasons = Vec::new();
     let initial_font_size = viewport
         .map(|viewport| viewport.initial_font_size)
         .unwrap_or(16.0);
     let parsed_width = width_query_state(&condition.query, viewport, initial_font_size);
+    // `not` negates the whole query, not only its media type. When the width parser can
+    // evaluate that negated query, its result already includes the type fact; applying the
+    // conservative type-only answer as another conjunct would erase that proof.
+    let apply_media_type = parsed_width.is_none()
+        || !condition
+            .query
+            .trim_start()
+            .to_ascii_lowercase()
+            .starts_with("not ");
+    if apply_media_type {
+        state = state.and(media_type);
+    }
     if let Some(width_state) = parsed_width {
         state = state.and(width_state);
     } else {
@@ -3050,11 +3092,12 @@ pub(crate) fn media_state(
         .cloned()
         .collect();
     if !unsupported.is_empty() {
-        state = if state == Tri::No {
-            Tri::Maybe
-        } else {
-            state.and(Tri::Maybe)
-        };
+        // A proven-false conjunct falsifies the whole `and` query even when another
+        // conjunct is unknown. Unknown top-level logic itself was not reduced to a
+        // proven-false state above, so it still turns the query unknown here.
+        if state != Tri::No {
+            state = state.and(Tri::Maybe);
+        }
         reasons.push(format!(
             "unsupported media evidence: {}",
             unsupported.join(", ")
