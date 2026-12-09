@@ -6607,11 +6607,23 @@ fn html_align_presentational_hint_maps_to_text_align_per_element_kind() {
             "{tag} align={raw} must be text-align {expected}: {hinted:#?}"
         );
     }
-    for (tag, raw) in [("div", "middle"), ("td", "left")] {
+    for (tag, raw, expected) in [
+        ("div", "middle", "-webkit-center"),
+        ("td", "left", "-webkit-left"),
+        ("p", "right", "-webkit-right"),
+    ] {
         let block = align_hint_case(tag, json!({"kind":"literal","value":raw}));
         assert!(
-            matches!(text_align_of(&block), Some(sm::StyleValue::Unresolved { text, reason, .. }) if text.starts_with("-webkit-") && reason.starts_with("unmodeled property:")),
-            "{tag} align={raw} block-aligns its children, which is not modeled: {block:#?}"
+            matches!(text_align_of(&block), Some(sm::StyleValue::Keyword { value }) if value == expected),
+            "{tag} align={raw} must be a concrete {expected}: {block:#?}"
+        );
+        let child = match block.children.first() {
+            Some(sm::Node::Element(child)) => child,
+            _ => panic!("hinted element keeps its child: {block:#?}"),
+        };
+        assert!(
+            matches!(text_align_of(child), Some(sm::StyleValue::Keyword { value }) if value == expected),
+            "{tag} align={raw} inherits as {expected}: {child:#?}"
         );
     }
     let button = align_hint_case("button", json!({"kind":"literal","value":"left"}));
