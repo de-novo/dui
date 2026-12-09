@@ -30,6 +30,8 @@ pub struct ExecuteOptions {
     /// The route whose screen to execute when the component is the screen of several routes.
     pub route: Option<String>,
     pub timeout_ms: Option<u64>,
+    /// Exact virtual execution time in milliseconds; `None` selects the settled state.
+    pub execute_time_ms: Option<u64>,
     pub memory_mebibytes: Option<u64>,
     pub report_path: Option<PathBuf>,
     pub language: Option<String>,
@@ -4196,6 +4198,19 @@ fn execute_probe_detailed(
             }
         })?;
     let observed_mode = observed_routing_mode_from_output(&execution.output).map(str::to_owned);
+    if let Some(selection_error) = execution
+        .output
+        .pointer("/timeStates/selectionError")
+        .and_then(Value::as_str)
+    {
+        return Err(ProbeFailure {
+            reason: format!("execution-time-state-unavailable: {selection_error}"),
+            output: Some(execution.output),
+            evidence: execution.output.get("timeStates").cloned(),
+            observed_routing_mode: observed_mode,
+            module_error: false,
+        });
+    }
     let module_error = execution
         .output
         .get("moduleError")
@@ -4318,6 +4333,39 @@ fn execute_probe(
 /// The executor serves `artifact_root` at the root path of `base_url`'s origin and resolves
 /// same-origin resource URLs through exactly that pair. Recording the pair lets a renderer
 /// load the executed tree's same-origin resources from the same files without guessing.
+fn execution_time_state(value: &Value) -> Option<sm::ExecutionTimeState> {
+    Some(sm::ExecutionTimeState {
+        id: value.get("id")?.as_str()?.to_owned(),
+        kind: value.get("kind")?.as_str()?.to_owned(),
+        time_ms: value.get("timeMs")?.as_u64()?,
+        after_settle_ms: value.get("afterSettleMs")?.as_u64()?,
+        provenance: value.get("provenance")?.as_str()?.to_owned(),
+    })
+}
+
+fn execution_time_evidence(execution: &Value) -> Option<sm::ExecutionTimeEvidence> {
+    let value = execution.get("timeStates")?;
+    let bounds = value.get("bounds")?;
+    Some(sm::ExecutionTimeEvidence {
+        selection: value.get("selection").and_then(execution_time_state),
+        offered: value
+            .get("offered")
+            .and_then(Value::as_array)
+            .map(|states| states.iter().filter_map(execution_time_state).collect())
+            .unwrap_or_default(),
+        max_states: bounds.get("maxStates")?.as_u64()?,
+        horizon_ms: bounds.get("horizonMs")?.as_u64()?,
+        capped: value
+            .get("capped")
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
+        beyond_horizon: value
+            .get("beyondHorizon")
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
+    })
+}
+
 fn executed_document(
     execution: &Value,
     base_url: &str,
@@ -4338,6 +4386,7 @@ fn executed_document(
         url: url.to_string(),
         served_root: served_root.to_string(),
         remote_resources: Vec::new(),
+        time: execution_time_evidence(execution),
     })
 }
 
@@ -6640,6 +6689,10 @@ pub fn prepare_model(
         }
     };
     let (_state_name, mut worker_state) = worker_state(inputs, state);
+    worker_state["executionTime"] = match options.execute_time_ms {
+        Some(time_ms) => json!({"selection":"time","timeMs":time_ms}),
+        None => json!({"selection":"settle"}),
+    };
     let input_provenance =
         state_input_provenance(mock_route_input, inputs, state, &execution, &worker_state);
     // Remote stylesheets the initial document loads are read here, in the shell, before the

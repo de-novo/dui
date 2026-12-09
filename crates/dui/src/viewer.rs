@@ -961,6 +961,20 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>) {
                 .get("state")
                 .filter(|value| !value.is_empty())
                 .cloned();
+            let time_ms = match query.get("time") {
+                Some(value) if !value.is_empty() && value != "settle" => {
+                    let Ok(time_ms) = value.parse::<u64>() else {
+                        send_json(
+                            &mut stream,
+                            400,
+                            &json!({"status":"error","reason":"missing-or-invalid-time"}),
+                        );
+                        return;
+                    };
+                    Some(time_ms)
+                }
+                _ => None,
+            };
             let body = session
                 .execution_service()
                 .request(execution::ExecutionWork {
@@ -970,6 +984,7 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>) {
                     revision: current_revision,
                     component: component.clone(),
                     state: state_name,
+                    time_ms,
                     width,
                     height,
                 });
