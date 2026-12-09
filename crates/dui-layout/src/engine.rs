@@ -169,6 +169,9 @@ struct InlineItem {
     tag: Option<String>,
     unresolved: Vec<String>,
     atomic: bool,
+    /// Atomic inline ancestor whose line box contains this item. Nested replaced elements are
+    /// laid out inside that ancestor rather than becoming separately breakable parent-line objects.
+    container: Option<usize>,
     display: String,
     position: Option<String>,
     horizontal_start: f64,
@@ -1454,23 +1457,7 @@ fn replaced_intrinsic(element: &sm::Element) -> Option<(f64, f64)> {
                 _ => None,
             }
         }
-        "svg" => {
-            let width = number_prop(element, "width");
-            let height = number_prop(element, "height");
-            if let (Some(width), Some(height)) = (width, height) {
-                return Some((width, height));
-            }
-            let view_box = element.props.get("viewBox").and_then(literal_expr)?;
-            let parts: Vec<f64> = view_box
-                .split_whitespace()
-                .filter_map(|part| part.parse().ok())
-                .collect();
-            if parts.len() == 4 && parts[2] > 0.0 && parts[3] > 0.0 {
-                Some((parts[2], parts[3]))
-            } else {
-                None
-            }
-        }
+        "svg" => svg_default_object_size(element),
         _ => None,
     }
 }
@@ -2277,8 +2264,8 @@ fn replaced_length(
     }
 }
 
-/// An HTML dimension attribute (`width`/`height` on `img`, presentation attributes on
-/// `svg`) maps to the CSS size when the author style leaves that size unset.
+/// An HTML dimension attribute (`width`/`height` on `img`) maps to the CSS size when the
+/// author style leaves that size unset.
 fn dimension_attribute(element: &sm::Element, name: &str) -> ReplacedLength {
     let Some(expr) = element.props.get(name) else {
         return ReplacedLength::Auto;
@@ -2287,6 +2274,100 @@ fn dimension_attribute(element: &sm::Element, name: &str) -> ReplacedLength {
         Some(value) if value.is_finite() && value >= 0.0 => ReplacedLength::Px(value),
         _ => ReplacedLength::Unknown,
     }
+}
+
+/// An outer-SVG `width`/`height` presentation attribute is a CSS geometry property value
+/// (SVG 2 §8.12); unitless user units are CSS pixels (SVG 2 §8.3/§8.9). Percentages stay
+/// symbolic for the same containing-block resolution as a CSS percentage width.
+fn svg_dimension_attribute(
+    element: &sm::Element,
+    name: &str,
+    env: LayoutEnvironment,
+    font_size: f64,
+) -> ReplacedLength {
+    let Some(expr) = element.props.get(name) else {
+        return ReplacedLength::Auto;
+    };
+    let Some(raw) = literal_expr(expr) else {
+        return ReplacedLength::Unknown;
+    };
+    let text = raw.trim();
+    if text.eq_ignore_ascii_case("auto") {
+        return ReplacedLength::Auto;
+    }
+    let split = text.find(|ch: char| ch.is_ascii_alphabetic() || ch == '%');
+    let (number, unit) = match split {
+        Some(index) => (&text[..index], &text[index..]),
+        None => (text, "px"),
+    };
+    let Ok(value) = number.parse::<f64>() else {
+        return ReplacedLength::Unknown;
+    };
+    if !value.is_finite() || value < 0.0 {
+        return ReplacedLength::Unknown;
+    }
+    match unit.to_ascii_lowercase().as_str() {
+        "" | "px" => ReplacedLength::Px(value),
+        "%" => ReplacedLength::Percent(value / 100.0),
+        "em" => ReplacedLength::Px(value * font_size),
+        "rem" => ReplacedLength::Px(value * env.root_font_size),
+        "pt" => ReplacedLength::Px(value * 96.0 / 72.0),
+        "pc" => ReplacedLength::Px(value * 16.0),
+        "in" => ReplacedLength::Px(value * 96.0),
+        "cm" => ReplacedLength::Px(value * 96.0 / 2.54),
+        "mm" => ReplacedLength::Px(value * 96.0 / 25.4),
+        "q" => ReplacedLength::Px(value * 96.0 / 101.6),
+        _ => ReplacedLength::Unknown,
+    }
+}
+
+/// The viewBox width and height of an outer `<svg>`. `Ok(None)` means no viewBox attribute.
+/// A non-literal value, a token that is not a finite number, a wrong count or a non-positive
+/// size is unproven (`Err`), never read as "no viewBox" (which would claim the 300×150
+/// default object size).
+fn svg_view_box_size(element: &sm::Element) -> Result<Option<(f64, f64)>, ()> {
+    let Some(expr) = element.props.get("viewBox") else {
+        return Ok(None);
+    };
+    let view_box = literal_expr(expr).ok_or(())?;
+    let parts = view_box
+        .split(|ch: char| ch.is_whitespace() || ch == ',')
+        .filter(|part| !part.is_empty())
+        .map(|part| part.parse::<f64>().ok().filter(|value| value.is_finite()))
+        .collect::<Option<Vec<f64>>>()
+        .ok_or(())?;
+    match parts.as_slice() {
+        &[_, _, width, height] if width > 0.0 && height > 0.0 => Ok(Some((width, height))),
+        _ => Err(()),
+    }
+}
+
+/// Fallback intrinsic object size of an outer `<svg>` when CSS layout asks for its natural
+/// dimensions. SVG 2 §8.12 feeds the used width/height sizing values and the viewBox ratio
+/// into the CSS Images 3 §4.3.1 default sizing algorithm; with no constraint the default
+/// object size is 300×150 and a ratio-only SVG uses the contain constraint.
+fn svg_default_object_size(element: &sm::Element) -> Option<(f64, f64)> {
+    if element.tag != "svg" {
+        return None;
+    }
+    let view_box = svg_view_box_size(element).ok()?;
+    let width = number_prop(element, "width");
+    let height = number_prop(element, "height");
+    let ratio = positive_pair(width, height)
+        .map(|(width, height)| width / height)
+        .or(view_box.map(|(width, height)| width / height));
+    Some(match (width, height, ratio) {
+        (Some(width), Some(height), _) if width > 0.0 && height > 0.0 => (width, height),
+        (Some(width), None, Some(ratio)) if width > 0.0 => (width, width / ratio),
+        (None, Some(height), Some(ratio)) if height > 0.0 => (height * ratio, height),
+        (Some(width), None, _) if width > 0.0 => (width, 150.0),
+        (None, Some(height), _) if height > 0.0 => (300.0, height),
+        // A ratio-only outer SVG has a percentage intrinsic width in CSS layout. In an
+        // unconstrained/max-content negotiation that width falls back to the 300px default
+        // object width, and the ratio determines the height.
+        (None, None, Some(ratio)) => (300.0, 300.0 / ratio),
+        _ => (300.0, 150.0),
+    })
 }
 
 fn positive_pair(width: Option<f64>, height: Option<f64>) -> Option<(f64, f64)> {
@@ -2348,7 +2429,13 @@ fn replaced_inline_size(
     let specified = |property: sm::StyleProperty, attribute: &str| match style.values.get(&property)
     {
         Some(value) => replaced_length(Some(value), env, font_size),
-        None if presentational => dimension_attribute(element, attribute),
+        None if presentational => {
+            if tag == "svg" {
+                svg_dimension_attribute(element, attribute, env, font_size)
+            } else {
+                dimension_attribute(element, attribute)
+            }
+        }
         None => ReplacedLength::Auto,
     };
     let border_box = keyword(&style.values, sm::StyleProperty::BoxSizing) == Some("border-box");
@@ -2389,6 +2476,34 @@ fn replaced_inline_size(
             .zip(ratio)
             .map(|(width, ratio)| width / ratio)
             .or(natural.map(|(_, height)| height));
+    }
+    if tag == "svg" {
+        // CSS Images 3 §4.3.1: with no intrinsic dimension for a missing axis, the axis
+        // comes from the 300×150 default object size. SVG 2 §8.12 makes the viewBox the
+        // intrinsic ratio; ratio-only unconstrained SVGs use the contain constraint.
+        if width.is_none() && height.is_none() {
+            let Some((default_width, default_height)) = svg_default_object_size(element) else {
+                return Err("no intrinsic SVG size".to_owned());
+            };
+            // SVG 2 §8.12: a ratio-only SVG's automatic width negotiates as a percentage
+            // width in normal flow. Keep it symbolic so line layout resolves it against the
+            // containing block; shrink-to-fit atomic containers reject that circular proof.
+            if ratio.is_some() && percent_width.is_none() {
+                percent_width = Some(1.0);
+            }
+            width = Some(default_width);
+            height = Some(default_height);
+        } else {
+            if width.is_none() {
+                width = Some(300.0);
+            }
+            if height.is_none() {
+                height = width
+                    .zip(ratio)
+                    .map(|(width, ratio)| width / ratio)
+                    .or(Some(150.0));
+            }
+        }
     }
     let (Some(mut width), Some(mut height)) = (width, height) else {
         return Err("no natural size and no definite CSS size".to_owned());
@@ -2611,14 +2726,6 @@ fn append_replaced(
     if display == "none" {
         return;
     }
-    if let Some(container) = containing_item.filter(|item| items[*item].atomic) {
-        // An inline-block's own content size is not built from nested replaced boxes yet.
-        let reason = format!("{REPLACED_SIZE_UNKNOWN}: nested inside an inline-block");
-        if !items[container].unresolved.contains(&reason) {
-            items[container].unresolved.push(reason);
-        }
-        return;
-    }
     let item_text_style = text_style(style, env);
     let font_size = item_text_style.font.size;
     let (horizontal_start, horizontal_end, vertical_start, vertical_end) =
@@ -2639,7 +2746,14 @@ fn append_replaced(
     } else {
         Err(format!("display {display} inside inline content"))
     };
+    let nested_in_atomic = containing_item.is_some_and(|item| items[item].atomic);
     let replaced = match size {
+        Ok(replaced) if nested_in_atomic && replaced.percent_width.is_some() => {
+            unresolved.push(format!(
+                "{REPLACED_SIZE_UNKNOWN}: percentage width inside an atomic inline box"
+            ));
+            None
+        }
         Ok(replaced) => Some(replaced),
         Err(reason) => {
             unresolved.push(format!("{REPLACED_SIZE_UNKNOWN}: {reason}"));
@@ -2651,6 +2765,7 @@ fn append_replaced(
         tag: Some(element.tag.clone()),
         unresolved,
         atomic: true,
+        container: containing_item.filter(|item| items[*item].atomic),
         display: display.to_owned(),
         position: keyword(&style.values, sm::StyleProperty::Position).map(str::to_owned),
         horizontal_start,
@@ -2951,6 +3066,7 @@ fn inline_content_for_parts(
                             tag: Some(element.tag.clone()),
                             unresolved,
                             atomic,
+                            container: None,
                             display: display.to_owned(),
                             position: keyword(&style.values, sm::StyleProperty::Position)
                                 .map(str::to_owned),
@@ -3010,6 +3126,16 @@ fn inline_content_for_parts(
                 _ => {}
             }
         }
+    }
+
+    fn atomic_root(items: &[InlineItem], mut item: usize) -> usize {
+        while let Some(container) = items[item].container {
+            if !items[container].atomic {
+                break;
+            }
+            item = container;
+        }
+        item
     }
 
     fn measured_token(
@@ -3199,6 +3325,7 @@ fn inline_content_for_parts(
     while index < normalized.len() {
         if let Some(item_index) = normalized[index]
             .item
+            .map(|item_index| atomic_root(&items, item_index))
             .filter(|item_index| items[*item_index].atomic)
         {
             if !word.is_empty() {
@@ -3206,10 +3333,40 @@ fn inline_content_for_parts(
                 word.clear();
             }
             let mut end = index + 1;
-            while end < normalized.len() && normalized[end].item == Some(item_index) {
+            while end < normalized.len()
+                && normalized[end]
+                    .item
+                    .is_some_and(|nested| atomic_root(&items, nested) == item_index)
+            {
                 end += 1;
             }
             let mut token = measured_token(&normalized[index..end], measurer, false);
+            // Nested replaced elements are part of the containing atomic inline box (CSS 2.1
+            // §9.2.2/§10.8): they contribute their used object size to the container's line
+            // content instead of measuring U+FFFC as glyph text.
+            for segment in &mut token.segments {
+                let Some(segment_item) = segment
+                    .item
+                    .filter(|segment_item| *segment_item != item_index)
+                else {
+                    continue;
+                };
+                let nested = &items[segment_item];
+                if let Some((width, height)) = nested.intrinsic {
+                    segment.text.clear();
+                    segment.width = width + nested.horizontal_start + nested.horizontal_end;
+                    segment.height = height + nested.vertical_extras;
+                    segment.ascent = 0.0;
+                    segment.layout_ascent = segment.height;
+                    segment.layout_descent = 0.0;
+                }
+            }
+            token.width = token.segments.iter().map(|segment| segment.width).sum();
+            token.line_height = token
+                .segments
+                .iter()
+                .map(|segment| segment.layout_ascent + segment.layout_descent)
+                .fold(token.line_height, f64::max);
             let item = &items[item_index];
             let outer_height = item.border_box_height.unwrap_or_else(|| {
                 item.intrinsic
@@ -3302,7 +3459,7 @@ fn inline_content_for_parts(
                     segment.height = outer_height;
                 }
             }
-            if item.horizontal_start > 0.0 {
+            {
                 token.segments.insert(
                     0,
                     InlineSegment {
@@ -3318,7 +3475,7 @@ fn inline_content_for_parts(
                     },
                 );
             }
-            if item.horizontal_end > 0.0 {
+            {
                 token.segments.push(InlineSegment {
                     item: Some(item_index),
                     node_id: None,
@@ -9079,6 +9236,33 @@ mod tests {
             assert!(image_box.unresolved.is_empty(), "{image_box:?}");
         }
     }
+    #[test]
+    fn auto_sized_atomic_inline_includes_nested_svg_replaced_size() {
+        fn literal(value: &str) -> sm::Expr {
+            sm::Expr::Literal {
+                value: serde_json::Value::String(value.to_owned()),
+            }
+        }
+        // SVG 2 §8.12 makes the geometry attributes sizing inputs; CSS 2.1 §9.2.2 makes the
+        // inline-block atomic in the parent line while its own content still sizes it.
+        let mut icon = element("icon", "svg", Vec::new());
+        icon.props.insert("width".to_owned(), literal("16"));
+        icon.props.insert("height".to_owned(), literal("16"));
+        let mut button = element("button", "button", vec![sm::Node::Element(icon)]);
+        button.style = vec![
+            declaration(sm::StyleProperty::Display, keyword("inline-block")),
+            declaration(sm::StyleProperty::Position, keyword("relative")),
+        ];
+        let root = element("root", "div", vec![sm::Node::Element(button)]);
+        let tree = layout_test_tree(root);
+        let button_box = box_by_id(&tree, "button");
+        let icon_box = box_by_id(&tree, "icon");
+        assert!((button_box.width - 16.0).abs() < 0.01, "{button_box:?}");
+        assert!((icon_box.width - 16.0).abs() < 0.01, "{icon_box:?}");
+        assert!((icon_box.height - 16.0).abs() < 0.01, "{icon_box:?}");
+        assert!(icon_box.unresolved.is_empty(), "{icon_box:?}");
+    }
+
     #[test]
     fn absolutely_positioned_flex_child_inside_inline_flex_button_has_a_box() {
         let mut badge = element("badge", "span", vec![text("badge-text", "2")]);

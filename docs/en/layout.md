@@ -84,7 +84,7 @@ The engine maps the expanded style data to a Taffy style tree:
 - static, relative, absolute, fixed and sticky positioning;
 - overflow insofar as it affects automatic minimum sizes;
 - leaf text wrapping against the content box after border and padding are removed, rather than the border-box width;
-- intrinsic image and SVG aspect ratios when width/height evidence exists;
+- intrinsic image and SVG aspect ratios when width/height evidence exists. An outer `<svg>` with no sizing input uses the 300×150 default object size; a `viewBox` ratio alone gives a percentage-like automatic width in normal flow. A `viewBox` that is not a literal list of four finite numbers with a positive width and height leaves the size unproven instead of falling back to 300×150;
 - CSS table display types for the table structure represented in the model:
   - `table` and `inline-table` establish table layout. Row groups, rows, cells and captions are recognized from their display values rather than depending on HTML tag names or on display being absent.
   - `table-column` and `table-column-group` produce no box. The first header group is ordered before ordinary rows and the first footer group after them; captions use the default top position.
@@ -174,6 +174,20 @@ The first Android shared-mode evidence is in `../evidence/render-android/725/`. 
 
 - Complete inline formatting and line breaking, including bidi and baselines.
 - Audit Taffy's implicit grid track behavior against browsers and map explicit `tracks` values.
-- Decide whether SVG interior geometry belongs in layout or a renderer-specific paint tree; the spike only proves the login shapes.
+- SVG interior geometry: execution answers `getBoundingClientRect` for SVG content from the proven outer `<svg>` box ([#980](https://github.com/de-novo/dui/issues/980)). These answers come from layout reads, not from layout: dui-layout still lays out only the outer box. They cover object bounding boxes, without stroke, for these cases:
+  - `rect`, `circle`, `ellipse` with both radii, `line`, `polyline`, `polygon` and `path`. Cubic and quadratic extrema are solved exactly.
+  - Containers `g` and `a`.
+  - The outer viewport's `viewBox` and `preserveAspectRatio` in their exact grammar.
+  - SVG `transform` lists, and proven CSS transforms of the content and of its HTML ancestors.
+  - Never-rendered sources such as `defs`, `title`, `marker` and `pattern`, which return empty boxes.
+
+  The answer stays unproven, with a reason, in these cases:
+  - elliptical arcs, `use`, SVG text, nested `svg` viewports, `switch` and auto-sized `image`;
+  - path data that does not begin with a moveto;
+  - number lists containing anything other than finite numbers;
+  - a zero-width or zero-height child that would join a parent's union;
+  - a geometry property (`x`, `y`, `width`, `height`, `cx`, `cy`, `r`, `rx`, `ry`, `d`) decided by anything other than its own presentation attribute.
+
+  Whether SVG interior geometry moves into a renderer-specific paint tree remains open.
 - Complete baseline alignment and inline-box metrics now that measurers can report platform `line-height: normal` metrics.
 - Expand cascade proof so static HTML does not lose layout-critical grid/template declarations.
