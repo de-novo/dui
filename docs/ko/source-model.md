@@ -1,5 +1,6 @@
 # dui 소스 모델
 
+> 또한 실행기가 drain 진입, 각 timer/animation-frame callback 뒤, viewport scroll 위치 사이, snapshot/serialization 전에 host task boundary를 기다리는 단일 event-loop 규칙은 아직 동기화되지 않았습니다.
 > 또한 실행기가 각 애플리케이션 작업 뒤 완전한 microtask checkpoint를 관찰한 다음 virtual timer를 선택하는 event-loop 순서 규칙은 아직 동기화되지 않았습니다.
 > 또한 실행 시간 상태(`executedDocument.time`, `time:` provenance, 최대 8개 상태·settle 후 10000 ms 범위, zero-delay continuation 귀속, `--execute-time-ms`와 viewer `time` 선택) 규칙은 아직 동기화되지 않았습니다.
 > ⚠️ 이 번역은 최신이 아닐 수 있다. [영어 원문](../en/source-model.md)을 기준으로 본다.
