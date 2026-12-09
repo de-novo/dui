@@ -19,9 +19,18 @@ const MAX_TOTAL_FONT_BYTES: u64 = 12 * 1024 * 1024;
 const MAX_CSS_BYTES: u64 = 1024 * 1024;
 const MAX_REMOTE_SHEETS: usize = 16;
 
+/// A document stylesheet link in first-seen document order. `key` is the absolute external
+/// URL or the resolved project-relative local stylesheet path.
+#[derive(Clone)]
+pub(crate) struct OrderedStylesheetLink {
+    pub key: String,
+    pub external: bool,
+}
+
 #[derive(Clone)]
 pub(crate) struct DocumentResources {
     pub external_stylesheets: Vec<String>,
+    pub ordered_stylesheets: Vec<OrderedStylesheetLink>,
     pub stylesheet_links: BTreeMap<String, m::Location>,
     pub local_stylesheets: Vec<(String, m::Location)>,
     pub stylesheet_evidence: BTreeMap<String, m::FontFaceScreenEvidence>,
@@ -206,6 +215,7 @@ pub(crate) fn document_resources(
 ) -> DocumentResources {
     let mut out = DocumentResources {
         external_stylesheets: vec![],
+        ordered_stylesheets: vec![],
         stylesheet_links: BTreeMap::new(),
         local_stylesheets: vec![],
         stylesheet_evidence: BTreeMap::new(),
@@ -282,11 +292,27 @@ pub(crate) fn document_resources(
                 if !out.external_stylesheets.iter().any(|v| v == &absolute) {
                     out.external_stylesheets.push(absolute.clone());
                 }
+                if !out
+                    .ordered_stylesheets
+                    .iter()
+                    .any(|link| link.key == absolute)
+                {
+                    out.ordered_stylesheets.push(OrderedStylesheetLink {
+                        key: absolute.clone(),
+                        external: true,
+                    });
+                }
                 merge_stylesheet_evidence(&mut out.stylesheet_evidence, &absolute, &evidence);
                 out.stylesheet_links.entry(absolute).or_insert(location);
             } else if let Some(path) =
                 normalize_generated_document_path(project, output_root, &html_path, href)
             {
+                if !out.ordered_stylesheets.iter().any(|link| link.key == path) {
+                    out.ordered_stylesheets.push(OrderedStylesheetLink {
+                        key: path.clone(),
+                        external: false,
+                    });
+                }
                 use dui_core::served_content::StylesheetResponseDecision;
                 match dui_core::served_content::stylesheet_response_decision(
                     &path,

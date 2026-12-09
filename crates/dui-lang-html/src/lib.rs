@@ -806,6 +806,10 @@ enum OrderedCssInput {
         site_path: String,
         project_path: String,
     },
+    Remote {
+        project_path: String,
+        src: String,
+    },
     Inline {
         html_site_path: String,
         project_path: String,
@@ -940,6 +944,7 @@ fn document_style_evidence(
     script_has_unproven_effects: bool,
     screen_ids: &[String],
     diagnostics: &mut Vec<m::Diagnostic>,
+    remotes: &BTreeMap<String, RemoteCssState>,
 ) -> Vec<m::ScreenStyleEvidence> {
     let mut observed = BTreeSet::new();
     let mut unreadable = Vec::new();
@@ -976,10 +981,36 @@ fn document_style_evidence(
                     continue;
                 };
                 let Some(site_path) = normalize_relative(&dom.site_path, href) else {
-                    unreadable.push(m::UnreadableStylesheet {
-                        href: href.to_owned(),
-                        reason: "external stylesheet rules are unavailable without fetching".into(),
-                    });
+                    if let Some(url) = external_stylesheet_url(href)
+                        && let Some(remote) = remotes.get(&url)
+                    {
+                        if remote.readable
+                            && let Some(path) = &remote.cascade_path
+                        {
+                            push_readable_stylesheet(
+                                &mut readable,
+                                m::ReadableStylesheet {
+                                    href: Some(href.to_owned()),
+                                    file: Some(path.clone()),
+                                    cascade_file: Some(path.clone()),
+                                    source_start: None,
+                                    source_end: None,
+                                },
+                            );
+                        }
+                        if let Some(reason) = &remote.unknown_reason {
+                            unreadable.push(m::UnreadableStylesheet {
+                                href: href.to_owned(),
+                                reason: reason.clone(),
+                            });
+                        }
+                    } else {
+                        unreadable.push(m::UnreadableStylesheet {
+                            href: href.to_owned(),
+                            reason: "external stylesheet rules are unavailable without fetching"
+                                .into(),
+                        });
+                    }
                     continue;
                 };
                 let project_path = project_relative(site_prefix, &site_path);
@@ -1088,12 +1119,35 @@ fn document_style_evidence(
         .collect()
 }
 
+#[derive(Clone, Debug, Default)]
+struct RemoteCssState {
+    readable: bool,
+    cascade_path: Option<String>,
+    sha256: Option<String>,
+    unknown_reason: Option<String>,
+}
+
+fn external_stylesheet_url(href: &str) -> Option<String> {
+    let absolute = if let Some(rest) = href.strip_prefix("//") {
+        format!("https://{rest}")
+    } else {
+        href.to_owned()
+    };
+    let mut url = url::Url::parse(&absolute).ok()?;
+    if !matches!(url.scheme(), "http" | "https") {
+        return None;
+    }
+    url.set_fragment(None);
+    Some(url.to_string())
+}
+
 fn ordered_css_inputs(
     doms: &BTreeMap<String, Dom>,
     html_paths: &[String],
     site_prefix: &str,
-) -> Vec<OrderedCssInput> {
+) -> (Vec<OrderedCssInput>, BTreeMap<String, RemoteCssState>) {
     let mut out = Vec::new();
+    let mut remotes = BTreeMap::new();
     let mut seen_linked = BTreeSet::new();
     for html_site_path in html_paths {
         let dom = &doms[html_site_path];
@@ -1115,6 +1169,54 @@ fn ordered_css_inputs(
                         continue;
                     };
                     let Some(site_path) = normalize_relative(&dom.site_path, href) else {
+                        let Some(url) = external_stylesheet_url(href) else {
+                            continue;
+                        };
+                        if remotes.contains_key(&url) {
+                            continue;
+                        }
+                        if remotes.len() >= 32 {
+                            remotes.insert(
+                                url.clone(),
+                                RemoteCssState {
+                                    unknown_reason: Some(
+                                        "the remote stylesheet bound was exceeded".into(),
+                                    ),
+                                    ..RemoteCssState::default()
+                                },
+                            );
+                            continue;
+                        }
+                        match dui_built_css::remote::fetch_stylesheet(&url) {
+                            dui_built_css::remote::StylesheetIntake::Readable(fetched) => {
+                                let sha256 = fetched.resource.sha256.clone();
+                                let project_path = format!("remote-stylesheet/{sha256}.css");
+                                remotes.insert(
+                                    url.clone(),
+                                    RemoteCssState {
+                                        readable: true,
+                                        cascade_path: Some(project_path.clone()),
+                                        sha256: Some(sha256),
+                                        unknown_reason: fetched.import_gap.clone(),
+                                    },
+                                );
+                                out.push(OrderedCssInput::Remote {
+                                    project_path,
+                                    src: fetched.css,
+                                });
+                            }
+                            dui_built_css::remote::StylesheetIntake::Unreadable {
+                                reason, ..
+                            } => {
+                                remotes.insert(
+                                    url,
+                                    RemoteCssState {
+                                        unknown_reason: Some(reason),
+                                        ..RemoteCssState::default()
+                                    },
+                                );
+                            }
+                        }
                         continue;
                     };
                     if stylesheet_response_decision(&site_path, href, Some(dom.document_mode))
@@ -1143,7 +1245,7 @@ fn ordered_css_inputs(
             }
         }
     }
-    out
+    (out, remotes)
 }
 
 fn mask_except_range(src: &str, start: usize, end: usize) -> String {
@@ -1201,6 +1303,7 @@ fn scan_static_unknown_sheets(
     doms: &BTreeMap<String, Dom>,
     html_paths: &[String],
     site_root: &Path,
+    remotes: &BTreeMap<String, RemoteCssState>,
 ) -> Vec<m::BuiltCssUnknownSheet> {
     let mut sheets = Vec::new();
     let mut seen = BTreeSet::new();
@@ -1256,13 +1359,27 @@ fn scan_static_unknown_sheets(
                         continue;
                     };
                     let Some(site_path) = normalize_relative(&dom.site_path, href) else {
-                        push_unknown_sheet(
-                            &mut sheets,
-                            &mut seen,
-                            current,
-                            Some(href.to_owned()),
-                            "external stylesheet rules are unavailable without fetching".into(),
-                        );
+                        if let Some(url) = external_stylesheet_url(href)
+                            && let Some(remote) = remotes.get(&url)
+                        {
+                            if let Some(reason) = &remote.unknown_reason {
+                                push_unknown_sheet(
+                                    &mut sheets,
+                                    &mut seen,
+                                    current,
+                                    Some(href.to_owned()),
+                                    reason.clone(),
+                                );
+                            }
+                        } else {
+                            push_unknown_sheet(
+                                &mut sheets,
+                                &mut seen,
+                                current,
+                                Some(href.to_owned()),
+                                "external stylesheet rules are unavailable without fetching".into(),
+                            );
+                        }
                         continue;
                     };
                     match stylesheet_response_decision(&site_path, href, Some(dom.document_mode)) {
@@ -1347,6 +1464,14 @@ fn build_shared_cascade(
                         location: None,
                     }),
                 }
+            }
+            OrderedCssInput::Remote {
+                project_path, src, ..
+            } => {
+                sheets.push(OwnedSheet {
+                    path: project_path.clone(),
+                    src: src.clone(),
+                });
             }
             OrderedCssInput::Inline {
                 html_site_path,
@@ -1775,8 +1900,13 @@ pub fn extract_with_assets_in_root_entries<P: AsRef<Path>>(
 
     // Link and style-element order across the breadth-first documents is extraction evidence.
     // The shared CSS crate parses and records that order; it does not decide the cascade here.
-    let ordered_css = ordered_css_inputs(&doms, &html_paths, &site_prefix);
+    let (ordered_css, remote_css) = ordered_css_inputs(&doms, &html_paths, &site_prefix);
     let mut css_files = BTreeMap::new();
+    for remote in remote_css.values() {
+        if let (Some(path), Some(hash)) = (&remote.cascade_path, &remote.sha256) {
+            css_files.insert(path.clone(), hash.clone());
+        }
+    }
     for input in &ordered_css {
         if let OrderedCssInput::Linked {
             site_path,
@@ -1788,7 +1918,7 @@ pub fn extract_with_assets_in_root_entries<P: AsRef<Path>>(
             css_files.insert(project_path.clone(), sha256(&bytes));
         }
     }
-    let unknown_sheets = scan_static_unknown_sheets(&doms, &html_paths, &site_root);
+    let unknown_sheets = scan_static_unknown_sheets(&doms, &html_paths, &site_root, &remote_css);
     let shared_cascade = build_shared_cascade(
         &ordered_css,
         &site_root,
@@ -1827,6 +1957,7 @@ pub fn extract_with_assets_in_root_entries<P: AsRef<Path>>(
             script_has_unproven_effects,
             &s.iter().map(|screen| screen.id.clone()).collect::<Vec<_>>(),
             &mut diagnostics,
+            &remote_css,
         );
         screens.extend(s);
         components.extend(c);
@@ -2064,12 +2195,15 @@ mod tests {
     #[test]
     fn unreadable_linked_stylesheet_is_screen_level_incomplete_evidence() {
         let dir = tempfile::tempdir().expect("temp");
+        // SAFETY: this test restores the variable before returning.
+        unsafe { std::env::set_var("DUI_OFFLINE", "1") };
         fs::write(
             dir.path().join("index.html"),
             r#"<!doctype html><html><head><link rel="stylesheet" href="https://cdn.example.test/site.css"></head><body><main class="card">Hello</main></body></html>"#,
         )
         .expect("html");
         let model = extract(dir.path(), Path::new("index.html")).expect("extract");
+        unsafe { std::env::remove_var("DUI_OFFLINE") };
         let evidence = &model
             .document_style
             .as_ref()
@@ -2094,7 +2228,7 @@ mod tests {
             "https://cdn.example.test/site.css"
         );
         assert!(
-            entry.unreadable_stylesheets[0].reason.contains("external"),
+            entry.unreadable_stylesheets[0].reason.contains("offline"),
             "{entry:#?}"
         );
     }
@@ -2102,6 +2236,8 @@ mod tests {
     #[test]
     fn unreadable_linked_stylesheet_is_a_positioned_unknown_cascade_sheet() {
         let dir = tempfile::tempdir().expect("temp");
+        // SAFETY: this test restores the variable before returning.
+        unsafe { std::env::set_var("DUI_OFFLINE", "1") };
         fs::write(
             dir.path().join("index.html"),
             r#"<!doctype html><html><head><link rel="stylesheet" href="https://cdn.example.test/site.css"><link rel="stylesheet" href="./style.css"></head><body><main class="card">Hello</main></body></html>"#,
@@ -2109,6 +2245,7 @@ mod tests {
         .expect("html");
         fs::write(dir.path().join("style.css"), ".card { width: 42px; }").expect("css");
         let model = extract(dir.path(), Path::new("index.html")).expect("extract");
+        unsafe { std::env::remove_var("DUI_OFFLINE") };
         let cascade = model.built_css_cascade.as_ref().expect("cascade");
         assert_eq!(cascade.unknown_sheets.len(), 1, "{cascade:#?}");
         assert_eq!(cascade.unknown_sheets[0].position, 0);
@@ -2119,7 +2256,7 @@ mod tests {
         assert!(
             cascade.unknown_sheets[0]
                 .reason
-                .contains("external stylesheet rules are unavailable"),
+                .contains("offline: the remote resource cache has no copy"),
             "{:#?}",
             cascade.unknown_sheets[0]
         );

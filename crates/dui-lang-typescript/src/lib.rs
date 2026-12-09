@@ -4598,7 +4598,7 @@ fn extract_in_context_impl<'a>(
         syntax::Sources {
             entry,
             artifact,
-            files,
+            mut files,
         },
         stats,
     ) = syntax::load_cached_with_oracle(
@@ -4613,6 +4613,75 @@ fn extract_in_context_impl<'a>(
         invalidate_all,
     )?;
     log_extract_phase("load_cached", load_cached_start);
+    let external_stylesheet_start = Instant::now();
+    let resources = fonts::document_resources(
+        project,
+        artifact.first().map(Path::new),
+        built_css.and_then(|input| {
+            (!input.output_root.as_os_str().is_empty()).then_some(input.output_root.as_path())
+        }),
+        built_css
+            .map(|input| input.html_files.as_slice())
+            .unwrap_or(&[]),
+    );
+    log_extract_phase("external_stylesheet_scan", external_stylesheet_start);
+    let mut remote_files = BTreeMap::<String, Arc<File>>::new();
+    let mut remote_unknown_sheets = Vec::<m::BuiltCssUnknownSheet>::new();
+    let mut remote_readable_hrefs = BTreeMap::<String, (String, String)>::new();
+    let mut remote_parser = tree_sitter::Parser::new();
+    for (position, link) in resources
+        .ordered_stylesheets
+        .iter()
+        .enumerate()
+        .filter(|(_, link)| link.external)
+    {
+        let (reason, fetched) = if remote_files.len() >= 32 {
+            (
+                Some("the remote stylesheet bound was exceeded".to_owned()),
+                None,
+            )
+        } else {
+            match dui_built_css::remote::fetch_stylesheet(&link.key) {
+                dui_built_css::remote::StylesheetIntake::Readable(fetched) => {
+                    (fetched.import_gap.clone(), Some(fetched))
+                }
+                dui_built_css::remote::StylesheetIntake::Unreadable { reason, .. } => {
+                    (Some(reason), None)
+                }
+            }
+        };
+        let url = link.key.clone();
+        if let Some(fetched) = fetched {
+            let sha256 = fetched.resource.sha256.clone();
+            let path = format!("remote-stylesheet/{sha256}.css");
+            match syntax::parse_file(&path, fetched.css, &mut remote_parser) {
+                Ok(mut file) => {
+                    file.sha256 = sha256.clone();
+                    let file = Arc::new(file);
+                    files.insert(path.clone(), file.clone());
+                    remote_files.insert(url.clone(), file);
+                    remote_readable_hrefs.insert(url.clone(), (url.clone(), path));
+                }
+                Err(parse_reason) => {
+                    remote_unknown_sheets.push(m::BuiltCssUnknownSheet {
+                        position: position as u32,
+                        href: Some(url.clone()),
+                        reason: format!("stylesheet rules could not be extracted: {parse_reason}"),
+                        when: Vec::new(),
+                    });
+                    continue;
+                }
+            }
+        }
+        if let Some(reason) = reason {
+            remote_unknown_sheets.push(m::BuiltCssUnknownSheet {
+                position: position as u32,
+                href: Some(url),
+                reason,
+                when: Vec::new(),
+            });
+        }
+    }
     let default_exports = module_exports::resolve_all_defaults(&files);
     let default_candidates =
         module_exports::cross_file_default_candidates(&files, &default_exports);
@@ -4626,7 +4695,14 @@ fn extract_in_context_impl<'a>(
         None
     } else if let Some(input) = built_css {
         match built_css::load(&files, input) {
-            Ok(bundle) => Some(bundle),
+            Ok(mut bundle) => {
+                built_css::weave_remote_stylesheets(
+                    &mut bundle,
+                    &resources.ordered_stylesheets,
+                    &remote_files,
+                );
+                Some(bundle)
+            }
             Err(reason) => {
                 diagnostics.push(m::Diagnostic {
                     code: "unparseable-built-css".into(),
@@ -5533,15 +5609,36 @@ fn extract_in_context_impl<'a>(
                 .collect();
             for screen in screens {
                 for href in &resources.external_stylesheets {
-                    document.record_style_evidence(
-                        &screen,
-                        Some(m::StyleEvidenceKind::StylesheetLink),
-                        Some(m::UnreadableStylesheet {
-                            href: href.clone(),
-                            reason: "external stylesheet rules are unavailable without fetching"
-                                .into(),
-                        }),
-                    );
+                    if let Some((href, path)) = remote_readable_hrefs.get(href) {
+                        document.record_readable_stylesheet(
+                            &screen,
+                            Some(m::StyleEvidenceKind::StylesheetLink),
+                            m::ReadableStylesheet {
+                                href: Some(href.clone()),
+                                file: Some(path.clone()),
+                                cascade_file: Some(path.clone()),
+                                source_start: None,
+                                source_end: None,
+                            },
+                        );
+                    } else {
+                        let reason = remote_unknown_sheets
+                            .iter()
+                            .find(|sheet| sheet.href.as_deref() == Some(href.as_str()))
+                            .map(|sheet| sheet.reason.clone())
+                            .unwrap_or_else(|| {
+                                "external stylesheet rules are unavailable without fetching"
+                                    .to_owned()
+                            });
+                        document.record_style_evidence(
+                            &screen,
+                            Some(m::StyleEvidenceKind::StylesheetLink),
+                            Some(m::UnreadableStylesheet {
+                                href: href.clone(),
+                                reason,
+                            }),
+                        );
+                    }
                 }
             }
         }
@@ -5617,6 +5714,11 @@ fn extract_in_context_impl<'a>(
         }
     }
     if let Some(table) = model.built_css_cascade.as_mut() {
+        table.unknown_sheets.extend(remote_unknown_sheets);
+        table.unknown_sheets.sort_by_key(|sheet| sheet.position);
+        table
+            .unknown_sheets
+            .dedup_by(|a, b| a.position == b.position && a.href == b.href && a.reason == b.reason);
         let mut position = table
             .unknown_sheets
             .last()
@@ -5637,12 +5739,6 @@ fn extract_in_context_impl<'a>(
                 position = position.saturating_add(1);
             }
         };
-        for href in &resources.external_stylesheets {
-            push_unknown(
-                href.clone(),
-                "external stylesheet rules are unavailable without fetching".into(),
-            );
-        }
         for entry in &built_unreadable {
             push_unknown(entry.href.clone(), entry.reason.clone());
         }

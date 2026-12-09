@@ -3,6 +3,9 @@ use dui_core::source_model::{self as m, StyleValue as V};
 use dui_lang_typescript::extract;
 use std::fs;
 use std::path::Path;
+use std::sync::Mutex;
+
+static REMOTE_ENV_LOCK: Mutex<()> = Mutex::new(());
 
 fn write(root: &Path, path: &str, text: &str) {
     let file = root.join(path);
@@ -879,5 +882,167 @@ fn generated_html_is_evidence_even_when_its_stylesheet_is_not_retained() {
             .iter()
             .map(|file| &file.path)
             .collect::<Vec<_>>()
+    );
+}
+
+fn seed_remote(cache: &Path, url: &str, content_type: &str, body: &[u8]) {
+    use sha2::{Digest, Sha256};
+    dui_built_css::remote::store(
+        cache,
+        &dui_built_css::remote::RemoteResource {
+            url: url.to_owned(),
+            final_url: url.to_owned(),
+            status: 200,
+            content_type: Some(content_type.to_owned()),
+            access_control_allow_origin: Some("*".into()),
+            sha256: format!("{:x}", Sha256::digest(body)),
+            bytes: body.to_vec(),
+            fetched_at: "2026-12-08T00:00:00Z".into(),
+            replayed: false,
+        },
+    )
+    .expect("remote cache entry");
+}
+
+fn remote_fixture(root: &Path, remote_url: &str) {
+    project(root);
+    write(
+        root,
+        "dist/index.html",
+        &format!(
+            r#"<!doctype html><html><head>
+<link rel="stylesheet" href="{remote_url}">
+<link rel="stylesheet" href="/assets/local.css">
+</head><body></body></html>"#
+        ),
+    );
+    write(root, "dist/assets/local.css", ".card{color:#00ff00}\n");
+}
+
+fn remote_env(cache: &Path, offline: bool) {
+    // SAFETY: these tests are the only extraction fixtures in this binary that read remote
+    // stylesheets; other extraction fixtures either have no remote link or tolerate a miss.
+    unsafe {
+        std::env::set_var("DUI_REMOTE_CACHE", cache);
+        std::env::set_var("DUI_OFFLINE", if offline { "1" } else { "0" });
+    }
+}
+
+fn clear_remote_env() {
+    // SAFETY: paired with remote_env in the same test.
+    unsafe {
+        std::env::remove_var("DUI_REMOTE_CACHE");
+        std::env::remove_var("DUI_OFFLINE");
+    }
+}
+
+#[test]
+fn cached_remote_stylesheet_enters_the_static_cascade_in_document_order() {
+    let _guard = REMOTE_ENV_LOCK.lock().expect("remote env lock");
+    let dir = tempfile::tempdir().expect("temp project");
+    let cache = tempfile::tempdir().expect("remote cache");
+    let url = "https://styles.example.test/remote.css";
+    remote_fixture(dir.path(), url);
+    seed_remote(cache.path(), url, "text/css", b".card{color:#0000ff}\n");
+    remote_env(cache.path(), true);
+    let model = extract_fixture(dir.path());
+    clear_remote_env();
+    assert_eq!(
+        color(&model).value,
+        V::Color {
+            value: "#00ff00".into(),
+            css: None,
+        },
+        "the later local stylesheet must outrank the earlier remote sheet"
+    );
+    let cascade = model.built_css_cascade.as_ref().expect("cascade");
+    assert!(
+        cascade.unknown_sheets.is_empty(),
+        "cached readable sheet must not stay unknown: {:#?}",
+        cascade.unknown_sheets
+    );
+    assert!(
+        cascade.rules.iter().any(|rule| {
+            rule.declarations.iter().any(|declaration| {
+                declaration
+                    .from
+                    .location
+                    .file
+                    .starts_with("remote-stylesheet/")
+            })
+        }),
+        "remote rules must carry the synthetic model-file location"
+    );
+    let document = model.document_style.as_ref().expect("document style");
+    assert!(
+        document.style_evidence.iter().any(|evidence| {
+            evidence.readable_stylesheets.iter().any(|sheet| {
+                sheet.href.as_deref() == Some(url)
+                    && sheet
+                        .cascade_file
+                        .as_deref()
+                        .is_some_and(|path| path.starts_with("remote-stylesheet/"))
+            })
+        }),
+        "remote sheet must be recorded as readable evidence"
+    );
+}
+
+#[test]
+fn uncached_offline_remote_stylesheet_stays_unknown_with_the_offline_reason() {
+    let _guard = REMOTE_ENV_LOCK.lock().expect("remote env lock");
+    let dir = tempfile::tempdir().expect("temp project");
+    let cache = tempfile::tempdir().expect("remote cache");
+    let url = "https://styles.example.test/missing.css";
+    remote_fixture(dir.path(), url);
+    remote_env(cache.path(), true);
+    let model = extract_fixture(dir.path());
+    clear_remote_env();
+    let cascade = model.built_css_cascade.as_ref().expect("cascade");
+    let sheet = cascade
+        .unknown_sheets
+        .iter()
+        .find(|sheet| sheet.href.as_deref() == Some(url))
+        .expect("unknown remote sheet");
+    assert!(
+        sheet
+            .reason
+            .contains("offline: the remote resource cache has no copy"),
+        "precise offline reason: {}",
+        sheet.reason
+    );
+    let document = model.document_style.as_ref().expect("document style");
+    assert!(
+        document.style_evidence.iter().any(|evidence| {
+            evidence
+                .unreadable_stylesheets
+                .iter()
+                .any(|entry| entry.href == url && entry.reason.contains("offline"))
+        }),
+        "document evidence must keep the precise offline reason"
+    );
+}
+
+#[test]
+fn cached_non_css_remote_stylesheet_stays_unknown_with_its_content_type() {
+    let _guard = REMOTE_ENV_LOCK.lock().expect("remote env lock");
+    let dir = tempfile::tempdir().expect("temp project");
+    let cache = tempfile::tempdir().expect("remote cache");
+    let url = "https://styles.example.test/not-css.css";
+    remote_fixture(dir.path(), url);
+    seed_remote(cache.path(), url, "text/plain", b"not css\n");
+    remote_env(cache.path(), true);
+    let model = extract_fixture(dir.path());
+    clear_remote_env();
+    let cascade = model.built_css_cascade.as_ref().expect("cascade");
+    let sheet = cascade
+        .unknown_sheets
+        .iter()
+        .find(|sheet| sheet.href.as_deref() == Some(url))
+        .expect("unknown non-CSS sheet");
+    assert!(
+        sheet.reason.contains("not text/css: text/plain"),
+        "precise content-type reason: {}",
+        sheet.reason
     );
 }

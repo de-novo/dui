@@ -66,3 +66,70 @@ pub(crate) fn load(
         sha256: format!("{:x}", hasher.finalize()),
     })
 }
+
+/// Weave readable remote document stylesheets into the built-CSS input at the document-link
+/// position proven by the HTML scan. Links named by the document are exact, untied ordering
+/// evidence. Built files not named by those links (for example lazy chunk sheets) keep their
+/// original relative order evidence after the document-linked input.
+pub(crate) fn weave_remote_stylesheets(
+    bundle: &mut BuiltCssFiles,
+    ordered: &[crate::fonts::OrderedStylesheetLink],
+    remote_files: &std::collections::BTreeMap<String, Arc<crate::syntax::File>>,
+) {
+    if ordered.is_empty() || remote_files.is_empty() {
+        return;
+    }
+    let mut woven = Vec::new();
+    let mut used = std::collections::BTreeSet::new();
+    let mut next_group = 0u32;
+    for link in ordered {
+        if link.external {
+            if let Some(file) = remote_files.get(&link.key) {
+                woven.push(BuiltCssFile {
+                    file: file.clone(),
+                    order_tied: false,
+                    order_group: next_group,
+                });
+                next_group = next_group.saturating_add(1);
+            }
+            continue;
+        }
+        if used.contains(&link.key) {
+            continue;
+        }
+        if let Some(index) = bundle
+            .files
+            .iter()
+            .position(|entry| entry.file.path == link.key)
+        {
+            used.insert(link.key.clone());
+            let entry = bundle.files[index].clone();
+            woven.push(BuiltCssFile {
+                file: entry.file,
+                order_tied: false,
+                order_group: next_group,
+            });
+            next_group = next_group.saturating_add(1);
+        }
+    }
+    let mut translated = std::collections::BTreeMap::new();
+    for entry in &bundle.files {
+        if used.contains(&entry.file.path) {
+            continue;
+        }
+        let len = translated.len() as u32;
+        let group = *translated.entry(entry.order_group).or_insert(len);
+        woven.push(BuiltCssFile {
+            file: entry.file.clone(),
+            order_tied: entry.order_tied,
+            order_group: next_group.saturating_add(group),
+        });
+    }
+    bundle.files = woven;
+    let mut hasher = Sha256::new();
+    for entry in &bundle.files {
+        hash_part(&mut hasher, &entry.file.path);
+        hash_part(&mut hasher, &entry.file.sha256);
+    }
+    bundle.sha256 = format!("{:x}", hasher.finalize());
+}
