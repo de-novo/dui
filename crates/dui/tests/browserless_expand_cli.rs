@@ -7444,10 +7444,10 @@ fn runtime_remote_provenance_replay_and_execution_cache_are_exact() {
     let rounds = report_json["metrics"]["runtimeResourceRounds"]
         .as_array()
         .expect("runtime round evidence");
-    assert_eq!(rounds.len(), 2, "{rounds}");
+    assert_eq!(rounds.len(), 2, "{rounds:?}");
     assert!(
-        rounds.iter().all(|round| round["cpuMs"].as_u64.is_some()),
-        "every runtime round reports its own executor CPU time: {rounds}"
+        rounds.iter().all(|round| round["cpuMs"].as_u64().is_some()),
+        "every runtime round reports its own executor CPU time: {rounds:?}"
     );
 
     let first_bytes = fs::read(&first).expect("first expanded bytes");
@@ -7502,5 +7502,5 @@ fn execution_without_eligible_remote_requests_runs_exactly_one_runtime_round() {
     let rounds = report_json["metrics"]["runtimeResourceRounds"]
         .as_array()
         .expect("runtime round evidence");
-    assert_eq!(rounds.len(), 1, "{rounds}");
+    assert_eq!(rounds.len(), 1, "{rounds:?}");
 }
