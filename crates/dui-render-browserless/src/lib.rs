@@ -560,24 +560,16 @@ setTimeout(() => {
         assert!(!html.contains("data-late"), "{html}");
     }
 
-    #[test]
-    fn a_self_rescheduling_one_shot_timer_stops_at_the_callback_bound() {
+    fn run_timer_fixture(script: &str) -> serde_json::Value {
         let directory = tempfile::tempdir().expect("fixture");
         let build = directory.path().join("build");
         fs::create_dir_all(&build).expect("build");
         let html = build.join("index.html");
         fs::write(
             &html,
-            r#"<!doctype html><html><head><script type="module">
-const status = document.createElement('div');
-status.id = 'status';
-status.textContent = 'ready';
-document.body.appendChild(status);
-function poll() {
-  setTimeout(poll, 1000);
-}
-setTimeout(poll, 1000);
-</script></head><body></body></html>"#,
+            format!(
+                r#"<!doctype html><html><head><script type="module">{script}</script></head><body></body></html>"#
+            ),
         )
         .expect("html");
         let job = BrowserlessExecutionJob {
@@ -600,22 +592,48 @@ setTimeout(poll, 1000);
             cancellation: None,
         };
         let mut renderer = BrowserlessRenderer::new();
-        let output = renderer.execute_browserless(&job).expect("execution");
-        assert_eq!(output.output["settled"], true, "{}", output.output);
-        assert_eq!(
-            output.output["timerDrain"]["fired"],
-            serde_json::json!(512),
-            "{}",
-            output.output["timerDrain"]
+        renderer
+            .execute_browserless(&job)
+            .expect("execution")
+            .output
+    }
+
+    #[test]
+    fn a_timer_that_reschedules_its_own_callback_stops_at_the_recurring_bound() {
+        let output = run_timer_fixture(
+            "function poll() { setTimeout(poll, 1000); }\nsetTimeout(poll, 1000);",
         );
-        assert_eq!(
-            output.output["timerDrain"]["remaining"],
-            serde_json::json!(1),
-            "{}",
-            output.output["timerDrain"]
+        assert_eq!(output["settled"], true, "{output}");
+        let drain = &output["timerDrain"];
+        assert_eq!(drain["recurringFired"], serde_json::json!(512), "{drain}");
+        assert_eq!(drain["remaining"], serde_json::json!(1), "{drain}");
+    }
+
+    #[test]
+    fn finite_one_shot_work_past_the_recurring_bound_finishes_before_settle() {
+        let output = run_timer_fixture(
+            "let steps = 0;\nfunction step() {\n  steps += 1;\n  if (steps < 3000) { setTimeout(() => step(), 0); return; }\n  const done = document.createElement('div');\n  done.id = 'done';\n  document.body.appendChild(done);\n}\nsetTimeout(() => step(), 100);",
         );
-        let html = output.output["html"].as_str().expect("html");
-        assert!(html.contains(r#"id="status""#), "{html}");
+        assert_eq!(output["settled"], true, "{output}");
+        assert_eq!(
+            output["settle"]["pendingTimers"],
+            serde_json::json!(0),
+            "{}",
+            output["settle"]
+        );
+        let html = output["html"].as_str().expect("html");
+        assert!(html.contains(r#"id="done""#), "{}", output["timerDrain"]);
+    }
+
+    #[test]
+    fn an_endless_one_shot_chain_stops_at_the_backstop() {
+        let output =
+            run_timer_fixture("function poll() { setTimeout(() => poll(), 1000); }\npoll();");
+        assert_eq!(output["settled"], true, "{output}");
+        let drain = &output["timerDrain"];
+        assert_eq!(drain["fired"], serde_json::json!(8192), "{drain}");
+        assert_eq!(drain["recurringFired"], serde_json::json!(0), "{drain}");
+        assert_eq!(drain["remaining"], serde_json::json!(1), "{drain}");
     }
 
     fn server_fixture(entry_source: &str) -> (tempfile::TempDir, BrowserlessServerRenderJob) {
