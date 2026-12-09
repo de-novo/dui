@@ -1253,8 +1253,12 @@ fn convert_node(
                                 props.insert(
                                     prop.into(),
                                     literal(Value::Number(
-                                        Number::from_f64(value)
-                                            .expect("positive finite image dimension"),
+                                        if value.fract() == 0.0 && value <= u64::MAX as f64 {
+                                            Number::from(value as u64)
+                                        } else {
+                                            Number::from_f64(value)
+                                                .expect("positive finite image dimension")
+                                        },
                                     )),
                                 );
                             }
