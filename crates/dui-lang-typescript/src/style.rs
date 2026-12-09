@@ -412,6 +412,25 @@ pub(crate) fn value_attribute(
                 let expanded = f
                     .name(pair, "key")
                     .and_then(|name| shorthand(&css_property_name(name), value_text?));
+                if importance == Some(true) {
+                    // A style object is script data handed to a UI runtime, not CSS
+                    // text: the `!important` suffix is not declaration syntax here.
+                    let properties = expanded
+                        .map(|sides| sides.into_iter().map(|(property, _)| property).collect())
+                        .or_else(|| inline(f, pair, value_text).map(|(properties, _)| properties));
+                    let unresolved = V::Unresolved {
+                        text: f.text(pair).into(),
+                        reason: dui_css::syntax::STYLE_OBJECT_IMPORTANT_REASON.into(),
+                        refinement: None,
+                    };
+                    record(
+                        f.text(pair),
+                        f.loc(pair),
+                        properties.map(|properties| (properties, unresolved)),
+                        None,
+                    );
+                    continue;
+                }
                 if let Some(sides) = expanded {
                     for (property, value) in sides {
                         record(

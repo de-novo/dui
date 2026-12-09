@@ -296,6 +296,12 @@ pub fn split_declaration_importance(value: &str) -> (&str, Option<bool>) {
     (value[..bang_start].trim_end(), Some(true))
 }
 
+/// Reason for a style-object value (a script object handed to a UI runtime, not CSS
+/// text) whose string ends in `!important`. CSS importance is declaration syntax; a
+/// runtime that assigns the value through the CSSOM may drop it as invalid, and another
+/// may strip the suffix and apply it as important. Which one happens is not a CSS fact.
+pub const STYLE_OBJECT_IMPORTANT_REASON: &str = "a style-object value ending in !important is applied by the UI runtime, which may drop it or apply it as important";
+
 pub fn strip_css_comments(src: &str) -> Cow<'_, str> {
     if !src.contains("/*") {
         return Cow::Borrowed(src);
