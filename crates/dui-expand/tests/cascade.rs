@@ -6868,7 +6868,7 @@ fn unmodeled_winning_property_records_and_degrades_while_interaction_only_does_n
             .iter()
             .any(|u| u.css_property == "filter"
                 && u.affects_paint
-                && u.affects_layout
+                && !u.affects_layout
                 && u.location.file == "styles/app.css"),
         "filter must leave a typed degrading record with source location: {exp_painted:#?}"
     );

@@ -39,7 +39,8 @@ export type ExecutedOrigin = {
 
 // Remote resource types a page loads passively. Remote requests of these types are answered
 // only from the recorded copies; scripts, fetch/XHR and documents keep today's behaviour.
-const REMOTE_COPY_TYPES = new Set(["Stylesheet", "Font"]);
+// `Other` covers icon links and SVG external references in Chrome's resource typing.
+const REMOTE_COPY_TYPES = new Set(["Stylesheet", "Font", "Image", "Other"]);
 
 function withoutHash(url: URL): string {
   const copy = new URL(url.href);

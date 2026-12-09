@@ -40,6 +40,7 @@ type RenderScope = {
   component: Json;
   slots: Record<string, unknown>;
   input: Required<RenderInput>;
+  remoteResourceUrls?: Set<string>;
 };
 
 type MotionRecord = {
@@ -1796,6 +1797,33 @@ function applyInlineStyleProp(element: HTMLElement, node: Json, scope: RenderSco
   }
 }
 
+function remoteCopyUrls(model: Json): Set<string> {
+  const urls = new Set<string>();
+  for (const entry of model.executedDocument?.remoteResources ?? []) {
+    if (typeof entry?.url !== "string" || typeof entry?.asset !== "string") continue;
+    try {
+      const url = new URL(entry.url);
+      url.hash = "";
+      urls.add(url.href);
+    } catch {
+      // malformed provenance is ignored here; validation reports it
+    }
+  }
+  return urls;
+}
+
+function recordedRemoteImageUrl(node: Json, scope: RenderScope): string | undefined {
+  const source = evaluateExpr(node.props?.src as Json, scope);
+  if (typeof source !== "string" || !source) return undefined;
+  try {
+    const url = new URL(source, window.location.href);
+    url.hash = "";
+    return scope.remoteResourceUrls?.has(url.href) ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function applyProps(element: HTMLElement, node: Json, scope: RenderScope): void {
   for (const [name, expression] of Object.entries(node.props ?? {})) {
     if (
@@ -1825,6 +1853,9 @@ function applyProps(element: HTMLElement, node: Json, scope: RenderScope): void 
     const asset = evaluateExpr(node.props?.assetSrc as Json, scope);
     if (typeof asset === "string" && asset && scope.input.assetBaseUrl) {
       element.src = new URL(asset, scope.input.assetBaseUrl).href;
+    } else {
+      const remote = recordedRemoteImageUrl(node, scope);
+      if (remote) element.src = remote;
     }
     // `intrinsicWidth` / `intrinsicHeight` describe the bytes, not the author's markup. They
     // are never written as `width` / `height` attributes: those are presentational size hints
@@ -2292,7 +2323,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       slots[slot.id] = evaluateExpr(slot.initial, { component, slots, input });
     if (!(slot.name in slots)) slots[slot.name] = slots[slot.id];
   }
-  const scope: RenderScope = { component, slots, input };
+  const scope: RenderScope = { component, slots, input, remoteResourceUrls: remoteCopyUrls(model) };
   const rendered: RenderedElement[] = [];
   const targets = new Map<string, HTMLElement>();
   const motions: MotionRecord[] = [];
@@ -2522,9 +2553,10 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     const missingImageBytes =
       imageNode &&
       !(
-        typeof imageAsset === "string" &&
-        imageAsset.length > 0 &&
-        scope.input.assetBaseUrl.length > 0
+        (typeof imageAsset === "string" &&
+          imageAsset.length > 0 &&
+          scope.input.assetBaseUrl.length > 0) ||
+        recordedRemoteImageUrl(node, scope) !== undefined
       );
     const canvasReason = unrenderableCanvasReason(node, scope);
     const element = missingImageBytes

@@ -10,6 +10,7 @@
 > 也未同步 `builtCssCascade.keyframes`、关键帧 `propertiesUnknown` 、媒体查询布尔形式 `booleanFeatures` 以及 `builtCssCascade.unknownSheets` 的 additive schema 规则。
 > 也未同步执行后表单控件 IDL 状态（`data-dui-control-*`、`markup`/`property` 来源）及其对 `:checked`、`:indeterminate`、`:placeholder-shown` 和 Chrome 审计的规则。
 > 也未同步远程样式表和字体输入（`executedDocument.remoteResources`、`environment.remoteResources`、`remote-resource-unavailable` 诊断、远程 `@import` 解析、未执行的 `onload`/`onerror` 属性规则、`$DUI_REMOTE_CACHE` 与 `--offline`、未加引号的 `url(…)` 按单个 url 记号解析、跨样式表边界的解析错误使相关样式表成为未知样式表（`css-parse:`），#935）。
+> 也未同步运行时公共远程资源输入与来源规则（#984：新的 `remoteResources` kind、请求合格性、`bodyBase64`、CORS/不透明/图片类型规则、最多三轮、最终执行未读取的回退响应不进入模型，以及默认 `img` credentials 解释）。
 > 也未同步已执行 `img` 通过 `data-dui-image-path` 从 `executedDocument.servedRoot` 读取字节的规则、GIF/WebP 固有尺寸，以及 render-web 不把固有尺寸写成 `width`/`height` 属性的规则。
 
 > 也未同步屏幕级 `documentStyle.styleEvidence`、缺失样式证据的 userAgent unresolved 降级，以及初始不可读样式表的 incomplete 标记规则。

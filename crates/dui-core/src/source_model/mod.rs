@@ -105,11 +105,17 @@ pub struct ExecutedDocument {
 }
 
 /// What a remote resource is to the document that loads it.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum RemoteResourceKind {
     Stylesheet,
     Font,
+    Fetch,
+    XmlHttpRequest,
+    Img,
+    SvgImage,
+    SvgUse,
+    Icon,
 }
 
 /// One remote response with its provenance. `sha256` addresses the exact bytes dui read;
