@@ -737,12 +737,7 @@ async function drainVirtualTimers(maxCallbacks = 512) {
       virtualTimers.set(chosen.id, chosen.timer);
     }
     fired += 1;
-    // A zero-delay one-shot timeout is task-queue batching, not a time delay the author
-    // asked a reader to race. Async boot and data work commonly continues through such
-    // tasks after virtual time has crossed the quiet boundary; their mutations are part of
-    // the settled screen. Positive-delay and repeating callbacks remain time-dependent.
-    const zeroDelayTask = !chosen.timer.repeat && !chosen.timer.animationFrame && chosen.timer.interval === 0;
-    runningTimeDependentCallback = settleTime !== null && virtualNow >= settleTime && !zeroDelayTask;
+    runningTimeDependentCallback = settleTime !== null && virtualNow >= settleTime;
     runningRecurringCallback = Boolean(chosen.timer.recurring);
     runningAnimationFrame = Boolean(chosen.timer.animationFrame);
     timeObserver.observe(window.document, timeObserverOptions);
