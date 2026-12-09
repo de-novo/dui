@@ -573,12 +573,21 @@ function captureExecutionTimeSnapshot(kind, timeMs) {
   };
   selectedTimeSnapshot = snapshot;
 }
-function captureRequestedTimeSnapshot(kind, timeMs) {
-  if (kind === 'settle' && (requestedSettleState || requestedTimeMs === timeMs)) {
-    captureExecutionTimeSnapshot(kind, timeMs);
-    return;
-  }
-  if (kind === 'time' && timeMs === requestedTimeMs) captureExecutionTimeSnapshot(kind, timeMs);
+async function captureRequestedTimeSnapshot(kind, timeMs) {
+  const selected = kind === 'settle'
+    ? requestedSettleState || requestedTimeMs === timeMs
+    : kind === 'time' && timeMs === requestedTimeMs;
+  if (!selected) return;
+  await hostTaskBoundary();
+  captureExecutionTimeSnapshot(kind, timeMs);
+}
+
+// A browser performs a microtask checkpoint after each task and empties that
+// queue before choosing the next task. Yielding to a host task boundary is the
+// executor's deterministic way to observe that the host microtask queue has
+// emptied; the application never receives access to the host task source itself.
+function hostTaskBoundary() {
+  return new Promise((resolve) => setImmediate(resolve));
 }
 function scheduleVirtual(callback, delay, args, repeat, animationFrame = false) {
   if (typeof callback !== 'function') return 0;
@@ -809,6 +818,9 @@ async function drainVirtualTimers(maxRecurringCallbacks = 512, maxCallbacks = 81
   // never end. Reaching a bound only stops the pass: each step still runs the
   // earliest due timer, so work is never reordered, and the timers left over are
   // reported as `remaining`.
+  // The first virtual callback is a new task too: application work already queued
+  // by the preceding task finishes its microtask checkpoint before it is chosen.
+  await hostTaskBoundary();
   while (virtualTimers.size && recurringFired < maxRecurringCallbacks && fired < maxCallbacks) {
     let chosen = null;
     for (const [id, timer] of virtualTimers) {
@@ -818,7 +830,7 @@ async function drainVirtualTimers(maxRecurringCallbacks = 512, maxCallbacks = 81
     virtualTimers.delete(chosen.id);
     if (settleTime === null && chosen.timer.time - lastMutationTime >= SETTLE_QUIET_MS) {
       settleTime = lastMutationTime + SETTLE_QUIET_MS;
-      captureRequestedTimeSnapshot('settle', settleTime);
+      await captureRequestedTimeSnapshot('settle', settleTime);
     }
     virtualNow = Math.max(virtualNow, chosen.timer.time);
     if (chosen.timer.repeat) {
@@ -840,19 +852,12 @@ async function drainVirtualTimers(maxRecurringCallbacks = 512, maxCallbacks = 81
     } catch (error) {
       errors.push(serializeError(error, { type: 'timer-error' }));
     }
-    // A browser performs a microtask checkpoint after each task and empties that
-    // queue before choosing the next task. One queued sentinel observes only the
-    // first generation of promise continuations, so continuations that schedule
-    // follow-up work can otherwise be stamped with a much later timer's virtual
-    // time. Yielding to a host task boundary is the executor's deterministic way
-    // to observe that the host microtask queue has emptied; the application never
-    // receives access to the host task source itself.
-    await new Promise((resolve) => setImmediate(resolve));
+    await hostTaskBoundary();
     attributeTimeMutations(timeObserver.takeRecords());
     timeObserver.disconnect();
     if (settleTime !== null && runningCallbackStateTime > settleTime) {
       notePostSettleTime(runningCallbackStateTime);
-      captureRequestedTimeSnapshot('time', runningCallbackStateTime);
+      await captureRequestedTimeSnapshot('time', runningCallbackStateTime);
     }
     runningTimeDependentCallback = false;
     runningRecurringCallback = false;
@@ -862,7 +867,7 @@ async function drainVirtualTimers(maxRecurringCallbacks = 512, maxCallbacks = 81
   }
   if (virtualTimers.size === 0 && settleTime === null) {
     settleTime = lastMutationTime + SETTLE_QUIET_MS;
-    captureRequestedTimeSnapshot('settle', settleTime);
+    await captureRequestedTimeSnapshot('settle', settleTime);
   }
   return { fired, recurringFired, remaining: virtualTimers.size, virtualNow };
 }
@@ -3085,15 +3090,15 @@ async function scrollViewportThrough() {
     setViewportScroll(0, y);
     positions += 1;
     await drainVirtualTimers(64);
-    await new Promise((resolve) => queueMicrotask(resolve));
+    await hostTaskBoundary();
   }
   setViewportScroll(0, maximum);
   positions += 1;
   await drainVirtualTimers(64);
-  await new Promise((resolve) => queueMicrotask(resolve));
+  await hostTaskBoundary();
   setViewportScroll(0, 0);
   await drainVirtualTimers(64);
-  await new Promise((resolve) => queueMicrotask(resolve));
+  await hostTaskBoundary();
   return { scrolled: true, positions, scrollHeight };
 }
 if (!window.getComputedStyle) missingBrowserApis.push('getComputedStyle');
@@ -5449,14 +5454,14 @@ try {
 let timerDrain = { fired: 0, remaining: 0, virtualNow: 0 };
 let viewportScrollThrough = { scrolled: false, positions: 0, scrollHeight: 0 };
 try {
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await hostTaskBoundary();
   timerDrain = await drainVirtualTimers(512);
-  await new Promise((resolve) => queueMicrotask(resolve));
+  await hostTaskBoundary();
   viewportScrollThrough = await scrollViewportThrough();
   for (let round = 0; round < 2; round += 1) {
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await hostTaskBoundary();
     timerDrain = await drainVirtualTimers(512);
-    await new Promise((resolve) => queueMicrotask(resolve));
+    await hostTaskBoundary();
   }
 } catch (error) {
   recordUncaughtError('settle-error', error);
@@ -5476,9 +5481,9 @@ try {
       }
       if (!action) break;
       for (let round = 0; round < 3; round += 1) {
-        await new Promise((resolve) => setTimeout(resolve, 0));
+        await hostTaskBoundary();
         timerDrain = await drainVirtualTimers(512);
-        await new Promise((resolve) => queueMicrotask(resolve));
+        await hostTaskBoundary();
       }
     }
   }
@@ -5634,6 +5639,7 @@ function probeOutput() {
   }
 }
 
+await hostTaskBoundary();
 documentScriptObserver?.disconnect();
 for (const timer of virtualTimers.values()) notePostSettleTime(timer.stateTime);
 const finalElements = serializeElements();
