@@ -6759,6 +6759,9 @@ pub fn prepare_model(
     }
     collect_execution_dependency_files(&execution_output, &mut execution_dependencies);
 
+    let runtime_resource_rounds = execution_output
+        .pointer("/metrics/runtimeResourceRounds")
+        .cloned();
     let mut final_expanded = None;
     if let Some(expand_options) = expand_options {
         let feedback_directory =
@@ -6782,6 +6785,10 @@ pub fn prepare_model(
         let mut stop_reason = None;
         let mut final_canvas_sizes = std::collections::BTreeMap::new();
         for round in 1..=LAYOUT_BRIDGE_MAX_ROUNDS {
+            let executor_cpu_ms = execution_output
+                .pointer("/metrics/cpuMs")
+                .cloned()
+                .unwrap_or(Value::Null);
             let reads = measurement_read_evidence(&execution_output);
             let read_count = reads
                 .get("count")
@@ -6794,6 +6801,7 @@ pub fn prepare_model(
                         rounds.push(json!({
                             "round": round,
                             "measurementInputRound": input_round,
+                            "executorCpuMs": executor_cpu_ms.clone(),
                             "measurementReads": reads,
                             "layoutError": format!("expansion-unavailable: {error}"),
                         }));
@@ -6814,6 +6822,7 @@ pub fn prepare_model(
                     rounds.push(json!({
                         "round": round,
                         "measurementInputRound": input_round,
+                        "executorCpuMs": executor_cpu_ms.clone(),
                         "measurementReads": reads,
                         "layoutError": error,
                     }));
@@ -6831,6 +6840,7 @@ pub fn prepare_model(
             rounds.push(json!({
                 "round": round,
                 "measurementInputRound": input_round,
+                "executorCpuMs": executor_cpu_ms.clone(),
                 "measurementReads": reads,
                 "knownBoxes": feedback.get("counts").and_then(|counts| counts.get("known")).cloned().unwrap_or(json!(0)),
                 "unresolvedMeasurements": feedback.get("counts").and_then(|counts| counts.get("unresolved")).cloned().unwrap_or(json!(0)),
@@ -6898,6 +6908,15 @@ pub fn prepare_model(
         {
             metrics.insert("layoutBridge".into(), bridge);
         }
+    }
+    if let Some(rounds) = runtime_resource_rounds
+        && let Some(metrics) = execution_output
+            .get_mut("metrics")
+            .and_then(Value::as_object_mut)
+    {
+        metrics
+            .entry("runtimeResourceRounds".to_owned())
+            .or_insert(rounds);
     }
     if let Some(shell) = shell_discovery.as_ref() {
         execution_output["shellDiscovery"] = shell.report.clone();
