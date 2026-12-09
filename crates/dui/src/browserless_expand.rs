@@ -4214,14 +4214,18 @@ fn execute_probe_detailed(
         .pointer("/timeStates/selectionError")
         .and_then(Value::as_str)
     {
-        let evidence = execution.output.get("timeStates").cloned();
-        return Err(ProbeFailure {
-            reason: format!("execution-time-state-unavailable: {selection_error}"),
-            output: Some(execution.output),
-            evidence,
-            observed_routing_mode: observed_mode,
-            module_error: false,
-        });
+        if selection_error != "not-an-offered-due-time"
+            && selection_error != "time-state-not-captured"
+        {
+            let evidence = execution.output.get("timeStates").cloned();
+            return Err(ProbeFailure {
+                reason: format!("execution-time-state-unavailable: {selection_error}"),
+                output: Some(execution.output),
+                evidence,
+                observed_routing_mode: observed_mode,
+                module_error: false,
+            });
+        }
     }
     let module_error = execution
         .output
@@ -6972,6 +6976,20 @@ pub fn prepare_model(
                     });
                 }
             }
+        }
+        if let Some(selection_error) = execution_output
+            .pointer("/timeStates/selectionError")
+            .and_then(Value::as_str)
+        {
+            write_execution_report(options.report_path.as_deref(), &execution_output)?;
+            return Ok(ExecutionPreparation {
+                model: model.clone(),
+                evidence: execution_output.get("timeStates").cloned(),
+                failure: Some(format!(
+                    "execution-time-state-unavailable: {selection_error}"
+                )),
+                expanded: None,
+            });
         }
         attach_canvas_layout_evidence(
             &mut execution_output,
