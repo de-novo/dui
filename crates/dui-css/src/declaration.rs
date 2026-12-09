@@ -165,6 +165,56 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
             "letter-spacing" => (vec![P::LetterSpacing], crate::value::letter_spacing(raw)),
             "line-height" => (vec![P::LineHeight], crate::value::line_height(raw)),
             "gap" => (vec![P::Gap], crate::value::uniform_gap(raw)),
+            "column-count" => (
+                vec![P::ColumnCount],
+                if raw.trim().eq_ignore_ascii_case("auto") {
+                    Some(V::Keyword {
+                        value: "auto".into(),
+                    })
+                } else {
+                    raw.trim()
+                        .parse::<f64>()
+                        .ok()
+                        .filter(|value| value.is_finite() && *value >= 1.0 && value.fract() == 0.0)
+                        .map(|value| V::Number { value })
+                },
+            ),
+            "column-width" => (
+                vec![P::ColumnWidth],
+                if raw.trim().eq_ignore_ascii_case("auto") {
+                    Some(V::Keyword {
+                        value: "auto".into(),
+                    })
+                } else {
+                    length(raw).filter(crate::value::nonnegative_length)
+                },
+            ),
+            "column-fill" => {
+                let lower = raw.trim().to_ascii_lowercase();
+                (
+                    vec![P::ColumnFill],
+                    matches!(lower.as_str(), "auto" | "balance" | "balance-all")
+                        .then(|| V::Keyword { value: lower }),
+                )
+            }
+            "column-span" => {
+                let lower = raw.trim().to_ascii_lowercase();
+                (
+                    vec![P::ColumnSpan],
+                    matches!(lower.as_str(), "none" | "all").then(|| V::Keyword { value: lower }),
+                )
+            }
+            "break-inside" | "page-break-inside" | "-webkit-column-break-inside" => {
+                let lower = raw.trim().to_ascii_lowercase();
+                (
+                    vec![P::BreakInside],
+                    matches!(
+                        lower.as_str(),
+                        "auto" | "avoid" | "avoid-page" | "avoid-column" | "avoid-region"
+                    )
+                    .then(|| V::Keyword { value: lower }),
+                )
+            }
             "grid-column-start" => (
                 vec![P::GridColumnStart],
                 crate::value::grid_line_value(raw, false),

@@ -3209,6 +3209,27 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         ),
         P::TabSize => (true, true, false, Some(&[])),
         P::GridColumnMinimum => (true, false, false, Some(&["single"])),
+        P::ColumnCount => (false, true, false, Some(&["auto"])),
+        P::ColumnWidth => (true, false, false, Some(&["auto"])),
+        P::ColumnFill => (
+            false,
+            false,
+            false,
+            Some(&["auto", "balance", "balance-all"]),
+        ),
+        P::ColumnSpan => (false, false, false, Some(&["none", "all"])),
+        P::BreakInside => (
+            false,
+            false,
+            false,
+            Some(&[
+                "auto",
+                "avoid",
+                "avoid-page",
+                "avoid-column",
+                "avoid-region",
+            ]),
+        ),
         P::Position => (
             false,
             false,
@@ -3465,6 +3486,8 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 && (!matches!(property, P::Order | P::ZIndex) || value.fract() == 0.0)
                 && (!matches!(property, P::AspectRatio) || (value.is_finite() && *value > 0.0))
                 && (!matches!(property, P::TabSize) || (value.is_finite() && *value >= 0.0))
+                && (!matches!(property, P::ColumnCount)
+                    || (value.is_finite() && *value >= 1.0 && value.fract() == 0.0))
         }
         StyleValue::Color { .. } => color,
         StyleValue::Keyword { value } => {

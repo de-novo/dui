@@ -764,7 +764,6 @@ fn shorthand_without_local_longhand_expansion(name: &str) -> bool {
             | "border-inline-end"
             | "border-inline-start"
             | "column-rule"
-            | "columns"
             | "contain-intrinsic-size"
             | "container"
             | "font-synthesis"
@@ -1962,6 +1961,7 @@ fn shorthand_targets(name: &str) -> Option<Vec<&'static str>> {
         "inset-inline" => Some(vec!["inset-inline-start", "inset-inline-end"]),
         "inset-block" => Some(vec!["inset-block-start", "inset-block-end"]),
         "gap" | "grid-gap" => Some(vec!["row-gap", "column-gap"]),
+        "columns" => Some(vec!["column-width", "column-count"]),
         "list-style" => Some(vec![
             "list-style-type",
             "list-style-position",
@@ -2732,6 +2732,22 @@ pub fn expand_declaration(
                 );
             }
         }
+        "columns" => {
+            if let Some(parts) = crate::value::columns_shorthand(name, value) {
+                for (property, typed) in parts {
+                    let css = css_property(property).unwrap_or("column-width");
+                    longhands.push(m::BuiltCssLonghand {
+                        css_property: css.into(),
+                        value: typed,
+                    });
+                }
+            } else {
+                push_shorthand_failure(
+                    &mut longhands,
+                    &["column-width".into(), "column-count".into()],
+                );
+            }
+        }
         "gap" | "grid-gap" => {
             let words = css_words(value);
             if (1..=2).contains(&words.len()) {
@@ -3087,6 +3103,11 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::Gap => "gap",
         P::RowGap => "row-gap",
         P::ColumnGap => "column-gap",
+        P::ColumnCount => "column-count",
+        P::ColumnWidth => "column-width",
+        P::ColumnFill => "column-fill",
+        P::ColumnSpan => "column-span",
+        P::BreakInside => "break-inside",
         P::Shrink => "flex-shrink",
         P::FlexBasis => "flex-basis",
         P::Grow => "flex-grow",
