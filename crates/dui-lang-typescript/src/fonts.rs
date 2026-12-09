@@ -25,6 +25,8 @@ const MAX_REMOTE_SHEETS: usize = 16;
 pub(crate) struct OrderedStylesheetLink {
     pub key: String,
     pub external: bool,
+    /// Zero-based position among the document's stylesheet owner nodes.
+    pub position: u32,
 }
 
 #[derive(Clone)]
@@ -240,6 +242,7 @@ pub(crate) fn document_resources(
         };
         let parsed_html = dui_core::html_parser::parse(&src);
         let document_mode = parsed_html.document_mode;
+        let mut sheet_position = 0u32;
         if out.html_file.is_none() {
             out.html_file = Some(m::SourceFile {
                 path: html_path.clone(),
@@ -259,9 +262,6 @@ pub(crate) fn document_resources(
             else {
                 continue;
             };
-            if tag != "link" {
-                continue;
-            }
             let attr = |name: &str| {
                 attrs
                     .iter()
@@ -269,14 +269,25 @@ pub(crate) fn document_resources(
                     .and_then(|attr| attr.value.as_deref())
             };
             let rel = attr("rel").unwrap_or_default();
-            let href = attr("href").unwrap_or_default();
-            if !rel
-                .split_ascii_whitespace()
-                .any(|v| v.eq_ignore_ascii_case("stylesheet"))
-                || href.is_empty()
-            {
+            let stylesheet_link = tag == "link"
+                && rel
+                    .split_ascii_whitespace()
+                    .any(|v| v.eq_ignore_ascii_case("stylesheet"));
+            let owner_position = if stylesheet_link || tag == "style" {
+                let position = sheet_position;
+                sheet_position = sheet_position.saturating_add(1);
+                Some(position)
+            } else {
+                None
+            };
+            if tag != "link" {
                 continue;
             }
+            let href = attr("href").unwrap_or_default();
+            if !stylesheet_link || href.is_empty() {
+                continue;
+            }
+            let position = owner_position.unwrap_or(0);
             let location = html_location(&html_path, &src, *start_tag_start, *start_tag_end);
             let evidence = m::static_font_sheet_screen_evidence(
                 attr("media"),
@@ -300,6 +311,7 @@ pub(crate) fn document_resources(
                     out.ordered_stylesheets.push(OrderedStylesheetLink {
                         key: absolute.clone(),
                         external: true,
+                        position,
                     });
                 }
                 merge_stylesheet_evidence(&mut out.stylesheet_evidence, &absolute, &evidence);
@@ -311,6 +323,7 @@ pub(crate) fn document_resources(
                     out.ordered_stylesheets.push(OrderedStylesheetLink {
                         key: path.clone(),
                         external: false,
+                        position,
                     });
                 }
                 use dui_core::served_content::StylesheetResponseDecision;

@@ -80,6 +80,25 @@ impl RemoteResource {
     }
 }
 
+/// Convert intake provenance into the source-model remote-resource shape. The stylesheet
+/// bytes stay content-addressed; `asset` names the copy a shell may publish beside a model.
+pub fn model_resource(
+    resource: &RemoteResource,
+    kind: dui_core::source_model::RemoteResourceKind,
+) -> dui_core::source_model::RemoteResource {
+    dui_core::source_model::RemoteResource {
+        url: resource.url.clone(),
+        final_url: resource.final_url.clone(),
+        kind,
+        content_type: resource.content_type.clone(),
+        access_control_allow_origin: resource.access_control_allow_origin.clone(),
+        sha256: resource.sha256.clone(),
+        bytes: resource.bytes.len() as u64,
+        fetched_at: resource.fetched_at.clone(),
+        asset: format!("remote-{}", resource.sha256),
+    }
+}
+
 /// `type/subtype` of a `Content-Type` value, lowercase, without parameters.
 pub fn mime_essence(content_type: &str) -> String {
     content_type

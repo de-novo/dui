@@ -4628,13 +4628,17 @@ fn extract_in_context_impl<'a>(
     let mut remote_files = BTreeMap::<String, Arc<File>>::new();
     let mut remote_unknown_sheets = Vec::<m::BuiltCssUnknownSheet>::new();
     let mut remote_readable_hrefs = BTreeMap::<String, (String, String)>::new();
+    let mut remote_failed_stylesheets = Vec::<(String, String)>::new();
+    let mut remote_records = BTreeMap::<String, m::RemoteResource>::new();
     let mut remote_parser = tree_sitter::Parser::new();
-    for (position, link) in resources
+    for link in resources
         .ordered_stylesheets
         .iter()
-        .enumerate()
-        .filter(|(_, link)| link.external)
+        .filter(|link| link.external)
     {
+        let url = link.key.clone();
+        let position = link.position;
+        let mut refused_no_rules = false;
         let (reason, fetched) = if remote_files.len() >= 32 {
             (
                 Some("the remote stylesheet bound was exceeded".to_owned()),
@@ -4643,14 +4647,40 @@ fn extract_in_context_impl<'a>(
         } else {
             match dui_built_css::remote::fetch_stylesheet(&link.key) {
                 dui_built_css::remote::StylesheetIntake::Readable(fetched) => {
+                    for resource in
+                        std::iter::once(&fetched.resource).chain(fetched.imported_resources.iter())
+                    {
+                        remote_records.insert(
+                            resource.url.clone(),
+                            dui_built_css::remote::model_resource(
+                                resource,
+                                m::RemoteResourceKind::Stylesheet,
+                            ),
+                        );
+                    }
                     (fetched.import_gap.clone(), Some(fetched))
                 }
-                dui_built_css::remote::StylesheetIntake::Unreadable { reason, .. } => {
+                dui_built_css::remote::StylesheetIntake::Unreadable { reason, resource } => {
+                    if let Some(resource) = resource {
+                        refused_no_rules = resource.mime_essence().as_deref() != Some("text/css");
+                        remote_records.insert(
+                            resource.url.clone(),
+                            dui_built_css::remote::model_resource(
+                                &resource,
+                                m::RemoteResourceKind::Stylesheet,
+                            ),
+                        );
+                    }
                     (Some(reason), None)
                 }
             }
         };
-        let url = link.key.clone();
+        if refused_no_rules {
+            if let Some(reason) = reason {
+                remote_failed_stylesheets.push((url.clone(), reason));
+            }
+            continue;
+        }
         if let Some(fetched) = fetched {
             let sha256 = fetched.resource.sha256.clone();
             let path = format!("remote-stylesheet/{sha256}.css");
@@ -4664,7 +4694,7 @@ fn extract_in_context_impl<'a>(
                 }
                 Err(parse_reason) => {
                     remote_unknown_sheets.push(m::BuiltCssUnknownSheet {
-                        position: position as u32,
+                        position,
                         href: Some(url.clone()),
                         reason: format!("stylesheet rules could not be extracted: {parse_reason}"),
                         when: Vec::new(),
@@ -4675,7 +4705,7 @@ fn extract_in_context_impl<'a>(
         }
         if let Some(reason) = reason {
             remote_unknown_sheets.push(m::BuiltCssUnknownSheet {
-                position: position as u32,
+                position,
                 href: Some(url),
                 reason,
                 when: Vec::new(),
@@ -5594,12 +5624,14 @@ fn extract_in_context_impl<'a>(
                 root_font_size: None,
                 color_scheme: None,
                 external_stylesheets: vec![],
+                remote_resources: vec![],
                 style_evidence: vec![],
                 font_faces: vec![],
                 stylesheet_containers: vec![],
                 mount_ancestors: vec![],
             });
         document.external_stylesheets = resources.external_stylesheets.clone();
+        document.remote_resources = remote_records.values().cloned().collect();
         document.font_faces = intake.faces;
         if !resources.external_stylesheets.is_empty() {
             let screens: Vec<String> = model
@@ -5621,7 +5653,10 @@ fn extract_in_context_impl<'a>(
                                 source_end: None,
                             },
                         );
-                    } else {
+                    } else if !remote_failed_stylesheets
+                        .iter()
+                        .any(|(failed, _)| failed == href)
+                    {
                         let reason = remote_unknown_sheets
                             .iter()
                             .find(|sheet| sheet.href.as_deref() == Some(href.as_str()))
@@ -5644,6 +5679,18 @@ fn extract_in_context_impl<'a>(
         }
     }
     for (href, _, reason) in &resources.failed_stylesheets {
+        let message = format!("{href}: {reason}");
+        if !model.diagnostics.iter().any(|diagnostic| {
+            diagnostic.code == "stylesheet-load-failed" && diagnostic.message == message
+        }) {
+            model.diagnostics.push(m::Diagnostic {
+                code: "stylesheet-load-failed".into(),
+                message,
+                location: None,
+            });
+        }
+    }
+    for (href, reason) in &remote_failed_stylesheets {
         let message = format!("{href}: {reason}");
         if !model.diagnostics.iter().any(|diagnostic| {
             diagnostic.code == "stylesheet-load-failed" && diagnostic.message == message

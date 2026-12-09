@@ -911,6 +911,7 @@ fn remote_fixture(root: &Path, remote_url: &str) {
         "dist/index.html",
         &format!(
             r#"<!doctype html><html><head>
+<style>.inline{{color:#000000}}</style>
 <link rel="stylesheet" href="{remote_url}">
 <link rel="stylesheet" href="/assets/local.css">
 </head><body></body></html>"#
@@ -986,6 +987,20 @@ fn cached_remote_stylesheet_enters_the_static_cascade_in_document_order() {
         }),
         "remote sheet must be recorded as readable evidence"
     );
+    let resource = document
+        .remote_resources
+        .iter()
+        .find(|resource| resource.url == url)
+        .expect("remote stylesheet provenance");
+    assert_eq!(resource.final_url, url);
+    assert_eq!(resource.content_type.as_deref(), Some("text/css"));
+    assert_eq!(resource.sha256.len(), 64);
+    assert!(
+        model.files.iter().any(|file| {
+            file.path.starts_with("remote-stylesheet/") && file.sha256 == resource.sha256
+        }),
+        "the synthetic cascade file carries the fetched body hash"
+    );
 }
 
 #[test]
@@ -1004,6 +1019,10 @@ fn uncached_offline_remote_stylesheet_stays_unknown_with_the_offline_reason() {
         .iter()
         .find(|sheet| sheet.href.as_deref() == Some(url))
         .expect("unknown remote sheet");
+    assert_eq!(
+        sheet.position, 1,
+        "the inline style owner is position zero, so the remote link is position one"
+    );
     assert!(
         sheet
             .reason
@@ -1024,7 +1043,7 @@ fn uncached_offline_remote_stylesheet_stays_unknown_with_the_offline_reason() {
 }
 
 #[test]
-fn cached_non_css_remote_stylesheet_stays_unknown_with_its_content_type() {
+fn cached_non_css_remote_stylesheet_is_a_known_failed_load_with_provenance() {
     let _guard = REMOTE_ENV_LOCK.lock().expect("remote env lock");
     let dir = tempfile::tempdir().expect("temp project");
     let cache = tempfile::tempdir().expect("remote cache");
@@ -1035,14 +1054,105 @@ fn cached_non_css_remote_stylesheet_stays_unknown_with_its_content_type() {
     let model = extract_fixture(dir.path());
     clear_remote_env();
     let cascade = model.built_css_cascade.as_ref().expect("cascade");
+    assert!(
+        cascade
+            .unknown_sheets
+            .iter()
+            .all(|sheet| sheet.href.as_deref() != Some(url)),
+        "a response a browser certainly refuses is known to contribute no rules: {:#?}",
+        cascade.unknown_sheets
+    );
+    assert!(
+        model.diagnostics.iter().any(|diagnostic| {
+            diagnostic.code == "stylesheet-load-failed"
+                && diagnostic.message.contains(url)
+                && diagnostic.message.contains("not text/css: text/plain")
+        }),
+        "the failed load keeps its precise content-type reason: {:#?}",
+        model.diagnostics
+    );
+    let document = model.document_style.as_ref().expect("document style");
+    let resource = document
+        .remote_resources
+        .iter()
+        .find(|resource| resource.url == url)
+        .expect("non-CSS provenance");
+    assert_eq!(resource.content_type.as_deref(), Some("text/plain"));
+    assert!(
+        document.style_evidence.iter().all(|evidence| {
+            evidence
+                .unreadable_stylesheets
+                .iter()
+                .all(|sheet| sheet.href != url)
+        }),
+        "a known refused load is not incomplete cascade evidence"
+    );
+}
+
+#[test]
+fn cached_remote_import_with_cascade_rules_keeps_the_owner_unknown_and_records_provenance() {
+    let _guard = REMOTE_ENV_LOCK.lock().expect("remote env lock");
+    let dir = tempfile::tempdir().expect("temp project");
+    let cache = tempfile::tempdir().expect("remote cache");
+    let url = "https://styles.example.test/owner.css";
+    let import = "https://styles.example.test/imported.css";
+    remote_fixture(dir.path(), url);
+    seed_remote(
+        cache.path(),
+        url,
+        "text/css",
+        format!("@import url(\"{import}\");\n.card{{color:#0000ff}}\n").as_bytes(),
+    );
+    seed_remote(
+        cache.path(),
+        import,
+        "text/css; charset=utf-8",
+        b".imported{color:#ff0000}\n",
+    );
+    remote_env(cache.path(), true);
+    let model = extract_fixture(dir.path());
+    clear_remote_env();
+    let cascade = model.built_css_cascade.as_ref().expect("cascade");
     let sheet = cascade
         .unknown_sheets
         .iter()
         .find(|sheet| sheet.href.as_deref() == Some(url))
-        .expect("unknown non-CSS sheet");
+        .expect("owner unknown sheet");
+    assert_eq!(sheet.position, 1);
     assert!(
-        sheet.reason.contains("not text/css: text/plain"),
-        "precise content-type reason: {}",
+        sheet.reason.contains("remote @import")
+            && sheet.reason.contains(import)
+            && sheet.reason.contains("does not place"),
+        "precise import-closure gap: {}",
         sheet.reason
     );
+    assert!(
+        cascade.rules.iter().any(|rule| {
+            rule.declarations.iter().any(|declaration| {
+                declaration
+                    .from
+                    .location
+                    .file
+                    .starts_with("remote-stylesheet/")
+            })
+        }),
+        "the owner's readable rules still participate in the cascade"
+    );
+    let document = model.document_style.as_ref().expect("document style");
+    for wanted in [url, import] {
+        let resource = document
+            .remote_resources
+            .iter()
+            .find(|resource| resource.url == wanted)
+            .unwrap_or_else(|| panic!("missing provenance for {wanted}"));
+        assert_eq!(resource.final_url, wanted);
+        assert!(
+            resource
+                .content_type
+                .as_deref()
+                .is_some_and(|value| value.starts_with("text/css")),
+            "{resource:#?}"
+        );
+        assert_eq!(resource.sha256.len(), 64);
+    }
 }
