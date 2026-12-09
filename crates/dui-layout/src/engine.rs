@@ -2734,7 +2734,17 @@ fn append_replaced(
     if physical_float_side(style).is_some() {
         push_float_inside_inline_unknown(&mut unresolved);
     }
-    let size = if matches!(display, "inline" | "inline-block") {
+    let nested_in_atomic = containing_item.is_some_and(|item| items[item].atomic);
+    // CSS 2.1 §10.3.4 determines the width of a block-level replaced element as for an
+    // inline replaced element, and §10.6.2 uses one height rule for both. A block-level
+    // replaced child inside an atomic inline box is inside that atomic box's independent
+    // formatting context: it does not split the outer inline box (CSS 2.1 §9.2.1.1). The
+    // inline-item tree measures atomic-box contents recursively, so the same replaced-size
+    // proof applies there. Outside an atomic inline box a block-level child must have been
+    // split into block layout instead; if it reaches this path its participation is unknown.
+    let size = if matches!(display, "inline" | "inline-block")
+        || (nested_in_atomic && matches!(display, "block" | "flow-root"))
+    {
         replaced_inline_size(
             element,
             style,
@@ -2746,7 +2756,6 @@ fn append_replaced(
     } else {
         Err(format!("display {display} inside inline content"))
     };
-    let nested_in_atomic = containing_item.is_some_and(|item| items[item].atomic);
     let replaced = match size {
         Ok(replaced) if nested_in_atomic && replaced.percent_width.is_some() => {
             unresolved.push(format!(
@@ -3344,6 +3353,7 @@ fn inline_content_for_parts(
             // Nested replaced elements are part of the containing atomic inline box (CSS 2.1
             // §9.2.2/§10.8): they contribute their used object size to the container's line
             // content instead of measuring U+FFFC as glyph text.
+            let mut has_nested_block_replaced = false;
             for segment in &mut token.segments {
                 let Some(segment_item) = segment
                     .item
@@ -3353,6 +3363,8 @@ fn inline_content_for_parts(
                 };
                 let nested = &items[segment_item];
                 if let Some((width, height)) = nested.intrinsic {
+                    has_nested_block_replaced |= nested.replaced.is_some()
+                        && matches!(nested.display.as_str(), "block" | "flow-root");
                     segment.text.clear();
                     segment.width = width + nested.horizontal_start + nested.horizontal_end;
                     segment.height = height + nested.vertical_extras;
@@ -3362,11 +3374,21 @@ fn inline_content_for_parts(
                 }
             }
             token.width = token.segments.iter().map(|segment| segment.width).sum();
+            // U+FFFC is only the object placeholder. A block-level replaced child inside an
+            // atomic inline box does not create an inline strut of its own; recomputing from
+            // the real content segments keeps a sole 20px block child from becoming a 24px
+            // line box merely because the atomic box's font line-height is 24px. Inline-level
+            // replaced children keep the existing strut behavior.
+            let content_line_height = if has_nested_block_replaced {
+                0.0
+            } else {
+                token.line_height
+            };
             token.line_height = token
                 .segments
                 .iter()
                 .map(|segment| segment.layout_ascent + segment.layout_descent)
-                .fold(token.line_height, f64::max);
+                .fold(content_line_height, f64::max);
             let item = &items[item_index];
             let outer_height = item.border_box_height.unwrap_or_else(|| {
                 item.intrinsic
@@ -9236,6 +9258,112 @@ mod tests {
             assert!(image_box.unresolved.is_empty(), "{image_box:?}");
         }
     }
+    #[test]
+    fn block_display_svg_inside_atomic_inline_boxes_is_sized_from_css() {
+        fn literal(value: &str) -> sm::Expr {
+            sm::Expr::Literal {
+                value: serde_json::Value::String(value.to_owned()),
+            }
+        }
+        fn icon(id: &str, width: f64) -> sm::Element {
+            let mut icon = element(id, "svg", Vec::new());
+            icon.props.insert("width".to_owned(), literal("1em"));
+            icon.props.insert("height".to_owned(), literal("1em"));
+            icon.props
+                .insert("viewBox".to_owned(), literal("0 0 24 24"));
+            icon.style.extend([
+                declaration(sm::StyleProperty::Display, keyword("block")),
+                declaration(sm::StyleProperty::Width, length(width, sm::LengthUnit::Rem)),
+                declaration(
+                    sm::StyleProperty::Height,
+                    length(width, sm::LengthUnit::Rem),
+                ),
+                declaration(sm::StyleProperty::VerticalAlign, keyword("middle")),
+            ]);
+            icon
+        }
+
+        // Chrome 158 headless/macOS verification of the neutral fixture: a 20x20 block
+        // SVG in an 8px-padding inline-block button gives a 36x36 button with the SVG at
+        // content offset (8,8), not a 24px line-box height.
+        let mut button = element(
+            "button",
+            "button",
+            vec![sm::Node::Element(icon("button-icon", 1.25))],
+        );
+        button.style.extend([
+            declaration(sm::StyleProperty::Display, keyword("inline-block")),
+            declaration(sm::StyleProperty::PaddingStart, px(8.0)),
+            declaration(sm::StyleProperty::PaddingEnd, px(8.0)),
+            declaration(sm::StyleProperty::PaddingTop, px(8.0)),
+            declaration(sm::StyleProperty::PaddingBottom, px(8.0)),
+            declaration(sm::StyleProperty::FontSize, px(16.0)),
+            declaration(sm::StyleProperty::LineHeight, px(24.0)),
+        ]);
+        let button_case = element("button-case", "div", vec![sm::Node::Element(button)]);
+
+        // The same fixture uses a 16x16 block SVG in an inline-flex badge. Flex items are
+        // blockified rather than becoming inline boxes, but their definite replaced size is
+        // still a sizing input to the atomic inline badge.
+        let mut badge = element(
+            "badge",
+            "span",
+            vec![
+                sm::Node::Element(icon("badge-icon", 1.0)),
+                text("badge-text", "abcdef"),
+            ],
+        );
+        badge.style.extend([
+            declaration(sm::StyleProperty::Display, keyword("inline-flex")),
+            declaration(sm::StyleProperty::PaddingStart, px(12.0)),
+            declaration(sm::StyleProperty::PaddingEnd, px(12.0)),
+            declaration(sm::StyleProperty::PaddingTop, px(4.0)),
+            declaration(sm::StyleProperty::PaddingBottom, px(4.0)),
+            declaration(sm::StyleProperty::BorderLeftWidth, px(1.0)),
+            declaration(sm::StyleProperty::BorderRightWidth, px(1.0)),
+            declaration(sm::StyleProperty::BorderTopWidth, px(1.0)),
+            declaration(sm::StyleProperty::BorderBottomWidth, px(1.0)),
+            declaration(sm::StyleProperty::FontSize, px(14.0)),
+            declaration(sm::StyleProperty::LineHeight, px(20.0)),
+        ]);
+        let badge_case = element("badge-case", "div", vec![sm::Node::Element(badge)]);
+        let root = element(
+            "root",
+            "div",
+            vec![
+                sm::Node::Element(button_case),
+                sm::Node::Element(badge_case),
+            ],
+        );
+        let tree = layout_test_tree(root);
+
+        let button_box = box_by_id(&tree, "button");
+        let button_icon = box_by_id(&tree, "button-icon");
+        assert!((button_box.width - 36.0).abs() < 0.01, "{button_box:?}");
+        assert!((button_box.height - 36.0).abs() < 0.01, "{button_box:?}");
+        assert!((button_icon.width - 20.0).abs() < 0.01, "{button_icon:?}");
+        assert!((button_icon.height - 20.0).abs() < 0.01, "{button_icon:?}");
+        assert!(
+            (button_icon.x - button_box.x - 8.0).abs() < 0.01,
+            "{button_icon:?} in {button_box:?}"
+        );
+        assert!(
+            (button_icon.y - button_box.y - 8.0).abs() < 0.01,
+            "{button_icon:?} in {button_box:?}"
+        );
+        assert!(button_box.unresolved.is_empty(), "{button_box:?}");
+        assert!(button_icon.unresolved.is_empty(), "{button_icon:?}");
+
+        let badge_box = box_by_id(&tree, "badge");
+        let badge_icon = box_by_id(&tree, "badge-icon");
+        assert!((badge_icon.width - 16.0).abs() < 0.01, "{badge_icon:?}");
+        assert!((badge_icon.height - 16.0).abs() < 0.01, "{badge_icon:?}");
+        assert!((badge_box.height - 30.0).abs() < 0.01, "{badge_box:?}");
+        assert!(badge_box.width > 16.0 + 26.0, "{badge_box:?}");
+        assert!(badge_icon.unresolved.is_empty(), "{badge_icon:?}");
+        assert!(badge_box.unresolved.is_empty(), "{badge_box:?}");
+    }
+
     #[test]
     fn auto_sized_atomic_inline_includes_nested_svg_replaced_size() {
         fn literal(value: &str) -> sm::Expr {
