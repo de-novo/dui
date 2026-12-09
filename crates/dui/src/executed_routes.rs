@@ -404,6 +404,7 @@ fn execute_probe(
                 "uncaughtErrors": execution.output.get("uncaughtErrors").cloned().unwrap_or(Value::Null),
                 "missingBrowserApis": execution.output.get("missingBrowserApis").cloned().unwrap_or(Value::Null),
                 "settled": execution.output.get("settled").cloned().unwrap_or(Value::Null),
+                "completedWithoutFatalError": execution.output.get("completedWithoutFatalError").cloned().unwrap_or(Value::Null),
             }),
         );
     }

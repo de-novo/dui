@@ -60,6 +60,17 @@ export function literalValue(value: unknown): unknown {
 export const LAYOUT_READ_UNKNOWN = "layout-read-unknown";
 /** Row reason for every oracle row of such a screen. */
 export const LAYOUT_READ_UNKNOWN_REASON = "layout read unknown";
+/** Diagnostic code, and `unverified` reason, of the combined output of an execution that never
+ * reached the quiet-settle condition (#1001). */
+export const NEVER_SETTLED_TIME_DEPENDENT = "never-settled-time-dependent";
+/** Row reason for every oracle row of such a screen. */
+export const NEVER_SETTLED_TIME_DEPENDENT_REASON = "never-settled time-dependent";
+
+export type UnverifiedExecutionScreen = {
+  reason: typeof LAYOUT_READ_UNKNOWN | typeof NEVER_SETTLED_TIME_DEPENDENT;
+  rowReason: typeof LAYOUT_READ_UNKNOWN_REASON | typeof NEVER_SETTLED_TIME_DEPENDENT_REASON;
+  countKey: "unverifiedLayoutReadUnknown" | "unverifiedNeverSettledTimeDependent";
+};
 
 export type MeasurementColorScheme = "light" | "dark";
 
@@ -131,16 +142,38 @@ function stampedLayoutReadUnknown(node: Json): boolean {
   return (node.children ?? []).some((child: Json) => stampedLayoutReadUnknown(child));
 }
 
-/** True when the expanded model's screen is `unverified (layout-read-unknown)`: the browserless
- * execution handed application code a non-finite layout answer, so any node of the settled
- * document may be on a branch Chrome never takes. Oracle comparisons exclude every row of it:
- * none is compared, within 4px, wrong or unresolved. */
-export function layoutReadUnknownScreen(model: Json, component?: Json): boolean {
-  if (
-    (model?.diagnostics ?? []).some((diagnostic: Json) => diagnostic?.code === LAYOUT_READ_UNKNOWN)
-  )
-    return true;
-  return stampedLayoutReadUnknown(component?.root);
+/** Screen-level execution evidence that makes every oracle row unverified. A layout-read-tainted
+ * document may put any node on a branch Chrome never takes; a never-settled combined document
+ * keeps values that depend on where the drain bound fell. In both cases oracle comparisons
+ * exclude every row: none is compared, within 4px, wrong or unresolved. */
+export function unverifiedExecutionScreen(
+  model: Json,
+  component?: Json,
+): UnverifiedExecutionScreen | undefined {
+  for (const diagnostic of model?.diagnostics ?? []) {
+    if (diagnostic?.code === LAYOUT_READ_UNKNOWN) {
+      return {
+        reason: LAYOUT_READ_UNKNOWN,
+        rowReason: LAYOUT_READ_UNKNOWN_REASON,
+        countKey: "unverifiedLayoutReadUnknown",
+      };
+    }
+    if (diagnostic?.code === NEVER_SETTLED_TIME_DEPENDENT) {
+      return {
+        reason: NEVER_SETTLED_TIME_DEPENDENT,
+        rowReason: NEVER_SETTLED_TIME_DEPENDENT_REASON,
+        countKey: "unverifiedNeverSettledTimeDependent",
+      };
+    }
+  }
+  if (stampedLayoutReadUnknown(component?.root)) {
+    return {
+      reason: LAYOUT_READ_UNKNOWN,
+      rowReason: LAYOUT_READ_UNKNOWN_REASON,
+      countKey: "unverifiedLayoutReadUnknown",
+    };
+  }
+  return undefined;
 }
 
 function textPart(part: Json): string {
