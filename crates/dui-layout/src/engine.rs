@@ -2321,14 +2321,25 @@ fn svg_dimension_attribute(
     }
 }
 
-fn svg_view_box_size(element: &sm::Element) -> Option<(f64, f64)> {
-    let view_box = element.props.get("viewBox").and_then(literal_expr)?;
-    let parts: Vec<f64> = view_box
+/// The viewBox width and height of an outer `<svg>`. `Ok(None)` means no viewBox attribute.
+/// A non-literal value, a token that is not a finite number, a wrong count or a non-positive
+/// size is unproven (`Err`), never read as "no viewBox" (which would claim the 300×150
+/// default object size).
+fn svg_view_box_size(element: &sm::Element) -> Result<Option<(f64, f64)>, ()> {
+    let Some(expr) = element.props.get("viewBox") else {
+        return Ok(None);
+    };
+    let view_box = literal_expr(expr).ok_or(())?;
+    let parts = view_box
         .split(|ch: char| ch.is_whitespace() || ch == ',')
         .filter(|part| !part.is_empty())
-        .filter_map(|part| part.parse().ok())
-        .collect();
-    (parts.len() == 4 && parts[2] > 0.0 && parts[3] > 0.0).then_some((parts[2], parts[3]))
+        .map(|part| part.parse::<f64>().ok().filter(|value| value.is_finite()))
+        .collect::<Option<Vec<f64>>>()
+        .ok_or(())?;
+    match parts.as_slice() {
+        &[_, _, width, height] if width > 0.0 && height > 0.0 => Ok(Some((width, height))),
+        _ => Err(()),
+    }
 }
 
 /// Fallback intrinsic object size of an outer `<svg>` when CSS layout asks for its natural
@@ -2339,11 +2350,12 @@ fn svg_default_object_size(element: &sm::Element) -> Option<(f64, f64)> {
     if element.tag != "svg" {
         return None;
     }
+    let view_box = svg_view_box_size(element).ok()?;
     let width = number_prop(element, "width");
     let height = number_prop(element, "height");
     let ratio = positive_pair(width, height)
         .map(|(width, height)| width / height)
-        .or_else(|| svg_view_box_size(element).map(|(width, height)| width / height));
+        .or(view_box.map(|(width, height)| width / height));
     Some(match (width, height, ratio) {
         (Some(width), Some(height), _) if width > 0.0 && height > 0.0 => (width, height),
         (Some(width), None, Some(ratio)) if width > 0.0 => (width, width / ratio),

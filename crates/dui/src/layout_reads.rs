@@ -1823,60 +1823,97 @@ fn svg_number_prop(element: &sm::Element, name: &str, fallback: f64) -> Result<f
     ))
 }
 
-fn svg_numbers(text: &str) -> Vec<f64> {
+/// A whitespace/comma separated SVG number list. Any other character, or a token that is
+/// not a finite number, makes the whole list unproven (`None`) instead of being skipped:
+/// a browser treats such a value as an error, never as the numbers around the error.
+fn svg_numbers(text: &str) -> Option<Vec<f64>> {
     let mut out = Vec::new();
     let mut chars = text.chars().peekable();
     while let Some(ch) = chars.next() {
         if ch.is_whitespace() || ch == ',' {
             continue;
         }
-        if ch.is_ascii_digit() || matches!(ch, '+' | '-' | '.') {
-            let mut token = String::from(ch);
-            while let Some(&next) = chars.peek() {
-                if next.is_ascii_digit()
-                    || next == '.'
-                    || ((next == '-' || next == '+')
-                        && matches!(token.chars().last(), Some('e' | 'E')))
-                    || ((next == 'e' || next == 'E') && !token.contains(['e', 'E']))
-                {
-                    token.push(next);
-                    chars.next();
-                } else {
-                    break;
-                }
-            }
-            if let Ok(value) = token.parse::<f64>() {
-                out.push(value);
+        if !(ch.is_ascii_digit() || matches!(ch, '+' | '-' | '.')) {
+            return None;
+        }
+        let mut token = String::from(ch);
+        while let Some(&next) = chars.peek() {
+            if next.is_ascii_digit()
+                || next == '.'
+                || ((next == '-' || next == '+') && matches!(token.chars().last(), Some('e' | 'E')))
+                || ((next == 'e' || next == 'E') && !token.contains(['e', 'E']))
+            {
+                token.push(next);
+                chars.next();
+            } else {
+                break;
             }
         }
+        let value = token
+            .parse::<f64>()
+            .ok()
+            .filter(|value| value.is_finite())?;
+        out.push(value);
     }
-    out
+    Some(out)
 }
 
-fn svg_view_box(element: &sm::Element) -> Option<(f64, f64, f64, f64)> {
-    let text = svg_prop(element, "viewBox")?;
-    let values = svg_numbers(&text);
-    (values.len() == 4 && values[2] > 0.0 && values[3] > 0.0)
-        .then_some((values[0], values[1], values[2], values[3]))
+/// The `viewBox` of an SVG viewport. Absent is `Ok(None)`. A list that does not parse, or a
+/// non-positive width or height (an error or disabled rendering per SVG 2 §8.6), is unproven
+/// rather than silently treated as absent.
+fn svg_view_box(element: &sm::Element) -> Result<Option<(f64, f64, f64, f64)>, String> {
+    let Some(text) = svg_prop(element, "viewBox") else {
+        return Ok(None);
+    };
+    match svg_numbers(&text).as_deref() {
+        Some(&[x, y, width, height]) if width > 0.0 && height > 0.0 => {
+            Ok(Some((x, y, width, height)))
+        }
+        _ => Err("SVG viewBox is not a proven positive rectangle".to_owned()),
+    }
 }
 
 /// SVG 2 §8.2. The default preserveAspectRatio is xMidYMid meet; `none` uses the
-/// independent x/y scales. Only the public align values are accepted.
+/// independent x/y scales. Only the exact `<align> [meet | slice]` grammar is accepted;
+/// anything else stays unproven rather than guessing the browser's error handling.
 fn svg_viewport_matrix(
     element: &sm::Element,
     width: f64,
     height: f64,
 ) -> Result<SvgMatrix, String> {
-    let Some((vb_x, vb_y, vb_width, vb_height)) = svg_view_box(element) else {
+    let Some((vb_x, vb_y, vb_width, vb_height)) = svg_view_box(element)? else {
         return Ok(SvgMatrix::identity());
     };
     if width <= 0.0 || height <= 0.0 {
         return Err("SVG viewport has no positive proven size".to_owned());
     }
-    let preserve = svg_prop(element, "preserveAspectRatio").unwrap_or_default();
-    let mut parts = preserve.split_whitespace();
-    let align = parts.next().unwrap_or("xMidYMid");
-    let meet_or_slice = parts.next().unwrap_or("meet");
+    let preserve = svg_prop(element, "preserveAspectRatio");
+    let (align, meet_or_slice) = match preserve.as_deref() {
+        None => ("xMidYMid", "meet"),
+        Some(text) => {
+            let parts: Vec<&str> = text.split_whitespace().collect();
+            match parts.as_slice() {
+                [align] => (*align, "meet"),
+                [align, meet_or_slice] => (*align, *meet_or_slice),
+                _ => {
+                    return Err("SVG preserveAspectRatio value is not proven".to_owned());
+                }
+            }
+        }
+    };
+    let (x_align, y_align) = match align {
+        "none" => ("", ""),
+        "xMinYMin" => ("min", "min"),
+        "xMidYMin" => ("mid", "min"),
+        "xMaxYMin" => ("max", "min"),
+        "xMinYMid" => ("min", "mid"),
+        "xMidYMid" => ("mid", "mid"),
+        "xMaxYMid" => ("max", "mid"),
+        "xMinYMax" => ("min", "max"),
+        "xMidYMax" => ("mid", "max"),
+        "xMaxYMax" => ("max", "max"),
+        _ => return Err("SVG preserveAspectRatio alignment is not proven".to_owned()),
+    };
     let mut sx = width / vb_width;
     let mut sy = height / vb_height;
     if align != "none" {
@@ -1894,21 +1931,15 @@ fn svg_viewport_matrix(
     }
     let mut tx = -vb_x * sx;
     let mut ty = -vb_y * sy;
-    if align != "none" {
-        if align.contains("xMid") {
-            tx += (width - vb_width * sx) / 2.0;
-        } else if align.contains("xMax") {
-            tx += width - vb_width * sx;
-        } else if !align.contains("xMin") {
-            return Err("SVG preserveAspectRatio x alignment is unsupported".to_owned());
-        }
-        if align.contains("YMid") {
-            ty += (height - vb_height * sy) / 2.0;
-        } else if align.contains("YMax") {
-            ty += height - vb_height * sy;
-        } else if !align.contains("YMin") {
-            return Err("SVG preserveAspectRatio Y alignment is unsupported".to_owned());
-        }
+    match x_align {
+        "mid" => tx += (width - vb_width * sx) / 2.0,
+        "max" => tx += width - vb_width * sx,
+        _ => {}
+    }
+    match y_align {
+        "mid" => ty += (height - vb_height * sy) / 2.0,
+        "max" => ty += height - vb_height * sy,
+        _ => {}
     }
     Ok(SvgMatrix {
         a: sx,
@@ -1927,13 +1958,16 @@ fn svg_attribute_transform_matrix(text: &str) -> Result<SvgMatrix, String> {
         let open = rest
             .find('(')
             .ok_or_else(|| "SVG transform is not a proven function list".to_owned())?;
-        let name = rest[..open].trim().to_ascii_lowercase();
+        // SVG transform-list function names are matched exactly; an unknown or differently
+        // cased name stays unproven instead of being folded onto a known function.
+        let name = rest[..open].trim();
         let close = rest[open..]
             .find(')')
             .map(|index| open + index)
             .ok_or_else(|| "SVG transform is not a proven function list".to_owned())?;
-        let values = svg_numbers(&rest[open + 1..close]);
-        let next = match name.as_str() {
+        let values = svg_numbers(&rest[open + 1..close])
+            .ok_or_else(|| "SVG transform arguments are not a proven number list".to_owned())?;
+        let next = match name {
             "matrix" if values.len() == 6 => SvgMatrix {
                 a: values[0],
                 b: values[1],
@@ -1958,7 +1992,7 @@ fn svg_attribute_transform_matrix(text: &str) -> Result<SvgMatrix, String> {
                 e: 0.0,
                 f: 0.0,
             },
-            "rotate" if !values.is_empty() && values.len() <= 3 => {
+            "rotate" if values.len() == 1 || values.len() == 3 => {
                 let angle = values[0].to_radians();
                 let (sin, cos) = angle.sin_cos();
                 let rotate = SvgMatrix {
@@ -2199,14 +2233,18 @@ fn svg_path_object_bbox(data: &str) -> Result<Option<SvgRect>, String> {
                     break;
                 }
             }
-            if let Ok(number) = text.parse::<f64>() {
-                tokens.push(Token::Number(number));
-            } else {
-                return Err("SVG path data contains an invalid number".to_owned());
+            match text.parse::<f64>() {
+                Ok(number) if number.is_finite() => tokens.push(Token::Number(number)),
+                _ => return Err("SVG path data contains an invalid number".to_owned()),
             }
         } else {
             return Err("SVG path data contains an unsupported character".to_owned());
         }
+    }
+    // SVG 2 §9.3.9: path data must begin with a moveto. Anything else is an error whose
+    // partial rendering is not modeled here.
+    if !matches!(tokens.first(), None | Some(Token::Command('M' | 'm'))) {
+        return Err("SVG path data does not begin with a moveto".to_owned());
     }
     fn number(tokens: &[Token], index: &mut usize) -> Result<f64, String> {
         match tokens.get(*index) {
@@ -2436,43 +2474,99 @@ fn svg_path_object_bbox(data: &str) -> Result<Option<SvgRect>, String> {
     }))
 }
 
+/// SVG 2 geometry properties (`x`, `y`, `width`, `height`, `cx`, `cy`, `r`, `rx`, `ry`, `d`)
+/// are CSS properties whose presentation attribute is only the lowest-precedence author
+/// input. The attribute value is used only when every cascade decision recorded for the
+/// property on this element is that same presentation declaration; an author rule, a style
+/// attribute or a conditional winner leaves the geometry unproven.
+fn svg_geometry_from_attribute(element: &sm::Element, css_property: &str) -> Result<(), String> {
+    let presentation_text =
+        svg_prop(element, css_property).map(|raw| format!("{css_property}:{raw};"));
+    let is_presentation = |syntax: sm::StyleSyntax, text: &str| {
+        syntax == sm::StyleSyntax::Inline && presentation_text.as_deref() == Some(text)
+    };
+    let modeled = match css_property {
+        "width" => Some(sm::StyleProperty::Width),
+        "height" => Some(sm::StyleProperty::Height),
+        _ => None,
+    };
+    let modeled_ok = modeled.is_none_or(|property| {
+        element
+            .style
+            .iter()
+            .filter(|declaration| declaration.property == property)
+            .all(|declaration| {
+                declaration.when.is_none()
+                    && is_presentation(declaration.from.syntax, &declaration.from.text)
+            })
+    });
+    let unmodeled_ok = element
+        .unmodeled_style
+        .iter()
+        .filter(|entry| entry.css_property == css_property)
+        .all(|entry| is_presentation(entry.syntax, &entry.text));
+    if modeled_ok && unmodeled_ok {
+        Ok(())
+    } else {
+        Err(format!(
+            "SVG geometry property {css_property} is decided by CSS, not its attribute"
+        ))
+    }
+}
+
+fn svg_geometry_number(element: &sm::Element, name: &str, fallback: f64) -> Result<f64, String> {
+    svg_geometry_from_attribute(element, name)?;
+    svg_number_prop(element, name, fallback)
+}
+
+fn svg_non_negative(value: f64, name: &str) -> Result<f64, String> {
+    if value < 0.0 {
+        Err(format!("SVG {name} is negative (an error value)"))
+    } else {
+        Ok(value)
+    }
+}
+
 fn svg_primitive_bbox(element: &sm::Element) -> Result<Option<SvgRect>, String> {
     let tag = element.tag.as_str();
     match tag {
-        "rect" | "image" | "svg" => {
-            let width = svg_number_prop(element, "width", 0.0)?;
-            let height = svg_number_prop(element, "height", 0.0)?;
-            if width < 0.0 || height < 0.0 {
-                return Ok(None);
+        "rect" | "image" => {
+            // `auto` (the initial value) is 0 for a rect but the image's natural size for an
+            // image (SVG 2 §8.12), which this proof does not load.
+            if tag == "image"
+                && (svg_prop(element, "width").is_none() || svg_prop(element, "height").is_none())
+            {
+                return Err("SVG image auto size is not proven".to_owned());
             }
+            let width = svg_non_negative(svg_geometry_number(element, "width", 0.0)?, "width")?;
+            let height = svg_non_negative(svg_geometry_number(element, "height", 0.0)?, "height")?;
             Ok(Some(SvgRect {
-                x: svg_number_prop(element, "x", 0.0)?,
-                y: svg_number_prop(element, "y", 0.0)?,
+                x: svg_geometry_number(element, "x", 0.0)?,
+                y: svg_geometry_number(element, "y", 0.0)?,
                 width,
                 height,
             }))
         }
+        "svg" => Err("nested SVG viewport geometry is not proven".to_owned()),
         "circle" => {
-            let radius = svg_number_prop(element, "r", 0.0)?;
-            if radius < 0.0 {
-                return Ok(None);
-            }
+            let radius = svg_non_negative(svg_geometry_number(element, "r", 0.0)?, "r")?;
             Ok(Some(SvgRect {
-                x: svg_number_prop(element, "cx", 0.0)? - radius,
-                y: svg_number_prop(element, "cy", 0.0)? - radius,
+                x: svg_geometry_number(element, "cx", 0.0)? - radius,
+                y: svg_geometry_number(element, "cy", 0.0)? - radius,
                 width: radius * 2.0,
                 height: radius * 2.0,
             }))
         }
         "ellipse" => {
-            let rx = svg_number_prop(element, "rx", 0.0)?;
-            let ry = svg_number_prop(element, "ry", 0.0)?;
-            if rx < 0.0 || ry < 0.0 {
-                return Ok(None);
+            // `auto` for one radius uses the other (SVG 2 §10.4); only explicit pairs are proven.
+            if svg_prop(element, "rx").is_none() || svg_prop(element, "ry").is_none() {
+                return Err("SVG ellipse auto radius is not proven".to_owned());
             }
+            let rx = svg_non_negative(svg_geometry_number(element, "rx", 0.0)?, "rx")?;
+            let ry = svg_non_negative(svg_geometry_number(element, "ry", 0.0)?, "ry")?;
             Ok(Some(SvgRect {
-                x: svg_number_prop(element, "cx", 0.0)? - rx,
-                y: svg_number_prop(element, "cy", 0.0)? - ry,
+                x: svg_geometry_number(element, "cx", 0.0)? - rx,
+                y: svg_geometry_number(element, "cy", 0.0)? - ry,
                 width: rx * 2.0,
                 height: ry * 2.0,
             }))
@@ -2493,8 +2587,12 @@ fn svg_primitive_bbox(element: &sm::Element) -> Result<Option<SvgRect>, String> 
             let Some(points_text) = svg_prop(element, "points") else {
                 return Ok(None);
             };
-            let values = svg_numbers(&points_text);
-            if values.len() < 2 {
+            let values = svg_numbers(&points_text)
+                .ok_or_else(|| "SVG points are not a proven number list".to_owned())?;
+            if values.len() % 2 != 0 {
+                return Err("SVG points have an odd coordinate count".to_owned());
+            }
+            if values.is_empty() {
                 return Ok(None);
             }
             let mut rect: Option<SvgRect> = None;
@@ -2510,6 +2608,7 @@ fn svg_primitive_bbox(element: &sm::Element) -> Result<Option<SvgRect>, String> 
             Ok(rect)
         }
         "path" => {
+            svg_geometry_from_attribute(element, "d")?;
             let Some(data) = svg_prop(element, "d") else {
                 return Ok(None);
             };
@@ -2542,10 +2641,7 @@ fn svg_never_rendered(tag: &str) -> bool {
 }
 
 fn svg_container(tag: &str) -> bool {
-    matches!(
-        tag.to_ascii_lowercase().as_str(),
-        "g" | "a" | "switch" | "svg"
-    )
+    matches!(tag.to_ascii_lowercase().as_str(), "g" | "a" | "svg")
 }
 
 /// SVG 2 §8.10 object bounding boxes, in the element's parent user coordinate system after
@@ -2563,12 +2659,12 @@ fn svg_element_bbox_contributed(
         let empty = svg_transform_matrix(element)?.rect(SvgRect::empty())?;
         return Ok((empty, false));
     }
+    if element.tag.eq_ignore_ascii_case("svg") && depth > 0 {
+        // A nested viewport maps its children through its own x/y and viewBox.
+        return Err("nested SVG viewport geometry is not proven".to_owned());
+    }
     let mut rect = if svg_container(&element.tag) {
-        if element.tag.eq_ignore_ascii_case("svg") && depth > 0 {
-            svg_primitive_bbox(element)?
-        } else {
-            None
-        }
+        None
     } else {
         svg_primitive_bbox(element)?
     };
@@ -2579,6 +2675,13 @@ fn svg_element_bbox_contributed(
                 let (child_rect, child_contributes) =
                     svg_element_bbox_contributed(child, depth + 1)?;
                 if child_contributes {
+                    // Whether a zero-width or zero-height child box widens its parent's
+                    // union is engine-specific; leave such parents unproven.
+                    if child_rect.width == 0.0 || child_rect.height == 0.0 {
+                        return Err(
+                            "a degenerate SVG child box contribution is not proven".to_owned()
+                        );
+                    }
                     rect = Some(rect.map_or(child_rect, |left| left.union(child_rect)));
                     contributes = true;
                 }
@@ -3288,5 +3391,191 @@ mod tests {
         assert!(!text_has_line_overflow(&node));
         node.text_lines[0].width = 41.0;
         assert!(text_has_line_overflow(&node));
+    }
+
+    fn source(syntax: sm::StyleSyntax, text: &str) -> sm::StyleSource {
+        sm::StyleSource {
+            syntax,
+            text: text.to_owned(),
+            location: sm::Location {
+                file: String::new(),
+                line: 0,
+                column: 0,
+                start: 0,
+                end: 0,
+            },
+        }
+    }
+
+    #[test]
+    fn svg_number_lists_reject_unparsed_text_instead_of_skipping_it() {
+        assert_eq!(svg_numbers("0,0 24 24"), Some(vec![0.0, 0.0, 24.0, 24.0]));
+        assert_eq!(svg_numbers("1e1-2.5"), Some(vec![10.0, -2.5]));
+        // Adjacent decimal points are not split into two numbers here; unproven, not guessed.
+        assert_eq!(svg_numbers("2.5.5"), None);
+        for invalid in ["0 0 24 24px", "0 0 a 24 24", "1 inf", "1e999"] {
+            assert_eq!(svg_numbers(invalid), None, "{invalid}");
+        }
+    }
+
+    #[test]
+    fn svg_viewport_attributes_outside_the_exact_grammar_stay_unproven() {
+        let mut svg = element("svg", "svg", Vec::new());
+        svg.props
+            .insert("viewBox".to_owned(), literal("0 0 24 24px"));
+        assert!(svg_viewport_matrix(&svg, 24.0, 24.0).is_err());
+        svg.props.insert("viewBox".to_owned(), literal("0 0 0 24"));
+        assert!(svg_viewport_matrix(&svg, 24.0, 24.0).is_err());
+        svg.props.insert("viewBox".to_owned(), literal("0 0 10 20"));
+        for invalid in [
+            "xMidYMidfoo",
+            "fooxMinYMin",
+            "xMinYMin meet extra",
+            "xMinYMin clip",
+            "",
+        ] {
+            svg.props
+                .insert("preserveAspectRatio".to_owned(), literal(invalid));
+            assert!(
+                svg_viewport_matrix(&svg, 40.0, 40.0).is_err(),
+                "{invalid:?}"
+            );
+        }
+        svg.props
+            .insert("preserveAspectRatio".to_owned(), literal("xMaxYMin slice"));
+        let matrix = svg_viewport_matrix(&svg, 40.0, 40.0).expect("exact grammar");
+        assert_eq!(
+            (matrix.a, matrix.d, matrix.e, matrix.f),
+            (4.0, 4.0, 0.0, 0.0)
+        );
+        svg.props
+            .insert("preserveAspectRatio".to_owned(), literal("xMaxYMid"));
+        let matrix = svg_viewport_matrix(&svg, 40.0, 40.0).expect("default meet");
+        assert_eq!(
+            (matrix.a, matrix.d, matrix.e, matrix.f),
+            (2.0, 2.0, 20.0, 0.0)
+        );
+    }
+
+    #[test]
+    fn svg_transform_lists_outside_the_grammar_stay_unproven() {
+        for invalid in [
+            "Translate(1 2)",
+            "translate(10px)",
+            "rotate(10 5)",
+            "skewX(10)",
+            "foo translate(1)",
+        ] {
+            assert!(
+                svg_attribute_transform_matrix(invalid).is_err(),
+                "{invalid}"
+            );
+        }
+        assert!(svg_attribute_transform_matrix("translate(1,2) rotate(90 1 1)").is_ok());
+    }
+
+    #[test]
+    fn svg_path_data_must_begin_with_moveto() {
+        assert!(svg_path_object_bbox("L 1 1").is_err());
+        assert!(svg_path_object_bbox("M0 0 L1e999 1").is_err());
+        assert_eq!(svg_path_object_bbox("").expect("empty path"), None);
+    }
+
+    #[test]
+    fn svg_bbox_refuses_unmodeled_or_engine_specific_shapes() {
+        let shape = |id: &str, tag: &str, attrs: &[(&str, &str)]| {
+            let mut node = element(id, tag, Vec::new());
+            for (name, value) in attrs {
+                node.props.insert((*name).to_owned(), literal(value));
+            }
+            node
+        };
+        let child =
+            |id: &str, tag: &str, attrs: &[(&str, &str)]| sm::Node::Element(shape(id, tag, attrs));
+        let rect = child("r", "rect", &[("width", "10"), ("height", "10")]);
+        // `switch` renders only its first passing child.
+        let switch = element("s", "switch", vec![rect.clone()]);
+        assert!(svg_element_bbox(&switch, 0).is_err());
+        // A nested viewport maps children through its own x/y/viewBox.
+        let nested = element("n", "svg", vec![rect.clone()]);
+        let group = element("g", "g", vec![sm::Node::Element(nested)]);
+        assert!(svg_element_bbox(&group, 0).is_err());
+        // An image without both sizes uses its natural size (`auto`).
+        let image = shape("i", "image", &[("width", "10")]);
+        assert!(svg_element_bbox(&image, 0).is_err());
+        // An ellipse with one radius uses it for both (`auto`).
+        let ellipse = shape("e", "ellipse", &[("rx", "4")]);
+        assert!(svg_element_bbox(&ellipse, 0).is_err());
+        // A zero-height child box: whether it widens the parent union is engine-specific.
+        let line = child(
+            "l",
+            "line",
+            &[("x1", "0"), ("y1", "5"), ("x2", "50"), ("y2", "5")],
+        );
+        let group = element("g2", "g", vec![rect.clone(), line]);
+        assert!(svg_element_bbox(&group, 0).is_err());
+        let negative = shape("neg", "circle", &[("r", "-1")]);
+        assert!(svg_element_bbox(&negative, 0).is_err());
+        let group = element("g3", "g", vec![rect]);
+        assert_eq!(
+            svg_element_bbox(&group, 0).expect("plain group"),
+            SvgRect {
+                x: 0.0,
+                y: 0.0,
+                width: 10.0,
+                height: 10.0,
+            }
+        );
+    }
+
+    #[test]
+    fn svg_geometry_decided_by_css_stays_unproven() {
+        // Geometry properties are CSS properties; the attribute is only the presentation
+        // declaration. Any other recorded winner leaves the geometry unproven.
+        let mut rect = element("r", "rect", Vec::new());
+        rect.props.insert("width".to_owned(), literal("10"));
+        rect.props.insert("height".to_owned(), literal("10"));
+        rect.style.push(sm::StyleDeclaration {
+            property: sm::StyleProperty::Width,
+            value: sm::StyleValue::Length {
+                value: 10.0,
+                unit: sm::LengthUnit::Px,
+            },
+            when: None,
+            provenance: None,
+            cascade: None,
+            from: source(sm::StyleSyntax::Inline, "width:10;"),
+        });
+        assert!(
+            svg_element_bbox(&rect, 0).is_ok(),
+            "presentation declaration"
+        );
+        rect.style.push(sm::StyleDeclaration {
+            property: sm::StyleProperty::Width,
+            value: sm::StyleValue::Length {
+                value: 50.0,
+                unit: sm::LengthUnit::Px,
+            },
+            when: None,
+            provenance: None,
+            cascade: None,
+            from: source(sm::StyleSyntax::Stylesheet, "width: 50px"),
+        });
+        assert!(svg_element_bbox(&rect, 0).is_err(), "author width");
+
+        let mut circle = element("c", "circle", Vec::new());
+        circle.props.insert("r".to_owned(), literal("4"));
+        circle.unmodeled_style.push(sm::UnmodeledStyle {
+            css_property: "r".to_owned(),
+            syntax: sm::StyleSyntax::Inline,
+            text: "r:4;".to_owned(),
+            affects_paint: true,
+            affects_layout: false,
+            location: source(sm::StyleSyntax::Inline, "").location,
+        });
+        assert!(svg_element_bbox(&circle, 0).is_ok(), "presentation r");
+        circle.unmodeled_style[0].syntax = sm::StyleSyntax::Stylesheet;
+        circle.unmodeled_style[0].text = "r: 8px".to_owned();
+        assert!(svg_element_bbox(&circle, 0).is_err(), "author r");
     }
 }
