@@ -35,13 +35,26 @@ use dui_layout::{BoxNode, BoxTree, LayoutFacts, NodeLayoutFacts};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 
-/// A visual (transformed) rectangle in page coordinates.
+/// An affine transform from an element's local border-box coordinates to page coordinates.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct VisualMatrix {
+    pub(crate) a: f64,
+    pub(crate) b: f64,
+    pub(crate) c: f64,
+    pub(crate) d: f64,
+    pub(crate) e: f64,
+    pub(crate) f: f64,
+}
+
+/// A visual (transformed) rectangle in page coordinates, with the transform that produced it
+/// when that transform is fully proven.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct VisualRect {
     pub(crate) x: f64,
     pub(crate) y: f64,
     pub(crate) width: f64,
     pub(crate) height: f64,
+    pub(crate) matrix: Option<VisualMatrix>,
 }
 
 const EPSILON: f64 = 1e-3;
@@ -1635,6 +1648,1205 @@ fn proven_box_json(
     Value::Object(out)
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct SvgRect {
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+}
+
+impl SvgRect {
+    fn empty() -> Self {
+        Self {
+            x: 0.0,
+            y: 0.0,
+            width: 0.0,
+            height: 0.0,
+        }
+    }
+
+    fn union(self, other: Self) -> Self {
+        let x = self.x.min(other.x);
+        let y = self.y.min(other.y);
+        let right = (self.x + self.width).max(other.x + other.width);
+        let bottom = (self.y + self.height).max(other.y + other.height);
+        Self {
+            x,
+            y,
+            width: right - x,
+            height: bottom - y,
+        }
+    }
+
+    fn finite(self) -> bool {
+        [self.x, self.y, self.width, self.height]
+            .iter()
+            .all(|value| value.is_finite())
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct SvgMatrix {
+    a: f64,
+    b: f64,
+    c: f64,
+    d: f64,
+    e: f64,
+    f: f64,
+}
+
+impl From<VisualMatrix> for SvgMatrix {
+    fn from(value: VisualMatrix) -> Self {
+        Self {
+            a: value.a,
+            b: value.b,
+            c: value.c,
+            d: value.d,
+            e: value.e,
+            f: value.f,
+        }
+    }
+}
+
+impl SvgMatrix {
+    fn identity() -> Self {
+        Self {
+            a: 1.0,
+            b: 0.0,
+            c: 0.0,
+            d: 1.0,
+            e: 0.0,
+            f: 0.0,
+        }
+    }
+
+    fn multiply(self, rhs: Self) -> Self {
+        Self {
+            a: self.a * rhs.a + self.c * rhs.b,
+            b: self.b * rhs.a + self.d * rhs.b,
+            c: self.a * rhs.c + self.c * rhs.d,
+            d: self.b * rhs.c + self.d * rhs.d,
+            e: self.a * rhs.e + self.c * rhs.f + self.e,
+            f: self.b * rhs.e + self.d * rhs.f + self.f,
+        }
+    }
+
+    fn point(self, x: f64, y: f64) -> (f64, f64) {
+        (
+            self.a * x + self.c * y + self.e,
+            self.b * x + self.d * y + self.f,
+        )
+    }
+
+    fn rect(self, rect: SvgRect) -> Result<SvgRect, String> {
+        // This proof is exact only for axis-aligned affine transforms. Rotation or skew of a
+        // curved shape needs extrema after transformation, which this bounded implementation
+        // does not claim to prove.
+        if self.b.abs() > 1e-12 || self.c.abs() > 1e-12 {
+            return Err("non-axis-aligned SVG transforms are not proven".to_owned());
+        }
+        let points = [
+            self.point(rect.x, rect.y),
+            self.point(rect.x + rect.width, rect.y),
+            self.point(rect.x, rect.y + rect.height),
+            self.point(rect.x + rect.width, rect.y + rect.height),
+        ];
+        let min_x = points
+            .iter()
+            .map(|point| point.0)
+            .reduce(f64::min)
+            .unwrap_or(0.0);
+        let max_x = points
+            .iter()
+            .map(|point| point.0)
+            .reduce(f64::max)
+            .unwrap_or(0.0);
+        let min_y = points
+            .iter()
+            .map(|point| point.1)
+            .reduce(f64::min)
+            .unwrap_or(0.0);
+        let max_y = points
+            .iter()
+            .map(|point| point.1)
+            .reduce(f64::max)
+            .unwrap_or(0.0);
+        Ok(SvgRect {
+            x: min_x,
+            y: min_y,
+            width: max_x - min_x,
+            height: max_y - min_y,
+        })
+    }
+
+    fn finite(self) -> bool {
+        [self.a, self.b, self.c, self.d, self.e, self.f]
+            .iter()
+            .all(|value| value.is_finite())
+    }
+}
+
+fn literal_prop(element: &sm::Element, name: &str) -> Option<String> {
+    element
+        .props
+        .get(name)
+        .and_then(|expr| literal_text(std::slice::from_ref(expr)))
+}
+
+fn svg_prop(element: &sm::Element, name: &str) -> Option<String> {
+    literal_prop(element, name).or_else(|| {
+        let snake = name.replace('_', "-");
+        literal_prop(element, &snake)
+    })
+}
+
+fn svg_number_prop(element: &sm::Element, name: &str, fallback: f64) -> Result<f64, String> {
+    let Some(raw) = svg_prop(element, name) else {
+        return Ok(fallback);
+    };
+    let text = raw.trim();
+    let number = text.strip_suffix("px").unwrap_or(text);
+    if number.len() != text.len()
+        || number
+            .chars()
+            .all(|ch| ch.is_ascii_digit() || matches!(ch, '+' | '-' | '.' | 'e' | 'E'))
+    {
+        if let Ok(value) = number.parse::<f64>() {
+            if value.is_finite() {
+                return Ok(value);
+            }
+        }
+    }
+    Err(format!(
+        "SVG attribute {name} is not a proven absolute length"
+    ))
+}
+
+/// A whitespace/comma separated SVG number list. Any other character, or a token that is
+/// not a finite number, makes the whole list unproven (`None`) instead of being skipped:
+/// a browser treats such a value as an error, never as the numbers around the error.
+fn svg_numbers(text: &str) -> Option<Vec<f64>> {
+    let mut out = Vec::new();
+    let mut chars = text.chars().peekable();
+    while let Some(ch) = chars.next() {
+        if ch.is_whitespace() || ch == ',' {
+            continue;
+        }
+        if !(ch.is_ascii_digit() || matches!(ch, '+' | '-' | '.')) {
+            return None;
+        }
+        let mut token = String::from(ch);
+        while let Some(&next) = chars.peek() {
+            if next.is_ascii_digit()
+                || next == '.'
+                || ((next == '-' || next == '+') && matches!(token.chars().last(), Some('e' | 'E')))
+                || ((next == 'e' || next == 'E') && !token.contains(['e', 'E']))
+            {
+                token.push(next);
+                chars.next();
+            } else {
+                break;
+            }
+        }
+        let value = token
+            .parse::<f64>()
+            .ok()
+            .filter(|value| value.is_finite())?;
+        out.push(value);
+    }
+    Some(out)
+}
+
+/// The `viewBox` of an SVG viewport. Absent is `Ok(None)`. A list that does not parse, or a
+/// non-positive width or height (an error or disabled rendering per SVG 2 §8.6), is unproven
+/// rather than silently treated as absent.
+fn svg_view_box(element: &sm::Element) -> Result<Option<(f64, f64, f64, f64)>, String> {
+    let Some(text) = svg_prop(element, "viewBox") else {
+        return Ok(None);
+    };
+    match svg_numbers(&text).as_deref() {
+        Some(&[x, y, width, height]) if width > 0.0 && height > 0.0 => {
+            Ok(Some((x, y, width, height)))
+        }
+        _ => Err("SVG viewBox is not a proven positive rectangle".to_owned()),
+    }
+}
+
+/// SVG 2 §8.2. The default preserveAspectRatio is xMidYMid meet; `none` uses the
+/// independent x/y scales. Only the exact `<align> [meet | slice]` grammar is accepted;
+/// anything else stays unproven rather than guessing the browser's error handling.
+fn svg_viewport_matrix(
+    element: &sm::Element,
+    width: f64,
+    height: f64,
+) -> Result<SvgMatrix, String> {
+    let Some((vb_x, vb_y, vb_width, vb_height)) = svg_view_box(element)? else {
+        return Ok(SvgMatrix::identity());
+    };
+    if width <= 0.0 || height <= 0.0 {
+        return Err("SVG viewport has no positive proven size".to_owned());
+    }
+    let preserve = svg_prop(element, "preserveAspectRatio");
+    let (align, meet_or_slice) = match preserve.as_deref() {
+        None => ("xMidYMid", "meet"),
+        Some(text) => {
+            let parts: Vec<&str> = text.split_whitespace().collect();
+            match parts.as_slice() {
+                [align] => (*align, "meet"),
+                [align, meet_or_slice] => (*align, *meet_or_slice),
+                _ => {
+                    return Err("SVG preserveAspectRatio value is not proven".to_owned());
+                }
+            }
+        }
+    };
+    let (x_align, y_align) = match align {
+        "none" => ("", ""),
+        "xMinYMin" => ("min", "min"),
+        "xMidYMin" => ("mid", "min"),
+        "xMaxYMin" => ("max", "min"),
+        "xMinYMid" => ("min", "mid"),
+        "xMidYMid" => ("mid", "mid"),
+        "xMaxYMid" => ("max", "mid"),
+        "xMinYMax" => ("min", "max"),
+        "xMidYMax" => ("mid", "max"),
+        "xMaxYMax" => ("max", "max"),
+        _ => return Err("SVG preserveAspectRatio alignment is not proven".to_owned()),
+    };
+    let mut sx = width / vb_width;
+    let mut sy = height / vb_height;
+    if align != "none" {
+        if meet_or_slice == "meet" {
+            let scale = sx.min(sy);
+            sx = scale;
+            sy = scale;
+        } else if meet_or_slice == "slice" {
+            let scale = sx.max(sy);
+            sx = scale;
+            sy = scale;
+        } else {
+            return Err("SVG preserveAspectRatio meet/slice value is unsupported".to_owned());
+        }
+    }
+    let mut tx = -vb_x * sx;
+    let mut ty = -vb_y * sy;
+    match x_align {
+        "mid" => tx += (width - vb_width * sx) / 2.0,
+        "max" => tx += width - vb_width * sx,
+        _ => {}
+    }
+    match y_align {
+        "mid" => ty += (height - vb_height * sy) / 2.0,
+        "max" => ty += height - vb_height * sy,
+        _ => {}
+    }
+    Ok(SvgMatrix {
+        a: sx,
+        b: 0.0,
+        c: 0.0,
+        d: sy,
+        e: tx,
+        f: ty,
+    })
+}
+
+fn svg_attribute_transform_matrix(text: &str) -> Result<SvgMatrix, String> {
+    let mut matrix = SvgMatrix::identity();
+    let mut rest = text.trim();
+    while !rest.is_empty() {
+        let open = rest
+            .find('(')
+            .ok_or_else(|| "SVG transform is not a proven function list".to_owned())?;
+        // SVG transform-list function names are matched exactly; an unknown or differently
+        // cased name stays unproven instead of being folded onto a known function.
+        let name = rest[..open].trim();
+        let close = rest[open..]
+            .find(')')
+            .map(|index| open + index)
+            .ok_or_else(|| "SVG transform is not a proven function list".to_owned())?;
+        let values = svg_numbers(&rest[open + 1..close])
+            .ok_or_else(|| "SVG transform arguments are not a proven number list".to_owned())?;
+        let next = match name {
+            "matrix" if values.len() == 6 => SvgMatrix {
+                a: values[0],
+                b: values[1],
+                c: values[2],
+                d: values[3],
+                e: values[4],
+                f: values[5],
+            },
+            "translate" if !values.is_empty() && values.len() <= 2 => SvgMatrix {
+                a: 1.0,
+                b: 0.0,
+                c: 0.0,
+                d: 1.0,
+                e: values[0],
+                f: values.get(1).copied().unwrap_or(0.0),
+            },
+            "scale" if !values.is_empty() && values.len() <= 2 => SvgMatrix {
+                a: values[0],
+                b: 0.0,
+                c: 0.0,
+                d: values.get(1).copied().unwrap_or(values[0]),
+                e: 0.0,
+                f: 0.0,
+            },
+            "rotate" if values.len() == 1 || values.len() == 3 => {
+                let angle = values[0].to_radians();
+                let (sin, cos) = angle.sin_cos();
+                let rotate = SvgMatrix {
+                    a: cos,
+                    b: sin,
+                    c: -sin,
+                    d: cos,
+                    e: 0.0,
+                    f: 0.0,
+                };
+                if values.len() == 3 {
+                    let (cx, cy) = (values[1], values[2]);
+                    SvgMatrix {
+                        a: 1.0,
+                        b: 0.0,
+                        c: 0.0,
+                        d: 1.0,
+                        e: cx,
+                        f: cy,
+                    }
+                    .multiply(rotate)
+                    .multiply(SvgMatrix {
+                        a: 1.0,
+                        b: 0.0,
+                        c: 0.0,
+                        d: 1.0,
+                        e: -cx,
+                        f: -cy,
+                    })
+                } else {
+                    rotate
+                }
+            }
+            _ => return Err(format!("SVG transform function {name} is unsupported")),
+        };
+        if !next.finite() {
+            return Err("SVG transform is not finite".to_owned());
+        }
+        matrix = matrix.multiply(next);
+        rest = rest[close + 1..].trim_start_matches(|ch: char| ch.is_whitespace() || ch == ',');
+    }
+    Ok(matrix)
+}
+
+fn transform_length_px(length: &sm::Length) -> Option<f64> {
+    match length.unit {
+        sm::LengthUnit::Px | sm::LengthUnit::Dp => length.value.is_finite().then_some(length.value),
+        _ => None,
+    }
+}
+
+fn zero_transform_origin(element: &sm::Element) -> bool {
+    [
+        sm::StyleProperty::TransformOriginX,
+        sm::StyleProperty::TransformOriginY,
+    ]
+    .into_iter()
+    .all(|property| {
+        element
+            .style
+            .iter()
+            .filter(|declaration| declaration.property == property)
+            .last()
+            .is_none_or(|declaration| match &declaration.value {
+                sm::StyleValue::Length { value, unit }
+                    if matches!(unit, sm::LengthUnit::Px | sm::LengthUnit::Dp) =>
+                {
+                    *value == 0.0
+                }
+                sm::StyleValue::Number { value } => *value == 0.0,
+                _ => false,
+            })
+    })
+}
+
+/// The cascade's winning CSS transform, limited to pixel translations, scales and rotations
+/// around the SVG default origin. Model operations are stored in paint order (the written
+/// order reversed), so each operation pre-multiplies the accumulated matrix.
+fn svg_css_transform_matrix(
+    operations: &[sm::TransformOperation],
+    element: &sm::Element,
+) -> Result<SvgMatrix, String> {
+    if element.unmodeled_style.iter().any(|unmodeled| {
+        matches!(
+            unmodeled.css_property.as_str(),
+            "transform-box" | "scale" | "rotate" | "translate"
+        )
+    }) {
+        return Err(
+            "independent or reference-box SVG transform properties are not proven".to_owned(),
+        );
+    }
+    let needs_origin = operations
+        .iter()
+        .any(|operation| !matches!(operation, sm::TransformOperation::Translate(_)));
+    if needs_origin && !zero_transform_origin(element) {
+        return Err("SVG transform-origin is not a proven zero length".to_owned());
+    }
+    let mut matrix = SvgMatrix::identity();
+    for operation in operations {
+        let next = match operation {
+            sm::TransformOperation::Translate(translate) => {
+                let x = transform_length_px(&translate.translate.x).ok_or_else(|| {
+                    "SVG transform translate length is not a proven pixel length".to_owned()
+                })?;
+                let y = transform_length_px(&translate.translate.y).ok_or_else(|| {
+                    "SVG transform translate length is not a proven pixel length".to_owned()
+                })?;
+                SvgMatrix {
+                    a: 1.0,
+                    b: 0.0,
+                    c: 0.0,
+                    d: 1.0,
+                    e: x,
+                    f: y,
+                }
+            }
+            sm::TransformOperation::Scale(scale) => SvgMatrix {
+                a: scale.scale.x,
+                b: 0.0,
+                c: 0.0,
+                d: scale.scale.y,
+                e: 0.0,
+                f: 0.0,
+            },
+            sm::TransformOperation::Rotate(rotate) => {
+                let (sin, cos) = rotate.rotate.degrees.to_radians().sin_cos();
+                SvgMatrix {
+                    a: cos,
+                    b: sin,
+                    c: -sin,
+                    d: cos,
+                    e: 0.0,
+                    f: 0.0,
+                }
+            }
+        };
+        if !next.finite() {
+            return Err("SVG transform is not finite".to_owned());
+        }
+        matrix = next.multiply(matrix);
+    }
+    Ok(matrix)
+}
+
+/// Transform list applying to SVG content. The final cascade winner is authoritative: it may
+/// be the presentation attribute itself or an author override. If the winner is the generated
+/// presentation declaration in a syntax the neutral CSS transform subset cannot type, fall back
+/// to the SVG transform-list parser for that same attribute value.
+fn svg_transform_matrix(element: &sm::Element) -> Result<SvgMatrix, String> {
+    let attribute = svg_prop(element, "transform");
+    if let Some(declaration) = element
+        .style
+        .iter()
+        .filter(|declaration| declaration.property == sm::StyleProperty::Transform)
+        .last()
+    {
+        match &declaration.value {
+            sm::StyleValue::Transforms { operations } => {
+                return svg_css_transform_matrix(operations, element);
+            }
+            sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case("none") => {
+                return Ok(SvgMatrix::identity());
+            }
+            sm::StyleValue::Unresolved { reason, .. } => {
+                if let Some(raw) = attribute.as_deref() {
+                    if declaration.from.syntax == sm::StyleSyntax::Inline
+                        && declaration.from.text == format!("transform:{raw};")
+                    {
+                        return svg_attribute_transform_matrix(raw);
+                    }
+                }
+                return Err(format!("SVG CSS transform is unproven ({reason})"));
+            }
+            _ => return Err("SVG CSS transform value is unsupported".to_owned()),
+        }
+    }
+    if element.unmodeled_style.iter().any(|unmodeled| {
+        matches!(
+            unmodeled.css_property.as_str(),
+            "transform" | "transform-box" | "scale" | "rotate" | "translate"
+        )
+    }) {
+        return Err("SVG transform CSS evidence is unproven".to_owned());
+    }
+    attribute
+        .as_deref()
+        .map_or_else(|| Ok(SvgMatrix::identity()), svg_attribute_transform_matrix)
+}
+
+fn cubic_at(p0: f64, p1: f64, p2: f64, p3: f64, t: f64) -> f64 {
+    let mt = 1.0 - t;
+    mt * mt * mt * p0 + 3.0 * mt * mt * t * p1 + 3.0 * mt * t * t * p2 + t * t * t * p3
+}
+
+fn quad_at(p0: f64, p1: f64, p2: f64, t: f64) -> f64 {
+    let mt = 1.0 - t;
+    mt * mt * p0 + 2.0 * mt * t * p1 + t * t * p2
+}
+
+fn push_point(points: &mut Vec<(f64, f64)>, x: f64, y: f64) {
+    if x.is_finite() && y.is_finite() {
+        points.push((x, y));
+    }
+}
+
+/// Object bounding box of a path for the exactly representable command subset. Cubic and
+/// quadratic extrema are solved from their Bézier derivatives (SVG 2 §8.10: control points
+/// alone are not the bbox). Elliptical arcs are left unknown rather than approximated.
+fn svg_path_object_bbox(data: &str) -> Result<Option<SvgRect>, String> {
+    #[derive(Clone, Copy, Debug)]
+    enum Token {
+        Command(char),
+        Number(f64),
+    }
+    let mut tokens = Vec::new();
+    let mut chars = data.chars().peekable();
+    while let Some(ch) = chars.next() {
+        if ch.is_whitespace() || ch == ',' {
+            continue;
+        }
+        if ch.is_ascii_alphabetic() {
+            tokens.push(Token::Command(ch));
+            continue;
+        }
+        if ch.is_ascii_digit() || matches!(ch, '+' | '-' | '.') {
+            let mut text = String::from(ch);
+            while let Some(&next) = chars.peek() {
+                if next.is_ascii_digit()
+                    || next == '.'
+                    || ((next == '-' || next == '+')
+                        && matches!(text.chars().last(), Some('e' | 'E')))
+                    || ((next == 'e' || next == 'E') && !text.contains(['e', 'E']))
+                {
+                    text.push(next);
+                    chars.next();
+                } else {
+                    break;
+                }
+            }
+            match text.parse::<f64>() {
+                Ok(number) if number.is_finite() => tokens.push(Token::Number(number)),
+                _ => return Err("SVG path data contains an invalid number".to_owned()),
+            }
+        } else {
+            return Err("SVG path data contains an unsupported character".to_owned());
+        }
+    }
+    // SVG 2 §9.3.9: path data must begin with a moveto. Anything else is an error whose
+    // partial rendering is not modeled here.
+    if !matches!(tokens.first(), None | Some(Token::Command('M' | 'm'))) {
+        return Err("SVG path data does not begin with a moveto".to_owned());
+    }
+    fn number(tokens: &[Token], index: &mut usize) -> Result<f64, String> {
+        match tokens.get(*index) {
+            Some(Token::Number(value)) => {
+                *index += 1;
+                Ok(*value)
+            }
+            _ => Err("SVG path data ended inside a command".to_owned()),
+        }
+    }
+    fn pair(
+        tokens: &[Token],
+        index: &mut usize,
+        x: f64,
+        y: f64,
+        relative: bool,
+    ) -> Result<(f64, f64), String> {
+        let dx = number(tokens, index)?;
+        let dy = number(tokens, index)?;
+        Ok(if relative { (x + dx, y + dy) } else { (dx, dy) })
+    }
+    fn cubic_parameters(p0: f64, p1: f64, p2: f64, p3: f64) -> Vec<f64> {
+        let a = 3.0 * (-p0 + 3.0 * p1 - 3.0 * p2 + p3);
+        let b = 6.0 * (p0 - 2.0 * p1 + p2);
+        let c = 3.0 * (p1 - p0);
+        let mut roots = Vec::new();
+        if a.abs() < 1e-12 {
+            if b.abs() > 1e-12 {
+                roots.push(-c / b);
+            }
+        } else {
+            let discriminant = b * b - 4.0 * a * c;
+            if discriminant >= 0.0 {
+                let root = discriminant.sqrt();
+                roots.push((-b + root) / (2.0 * a));
+                roots.push((-b - root) / (2.0 * a));
+            }
+        }
+        roots.into_iter().filter(|t| *t > 0.0 && *t < 1.0).collect()
+    }
+    fn push_cubic(
+        points: &mut Vec<(f64, f64)>,
+        x0: f64,
+        y0: f64,
+        x1: f64,
+        y1: f64,
+        x2: f64,
+        y2: f64,
+        x3: f64,
+        y3: f64,
+    ) {
+        push_point(points, x0, y0);
+        push_point(points, x3, y3);
+        for t in cubic_parameters(x0, x1, x2, x3) {
+            push_point(
+                points,
+                cubic_at(x0, x1, x2, x3, t),
+                cubic_at(y0, y1, y2, y3, t),
+            );
+        }
+        for t in cubic_parameters(y0, y1, y2, y3) {
+            push_point(
+                points,
+                cubic_at(x0, x1, x2, x3, t),
+                cubic_at(y0, y1, y2, y3, t),
+            );
+        }
+    }
+    fn push_quadratic(
+        points: &mut Vec<(f64, f64)>,
+        x0: f64,
+        y0: f64,
+        x1: f64,
+        y1: f64,
+        x2: f64,
+        y2: f64,
+    ) {
+        push_point(points, x0, y0);
+        push_point(points, x2, y2);
+        for (p0, p1, p2) in [(x0, x1, x2), (y0, y1, y2)] {
+            let denominator = p0 - 2.0 * p1 + p2;
+            if denominator.abs() <= 1e-12 {
+                continue;
+            }
+            let t = (p0 - p1) / denominator;
+            if t > 0.0 && t < 1.0 {
+                push_point(points, quad_at(x0, x1, x2, t), quad_at(y0, y1, y2, t));
+            }
+        }
+    }
+
+    let mut points = Vec::new();
+    let mut index = 0usize;
+    let mut command: Option<char> = None;
+    let mut x = 0.0;
+    let mut y = 0.0;
+    let mut start_x = 0.0;
+    let mut start_y = 0.0;
+    let mut last_cubic_control: Option<(f64, f64)> = None;
+    let mut last_quad_control: Option<(f64, f64)> = None;
+    while index < tokens.len() {
+        if let Some(Token::Command(next)) = tokens.get(index) {
+            command = Some(*next);
+            index += 1;
+        }
+        let Some(cmd) = command else {
+            return Err("SVG path data has values outside a command".to_owned());
+        };
+        let relative = cmd.is_ascii_lowercase();
+        let upper = cmd.to_ascii_uppercase();
+        if upper == 'Z' {
+            x = start_x;
+            y = start_y;
+            push_point(&mut points, x, y);
+            command = None;
+            last_cubic_control = None;
+            last_quad_control = None;
+            continue;
+        }
+        match upper {
+            'M' | 'L' => {
+                let (nx, ny) = pair(&tokens, &mut index, x, y, relative)?;
+                x = nx;
+                y = ny;
+                push_point(&mut points, x, y);
+                if upper == 'M' {
+                    start_x = x;
+                    start_y = y;
+                    command = Some(if relative { 'l' } else { 'L' });
+                } else {
+                    command = Some(cmd);
+                }
+                last_cubic_control = None;
+                last_quad_control = None;
+            }
+            'H' => {
+                let dx = number(&tokens, &mut index)?;
+                x = if relative { x + dx } else { dx };
+                push_point(&mut points, x, y);
+                command = Some(cmd);
+                last_cubic_control = None;
+                last_quad_control = None;
+            }
+            'V' => {
+                let dy = number(&tokens, &mut index)?;
+                y = if relative { y + dy } else { dy };
+                push_point(&mut points, x, y);
+                command = Some(cmd);
+                last_cubic_control = None;
+                last_quad_control = None;
+            }
+            'C' | 'S' => {
+                let first = if upper == 'S' {
+                    last_cubic_control
+                        .map(|(px, py)| (2.0 * x - px, 2.0 * y - py))
+                        .unwrap_or((x, y))
+                } else {
+                    pair(&tokens, &mut index, x, y, relative)?
+                };
+                let second = pair(&tokens, &mut index, x, y, relative)?;
+                let end = pair(&tokens, &mut index, x, y, relative)?;
+                push_cubic(
+                    &mut points,
+                    x,
+                    y,
+                    first.0,
+                    first.1,
+                    second.0,
+                    second.1,
+                    end.0,
+                    end.1,
+                );
+                x = end.0;
+                y = end.1;
+                last_cubic_control = Some(second);
+                last_quad_control = None;
+                command = Some(cmd);
+            }
+            'Q' | 'T' => {
+                let control = if upper == 'T' {
+                    last_quad_control
+                        .map(|(px, py)| (2.0 * x - px, 2.0 * y - py))
+                        .unwrap_or((x, y))
+                } else {
+                    pair(&tokens, &mut index, x, y, relative)?
+                };
+                let end = pair(&tokens, &mut index, x, y, relative)?;
+                push_quadratic(&mut points, x, y, control.0, control.1, end.0, end.1);
+                x = end.0;
+                y = end.1;
+                last_quad_control = Some(control);
+                last_cubic_control = None;
+                command = Some(cmd);
+            }
+            'A' => return Err("SVG elliptical arc path commands are unsupported".to_owned()),
+            _ => return Err(format!("SVG path command {upper} is unsupported")),
+        }
+    }
+    if points.is_empty() {
+        return Ok(None);
+    }
+    let min_x = points
+        .iter()
+        .map(|point| point.0)
+        .reduce(f64::min)
+        .unwrap_or(0.0);
+    let max_x = points
+        .iter()
+        .map(|point| point.0)
+        .reduce(f64::max)
+        .unwrap_or(0.0);
+    let min_y = points
+        .iter()
+        .map(|point| point.1)
+        .reduce(f64::min)
+        .unwrap_or(0.0);
+    let max_y = points
+        .iter()
+        .map(|point| point.1)
+        .reduce(f64::max)
+        .unwrap_or(0.0);
+    Ok(Some(SvgRect {
+        x: min_x,
+        y: min_y,
+        width: max_x - min_x,
+        height: max_y - min_y,
+    }))
+}
+
+/// SVG 2 geometry properties (`x`, `y`, `width`, `height`, `cx`, `cy`, `r`, `rx`, `ry`, `d`)
+/// are CSS properties whose presentation attribute is only the lowest-precedence author
+/// input. The attribute value is used only when every cascade decision recorded for the
+/// property on this element is that same presentation declaration; an author rule, a style
+/// attribute or a conditional winner leaves the geometry unproven.
+fn svg_geometry_from_attribute(element: &sm::Element, css_property: &str) -> Result<(), String> {
+    let presentation_text =
+        svg_prop(element, css_property).map(|raw| format!("{css_property}:{raw};"));
+    let is_presentation = |syntax: sm::StyleSyntax, text: &str| {
+        syntax == sm::StyleSyntax::Inline && presentation_text.as_deref() == Some(text)
+    };
+    let modeled = match css_property {
+        "width" => Some(sm::StyleProperty::Width),
+        "height" => Some(sm::StyleProperty::Height),
+        _ => None,
+    };
+    let modeled_ok = modeled.is_none_or(|property| {
+        element
+            .style
+            .iter()
+            .filter(|declaration| declaration.property == property)
+            .all(|declaration| {
+                declaration.when.is_none()
+                    && is_presentation(declaration.from.syntax, &declaration.from.text)
+            })
+    });
+    let unmodeled_ok = element
+        .unmodeled_style
+        .iter()
+        .filter(|entry| entry.css_property == css_property)
+        .all(|entry| is_presentation(entry.syntax, &entry.text));
+    if modeled_ok && unmodeled_ok {
+        Ok(())
+    } else {
+        Err(format!(
+            "SVG geometry property {css_property} is decided by CSS, not its attribute"
+        ))
+    }
+}
+
+fn svg_geometry_number(element: &sm::Element, name: &str, fallback: f64) -> Result<f64, String> {
+    svg_geometry_from_attribute(element, name)?;
+    svg_number_prop(element, name, fallback)
+}
+
+fn svg_non_negative(value: f64, name: &str) -> Result<f64, String> {
+    if value < 0.0 {
+        Err(format!("SVG {name} is negative (an error value)"))
+    } else {
+        Ok(value)
+    }
+}
+
+fn svg_primitive_bbox(element: &sm::Element) -> Result<Option<SvgRect>, String> {
+    let tag = element.tag.as_str();
+    match tag {
+        "rect" | "image" => {
+            // `auto` (the initial value) is 0 for a rect but the image's natural size for an
+            // image (SVG 2 §8.12), which this proof does not load.
+            if tag == "image"
+                && (svg_prop(element, "width").is_none() || svg_prop(element, "height").is_none())
+            {
+                return Err("SVG image auto size is not proven".to_owned());
+            }
+            let width = svg_non_negative(svg_geometry_number(element, "width", 0.0)?, "width")?;
+            let height = svg_non_negative(svg_geometry_number(element, "height", 0.0)?, "height")?;
+            Ok(Some(SvgRect {
+                x: svg_geometry_number(element, "x", 0.0)?,
+                y: svg_geometry_number(element, "y", 0.0)?,
+                width,
+                height,
+            }))
+        }
+        "svg" => Err("nested SVG viewport geometry is not proven".to_owned()),
+        "circle" => {
+            let radius = svg_non_negative(svg_geometry_number(element, "r", 0.0)?, "r")?;
+            Ok(Some(SvgRect {
+                x: svg_geometry_number(element, "cx", 0.0)? - radius,
+                y: svg_geometry_number(element, "cy", 0.0)? - radius,
+                width: radius * 2.0,
+                height: radius * 2.0,
+            }))
+        }
+        "ellipse" => {
+            // `auto` for one radius uses the other (SVG 2 §10.4); only explicit pairs are proven.
+            if svg_prop(element, "rx").is_none() || svg_prop(element, "ry").is_none() {
+                return Err("SVG ellipse auto radius is not proven".to_owned());
+            }
+            let rx = svg_non_negative(svg_geometry_number(element, "rx", 0.0)?, "rx")?;
+            let ry = svg_non_negative(svg_geometry_number(element, "ry", 0.0)?, "ry")?;
+            Ok(Some(SvgRect {
+                x: svg_geometry_number(element, "cx", 0.0)? - rx,
+                y: svg_geometry_number(element, "cy", 0.0)? - ry,
+                width: rx * 2.0,
+                height: ry * 2.0,
+            }))
+        }
+        "line" => {
+            let x1 = svg_number_prop(element, "x1", 0.0)?;
+            let y1 = svg_number_prop(element, "y1", 0.0)?;
+            let x2 = svg_number_prop(element, "x2", 0.0)?;
+            let y2 = svg_number_prop(element, "y2", 0.0)?;
+            Ok(Some(SvgRect {
+                x: x1.min(x2),
+                y: y1.min(y2),
+                width: (x2 - x1).abs(),
+                height: (y2 - y1).abs(),
+            }))
+        }
+        "polygon" | "polyline" => {
+            let Some(points_text) = svg_prop(element, "points") else {
+                return Ok(None);
+            };
+            let values = svg_numbers(&points_text)
+                .ok_or_else(|| "SVG points are not a proven number list".to_owned())?;
+            if values.len() % 2 != 0 {
+                return Err("SVG points have an odd coordinate count".to_owned());
+            }
+            if values.is_empty() {
+                return Ok(None);
+            }
+            let mut rect: Option<SvgRect> = None;
+            for pair in values.chunks_exact(2) {
+                let point = SvgRect {
+                    x: pair[0],
+                    y: pair[1],
+                    width: 0.0,
+                    height: 0.0,
+                };
+                rect = Some(rect.map_or(point, |left| left.union(point)));
+            }
+            Ok(rect)
+        }
+        "path" => {
+            svg_geometry_from_attribute(element, "d")?;
+            let Some(data) = svg_prop(element, "d") else {
+                return Ok(None);
+            };
+            svg_path_object_bbox(&data)
+        }
+        "use" => Err("SVG use shadow-tree geometry is not proven".to_owned()),
+        "text" | "tspan" | "textPath" => Err("SVG text geometry is not proven".to_owned()),
+        _ => Err(format!("SVG element {tag} geometry is unsupported")),
+    }
+}
+
+fn svg_never_rendered(tag: &str) -> bool {
+    matches!(
+        tag.to_ascii_lowercase().as_str(),
+        "defs"
+            | "title"
+            | "desc"
+            | "metadata"
+            | "symbol"
+            | "marker"
+            | "pattern"
+            | "clippath"
+            | "mask"
+            | "lineargradient"
+            | "radialgradient"
+            | "stop"
+            | "script"
+            | "style"
+    )
+}
+
+fn svg_container(tag: &str) -> bool {
+    matches!(tag.to_ascii_lowercase().as_str(), "g" | "a" | "svg")
+}
+
+/// SVG 2 §8.10 object bounding boxes, in the element's parent user coordinate system after
+/// the element transform. The boolean says whether the element contributes a rendered object
+/// bounding box to its parent. Never-rendered source elements and empty containers still answer
+/// an empty rect directly, but they do not expand their parent's bbox.
+fn svg_element_bbox_contributed(
+    element: &sm::Element,
+    depth: usize,
+) -> Result<(SvgRect, bool), String> {
+    if depth > 64 {
+        return Err("SVG element nesting exceeds the bounded proof depth".to_owned());
+    }
+    if svg_never_rendered(&element.tag) {
+        let empty = svg_transform_matrix(element)?.rect(SvgRect::empty())?;
+        return Ok((empty, false));
+    }
+    if element.tag.eq_ignore_ascii_case("svg") && depth > 0 {
+        // A nested viewport maps its children through its own x/y and viewBox.
+        return Err("nested SVG viewport geometry is not proven".to_owned());
+    }
+    let mut rect = if svg_container(&element.tag) {
+        None
+    } else {
+        svg_primitive_bbox(element)?
+    };
+    let mut contributes = rect.is_some();
+    if !matches!(element.tag.as_str(), "text" | "tspan" | "textPath") {
+        for child in &element.children {
+            if let sm::Node::Element(child) = child {
+                let (child_rect, child_contributes) =
+                    svg_element_bbox_contributed(child, depth + 1)?;
+                if child_contributes {
+                    // Whether a zero-width or zero-height child box widens its parent's
+                    // union is engine-specific; leave such parents unproven.
+                    if child_rect.width == 0.0 || child_rect.height == 0.0 {
+                        return Err(
+                            "a degenerate SVG child box contribution is not proven".to_owned()
+                        );
+                    }
+                    rect = Some(rect.map_or(child_rect, |left| left.union(child_rect)));
+                    contributes = true;
+                }
+            }
+        }
+    }
+    let rect = rect.unwrap_or_else(SvgRect::empty);
+    Ok((svg_transform_matrix(element)?.rect(rect)?, contributes))
+}
+
+fn svg_element_bbox(element: &sm::Element, depth: usize) -> Result<SvgRect, String> {
+    svg_element_bbox_contributed(element, depth).map(|(rect, _)| rect)
+}
+
+fn svg_element_display_none(element: &sm::Element) -> Result<bool, String> {
+    let Some(declaration) = element
+        .style
+        .iter()
+        .filter(|declaration| declaration.property == sm::StyleProperty::Display)
+        .last()
+    else {
+        return Ok(false);
+    };
+    match &declaration.value {
+        sm::StyleValue::Keyword { value } => Ok(value.eq_ignore_ascii_case("none")),
+        sm::StyleValue::Unresolved { reason, .. } => {
+            Err(format!("SVG display is unproven ({reason})"))
+        }
+        _ => Err("SVG display value is unsupported".to_owned()),
+    }
+}
+
+fn svg_measurement_json(rect: SvgRect) -> Value {
+    json!({
+        "hidden": false,
+        "x": rect.x,
+        "y": rect.y,
+        "width": rect.width,
+        "height": rect.height,
+        // SVG attribute transforms are already part of this rect. Reporting the same visual
+        // rect keeps the worker from treating a proven SVG transform as an unknown CSS transform.
+        "visualStatus": "known",
+        "visualX": rect.x,
+        "visualY": rect.y,
+        "visualWidth": rect.width,
+        "visualHeight": rect.height,
+    })
+}
+
+/// Answer one SVG-content measurement from the proven CSS box of its outermost inline SVG
+/// viewport. Only the outermost viewport is proven here; nested viewport negotiation is a
+/// separate SVG layout problem and stays unknown.
+fn svg_ancestor_transform_matrix(
+    ctx: &Context<'_>,
+    entry_parent: Option<String>,
+    viewport_id: &str,
+) -> Result<SvgMatrix, String> {
+    let mut total = SvgMatrix::identity();
+    let mut current = entry_parent;
+    while let Some(candidate) = current {
+        if candidate == viewport_id {
+            return Ok(total);
+        }
+        let Some(entry) = ctx.elements.get(&candidate) else {
+            return Err("SVG ancestor is not in the settled model".to_owned());
+        };
+        total = svg_transform_matrix(&entry.element)?.multiply(total);
+        current = entry.parent.clone();
+    }
+    Err("SVG content has no SVG viewport".to_owned())
+}
+
+fn svg_measurement(
+    ctx: &mut Context<'_>,
+    id: &str,
+    visuals: &BTreeMap<String, Option<VisualRect>>,
+) -> Result<Option<Value>, String> {
+    let Some(entry) = ctx.elements.get(id) else {
+        return Err("element is not in the settled model".to_owned());
+    };
+    let entry_element = entry.element.clone();
+    let entry_parent = entry.parent.clone();
+    let mut hidden_ancestor =
+        svg_never_rendered(&entry_element.tag) || svg_element_display_none(&entry_element)?;
+    let mut hidden_current = entry_parent.clone();
+    while let Some(candidate) = hidden_current {
+        let Some(parent_entry) = ctx.elements.get(&candidate) else {
+            break;
+        };
+        hidden_ancestor = hidden_ancestor
+            || svg_never_rendered(&parent_entry.element.tag)
+            || svg_element_display_none(&parent_entry.element)?;
+        hidden_current = parent_entry.parent.clone();
+    }
+    if hidden_ancestor {
+        return Ok(Some(hidden_box_json()));
+    }
+    let mut viewport = None;
+    let mut current = entry_parent.clone();
+    while let Some(candidate) = current {
+        let Some(parent_entry) = ctx.elements.get(&candidate) else {
+            break;
+        };
+        if parent_entry.element.tag.eq_ignore_ascii_case("svg") {
+            viewport = Some(candidate);
+            break;
+        }
+        current = parent_entry.parent.clone();
+    }
+    let Some(viewport_id) = viewport else {
+        return Err("SVG content has no SVG viewport".to_owned());
+    };
+    let Some(viewport_entry) = ctx.elements.get(&viewport_id) else {
+        return Err("SVG viewport is not in the settled model".to_owned());
+    };
+    let viewport_inside_svg = viewport_entry.inside_svg;
+    let viewport_element = viewport_entry.element.clone();
+    if viewport_inside_svg || entry_element.tag.eq_ignore_ascii_case("svg") {
+        return Err("nested SVG viewport geometry is not proven".to_owned());
+    }
+    if !matches!(ctx.proof(&viewport_id), Proof::Proven) {
+        return Err("the outer SVG viewport box is unproven".to_owned());
+    }
+    let Some(viewport_box) = ctx.boxes.get(&viewport_id).copied() else {
+        return Err("the outer SVG viewport was not laid out".to_owned());
+    };
+    let viewport_width = (viewport_box.width
+        - viewport_box.border.left
+        - viewport_box.border.right
+        - viewport_box.padding.left
+        - viewport_box.padding.right)
+        .max(0.0);
+    let viewport_height = (viewport_box.height
+        - viewport_box.border.top
+        - viewport_box.border.bottom
+        - viewport_box.padding.top
+        - viewport_box.padding.bottom)
+        .max(0.0);
+    let view_matrix = svg_viewport_matrix(&viewport_element, viewport_width, viewport_height)?;
+    let local = svg_element_bbox(&entry_element, 0)?;
+    let ancestors = svg_ancestor_transform_matrix(ctx, entry_parent.clone(), &viewport_id)?;
+    let in_viewport = ancestors.rect(local)?;
+    let rect = view_matrix.rect(in_viewport)?;
+    if !rect.finite() {
+        return Err("SVG bounding box is not finite".to_owned());
+    }
+    let Some(visual) = visuals.get(&viewport_id).copied().flatten() else {
+        return Err("the outer SVG viewport visual transform is unproven".to_owned());
+    };
+    let Some(world) = visual.matrix.map(SvgMatrix::from) else {
+        return Err("the outer SVG viewport visual transform is unproven".to_owned());
+    };
+    let content_rect = SvgRect {
+        x: viewport_box.border.left + viewport_box.padding.left + rect.x,
+        y: viewport_box.border.top + viewport_box.padding.top + rect.y,
+        width: rect.width,
+        height: rect.height,
+    };
+    let rect = world.rect(content_rect)?;
+    if !rect.finite() {
+        return Err("transformed SVG bounding box is not finite".to_owned());
+    }
+    Ok(Some(svg_measurement_json(rect)))
+}
+
 /// Measurement boxes keyed by settled xpath for every element whose layout answers are
 /// proven (or proven hidden), plus the unproven elements with their reason.
 pub(crate) fn measurement_boxes(
@@ -1669,6 +2881,20 @@ pub(crate) fn measurement_boxes(
     for (id, xpath) in ids {
         if boxes.contains_key(&xpath) {
             continue;
+        }
+        let inside_svg = ctx.elements.get(&id).is_some_and(|entry| entry.inside_svg);
+        if inside_svg {
+            match svg_measurement(&mut ctx, &id, visuals) {
+                Ok(Some(value)) => {
+                    boxes.insert(xpath, value);
+                    continue;
+                }
+                Ok(None) => {}
+                Err(reason) => {
+                    unresolved.push(json!({"xpath": xpath, "reasons": [reason]}));
+                    continue;
+                }
+            }
         }
         match ctx.proof(&id) {
             Proof::Hidden | Proof::NoBox => {
@@ -1764,6 +2990,271 @@ mod tests {
         };
         collect_elements(root, None, false, &mut context);
         context
+    }
+
+    fn literal(value: &str) -> sm::Expr {
+        sm::Expr::Literal {
+            value: serde_json::Value::String(value.to_owned()),
+        }
+    }
+
+    fn xpath(element: &mut sm::Element, xpath: &str) {
+        element
+            .props
+            .insert("data-dui-execution-xpath".to_owned(), literal(xpath));
+    }
+
+    fn test_box(
+        id: &str,
+        tag: &str,
+        x: f64,
+        y: f64,
+        width: f64,
+        height: f64,
+        children: Vec<BoxNode>,
+    ) -> BoxNode {
+        BoxNode {
+            id: id.to_owned(),
+            kind: "element".to_owned(),
+            tag: Some(tag.to_owned()),
+            x,
+            y,
+            width,
+            height,
+            border: Default::default(),
+            padding: Default::default(),
+            unresolved: Vec::new(),
+            text_lines: Vec::new(),
+            children,
+        }
+    }
+
+    fn fact(display: &str) -> NodeLayoutFacts {
+        NodeLayoutFacts {
+            display: Some(display.to_owned()),
+            ..Default::default()
+        }
+    }
+
+    fn translated_visual(x: f64, y: f64, width: f64, height: f64) -> VisualRect {
+        VisualRect {
+            x,
+            y,
+            width,
+            height,
+            matrix: Some(VisualMatrix {
+                a: 1.0,
+                b: 0.0,
+                c: 0.0,
+                d: 1.0,
+                e: x,
+                f: y,
+            }),
+        }
+    }
+
+    fn measurement_fixture(children: Vec<sm::Node>) -> (Map<String, Value>, Vec<Value>) {
+        let mut svg = element("svg", "svg", children);
+        svg.props.insert("width".to_owned(), literal("100"));
+        svg.props.insert("height".to_owned(), literal("100"));
+        svg.props
+            .insert("viewBox".to_owned(), literal("0 0 100 100"));
+        xpath(&mut svg, "/svg[1]");
+        let root = sm::Node::Element(element("root", "div", vec![sm::Node::Element(svg)]));
+        let svg_box = test_box("svg", "svg", 20.0, 30.0, 100.0, 100.0, Vec::new());
+        let tree = BoxTree {
+            component: "root".to_owned(),
+            viewport: dui_layout::Size2 {
+                width: 200.0,
+                height: 200.0,
+            },
+            root: test_box("root", "div", 0.0, 0.0, 200.0, 200.0, vec![svg_box]),
+        };
+        let mut facts = LayoutFacts::new();
+        facts.insert("root".to_owned(), fact("block"));
+        facts.insert("svg".to_owned(), fact("inline-block"));
+        let visuals = BTreeMap::from([(
+            "svg".to_owned(),
+            Some(translated_visual(20.0, 30.0, 100.0, 100.0)),
+        )]);
+        measurement_boxes(&root, &tree, &facts, &visuals, None)
+    }
+
+    fn metric(value: &Value, key: &str) -> f64 {
+        value.get(key).and_then(Value::as_f64).expect(key)
+    }
+
+    #[test]
+    fn svg_path_object_bbox_solves_cubic_extrema() {
+        // SVG 2 §8.10: the bbox encloses the curve edge, not merely its control points.
+        let rect = svg_path_object_bbox("M0 0 C0 10 10 10 10 0")
+            .expect("proven cubic")
+            .expect("non-empty path");
+        assert!((rect.x - 0.0).abs() < 0.001, "{rect:?}");
+        assert!((rect.y - 0.0).abs() < 0.001, "{rect:?}");
+        assert!((rect.width - 10.0).abs() < 0.001, "{rect:?}");
+        assert!((rect.height - 7.5).abs() < 0.001, "{rect:?}");
+        let relative = svg_path_object_bbox("m6 9 6 6 6-6")
+            .expect("proven relative lines")
+            .expect("non-empty path");
+        assert_eq!(
+            relative,
+            SvgRect {
+                x: 6.0,
+                y: 9.0,
+                width: 12.0,
+                height: 6.0,
+            }
+        );
+    }
+
+    #[test]
+    fn svg_element_bbox_applies_view_independent_shape_transform() {
+        // SVG 2 §8.5 transform lists compose in document order; this neutral fixture uses only
+        // axis-aligned translate/scale so transforming the object bbox is exact.
+        let mut path = element("shape", "path", Vec::new());
+        path.props.insert("d".to_owned(), literal("M1 2 L5 8"));
+        path.props
+            .insert("transform".to_owned(), literal("translate(3 4) scale(2)"));
+        let rect = svg_element_bbox(&path, 0).expect("proven shape bbox");
+        assert_eq!(
+            rect,
+            SvgRect {
+                x: 5.0,
+                y: 8.0,
+                width: 8.0,
+                height: 12.0,
+            }
+        );
+    }
+
+    #[test]
+    fn svg_never_rendered_sources_have_empty_boxes() {
+        for tag in ["defs", "title", "marker", "pattern"] {
+            let source = element("source", tag, Vec::new());
+            assert_eq!(
+                svg_element_bbox(&source, 0).expect("never-rendered source"),
+                SvgRect::empty(),
+                "{tag}"
+            );
+        }
+    }
+
+    #[test]
+    fn svg_measurement_matches_chrome_derived_basic_rects() {
+        let mut rect = element("rect-el", "rect", Vec::new());
+        rect.props.insert("x".to_owned(), literal("10"));
+        rect.props.insert("y".to_owned(), literal("20"));
+        rect.props.insert("width".to_owned(), literal("30"));
+        rect.props.insert("height".to_owned(), literal("40"));
+        xpath(&mut rect, "/svg[1]/rect[1]");
+        let mut circle = element("circle-el", "circle", Vec::new());
+        circle.props.insert("cx".to_owned(), literal("50"));
+        circle.props.insert("cy".to_owned(), literal("50"));
+        circle.props.insert("r".to_owned(), literal("10"));
+        xpath(&mut circle, "/svg[1]/circle[1]");
+        let mut path = element("path-el", "path", Vec::new());
+        path.props
+            .insert("d".to_owned(), literal("M0 0 C0 10 10 10 10 0"));
+        xpath(&mut path, "/svg[1]/path[1]");
+        let (boxes, unresolved) = measurement_fixture(vec![
+            sm::Node::Element(rect),
+            sm::Node::Element(circle),
+            sm::Node::Element(path),
+        ]);
+        assert!(unresolved.is_empty(), "{unresolved:?}");
+        let rect = boxes.get("/svg[1]/rect[1]").expect("rect box");
+        assert_eq!(metric(rect, "x"), 30.0);
+        assert_eq!(metric(rect, "y"), 50.0);
+        assert_eq!(metric(rect, "width"), 30.0);
+        assert_eq!(metric(rect, "height"), 40.0);
+        let circle = boxes.get("/svg[1]/circle[1]").expect("circle box");
+        assert_eq!(metric(circle, "x"), 60.0);
+        assert_eq!(metric(circle, "y"), 70.0);
+        assert_eq!(metric(circle, "width"), 20.0);
+        assert_eq!(metric(circle, "height"), 20.0);
+        let path = boxes.get("/svg[1]/path[1]").expect("path box");
+        assert!((metric(path, "x") - 20.0).abs() < 0.001);
+        assert!((metric(path, "y") - 30.0).abs() < 0.001);
+        assert!((metric(path, "width") - 10.0).abs() < 0.001);
+        assert!((metric(path, "height") - 7.5).abs() < 0.001);
+    }
+
+    #[test]
+    fn svg_measurement_applies_ancestor_transforms() {
+        let mut path = element("path-el", "path", Vec::new());
+        path.props.insert("d".to_owned(), literal("M1 2 L5 8"));
+        path.props
+            .insert("transform".to_owned(), literal("translate(3 4) scale(2)"));
+        xpath(&mut path, "/svg[1]/g[1]/path[1]");
+        let mut group = element("group", "g", vec![sm::Node::Element(path)]);
+        group
+            .props
+            .insert("transform".to_owned(), literal("translate(10 20) scale(2)"));
+        xpath(&mut group, "/svg[1]/g[1]");
+        let (boxes, unresolved) = measurement_fixture(vec![sm::Node::Element(group)]);
+        assert!(unresolved.is_empty(), "{unresolved:?}");
+        for key in ["/svg[1]/g[1]", "/svg[1]/g[1]/path[1]"] {
+            let rect = boxes.get(key).expect(key);
+            assert!((metric(rect, "x") - 40.0).abs() < 0.001, "{key}: {rect}");
+            assert!((metric(rect, "y") - 66.0).abs() < 0.001, "{key}: {rect}");
+            assert!(
+                (metric(rect, "width") - 16.0).abs() < 0.001,
+                "{key}: {rect}"
+            );
+            assert!(
+                (metric(rect, "height") - 24.0).abs() < 0.001,
+                "{key}: {rect}"
+            );
+        }
+    }
+
+    #[test]
+    fn svg_measurement_empty_sources_do_not_expand_parent_boxes() {
+        let mut inner = element("inner", "rect", Vec::new());
+        inner.props.insert("x".to_owned(), literal("10"));
+        inner.props.insert("y".to_owned(), literal("10"));
+        inner.props.insert("width".to_owned(), literal("20"));
+        inner.props.insert("height".to_owned(), literal("20"));
+        xpath(&mut inner, "/svg[1]/g[1]/defs[1]/rect[1]");
+        let mut defs = element("defs", "defs", vec![sm::Node::Element(inner)]);
+        xpath(&mut defs, "/svg[1]/g[1]/defs[1]");
+        let mut drawn = element("drawn", "rect", Vec::new());
+        drawn.props.insert("x".to_owned(), literal("50"));
+        drawn.props.insert("y".to_owned(), literal("50"));
+        drawn.props.insert("width".to_owned(), literal("10"));
+        drawn.props.insert("height".to_owned(), literal("10"));
+        xpath(&mut drawn, "/svg[1]/g[1]/rect[1]");
+        let mut empty = element("empty", "g", Vec::new());
+        xpath(&mut empty, "/svg[1]/g[1]/g[1]");
+        let mut parent = element(
+            "parent",
+            "g",
+            vec![
+                sm::Node::Element(defs),
+                sm::Node::Element(empty),
+                sm::Node::Element(drawn),
+            ],
+        );
+        xpath(&mut parent, "/svg[1]/g[1]");
+        let (boxes, unresolved) = measurement_fixture(vec![sm::Node::Element(parent)]);
+        assert!(unresolved.is_empty(), "{unresolved:?}");
+        let parent = boxes.get("/svg[1]/g[1]").expect("parent box");
+        assert_eq!(metric(parent, "x"), 70.0);
+        assert_eq!(metric(parent, "y"), 80.0);
+        assert_eq!(metric(parent, "width"), 10.0);
+        assert_eq!(metric(parent, "height"), 10.0);
+        for key in ["/svg[1]/g[1]/defs[1]", "/svg[1]/g[1]/defs[1]/rect[1]"] {
+            let hidden = boxes.get(key).expect(key);
+            assert_eq!(hidden.get("hidden"), Some(&Value::Bool(true)));
+            assert_eq!(metric(hidden, "x"), 0.0);
+            assert_eq!(metric(hidden, "width"), 0.0);
+        }
+        let empty = boxes.get("/svg[1]/g[1]/g[1]").expect("empty group");
+        assert_eq!(metric(empty, "x"), 20.0);
+        assert_eq!(metric(empty, "y"), 30.0);
+        assert_eq!(metric(empty, "width"), 0.0);
+        assert_eq!(metric(empty, "height"), 0.0);
     }
 
     #[test]
@@ -1900,5 +3391,191 @@ mod tests {
         assert!(!text_has_line_overflow(&node));
         node.text_lines[0].width = 41.0;
         assert!(text_has_line_overflow(&node));
+    }
+
+    fn source(syntax: sm::StyleSyntax, text: &str) -> sm::StyleSource {
+        sm::StyleSource {
+            syntax,
+            text: text.to_owned(),
+            location: sm::Location {
+                file: String::new(),
+                line: 0,
+                column: 0,
+                start: 0,
+                end: 0,
+            },
+        }
+    }
+
+    #[test]
+    fn svg_number_lists_reject_unparsed_text_instead_of_skipping_it() {
+        assert_eq!(svg_numbers("0,0 24 24"), Some(vec![0.0, 0.0, 24.0, 24.0]));
+        assert_eq!(svg_numbers("1e1-2.5"), Some(vec![10.0, -2.5]));
+        // Adjacent decimal points are not split into two numbers here; unproven, not guessed.
+        assert_eq!(svg_numbers("2.5.5"), None);
+        for invalid in ["0 0 24 24px", "0 0 a 24 24", "1 inf", "1e999"] {
+            assert_eq!(svg_numbers(invalid), None, "{invalid}");
+        }
+    }
+
+    #[test]
+    fn svg_viewport_attributes_outside_the_exact_grammar_stay_unproven() {
+        let mut svg = element("svg", "svg", Vec::new());
+        svg.props
+            .insert("viewBox".to_owned(), literal("0 0 24 24px"));
+        assert!(svg_viewport_matrix(&svg, 24.0, 24.0).is_err());
+        svg.props.insert("viewBox".to_owned(), literal("0 0 0 24"));
+        assert!(svg_viewport_matrix(&svg, 24.0, 24.0).is_err());
+        svg.props.insert("viewBox".to_owned(), literal("0 0 10 20"));
+        for invalid in [
+            "xMidYMidfoo",
+            "fooxMinYMin",
+            "xMinYMin meet extra",
+            "xMinYMin clip",
+            "",
+        ] {
+            svg.props
+                .insert("preserveAspectRatio".to_owned(), literal(invalid));
+            assert!(
+                svg_viewport_matrix(&svg, 40.0, 40.0).is_err(),
+                "{invalid:?}"
+            );
+        }
+        svg.props
+            .insert("preserveAspectRatio".to_owned(), literal("xMaxYMin slice"));
+        let matrix = svg_viewport_matrix(&svg, 40.0, 40.0).expect("exact grammar");
+        assert_eq!(
+            (matrix.a, matrix.d, matrix.e, matrix.f),
+            (4.0, 4.0, 0.0, 0.0)
+        );
+        svg.props
+            .insert("preserveAspectRatio".to_owned(), literal("xMaxYMid"));
+        let matrix = svg_viewport_matrix(&svg, 40.0, 40.0).expect("default meet");
+        assert_eq!(
+            (matrix.a, matrix.d, matrix.e, matrix.f),
+            (2.0, 2.0, 20.0, 0.0)
+        );
+    }
+
+    #[test]
+    fn svg_transform_lists_outside_the_grammar_stay_unproven() {
+        for invalid in [
+            "Translate(1 2)",
+            "translate(10px)",
+            "rotate(10 5)",
+            "skewX(10)",
+            "foo translate(1)",
+        ] {
+            assert!(
+                svg_attribute_transform_matrix(invalid).is_err(),
+                "{invalid}"
+            );
+        }
+        assert!(svg_attribute_transform_matrix("translate(1,2) rotate(90 1 1)").is_ok());
+    }
+
+    #[test]
+    fn svg_path_data_must_begin_with_moveto() {
+        assert!(svg_path_object_bbox("L 1 1").is_err());
+        assert!(svg_path_object_bbox("M0 0 L1e999 1").is_err());
+        assert_eq!(svg_path_object_bbox("").expect("empty path"), None);
+    }
+
+    #[test]
+    fn svg_bbox_refuses_unmodeled_or_engine_specific_shapes() {
+        let shape = |id: &str, tag: &str, attrs: &[(&str, &str)]| {
+            let mut node = element(id, tag, Vec::new());
+            for (name, value) in attrs {
+                node.props.insert((*name).to_owned(), literal(value));
+            }
+            node
+        };
+        let child =
+            |id: &str, tag: &str, attrs: &[(&str, &str)]| sm::Node::Element(shape(id, tag, attrs));
+        let rect = child("r", "rect", &[("width", "10"), ("height", "10")]);
+        // `switch` renders only its first passing child.
+        let switch = element("s", "switch", vec![rect.clone()]);
+        assert!(svg_element_bbox(&switch, 0).is_err());
+        // A nested viewport maps children through its own x/y/viewBox.
+        let nested = element("n", "svg", vec![rect.clone()]);
+        let group = element("g", "g", vec![sm::Node::Element(nested)]);
+        assert!(svg_element_bbox(&group, 0).is_err());
+        // An image without both sizes uses its natural size (`auto`).
+        let image = shape("i", "image", &[("width", "10")]);
+        assert!(svg_element_bbox(&image, 0).is_err());
+        // An ellipse with one radius uses it for both (`auto`).
+        let ellipse = shape("e", "ellipse", &[("rx", "4")]);
+        assert!(svg_element_bbox(&ellipse, 0).is_err());
+        // A zero-height child box: whether it widens the parent union is engine-specific.
+        let line = child(
+            "l",
+            "line",
+            &[("x1", "0"), ("y1", "5"), ("x2", "50"), ("y2", "5")],
+        );
+        let group = element("g2", "g", vec![rect.clone(), line]);
+        assert!(svg_element_bbox(&group, 0).is_err());
+        let negative = shape("neg", "circle", &[("r", "-1")]);
+        assert!(svg_element_bbox(&negative, 0).is_err());
+        let group = element("g3", "g", vec![rect]);
+        assert_eq!(
+            svg_element_bbox(&group, 0).expect("plain group"),
+            SvgRect {
+                x: 0.0,
+                y: 0.0,
+                width: 10.0,
+                height: 10.0,
+            }
+        );
+    }
+
+    #[test]
+    fn svg_geometry_decided_by_css_stays_unproven() {
+        // Geometry properties are CSS properties; the attribute is only the presentation
+        // declaration. Any other recorded winner leaves the geometry unproven.
+        let mut rect = element("r", "rect", Vec::new());
+        rect.props.insert("width".to_owned(), literal("10"));
+        rect.props.insert("height".to_owned(), literal("10"));
+        rect.style.push(sm::StyleDeclaration {
+            property: sm::StyleProperty::Width,
+            value: sm::StyleValue::Length {
+                value: 10.0,
+                unit: sm::LengthUnit::Px,
+            },
+            when: None,
+            provenance: None,
+            cascade: None,
+            from: source(sm::StyleSyntax::Inline, "width:10;"),
+        });
+        assert!(
+            svg_element_bbox(&rect, 0).is_ok(),
+            "presentation declaration"
+        );
+        rect.style.push(sm::StyleDeclaration {
+            property: sm::StyleProperty::Width,
+            value: sm::StyleValue::Length {
+                value: 50.0,
+                unit: sm::LengthUnit::Px,
+            },
+            when: None,
+            provenance: None,
+            cascade: None,
+            from: source(sm::StyleSyntax::Stylesheet, "width: 50px"),
+        });
+        assert!(svg_element_bbox(&rect, 0).is_err(), "author width");
+
+        let mut circle = element("c", "circle", Vec::new());
+        circle.props.insert("r".to_owned(), literal("4"));
+        circle.unmodeled_style.push(sm::UnmodeledStyle {
+            css_property: "r".to_owned(),
+            syntax: sm::StyleSyntax::Inline,
+            text: "r:4;".to_owned(),
+            affects_paint: true,
+            affects_layout: false,
+            location: source(sm::StyleSyntax::Inline, "").location,
+        });
+        assert!(svg_element_bbox(&circle, 0).is_ok(), "presentation r");
+        circle.unmodeled_style[0].syntax = sm::StyleSyntax::Stylesheet;
+        circle.unmodeled_style[0].text = "r: 8px".to_owned();
+        assert!(svg_element_bbox(&circle, 0).is_err(), "author r");
     }
 }
