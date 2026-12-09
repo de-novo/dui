@@ -2426,6 +2426,24 @@ fn replaced_inline_size(
     let ratio = number(&style.values, sm::StyleProperty::AspectRatio)
         .filter(|ratio| ratio.is_finite() && *ratio > 0.0)
         .or_else(|| natural.or(attribute_ratio).map(|(w, h)| w / h));
+    // A winning but unproven sizing declaration is not the same as no sizing declaration.
+    // Falling back to intrinsic/default dimensions would invent a concrete size that the
+    // cascade explicitly failed to prove, so the replaced size stays unknown instead.
+    for (property, name) in [
+        (sm::StyleProperty::Width, "width"),
+        (sm::StyleProperty::Height, "height"),
+        (sm::StyleProperty::MinWidth, "min-width"),
+        (sm::StyleProperty::MaxWidth, "max-width"),
+        (sm::StyleProperty::MinHeight, "min-height"),
+        (sm::StyleProperty::MaxHeight, "max-height"),
+    ] {
+        if style.unresolved_values.contains_key(&property) {
+            return Err(format!("{name} is not a proven length"));
+        }
+    }
+    let aspect_ratio_unproven = style
+        .unresolved_values
+        .contains_key(&sm::StyleProperty::AspectRatio);
     let specified = |property: sm::StyleProperty, attribute: &str| match style.values.get(&property)
     {
         Some(value) => replaced_length(Some(value), env, font_size),
@@ -2465,6 +2483,9 @@ fn replaced_inline_size(
         }
     };
     let height_auto = height.is_none();
+    if aspect_ratio_unproven && (width.is_none() || height.is_none()) {
+        return Err("aspect-ratio is not proven".to_owned());
+    }
     if width.is_none() {
         width = height
             .zip(ratio)
@@ -9299,6 +9320,121 @@ mod tests {
         assert!((icon.width - 32.0).abs() < 0.01, "{icon:?}");
         assert!((icon.height - 16.0).abs() < 0.01, "{icon:?}");
         assert!(icon.x > natural.x + natural.width, "{icon:?} {natural:?}");
+    }
+
+    #[test]
+    fn replaced_svg_with_unproven_css_size_stays_unknown() {
+        fn literal(value: &str) -> sm::Expr {
+            sm::Expr::Literal {
+                value: serde_json::Value::String(value.to_owned()),
+            }
+        }
+        let mut icon = element("unproven-icon", "svg", Vec::new());
+        icon.props
+            .insert("viewBox".to_owned(), literal("0 0 24 24"));
+        icon.style.extend([
+            declaration(
+                sm::StyleProperty::Width,
+                sm::StyleValue::Unresolved {
+                    reason: "test unproven width".to_owned(),
+                    text: "width: 1em".to_owned(),
+                    refinement: None,
+                },
+            ),
+            declaration(
+                sm::StyleProperty::Height,
+                sm::StyleValue::Unresolved {
+                    reason: "test unproven height".to_owned(),
+                    text: "height: 1em".to_owned(),
+                    refinement: None,
+                },
+            ),
+        ]);
+        let mut root = element("root", "div", vec![sm::Node::Element(icon)]);
+        root.style
+            .push(declaration(sm::StyleProperty::Width, px(300.0)));
+        let tree = layout_test_tree(root);
+        let icon = box_by_id(&tree, "unproven-icon");
+        assert_eq!(icon.width, 0.0, "{icon:?}");
+        assert_eq!(icon.height, 0.0, "{icon:?}");
+        assert!(
+            icon.unresolved
+                .iter()
+                .any(|entry| entry.contains("replaced element size is unknown")),
+            "{icon:?}"
+        );
+    }
+
+    #[test]
+    fn every_unproven_replaced_size_constraint_keeps_svg_size_unknown() {
+        fn literal(value: &str) -> sm::Expr {
+            sm::Expr::Literal {
+                value: serde_json::Value::String(value.to_owned()),
+            }
+        }
+        for property in [
+            sm::StyleProperty::Width,
+            sm::StyleProperty::Height,
+            sm::StyleProperty::MinWidth,
+            sm::StyleProperty::MaxWidth,
+            sm::StyleProperty::MinHeight,
+            sm::StyleProperty::MaxHeight,
+            sm::StyleProperty::AspectRatio,
+        ] {
+            let mut icon = element("icon", "svg", Vec::new());
+            icon.props
+                .insert("viewBox".to_owned(), literal("0 0 24 24"));
+            icon.style.push(declaration(
+                property,
+                sm::StyleValue::Unresolved {
+                    reason: "test unproven constraint".to_owned(),
+                    text: "unproven".to_owned(),
+                    refinement: None,
+                },
+            ));
+            let mut root = element("root", "div", vec![sm::Node::Element(icon)]);
+            root.style
+                .push(declaration(sm::StyleProperty::Width, px(300.0)));
+            let tree = layout_test_tree(root);
+            let icon = box_by_id(&tree, "icon");
+            assert_eq!(icon.width, 0.0, "{property:?}: {icon:?}");
+            assert_eq!(icon.height, 0.0, "{property:?}: {icon:?}");
+            assert!(
+                icon.unresolved
+                    .iter()
+                    .any(|entry| entry.contains("replaced element size is unknown")),
+                "{property:?}: {icon:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn unproven_aspect_ratio_does_not_invalidate_two_definite_replaced_dimensions() {
+        fn literal(value: &str) -> sm::Expr {
+            sm::Expr::Literal {
+                value: serde_json::Value::String(value.to_owned()),
+            }
+        }
+        let mut icon = element("icon", "svg", Vec::new());
+        icon.props
+            .insert("viewBox".to_owned(), literal("0 0 24 24"));
+        icon.style.extend([
+            declaration(sm::StyleProperty::Width, px(20.0)),
+            declaration(sm::StyleProperty::Height, px(20.0)),
+            declaration(
+                sm::StyleProperty::AspectRatio,
+                sm::StyleValue::Unresolved {
+                    reason: "test unproven aspect ratio".to_owned(),
+                    text: "var(--missing-ratio)".to_owned(),
+                    refinement: None,
+                },
+            ),
+        ]);
+        let root = element("root", "div", vec![sm::Node::Element(icon)]);
+        let tree = layout_test_tree(root);
+        let icon = box_by_id(&tree, "icon");
+        assert!((icon.width - 20.0).abs() < 0.01, "{icon:?}");
+        assert!((icon.height - 20.0).abs() < 0.01, "{icon:?}");
     }
 
     #[test]
