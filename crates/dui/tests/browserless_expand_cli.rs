@@ -4803,6 +4803,19 @@ fn write_route_inventory_shell_fixture(
             }
         }));
     }
+    let mut seen_files = std::collections::BTreeSet::new();
+    files.retain(|file| {
+        seen_files.insert(file["path"].as_str().expect("fixture file path").to_owned())
+    });
+    let mut seen_components = std::collections::BTreeSet::new();
+    components.retain(|component| {
+        seen_components.insert(
+            component["id"]
+                .as_str()
+                .expect("fixture component id")
+                .to_owned(),
+        )
+    });
     let model_dir = root.join("model");
     fs::create_dir_all(&model_dir).expect("model dir");
     let model = serde_json::json!({
@@ -4824,6 +4837,37 @@ fn write_route_inventory_shell_fixture(
     )
     .expect("snapshot.json");
     project
+}
+
+fn run_expand_screen(
+    model_path: &Path,
+    screen: &str,
+    out: &Path,
+    extra: &[&str],
+) -> (Value, String) {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_dui"));
+    command
+        .arg("expand")
+        .arg(model_path)
+        .arg("--screen")
+        .arg(screen)
+        .arg("--width")
+        .arg("1440")
+        .arg("--height")
+        .arg("920")
+        .arg("--out")
+        .arg(out)
+        .args(extra);
+    let output = command.output().expect("dui expand runs");
+    (
+        serde_json::from_slice(&output.stdout).unwrap_or_else(|_| {
+            serde_json::json!({
+                "status": "not-json",
+                "stderr": String::from_utf8_lossy(&output.stderr)
+            })
+        }),
+        String::from_utf8_lossy(&output.stderr).to_string(),
+    )
 }
 
 fn run_expand_component(
@@ -4964,6 +5008,128 @@ host.appendChild(view);
     );
     assert_eq!(report["routeProvenance"]["routingMode"], "hash");
     assert_eq!(report["routing"]["hashchangeListeners"], 1);
+}
+
+#[test]
+fn shared_screen_component_executes_once_per_route_and_component_only_fails_closed() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    let angular_json = r#"{
+  "version": 1,
+  "projects": {
+    "app": {
+      "projectType": "application",
+      "root": "",
+      "architect": {
+        "build": {
+          "options": {
+            "outputPath": { "base": "dist/app", "browser": "client" },
+            "index": "src/index.html"
+          }
+        }
+      }
+    }
+  }
+}"#;
+    let shared_js = r#"
+window.addEventListener('popstate', () => {});
+const host = document.querySelector('app-root');
+host.replaceChildren();
+const outlet = document.createElement('router-outlet');
+const view = document.createElement('section');
+view.id = 'shared-route-view';
+view.textContent = `route:${window.location.pathname}`;
+host.appendChild(outlet);
+host.appendChild(view);
+"#;
+    write_route_inventory_shell_fixture(
+        directory.path(),
+        angular_json,
+        Some("dist/app/client/index.html"),
+        shared_js,
+        &[
+            ("/alpha", "src/app/shared.component.ts", "SharedComponent"),
+            ("/beta", "src/app/shared.component.ts", "SharedComponent"),
+        ],
+        "/",
+    );
+    let model_path = directory.path().join("model/source-model.json");
+    let component = "src/app/shared.component.ts#SharedComponent";
+
+    for route in ["/alpha", "/beta"] {
+        let out = directory
+            .path()
+            .join(format!("shared-{}.json", route.trim_start_matches('/')));
+        let report_path = directory.path().join(format!(
+            "shared-{}.execution.json",
+            route.trim_start_matches('/')
+        ));
+        let (response, stderr) = run_expand_component(
+            &model_path,
+            component,
+            &out,
+            &[
+                "--execute",
+                "--execute-route",
+                route,
+                "--execution-report",
+                report_path.to_str().expect("report path"),
+            ],
+        );
+        assert_eq!(response["status"], "ok", "{stderr} {response}");
+        assert_eq!(response["execution"]["status"], "executed", "{response}");
+        let expanded = fs::read_to_string(&out).expect("expanded json");
+        let expected_text = format!("route:{route}");
+        assert_eq!(
+            expanded_text_by_id(&expanded, component, "shared-route-view").as_deref(),
+            Some(expected_text.as_str()),
+            "{expanded}"
+        );
+        let report: Value =
+            serde_json::from_slice(&fs::read(&report_path).expect("execution report"))
+                .expect("report json");
+        assert_eq!(report["routeProvenance"]["expectedRoute"], route);
+        assert_eq!(report["routeProvenance"]["settledRoute"], route);
+    }
+
+    let screen_out = directory.path().join("shared-screen-beta.json");
+    let (screen_response, screen_stderr) =
+        run_expand_screen(&model_path, "route:/beta", &screen_out, &["--execute"]);
+    assert_eq!(
+        screen_response["status"], "ok",
+        "{screen_stderr} {screen_response}"
+    );
+    assert_eq!(
+        screen_response["execution"]["status"], "executed",
+        "{screen_response}"
+    );
+    let screen_expanded = fs::read_to_string(&screen_out).expect("screen expanded json");
+    assert_eq!(
+        expanded_text_by_id(&screen_expanded, component, "shared-route-view").as_deref(),
+        Some("route:/beta"),
+        "{screen_expanded}"
+    );
+
+    let closed_out = directory.path().join("shared-component-only.json");
+    let (closed_response, closed_stderr) =
+        run_expand_component(&model_path, component, &closed_out, &["--execute"]);
+    assert_eq!(
+        closed_response["status"], "ok",
+        "{closed_stderr} {closed_response}"
+    );
+    assert_eq!(
+        closed_response["execution"]["status"], "execution-failed",
+        "{closed_response}"
+    );
+    let reason = closed_response["execution"]["reason"]
+        .as_str()
+        .unwrap_or_default();
+    assert!(
+        reason.contains("execution-input-missing")
+            && reason.contains("screen of 2 routes")
+            && reason.contains("/alpha")
+            && reason.contains("/beta"),
+        "component-only execution must fail closed with both routes: {reason}"
+    );
 }
 
 #[test]

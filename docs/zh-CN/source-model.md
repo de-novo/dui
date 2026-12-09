@@ -1,4 +1,5 @@
 # dui 源码模型
+> 也未同步 `--screen` 屏幕寻址展开以及 viewer/card 执行传递共享路由屏幕 concrete route 的规则。
 > 也未同步 never-settled 执行报告中 `settled` 的 quiet-settle 含义、`completedWithoutFatalError` 字段，以及所有 virtual timer/animation-frame mutation 的 time-dependent/unverified 规则。
 
 > 也未同步执行器在 drain 入口、每个 timer/animation-frame 回调之后、viewport 滚动位置之间以及 snapshot/serialization 前都等待 host task boundary 的单一 event-loop 规则。

@@ -941,6 +941,10 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>) {
                 );
                 return;
             };
+            let route = query
+                .get("route")
+                .filter(|value| !value.is_empty())
+                .cloned();
             let Some(width) = query
                 .get("width")
                 .and_then(|value| value.parse::<f64>().ok())
@@ -986,6 +990,7 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>) {
                     model,
                     revision: current_revision,
                     component: component.clone(),
+                    route,
                     state: state_name,
                     time,
                     width,
