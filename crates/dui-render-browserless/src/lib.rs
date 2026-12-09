@@ -195,6 +195,7 @@ impl Renderer for BrowserlessRenderer {
         let mut command = Command::new(resolve_program(&self.node()));
         command
             .arg("--experimental-vm-modules")
+            .arg("--battery-saver-mode")
             .arg(format!(
                 "--max-old-space-size={}",
                 old_space_mebibytes(job.memory_cap_bytes)
@@ -318,7 +319,7 @@ impl Renderer for BrowserlessRenderer {
         read_roots.sort();
         read_roots.dedup();
         let mut command = Command::new(resolve_program(&self.node()));
-        command.arg("--permission");
+        command.arg("--permission").arg("--battery-saver-mode");
         for root in read_roots {
             command.arg(format!("--allow-fs-read={}", root.display()));
         }
