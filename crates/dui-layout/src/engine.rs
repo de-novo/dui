@@ -1652,6 +1652,12 @@ fn taffy_style(style: &ComputedStyle, env: LayoutEnvironment, tag: &str, leaf: b
         },
         ..Default::default()
     };
+    out.text_align = match keyword(&style.values, sm::StyleProperty::TextAlign) {
+        Some("-webkit-left") => taffy::TextAlign::LegacyLeft,
+        Some("-webkit-center") => taffy::TextAlign::LegacyCenter,
+        Some("-webkit-right") => taffy::TextAlign::LegacyRight,
+        _ => taffy::TextAlign::Auto,
+    };
     let font_size = text_style(style, env).font.size;
     let explicit_display = keyword(&style.values, sm::StyleProperty::Display);
     let display = explicit_display.unwrap_or_else(|| default_display(tag));
@@ -5405,8 +5411,8 @@ fn inline_item_bounds_impl(
         };
         let mut cursor = line.x
             + match align {
-                Some("center") => (available_width - line.width) / 2.0,
-                Some("right") | Some("end") => available_width - line.width,
+                Some("center") | Some("-webkit-center") => (available_width - line.width) / 2.0,
+                Some("right") | Some("end") | Some("-webkit-right") => available_width - line.width,
                 _ => 0.0,
             }
             .max(0.0);
@@ -5477,8 +5483,8 @@ fn inline_text_fragments(
         };
         let mut cursor = line.x
             + match align {
-                Some("center") => (available_width - line.width) / 2.0,
-                Some("right") | Some("end") => available_width - line.width,
+                Some("center") | Some("-webkit-center") => (available_width - line.width) / 2.0,
+                Some("right") | Some("end") | Some("-webkit-right") => available_width - line.width,
                 _ => 0.0,
             }
             .max(0.0);
@@ -7676,6 +7682,125 @@ mod tests {
         let lines = &box_by_id(&tree, "root").text_lines;
         assert_eq!(lines.len(), 1);
         assert!((lines[0].x - 89.6).abs() < 0.01, "{:?}", lines[0]);
+    }
+
+    #[test]
+    fn webkit_text_align_values_align_inline_content_as_physical_alignments() {
+        for (value, expected_x) in [
+            ("-webkit-left", 0.0),
+            ("-webkit-center", 44.8),
+            ("-webkit-right", 89.6),
+        ] {
+            let mut root = sized_text_root("root", "aa", 100.0);
+            root.style
+                .push(declaration(sm::StyleProperty::TextAlign, keyword(value)));
+            let tree = layout_test_tree(root);
+            let lines = &box_by_id(&tree, "root").text_lines;
+            assert_eq!(lines.len(), 1);
+            assert!(
+                (lines[0].x - expected_x).abs() < 0.01,
+                "{value} line x: {:?}",
+                lines[0]
+            );
+        }
+    }
+
+    #[test]
+    fn webkit_center_aligns_an_overconstrained_block_child() {
+        let mut child = element("child", "div", Vec::new());
+        child
+            .style
+            .push(declaration(sm::StyleProperty::Width, px(200.0)));
+        child
+            .style
+            .push(declaration(sm::StyleProperty::Height, px(20.0)));
+        let mut root = element("root", "div", vec![sm::Node::Element(child)]);
+        root.style
+            .push(declaration(sm::StyleProperty::Width, px(500.0)));
+        root.style.push(declaration(
+            sm::StyleProperty::TextAlign,
+            keyword("-webkit-center"),
+        ));
+        let tree = layout_test_tree(root);
+        let child = box_by_id(&tree, "child");
+        assert!((child.x - 150.0).abs() < 0.01, "{child:?}");
+    }
+
+    #[test]
+    fn webkit_right_aligns_an_overconstrained_block_child() {
+        let mut child = element("child", "div", Vec::new());
+        child
+            .style
+            .push(declaration(sm::StyleProperty::Width, px(200.0)));
+        child
+            .style
+            .push(declaration(sm::StyleProperty::Height, px(20.0)));
+        let mut root = element("root", "div", vec![sm::Node::Element(child)]);
+        root.style
+            .push(declaration(sm::StyleProperty::Width, px(500.0)));
+        root.style.push(declaration(
+            sm::StyleProperty::TextAlign,
+            keyword("-webkit-right"),
+        ));
+        let tree = layout_test_tree(root);
+        let child = box_by_id(&tree, "child");
+        assert!((child.x - 300.0).abs() < 0.01, "{child:?}");
+    }
+
+    #[test]
+    fn the_innermost_webkit_alignment_wins_for_nested_blocks() {
+        let mut grandchild = element("grandchild", "div", Vec::new());
+        grandchild
+            .style
+            .push(declaration(sm::StyleProperty::Width, px(200.0)));
+        grandchild
+            .style
+            .push(declaration(sm::StyleProperty::Height, px(20.0)));
+        let mut inner = element("inner", "div", vec![sm::Node::Element(grandchild)]);
+        inner
+            .style
+            .push(declaration(sm::StyleProperty::Width, px(400.0)));
+        inner.style.push(declaration(
+            sm::StyleProperty::TextAlign,
+            keyword("-webkit-right"),
+        ));
+        let mut outer = element("outer", "div", vec![sm::Node::Element(inner)]);
+        outer
+            .style
+            .push(declaration(sm::StyleProperty::Width, px(500.0)));
+        outer.style.push(declaration(
+            sm::StyleProperty::TextAlign,
+            keyword("-webkit-center"),
+        ));
+        let tree = layout_test_tree(outer);
+        let inner = box_by_id(&tree, "inner");
+        let grandchild = box_by_id(&tree, "grandchild");
+        assert!((inner.x - 50.0).abs() < 0.01, "{inner:?}");
+        assert!((grandchild.x - 250.0).abs() < 0.01, "{grandchild:?}");
+    }
+
+    #[test]
+    fn webkit_alignment_does_not_realign_a_child_with_an_auto_end_margin() {
+        let mut child = element("child", "div", Vec::new());
+        child
+            .style
+            .push(declaration(sm::StyleProperty::Width, px(200.0)));
+        child
+            .style
+            .push(declaration(sm::StyleProperty::Height, px(20.0)));
+        child
+            .style
+            .push(declaration(sm::StyleProperty::MarginEnd, keyword("auto")));
+        let mut root = element("root", "div", vec![sm::Node::Element(child)]);
+        root.style
+            .push(declaration(sm::StyleProperty::Width, px(500.0)));
+        root.style.push(declaration(
+            sm::StyleProperty::TextAlign,
+            keyword("-webkit-center"),
+        ));
+        let tree = layout_test_tree(root);
+        let child = box_by_id(&tree, "child");
+        assert!((child.x - 0.0).abs() < 0.01, "{child:?}");
     }
 
     #[test]

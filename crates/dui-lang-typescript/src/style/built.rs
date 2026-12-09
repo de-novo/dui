@@ -2766,7 +2766,17 @@ impl<'a> Sheet<'a> {
                 "pre-line",
                 "break-spaces",
             ],
-            P::TextAlign => &["start", "end", "left", "right", "center", "justify"],
+            P::TextAlign => &[
+                "start",
+                "end",
+                "left",
+                "right",
+                "center",
+                "justify",
+                "-webkit-left",
+                "-webkit-center",
+                "-webkit-right",
+            ],
             _ => &[],
         };
         if !keywords.is_empty() {

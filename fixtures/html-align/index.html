@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HTML align descendants fixture</title>
+<style>
+html,body{margin:0;padding:0;font:16px/20px sans-serif}
+.probe{width:80vw;margin:0 0 8px;padding:0}
+.child{width:200px;height:20px;margin:0;padding:0}
+.inner{width:70vw;margin:0;padding:0}
+#align-table{border-collapse:collapse;margin:0 0 8px;padding:0}
+#align-table td{padding:0}
+</style>
+</head>
+<body>
+<div id="case-center" class="probe" align="center">Centered text<div id="center-child" class="child"></div></div>
+<table id="align-table" class="probe"><tbody><tr><td id="right-cell" align="right">Right text<div id="right-child" class="child"></div></td></tr></tbody></table>
+<div id="outer" class="probe" align="center"><div id="inner" class="inner" align="right">Nested text<div id="grandchild" class="child"></div></div></div>
+<div id="auto-case" class="probe" align="center"><div id="auto-child" class="child" style="margin-left:auto"></div></div>
+</body>
+</html>
