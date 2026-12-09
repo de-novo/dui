@@ -1458,7 +1458,8 @@ function layoutMulticolContainers(root: ParentNode, input: Required<RenderInput>
       const childComputedStyle = getComputedStyle(child);
       const childDisplay = childComputedStyle.display;
       const childPosition = childComputedStyle.position;
-      const monolithic = ["IMG", "SVG", "VIDEO", "AUDIO", "CANVAS", "IFRAME", "OBJECT", "EMBED", "INPUT", "TEXTAREA", "SELECT"].includes(child.tagName);
+      const monolithicTags = ["IMG", "SVG", "VIDEO", "AUDIO", "CANVAS", "IFRAME", "OBJECT", "EMBED", "INPUT", "TEXTAREA", "SELECT"];
+      const monolithic = monolithicTags.includes(child.tagName) || monolithicTags.includes(child.dataset.duiReplacedTag ?? "");
       const avoid = ["avoid", "avoid-column"].includes(child.dataset.duiBreakInside ?? "");
       if (child.dataset.duiColumnSpan === "all") {
         markMulticolUnsupported(container, "column-span all is not representable without fragmentation", child);
@@ -2932,6 +2933,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
         ? placeholder(`unrenderable (${canvasReason})`, String(node.location?.file ?? ""), "canvas")
         : createElementForTag(node.kind === "layer" ? "div" : roleTag(node), parentNamespace);
     element.dataset.duiNode = node.id;
+    if (missingImageBytes && typeof node.tag === "string") element.dataset.duiReplacedTag = node.tag.toUpperCase();
     if (node.id) targets.set(node.id, element);
     applyProps(element, node, scope);
     if (missingImageBytes || canvasReason) element.classList.add("dui-placeholder");
