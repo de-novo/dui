@@ -824,7 +824,14 @@ async function drainVirtualTimers(maxCallbacks = 512) {
     } catch (error) {
       errors.push(serializeError(error, { type: 'timer-error' }));
     }
-    await new Promise((resolve) => queueMicrotask(resolve));
+    // A browser performs a microtask checkpoint after each task and empties that
+    // queue before choosing the next task. One queued sentinel observes only the
+    // first generation of promise continuations, so continuations that schedule
+    // follow-up work can otherwise be stamped with a much later timer's virtual
+    // time. Yielding to a host task boundary is the executor's deterministic way
+    // to observe that the host microtask queue has emptied; the application never
+    // receives access to the host task source itself.
+    await new Promise((resolve) => setImmediate(resolve));
     attributeTimeMutations(timeObserver.takeRecords());
     timeObserver.disconnect();
     if (settleTime !== null && runningCallbackStateTime > settleTime) {
@@ -5419,9 +5426,9 @@ try {
   moduleError = serializeError(error, { type: 'module-error' });
 }
 
-// React uses microtasks plus MessageChannel/macrotask scheduler work. Alternate a
-// host task yield with virtual-timer draining. A continuous interval reaches the
-// explicit callback bound instead of hanging the process.
+// Applications often split rendering between microtasks and task-queue scheduler
+// work. Alternate a host task yield with virtual-timer draining. A continuous
+// interval reaches the explicit callback bound instead of hanging the process.
 let timerDrain = { fired: 0, remaining: 0, virtualNow: 0 };
 let viewportScrollThrough = { scrolled: false, positions: 0, scrollHeight: 0 };
 try {

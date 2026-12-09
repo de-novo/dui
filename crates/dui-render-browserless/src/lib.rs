@@ -487,6 +487,79 @@ document.head.appendChild(link);
         );
     }
 
+    #[test]
+    fn microtask_continuations_finish_before_later_virtual_timers() {
+        let directory = tempfile::tempdir().expect("fixture");
+        let build = directory.path().join("build");
+        fs::create_dir_all(&build).expect("build");
+        let html = build.join("index.html");
+        fs::write(
+            &html,
+            r#"<!doctype html><html><head><script type="module">
+const status = document.createElement('div');
+status.id = 'status';
+status.textContent = 'loading';
+document.body.appendChild(status);
+setTimeout(() => {
+  Promise.resolve()
+    .then(() => Promise.resolve())
+    .then(() => {
+      setTimeout(() => {
+        const row = document.createElement('div');
+        row.id = 'row';
+        row.textContent = 'loaded row';
+        document.body.appendChild(row);
+      }, 0);
+    });
+}, 1000);
+setTimeout(() => {
+  document.body.setAttribute('data-' + 'late', 'yes');
+}, 300000);
+</script></head><body></body></html>"#,
+        )
+        .expect("html");
+        let job = BrowserlessExecutionJob {
+            artifact_root: build.clone(),
+            html,
+            module: None,
+            project_root: None,
+            base_url: "https://dui.local/".into(),
+            width: 800,
+            height: 600,
+            state: serde_json::json!({
+                "executionTime": {"selection": "time", "timeMs": 1000},
+                "environment": {"resources": {}}
+            }),
+            bootstrap_js: None,
+            measurement_feedback: None,
+            probe_global: None,
+            document_scripts: true,
+            shell_classic_scripts: false,
+            timeout: Duration::from_secs(10),
+            memory_cap_bytes: 512 * 1024 * 1024,
+            output_size_cap_bytes: 64 * 1024 * 1024,
+            cancellation: None,
+        };
+        let mut renderer = BrowserlessRenderer::new();
+        let output = renderer.execute_browserless(&job).expect("execution");
+        assert_eq!(output.output["settled"], true, "{}", output.output);
+        assert_eq!(
+            output.output["timeStates"]["selection"]["timeMs"],
+            serde_json::json!(1000),
+            "{}",
+            output.output
+        );
+        assert_eq!(
+            output.output["timeStates"]["selectionError"],
+            serde_json::Value::Null,
+            "{}",
+            output.output
+        );
+        let html = output.output["html"].as_str().expect("html");
+        assert!(html.contains(r#"id="row""#), "{html}");
+        assert!(!html.contains("data-late"), "{html}");
+    }
+
     fn server_fixture(entry_source: &str) -> (tempfile::TempDir, BrowserlessServerRenderJob) {
         let directory = tempfile::tempdir().expect("fixture");
         let build = directory.path().join("build");
