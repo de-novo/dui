@@ -7,7 +7,7 @@
 html,body{margin:0;padding:0;font:16px/20px sans-serif}
 .probe{width:100%;max-width:500px;margin:0 0 20px;padding:0;border:0}
 #balanced{column-count:3;column-gap:10px}
-.card{display:block;break-inside:avoid;margin:0;padding:0;border:0;overflow:hidden}
+.card{display:block;break-inside:avoid;margin:0 0 12px;padding:0;border:0;overflow:hidden}
 .h100{height:100px}.h120{height:120px}.h80{height:80px}.h60{height:60px}.h40{height:40px}
 #width-driven{column-width:100px;column-gap:10px}
 #image-case{column-count:2;column-gap:10px}
@@ -33,8 +33,8 @@ html,body{margin:0;padding:0;font:16px/20px sans-serif}
 <div id="width-card-4" class="card h40">width four</div>
 </div>
 <div id="image-case" class="probe">
-<img id="image-card-1" class="image-card" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect width='40' height='40' fill='%2380a'/%3E%3C/svg%3E">
-<img id="image-card-2" class="image-card" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect width='40' height='40' fill='%23088'/%3E%3C/svg%3E">
+<img id="image-card-1" class="image-card" alt="" src="./purple.svg">
+<img id="image-card-2" class="image-card" alt="" src="./teal.svg">
 </div>
 <div id="breakable" class="probe"><div id="breakable-text" class="breakable">Breakable text content that is deliberately long enough to need more than one line in a narrow column. It has no break-inside avoidance, so a faithful multi-column implementation may fragment it and this fixture must stay unresolved.</div></div>
 <div id="span-case" class="probe">

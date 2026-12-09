@@ -1380,9 +1380,17 @@ function multicolColumnCountWidth(
   return [usedCount, Math.max(0, (availableWidth + gap) / usedCount - gap)];
 }
 
-function markMulticolUnsupported(container: HTMLElement, reason: string): void {
+function appendDatasetReason(element: HTMLElement, reason: string): void {
+  const parts = (element.dataset.duiUnresolved ?? "").split(" | ").filter(Boolean);
+  if (!parts.includes(reason)) parts.push(reason);
+  element.dataset.duiUnresolved = parts.join(" | ");
+  element.classList.add("dui-unresolved");
+}
+
+function markMulticolUnsupported(container: HTMLElement, reason: string, child?: HTMLElement): void {
   container.dataset.duiMulticolUnresolved = reason;
-  container.classList.add("dui-unresolved");
+  appendDatasetReason(container, reason);
+  if (child) appendDatasetReason(child, reason);
 }
 
 /**
@@ -1445,21 +1453,25 @@ function layoutMulticolContainers(root: ParentNode, input: Required<RenderInput>
     }
     let unsupported = false;
     for (const child of childElements) {
-      const childDisplay = getComputedStyle(child).display;
-      const childPosition = getComputedStyle(child).position;
+      const childComputedStyle = getComputedStyle(child);
+      const childDisplay = childComputedStyle.display;
+      const childPosition = childComputedStyle.position;
       const monolithic = ["IMG", "SVG", "VIDEO", "AUDIO", "CANVAS", "IFRAME", "OBJECT", "EMBED", "INPUT", "TEXTAREA", "SELECT"].includes(child.tagName);
       const avoid = ["avoid", "avoid-column"].includes(child.dataset.duiBreakInside ?? "");
       if (child.dataset.duiColumnSpan === "all") {
-        markMulticolUnsupported(container, "column-span all is not representable without fragmentation");
+        markMulticolUnsupported(container, "column-span all is not representable without fragmentation", child);
         unsupported = true;
       } else if (child.hasAttribute("data-dui-multicol-count") || child.hasAttribute("data-dui-multicol-width")) {
-        markMulticolUnsupported(container, "nested multi-column layout");
+        markMulticolUnsupported(container, "nested multi-column layout", child);
         unsupported = true;
       } else if (!(avoid || monolithic)) {
-        markMulticolUnsupported(container, "breakable block content would fragment across columns");
+        markMulticolUnsupported(container, "breakable block content would fragment across columns", child);
         unsupported = true;
       } else if (!["block", "flow-root", "list-item"].includes(childDisplay) || childPosition !== "static") {
-        markMulticolUnsupported(container, "only static in-flow block-level children are proven");
+        markMulticolUnsupported(container, "only static in-flow block-level children are proven", child);
+        unsupported = true;
+      } else if (cssPixels(childComputedStyle.marginTop) < 0 || cssPixels(childComputedStyle.marginBottom) < 0) {
+        markMulticolUnsupported(container, "negative vertical child margins are not proven", child);
         unsupported = true;
       }
     }
@@ -1494,53 +1506,72 @@ function layoutMulticolContainers(root: ParentNode, input: Required<RenderInput>
     const containerRect = container.getBoundingClientRect();
     const contentX = containerRect.left + borderLeft + paddingLeft;
     const contentY = containerRect.top + borderTop + paddingTop;
-    const measurements = childElements.map((child) => {
+    const measurements = childElements.map((child, index) => {
       const childComputed = getComputedStyle(child);
       return {
         child,
+        index,
         rect: child.getBoundingClientRect(),
         marginLeft: cssPixels(childComputed.marginLeft),
         marginTop: cssPixels(childComputed.marginTop),
-        height:
-          cssPixels(childComputed.marginTop) + child.offsetHeight + cssPixels(childComputed.marginBottom),
+        marginBottom: cssPixels(childComputed.marginBottom),
+        height: child.offsetHeight,
       };
     });
-    const total = measurements.reduce((sum, item) => sum + item.height, 0);
-    let low = measurements.reduce((maximum, item) => Math.max(maximum, item.height), 0);
-    let high = Math.max(total, low);
+    const verticalGap = (previousBottom: number, nextTop: number) => Math.max(previousBottom, nextTop);
+    const distribute = (limit: number) => {
+      const assignments = new Map<HTMLElement, { column: number; y: number }>();
+      let column = 0;
+      let columnBottom = 0;
+      let maximum = 0;
+      let overflowed = false;
+      let hasItem = false;
+      let previousBottom = 0;
+      for (const item of measurements) {
+        let itemY = hasItem
+          ? columnBottom + verticalGap(previousBottom, item.marginTop)
+          : item.index === 0
+            ? Math.max(0, item.marginTop)
+            : 0;
+        let nextBottom = itemY + item.height;
+        if (nextBottom > limit + 0.0001) {
+          if (hasItem && column + 1 < columnCount) {
+            column += 1;
+            itemY = 0;
+            nextBottom = item.height;
+          } else {
+            overflowed = true;
+          }
+        }
+        if (nextBottom > limit + 0.0001) overflowed = true;
+        assignments.set(item.child, { column, y: itemY });
+        columnBottom = nextBottom;
+        maximum = Math.max(maximum, columnBottom);
+        previousBottom = item.marginBottom;
+        hasItem = true;
+      }
+      return { assignments, maximum, overflowed };
+    };
+    const singleColumnHeight = measurements.reduce((sum, item) => {
+      const margin = item.index === 0 ? Math.max(0, item.marginTop) : verticalGap(measurements[item.index - 1].marginBottom, item.marginTop);
+      return sum + margin + item.height;
+    }, 0);
+    let low = measurements.reduce(
+      (maximum, item) => Math.max(maximum, item.height + (item.index === 0 ? Math.max(0, item.marginTop) : 0)),
+      0,
+    );
+    let high = Math.max(singleColumnHeight, low);
     for (let iteration = 0; iteration < 48; iteration += 1) {
       const middle = (low + high) / 2;
-      let usedColumns = 1;
-      let usedHeight = 0;
-      for (const item of measurements) {
-        if (usedHeight > 0 && usedHeight + item.height > middle + 0.0001) {
-          usedColumns += 1;
-          usedHeight = 0;
-        }
-        usedHeight += item.height;
-      }
-      if (usedColumns <= columnCount) high = middle;
-      else low = middle;
+      if (distribute(middle).overflowed) low = middle;
+      else high = middle;
     }
-    const limit = high;
-    const assignments = new Map<HTMLElement, { column: number; y: number }>();
-    let column = 0;
-    let columnY = 0;
-    let maximumColumnHeight = 0;
-    for (const item of measurements) {
-      if (columnY > 0 && columnY + item.height > limit + 0.0001 && column + 1 < columnCount) {
-        column += 1;
-        columnY = 0;
-      }
-      assignments.set(item.child, { column, y: columnY });
-      columnY += item.height;
-      maximumColumnHeight = Math.max(maximumColumnHeight, columnY);
-    }
+    const { assignments, maximum: maximumColumnHeight } = distribute(high);
     for (const item of measurements) {
       const assignment = assignments.get(item.child);
       if (!assignment) continue;
       const targetX = contentX + assignment.column * (columnWidth + gap) + item.marginLeft;
-      const targetY = contentY + assignment.y + item.marginTop;
+      const targetY = contentY + assignment.y;
       item.child.style.position = "relative";
       item.child.style.left = `${targetX - item.rect.left}px`;
       item.child.style.top = `${targetY - item.rect.top}px`;
