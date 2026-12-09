@@ -1,5 +1,6 @@
 # dui 소스 모델
 
+> 또한 실행 시간 상태(`executedDocument.time`, `time:` provenance, 최대 8개 상태·settle 후 10000 ms 범위, zero-delay continuation 귀속, `--execute-time-ms`와 viewer `time` 선택) 규칙은 아직 동기화되지 않았습니다.
 > ⚠️ 이 번역은 최신이 아닐 수 있다. [영어 원문](../en/source-model.md)을 기준으로 본다.
 > 또한 browserless worker의 V8 battery-saver 모드와 machine load 아래 대형 jsdom 애플리케이션의 CPU budget 소비 측정 정책 설명은 아직 동기화되지 않았습니다 (#975).
 > 2026-12-09: 영어판에 정적 원격 스타일시트 증거 설명(#969)이 추가되었다. 이 번역은 아직 반영하지 않았다.

@@ -194,7 +194,7 @@ impl<'a> Check<'a> {
             if let Some(time) = document.time.as_ref() {
                 let pointer = "/executedDocument/time";
                 if time.max_states == 0 || time.horizon_ms == 0 {
-                    self.error(pointer.into(), "time-state bounds must be positive");
+                    self.error(pointer, "time-state bounds must be positive");
                 }
                 if time.offered.len() as u64 > time.max_states {
                     self.error(
