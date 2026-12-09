@@ -1246,6 +1246,78 @@ function elementFontSize(element: HTMLElement): number {
   return Number.parseFloat(window.getComputedStyle(element).fontSize) || 16;
 }
 
+const REPLACED_ELEMENT_TAGS = new Set([
+  "img",
+  "svg",
+  "video",
+  "audio",
+  "canvas",
+  "iframe",
+  "object",
+  "embed",
+  "input",
+  "textarea",
+  "select",
+]);
+const REPLACED_SIZE_PROPERTIES = new Set([
+  "width",
+  "height",
+  "minWidth",
+  "maxWidth",
+  "minHeight",
+  "maxHeight",
+]);
+
+function missingReplacedDimension(values: StyleValues, property: "width" | "height"): boolean {
+  const value = values[property];
+  return value === undefined || (value.kind === "keyword" && value.value === "auto");
+}
+
+// A winning but unproven sizing declaration is not the same as no sizing declaration.
+// In a real browser an omitted SVG size falls back to the default object size or to
+// ratio/container negotiation. Keep the whole replaced size at the renderer's unknown
+// zero representation instead of letting the browser invent that fallback.
+function unprovenReplacedSizeReason(
+  node: Json,
+  values: StyleValues,
+  unresolved: UnresolvedIssue[],
+): string | undefined {
+  const tag = String(node.tag ?? "").toLowerCase();
+  if (!REPLACED_ELEMENT_TAGS.has(tag)) return undefined;
+  const properties = new Set(unresolved.map((issue) => issue.property));
+  for (const property of REPLACED_SIZE_PROPERTIES) {
+    if (properties.has(property)) return `${property} is not a proven length`;
+  }
+  if (
+    properties.has("aspectRatio") &&
+    (missingReplacedDimension(values, "width") || missingReplacedDimension(values, "height"))
+  )
+    return "aspect-ratio is not proven";
+  return undefined;
+}
+
+function neutralizeUnprovenReplacedSize(
+  element: HTMLElement,
+  node: Json,
+  values: StyleValues,
+  unresolved: UnresolvedIssue[],
+): void {
+  const reason = unprovenReplacedSizeReason(node, values, unresolved);
+  if (!reason) return;
+  element.style.width = "0px";
+  element.style.height = "0px";
+  element.style.minWidth = "0px";
+  element.style.minHeight = "0px";
+  element.style.maxWidth = "0px";
+  element.style.maxHeight = "0px";
+  element.style.removeProperty("aspect-ratio");
+  unresolved.push({
+    property: "replacedSize",
+    text: `replaced element size is unknown: ${reason}`,
+    reason,
+  });
+}
+
 function applyResolvedStyle(
   element: HTMLElement,
   values: StyleValues,
@@ -2355,6 +2427,21 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       );
       addUnprovenFontFamilyEvidence(computed.values, computed.unresolved, unprovenFonts);
       containUncertainPercentTransform(computed.values, computed.unresolved);
+      applyResolvedStyle(
+        entry.element,
+        computed.values,
+        input,
+        entry.node.role,
+        computed.unresolved,
+      );
+      applyInlineStyleProp(entry.element, entry.node, entry.scope);
+      neutralizeUnprovenReplacedSize(
+        entry.element,
+        entry.node,
+        computed.values,
+        computed.unresolved,
+      );
+      applyImageFallbackDimensions(entry);
       const unresolved = elementUnresolvedIssues(entry.node, computed.unresolved);
       const hasUnresolvedVisibility = unresolved.some((issue) => issue.property === "visibility");
       entry.element.dataset.duiUnresolved = unresolvedDataset(unresolved);
@@ -2364,15 +2451,6 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
         (input.unresolvedLabels && unresolved.length > 0) || hasUnresolvedVisibility,
       );
       updateUnresolvedLabel(entry.label, unresolved, input.unresolvedLabels);
-      applyResolvedStyle(
-        entry.element,
-        computed.values,
-        input,
-        entry.node.role,
-        computed.unresolved,
-      );
-      applyInlineStyleProp(entry.element, entry.node, entry.scope);
-      applyImageFallbackDimensions(entry);
     }
     markRegionPlaceholders(mount);
     positionUnresolvedLabels(rendered, labelLayer, mount);
@@ -2583,8 +2661,6 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     );
     addUnprovenFontFamilyEvidence(computed.values, computed.unresolved, unprovenFonts);
     containUncertainPercentTransform(computed.values, computed.unresolved);
-    const unresolved = elementUnresolvedIssues(node, computed.unresolved);
-    const hasUnresolvedVisibility = unresolved.some((issue) => issue.property === "visibility");
     const childValues = computed.values;
     const label = document.createElement("small");
     label.className = "dui-unresolved-label";
@@ -2602,7 +2678,10 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     rendered.push(renderedEntry);
     applyResolvedStyle(element, computed.values, input, node.role, computed.unresolved);
     applyInlineStyleProp(element, node, scope);
+    neutralizeUnprovenReplacedSize(element, node, computed.values, computed.unresolved);
     applyImageFallbackDimensions(renderedEntry);
+    const unresolved = elementUnresolvedIssues(node, computed.unresolved);
+    const hasUnresolvedVisibility = unresolved.some((issue) => issue.property === "visibility");
     element.dataset.duiUnresolved = unresolvedDataset(unresolved);
     setFontEvidenceDataset(element, unresolved);
     element.classList.toggle(
