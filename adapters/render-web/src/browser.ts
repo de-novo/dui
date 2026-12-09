@@ -1277,7 +1277,11 @@ function missingReplacedDimension(values: StyleValues, property: "width" | "heig
 // In a real browser an omitted SVG size falls back to the default object size or to
 // ratio/container negotiation. Keep the whole replaced size at the renderer's unknown
 // zero representation instead of letting the browser invent that fallback.
-function unprovenReplacedSizeReason(node: Json, values: StyleValues, unresolved: UnresolvedIssue[]): string | undefined {
+function unprovenReplacedSizeReason(
+  node: Json,
+  values: StyleValues,
+  unresolved: UnresolvedIssue[],
+): string | undefined {
   const tag = String(node.tag ?? "").toLowerCase();
   if (!REPLACED_ELEMENT_TAGS.has(tag)) return undefined;
   const properties = new Set(unresolved.map((issue) => issue.property));
@@ -1292,7 +1296,12 @@ function unprovenReplacedSizeReason(node: Json, values: StyleValues, unresolved:
   return undefined;
 }
 
-function neutralizeUnprovenReplacedSize(element: HTMLElement, node: Json, values: StyleValues, unresolved: UnresolvedIssue[]): void {
+function neutralizeUnprovenReplacedSize(
+  element: HTMLElement,
+  node: Json,
+  values: StyleValues,
+  unresolved: UnresolvedIssue[],
+): void {
   const reason = unprovenReplacedSizeReason(node, values, unresolved);
   if (!reason) return;
   element.style.width = "0px";
@@ -2426,7 +2435,12 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
         computed.unresolved,
       );
       applyInlineStyleProp(entry.element, entry.node, entry.scope);
-      neutralizeUnprovenReplacedSize(entry.element, entry.node, computed.values, computed.unresolved);
+      neutralizeUnprovenReplacedSize(
+        entry.element,
+        entry.node,
+        computed.values,
+        computed.unresolved,
+      );
       applyImageFallbackDimensions(entry);
       const unresolved = elementUnresolvedIssues(entry.node, computed.unresolved);
       const hasUnresolvedVisibility = unresolved.some((issue) => issue.property === "visibility");
