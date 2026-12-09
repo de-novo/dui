@@ -8,7 +8,7 @@ fn static_host_style_objects_track_parsed_importance() {
     fs::write(
         dir.path().join("App.tsx"),
         r##"export default function App() {
-  return <main style={{ color: "#ff0000 !important", width: "10px" }} />;
+  return <main style={{ color: "#ff0000 !important", width: "10px", opacity: Math.random() }} />;
 }
 "##,
     )
@@ -26,5 +26,6 @@ fn static_host_style_objects_track_parsed_importance() {
     };
     assert_eq!(importance(m::StyleProperty::Color), Some(Some(true)));
     assert_eq!(importance(m::StyleProperty::Width), Some(Some(false)));
-    assert!(root.unresolved_style.is_empty(), "{root:#?}");
+    assert_eq!(importance(m::StyleProperty::Opacity), None);
+    assert_eq!(root.unresolved_style.len(), 1, "{root:#?}");
 }

@@ -400,15 +400,15 @@ pub(crate) fn value_attribute(
         if !class && first(value).is_some() && unwrap_expr(value).kind() == "object" {
             for pair in children(unwrap_expr(value)) {
                 let literal = field(pair, "value").and_then(|raw| crate::literal(f, raw));
-                let (value_text, importance) = literal
-                    .as_ref()
-                    .and_then(|value| value.as_str())
-                    .map(|text| {
+                let (value_text, importance) = match literal.as_ref() {
+                    Some(serde_json::Value::String(text)) => {
                         let (stripped, importance) =
                             dui_css::syntax::split_declaration_importance(text);
                         (Some(stripped), importance)
-                    })
-                    .unwrap_or((None, Some(false)));
+                    }
+                    Some(_) => (None, Some(false)),
+                    None => (None, None),
+                };
                 let expanded = f
                     .name(pair, "key")
                     .and_then(|name| shorthand(&css_property_name(name), value_text?));
