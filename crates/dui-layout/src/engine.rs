@@ -2149,6 +2149,23 @@ fn inline_replaced_tag(tag: &str) -> bool {
     matches!(tag, "img" | "canvas" | "svg")
 }
 
+fn replaced_element_tag(tag: &str) -> bool {
+    matches!(
+        tag,
+        "img"
+            | "svg"
+            | "video"
+            | "audio"
+            | "canvas"
+            | "iframe"
+            | "object"
+            | "embed"
+            | "input"
+            | "textarea"
+            | "select"
+    )
+}
+
 /// Split one flow child into inline runs and in-flow block-level boxes. A non-atomic
 /// inline element that contains a block is itself split: its inline descendants keep
 /// its computed style as their inheritance context, while the block descendants are
@@ -2381,6 +2398,101 @@ fn positive_pair(width: Option<f64>, height: Option<f64>) -> Option<(f64, f64)> 
     }
 }
 
+fn replaced_dimension_missing(
+    element: &sm::Element,
+    style: &ComputedStyle,
+    property: sm::StyleProperty,
+    attribute: &str,
+    env: LayoutEnvironment,
+    font_size: f64,
+) -> bool {
+    let length = match style.values.get(&property) {
+        Some(value) => replaced_length(Some(value), env, font_size),
+        None if matches!(element.tag.as_str(), "img" | "svg") => {
+            if element.tag == "svg" {
+                svg_dimension_attribute(element, attribute, env, font_size)
+            } else {
+                dimension_attribute(element, attribute)
+            }
+        }
+        None => ReplacedLength::Auto,
+    };
+    matches!(length, ReplacedLength::Auto | ReplacedLength::Unknown)
+}
+
+/// A winning but unproven sizing declaration is not the same as no sizing declaration.
+/// Falling back to intrinsic/default dimensions would invent a concrete size that the
+/// cascade explicitly failed to prove, so the replaced size stays unknown instead.
+fn unproven_replaced_size_reason(
+    element: &sm::Element,
+    style: &ComputedStyle,
+    env: LayoutEnvironment,
+    font_size: f64,
+) -> Option<String> {
+    for (property, name) in [
+        (sm::StyleProperty::Width, "width"),
+        (sm::StyleProperty::Height, "height"),
+        (sm::StyleProperty::MinWidth, "min-width"),
+        (sm::StyleProperty::MaxWidth, "max-width"),
+        (sm::StyleProperty::MinHeight, "min-height"),
+        (sm::StyleProperty::MaxHeight, "max-height"),
+    ] {
+        if style.unresolved_values.contains_key(&property) {
+            return Some(format!("{name} is not a proven length"));
+        }
+    }
+    if style
+        .unresolved_values
+        .contains_key(&sm::StyleProperty::AspectRatio)
+        && (replaced_dimension_missing(
+            element,
+            style,
+            sm::StyleProperty::Width,
+            "width",
+            env,
+            font_size,
+        ) || replaced_dimension_missing(
+            element,
+            style,
+            sm::StyleProperty::Height,
+            "height",
+            env,
+            font_size,
+        ))
+    {
+        return Some("aspect-ratio is not proven".to_owned());
+    }
+    None
+}
+
+/// Layout trees represent an unknown replaced size with a zero box plus an explicit
+/// unresolved reason. Never use an unproven sizing constraint as though it were absent:
+/// neutralize every sizing input so intrinsic dimensions, aspect ratios, min/max constraints,
+/// or containing-block negotiation cannot invent a fallback size on any layout path.
+fn neutralize_replaced_size(style: &mut ComputedStyle, reason: &str) {
+    let reason = format!("{REPLACED_SIZE_UNKNOWN}: {reason}");
+    if !style.unresolved.contains(&reason) {
+        style.unresolved.push(reason);
+    }
+    for property in [
+        sm::StyleProperty::Width,
+        sm::StyleProperty::Height,
+        sm::StyleProperty::MinWidth,
+        sm::StyleProperty::MaxWidth,
+        sm::StyleProperty::MinHeight,
+        sm::StyleProperty::MaxHeight,
+    ] {
+        style.values.insert(
+            property,
+            sm::StyleValue::Length {
+                value: 0.0,
+                unit: sm::LengthUnit::Px,
+            },
+        );
+    }
+    style.values.remove(&sm::StyleProperty::AspectRatio);
+}
+
 /// Used content size of an inline-level replaced element (CSS 2.1 §10.3.2, §10.4, §10.6.2,
 /// §10.7; CSS Sizing 4 `aspect-ratio`). Percentages of the containing block width stay
 /// symbolic for line layout. Anything that cannot be proven returns the reason.
@@ -2426,24 +2538,9 @@ fn replaced_inline_size(
     let ratio = number(&style.values, sm::StyleProperty::AspectRatio)
         .filter(|ratio| ratio.is_finite() && *ratio > 0.0)
         .or_else(|| natural.or(attribute_ratio).map(|(w, h)| w / h));
-    // A winning but unproven sizing declaration is not the same as no sizing declaration.
-    // Falling back to intrinsic/default dimensions would invent a concrete size that the
-    // cascade explicitly failed to prove, so the replaced size stays unknown instead.
-    for (property, name) in [
-        (sm::StyleProperty::Width, "width"),
-        (sm::StyleProperty::Height, "height"),
-        (sm::StyleProperty::MinWidth, "min-width"),
-        (sm::StyleProperty::MaxWidth, "max-width"),
-        (sm::StyleProperty::MinHeight, "min-height"),
-        (sm::StyleProperty::MaxHeight, "max-height"),
-    ] {
-        if style.unresolved_values.contains_key(&property) {
-            return Err(format!("{name} is not a proven length"));
-        }
+    if let Some(reason) = unproven_replaced_size_reason(element, style, env, font_size) {
+        return Err(reason);
     }
-    let aspect_ratio_unproven = style
-        .unresolved_values
-        .contains_key(&sm::StyleProperty::AspectRatio);
     let specified = |property: sm::StyleProperty, attribute: &str| match style.values.get(&property)
     {
         Some(value) => replaced_length(Some(value), env, font_size),
@@ -2483,9 +2580,6 @@ fn replaced_inline_size(
         }
     };
     let height_auto = height.is_none();
-    if aspect_ratio_unproven && (width.is_none() || height.is_none()) {
-        return Err("aspect-ratio is not proven".to_owned());
-    }
     if width.is_none() {
         width = height
             .zip(ratio)
@@ -4647,6 +4741,13 @@ impl<'a> Builder<'a> {
         }
         self.env = element_env;
         mark_unknown_font_metrics(&mut style, self.env.font);
+        let font_size = text_style(&style, self.env).font.size;
+        let replaced_size_unknown = replaced_element_tag(&element.tag)
+            .then(|| unproven_replaced_size_reason(element, &style, self.env, font_size))
+            .flatten();
+        if let Some(reason) = &replaced_size_unknown {
+            neutralize_replaced_size(&mut style, reason);
+        }
         let role = table_role(element, &style);
         if element.tag == "option" || role == Some(TableRole::Column) {
             return Vec::new();
@@ -4705,7 +4806,11 @@ impl<'a> Builder<'a> {
                 .iter()
                 .all(|child| matches!(child, sm::Node::Text(_)));
         let no_children = element.children.is_empty();
-        let intrinsic = replaced_intrinsic(element);
+        let intrinsic = if replaced_size_unknown.is_some() {
+            Some((0.0, 0.0))
+        } else {
+            replaced_intrinsic(element)
+        };
         if all_text || no_children || inline_group {
             let text = subtree_text(&element.children);
             let text_style = text_style(&style, self.env);
@@ -9516,6 +9621,125 @@ mod tests {
         let icon = box_by_id(&tree, "icon");
         assert!((icon.width - 20.0).abs() < 0.01, "{icon:?}");
         assert!((icon.height - 20.0).abs() < 0.01, "{icon:?}");
+    }
+
+    fn svg_with_shape(id: &str) -> sm::Element {
+        let mut icon = element(
+            id,
+            "svg",
+            vec![sm::Node::Element(element("shape", "path", Vec::new()))],
+        );
+        icon.props.insert(
+            "viewBox".to_owned(),
+            sm::Expr::Literal {
+                value: serde_json::Value::String("0 0 24 24".to_owned()),
+            },
+        );
+        icon
+    }
+
+    fn unproven_test_length(text: &str) -> sm::StyleValue {
+        sm::StyleValue::Unresolved {
+            reason: "test unproven constraint".to_owned(),
+            text: text.to_owned(),
+            refinement: None,
+        }
+    }
+
+    fn unproven_sizing(icon: &mut sm::Element) {
+        icon.style.extend([
+            declaration(sm::StyleProperty::Width, unproven_test_length("width: 1em")),
+            declaration(
+                sm::StyleProperty::Height,
+                unproven_test_length("height: 1em"),
+            ),
+        ]);
+    }
+
+    fn assert_unknown_zero_replaced(tree: &BoxTree, id: &str) {
+        let icon = box_by_id(tree, id);
+        assert_eq!(icon.width, 0.0, "{id}: {icon:?}");
+        assert_eq!(icon.height, 0.0, "{id}: {icon:?}");
+        assert!(
+            icon.unresolved
+                .iter()
+                .any(|entry| entry.starts_with(REPLACED_SIZE_UNKNOWN)),
+            "{id}: {icon:?}"
+        );
+    }
+
+    #[test]
+    fn unproven_replaced_size_stays_unknown_on_block_flex_grid_and_absolute_paths() {
+        let mut block_icon = svg_with_shape("block-icon");
+        block_icon
+            .style
+            .push(declaration(sm::StyleProperty::Display, keyword("block")));
+        unproven_sizing(&mut block_icon);
+
+        let mut flex_icon = svg_with_shape("flex-icon");
+        unproven_sizing(&mut flex_icon);
+        let mut flex = element("flex-parent", "div", vec![sm::Node::Element(flex_icon)]);
+        flex.style.extend([
+            declaration(sm::StyleProperty::Display, keyword("flex")),
+            declaration(sm::StyleProperty::Width, px(300.0)),
+        ]);
+
+        let mut grid_icon = svg_with_shape("grid-icon");
+        unproven_sizing(&mut grid_icon);
+        let mut grid = element("grid-parent", "div", vec![sm::Node::Element(grid_icon)]);
+        grid.style.extend([
+            declaration(sm::StyleProperty::Display, keyword("grid")),
+            declaration(sm::StyleProperty::Width, px(300.0)),
+        ]);
+
+        let mut absolute_icon = svg_with_shape("absolute-icon");
+        unproven_sizing(&mut absolute_icon);
+        absolute_icon.style.extend([
+            declaration(sm::StyleProperty::Position, keyword("absolute")),
+            declaration(sm::StyleProperty::Top, px(0.0)),
+            declaration(sm::StyleProperty::Left, px(0.0)),
+        ]);
+        let mut absolute_parent = element(
+            "absolute-parent",
+            "div",
+            vec![sm::Node::Element(absolute_icon)],
+        );
+        absolute_parent.style.extend([
+            declaration(sm::StyleProperty::Position, keyword("relative")),
+            declaration(sm::StyleProperty::Width, px(300.0)),
+            declaration(sm::StyleProperty::Height, px(100.0)),
+        ]);
+
+        let root = element(
+            "root",
+            "div",
+            vec![
+                sm::Node::Element(block_icon),
+                sm::Node::Element(flex),
+                sm::Node::Element(grid),
+                sm::Node::Element(absolute_parent),
+            ],
+        );
+        let tree = layout_test_tree(root);
+        for id in ["block-icon", "flex-icon", "grid-icon", "absolute-icon"] {
+            assert_unknown_zero_replaced(&tree, id);
+        }
+    }
+
+    #[test]
+    fn unproven_aspect_ratio_keeps_container_path_svg_size_unknown() {
+        let mut icon = svg_with_shape("ratio-icon");
+        icon.style.extend([
+            declaration(sm::StyleProperty::Display, keyword("block")),
+            declaration(sm::StyleProperty::Width, px(20.0)),
+            declaration(
+                sm::StyleProperty::AspectRatio,
+                unproven_test_length("aspect-ratio: var(--missing-ratio)"),
+            ),
+        ]);
+        let root = element("root", "div", vec![sm::Node::Element(icon)]);
+        let tree = layout_test_tree(root);
+        assert_unknown_zero_replaced(&tree, "ratio-icon");
     }
 
     #[test]
