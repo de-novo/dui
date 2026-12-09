@@ -7151,11 +7151,37 @@ fn readable_winner_resolves_where_the_unreadable_sheet_media_is_proven_false() {
 fn unknown_media_does_not_bound_an_unreadable_sheet() {
     let readable = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
     let sheets = json!([{"position":0,"reason":"no CSSOM sheet",
-        "when":[{"query":"print","unsupported":["media-feature:print"]}]}]);
+        "when":[{"query":"(unknown-feature: fast)","unsupported":["media-feature:unknown-feature: fast"]}]}]);
     let (_, target) = card_width_case(vec![readable], vec![], sheets, 800.0);
     assert_eq!(
         unreadable_reason(width(&target)),
         Some(UNREADABLE_STYLESHEET)
+    );
+}
+
+#[test]
+fn print_media_is_proven_false_on_the_screen_medium() {
+    let readable = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
+    let sheets = json!([{"position":0,"reason":"no CSSOM sheet",
+        "when":[{"query":"print","unsupported":["media-feature:print"]}]}]);
+    let (_, target) = card_width_case(vec![readable], vec![], sheets, 800.0);
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+        "a print-only unknown sheet cannot apply on screen: {:?}",
+        width(&target)
+    );
+}
+
+#[test]
+fn a_print_only_later_winner_does_not_conflict_with_the_screen_winner() {
+    let screen = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
+    let mut print = width_rule("r2", json!({"compounds":[class(&["card"])]}), 2, 10.0);
+    print["when"] = json!([{"query":"print","unsupported":["media-feature:print"]}]);
+    let (_, target) = card_width_case(vec![screen, print], vec![], json!([]), 800.0);
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+        "the print-only rule cannot override on screen: {:?}",
+        width(&target)
     );
 }
 

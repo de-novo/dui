@@ -7207,6 +7207,56 @@ mod tests {
     }
 
     #[test]
+    fn percentless_font_viewport_calc_resolves_for_normal_flow_height() {
+        let mut child = element("calc-vh-em", "div", Vec::new());
+        child.style.push(declaration(
+            sm::StyleProperty::Height,
+            sm::StyleValue::Unresolved {
+                reason: "test unresolved calc".to_owned(),
+                text: "calc(-3em + 100vh)".to_owned(),
+                refinement: None,
+            },
+        ));
+        let root = element("root", "div", vec![sm::Node::Element(child)]);
+        let tree = layout_test_tree(root);
+        let child = box_by_id(&tree, "calc-vh-em");
+        assert!((child.height - 452.0).abs() < 0.001, "{child:?}");
+        assert!(child.unresolved.is_empty(), "{child:?}");
+    }
+
+    #[test]
+    fn percentless_font_viewport_calc_survives_flex_row_relayout() {
+        let mut child = element("calc-vh-em-flex", "div", Vec::new());
+        child.style.extend([
+            declaration(
+                sm::StyleProperty::Height,
+                sm::StyleValue::Unresolved {
+                    reason: "test unresolved calc".to_owned(),
+                    text: "calc(-3em + 100vh)".to_owned(),
+                    refinement: None,
+                },
+            ),
+            declaration(sm::StyleProperty::FlexBasis, keyword("auto")),
+        ]);
+        let mut sibling = element("tall-sibling", "div", Vec::new());
+        sibling.style.extend([
+            declaration(sm::StyleProperty::Width, px(10.0)),
+            declaration(sm::StyleProperty::Height, px(490.0)),
+        ]);
+        let mut root = element(
+            "root",
+            "div",
+            vec![sm::Node::Element(child), sm::Node::Element(sibling)],
+        );
+        root.style
+            .push(declaration(sm::StyleProperty::Display, keyword("flex")));
+        let tree = layout_test_tree(root);
+        let child = box_by_id(&tree, "calc-vh-em-flex");
+        assert!((child.height - 452.0).abs() < 0.001, "{child:?}");
+        assert!(child.unresolved.is_empty(), "{child:?}");
+    }
+
+    #[test]
     fn percent_font_calc_stays_unresolved_for_normal_flow() {
         let mut child = element("calc-percent", "div", Vec::new());
         child.style.extend([
@@ -8739,6 +8789,10 @@ mod tests {
         assert_eq!(
             parse_calc_length("calc(min(100%, 150px) - 10px)", env, 16.0, 200.0),
             Some(140.0)
+        );
+        assert_eq!(
+            parse_calc_length("calc(-3em + 100vh)", env, 16.0, 0.0),
+            Some(452.0)
         );
         assert_eq!(
             parse_calc_length("calc(100%-1.5rem)", env, 16.0, 200.0),
