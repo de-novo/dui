@@ -1852,6 +1852,13 @@ fn json_u64(value: Option<&Value>) -> u64 {
     value.and_then(Value::as_u64).unwrap_or_default()
 }
 
+fn execution_completed_without_fatal_error(execution: &Value) -> bool {
+    execution
+        .get("completedWithoutFatalError")
+        .and_then(Value::as_bool)
+        == Some(true)
+}
+
 fn validate_static_document_execution(
     execution: &Value,
     allow_module_scripts: bool,
@@ -2050,7 +2057,7 @@ fn document_root_proof(
         .and_then(Value::as_array)
         .is_some_and(|modules| !modules.is_empty())
         || json_u64(mount.get("moduleScriptCount")) > 0;
-    if !executed_module || execution.get("settled").and_then(Value::as_bool) == Some(false) {
+    if !executed_module || !execution_completed_without_fatal_error(execution) {
         return false;
     }
     let initial_markup_replaced = mount
@@ -2160,7 +2167,7 @@ fn validate_executed_tree(
     if static_document {
         validate_static_document_execution(execution, allow_static_module_scripts)?;
     } else {
-        if execution.get("settled").and_then(Value::as_bool) == Some(false) {
+        if !execution_completed_without_fatal_error(execution) {
             let reason = execution
                 .pointer("/moduleError/message")
                 .and_then(Value::as_str)
@@ -2660,6 +2667,13 @@ fn model_with_executed_root(
             "message":"Component root replaced by the settled browserless DOM; per-element data-dui-provenance attributes carry source-map/component-marker confidence."
         }]);
     }
+    if never_settled_time_dependent(execution) {
+        let diagnostic = never_settled_time_dependent_diagnostic(execution);
+        match value.get_mut("diagnostics").and_then(Value::as_array_mut) {
+            Some(diagnostics) => diagnostics.push(diagnostic),
+            None => value["diagnostics"] = json!([diagnostic]),
+        }
+    }
     if let Some(taint) = layout_taint {
         let diagnostic = layout_read_taint_diagnostic(&taint);
         match value.get_mut("diagnostics").and_then(Value::as_array_mut) {
@@ -2677,6 +2691,33 @@ fn model_with_executed_root(
 const LAYOUT_READ_TAINT_ATTRIBUTE: &str = "data-dui-layout-read";
 /// Diagnostic code and `unverified` reason of a layout-read-tainted settled screen.
 const LAYOUT_READ_UNKNOWN: &str = "layout-read-unknown";
+/// Diagnostic code and `unverified` reason of the combined output of an execution that never
+/// reached the quiet-settle condition. The per-element `time-dependent` markers still explain
+/// which observed mutations participate, but timer chains can change text, attributes, structure,
+/// and styles; the model has no per-value unresolved form for all of those facts, so the whole
+/// screen is not verification evidence.
+const NEVER_SETTLED_TIME_DEPENDENT: &str = "never-settled-time-dependent";
+
+fn never_settled_time_dependent(execution: &Value) -> bool {
+    execution.get("settled") == Some(&Value::Bool(false))
+        && execution.get("completedWithoutFatalError") == Some(&Value::Bool(true))
+        && execution
+            .pointer("/timeStates/selection")
+            .is_none_or(Value::is_null)
+}
+
+fn never_settled_time_dependent_diagnostic(execution: &Value) -> Value {
+    let pending = execution
+        .pointer("/settle/pendingTimers")
+        .and_then(Value::as_u64)
+        .unwrap_or(0);
+    json!({
+        "code": NEVER_SETTLED_TIME_DEPENDENT,
+        "message": format!(
+            "The document never reached the 500 ms DOM-quiet condition before a drain bound ({pending} timer(s) still pending). Timer or animation-frame chains can change text, attributes, structure, and styles after that bound, so the final observed document is drawn but the whole screen is unverified ({NEVER_SETTLED_TIME_DEPENDENT}); no row of it is compared."
+        ),
+    })
+}
 
 /// Non-finite layout answers the settled execution handed to application code: how many,
 /// per API, and the first one. `None` when every answer was finite.
@@ -4114,8 +4155,11 @@ fn structured_runtime_failure(output: &Value) -> Option<(String, Value)> {
     let module_error = output.get("moduleError").and_then(Value::as_object);
     let uncaught = output.get("uncaughtErrors").and_then(Value::as_array);
     let has_uncaught = uncaught.is_some_and(|items| !items.is_empty());
-    let unsettled = output.get("settled").and_then(Value::as_bool) == Some(false);
-    if failure.is_none() && module_error.is_none() && !has_uncaught && !unsettled {
+    let incomplete = output
+        .get("completedWithoutFatalError")
+        .and_then(Value::as_bool)
+        != Some(true);
+    if failure.is_none() && module_error.is_none() && !has_uncaught && !incomplete {
         return None;
     }
     let code = failure
@@ -4159,6 +4203,10 @@ fn structured_runtime_failure(output: &Value) -> Option<(String, Value)> {
         "partialDom": {
             "elementCount": output.get("elements").and_then(Value::as_array).map_or(0, Vec::len),
             "settled": output.get("settled").and_then(Value::as_bool).unwrap_or(false),
+            "completedWithoutFatalError": output
+                .get("completedWithoutFatalError")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
             "clientMounted": output
                 .get("mount")
                 .and_then(|mount| mount.get("clientMounted"))
@@ -5032,7 +5080,7 @@ fn observe_boot_routing_mode(context: &ProbeContext) -> Option<String> {
             .get("uncaughtErrors")
             .and_then(Value::as_array)
             .is_some_and(|errors| !errors.is_empty())
-        || execution.output.get("settled").and_then(Value::as_bool) == Some(false);
+        || !execution_completed_without_fatal_error(&execution.output);
     if boot_failed {
         return None;
     }
@@ -7045,20 +7093,25 @@ pub fn prepare_model(
     })
 }
 
-/// Screen verification of an executed expansion: `unverified (layout-read-unknown)` when the
-/// settled execution handed application code a non-finite layout answer (#922), else `None`.
-/// The status is design-v0 `VerificationStatus`; the cell itself is never marked verified here.
+/// Screen verification of an executed expansion: `unverified` when execution evidence cannot
+/// bound the values it drew (#922 layout reads, #1001 never-settled combined output), else
+/// `None`. The status is design-v0 `VerificationStatus`; the cell itself is never marked verified
+/// here.
 pub fn executed_verification(expanded_model: &Value) -> Option<Value> {
     let diagnostic = expanded_model
         .get("diagnostics")
         .and_then(Value::as_array)?
         .iter()
         .find(|diagnostic| {
-            diagnostic.get("code").and_then(Value::as_str) == Some(LAYOUT_READ_UNKNOWN)
+            matches!(
+                diagnostic.get("code").and_then(Value::as_str),
+                Some(LAYOUT_READ_UNKNOWN | NEVER_SETTLED_TIME_DEPENDENT)
+            )
         })?;
+    let reason = diagnostic.get("code").and_then(Value::as_str)?;
     Some(json!({
         "status": "unverified",
-        "reason": LAYOUT_READ_UNKNOWN,
+        "reason": reason,
         "detail": diagnostic.get("message").cloned().unwrap_or(Value::Null),
     }))
 }

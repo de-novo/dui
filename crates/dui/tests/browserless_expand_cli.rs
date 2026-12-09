@@ -381,6 +381,7 @@ fn execute_is_explicit_deterministic_materializes_images_and_leaves_unknown_pend
         Some(2)
     );
     assert_eq!(report["settled"], true);
+    assert_eq!(report["completedWithoutFatalError"], true);
 }
 
 #[test]
@@ -3203,6 +3204,108 @@ fn default_execution_output_is_the_combined_time_view() {
             .is_some_and(Value::is_null),
         "{raw}"
     );
+}
+
+fn write_never_settled_fixture(root: &Path, setup: &str) {
+    write_fixture(
+        root,
+        &runtime_target_script(&format!(
+            r#"
+target.id = 'never-settled-target';
+target.style.width = '42px';
+{setup}
+"#
+        )),
+    );
+}
+
+fn assert_never_settled_target_is_time_dependent(root: &Path, label: &str) {
+    let out = root.join(format!("{label}.json"));
+    let report = root.join(format!("{label}-report.json"));
+    let report_arg = report.to_string_lossy().into_owned();
+    let (response, stderr) = run_expand(
+        root,
+        &out,
+        &["--execute", "--execution-report", &report_arg],
+    );
+    assert_eq!(response["status"], "ok", "{label}: {stderr} {response}");
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{label}: {response}"
+    );
+    assert_eq!(
+        response["execution"]["verification"]["status"], "unverified",
+        "{label}: the combined output of a never-settled execution is not verification evidence: {response}"
+    );
+    assert_eq!(
+        response["execution"]["verification"]["reason"], "never-settled-time-dependent",
+        "{label}: {response}"
+    );
+    let raw: Value = serde_json::from_slice(&fs::read(report).expect("execution report"))
+        .expect("execution report json");
+    assert_eq!(raw["settled"], false, "{label}: {raw}");
+    assert_eq!(raw["completedWithoutFatalError"], true, "{label}: {raw}");
+    assert!(
+        raw.pointer("/settle/virtualTime")
+            .is_some_and(Value::is_null),
+        "{label}: {raw}"
+    );
+    assert!(
+        raw.pointer("/settle/pendingTimers")
+            .and_then(Value::as_u64)
+            .is_some_and(|pending| pending > 0),
+        "{label}: {raw}"
+    );
+    let expanded_root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let target = expanded_element_by_id(&expanded_root, "never-settled-target")
+        .expect("never-settled target");
+    let widths = style_entries(target, "width");
+    assert!(
+        widths.iter().any(|entry| {
+            entry["value"]["kind"] == "unresolved"
+                && entry["value"]["reason"]
+                    .as_str()
+                    .is_some_and(|reason| reason.starts_with("time-dependent:"))
+        }),
+        "{label}: a never-settled timer mutation must not leave width as a bound-dependent fact: {}",
+        serde_json::to_string_pretty(target).unwrap_or_default()
+    );
+}
+
+#[test]
+fn never_settled_self_rescheduling_closure_chain_is_time_dependent() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_never_settled_fixture(
+        directory.path(),
+        r#"
+let count = 0;
+function tick() {
+  count += 1;
+  target.textContent = 'tick ' + count;
+  setTimeout(() => tick(), 100);
+}
+setTimeout(() => tick(), 100);
+"#,
+    );
+    assert_never_settled_target_is_time_dependent(directory.path(), "closure-chain");
+}
+
+#[test]
+fn never_settled_zero_delay_chain_is_time_dependent() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_never_settled_fixture(
+        directory.path(),
+        r#"
+let count = 0;
+function step() {
+  count += 1;
+  target.setAttribute('data-count', String(count));
+  setTimeout(() => step(), 0);
+}
+setTimeout(() => step(), 0);
+"#,
+    );
+    assert_never_settled_target_is_time_dependent(directory.path(), "zero-delay-chain");
 }
 
 #[test]
@@ -6251,7 +6354,10 @@ throw new TypeError('sync module render failure');
             &fs::read(&report_path).expect("structured failure execution report"),
         )
         .expect("report json");
-        assert_eq!(report["settled"], false, "{label}: {report}");
+        assert_eq!(
+            report["completedWithoutFatalError"], false,
+            "{label}: {report}"
+        );
         assert_eq!(
             report["failure"]["code"], expected_code,
             "{label}: {report}"

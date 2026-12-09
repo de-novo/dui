@@ -26,10 +26,10 @@ import {
   chromeAlignmentElements,
   chromeReferenceColorScheme,
   collectModelElements,
-  LAYOUT_READ_UNKNOWN,
   LAYOUT_READ_UNKNOWN_REASON,
-  layoutReadUnknownScreen,
   modelAlignmentElements,
+  NEVER_SETTLED_TIME_DEPENDENT_REASON,
+  unverifiedExecutionScreen,
   type Json,
 } from "./oracle-alignment.mts";
 import { analyzeGeometry, type GeometryInput, type Rect } from "./geometry-root-causes.mts";
@@ -392,7 +392,7 @@ function main(): void {
       const element = modelElements[pair.modelIndex];
       oracleByModelId.set(String(element.id), chromeElements[pair.chromeIndex]);
     }
-    const unverified = layoutReadUnknownScreen(model, component);
+    const unverified = unverifiedExecutionScreen(model, component);
     let rendererMissing = 0;
     for (const pair of alignment.pairs) {
       if (!pair.tagMatch) continue;
@@ -402,13 +402,13 @@ function main(): void {
       const oracleVisible =
         oracle.rendered === true && numeric(oracleRect.width) > 0 && numeric(oracleRect.height) > 0;
       if (!oracleVisible) continue;
-      // An unverified (layout-read-unknown) screen (#922) is never compared: no box of it is a
-      // fact, so none counts as within 4px, missing or drifted.
+      // A screen with execution-level unverified evidence (#922/#1001) is never compared: no box
+      // of it is a fact, so none counts as within 4px, missing or drifted.
       if (unverified) {
         rows.push({
           nodeId: element.id,
           tag: element.tag,
-          unverified: LAYOUT_READ_UNKNOWN_REASON,
+          unverified: unverified.rowReason,
           oracle: oracleRect,
           alignmentConfidence: pair.confidence,
         });
@@ -512,6 +512,9 @@ function main(): void {
     const unverifiedLayoutReadUnknownCount = rows.filter(
       (row) => row.unverified === LAYOUT_READ_UNKNOWN_REASON,
     ).length;
+    const unverifiedNeverSettledTimeDependentCount = rows.filter(
+      (row) => row.unverified === NEVER_SETTLED_TIME_DEPENDENT_REASON,
+    ).length;
     const unverifiedFontEvidence = rows.filter((row) => row.fontEvidence === "unknown").length;
     const geometryAnalyses = analyzeGeometry(
       compared
@@ -590,9 +593,7 @@ function main(): void {
       model: options.model,
       chrome: options.chrome,
       component: options.component,
-      ...(unverified
-        ? { verification: { status: "unverified", reason: LAYOUT_READ_UNKNOWN } }
-        : {}),
+      ...(unverified ? { verification: { status: "unverified", reason: unverified.reason } } : {}),
       viewport: { width, height },
       colorScheme: referenceColorScheme,
       boxes: boxesOut,
@@ -612,6 +613,7 @@ function main(): void {
         compared: compared.length,
         rendererMissing,
         unverifiedLayoutReadUnknown: unverifiedLayoutReadUnknownCount,
+        unverifiedNeverSettledTimeDependent: unverifiedNeverSettledTimeDependentCount,
         unverifiedFontEvidence,
         within2px: axisShare(2),
         within4px: axisShare(4),
@@ -634,7 +636,7 @@ function main(): void {
     if (options.out) writeFileSync(options.out, `${output}\n`);
     const pct = (share: number) => `${(share * 100).toFixed(1)}%`;
     console.log(
-      `geometry compared ${compared.length}/${rows.length}; unverified (layout read unknown) ${unverifiedLayoutReadUnknownCount}; within 2px all ${pct(report.summary.within2px.all.share)} (x ${pct(report.summary.within2px.x.share)}, y ${pct(report.summary.within2px.y.share)}, width ${pct(report.summary.within2px.width.share)}, height ${pct(report.summary.within2px.height.share)}); within 4px all ${pct(report.summary.within4px.all.share)}; root causes ${rootCauseRows.length}; inherited drift ${inheritedDriftRows.length}; backgrounds matching ${backgroundRows.length - backgroundMismatches.length}/${backgroundRows.length}; backgrounds not comparable ${backgroundNotComparableRows.length}; color scheme ${referenceColorScheme.scheme} (${referenceColorScheme.detail}); paired ${alignment.paired}/${alignment.modelElements}; tag mismatches ${alignment.tagMismatches.length}; low confidence ${alignment.lowConfidence.length}`,
+      `geometry compared ${compared.length}/${rows.length}; unverified (layout read unknown) ${unverifiedLayoutReadUnknownCount}; unverified (never-settled time-dependent) ${unverifiedNeverSettledTimeDependentCount}; within 2px all ${pct(report.summary.within2px.all.share)} (x ${pct(report.summary.within2px.x.share)}, y ${pct(report.summary.within2px.y.share)}, width ${pct(report.summary.within2px.width.share)}, height ${pct(report.summary.within2px.height.share)}); within 4px all ${pct(report.summary.within4px.all.share)}; root causes ${rootCauseRows.length}; inherited drift ${inheritedDriftRows.length}; backgrounds matching ${backgroundRows.length - backgroundMismatches.length}/${backgroundRows.length}; backgrounds not comparable ${backgroundNotComparableRows.length}; color scheme ${referenceColorScheme.scheme} (${referenceColorScheme.detail}); paired ${alignment.paired}/${alignment.modelElements}; tag mismatches ${alignment.tagMismatches.length}; low confidence ${alignment.lowConfidence.length}`,
     );
     for (const row of topRootCauses.slice(0, 10)) {
       console.log(

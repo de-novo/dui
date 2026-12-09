@@ -1550,6 +1550,26 @@ test("audit excludes every row of an unverified (layout-read-unknown) screen fro
     }
     assert.deepEqual(report.wrong, []);
     assert.equal(report.counts.styleEvidenceIncomplete, verified.counts.styleEvidenceIncomplete);
+
+    const neverSettled = audit([
+      { code: "never-settled-time-dependent", message: "1 timer still pending at the drain bound" },
+    ]);
+    assert.deepEqual(neverSettled.verification, {
+      status: "unverified",
+      reason: "never-settled-time-dependent",
+    });
+    const neverRows = neverSettled.rows.filter(
+      (row: Record<string, unknown>) => row.outcomeIfVerified !== undefined,
+    );
+    assert.ok(neverRows.length >= 4, JSON.stringify(neverSettled.rows));
+    for (const row of neverRows) {
+      assert.equal(row.outcome, "unverified", JSON.stringify(row));
+      assert.equal(row.reason, "never-settled time-dependent", JSON.stringify(row));
+      assert.equal(row.comparedValue, undefined, JSON.stringify(row));
+    }
+    assert.equal(neverSettled.counts.unverifiedNeverSettledTimeDependent, neverRows.length);
+    assert.equal(neverSettled.counts.unverifiedLayoutReadUnknown, 0);
+    assert.equal(neverSettled.counts.wrong, 0);
   } finally {
     rmSync(stage, { recursive: true, force: true });
   }
