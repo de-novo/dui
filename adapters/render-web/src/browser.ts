@@ -1340,6 +1340,8 @@ function multicolLengthPx(value: Json | undefined, input: Required<RenderInput>)
   return Number.isFinite(px) && px >= 0 ? px : undefined;
 }
 
+const CSS_BORDER_BOX = "border-box";
+
 function cssPixels(css: string | undefined): number {
   return Number.parseFloat(css ?? "0") || 0;
 }
@@ -1492,7 +1494,7 @@ function layoutMulticolContainers(root: ParentNode, input: Required<RenderInput>
       if (automatic) {
         const borderBox = Math.max(0, columnWidth - marginLeft - marginRight);
         const inset =
-          childComputed.boxSizing === "border-box"
+          childComputed.boxSizing === CSS_BORDER_BOX
             ? 0
             : cssPixels(childComputed.paddingLeft) +
               cssPixels(childComputed.paddingRight) +
@@ -1578,7 +1580,7 @@ function layoutMulticolContainers(root: ParentNode, input: Required<RenderInput>
     }
     const contentHeight = maximumColumnHeight;
     const cssHeight =
-      computed.boxSizing === "border-box"
+      computed.boxSizing === CSS_BORDER_BOX
         ? contentHeight + paddingTop + paddingBottom + borderTop + borderBottom
         : contentHeight;
     container.style.height = `${cssHeight}px`;
