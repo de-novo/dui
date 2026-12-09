@@ -511,6 +511,8 @@ const TIME_STATE_MAX_COUNT = 8;
 const TIME_STATE_HORIZON_MS = 10000;
 let runningTimeDependentCallback = false;
 let runningRecurringCallback = false;
+// The callback function a virtual timer is running, through its microtask checkpoint.
+let runningTimerCallback = null;
 let runningAnimationFrame = false;
 let runningCallbackStateTime = null;
 let lastMutationTime = 0;
@@ -582,8 +584,12 @@ function scheduleVirtual(callback, delay, args, repeat, animationFrame = false) 
   if (typeof callback !== 'function') return 0;
   const id = nextTimerId++;
   const ms = Math.max(0, Number(delay) || 0);
-  // A frame requested from a frame callback continues an animation loop.
-  const recurring = repeat || (animationFrame && runningAnimationFrame);
+  // A frame requested from a frame callback continues an animation loop, and a
+  // timer that schedules its own callback again continues a timer loop: both are
+  // recurring work, the same as an interval.
+  const recurring = repeat
+    || (animationFrame && runningAnimationFrame)
+    || (!animationFrame && runningTimerCallback !== null && runningTimerCallback === callback);
   const time = virtualNow + ms;
   // A zero-delay task continues the callback that scheduled it. Its state time is the
   // originating callback's time, recursively; a positive delay starts a time of its own.
@@ -793,9 +799,17 @@ function attributeTimeMutations(records) {
 // Observed only while a timer callback and its microtask run, so boot work pays nothing.
 const timeObserver = new window.MutationObserver(attributeTimeMutations);
 const timeObserverOptions = { childList: true, subtree: true, attributes: true, characterData: true };
-async function drainVirtualTimers(maxCallbacks = 512) {
+async function drainVirtualTimers(maxRecurringCallbacks = 512, maxCallbacks = 8192) {
   let fired = 0;
-  while (virtualTimers.size && fired < maxCallbacks) {
+  let recurringFired = 0;
+  // Recurring work (intervals, animation-frame loops, timers that reschedule their
+  // own callback) can keep the virtual event loop nonempty forever, so it has a
+  // tight bound. Finite one-shot work must be allowed to finish before the
+  // document can settle; only a much larger backstop bounds one-shot chains that
+  // never end. Reaching a bound only stops the pass: each step still runs the
+  // earliest due timer, so work is never reordered, and the timers left over are
+  // reported as `remaining`.
+  while (virtualTimers.size && recurringFired < maxRecurringCallbacks && fired < maxCallbacks) {
     let chosen = null;
     for (const [id, timer] of virtualTimers) {
       if (!chosen || timer.time < chosen.timer.time || (timer.time === chosen.timer.time && id < chosen.id)) chosen = { id, timer };
@@ -813,10 +827,12 @@ async function drainVirtualTimers(maxCallbacks = 512) {
       virtualTimers.set(chosen.id, chosen.timer);
     }
     fired += 1;
+    if (chosen.timer.recurring) recurringFired += 1;
     runningTimeDependentCallback = settleTime !== null && virtualNow >= settleTime;
     runningRecurringCallback = Boolean(chosen.timer.recurring);
     runningAnimationFrame = Boolean(chosen.timer.animationFrame);
     runningCallbackStateTime = typeof chosen.timer.stateTime === 'number' ? chosen.timer.stateTime : virtualNow;
+    runningTimerCallback = chosen.timer.callback;
     timeObserver.observe(window.document, timeObserverOptions);
     try {
       const args = chosen.timer.animationFrame ? [virtualNow] : chosen.timer.args;
@@ -824,7 +840,14 @@ async function drainVirtualTimers(maxCallbacks = 512) {
     } catch (error) {
       errors.push(serializeError(error, { type: 'timer-error' }));
     }
-    await new Promise((resolve) => queueMicrotask(resolve));
+    // A browser performs a microtask checkpoint after each task and empties that
+    // queue before choosing the next task. One queued sentinel observes only the
+    // first generation of promise continuations, so continuations that schedule
+    // follow-up work can otherwise be stamped with a much later timer's virtual
+    // time. Yielding to a host task boundary is the executor's deterministic way
+    // to observe that the host microtask queue has emptied; the application never
+    // receives access to the host task source itself.
+    await new Promise((resolve) => setImmediate(resolve));
     attributeTimeMutations(timeObserver.takeRecords());
     timeObserver.disconnect();
     if (settleTime !== null && runningCallbackStateTime > settleTime) {
@@ -835,12 +858,13 @@ async function drainVirtualTimers(maxCallbacks = 512) {
     runningRecurringCallback = false;
     runningAnimationFrame = false;
     runningCallbackStateTime = null;
+    runningTimerCallback = null;
   }
   if (virtualTimers.size === 0 && settleTime === null) {
     settleTime = lastMutationTime + SETTLE_QUIET_MS;
     captureRequestedTimeSnapshot('settle', settleTime);
   }
-  return { fired, remaining: virtualTimers.size, virtualNow };
+  return { fired, recurringFired, remaining: virtualTimers.size, virtualNow };
 }
 
 // Local preload resource loads are answered from files. Unknown resources never
@@ -5419,9 +5443,9 @@ try {
   moduleError = serializeError(error, { type: 'module-error' });
 }
 
-// React uses microtasks plus MessageChannel/macrotask scheduler work. Alternate a
-// host task yield with virtual-timer draining. A continuous interval reaches the
-// explicit callback bound instead of hanging the process.
+// Applications often split rendering between microtasks and task-queue scheduler
+// work. Alternate a host task yield with virtual-timer draining. A continuous
+// interval or self-rescheduling timer reaches the explicit recurring-callback bound instead of hanging the process.
 let timerDrain = { fired: 0, remaining: 0, virtualNow: 0 };
 let viewportScrollThrough = { scrolled: false, positions: 0, scrollHeight: 0 };
 try {
