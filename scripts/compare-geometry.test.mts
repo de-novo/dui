@@ -259,6 +259,25 @@ test("an unverified (layout-read-unknown) screen has no compared geometry, not e
       assert.equal(row.unverified, "layout read unknown", JSON.stringify(row));
       assert.equal(row.renderer, undefined, JSON.stringify(row));
     }
+
+    const neverSettled = geometry([
+      { code: "never-settled-time-dependent", message: "1 timer still pending at the drain bound" },
+    ]);
+    assert.deepEqual(neverSettled.verification, {
+      status: "unverified",
+      reason: "never-settled-time-dependent",
+    });
+    assert.equal(neverSettled.summary.compared, 0, JSON.stringify(neverSettled.rows));
+    assert.equal(neverSettled.summary.within4px.all.count, 0);
+    assert.equal(
+      neverSettled.summary.unverifiedNeverSettledTimeDependent,
+      neverSettled.rows.length,
+    );
+    assert.equal(neverSettled.summary.unverifiedLayoutReadUnknown, 0);
+    for (const row of neverSettled.rows) {
+      assert.equal(row.unverified, "never-settled time-dependent", JSON.stringify(row));
+      assert.equal(row.renderer, undefined, JSON.stringify(row));
+    }
   } finally {
     rmSync(stage, { recursive: true, force: true });
   }

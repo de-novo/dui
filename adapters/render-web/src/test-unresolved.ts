@@ -1144,6 +1144,30 @@ async function main(): Promise<void> {
       assert.equal(unverified.overflowX, "hidden");
       await cdp.closePage(unverifiedPage.page);
     }
+
+    const neverSettledPage = await openModel(
+      cdp,
+      scratch,
+      "unverified-screen-never-settled",
+      unverifiedScreenModel([
+        { code: "never-settled-time-dependent", message: "1 timer still pending" },
+      ]),
+      { component: "root", unresolvedLabels: true },
+    );
+    const neverSettled = (await cdp.evaluate(
+      neverSettledPage.page,
+      `(() => {
+        const marker = document.querySelector('.dui-unverified-screen');
+        return {
+          reason: marker?.dataset.duiVerificationReason,
+          label: marker?.querySelector('.dui-unverified-screen-label')?.textContent,
+        };
+      })()`,
+    )) as Json;
+    assert.equal(neverSettled.reason, "never-settled-time-dependent");
+    assert.equal(neverSettled.label, "unverified (never-settled-time-dependent)");
+    await cdp.closePage(neverSettledPage.page);
+
     const verifiedPage = await openModel(
       cdp,
       scratch,
