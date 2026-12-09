@@ -5591,6 +5591,7 @@ impl<'a> Expander<'a> {
                 continue;
             }
             let mut parsed = Vec::new();
+            let mut parsed_importance = Some(false);
             let mut parsed_text = None;
             match (key.as_str(), value) {
                 ("width", RuntimeValue::Number(value)) => parsed.push((
@@ -5626,32 +5627,62 @@ impl<'a> Expander<'a> {
                     ));
                 }
                 ("transform", RuntimeValue::String(raw)) => {
-                    if let Some(value) = Self::dynamic_transform(raw) {
-                        parsed.push((sm::StyleProperty::Transform, value));
+                    let raw_value = raw.trim();
+                    let (_, importance) = dui_css::syntax::split_declaration_importance(raw_value);
+                    if importance == Some(true) {
+                        // A style object is script data handed to a UI runtime, not CSS
+                        // text: the `!important` suffix is not declaration syntax here.
+                        parsed_importance = None;
+                        parsed.push((
+                            sm::StyleProperty::Transform,
+                            sm::StyleValue::Unresolved {
+                                text: raw_value.to_owned(),
+                                reason: dui_css::syntax::STYLE_OBJECT_IMPORTANT_REASON.into(),
+                                refinement: None,
+                            },
+                        ));
+                    } else {
+                        parsed_importance = importance;
+                        if let Some(value) = Self::dynamic_transform(raw_value) {
+                            parsed.push((sm::StyleProperty::Transform, value));
+                        }
                     }
                 }
                 (_, RuntimeValue::String(raw)) if !key.starts_with("--") => {
-                    let mut raw = raw.trim().to_owned();
-                    let lower = raw.to_ascii_lowercase();
-                    let important = lower.ends_with("!important");
-                    if important {
-                        raw = raw[..raw.len() - "!important".len()].trim().to_owned();
-                    }
-                    let text = format!("{css_key}: {raw};");
+                    let raw_value = raw.trim();
+                    let (value_without_importance, importance) =
+                        dui_css::syntax::split_declaration_importance(raw_value);
+                    // A style object is script data handed to a UI runtime, not CSS
+                    // text: a trailing `!important` is not declaration syntax here, so
+                    // the runtime decides what (if anything) it applies.
+                    let runtime_decides = importance == Some(true);
+                    parsed_importance = if runtime_decides { None } else { importance };
+                    let raw = if runtime_decides {
+                        value_without_importance.to_owned()
+                    } else {
+                        raw_value.to_owned()
+                    };
+                    let text = format!("{css_key}: {raw_value};");
                     let from = sm::StyleSource {
                         syntax: sm::StyleSyntax::Inline,
                         text: text.clone(),
                         location: location.clone(),
                     };
                     parsed_text = Some(text.clone());
-                    let declaration = dui_css::expand_declaration(&css_key, &raw, important, from);
+                    let declaration = dui_css::expand_declaration(&css_key, &raw, false, from);
                     for longhand in declaration
                         .longhands
                         .iter()
                         .chain(declaration.omitted_longhand_resets.iter())
                     {
                         for property in dui_css::properties::affected(&longhand.css_property) {
-                            let value = if sm::accepts_style_value(property, &longhand.value) {
+                            let value = if runtime_decides {
+                                sm::StyleValue::Unresolved {
+                                    text: raw_value.to_owned(),
+                                    reason: dui_css::syntax::STYLE_OBJECT_IMPORTANT_REASON.into(),
+                                    refinement: None,
+                                }
+                            } else if sm::accepts_style_value(property, &longhand.value) {
                                 longhand.value.clone()
                             } else {
                                 sm::StyleValue::Unresolved {
@@ -5698,11 +5729,13 @@ impl<'a> Expander<'a> {
                     .find(|declaration| declaration.property == property)
                 {
                     existing.value = value;
+                    existing.important = parsed_importance;
                     existing.cascade = None;
                     existing.from = from;
                     continue;
                 }
                 style.push(sm::StyleDeclaration {
+                    important: parsed_importance,
                     property,
                     value,
                     when: None,
@@ -9791,6 +9824,7 @@ mod tests {
     }
     fn font_style(value: f64, when: Option<sm::Condition>) -> sm::StyleDeclaration {
         sm::StyleDeclaration {
+            important: None,
             property: sm::StyleProperty::FontSize,
             value: sm::StyleValue::Length {
                 value,
@@ -9815,6 +9849,7 @@ mod tests {
 
     fn color_scheme_style(value: &str, when: Option<sm::Condition>) -> sm::StyleDeclaration {
         sm::StyleDeclaration {
+            important: None,
             property: sm::StyleProperty::ColorScheme,
             value: sm::StyleValue::Keyword {
                 value: value.into(),

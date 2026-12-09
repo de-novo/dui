@@ -6628,6 +6628,7 @@ fn inline_layout_declaration(
     location: &sm::Location,
 ) -> sm::StyleDeclaration {
     sm::StyleDeclaration {
+        important: None,
         property,
         value,
         when: None,
@@ -7095,6 +7096,7 @@ mod tests {
 
     fn declaration(property: sm::StyleProperty, value: sm::StyleValue) -> sm::StyleDeclaration {
         sm::StyleDeclaration {
+            important: None,
             property,
             value,
             when: None,
