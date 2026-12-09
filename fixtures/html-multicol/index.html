@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HTML multi-column fixture</title>
+<style>
+html,body{margin:0;padding:0;font:16px/20px sans-serif}
+.probe{width:100%;max-width:500px;margin:0 0 20px;padding:0;border:0}
+#balanced{column-count:3;column-gap:10px}
+.card{display:block;break-inside:avoid;margin:0;padding:0;border:0;overflow:hidden}
+.h100{height:100px}.h120{height:120px}.h80{height:80px}.h60{height:60px}.h40{height:40px}
+#width-driven{column-width:100px;column-gap:10px}
+#image-case{column-count:2;column-gap:10px}
+.image-card{display:block;width:40px;height:40px;margin:0;padding:0;border:0}
+#breakable{column-count:2;column-gap:10px}
+.breakable{display:block;margin:0;padding:0;border:0}
+#span-case{column-count:2;column-gap:10px}
+.spanner{display:block;column-span:all;break-inside:avoid;height:30px;margin:0;padding:0;border:0}
+</style>
+</head>
+<body>
+<div id="balanced" class="probe">
+<div id="balanced-card-1" class="card h100">one</div>
+<div id="balanced-card-2" class="card h120">two</div>
+<div id="balanced-card-3" class="card h80">three</div>
+<div id="balanced-card-4" class="card h60">four</div>
+<div id="balanced-card-5" class="card h40">five</div>
+</div>
+<div id="width-driven" class="probe">
+<div id="width-card-1" class="card h40">width one</div>
+<div id="width-card-2" class="card h40">width two</div>
+<div id="width-card-3" class="card h40">width three</div>
+<div id="width-card-4" class="card h40">width four</div>
+</div>
+<div id="image-case" class="probe">
+<img id="image-card-1" class="image-card" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect width='40' height='40' fill='%2380a'/%3E%3C/svg%3E">
+<img id="image-card-2" class="image-card" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect width='40' height='40' fill='%23088'/%3E%3C/svg%3E">
+</div>
+<div id="breakable" class="probe"><div id="breakable-text" class="breakable">Breakable text content that is deliberately long enough to need more than one line in a narrow column. It has no break-inside avoidance, so a faithful multi-column implementation may fragment it and this fixture must stay unresolved.</div></div>
+<div id="span-case" class="probe">
+<div id="span-before" class="card h40">before</div>
+<div id="spanner" class="spanner">spanner</div>
+<div id="span-after" class="card h40">after</div>
+</div>
+</body>
+</html>

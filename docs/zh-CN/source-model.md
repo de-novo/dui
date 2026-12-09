@@ -1,4 +1,5 @@
 # dui 源码模型
+> 也未同步 CSS multi-column（`columns`、`column-count`、`column-width`、`column-fill`、`column-span`、`break-inside`）模型以及已证明 whole-box 平衡布局规则。
 > 也未同步 `--screen` 屏幕寻址展开以及 viewer/card 执行传递共享路由屏幕 concrete route 的规则。
 > 也未同步 never-settled 执行报告中 `settled` 的 quiet-settle 含义、`completedWithoutFatalError` 字段，以及所有 virtual timer/animation-frame mutation 的 time-dependent/unverified 规则。
 

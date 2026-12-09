@@ -12367,6 +12367,59 @@ mod cascade_determinism_tests {
     }
 
     #[test]
+    fn built_css_multicol_longhands_reach_the_expanded_style() {
+        let mut value = serde_json::to_value(expansion_model(0)).expect("model json");
+        let declarations = value["builtCssCascade"]["rules"][0]["declarations"]
+            .as_array_mut()
+            .expect("rule declarations");
+        declarations.push(json!({
+            "cssProperty": "columns",
+            "important": false,
+            "longhands": [
+                {"cssProperty":"column-width","value":{"kind":"length","value":12,"unit":"px"}},
+                {"cssProperty":"column-count","value":{"kind":"number","value":3}}
+            ],
+            "from": {"syntax":"stylesheet","text":"columns:12px 3","location":location()}
+        }));
+        declarations.push(json!({
+            "cssProperty": "break-inside",
+            "important": false,
+            "longhands": [{
+                "cssProperty":"break-inside",
+                "value":{"kind":"keyword","value":"avoid"}
+            }],
+            "from": {"syntax":"stylesheet","text":"break-inside:avoid","location":location()}
+        }));
+        let model: sm::SourceModel = serde_json::from_value(value).expect("multicol source model");
+        let expanded = crate::expand_model(
+            &model,
+            &crate::ExpandOptions {
+                component: "root".into(),
+                values: crate::InputValues::default(),
+                viewport: None,
+                root_font_size: None,
+                settled_execution: false,
+            },
+        )
+        .expect("expansion");
+        let sm::Node::Element(root) = &expanded.model.components[0].root else {
+            panic!("element root");
+        };
+        assert!(root.style.iter().any(|declaration| {
+            declaration.property == sm::StyleProperty::ColumnCount
+                && matches!(&declaration.value, sm::StyleValue::Number { value } if *value == 3.0)
+        }), "missing columnCount: {:?}", root.style);
+        assert!(root.style.iter().any(|declaration| {
+            declaration.property == sm::StyleProperty::ColumnWidth
+                && matches!(&declaration.value, sm::StyleValue::Length { value, unit: sm::LengthUnit::Px } if *value == 12.0)
+        }), "missing columnWidth: {:?}", root.style);
+        assert!(root.style.iter().any(|declaration| {
+            declaration.property == sm::StyleProperty::BreakInside
+                && matches!(&declaration.value, sm::StyleValue::Keyword { value } if value == "avoid")
+        }), "missing breakInside: {:?}", root.style);
+    }
+
+    #[test]
     fn identity_interns_reset_without_reusing_ids() {
         let mut table_ids = BTreeSet::new();
         let mut candidate_ids = BTreeSet::new();

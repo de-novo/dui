@@ -3464,6 +3464,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
     match value {
         StyleValue::Length { value, unit } => {
             length
+                && (!matches!(property, P::ColumnWidth) || *unit != super::LengthUnit::Percent)
                 && (!matches!(property, P::TabSize)
                     || (value.is_finite() && *value >= 0.0 && *unit != super::LengthUnit::Percent))
         }
@@ -3473,6 +3474,10 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
             max,
         } => {
             length
+                && (!matches!(property, P::ColumnWidth)
+                    || (min.unit != super::LengthUnit::Percent
+                        && preferred.unit != super::LengthUnit::Percent
+                        && max.unit != super::LengthUnit::Percent))
                 && (!matches!(property, P::TabSize)
                     || (min.value >= 0.0
                         && preferred.value >= 0.0

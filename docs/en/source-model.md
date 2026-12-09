@@ -424,6 +424,16 @@ The additive v1 style vocabulary adds these properties. As with the original voc
 | `appearance` | keyword: `none`, `auto`, `textfield`, `menulist`, `button` | Whether a native form control uses the platform control appearance |
 | `visibility` | keyword: `visible`, `hidden`, `collapse` | Inherited paint visibility; `hidden` keeps the layout box without painting it, and a child `visible` overrides a hidden ancestor; unresolved `visibility` stays unresolved |
 | `tabSize` | non-negative number, or non-negative length/clamp (no `%`) | Inherited width of tab characters in preserved whitespace |
+| `columnCount` | positive integer number, or keyword `auto` | The multi-column count input used with `columnWidth`; `auto` means the width input decides the count |
+| `columnWidth` | non-negative length (no `%`), or keyword `auto` | The multi-column ideal column width input |
+| `columnFill` | keyword: `auto`, `balance`, `balance-all` | Whether column content fills sequentially or balances |
+| `columnSpan` | keyword: `none`, `all` | Whether an in-flow block child spans all columns |
+| `breakInside` | keyword: `auto`, `avoid`, `avoid-page`, `avoid-column`, `avoid-region` | CSS fragmentation avoidance inside a box |
+
+
+Multi-column layout follows CSS Multi-column Layout Level 1 §3.4: when both `columnCount` and `columnWidth` are `auto` there is no multi-column container; when width is `auto` the count is the declared count; when count is `auto` the count is `max(1, floor((availableWidth + columnGap) / (columnWidth + columnGap)))`; when both are declared the count is the smaller of the declared count and that fitted count. The used column width is `max(0, (availableWidth + columnGap) / count - columnGap)`. The CSS `columns` shorthand expands to those two longhands, with omitted parts reset to `auto`; `columnGap` is shared with the existing gap model, and its multicol `normal` initial value is one em.
+
+Shared layout supports only a bounded, provable subset: the container's in-flow direct children are static block-level boxes that are never fragmented, either `break-inside: avoid`/`avoid-column` boxes or monolithic replaced elements. For `column-fill: balance` or `balance-all`, whole boxes are distributed in source order by the minimum column height that first-fit order-preserving packing fits in the used column count; this is the discrete whole-box balancing rule measured against Chrome. For `column-fill: auto`, a definite column height is required and boxes fill columns sequentially. Anything else is explicitly unresolved rather than approximated: breakable text or block content, line fragmentation, `column-span: all`, nested multicol, floats or positioned children, unknown sizes, and definite-height overflow.
 
 `direction` remains the layout axis (`row`, `column`, `row-reverse`, `column-reverse`, `overlay`) and does not carry writing direction. `fontFamily` remains its source fallback-list text: families are tried in order, generic names use the platform default font, and a missing font is diagnostic evidence rather than a schema type change. `order` affects only visible placement, not reading order. When `boxShadow` is present it wins; the five `shadow*` properties describe one shadow only when `boxShadow` is absent.
 

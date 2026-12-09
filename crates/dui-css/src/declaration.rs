@@ -186,7 +186,10 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
                         value: "auto".into(),
                     })
                 } else {
-                    length(raw).filter(crate::value::nonnegative_length)
+                    length(raw).filter(|value| {
+                    crate::value::nonnegative_length(value)
+                        && !matches!(value, V::Length { unit, .. } if *unit == m::LengthUnit::Percent)
+                })
                 },
             ),
             "column-fill" => {
