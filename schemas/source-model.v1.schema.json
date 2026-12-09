@@ -136,6 +136,9 @@
           "items": {
             "$ref": "#/$defs/remoteResource"
           }
+        },
+        "time": {
+          "$ref": "#/$defs/executionTimeEvidence"
         }
       }
     },
@@ -5001,6 +5004,77 @@
         },
         "unresolved": {
           "type": "string"
+        }
+      }
+    },
+    "executionTimeState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "timeMs",
+        "afterSettleMs",
+        "provenance"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "settle",
+            "time"
+          ]
+        },
+        "timeMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "afterSettleMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "provenance": {
+          "type": "string",
+          "pattern": "^time:"
+        }
+      }
+    },
+    "executionTimeEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "maxStates",
+        "horizonMs",
+        "capped",
+        "beyondHorizon"
+      ],
+      "properties": {
+        "selection": {
+          "$ref": "#/$defs/executionTimeState"
+        },
+        "offered": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/executionTimeState"
+          }
+        },
+        "maxStates": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "horizonMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "capped": {
+          "type": "boolean"
+        },
+        "beyondHorizon": {
+          "type": "boolean"
         }
       }
     }

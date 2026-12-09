@@ -3083,6 +3083,227 @@ document.head.appendChild(missing);
     );
 }
 
+fn write_time_state_fixture(root: &Path) {
+    write_fixture(
+        root,
+        &runtime_style_script(
+            r#"
+const target = document.createElement('span');
+target.id = 'auto-hide';
+target.textContent = 'hide me';
+const carousel = document.createElement('section');
+carousel.id = 'carousel';
+const slide = document.createElement('div');
+slide.id = 'slide';
+slide.textContent = 'slide one';
+carousel.appendChild(slide);
+const wrapper = document.createElement('div');
+wrapper.appendChild(target);
+wrapper.appendChild(carousel);
+window.__duiTarget = wrapper;
+setTimeout(() => {
+  target.style.display = 'none';
+  setTimeout(() => {
+    slide.setAttribute('data-continuation', 'yes');
+    slide.textContent = 'slide one continued';
+  }, 0);
+}, 3000);
+let index = 1;
+setInterval(() => {
+  index += 1;
+  carousel.setAttribute('data-slide-index', String(index));
+}, 4000);
+"#,
+        ),
+    );
+}
+
+fn expanded_model(path: &Path) -> Value {
+    serde_json::from_slice(&fs::read(path).expect("expanded output")).expect("expanded json")
+}
+
+fn expanded_element_by_id<'a>(node: &'a Value, id: &str) -> Option<&'a Value> {
+    if node
+        .get("props")
+        .and_then(|props| props.get("id"))
+        .and_then(|expr| expr.get("value"))
+        .and_then(Value::as_str)
+        == Some(id)
+    {
+        return Some(node);
+    }
+    node.get("children")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .find_map(|child| expanded_element_by_id(child, id))
+}
+
+#[test]
+fn default_execution_output_is_the_combined_time_view() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_time_state_fixture(directory.path());
+    let out = directory.path().join("time-combined.json");
+    let report = directory.path().join("time-combined-report.json");
+    let report_arg = report.to_string_lossy().into_owned();
+    let (response, stderr) = run_expand(
+        directory.path(),
+        &out,
+        &["--execute", "--execution-report", &report_arg],
+    );
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    let model = expanded_model(&out);
+    let time = &model["executedDocument"]["time"];
+    assert!(
+        time.get("selection").is_none(),
+        "the default combined view is not a selected time state: {model}"
+    );
+    assert_eq!(time["maxStates"], 8, "{model}");
+    assert_eq!(time["horizonMs"], 10000, "{model}");
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let target = expanded_element_by_id(&root, "auto-hide").expect("auto-hide element");
+    let display = style_entries(target, "display");
+    assert!(
+        display.iter().any(|entry| {
+            entry["value"]["kind"] == "unresolved"
+                && entry["value"]["reason"]
+                    .as_str()
+                    .is_some_and(|reason| reason.starts_with("time-dependent:"))
+        }),
+        "the final post-settle display value stays unresolved in the combined view: {}",
+        serde_json::to_string_pretty(target).unwrap_or_default()
+    );
+    let slide = expanded_element_by_id(&root, "slide").expect("carousel slide");
+    assert_eq!(
+        expanded_text(slide),
+        "slide one continued",
+        "the combined view uses the final document rather than the settle snapshot"
+    );
+    let carousel = expanded_element_by_id(&root, "carousel").expect("carousel");
+    assert!(
+        carousel["props"]["data-slide-index"].is_object(),
+        "a later interval mutation is present in the final combined document: {}",
+        serde_json::to_string_pretty(carousel).unwrap_or_default()
+    );
+    let raw: Value = serde_json::from_slice(&fs::read(report).expect("execution report"))
+        .expect("execution report json");
+    assert!(
+        raw.pointer("/timeStates/offered")
+            .and_then(Value::as_array)
+            .is_some_and(|states| states.iter().any(|state| state["id"] == "t3000")),
+        "{raw}"
+    );
+    assert!(
+        raw.pointer("/timeStates/selection")
+            .is_some_and(Value::is_null),
+        "{raw}"
+    );
+    assert!(
+        raw.pointer("/timeStates/selectionError")
+            .is_some_and(Value::is_null),
+        "{raw}"
+    );
+}
+
+#[test]
+fn settle_time_state_can_be_selected_explicitly() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_time_state_fixture(directory.path());
+    let out = directory.path().join("time-settle.json");
+    let (response, stderr) = run_expand(
+        directory.path(),
+        &out,
+        &["--execute", "--execute-time-ms", "500"],
+    );
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    let model = expanded_model(&out);
+    let time = &model["executedDocument"]["time"];
+    assert_eq!(time["selection"]["id"], "settle", "{model}");
+    assert_eq!(time["selection"]["provenance"], "time:settle", "{model}");
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let target = expanded_element_by_id(&root, "auto-hide").expect("auto-hide element");
+    assert!(
+        style_entries(target, "display").is_empty(),
+        "the exact settle state still draws the element: {}",
+        serde_json::to_string_pretty(target).unwrap_or_default()
+    );
+    let slide = expanded_element_by_id(&root, "slide").expect("first carousel slide");
+    assert_eq!(expanded_text(slide), "slide one");
+    let carousel = expanded_element_by_id(&root, "carousel").expect("carousel");
+    assert!(
+        carousel["props"]["data-slide-index"].is_null(),
+        "no post-settle interval mutation is part of settle: {}",
+        serde_json::to_string_pretty(carousel).unwrap_or_default()
+    );
+}
+
+#[test]
+fn selected_time_state_makes_timer_and_zero_delay_continuation_facts() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_time_state_fixture(directory.path());
+    let out = directory.path().join("time-3000.json");
+    let (response, stderr) = run_expand(
+        directory.path(),
+        &out,
+        &["--execute", "--execute-time-ms", "3000"],
+    );
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    let model = expanded_model(&out);
+    let time = &model["executedDocument"]["time"];
+    assert_eq!(time["selection"]["id"], "t3000", "{model}");
+    assert_eq!(time["selection"]["provenance"], "time:t3000", "{model}");
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let target = expanded_element_by_id(&root, "auto-hide").expect("auto-hide element");
+    let display = style_entries(target, "display");
+    assert!(
+        display
+            .iter()
+            .any(|entry| entry["value"]["kind"] != "unresolved"
+                && serde_json::to_string(&entry["value"]).is_ok_and(|text| text.contains("none"))),
+        "t=3000 must draw the element hidden as a fact: {}",
+        serde_json::to_string_pretty(target).unwrap_or_default()
+    );
+    let slide = expanded_element_by_id(&root, "slide").expect("carousel slide");
+    assert_eq!(expanded_text(slide), "slide one continued");
+    assert!(
+        slide["props"]["data-continuation"]["value"] == "yes",
+        "the zero-delay continuation belongs to t3000: {}",
+        serde_json::to_string_pretty(slide).unwrap_or_default()
+    );
+    let carousel = expanded_element_by_id(&root, "carousel").expect("carousel");
+    assert!(
+        carousel["props"]["data-slide-index"].is_null(),
+        "the later interval state is not part of t3000: {}",
+        serde_json::to_string_pretty(carousel).unwrap_or_default()
+    );
+}
+
+#[test]
+fn time_state_beyond_the_virtual_horizon_is_explicitly_unavailable() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        &runtime_target_script(
+            r#"
+setTimeout(() => target.setAttribute('data-late', 'yes'), 11000);
+"#,
+        ),
+    );
+    let out = directory.path().join("time-late.json");
+    let (response, stderr) = run_expand(
+        directory.path(),
+        &out,
+        &["--execute", "--execute-time-ms", "11000"],
+    );
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert!(
+        response["execution"]["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("beyond-virtual-horizon")),
+        "{stderr} {response}"
+    );
+}
+
 #[test]
 fn performance_now_animation_reaches_its_final_virtual_time_state() {
     let directory = tempfile::tempdir().expect("tempdir");

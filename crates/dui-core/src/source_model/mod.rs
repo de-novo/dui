@@ -102,6 +102,36 @@ pub struct ExecutedDocument {
     /// any other remote stylesheet or font stays unloaded and visibly unresolved.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub remote_resources: Vec<RemoteResource>,
+    /// Selected execution time and the bounded virtual-time states observed by the executor.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub time: Option<ExecutionTimeEvidence>,
+}
+
+/// One selectable virtual-time execution state. `timeMs` is virtual time since document
+/// execution began; `afterSettleMs` is the same state relative to settle.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ExecutionTimeState {
+    pub id: String,
+    pub kind: String,
+    pub time_ms: u64,
+    pub after_settle_ms: u64,
+    pub provenance: String,
+}
+
+/// Execution-time evidence for an executed expansion. States outside the fixed count or
+/// virtual horizon are unknown rather than guessed.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ExecutionTimeEvidence {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub selection: Option<ExecutionTimeState>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub offered: Vec<ExecutionTimeState>,
+    pub max_states: u64,
+    pub horizon_ms: u64,
+    pub capped: bool,
+    pub beyond_horizon: bool,
 }
 
 /// What a remote resource is to the document that loads it.

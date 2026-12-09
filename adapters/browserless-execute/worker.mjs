@@ -499,22 +499,96 @@ let virtualNow = 0;
 const virtualTimers = new Map();
 // The screen is settled once the document has been quiet for SETTLE_QUIET_MS of virtual
 // time. A timer still pending at that moment changes the document at a time a reader may
-// or may not have reached (an auto-hide delay, a carousel interval), so whatever it
-// changes is time-dependent. Work that finishes before the document goes quiet (boot,
-// transitions, debounced first renders) is part of the settled screen.
+// or may not have reached (an auto-hide delay, a carousel interval). That due time is an
+// execution-state dimension: the default output is the combined final document with
+// time-dependent unknowns, and a bounded set of exact virtual times is offered with
+// `time:` provenance.
 const SETTLE_QUIET_MS = 500;
+// Time-state work is bounded twice: by the number of offered states (including settle)
+// and by the virtual horizon after settle. Anything past either bound is explicit
+// unknown metadata rather than a guessed screen.
+const TIME_STATE_MAX_COUNT = 8;
+const TIME_STATE_HORIZON_MS = 10000;
 let runningTimeDependentCallback = false;
 let runningRecurringCallback = false;
 let runningAnimationFrame = false;
+let runningCallbackStateTime = null;
 let lastMutationTime = 0;
 let settleTime = null;
+const requestedExecutionTime = state.executionTime && typeof state.executionTime === 'object' ? state.executionTime : { selection: 'combined' };
+const requestedSettleState = requestedExecutionTime.selection === 'settle';
+const requestedTimeMs = (() => {
+  if (requestedExecutionTime.selection !== 'time') return null;
+  const value = Number(requestedExecutionTime.timeMs);
+  return Number.isFinite(value) && value >= 0 ? Math.round(value) : null;
+})();
+const postSettleStateTimes = new Set();
+let timeStateBeyondHorizon = false;
+function notePostSettleTime(stateTime) {
+  if (settleTime === null || typeof stateTime !== 'number' || stateTime <= settleTime) return;
+  if (stateTime - settleTime > TIME_STATE_HORIZON_MS) {
+    timeStateBeyondHorizon = true;
+    return;
+  }
+  postSettleStateTimes.add(stateTime);
+}
+
+function executionTimeStateId(kind, timeMs) {
+  return kind === 'settle' ? 'settle' : `t${timeMs}`;
+}
+function executionTimeProvenance(kind, timeMs) {
+  return kind === 'settle' ? 'time:settle' : `time:t${timeMs}`;
+}
+let selectedTimeSnapshot = null;
+function captureExecutionTimeSnapshot(kind, timeMs) {
+  const elements = serializeElements();
+  const snapshot = {
+    id: executionTimeStateId(kind, timeMs),
+    kind,
+    timeMs,
+    afterSettleMs: kind === 'settle' || settleTime === null ? 0 : Math.max(0, timeMs - settleTime),
+    provenance: executionTimeProvenance(kind, timeMs),
+    settledUrl: window.location?.href ?? baseUrl,
+    location: {
+      href: window.location.href,
+      pathname: window.location.pathname,
+      search: window.location.search,
+      hash: window.location?.hash ?? '',
+    },
+    html: window.document.documentElement.outerHTML,
+    elements,
+    images: elements
+      .filter((element) => element.tag === 'img' && element.image)
+      .map((element) => ({ xpath: element.xpath, ...element.image })),
+    canvases: collectCanvases(),
+    tree: serializeDocumentTree(true),
+    stylesheets: collectStylesheets(),
+    measurementReadCount,
+    measurementReadsTruncated,
+    measurementReads: measurementReads.slice(),
+    boxLookupCount,
+    boxLookups: settledBoxLookups(),
+  };
+  selectedTimeSnapshot = snapshot;
+}
+function captureRequestedTimeSnapshot(kind, timeMs) {
+  if (kind === 'settle' && (requestedSettleState || requestedTimeMs === timeMs)) {
+    captureExecutionTimeSnapshot(kind, timeMs);
+    return;
+  }
+  if (kind === 'time' && timeMs === requestedTimeMs) captureExecutionTimeSnapshot(kind, timeMs);
+}
 function scheduleVirtual(callback, delay, args, repeat, animationFrame = false) {
   if (typeof callback !== 'function') return 0;
   const id = nextTimerId++;
   const ms = Math.max(0, Number(delay) || 0);
   // A frame requested from a frame callback continues an animation loop.
   const recurring = repeat || (animationFrame && runningAnimationFrame);
-  virtualTimers.set(id, { callback, args, time: virtualNow + ms, repeat, interval: ms, animationFrame, recurring });
+  const time = virtualNow + ms;
+  // A zero-delay task continues the callback that scheduled it. Its state time is the
+  // originating callback's time, recursively; a positive delay starts a time of its own.
+  const stateTime = ms === 0 && runningCallbackStateTime !== null ? runningCallbackStateTime : time;
+  virtualTimers.set(id, { callback, args, time, stateTime, repeat, interval: ms, animationFrame, recurring });
   return id;
 }
 define('setTimeout', (callback, delay, ...args) => scheduleVirtual(callback, delay, args, false));
@@ -730,16 +804,19 @@ async function drainVirtualTimers(maxCallbacks = 512) {
     virtualTimers.delete(chosen.id);
     if (settleTime === null && chosen.timer.time - lastMutationTime >= SETTLE_QUIET_MS) {
       settleTime = lastMutationTime + SETTLE_QUIET_MS;
+      captureRequestedTimeSnapshot('settle', settleTime);
     }
     virtualNow = Math.max(virtualNow, chosen.timer.time);
     if (chosen.timer.repeat) {
       chosen.timer.time = virtualNow + chosen.timer.interval;
+      chosen.timer.stateTime = chosen.timer.time;
       virtualTimers.set(chosen.id, chosen.timer);
     }
     fired += 1;
     runningTimeDependentCallback = settleTime !== null && virtualNow >= settleTime;
     runningRecurringCallback = Boolean(chosen.timer.recurring);
     runningAnimationFrame = Boolean(chosen.timer.animationFrame);
+    runningCallbackStateTime = typeof chosen.timer.stateTime === 'number' ? chosen.timer.stateTime : virtualNow;
     timeObserver.observe(window.document, timeObserverOptions);
     try {
       const args = chosen.timer.animationFrame ? [virtualNow] : chosen.timer.args;
@@ -750,9 +827,18 @@ async function drainVirtualTimers(maxCallbacks = 512) {
     await new Promise((resolve) => queueMicrotask(resolve));
     attributeTimeMutations(timeObserver.takeRecords());
     timeObserver.disconnect();
+    if (settleTime !== null && runningCallbackStateTime > settleTime) {
+      notePostSettleTime(runningCallbackStateTime);
+      captureRequestedTimeSnapshot('time', runningCallbackStateTime);
+    }
     runningTimeDependentCallback = false;
     runningRecurringCallback = false;
     runningAnimationFrame = false;
+    runningCallbackStateTime = null;
+  }
+  if (virtualTimers.size === 0 && settleTime === null) {
+    settleTime = lastMutationTime + SETTLE_QUIET_MS;
+    captureRequestedTimeSnapshot('settle', settleTime);
   }
   return { fired, remaining: virtualTimers.size, virtualNow };
 }
@@ -4606,7 +4692,7 @@ function formControlState(node) {
   return undefined;
 }
 
-function serializeNode(node, insertedByTimer = false) {
+function serializeNode(node, insertedByTimer = false, exactTimeState = false) {
   if (node.nodeType === 3) {
     return { kind: 'text', value: node.nodeValue ?? '' };
   }
@@ -4614,12 +4700,12 @@ function serializeNode(node, insertedByTimer = false) {
   // A subtree a late callback inserted is time-dependent as a whole; an element whose
   // attributes or text it changed is time-dependent itself.
   const neverSettled = settleTime === null && virtualTimers.size > 0;
-  const inserted = insertedByTimer
+  const inserted = !exactTimeState && (insertedByTimer
     || timeInsertedNodes.has(node)
-    || (neverSettled && recurringInsertedNodes.has(node));
-  const timeDependent = inserted
+    || (neverSettled && recurringInsertedNodes.has(node)));
+  const timeDependent = !exactTimeState && (inserted
     || timeMutatedElements.has(node)
-    || (neverSettled && recurringMutatedElements.has(node));
+    || (neverSettled && recurringMutatedElements.has(node)));
   const attrs = {};
   for (const attr of node.attributes) attrs[attr.name] = attr.value;
   const measurementReadsForNode = unresolvedMeasurementElements.get(node);
@@ -4632,11 +4718,11 @@ function serializeNode(node, insertedByTimer = false) {
     measurement: measurementReadsForNode ? { status: 'unresolved', reads: measurementReadsForNode } : undefined,
     provenance: provenanceFor(node),
     timeDependent: timeDependent || undefined,
-    children: [...node.childNodes].map((child) => serializeNode(child, inserted)).filter(Boolean),
+    children: [...node.childNodes].map((child) => serializeNode(child, inserted, exactTimeState)).filter(Boolean),
   };
 }
-function serializeDocumentTree() {
-  return serializeNode(window.document.documentElement);
+function serializeDocumentTree(exactTimeState = false) {
+  return serializeNode(window.document.documentElement, false, exactTimeState);
 }
 
 function stylesheetMedia(sheet, owner) {
@@ -5525,13 +5611,60 @@ function probeOutput() {
 }
 
 documentScriptObserver?.disconnect();
-const elements = serializeElements();
-const stylesheets = collectStylesheets();
-const images = elements
+for (const timer of virtualTimers.values()) notePostSettleTime(timer.stateTime);
+const finalElements = serializeElements();
+const finalStylesheets = collectStylesheets();
+const finalCanvases = collectCanvases();
+const finalTree = serializeDocumentTree();
+const sortedPostSettleTimes = [...postSettleStateTimes].sort((a, b) => a - b);
+const offeredPostSettleTimes = sortedPostSettleTimes.slice(0, TIME_STATE_MAX_COUNT - 1);
+const timeStateCapped = sortedPostSettleTimes.length > offeredPostSettleTimes.length;
+const timeStateOptions = settleTime === null
+  ? []
+  : [
+      {
+        id: 'settle',
+        kind: 'settle',
+        timeMs: settleTime,
+        afterSettleMs: 0,
+        provenance: 'time:settle',
+      },
+      ...offeredPostSettleTimes.map((timeMs) => ({
+        id: executionTimeStateId('time', timeMs),
+        kind: 'time',
+        timeMs,
+        afterSettleMs: timeMs - settleTime,
+        provenance: executionTimeProvenance('time', timeMs),
+      })),
+    ];
+let timeStateSelectionError = null;
+if (requestedSettleState) {
+  if (settleTime === null) timeStateSelectionError = 'screen-never-settled';
+  else if (!selectedTimeSnapshot) timeStateSelectionError = 'settled-state-not-captured';
+} else if (requestedTimeMs !== null) {
+  if (settleTime === null) timeStateSelectionError = 'screen-never-settled';
+  else if (requestedTimeMs < settleTime) timeStateSelectionError = 'time-before-settle';
+  else if (requestedTimeMs > settleTime && requestedTimeMs - settleTime > TIME_STATE_HORIZON_MS) timeStateSelectionError = 'beyond-virtual-horizon';
+  else if (requestedTimeMs > settleTime && !offeredPostSettleTimes.includes(requestedTimeMs)) timeStateSelectionError = 'not-an-offered-due-time';
+  else if (!selectedTimeSnapshot) timeStateSelectionError = 'time-state-not-captured';
+}
+const selectedSnapshot = timeStateSelectionError === null ? selectedTimeSnapshot : null;
+const elements = selectedSnapshot?.elements ?? finalElements;
+const stylesheets = selectedSnapshot?.stylesheets ?? finalStylesheets;
+const images = selectedSnapshot?.images ?? elements
   .filter((element) => element.tag === 'img' && element.image)
   .map((element) => ({ xpath: element.xpath, ...element.image }));
-const canvases = collectCanvases();
-const settledHash = window.location?.hash ?? '';
+const canvases = selectedSnapshot?.canvases ?? finalCanvases;
+const outputTree = selectedSnapshot?.tree ?? finalTree;
+const outputHtml = selectedSnapshot?.html ?? window.document.documentElement.outerHTML;
+const outputSettledUrl = selectedSnapshot?.settledUrl ?? (window.location?.href ?? baseUrl);
+const outputLocation = selectedSnapshot?.location ?? {
+  href: window.location.href,
+  pathname: window.location.pathname,
+  search: window.location.search,
+  hash: window.location?.hash ?? '',
+};
+const settledHash = outputLocation.hash ?? '';
 const hashRouteChanged = settledHash.startsWith('#/') && settledHash !== routingEvidence.initialHash;
 const onhashchangeAssigned = typeof window.onhashchange === 'function';
 const onpopstateAssigned = typeof window.onpopstate === 'function';
@@ -5551,13 +5684,8 @@ const failureCode = moduleError
   : (uncaughtErrors.length > 0 ? 'execution-runtime-error' : null);
 const result = {
   input: { html: path.resolve(htmlPath), root, projectRoot, baseUrl, isSecureContext: secureContext, width, height, fixedNow, seed, measurementRound: layoutMeasurements.round },
-  settledUrl: window.location?.href ?? baseUrl,
-  location: {
-    href: window.location.href,
-    pathname: window.location.pathname,
-    search: window.location.search,
-    hash: settledHash,
-  },
+  settledUrl: outputSettledUrl,
+  location: outputLocation,
   routing: {
     observedMode: observedRoutingMode,
     hashchangeListeners: routingEvidence.hashchangeListeners + (onhashchangeAssigned ? 1 : 0),
@@ -5586,19 +5714,19 @@ const result = {
   probe: probeOutput(),
   mount: mountEvidence(),
   storageReads: runtimeStorageReads,
-  html: window.document.documentElement.outerHTML,
+  html: outputHtml,
   elements,
   images,
   canvases,
-  tree: serializeDocumentTree(),
+  tree: outputTree,
   stylesheets,
   measurementReads: {
     round: layoutMeasurements.round,
-    count: measurementReadCount,
-    truncated: measurementReadsTruncated,
-    reads: measurementReads,
-    lookupCount: boxLookupCount,
-    lookups: settledBoxLookups(),
+    count: selectedSnapshot?.measurementReadCount ?? measurementReadCount,
+    truncated: selectedSnapshot?.measurementReadsTruncated ?? measurementReadsTruncated,
+    reads: selectedSnapshot?.measurementReads ?? measurementReads,
+    lookupCount: selectedSnapshot?.boxLookupCount ?? boxLookupCount,
+    lookups: selectedSnapshot?.boxLookups ?? settledBoxLookups(),
     nonFiniteAnswers: {
       count: nonFiniteLayoutAnswers.count,
       apis: nonFiniteLayoutAnswers.apis,
@@ -5607,6 +5735,25 @@ const result = {
   },
   timerDrain,
   settle: { quietMs: SETTLE_QUIET_MS, virtualTime: settleTime, pendingTimers: virtualTimers.size },
+  timeStates: {
+    selection: selectedSnapshot
+      ? {
+          id: selectedSnapshot.id,
+          kind: selectedSnapshot.kind,
+          timeMs: selectedSnapshot.timeMs,
+          afterSettleMs: selectedSnapshot.afterSettleMs,
+          provenance: selectedSnapshot.provenance,
+        }
+      : null,
+    selectionError: timeStateSelectionError,
+    bounds: { maxStates: TIME_STATE_MAX_COUNT, horizonMs: TIME_STATE_HORIZON_MS },
+    offered: timeStateOptions,
+    capped: timeStateCapped,
+    beyondHorizon: timeStateBeyondHorizon,
+    unknown: timeStateCapped || timeStateBeyondHorizon
+      ? 'time-states-beyond-the-count-or-horizon-bound-are-unknown'
+      : undefined,
+  },
   viewportScrollThrough,
   shellScripts: shellClassicScriptsMode
     ? {

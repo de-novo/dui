@@ -19,6 +19,17 @@ use std::{
     time::Duration,
 };
 
+/// Virtual-time execution selection. The default is the legacy combined document; exact
+/// states are opt-in so a default execution reuses the same worker input and cache key as
+/// before time states existed.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum ExecuteTimeSelection {
+    #[default]
+    Combined,
+    Settle,
+    TimeMs(u64),
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct ExecuteOptions {
     pub enabled: bool,
@@ -30,6 +41,8 @@ pub struct ExecuteOptions {
     /// The route whose screen to execute when the component is the screen of several routes.
     pub route: Option<String>,
     pub timeout_ms: Option<u64>,
+    /// Optional exact virtual execution time. `Combined` is the default legacy view.
+    pub execute_time: ExecuteTimeSelection,
     pub memory_mebibytes: Option<u64>,
     pub report_path: Option<PathBuf>,
     pub language: Option<String>,
@@ -4196,6 +4209,24 @@ fn execute_probe_detailed(
             }
         })?;
     let observed_mode = observed_routing_mode_from_output(&execution.output).map(str::to_owned);
+    if let Some(selection_error) = execution
+        .output
+        .pointer("/timeStates/selectionError")
+        .and_then(Value::as_str)
+    {
+        if selection_error != "not-an-offered-due-time"
+            && selection_error != "time-state-not-captured"
+        {
+            let evidence = execution.output.get("timeStates").cloned();
+            return Err(ProbeFailure {
+                reason: format!("execution-time-state-unavailable: {selection_error}"),
+                output: Some(execution.output),
+                evidence,
+                observed_routing_mode: observed_mode,
+                module_error: false,
+            });
+        }
+    }
     let module_error = execution
         .output
         .get("moduleError")
@@ -4318,6 +4349,39 @@ fn execute_probe(
 /// The executor serves `artifact_root` at the root path of `base_url`'s origin and resolves
 /// same-origin resource URLs through exactly that pair. Recording the pair lets a renderer
 /// load the executed tree's same-origin resources from the same files without guessing.
+fn execution_time_state(value: &Value) -> Option<sm::ExecutionTimeState> {
+    Some(sm::ExecutionTimeState {
+        id: value.get("id")?.as_str()?.to_owned(),
+        kind: value.get("kind")?.as_str()?.to_owned(),
+        time_ms: value.get("timeMs")?.as_u64()?,
+        after_settle_ms: value.get("afterSettleMs")?.as_u64()?,
+        provenance: value.get("provenance")?.as_str()?.to_owned(),
+    })
+}
+
+fn execution_time_evidence(execution: &Value) -> Option<sm::ExecutionTimeEvidence> {
+    let value = execution.get("timeStates")?;
+    let bounds = value.get("bounds")?;
+    Some(sm::ExecutionTimeEvidence {
+        selection: value.get("selection").and_then(execution_time_state),
+        offered: value
+            .get("offered")
+            .and_then(Value::as_array)
+            .map(|states| states.iter().filter_map(execution_time_state).collect())
+            .unwrap_or_default(),
+        max_states: bounds.get("maxStates")?.as_u64()?,
+        horizon_ms: bounds.get("horizonMs")?.as_u64()?,
+        capped: value
+            .get("capped")
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
+        beyond_horizon: value
+            .get("beyondHorizon")
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
+    })
+}
+
 fn executed_document(
     execution: &Value,
     base_url: &str,
@@ -4338,6 +4402,7 @@ fn executed_document(
         url: url.to_string(),
         served_root: served_root.to_string(),
         remote_resources: Vec::new(),
+        time: execution_time_evidence(execution),
     })
 }
 
@@ -6640,6 +6705,15 @@ pub fn prepare_model(
         }
     };
     let (_state_name, mut worker_state) = worker_state(inputs, state);
+    match options.execute_time {
+        ExecuteTimeSelection::Combined => {}
+        ExecuteTimeSelection::Settle => {
+            worker_state["executionTime"] = json!({"selection":"settle"});
+        }
+        ExecuteTimeSelection::TimeMs(time_ms) => {
+            worker_state["executionTime"] = json!({"selection":"time","timeMs":time_ms});
+        }
+    }
     let input_provenance =
         state_input_provenance(mock_route_input, inputs, state, &execution, &worker_state);
     // Remote stylesheets the initial document loads are read here, in the shell, before the
@@ -6902,6 +6976,20 @@ pub fn prepare_model(
                     });
                 }
             }
+        }
+        if let Some(selection_error) = execution_output
+            .pointer("/timeStates/selectionError")
+            .and_then(Value::as_str)
+        {
+            write_execution_report(options.report_path.as_deref(), &execution_output)?;
+            return Ok(ExecutionPreparation {
+                model: model.clone(),
+                evidence: execution_output.get("timeStates").cloned(),
+                failure: Some(format!(
+                    "execution-time-state-unavailable: {selection_error}"
+                )),
+                expanded: None,
+            });
         }
         attach_canvas_layout_evidence(
             &mut execution_output,
