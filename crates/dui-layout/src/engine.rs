@@ -2713,6 +2713,107 @@ fn atomic_inline_border_sizes(
 /// Append an inline-level replaced element as one atomic inline box (U+FFFC stands for
 /// the object in the line-breaking text). A size that cannot be proven stays a zero box
 /// marked unresolved; it is never silently dropped.
+fn block_level_display(display: &str) -> bool {
+    matches!(display, "block" | "flow-root")
+}
+
+/// Check the block-level replaced children that `append_replaced` sized inside the atomic
+/// inline box `item`. The box's contents are measured as one content run, which is the
+/// browser's placement only in two cases:
+///
+/// - the box is a row `inline-flex` container: its children are blockified flex items laid
+///   out along one row whatever their own `display` (CSS Flexbox §4, §9);
+/// - the replaced element is the box's only in-flow content: any other text or element would
+///   share the box's block formatting context and stack on its own line (CSS 2.1 §9.2.1.1).
+///   Collapsible white space next to it generates no box (CSS 2.1 §9.2.2.1).
+///
+/// Anything else stays unknown rather than placing the child beside its siblings.
+fn prove_block_replaced_children(
+    element: &sm::Element,
+    style: &ComputedStyle,
+    env: LayoutEnvironment,
+    items: &mut [InlineItem],
+    item: usize,
+) {
+    let block_children = (0..items.len())
+        .filter(|child| {
+            *child != item
+                && items[*child].container == Some(item)
+                && items[*child].replaced.is_some()
+                && block_level_display(&items[*child].display)
+        })
+        .collect::<Vec<_>>();
+    if block_children.is_empty() {
+        return;
+    }
+    let row_flex = items[item].display == "inline-flex"
+        && keyword(&style.values, sm::StyleProperty::Direction).is_none_or(|value| value == "row");
+    if row_flex {
+        return;
+    }
+    let mut in_flow_elements = 0usize;
+    let sole = block_children.len() == 1
+        && sole_in_flow_content(&element.children, style, env, &mut in_flow_elements)
+        && in_flow_elements == 1;
+    if sole {
+        return;
+    }
+    for child in block_children {
+        let child = &mut items[child];
+        child.replaced = None;
+        child.intrinsic = Some((0.0, 0.0));
+        child.unresolved.push(format!(
+            "{REPLACED_SIZE_UNKNOWN}: block-level replaced element shares an atomic inline box \
+             with other in-flow content"
+        ));
+    }
+}
+
+/// Count the in-flow elements in `nodes` (through fragments) and report whether every text
+/// node is collapsible white space. Absolutely positioned, fixed and `display: none` elements
+/// generate no in-flow box.
+fn sole_in_flow_content(
+    nodes: &[sm::Node],
+    inherited: &ComputedStyle,
+    env: LayoutEnvironment,
+    in_flow_elements: &mut usize,
+) -> bool {
+    let collapsible = matches!(
+        keyword(&inherited.values, sm::StyleProperty::WhiteSpace),
+        None | Some("normal" | "nowrap")
+    );
+    nodes.iter().all(|node| match node {
+        sm::Node::Text(text) => {
+            collapsible
+                && text.parts.iter().all(|part| {
+                    literal_expr(part).is_some_and(|content| {
+                        content
+                            .chars()
+                            .all(|ch| matches!(ch, ' ' | '\t' | '\n' | '\r'))
+                    })
+                })
+        }
+        sm::Node::Element(child) => {
+            let style = compute_style(&child.style, inherited, env);
+            let display = keyword(&style.values, sm::StyleProperty::Display)
+                .unwrap_or_else(|| default_display(&child.tag));
+            let out_of_flow = display == "none"
+                || matches!(
+                    keyword(&style.values, sm::StyleProperty::Position),
+                    Some("absolute" | "fixed")
+                );
+            if !out_of_flow {
+                *in_flow_elements += 1;
+            }
+            true
+        }
+        sm::Node::Fragment(fragment) => {
+            sole_in_flow_content(&fragment.children, inherited, env, in_flow_elements)
+        }
+        _ => false,
+    })
+}
+
 fn append_replaced(
     element: &sm::Element,
     style: &ComputedStyle,
@@ -2720,6 +2821,7 @@ fn append_replaced(
     items: &mut Vec<InlineItem>,
     chars: &mut Vec<InlineChar>,
     containing_item: Option<usize>,
+    direct_child_of_item: bool,
 ) {
     let display = keyword(&style.values, sm::StyleProperty::Display)
         .unwrap_or_else(|| default_display(&element.tag));
@@ -2737,13 +2839,15 @@ fn append_replaced(
     let nested_in_atomic = containing_item.is_some_and(|item| items[item].atomic);
     // CSS 2.1 §10.3.4 determines the width of a block-level replaced element as for an
     // inline replaced element, and §10.6.2 uses one height rule for both. A block-level
-    // replaced child inside an atomic inline box is inside that atomic box's independent
-    // formatting context: it does not split the outer inline box (CSS 2.1 §9.2.1.1). The
-    // inline-item tree measures atomic-box contents recursively, so the same replaced-size
-    // proof applies there. Outside an atomic inline box a block-level child must have been
-    // split into block layout instead; if it reaches this path its participation is unknown.
+    // replaced child of an atomic inline box is inside that box's independent formatting
+    // context, so it does not split the outer inline box (CSS 2.1 §9.2.1.1). Only a direct
+    // child is sized here: inside a nested inline element it would split that element
+    // instead. Whether the atomic box's single content run places it as the browser does is
+    // proven after the box's children are known (`prove_block_replaced_children`). Outside an
+    // atomic inline box a block-level child must have been split into block layout instead;
+    // if it reaches this path its participation is unknown.
     let size = if matches!(display, "inline" | "inline-block")
-        || (nested_in_atomic && matches!(display, "block" | "flow-root"))
+        || (nested_in_atomic && direct_child_of_item && block_level_display(display))
     {
         replaced_inline_size(
             element,
@@ -2973,7 +3077,15 @@ fn inline_content_for_parts(
                         push_float_inside_inline_unknown(&mut items[container].unresolved);
                     }
                     if inline_replaced_tag(&element.tag) {
-                        append_replaced(element, &style, env, items, chars, containing_item);
+                        append_replaced(
+                            element,
+                            &style,
+                            env,
+                            items,
+                            chars,
+                            containing_item,
+                            direct_child_of_item,
+                        );
                         continue;
                     }
                     let creates_item = containing_item.is_none();
@@ -3120,6 +3232,10 @@ fn inline_content_for_parts(
                             creates_item,
                             measurer,
                         );
+                        if creates_item && let Some(item) = item.filter(|item| items[*item].atomic)
+                        {
+                            prove_block_replaced_children(element, &style, env, items, item);
+                        }
                     }
                 }
                 sm::Node::Fragment(fragment) => append_chars(
@@ -3363,14 +3479,32 @@ fn inline_content_for_parts(
                 };
                 let nested = &items[segment_item];
                 if let Some((width, height)) = nested.intrinsic {
-                    has_nested_block_replaced |= nested.replaced.is_some()
-                        && matches!(nested.display.as_str(), "block" | "flow-root");
+                    has_nested_block_replaced |=
+                        nested.replaced.is_some() && block_level_display(&nested.display);
                     segment.text.clear();
                     segment.width = width + nested.horizontal_start + nested.horizontal_end;
                     segment.height = height + nested.vertical_extras;
                     segment.ascent = 0.0;
                     segment.layout_ascent = segment.height;
                     segment.layout_descent = 0.0;
+                }
+            }
+            if has_nested_block_replaced {
+                // Collapsible white space beside a block-level child generates no box (CSS 2.1
+                // §9.2.2.1), and a white-space-only run between flex items is not rendered
+                // (CSS Flexbox §4). It must not add a space advance or a line-height strut.
+                for segment in &mut token.segments {
+                    if segment.item == Some(item_index)
+                        && matches!(segment.style.white_space.as_str(), "normal" | "nowrap")
+                        && segment
+                            .text
+                            .chars()
+                            .all(|ch| matches!(ch, ' ' | '\t' | '\n' | '\r'))
+                    {
+                        segment.width = 0.0;
+                        segment.layout_ascent = 0.0;
+                        segment.layout_descent = 0.0;
+                    }
                 }
             }
             token.width = token.segments.iter().map(|segment| segment.width).sum();
@@ -9362,6 +9496,109 @@ mod tests {
         assert!(badge_box.width > 16.0 + 26.0, "{badge_box:?}");
         assert!(badge_icon.unresolved.is_empty(), "{badge_icon:?}");
         assert!(badge_box.unresolved.is_empty(), "{badge_box:?}");
+    }
+
+    #[test]
+    fn block_display_svg_beside_other_atomic_content_stays_unknown() {
+        fn literal(value: &str) -> sm::Expr {
+            sm::Expr::Literal {
+                value: serde_json::Value::String(value.to_owned()),
+            }
+        }
+        fn icon(id: &str) -> sm::Element {
+            let mut icon = element(id, "svg", Vec::new());
+            icon.props
+                .insert("viewBox".to_owned(), literal("0 0 24 24"));
+            icon.style.extend([
+                declaration(sm::StyleProperty::Display, keyword("block")),
+                declaration(sm::StyleProperty::Width, px(20.0)),
+                declaration(sm::StyleProperty::Height, px(20.0)),
+            ]);
+            icon
+        }
+        fn atomic(id: &str, display: &str, children: Vec<sm::Node>) -> sm::Node {
+            let mut atomic = element(id, "span", children);
+            atomic.style.extend([
+                declaration(sm::StyleProperty::Display, keyword(display)),
+                declaration(sm::StyleProperty::PaddingStart, px(8.0)),
+                declaration(sm::StyleProperty::PaddingEnd, px(8.0)),
+                declaration(sm::StyleProperty::PaddingTop, px(8.0)),
+                declaration(sm::StyleProperty::PaddingBottom, px(8.0)),
+                declaration(sm::StyleProperty::FontSize, px(16.0)),
+                declaration(sm::StyleProperty::LineHeight, px(24.0)),
+            ]);
+            sm::Node::Element(atomic)
+        }
+        fn column(children: Vec<sm::Node>) -> sm::Node {
+            let mut column = element("column", "span", children);
+            column.style.extend([
+                declaration(sm::StyleProperty::Display, keyword("inline-flex")),
+                declaration(sm::StyleProperty::Direction, keyword("column")),
+            ]);
+            sm::Node::Element(column)
+        }
+
+        // In an inline-block the block SVG and the text are stacked as two block boxes
+        // (CSS 2.1 §9.2.1.1), not placed on one line; a nested inline wrapper is split by its
+        // block child; a column flex container stacks its items. None of those placements is
+        // the single content run, so the SVG stays unknown instead of being drawn beside text.
+        let root = element(
+            "root",
+            "div",
+            vec![
+                atomic(
+                    "with-text",
+                    "inline-block",
+                    vec![
+                        sm::Node::Element(icon("with-text-icon")),
+                        text("with-text-label", "Label"),
+                    ],
+                ),
+                atomic(
+                    "wrapped",
+                    "inline-flex",
+                    vec![sm::Node::Element(element(
+                        "wrapper",
+                        "span",
+                        vec![
+                            sm::Node::Element(icon("wrapped-icon")),
+                            text("wrapped-label", "Label"),
+                        ],
+                    ))],
+                ),
+                column(vec![
+                    sm::Node::Element(icon("column-icon")),
+                    text("column-label", "Label"),
+                ]),
+                atomic(
+                    "spaced",
+                    "inline-block",
+                    vec![
+                        text("spaced-before", " \n  "),
+                        sm::Node::Element(icon("spaced-icon")),
+                        text("spaced-after", "\n"),
+                    ],
+                ),
+            ],
+        );
+        let tree = layout_test_tree(root);
+        for id in ["with-text-icon", "wrapped-icon", "column-icon"] {
+            let icon = box_by_id(&tree, id);
+            assert!(
+                icon.unresolved
+                    .iter()
+                    .any(|reason| reason.starts_with(REPLACED_SIZE_UNKNOWN)),
+                "{icon:?}"
+            );
+        }
+
+        // Collapsible white space beside the sole block child generates no box
+        // (CSS 2.1 §9.2.2.1): the box is still the 36x36 the sole child proves.
+        let spaced = box_by_id(&tree, "spaced");
+        let spaced_icon = box_by_id(&tree, "spaced-icon");
+        assert!(spaced_icon.unresolved.is_empty(), "{spaced_icon:?}");
+        assert!((spaced.width - 36.0).abs() < 0.01, "{spaced:?}");
+        assert!((spaced.height - 36.0).abs() < 0.01, "{spaced:?}");
     }
 
     #[test]
