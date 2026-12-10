@@ -3190,6 +3190,7 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::Appearance => "appearance",
         P::Visibility => "visibility",
         P::TabSize => "tab-size",
+        P::ListStyleType => "list-style-type",
         P::WritingDirection => "direction",
         P::Isolation => "isolation",
         P::Transform => "transform",

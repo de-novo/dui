@@ -1144,6 +1144,54 @@ pub fn translate_value(raw: &str, parse_length: impl Fn(&str) -> Option<m::Lengt
     })
 }
 
+/// Parse the CSS Transforms 2 `scale` property into the model transform value.
+/// The grammar is `none | [ <number> | <percentage> ]{1,3}` where a percentage is the
+/// same scaling as the number divided by 100, an omitted y defaults to x, and an omitted
+/// z defaults to 1. `none` is not a transform at all, so it stays unresolved text here
+/// for the cascade's none handling; a z other than exactly 1 is a 3d scaling the
+/// two-dimensional model cannot represent.
+pub fn scale_value(raw: &str) -> Option<V> {
+    let parts = css_components(raw.trim())?;
+    if parts.is_empty() || parts.len() > 3 {
+        return None;
+    }
+    let mut numbers = Vec::with_capacity(parts.len());
+    for part in parts {
+        // A percentage is the same scaling as the number divided by 100, so percentage
+        // calculations evaluate against the number type in this property's context.
+        let value = if let Some(percent) = part.strip_suffix('%') {
+            percent
+                .trim()
+                .parse::<f64>()
+                .ok()
+                .filter(|v| v.is_finite())?
+                / 100.0
+        } else if let Some(number) = crate::evaluation::numeric_calc(part) {
+            number
+        } else {
+            match crate::evaluation::calc_value(part, &std::collections::BTreeMap::new()) {
+                Some(crate::evaluation::CalcValue::Length(m::Length {
+                    value,
+                    unit: m::LengthUnit::Percent,
+                })) if value.is_finite() => value / 100.0,
+                _ => return None,
+            }
+        };
+        numbers.push(value);
+    }
+    let x = numbers[0];
+    let y = numbers.get(1).copied().unwrap_or(x);
+    let z = numbers.get(2).copied().unwrap_or(1.0);
+    if z != 1.0 {
+        return None;
+    }
+    Some(V::Transforms {
+        operations: vec![m::TransformOperation::Scale(m::ScaleOperation {
+            scale: m::ScaleAxes { x, y },
+        })],
+    })
+}
+
 /// Parse the bounded CSS `transform` shorthand for two-dimensional translate, scale and
 /// rotate functions. Functions outside that closed subset stay unresolved.
 pub fn transform_value(raw: &str, parse_length: impl Fn(&str) -> Option<m::Length>) -> Option<V> {

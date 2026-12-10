@@ -260,6 +260,7 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
                 vec![P::Transform],
                 crate::value::translate_value(raw, numeric_or_calc_length),
             ),
+            "scale" => (vec![P::Transform], crate::value::scale_value(raw)),
             "transform" => (
                 vec![P::Transform],
                 crate::value::transform_value(raw, numeric_or_calc_length),
@@ -387,6 +388,43 @@ mod tests {
             assert!(
                 matches!(value, V::Unresolved { .. }),
                 "{invalid}: {value:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn scale_parses_numbers_percentages_and_calc() {
+        let scale = |raw: &str| {
+            let Some((props, V::Transforms { operations })) = declaration("scale", raw) else {
+                panic!("scale must parse: {raw}")
+            };
+            assert_eq!(props, vec![P::Transform]);
+            let [m::TransformOperation::Scale(operation)] = operations.as_slice() else {
+                panic!("expected one scale operation for {raw}: {operations:?}")
+            };
+            (operation.scale.x, operation.scale.y)
+        };
+        assert_eq!(scale("2"), (2.0, 2.0));
+        assert_eq!(scale("2 3"), (2.0, 3.0));
+        assert_eq!(scale("50%"), (0.5, 0.5));
+        assert_eq!(scale("100% 25%"), (1.0, 0.25));
+        assert_eq!(scale("2 3 1"), (2.0, 3.0), "an exact z of 1 is two-dimensional");
+        assert_eq!(scale("2 3 100%"), (2.0, 3.0));
+        assert_eq!(scale("calc(.25 * 4)"), (1.0, 1.0));
+        assert_eq!(scale("calc(100% / 2)"), (0.5, 0.5));
+        assert_eq!(scale("-1"), (-1.0, -1.0), "negative scale mirrors");
+    }
+
+    #[test]
+    fn scale_leaves_3d_and_invalid_values_unresolved() {
+        for raw in ["none", "2 3 0.5", "2 3 4 5", "abc", "2px", ""] {
+            let Some((props, value)) = declaration("scale", raw) else {
+                panic!("scale must keep a declaration: {raw}")
+            };
+            assert_eq!(props, vec![P::Transform]);
+            assert!(
+                matches!(value, V::Unresolved { .. }),
+                "{raw}: {value:?}"
             );
         }
     }

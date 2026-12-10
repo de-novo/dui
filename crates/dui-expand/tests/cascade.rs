@@ -4161,6 +4161,195 @@ fn independent_translate_property_is_completed_as_a_transform() {
     );
 }
 
+fn scale_rule(id: &str, order: u32, x: f64, y: f64) -> Value {
+    rule(
+        id,
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        order,
+        false,
+        "scale",
+        vec![json!({"cssProperty":"scale","value":{"kind":"transforms","operations":[{"scale":{"x":x,"y":y}}]}})],
+        json!(null),
+    )
+}
+
+#[test]
+fn independent_scale_property_is_completed_as_a_transform() {
+    let target_node = element("target@0", "div", "card", vec![], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let expanded = expand(
+        &model(root, vec![scale_rule("r-scale", 1, 2.0, 3.0)], vec![]),
+        Some(800.0),
+    );
+    let target = target(&expanded.model);
+    let Some(sm::StyleValue::Transforms { operations }) = transform(&target) else {
+        panic!("scale must complete as a transform: {target:#?}")
+    };
+    let [sm::TransformOperation::Scale(scale)] = operations.as_slice() else {
+        panic!("expected one scale operation: {operations:?}")
+    };
+    assert_eq!(scale.scale.x, 2.0);
+    assert_eq!(scale.scale.y, 3.0);
+}
+
+#[test]
+fn scale_and_translate_compose_in_specified_order() {
+    // CSS Transforms 2 §4: the independent properties compose as the written order
+    // `translate rotate scale <transform list>`, so the translation is outermost and the
+    // point is scaled before it is shifted. The model's paint-time order is the reverse.
+    let target_node = element("target@0", "div", "card", vec![], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let translate_rule = rule(
+        "r-translate",
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        2,
+        false,
+        "translate",
+        vec![json!({"cssProperty":"translate","value":{"kind":"transforms","operations":[{"translate":{"x":{"value":10.0,"unit":"px"},"y":{"value":0.0,"unit":"px"}}}]}})],
+        json!(null),
+    );
+    let expanded = expand(
+        &model(
+            root,
+            vec![scale_rule("r-scale", 1, 2.0, 2.0), translate_rule],
+            vec![],
+        ),
+        Some(800.0),
+    );
+    let target = target(&expanded.model);
+    let Some(sm::StyleValue::Transforms { operations }) = transform(&target) else {
+        panic!("scale and translate must compose: {target:#?}")
+    };
+    let [sm::TransformOperation::Scale(_), sm::TransformOperation::Translate(translate)] =
+        operations.as_slice()
+    else {
+        panic!("paint order must scale first and translate last: {operations:?}")
+    };
+    assert_eq!(translate.translate.x.value, 10.0);
+}
+
+#[test]
+fn transform_list_composes_before_independent_scale() {
+    let target_node = element("target@0", "div", "card", vec![], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let transform_rule = rule(
+        "r-transform",
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        2,
+        false,
+        "transform",
+        vec![json!({"cssProperty":"transform","value":{"kind":"transforms","operations":[{"translate":{"x":{"value":5.0,"unit":"px"},"y":{"value":0.0,"unit":"px"}}}]}})],
+        json!(null),
+    );
+    let expanded = expand(
+        &model(
+            root,
+            vec![scale_rule("r-scale", 1, 2.0, 2.0), transform_rule],
+            vec![],
+        ),
+        Some(800.0),
+    );
+    let target = target(&expanded.model);
+    let Some(sm::StyleValue::Transforms { operations }) = transform(&target) else {
+        panic!("transform list and scale must compose: {target:#?}")
+    };
+    let [sm::TransformOperation::Translate(_), sm::TransformOperation::Scale(_)] =
+        operations.as_slice()
+    else {
+        panic!("the transform list paints before the independent scale: {operations:?}")
+    };
+}
+
+#[test]
+fn contributing_rotate_keeps_the_composed_transform_unresolved() {
+    let target_node = element("target@0", "div", "card", vec![], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let rotate_rule = rule(
+        "r-rotate",
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        2,
+        false,
+        "rotate",
+        vec![json!({"cssProperty":"rotate","value":{"kind":"keyword","value":"45deg"}})],
+        json!(null),
+    );
+    let expanded = expand(
+        &model(root, vec![scale_rule("r-scale", 1, 2.0, 2.0), rotate_rule], vec![]),
+        Some(800.0),
+    );
+    let target = target(&expanded.model);
+    assert!(
+        matches!(transform(&target), Some(sm::StyleValue::Unresolved { reason, .. }) if reason.contains("rotate")),
+        "a contributing rotate cannot be dropped from the composition: {target:#?}"
+    );
+}
+
+#[test]
+fn inert_rotate_none_does_not_block_scale_composition() {
+    let target_node = element("target@0", "div", "card", vec![], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let rotate_rule = rule(
+        "r-rotate",
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        2,
+        false,
+        "rotate",
+        vec![json!({"cssProperty":"rotate","value":{"kind":"keyword","value":"none"}})],
+        json!(null),
+    );
+    let expanded = expand(
+        &model(root, vec![scale_rule("r-scale", 1, 2.0, 2.0), rotate_rule], vec![]),
+        Some(800.0),
+    );
+    let target = target(&expanded.model);
+    let Some(sm::StyleValue::Transforms { operations }) = transform(&target) else {
+        panic!("rotate:none is no rotation, so scale must compose: {target:#?}")
+    };
+    assert_eq!(operations.len(), 1, "{operations:?}");
+}
+
+#[test]
+fn winning_scale_none_computes_the_initial_absent_transform() {
+    let target_node = element("target@0", "div", "card", vec![], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let none_scale = rule(
+        "r-scale",
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "scale",
+        vec![json!({"cssProperty":"scale","value":{"kind":"keyword","value":"none"}})],
+        json!(null),
+    );
+    let expanded = expand(&model(root, vec![none_scale], vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    assert!(
+        !target
+            .style
+            .iter()
+            .any(|declaration| declaration.property == sm::StyleProperty::Transform),
+        "scale:none is no transform at all: {target:#?}"
+    );
+}
+
 #[test]
 fn substituted_translate_components_evaluate_math_functions() {
     let calc = "calc(calc(1 / 2 * 100%) * -1)";

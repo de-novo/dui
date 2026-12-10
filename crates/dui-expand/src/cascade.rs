@@ -6525,7 +6525,8 @@ fn model_property_for_css_property(css_property: &str) -> Option<sm::StyleProper
         "tab-size" => P::TabSize,
         "direction" => P::WritingDirection,
         "isolation" => P::Isolation,
-        "transform" | "translate" => P::Transform,
+        "list-style-type" => P::ListStyleType,
+        "transform" | "translate" | "scale" => P::Transform,
         _ => return None,
     })
 }
@@ -7841,29 +7842,33 @@ fn initial_transform_none_decision(decision: Decision) -> Decision {
     else {
         return decision;
     };
-    if !matches!(declaration_css_property.as_str(), "transform" | "translate") {
+    if !matches!(declaration_css_property.as_str(), "transform" | "translate" | "scale") {
         return decision;
     }
-    if matches!(value, sm::StyleValue::Unresolved { text, .. } if text.trim().eq_ignore_ascii_case("none"))
-    {
-        Decision::Absent
-    } else {
-        decision
-    }
+    // `none` is no transform at all (CSS Transforms 2 §5): it neither composes nor creates
+    // a stacking context, exactly like an absent declaration. Extraction types the keyword
+    // directly while older or substituted evidence can keep it as unresolved text.
+    let none = matches!(value, sm::StyleValue::Unresolved { text, .. } if text.trim().eq_ignore_ascii_case("none"))
+        || matches!(value, sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case("none"));
+    if none { Decision::Absent } else { decision }
 }
 
-fn independent_translate_decision(
+/// Cascade decision for one independent CSS Transforms 2 property (`translate`, `scale`
+/// or `rotate`) evaluated on its own, so it can compose with the `transform` list winner
+/// in the spec-defined order regardless of which declaration expansion happened to read.
+fn independent_transform_property_decision(
     table: &sm::BuiltCssCascade,
     tree: &ElementTree,
     element: usize,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
+    css_property: &str,
 ) -> Decision {
-    let rule_ids = exact_rule_ids(table, tree.table_identity, "translate");
+    let rule_ids = exact_rule_ids(table, tree.table_identity, css_property);
     if rule_ids.is_empty() {
         return Decision::Absent;
     }
-    let properties = singleton("translate");
+    let properties = singleton(css_property);
     let decision = decide_simple(
         table,
         &rule_ids,
@@ -7876,7 +7881,7 @@ fn independent_translate_decision(
         viewport,
         color_scheme,
     );
-    resolve_custom_properties(
+    let decision = resolve_custom_properties(
         decision,
         sm::StyleProperty::Transform,
         &properties,
@@ -7885,6 +7890,24 @@ fn independent_translate_decision(
         element,
         viewport,
         color_scheme,
+    );
+    initial_transform_none_decision(decision)
+}
+
+fn independent_translate_decision(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> Decision {
+    independent_transform_property_decision(
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+        "translate",
     )
 }
 
@@ -7895,42 +7918,89 @@ fn empty_transform_value(value: &sm::StyleValue) -> bool {
     )
 }
 
-fn compose_translate_decision(transform: Decision, translate: Decision) -> Decision {
-    match (&transform, &translate) {
-        (Decision::Unresolved { .. }, _) => transform,
-        (_, Decision::Unresolved { .. }) => translate,
-        (Decision::Absent, Decision::Absent) => Decision::Absent,
-        (Decision::Absent, Decision::Winner { .. }) => translate,
-        (Decision::Winner { .. }, Decision::Absent) => transform,
-        (
-            Decision::Winner {
-                value: transform_value,
-                ..
-            },
-            Decision::Winner {
-                value: translate_value,
-                ..
-            },
-        ) => {
-            if empty_transform_value(transform_value) {
-                return translate;
-            }
-            if empty_transform_value(translate_value) {
-                return transform;
-            }
-            if matches!(translate_value, sm::StyleValue::Unresolved { .. }) {
-                return translate;
-            }
-            if matches!(transform_value, sm::StyleValue::Unresolved { .. }) {
-                return transform;
-            }
-            let reason = "CSS translate and transform winners require unsupported independent-property composition".to_owned();
-            Decision::Unresolved {
-                reason: reason.clone(),
-                reasons: vec![reason],
-                winner_from: None,
-            }
+/// Whether an independent `rotate` winner contributes nothing to the composed transform.
+/// Only the exact initial-equivalent keywords are non-contributing; every other winner,
+/// including unresolved text, may rotate and therefore blocks exact composition.
+fn rotate_winner_is_inert(value: &sm::StyleValue) -> bool {
+    match value {
+        sm::StyleValue::Keyword { value } => {
+            value.eq_ignore_ascii_case("none") || value.eq_ignore_ascii_case("initial")
         }
+        sm::StyleValue::Unresolved { text, .. } => {
+            text.trim().eq_ignore_ascii_case("none") || text.trim().eq_ignore_ascii_case("initial")
+        }
+        _ => false,
+    }
+}
+
+/// Compose the `transform` list winner with the independent CSS Transforms 2 property
+/// winners. The spec composition equals the written order `translate rotate scale
+/// <transform list>`; the model stores paint-time order, which is the reverse, so the
+/// composed operations are the transform-list operations, then scale, then translate.
+/// A contributing `rotate` winner is part of that composition but has no model value
+/// yet, so the composed transform stays explicitly unresolved rather than dropping it.
+fn compose_transform_decisions(
+    transform: Decision,
+    scale: Decision,
+    translate: Decision,
+    rotate: Decision,
+) -> Decision {
+    for decision in [&transform, &scale, &translate, &rotate] {
+        if let Decision::Unresolved { .. } = decision {
+            return (*decision).clone();
+        }
+    }
+    if let Decision::Winner { value, .. } = &rotate
+        && !rotate_winner_is_inert(value)
+    {
+        let reason = "CSS rotate winners require unsupported independent-property composition".to_owned();
+        return Decision::Unresolved {
+            reason: reason.clone(),
+            reasons: vec![reason],
+            winner_from: None,
+        };
+    }
+    // Paint-time composition order: transform-list operations first, then scale, then
+    // translate, because the model list is the reverse of the spec's written order.
+    let mut operations = Vec::new();
+    let mut provenance = None;
+    for decision in [&transform, &scale, &translate] {
+        let Decision::Winner {
+            value,
+            from,
+            rule_id,
+            declaration_css_property,
+        } = decision
+        else {
+            continue;
+        };
+        if empty_transform_value(value) {
+            continue;
+        }
+        let sm::StyleValue::Transforms {
+            operations: winner_operations,
+        } = value
+        else {
+            // A winner outside the transform value type (unparsed or substituted text)
+            // cannot compose exactly; its evidence becomes the transform outcome.
+            return (*decision).clone();
+        };
+        if provenance.is_none() {
+            provenance = Some((from.clone(), rule_id.clone(), declaration_css_property.clone()));
+        }
+        operations.extend(winner_operations.iter().cloned());
+    }
+    if operations.is_empty() {
+        return Decision::Absent;
+    }
+    match provenance {
+        Some((from, rule_id, declaration_css_property)) => Decision::Winner {
+            value: sm::StyleValue::Transforms { operations },
+            from,
+            rule_id,
+            declaration_css_property,
+        },
+        None => Decision::Absent,
     }
 }
 
@@ -8509,7 +8579,23 @@ fn decide_declaration_uncached(
     let decision = if property == sm::StyleProperty::Transform {
         let translate =
             independent_translate_decision(table, tree, element, viewport, color_scheme);
-        compose_translate_decision(decision, translate)
+        let scale = independent_transform_property_decision(
+            table,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+            "scale",
+        );
+        let rotate = independent_transform_property_decision(
+            table,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+            "rotate",
+        );
+        compose_transform_decisions(decision, scale, translate, rotate)
     } else {
         decision
     };
@@ -9500,7 +9586,7 @@ struct InheritedFontContext {
     parent_font_size: Option<f64>,
 }
 
-const INHERITED_PROPERTIES: [sm::StyleProperty; 12] = [
+const INHERITED_PROPERTIES: [sm::StyleProperty; 13] = [
     sm::StyleProperty::FontSize,
     sm::StyleProperty::Color,
     sm::StyleProperty::FontFamily,
@@ -9513,6 +9599,7 @@ const INHERITED_PROPERTIES: [sm::StyleProperty; 12] = [
     sm::StyleProperty::WhiteSpace,
     sm::StyleProperty::Visibility,
     sm::StyleProperty::TabSize,
+    sm::StyleProperty::ListStyleType,
 ];
 
 /// Units whose computed value depends on the element's own font metrics. A declared value in
@@ -9850,6 +9937,7 @@ fn inherited_property_css(property: sm::StyleProperty) -> Option<&'static str> {
         P::WhiteSpace => "white-space",
         P::Visibility => "visibility",
         P::TabSize => "tab-size",
+        P::ListStyleType => "list-style-type",
         _ => return None,
     })
 }
@@ -9877,6 +9965,7 @@ fn initial_inherited_value(css_property: &str) -> Option<sm::StyleValue> {
             value: "visible".into(),
         }),
         "tab-size" => Some(sm::StyleValue::Number { value: 8.0 }),
+        "list-style-type" => Some(sm::StyleValue::Keyword { value: "disc".into() }),
         _ => None,
     }
 }
@@ -9898,6 +9987,49 @@ fn inherited_initial_source(css_property: &str, tree: &ElementTree) -> sm::Style
         text: format!("{css_property}: initial"),
         location,
     }
+}
+
+/// Proven inherited values from one document-element style evidence block
+/// (`documentStyle.root` or `documentStyle.body`). Extraction asserts these are the
+/// computed values effective on that element, so they are the inheritance input exactly
+/// as CSS Cascade 5 §7.2 defines it; unresolved or css-wide entries are not proofs.
+fn document_element_inherited_values(
+    style: Option<&sm::DocumentElementStyle>,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> BTreeMap<sm::StyleProperty, (sm::StyleValue, sm::StyleSource)> {
+    let mut out = BTreeMap::new();
+    let Some(style) = style else {
+        return out;
+    };
+    for declaration in &style.style {
+        let property = declaration.property;
+        if !INHERITED_PROPERTIES.contains(&property) {
+            continue;
+        }
+        if style_condition_state(declaration.when.as_ref(), viewport, color_scheme) != Tri::Yes {
+            continue;
+        }
+        if matches!(&declaration.value, sm::StyleValue::Unresolved { .. }) {
+            continue;
+        }
+        if let sm::StyleValue::Keyword { value } = &declaration.value
+            && matches!(
+                value.to_ascii_lowercase().as_str(),
+                "inherit" | "initial" | "unset" | "revert" | "revert-layer"
+            )
+        {
+            continue;
+        }
+        if !accepts_style_value(property, &declaration.value) {
+            continue;
+        }
+        out.insert(
+            property,
+            (declaration.value.clone(), declaration.from.clone()),
+        );
+    }
+    out
 }
 
 fn inherited_context(
@@ -9985,9 +10117,34 @@ fn inherited_context(
         cursor = tree.element(index).parent;
     }
     ancestors.reverse();
+    // `documentStyle.root` and `documentStyle.body` are extraction-proven computed values
+    // effective on exactly those document elements (CSS Cascade 5 §7.2 passes the computed
+    // value down). Where the local cascade re-derivation cannot decide that same element,
+    // the document proof is the inheritance input; a locally proven winner still wins.
+    // An applicable unknown author sheet may redeclare any inherited property on the
+    // document elements, so no extraction-time proof of their computed values can be
+    // trusted while one applies.
+    let document = source_model.document_style.as_ref();
+    let document_proof_input = |style: Option<&sm::DocumentElementStyle>| {
+        if unknown_sheets_apply {
+            BTreeMap::new()
+        } else {
+            document_element_inherited_values(style, viewport, color_scheme)
+        }
+    };
+    let root_proof = document_proof_input(document.and_then(|document| document.root.as_ref()));
+    let body_proof = document_proof_input(document.and_then(|document| document.body.as_ref()));
+    let empty_proof = BTreeMap::new();
     for ancestor in ancestors {
         let is_html =
             tree.element(ancestor).parent.is_none() && tree.element(ancestor).tag == "html";
+        let level_proof = if is_html {
+            &root_proof
+        } else if tree.element(ancestor).tag.eq_ignore_ascii_case("body") {
+            &body_proof
+        } else {
+            &empty_proof
+        };
         let parent_font_size = if is_html {
             Some(font_context.base_initial_font_size)
         } else {
@@ -10034,6 +10191,7 @@ fn inherited_context(
                 viewport,
                 color_scheme,
             );
+            let mut cascade_proven = false;
             match decision {
                 Decision::Absent => {}
                 Decision::Unresolved { .. } => {
@@ -10051,6 +10209,7 @@ fn inherited_context(
                     {
                         if let Some(initial) = initial_inherited_value(css_property) {
                             context.insert(property, (initial, from));
+                            cascade_proven = true;
                         } else {
                             context.remove(&property);
                         }
@@ -10077,6 +10236,7 @@ fn inherited_context(
                             own_font_size = resolved_px;
                         }
                         context.insert(property, (computed, from));
+                        cascade_proven = true;
                     }
                     _ => {
                         context.remove(&property);
@@ -10085,6 +10245,37 @@ fn inherited_context(
                         }
                     }
                 },
+            }
+            if !cascade_proven
+                && let Some((proof, from)) = level_proof.get(&property).cloned()
+            {
+                // The document evidence is the computed value on exactly this element,
+                // so it decides the inherited input whenever the local cascade could not.
+                let reference_font_size = if property == sm::StyleProperty::FontSize {
+                    parent_font_size
+                } else {
+                    own_font_size
+                };
+                let (computed, resolved_px) = compute_inherited_value(
+                    property,
+                    &proof,
+                    &from,
+                    reference_font_size,
+                    font_context.root_font_size,
+                    viewport,
+                    0,
+                );
+                if matches!(computed, sm::StyleValue::Unresolved { .. }) {
+                    context.remove(&property);
+                    if property == sm::StyleProperty::FontSize {
+                        own_font_size = None;
+                    }
+                } else {
+                    if property == sm::StyleProperty::FontSize {
+                        own_font_size = resolved_px.or(own_font_size);
+                    }
+                    context.insert(property, (computed, from));
+                }
             }
             if property == sm::StyleProperty::FontSize && is_html {
                 font_context.root_font_size = own_font_size;

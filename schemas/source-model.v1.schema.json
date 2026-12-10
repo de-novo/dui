@@ -1953,7 +1953,8 @@
         "fillLayers",
         "appearance",
         "visibility",
-        "tabSize"
+        "tabSize",
+        "listStyleType"
       ]
     },
     "length": {

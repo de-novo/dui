@@ -2125,6 +2125,8 @@ pub enum StyleProperty {
     Visibility,
     /// CSS tab-size controlling the width of tab characters in preserved whitespace.
     TabSize,
+    /// CSS Lists 3 list-style-type: the marker counter style, or `none` for no marker.
+    ListStyleType,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
