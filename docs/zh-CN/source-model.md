@@ -1,4 +1,5 @@
 # dui 源码模型
+> 也未同步“每个轴都有确定 inset 的 absolute/fixed 盒只依赖其包含块和自身子树”的布局读取证明规则（#958）。
 > 也未同步 Chromium 双重 font-size 状态、`fontSizeEvidence`、输入状态 `environment.fontMinimums` 及对应读取器功能协商规则（#957）。
 > 也未同步 element-attached（inline）样式的层叠优先级的说明（#957）。
 > 也未同步 `captionSide`、`verticalAlign`、`overflowWrap` 词汇，以及 `display: contents` 子盒提升、原子 inline 内窄范围 float 提取和 emergency wrapping 边界说明（#957）。
