@@ -907,7 +907,9 @@ function finalizeAngular(preparation: Any, probe: Any): Extraction {
     });
   }
   const screenRoutes = new Set(
-    writer.screens.map((screen) => normalizeRouteText(String(screen.route ?? ""))),
+    writer.screens
+      .filter((screen) => typeof screen.route === "string")
+      .map((screen) => normalizeRouteText(String(screen.route))),
   );
   const evidence = String(preparation.config?.routeRecords?.redirect_evidence ?? "");
   const seen = new Set<string>();
