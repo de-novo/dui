@@ -812,6 +812,257 @@ setTimeout(() => {}, 600);
             .output
     }
 
+    fn order_recorder(script: &str) -> String {
+        format!(
+            "function mark(name){{document.body.setAttribute('data-order',(document.body.getAttribute('data-order')||'')+name+';');}}\n{script}"
+        )
+    }
+
+    fn order_attribute(output: &serde_json::Value) -> String {
+        let html = output["html"].as_str().expect("html");
+        let marker = "data-order=\"";
+        let start = html
+            .find(marker)
+            .map(|index| index + marker.len())
+            .expect("data-order attribute");
+        let rest = &html[start..];
+        let end = rest.find('"').expect("data-order closing quote");
+        rest[..end].to_string()
+    }
+
+    #[test]
+    fn message_channel_after_timeout_matches_browser_order() {
+        let output = run_timer_fixture(&order_recorder(
+            r#"setTimeout(() => mark('timeout'), 0);
+const channel = new MessageChannel();
+channel.port1.onmessage = () => mark('channel');
+channel.port2.postMessage(null);
+Promise.resolve().then(() => mark('promise'));"#,
+        ));
+        assert_eq!(
+            order_attribute(&output),
+            "promise;timeout;channel;",
+            "{output}"
+        );
+    }
+
+    #[test]
+    fn message_channel_before_timeout_matches_browser_order() {
+        let output = run_timer_fixture(&order_recorder(
+            r#"const channel = new MessageChannel();
+channel.port1.onmessage = () => mark('channel');
+channel.port2.postMessage(null);
+setTimeout(() => mark('timeout'), 0);
+Promise.resolve().then(() => mark('promise'));"#,
+        ));
+        assert_eq!(
+            order_attribute(&output),
+            "promise;channel;timeout;",
+            "{output}"
+        );
+    }
+
+    #[test]
+    fn window_post_message_is_virtual_and_ordered_against_timers() {
+        let output = run_timer_fixture(&order_recorder(
+            r#"setTimeout(() => mark('timeout'), 0);
+window.addEventListener('message', () => mark('window-message'));
+window.postMessage(null, '*');
+Promise.resolve().then(() => mark('promise'));"#,
+        ));
+        assert_eq!(
+            order_attribute(&output),
+            "promise;timeout;window-message;",
+            "{output}"
+        );
+    }
+
+    #[test]
+    fn message_channel_delivery_is_fifo_across_ports() {
+        let output = run_timer_fixture(&order_recorder(
+            r#"const first = new MessageChannel();
+const second = new MessageChannel();
+first.port1.onmessage = () => {
+  mark('first');
+  if (!document.body.hasAttribute('data-reposted')) {
+    document.body.setAttribute('data-reposted', 'yes');
+    first.port2.postMessage(null);
+  }
+};
+second.port1.onmessage = () => mark('second');
+first.port2.postMessage(null);
+second.port2.postMessage(null);
+Promise.resolve().then(() => mark('promise'));"#,
+        ));
+        assert_eq!(
+            order_attribute(&output),
+            "promise;first;second;first;",
+            "{output}"
+        );
+    }
+
+    #[test]
+    fn idle_callbacks_run_after_ready_tasks_with_a_deterministic_deadline() {
+        let output = run_timer_fixture(&order_recorder(
+            r#"setTimeout(() => mark('timeout'), 0);
+requestIdleCallback((deadline) => {
+  const bounded = deadline.timeRemaining() > 0 && deadline.timeRemaining() <= 50;
+  mark(`idle-first:${deadline.didTimeout}:${bounded}`);
+});
+requestIdleCallback((deadline) => {
+  const bounded = deadline.timeRemaining() > 0 && deadline.timeRemaining() <= 50;
+  mark(`idle-second:${deadline.didTimeout}:${bounded}`);
+});
+Promise.resolve().then(() => mark('promise'));"#,
+        ));
+        assert_eq!(
+            order_attribute(&output),
+            "promise;timeout;idle-first:false:true;idle-second:false:true;",
+            "{output}"
+        );
+    }
+
+    #[test]
+    fn idle_callback_timeout_fires_when_virtual_work_keeps_the_loop_busy() {
+        let output = run_timer_fixture(&order_recorder(
+            r#"let step = 0;
+function busy() {
+  mark(`busy${step}`);
+  step += 1;
+  if (step < 8) setTimeout(busy, 10);
+}
+setTimeout(busy, 0);
+requestIdleCallback((deadline) => mark(`idle:${deadline.didTimeout}:${deadline.timeRemaining()}`), { timeout: 55 });"#,
+        ));
+        assert_eq!(
+            order_attribute(&output),
+            "busy0;busy1;busy2;busy3;busy4;busy5;idle:true:0;busy6;busy7;",
+            "{output}"
+        );
+    }
+
+    #[test]
+    fn scheduler_tasks_order_by_priority_against_timers_and_microtasks() {
+        let output = run_timer_fixture(&order_recorder(
+            r#"scheduler.postTask(() => mark('background'), { priority: 'background' }).then(() => mark('background-then'));
+setTimeout(() => mark('timeout'), 0);
+scheduler.postTask(() => mark('visible'), { priority: 'user-visible' }).then(() => mark('visible-then'));
+scheduler.postTask(() => mark('blocking'), { priority: 'user-blocking' }).then(() => mark('blocking-then'));
+Promise.resolve().then(() => mark('promise'));"#,
+        ));
+        assert_eq!(
+            order_attribute(&output),
+            "promise;blocking;blocking-then;timeout;visible;visible-then;background;background-then;",
+            "{output}"
+        );
+    }
+
+    #[test]
+    fn scheduler_tasks_with_equal_priority_run_in_posting_order() {
+        let output = run_timer_fixture(&order_recorder(
+            r#"setTimeout(() => mark('timeout'), 0);
+scheduler.postTask(() => mark('default-first'));
+scheduler.postTask(() => mark('default-second'));
+Promise.resolve().then(() => mark('promise'));"#,
+        ));
+        assert_eq!(
+            order_attribute(&output),
+            "promise;timeout;default-first;default-second;",
+            "{output}"
+        );
+    }
+
+    #[test]
+    fn scheduler_yield_inherits_priority_as_a_continuation() {
+        let output = run_timer_fixture(&order_recorder(
+            r#"scheduler.postTask(async () => {
+  mark('task');
+  await scheduler.yield();
+  mark('continuation');
+}, { priority: 'background' });
+scheduler.postTask(() => mark('background'), { priority: 'background' });
+setTimeout(() => mark('timeout'), 0);"#,
+        ));
+        assert_eq!(
+            order_attribute(&output),
+            "timeout;task;continuation;background;",
+            "{output}"
+        );
+    }
+
+    #[test]
+    fn scheduler_delays_are_timer_tasks_before_priority_tasks() {
+        let output = run_timer_fixture(&order_recorder(
+            r#"scheduler.postTask(() => mark('background-0'), { priority: 'background' });
+scheduler.postTask(() => mark('visible-10'), { priority: 'user-visible', delay: 10 });
+scheduler.postTask(() => mark('blocking-10'), { priority: 'user-blocking', delay: 10 });
+scheduler.postTask(() => mark('visible-0'), { priority: 'user-visible' });
+setTimeout(() => mark('timeout-10'), 10);"#,
+        ));
+        assert_eq!(
+            order_attribute(&output),
+            "visible-0;background-0;blocking-10;timeout-10;visible-10;",
+            "{output}"
+        );
+    }
+
+    #[test]
+    fn task_controller_repriortizes_pending_scheduler_tasks() {
+        let output = run_timer_fixture(&order_recorder(
+            r#"const controller = new TaskController({ priority: 'background' });
+scheduler.postTask(() => mark('dynamic'), { signal: controller.signal });
+setTimeout(() => mark('timeout'), 0);
+controller.signal.addEventListener('prioritychange', (event) => mark(`prioritychange:${event.previousPriority}`));
+controller.setPriority('user-blocking');"#,
+        ));
+        assert_eq!(
+            order_attribute(&output),
+            "prioritychange:background;dynamic;timeout;",
+            "{output}"
+        );
+    }
+
+    #[test]
+    fn task_controller_abort_rejects_and_removes_pending_scheduler_tasks() {
+        let output = run_timer_fixture(&order_recorder(
+            r#"const controller = new TaskController();
+scheduler.postTask(() => mark('aborted-task'), { signal: controller.signal }).then(
+  () => mark('resolved'),
+  (reason) => mark(`rejected:${reason && reason.name}`),
+);
+scheduler.postTask(() => mark('survivor'));
+controller.abort();"#,
+        ));
+        assert_eq!(
+            order_attribute(&output),
+            "rejected:AbortError;survivor;",
+            "{output}"
+        );
+    }
+
+    #[test]
+    fn feature_detected_missing_browser_apis_are_reported_without_library_matching() {
+        let output = run_timer_fixture(
+            r#"if (typeof BroadcastChannel === 'undefined') {
+  document.body.setAttribute('data-broadcast-channel', 'missing');
+}
+if (typeof window.MessageChannel === 'undefined') {
+  document.body.setAttribute('data-message-channel', 'missing');
+}"#,
+        );
+        let missing = output["missingBrowserApis"]
+            .as_array()
+            .expect("missingBrowserApis");
+        assert!(
+            missing.iter().any(|name| name == "BroadcastChannel"),
+            "{missing:?}"
+        );
+        assert!(
+            !missing.iter().any(|name| name == "MessageChannel"),
+            "{missing:?}"
+        );
+    }
+
     #[test]
     fn a_timer_that_reschedules_its_own_callback_stops_at_the_recurring_bound() {
         let output = run_timer_fixture(

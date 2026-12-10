@@ -19,6 +19,10 @@ fn main() {
         "cargo:rerun-if-changed={}",
         root.join("rules/served-content-types.v1.json").display()
     );
+    println!(
+        "cargo:rerun-if-changed={}",
+        root.join("rules/browser-window-apis.v1.json").display()
+    );
     println!("cargo:rerun-if-changed={}", esbuild.display());
     println!(
         "cargo:rerun-if-changed={}",

@@ -11,6 +11,8 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 import idlUtils from 'jsdom/lib/generated/idl/utils.js';
 // The executor's resource loader assigns content types from data, never from code branches.
 import servedContentTypeTable from '../../rules/served-content-types.v1.json' with { type: 'json' };
+// Reference-browser global interface facts used for runtime feature-detection evidence.
+import browserWindowApiCatalog from '../../rules/browser-window-apis.v1.json' with { type: 'json' };
 
 function opt(name) {
   const i = process.argv.indexOf(name);
@@ -205,6 +207,9 @@ const eventHandlerObserver = new window.MutationObserver((records) => {
 eventHandlerObserver.observe(window.document, { childList: true, subtree: true });
 
 const missingBrowserApis = [];
+function recordMissingBrowserApi(name) {
+  if (!missingBrowserApis.includes(name)) missingBrowserApis.push(name);
+}
 const uncaughtErrors = [];
 const network = { answered: [], pending: [], failed: [] };
 const clipboard = { writes: [], reads: [] };
@@ -396,7 +401,43 @@ function define(name, value) {
   try {
     Object.defineProperty(window, name, { value, configurable: true, writable: true });
   } catch {
-    try { window[name] = value; } catch { missingBrowserApis.push(name); }
+    try { window[name] = value; } catch { recordMissingBrowserApi(name); }
+  }
+}
+
+// The vm global object cannot be proxied after context creation, so absence
+// itself cannot intercept a property read. These probes are temporary value
+// traps: reading a missing reference-browser global records the feature
+// detection, returns undefined exactly as an absent property would, and then
+// removes the trap. Assigning a polyfill replaces the trap with the polyfill.
+// The catalog is reference-browser interface data, never application or
+// library names, and no source text is scanned.
+function installMissingBrowserApiProbes() {
+  for (const name of browserWindowApiCatalog.globals) {
+    if (name in window) continue;
+    try {
+      Object.defineProperty(window, name, {
+        configurable: true,
+        enumerable: false,
+        get() {
+          delete window[name];
+          recordMissingBrowserApi(name);
+          return undefined;
+        },
+        set(value) {
+          delete window[name];
+          Object.defineProperty(window, name, {
+            value,
+            configurable: true,
+            enumerable: true,
+            writable: true,
+          });
+        },
+      });
+    } catch {
+      // A platform object may reject even a configurable-looking shim. It is
+      // better to leave that one property truly absent than to fail execution.
+    }
   }
 }
 
@@ -594,10 +635,86 @@ async function captureRequestedTimeSnapshot(kind, timeMs) {
 function hostTaskBoundary() {
   return new Promise((resolve) => setImmediate(resolve));
 }
-function scheduleVirtual(callback, delay, args, repeat, animationFrame = false) {
+const TASK_KIND_TIMER = 'timer';
+const TASK_KIND_ANIMATION_FRAME = 'animation-frame';
+const TASK_KIND_MESSAGE = 'message';
+const TASK_KIND_SCHEDULER_DELAY = 'scheduler-delay';
+const TASK_KIND_SCHEDULER = 'scheduler';
+const TASK_KIND_IDLE = 'idle';
+const TASK_KIND_IDLE_TIMEOUT = 'idle-timeout';
+const TASK_PRIORITY_BACKGROUND = 0;
+const TASK_PRIORITY_USER_VISIBLE = 2;
+const TASK_PRIORITY_USER_BLOCKING = 4;
+// The idle callback specification lets the user agent decide when an idle
+// period starts, capped at 50 ms. This executor uses a deterministic policy:
+// idle work starts only when no non-idle virtual task is runnable and the next
+// non-idle task is at least one full capped idle period away (or absent).
+const IDLE_PERIOD_CAP_MS = 50;
+let runningMessageTarget = null;
+
+function virtualTaskPriority(task) {
+  return typeof task.priority === 'function' ? task.priority() : task.priority ?? TASK_PRIORITY_USER_VISIBLE;
+}
+function preferSameTimeTask(best, id, task) {
+  const priority = virtualTaskPriority(task);
+  if (!best || priority > best.priority || (priority === best.priority && id < best.id)) {
+    return { id, timer: task, priority };
+  }
+  return best;
+}
+function chooseVirtualTask() {
+  let due = null;
+  let idle = null;
+  let earliestIdleBlocker = Infinity;
+  for (const [id, task] of virtualTimers) {
+    if (task.kind === TASK_KIND_IDLE) {
+      if (!idle || id < idle.id) idle = { id, timer: task, priority: virtualTaskPriority(task) };
+      continue;
+    }
+    if (task.time <= virtualNow) due = preferSameTimeTask(due, id, task);
+    if (task.idleBlocks !== false && task.time > virtualNow) earliestIdleBlocker = Math.min(earliestIdleBlocker, task.time);
+  }
+  if (due) return due;
+  if (idle && earliestIdleBlocker - virtualNow >= IDLE_PERIOD_CAP_MS) return idle;
+
+  let future = null;
+  for (const [id, task] of virtualTimers) {
+    if (task.kind === TASK_KIND_IDLE) continue;
+    const priority = virtualTaskPriority(task);
+    if (!future
+      || task.time < future.timer.time
+      || (task.time === future.timer.time && (priority > future.priority || (priority === future.priority && id < future.id)))) {
+      future = { id, timer: task, priority };
+    }
+  }
+  return future;
+}
+function enqueueVirtualTask(callback, options = {}) {
   if (typeof callback !== 'function') return 0;
   const id = nextTimerId++;
-  const ms = Math.max(0, Number(delay) || 0);
+  const ms = Math.max(0, Number(options.delay) || 0);
+  const time = virtualNow + ms;
+  // A zero-delay task continues the callback that scheduled it. Its state time is the
+  // originating callback's time, recursively; a positive delay starts a time of its own.
+  const stateTime = ms === 0 && runningCallbackStateTime !== null ? runningCallbackStateTime : time;
+  virtualTimers.set(id, {
+    callback,
+    args: options.args ?? [],
+    time,
+    stateTime,
+    repeat: Boolean(options.repeat),
+    interval: ms,
+    animationFrame: Boolean(options.animationFrame),
+    recurring: Boolean(options.recurring),
+    scrollFrame: Boolean(options.scrollFrame),
+    kind: options.kind ?? TASK_KIND_TIMER,
+    priority: options.priority ?? TASK_PRIORITY_USER_VISIBLE,
+    messageTarget: options.messageTarget ?? null,
+    idleBlocks: options.idleBlocks !== false,
+  });
+  return id;
+}
+function scheduleVirtual(callback, delay, args, repeat, animationFrame = false) {
   // A frame requested from a frame callback continues an animation loop, and a
   // timer that schedules its own callback again continues a timer loop: both are
   // recurring work, the same as an interval.
@@ -605,19 +722,529 @@ function scheduleVirtual(callback, delay, args, repeat, animationFrame = false) 
   const recurring = repeat
     || (animationFrame && runningAnimationFrame)
     || (!animationFrame && runningTimerCallback !== null && runningTimerCallback === callback);
-  const time = virtualNow + ms;
-  // A zero-delay task continues the callback that scheduled it. Its state time is the
-  // originating callback's time, recursively; a positive delay starts a time of its own.
-  const stateTime = ms === 0 && runningCallbackStateTime !== null ? runningCallbackStateTime : time;
-  virtualTimers.set(id, { callback, args, time, stateTime, repeat, interval: ms, animationFrame, recurring, scrollFrame });
-  return id;
+  return enqueueVirtualTask(callback, {
+    delay,
+    args,
+    repeat,
+    animationFrame,
+    recurring,
+    scrollFrame,
+    kind: animationFrame ? TASK_KIND_ANIMATION_FRAME : TASK_KIND_TIMER,
+  });
+}
+function cancelVirtualTask(id, kinds) {
+  const task = virtualTimers.get(id);
+  if (task && kinds.includes(task.kind)) virtualTimers.delete(id);
 }
 define('setTimeout', (callback, delay, ...args) => scheduleVirtual(callback, delay, args, false));
 define('setInterval', (callback, delay, ...args) => scheduleVirtual(callback, delay, args, true));
-define('clearTimeout', (id) => virtualTimers.delete(id));
-define('clearInterval', (id) => virtualTimers.delete(id));
+define('clearTimeout', (id) => cancelVirtualTask(id, [TASK_KIND_TIMER]));
+define('clearInterval', (id) => cancelVirtualTask(id, [TASK_KIND_TIMER]));
 define('requestAnimationFrame', (callback) => scheduleVirtual(callback, 16, [], false, true));
-define('cancelAnimationFrame', (id) => virtualTimers.delete(id));
+define('cancelAnimationFrame', (id) => cancelVirtualTask(id, [TASK_KIND_ANIMATION_FRAME]));
+
+// Posted messages are tasks on the same virtual event loop as timers. They are
+// deliberately implemented here rather than bridged to Node's MessageChannel:
+// host task ordering is nondeterministic relative to the virtual clock.
+function normalizeTransferList(value) {
+  if (value == null) return [];
+  if (typeof value !== 'string' && typeof value[Symbol.iterator] === 'function') return Array.from(value);
+  if (typeof value === 'object' && value.transfer !== undefined) return normalizeTransferList(value.transfer);
+  return [];
+}
+function cloneMessagePayload(message, transfer) {
+  return globalThis.structuredClone(message, transfer.length ? { transfer } : undefined);
+}
+function enqueuePostedMessage(target, event) {
+  enqueueVirtualTask(() => {
+    target.dispatchEvent(event);
+  }, {
+    kind: TASK_KIND_MESSAGE,
+    priority: TASK_PRIORITY_USER_VISIBLE,
+    recurring: runningMessageTarget === target,
+    messageTarget: target,
+  });
+}
+
+const messagePortConstructionToken = Symbol('sandbox-message-port');
+const messagePortStates = new WeakMap();
+function requireMessagePort(port) {
+  const state = messagePortStates.get(port);
+  if (!state) throw new TypeError("Illegal invocation");
+  return state;
+}
+function messageEventForPort(packet) {
+  return new window.MessageEvent('message', {
+    data: packet.data,
+    ports: packet.ports,
+    origin: '',
+    lastEventId: '',
+    source: null,
+  });
+}
+function enqueuePortMessage(port, packet) {
+  enqueuePostedMessage(port, messageEventForPort(packet));
+}
+class SandboxMessagePort extends window.EventTarget {
+  constructor(token) {
+    if (token !== messagePortConstructionToken) throw new TypeError('Illegal constructor');
+    super();
+    messagePortStates.set(this, {
+      entangled: null,
+      started: false,
+      closed: false,
+      pending: [],
+      onmessage: null,
+      onmessageerror: null,
+    });
+  }
+  postMessage(message, transferOrOptions) {
+    const state = requireMessagePort(this);
+    if (state.closed) return;
+    const target = state.entangled;
+    if (!target) return;
+    const targetState = requireMessagePort(target);
+    if (targetState.closed) return;
+    const transfer = normalizeTransferList(transferOrOptions);
+    const packet = {
+      data: cloneMessagePayload(message, transfer),
+      ports: [],
+    };
+    if (targetState.started) enqueuePortMessage(target, packet);
+    else targetState.pending.push(packet);
+  }
+  start() {
+    const state = requireMessagePort(this);
+    if (state.closed || state.started) return;
+    state.started = true;
+    const pending = state.pending;
+    state.pending = [];
+    for (const packet of pending) enqueuePortMessage(this, packet);
+  }
+  close() {
+    const state = requireMessagePort(this);
+    if (state.closed) return;
+    state.closed = true;
+    state.pending = [];
+    const other = state.entangled;
+    state.entangled = null;
+    if (other) {
+      const otherState = messagePortStates.get(other);
+      if (otherState?.entangled === this) otherState.entangled = null;
+    }
+  }
+  get onmessage() {
+    return requireMessagePort(this).onmessage;
+  }
+  set onmessage(handler) {
+    const state = requireMessagePort(this);
+    if (state.onmessage) this.removeEventListener('message', state.onmessage);
+    state.onmessage = typeof handler === 'function' ? handler : null;
+    if (state.onmessage) this.addEventListener('message', state.onmessage);
+    this.start();
+  }
+  get onmessageerror() {
+    return requireMessagePort(this).onmessageerror;
+  }
+  set onmessageerror(handler) {
+    const state = requireMessagePort(this);
+    if (state.onmessageerror) this.removeEventListener('messageerror', state.onmessageerror);
+    state.onmessageerror = typeof handler === 'function' ? handler : null;
+    if (state.onmessageerror) this.addEventListener('messageerror', state.onmessageerror);
+  }
+}
+class SandboxMessageChannel {
+  constructor() {
+    const port1 = new SandboxMessagePort(messagePortConstructionToken);
+    const port2 = new SandboxMessagePort(messagePortConstructionToken);
+    messagePortStates.get(port1).entangled = port2;
+    messagePortStates.get(port2).entangled = port1;
+    Object.defineProperty(this, 'port1', { value: port1, enumerable: true });
+    Object.defineProperty(this, 'port2', { value: port2, enumerable: true });
+  }
+}
+define('MessagePort', SandboxMessagePort);
+define('MessageChannel', SandboxMessageChannel);
+
+function windowPostMessageSyntaxError() {
+  return new window.DOMException(
+    "Failed to execute 'postMessage' on 'Window': The target origin provided is invalid.",
+    'SyntaxError',
+  );
+}
+function sandboxWindowPostMessage(message, targetOriginOrOptions, transfer) {
+  let targetOrigin = '/';
+  let transferInput = transfer;
+  if (targetOriginOrOptions !== undefined) {
+    if (targetOriginOrOptions !== null && typeof targetOriginOrOptions === 'object' && !Array.isArray(targetOriginOrOptions)) {
+      targetOrigin = targetOriginOrOptions.targetOrigin ?? '/';
+      transferInput = targetOriginOrOptions.transfer;
+    } else {
+      targetOrigin = targetOriginOrOptions;
+    }
+  }
+  targetOrigin = String(targetOrigin);
+  if (targetOrigin !== '*' && targetOrigin !== '/') {
+    let origin;
+    try {
+      origin = new URL(targetOrigin).origin;
+    } catch {
+      throw windowPostMessageSyntaxError();
+    }
+    if (origin === 'null') throw windowPostMessageSyntaxError();
+    if (origin !== window.location.origin) return;
+  }
+  const transferList = normalizeTransferList(transferInput);
+  const event = new window.MessageEvent('message', {
+    data: cloneMessagePayload(message, transferList),
+    origin: window.location.origin,
+    source: window,
+    ports: [],
+    lastEventId: '',
+  });
+  enqueuePostedMessage(window, event);
+}
+define('postMessage', sandboxWindowPostMessage);
+
+// Idle callbacks use the same virtual clock. The deterministic idle-period
+// policy above is deliberately conservative: short gaps before already queued
+// work stay busy, while a timeout remains a hard virtual-time bound.
+const idleCallbackHandles = new Map();
+class SandboxIdleDeadline {
+  constructor(deadline, didTimeout) {
+    this._deadline = deadline;
+    this._didTimeout = didTimeout;
+  }
+  timeRemaining() {
+    return Math.max(0, this._deadline - virtualNow);
+  }
+  get didTimeout() {
+    return this._didTimeout;
+  }
+}
+Object.defineProperty(SandboxIdleDeadline.prototype, Symbol.toStringTag, { value: 'IdleDeadline', configurable: true });
+function finishIdleHandle(handle) {
+  handle.finished = true;
+  idleCallbackHandles.delete(handle.idleId);
+  if (handle.timeoutId !== null) virtualTimers.delete(handle.timeoutId);
+}
+function runIdleCallback(handle, deadline) {
+  if (handle.finished || handle.cancelled) return;
+  finishIdleHandle(handle);
+  handle.callback(deadline);
+}
+function sandboxRequestIdleCallback(callback, options = {}) {
+  if (typeof callback !== 'function') {
+    throw new TypeError("Failed to execute 'requestIdleCallback' on 'Window': parameter 1 is not of type 'Function'.");
+  }
+  const timeout = options?.timeout === undefined ? null : Number(options.timeout);
+  if (timeout !== null && (!Number.isFinite(timeout) || timeout < 0)) {
+    throw new TypeError("Failed to execute 'requestIdleCallback' on 'Window': The provided timeout is invalid.");
+  }
+  const handle = {
+    callback,
+    idleId: null,
+    timeoutId: null,
+    cancelled: false,
+    finished: false,
+  };
+  handle.idleId = enqueueVirtualTask(() => {
+    if (handle.cancelled || handle.finished) return;
+    const nextBlockingTime = earliestIdleBlockingTaskTime();
+    const deadline = Math.min(virtualNow + IDLE_PERIOD_CAP_MS, nextBlockingTime);
+    runIdleCallback(handle, new SandboxIdleDeadline(deadline, false));
+  }, {
+    kind: TASK_KIND_IDLE,
+    priority: -1,
+    idleBlocks: false,
+  });
+  idleCallbackHandles.set(handle.idleId, handle);
+  if (timeout !== null && timeout > 0) {
+    handle.timeoutId = enqueueVirtualTask(() => {
+      if (handle.cancelled || handle.finished) return;
+      virtualTimers.delete(handle.idleId);
+      runIdleCallback(handle, new SandboxIdleDeadline(virtualNow, true));
+    }, {
+      kind: TASK_KIND_IDLE_TIMEOUT,
+      delay: timeout,
+      priority: TASK_PRIORITY_BACKGROUND,
+      idleBlocks: false,
+    });
+  }
+  return handle.idleId;
+}
+function sandboxCancelIdleCallback(id) {
+  const handle = idleCallbackHandles.get(Number(id));
+  if (!handle || handle.finished) return;
+  handle.cancelled = true;
+  idleCallbackHandles.delete(handle.idleId);
+  virtualTimers.delete(handle.idleId);
+  if (handle.timeoutId !== null) virtualTimers.delete(handle.timeoutId);
+}
+define('requestIdleCallback', sandboxRequestIdleCallback);
+define('cancelIdleCallback', sandboxCancelIdleCallback);
+define('IdleDeadline', SandboxIdleDeadline);
+function earliestIdleBlockingTaskTime() {
+  let earliest = Infinity;
+  for (const task of virtualTimers.values()) {
+    if (task.idleBlocks === false) continue;
+    earliest = Math.min(earliest, task.time);
+  }
+  return earliest;
+}
+
+// Prioritized Task Scheduling. Scheduler tasks share the virtual task queue
+// with timers and posted messages; effective priorities only choose between
+// tasks that are runnable at the same virtual time. Delayed postTask calls are
+// first timer tasks, as the specification requires, and enqueue their real
+// scheduler task when that virtual timer fires.
+const taskPriorities = new Set(['user-blocking', 'user-visible', 'background']);
+function validateTaskPriority(value, label = 'priority') {
+  const priority = String(value);
+  if (!taskPriorities.has(priority)) throw new TypeError(`Invalid ${label}: ${priority}`);
+  return priority;
+}
+function schedulerEffectivePriority(prioritySource, continuation) {
+  const priority = typeof prioritySource === 'string'
+    ? prioritySource
+    : taskSignalStates.get(prioritySource)?.priority ?? 'user-visible';
+  const base = priority === 'user-blocking'
+    ? TASK_PRIORITY_USER_BLOCKING
+    : priority === 'background'
+      ? TASK_PRIORITY_BACKGROUND
+      : TASK_PRIORITY_USER_VISIBLE;
+  return base + (continuation ? 1 : 0);
+}
+const taskSignalStates = new WeakMap();
+class SandboxTaskPriorityChangeEvent extends window.Event {
+  constructor(type, init = {}) {
+    if (init?.previousPriority === undefined) {
+      throw new TypeError("Failed to construct 'TaskPriorityChangeEvent': previousPriority is required.");
+    }
+    const previousPriority = validateTaskPriority(init.previousPriority, 'previousPriority');
+    super(type, init);
+    Object.defineProperty(this, 'previousPriority', { value: previousPriority, enumerable: true });
+  }
+}
+class SandboxTaskSignal extends window.AbortSignal {
+  constructor() {
+    throw new TypeError('Illegal constructor');
+  }
+  get priority() {
+    const state = taskSignalStates.get(this);
+    if (!state) throw new TypeError('Illegal invocation');
+    return state.priority;
+  }
+  get onprioritychange() {
+    return taskSignalStates.get(this)?.onprioritychange ?? null;
+  }
+  set onprioritychange(handler) {
+    const state = taskSignalStates.get(this);
+    if (!state) throw new TypeError('Illegal invocation');
+    if (state.onprioritychange) this.removeEventListener('prioritychange', state.onprioritychange);
+    state.onprioritychange = typeof handler === 'function' ? handler : null;
+    if (state.onprioritychange) this.addEventListener('prioritychange', state.onprioritychange);
+  }
+  static any(signals, init = {}) {
+    return createDependentTaskSignal(signals, init);
+  }
+}
+function installTaskSignal(signal, priority) {
+  Object.setPrototypeOf(signal, SandboxTaskSignal.prototype);
+  taskSignalStates.set(signal, {
+    priority,
+    priorityChanging: false,
+    onprioritychange: null,
+    source: null,
+    dependents: new Set(),
+  });
+}
+function signalPriorityChange(signal, priority) {
+  const state = taskSignalStates.get(signal);
+  if (!state) throw new TypeError('Illegal invocation');
+  if (state.priorityChanging) {
+    throw new window.DOMException('The task signal priority is already changing.', 'NotAllowedError');
+  }
+  if (state.priority === priority) return;
+  const previousPriority = state.priority;
+  state.priorityChanging = true;
+  try {
+    state.priority = priority;
+    for (const dependent of state.dependents) propagateTaskSignalPriority(dependent, priority);
+    signal.dispatchEvent(new SandboxTaskPriorityChangeEvent('prioritychange', { previousPriority }));
+  } finally {
+    state.priorityChanging = false;
+  }
+}
+function propagateTaskSignalPriority(signal, priority) {
+  const state = taskSignalStates.get(signal);
+  if (!state || state.priority === priority) return;
+  const previousPriority = state.priority;
+  state.priority = priority;
+  for (const dependent of state.dependents) propagateTaskSignalPriority(dependent, priority);
+  signal.dispatchEvent(new SandboxTaskPriorityChangeEvent('prioritychange', { previousPriority }));
+}
+function createDependentTaskSignal(signals, init = {}) {
+  if (!signals || typeof signals[Symbol.iterator] !== 'function') {
+    throw new TypeError("Failed to execute 'any' on 'TaskSignal': parameter 1 is not iterable.");
+  }
+  const controller = new window.AbortController();
+  const result = controller.signal;
+  const priorityInit = init?.priority ?? 'user-visible';
+  let source = null;
+  let initialPriority;
+  if (typeof priorityInit === 'string') {
+    initialPriority = validateTaskPriority(priorityInit);
+  } else if (taskSignalStates.has(priorityInit)) {
+    source = priorityInit;
+    initialPriority = taskSignalStates.get(priorityInit).priority;
+  } else {
+    throw new TypeError("Failed to execute 'any' on 'TaskSignal': priority is neither a TaskPriority nor a TaskSignal.");
+  }
+  installTaskSignal(result, initialPriority);
+  const resultState = taskSignalStates.get(result);
+  resultState.source = source;
+  if (source) taskSignalStates.get(source).dependents.add(result);
+  for (const sourceSignal of signals) {
+    if (!sourceSignal || typeof sourceSignal.addEventListener !== 'function') {
+      throw new TypeError("Failed to execute 'any' on 'TaskSignal': parameter 1 contains a non-AbortSignal value.");
+    }
+    if (sourceSignal.aborted) controller.abort(sourceSignal.reason);
+    else sourceSignal.addEventListener('abort', () => controller.abort(sourceSignal.reason), { once: true });
+  }
+  return result;
+}
+class SandboxTaskController extends window.AbortController {
+  constructor(init = {}) {
+    super();
+    installTaskSignal(this.signal, validateTaskPriority(init?.priority ?? 'user-visible'));
+  }
+  setPriority(priority) {
+    signalPriorityChange(this.signal, validateTaskPriority(priority));
+  }
+}
+
+function validateSchedulerDelay(value) {
+  if (value === undefined) return 0;
+  const delay = Number(value);
+  if (!Number.isInteger(delay) || delay < 0 || delay > Number.MAX_SAFE_INTEGER) {
+    throw new TypeError("Failed to execute 'postTask' on 'Scheduler': delay is outside the supported range.");
+  }
+  return delay;
+}
+function validateSchedulerSignal(value) {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== 'object' && typeof value !== 'function') {
+    throw new TypeError("Failed to execute 'postTask' on 'Scheduler': signal is not an AbortSignal.");
+  }
+  if (typeof value.addEventListener !== 'function' || typeof value.removeEventListener !== 'function') {
+    throw new TypeError("Failed to execute 'postTask' on 'Scheduler': signal is not an AbortSignal.");
+  }
+  return value;
+}
+function scheduleAbortableSchedulerTask({ signal, prioritySource, continuation, delay, run }) {
+  let resolveTask;
+  let rejectTask;
+  const result = new window.Promise((resolve, reject) => {
+    resolveTask = resolve;
+    rejectTask = reject;
+  });
+  let taskId = null;
+  let cancelled = false;
+  let started = false;
+  const abortTask = () => {
+    if (cancelled || started) return;
+    cancelled = true;
+    if (taskId !== null) virtualTimers.delete(taskId);
+    rejectTask(signal.reason);
+  };
+  if (signal) signal.addEventListener('abort', abortTask, { once: true });
+  const enqueueRunnableTask = () => {
+    if (cancelled || signal?.aborted) return;
+    taskId = enqueueVirtualTask(() => {
+      if (cancelled) return;
+      started = true;
+      if (signal) signal.removeEventListener('abort', abortTask);
+      run(resolveTask, rejectTask);
+    }, {
+      kind: TASK_KIND_SCHEDULER,
+      priority: () => schedulerEffectivePriority(prioritySource, continuation),
+    });
+  };
+  if (delay > 0) {
+    taskId = enqueueVirtualTask(enqueueRunnableTask, {
+      kind: TASK_KIND_SCHEDULER_DELAY,
+      delay,
+      priority: TASK_PRIORITY_USER_VISIBLE,
+    });
+  } else {
+    enqueueRunnableTask();
+  }
+  return result;
+}
+let runningSchedulerState = null;
+function sandboxPostTask(callback, options = {}) {
+  if (typeof callback !== 'function') {
+    throw new TypeError("Failed to execute 'postTask' on 'Scheduler': parameter 1 is not of type 'Function'.");
+  }
+  const signal = validateSchedulerSignal(options?.signal);
+  const delay = validateSchedulerDelay(options?.delay);
+  const explicitPriority = options?.priority === undefined ? null : validateTaskPriority(options.priority);
+  const prioritySource = explicitPriority ?? (signal && taskSignalStates.has(signal) ? signal : 'user-visible');
+  if (signal?.aborted) return window.Promise.reject(signal.reason);
+  return scheduleAbortableSchedulerTask({
+    signal,
+    prioritySource,
+    continuation: false,
+    delay,
+    run(resolveTask, rejectTask) {
+      const schedulerState = { abortSource: signal, prioritySource };
+      const previousSchedulerState = runningSchedulerState;
+      runningSchedulerState = schedulerState;
+      try {
+        resolveTask(callback());
+      } catch (error) {
+        rejectTask(error);
+      } finally {
+        runningSchedulerState = previousSchedulerState;
+      }
+    },
+  });
+}
+function sandboxSchedulerYield() {
+  const inheritedState = runningSchedulerState;
+  const signal = inheritedState?.abortSource ?? null;
+  const prioritySource = inheritedState?.prioritySource ?? 'user-visible';
+  if (signal?.aborted) return window.Promise.reject(signal.reason);
+  return scheduleAbortableSchedulerTask({
+    signal,
+    prioritySource,
+    continuation: true,
+    delay: 0,
+    run(resolveTask) {
+      resolveTask(undefined);
+    },
+  });
+}
+const schedulerConstructionToken = Symbol('sandbox-scheduler');
+class SandboxScheduler {
+  constructor(token) {
+    if (token !== schedulerConstructionToken) throw new TypeError('Illegal constructor');
+  }
+  postTask(callback, options = {}) {
+    return sandboxPostTask(callback, options);
+  }
+  yield() {
+    return sandboxSchedulerYield();
+  }
+}
+Object.defineProperty(SandboxScheduler.prototype, Symbol.toStringTag, { value: 'Scheduler', configurable: true });
+define('Scheduler', SandboxScheduler);
+define('scheduler', new SandboxScheduler(schedulerConstructionToken));
+define('TaskController', SandboxTaskController);
+define('TaskSignal', SandboxTaskSignal);
+define('TaskPriorityChangeEvent', SandboxTaskPriorityChangeEvent);
+
 // Animation libraries rightly use `performance.now()` as their clock. Expose
 // the same virtual clock that schedules their frames; otherwise a fast
 // deterministic execution samples wall-clock-dependent transition intermediates.
@@ -831,10 +1458,7 @@ async function drainVirtualTimers(maxRecurringCallbacks = 512, maxCallbacks = 81
   // by the preceding task finishes its microtask checkpoint before it is chosen.
   await hostTaskBoundary();
   while (virtualTimers.size && recurringFired < maxRecurringCallbacks && fired < maxCallbacks) {
-    let chosen = null;
-    for (const [id, timer] of virtualTimers) {
-      if (!chosen || timer.time < chosen.timer.time || (timer.time === chosen.timer.time && id < chosen.id)) chosen = { id, timer };
-    }
+    const chosen = chooseVirtualTask();
     if (!chosen) break;
     virtualTimers.delete(chosen.id);
     if (settleTime === null && chosen.timer.time - lastMutationTime >= SETTLE_QUIET_MS) {
@@ -853,6 +1477,7 @@ async function drainVirtualTimers(maxRecurringCallbacks = 512, maxCallbacks = 81
     runningAnimationFrame = Boolean(chosen.timer.animationFrame);
     runningCallbackStateTime = typeof chosen.timer.stateTime === 'number' ? chosen.timer.stateTime : virtualNow;
     runningTimerCallback = chosen.timer.callback;
+    runningMessageTarget = chosen.timer.messageTarget;
     timeObserver.observe(window.document, timeObserverOptions);
     try {
       const args = chosen.timer.animationFrame ? [virtualNow] : chosen.timer.args;
@@ -871,6 +1496,7 @@ async function drainVirtualTimers(maxRecurringCallbacks = 512, maxCallbacks = 81
     runningAnimationFrame = false;
     runningCallbackStateTime = null;
     runningTimerCallback = null;
+    runningMessageTarget = null;
   }
   if (virtualTimers.size === 0 && settleTime === null) {
     settleTime = lastMutationTime + SETTLE_QUIET_MS;
@@ -5414,6 +6040,8 @@ function mountEvidence() {
     }),
   };
 }
+
+installMissingBrowserApiProbes();
 
 let moduleError = null;
 try {

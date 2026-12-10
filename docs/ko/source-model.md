@@ -1,4 +1,5 @@
 # dui 소스 모델
+> 또한 가상 MessageChannel/window postMessage 작업, 결정적 requestIdleCallback, scheduler.postTask/TaskController 우선순위·abort, 그리고 누락된 참조 브라우저 전역 API의 missingBrowserApis 실행 증거 규칙(#1002)은 아직 동기화되지 않았습니다.
 > 2026-12-10: 영어판에 HTML tokenizer html5lib 검증, SVG/MathML 속성 대소문자 조정, HTML tree-construction 지원 하위 집합과 `incomplete-document` 규칙 설명이 추가되었다(#879/#1013). 이 번역은 아직 반영하지 않았다.
 > 또한 정의된 inset이 각 축에 있는 absolute/fixed 박스는 containing block과 자기 하위 트리에만 의존한다는 레이아웃 읽기 증명 규칙은 아직 동기화되지 않았습니다 (#958).
 > 또한 Chromium 이중 font-size 상태, `fontSizeEvidence`, 입력 상태 `environment.fontMinimums` 및 해당 reader 기능 협상 규칙은 아직 동기화되지 않았습니다 (#957).
