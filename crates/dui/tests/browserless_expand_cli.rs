@@ -1288,6 +1288,102 @@ observer.observe(box);
 }
 
 #[test]
+fn hidden_lazy_image_intersection_is_known_not_intersecting() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const hidden = document.createElement('div');
+hidden.style.display = 'none';
+const image = document.createElement('img');
+image.setAttribute('loading', 'lazy');
+image.setAttribute('width', '160');
+image.setAttribute('height', '160');
+image.setAttribute('src', '/hidden.png');
+hidden.appendChild(image);
+root.appendChild(hidden);
+document.body.appendChild(root);
+"#,
+    );
+    let out = directory.path().join("hidden-lazy.json");
+    let report = directory.path().join("hidden-lazy-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    let report = report_json(&report);
+    let reads = report["measurementReads"]["reads"]
+        .as_array()
+        .expect("reads");
+    let lazy = reads
+        .iter()
+        .find(|entry| entry["api"] == "lazy-image")
+        .expect("lazy image read");
+    assert_eq!(lazy["status"], "known", "{reads:?}");
+    assert_eq!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{}",
+        report["measurementReads"]
+    );
+    let image = report["images"]
+        .as_array()
+        .expect("images")
+        .iter()
+        .find(|entry| entry["loading"] == "lazy")
+        .expect("lazy image evidence");
+    assert_eq!(image["intersection"], "not-intersecting", "{image}");
+}
+
+/// CSSOM View §7.1: the root element's client width is the viewport in standards mode,
+/// even when another part of the root layout cannot be proven.
+#[test]
+fn root_client_width_is_the_viewport_despite_descendant_layout_unknowns() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const style = document.createElement('style');
+style.textContent = '.unknown { width: 20px; height: 20px; zoom: 2; }';
+document.head.appendChild(style);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+root.className = 'host';
+const unknown = document.createElement('div');
+unknown.className = 'unknown';
+root.appendChild(unknown);
+document.body.appendChild(root);
+const width = document.documentElement.clientWidth;
+if (Number.isFinite(width)) root.setAttribute('data-root-client-width', String(width));
+"#,
+    );
+    let out = directory.path().join("root-client-width.json");
+    let report = directory.path().join("root-client-width-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    let report = report_json(&report);
+    let reads = report["measurementReads"]["reads"]
+        .as_array()
+        .expect("reads");
+    let client_width = reads
+        .iter()
+        .find(|entry| entry["api"] == "clientWidth" && entry["xpath"] == "/html[1]")
+        .expect("root clientWidth read");
+    assert_eq!(client_width["status"], "known", "{reads:?}");
+    assert_eq!(client_width["answer"], 390, "{client_width}");
+    assert_eq!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{}",
+        report["measurementReads"]
+    );
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let host = find_element_by_class(&root, "host").expect("host");
+    assert_eq!(
+        host["props"]["data-root-client-width"]["value"], "390",
+        "{host}"
+    );
+}
+
+#[test]
 fn layout_bridge_answers_a_read_with_the_same_nodes_settled_box() {
     // At read time a transient sibling precedes the root, so the measured node's read-time
     // XPath is `main[2]/div[1]`. At settle the transient is gone and another node sits at
@@ -1880,6 +1976,291 @@ if (top === top) probe.setAttribute('data-top', String(top));
     assert!(
         response["execution"]["verification"].is_null(),
         "{response}"
+    );
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let probe = find_element_by_class(&root, "probe").expect("probe");
+    assert!(
+        probe["props"]["data-top"]["value"].as_str().is_some(),
+        "{probe}"
+    );
+}
+
+/// `overflow-wrap: break-word` breaks an otherwise unbreakable word only when it would
+/// overflow its line box. The broken lines change the height of following normal flow.
+#[test]
+fn break_word_breaks_long_words_and_moves_later_reads() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const style = document.createElement('style');
+style.textContent = 'body { margin: 0; } .words { word-wrap: break-word; } .measure { width: 50px; font: 20px/20px monospace; } .probe { width: 20px; height: 6px; }';
+document.head.appendChild(style);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const words = document.createElement('div');
+words.className = 'words';
+const measure = document.createElement('div');
+measure.className = 'measure';
+measure.textContent = 'abcdefghijklmnopq';
+words.appendChild(measure);
+const probe = document.createElement('div');
+probe.className = 'probe';
+root.append(words, probe);
+document.body.appendChild(root);
+const top = probe.getBoundingClientRect().top;
+if (top === top) probe.setAttribute('data-top', String(top));
+"#,
+    );
+    let out = directory.path().join("break-word-layout.json");
+    let report = directory.path().join("break-word-layout-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    let report = report_json(&report);
+    assert_eq!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{}",
+        report["measurementReads"]
+    );
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let probe = find_element_by_class(&root, "probe").expect("probe");
+    assert_eq!(probe["props"]["data-top"]["value"], "100", "{probe}");
+}
+
+/// Inline-level replaced boxes use the bottom margin edge as their baseline (CSS 2.1
+/// §10.8.1), and their horizontal margins take space in the line. Geometry measured in
+/// Chrome: svg (7,4,16,16), probe top 34 with margin 4px 5px 6px 7px. The deterministic
+/// measurer's strut descent makes the same structural line 32.5px tall.
+#[test]
+fn inline_replaced_margins_use_bottom_margin_edge_baseline() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const style = document.createElement('style');
+style.textContent = 'body { margin: 0; font: 16px/24px sans-serif; } svg { width: 16px; height: 16px; } .m { margin: 4px 5px 6px 7px; } .probe { height: 2px; }';
+document.head.appendChild(style);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const line = document.createElement('div');
+const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+svg.setAttribute('viewBox', '0 0 16 16');
+svg.setAttribute('class', 'm');
+const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+rect.setAttribute('width', '16');
+rect.setAttribute('height', '16');
+svg.appendChild(rect);
+line.appendChild(svg);
+const probe = document.createElement('div');
+probe.className = 'probe';
+root.append(line, probe);
+document.body.appendChild(root);
+const svgRect = svg.getBoundingClientRect();
+const probeRect = probe.getBoundingClientRect();
+if (Number.isFinite(svgRect.x)) svg.setAttribute('data-x', String(svgRect.x));
+if (Number.isFinite(svgRect.y)) svg.setAttribute('data-y', String(svgRect.y));
+if (Number.isFinite(probeRect.y)) probe.setAttribute('data-y', String(probeRect.y));
+"#,
+    );
+    let out = directory.path().join("replaced-margin.json");
+    let report = directory.path().join("replaced-margin-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    let report = report_json(&report);
+    assert_eq!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{}",
+        report["measurementReads"]
+    );
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let svg = find_element_by_class(&root, "m").expect("svg");
+    let probe = find_element_by_class(&root, "probe").expect("probe");
+    assert_eq!(svg["props"]["data-x"]["value"], "7", "{svg}");
+    assert_eq!(svg["props"]["data-y"]["value"], "4", "{svg}");
+    assert_eq!(probe["props"]["data-y"]["value"], "32.5", "{probe}");
+}
+
+/// A direct-child replaced float at the start of an atomic inline box is out of flow.
+/// When its negative margin keeps it inside the box's padding, it does not consume inline
+/// width or shift the following label (CSS 2.1 §9.5 and §10.6.7). Geometry measured in
+/// Chrome: input (0,4,16,16), label x 24, probe top 26.
+#[test]
+fn negative_margin_float_inside_atomic_inline_is_extracted_without_shifting_label() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const style = document.createElement('style');
+style.textContent = 'body { margin: 0; font: 16px/24px sans-serif; } .check { display: inline-block; padding-left: 24px; min-height: 24px; margin-bottom: 2px; box-sizing: border-box; } .in { display: inline-block; float: left; margin: 4px 0 0 -24px; width: 16px; height: 16px; padding: 0; border: 0; appearance: none; } .lab { display: inline-block; } .probe { height: 6px; }';
+document.head.appendChild(style);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const check = document.createElement('div');
+check.className = 'check';
+const input = document.createElement('input');
+input.type = 'checkbox';
+input.className = 'in';
+const label = document.createElement('label');
+label.className = 'lab';
+label.textContent = 'Label';
+check.append(input, label);
+const probe = document.createElement('div');
+probe.className = 'probe';
+root.append(check, probe);
+document.body.appendChild(root);
+const inputRect = input.getBoundingClientRect();
+const labelRect = label.getBoundingClientRect();
+const probeRect = probe.getBoundingClientRect();
+if (Number.isFinite(inputRect.x)) input.setAttribute('data-x', String(inputRect.x));
+if (Number.isFinite(inputRect.y)) input.setAttribute('data-y', String(inputRect.y));
+if (Number.isFinite(labelRect.x)) label.setAttribute('data-x', String(labelRect.x));
+if (Number.isFinite(probeRect.y)) probe.setAttribute('data-y', String(probeRect.y));
+"#,
+    );
+    let out = directory.path().join("float-inline-atomic.json");
+    let report = directory.path().join("float-inline-atomic-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    let report = report_json(&report);
+    assert_eq!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{}",
+        report["measurementReads"]
+    );
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let input = find_element_by_class(&root, "in").expect("input");
+    let label = find_element_by_class(&root, "lab").expect("label");
+    let probe = find_element_by_class(&root, "probe").expect("probe");
+    assert_eq!(input["props"]["data-x"]["value"], "0", "{input}");
+    assert_eq!(input["props"]["data-y"]["value"], "4", "{input}");
+    assert_eq!(label["props"]["data-x"]["value"], "24", "{label}");
+    assert_eq!(probe["props"]["data-y"]["value"], "26", "{probe}");
+}
+
+/// An empty absolutely stretched grid container has a definite size independent of its
+/// tracks. With no grid items, even an undecomposed grid-template cannot affect layout.
+#[test]
+fn empty_stretched_grid_overlay_does_not_taint_container_reads() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const style = document.createElement('style');
+style.textContent = 'body { margin: 0; } :root { --tracks: ". trailing" 1fr "leading ." auto / 1fr auto; } .scroller { position: relative; width: 100px; } .content { height: 10px; } .tracks { position: absolute; inset: 0; display: grid; grid-template: var(--tracks); }';
+document.head.appendChild(style);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const scroller = document.createElement('div');
+scroller.className = 'scroller';
+const content = document.createElement('div');
+content.className = 'content';
+const tracks = document.createElement('div');
+tracks.className = 'tracks';
+scroller.append(content, tracks);
+root.appendChild(scroller);
+document.body.appendChild(root);
+if (tracks.clientWidth === tracks.clientWidth) {
+  tracks.setAttribute('data-client-width', String(tracks.clientWidth));
+}
+"#,
+    );
+    let out = directory.path().join("empty-grid-overlay.json");
+    let report = directory.path().join("empty-grid-overlay-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    let report = report_json(&report);
+    assert_eq!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{}",
+        report["measurementReads"]
+    );
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let tracks = find_element_by_class(&root, "tracks").expect("tracks");
+    assert_eq!(
+        tracks["props"]["data-client-width"]["value"], "100",
+        "{tracks}"
+    );
+}
+
+/// `display: contents` removes only the wrapper box. Its children remain in the parent's
+/// formatting context and move later siblings exactly as Chrome lays them out.
+#[test]
+fn display_contents_children_layout_and_move_later_reads() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const style = document.createElement('style');
+style.textContent = 'body { margin: 0; } .wrapper { display: contents; width: 300px; height: 40px; } .child { width: 20px; height: 10px; } .probe { width: 20px; height: 6px; }';
+document.head.appendChild(style);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const wrapper = document.createElement('div');
+wrapper.className = 'wrapper';
+const child = document.createElement('div');
+child.className = 'child';
+wrapper.appendChild(child);
+const probe = document.createElement('div');
+probe.className = 'probe';
+root.append(wrapper, probe);
+document.body.appendChild(root);
+const top = probe.getBoundingClientRect().top;
+if (top === top) probe.setAttribute('data-top', String(top));
+"#,
+    );
+    let out = directory.path().join("display-contents.json");
+    let report = directory.path().join("display-contents-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    let report = report_json(&report);
+    assert_eq!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{}",
+        report["measurementReads"]
+    );
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let probe = find_element_by_class(&root, "probe").expect("probe");
+    assert_eq!(probe["props"]["data-top"]["value"], "10", "{probe}");
+}
+
+/// Closed select controls measure their option labels without making those labels ordinary
+/// wrappable document text. An inherited break-word declaration therefore has no line-break
+/// effect inside the control, even when the longest option is wider than the control.
+#[test]
+fn break_word_before_fixed_width_select_does_not_taint_later_reads() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const style = document.createElement('style');
+style.textContent = '.card { width: 80px; overflow-wrap: break-word; } select { width: 40px; } .probe { width: 20px; height: 6px; }';
+document.head.appendChild(style);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const card = document.createElement('div');
+card.className = 'card';
+const control = document.createElement('select');
+const option = document.createElement('option');
+option.textContent = 'supercalifragilisticexpialidocious';
+control.appendChild(option);
+card.appendChild(control);
+const probe = document.createElement('div');
+probe.className = 'probe';
+root.append(card, probe);
+document.body.appendChild(root);
+const top = probe.getBoundingClientRect().top;
+if (top === top) probe.setAttribute('data-top', String(top));
+"#,
+    );
+    let out = directory.path().join("select-overflow-wrap.json");
+    let report = directory.path().join("select-overflow-wrap-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    let report = report_json(&report);
+    assert_eq!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{}",
+        report["measurementReads"]
     );
     let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
     let probe = find_element_by_class(&root, "probe").expect("probe");

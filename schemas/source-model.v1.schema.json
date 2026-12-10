@@ -203,6 +203,26 @@
         }
       }
     },
+    "fontSizeMinimums": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hardPx",
+        "logicalPx"
+      ],
+      "properties": {
+        "hardPx": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Chromium's hard minimum font size in CSS pixels; zero disables it."
+        },
+        "logicalPx": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Chromium's smart minimum logical font size in CSS pixels; zero disables it."
+        }
+      }
+    },
     "expansionEnvironment": {
       "type": "object",
       "additionalProperties": false,
@@ -224,6 +244,9 @@
             "os",
             "unknown"
           ]
+        },
+        "fontMinimums": {
+          "$ref": "#/$defs/fontSizeMinimums"
         }
       }
     },
@@ -1895,9 +1918,11 @@
         "textAlign",
         "textDecorationLine",
         "borderCollapse",
+        "captionSide",
         "verticalAlign",
         "textTransform",
         "whiteSpace",
+        "overflowWrap",
         "backdropBlur",
         "position",
         "top",
@@ -2834,6 +2859,31 @@
         }
       }
     },
+    "fontSizeEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "specifiedPx",
+        "computedPx",
+        "absolutelySized"
+      ],
+      "properties": {
+        "specifiedPx": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Unclamped font-size input in CSS pixels. Font-relative cascade references use this value."
+        },
+        "computedPx": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Computed/inherited font size in CSS pixels after the modeled hard and logical minimums."
+        },
+        "absolutelySized": {
+          "type": "boolean",
+          "description": "Chromium's font-size provenance bit. Only non-absolutely-sized nonzero values are eligible for the logical minimum."
+        }
+      }
+    },
     "styleDeclaration": {
       "type": "object",
       "additionalProperties": false,
@@ -2864,6 +2914,9 @@
         },
         "provenance": {
           "$ref": "#/$defs/styleDeclarationProvenance"
+        },
+        "fontSizeEvidence": {
+          "$ref": "#/$defs/fontSizeEvidence"
         }
       }
     },

@@ -2271,6 +2271,7 @@ impl<'a> Check<'a> {
                 );
             }
         }
+        self.font_size_evidence(pointer, declaration);
         if declaration.important.is_some() && declaration.from.syntax != StyleSyntax::Inline {
             self.error(
                 format!("{pointer}/important"),
@@ -2282,6 +2283,42 @@ impl<'a> Check<'a> {
             &format!("{pointer}/from/location"),
             &declaration.from.location,
         );
+    }
+
+    fn font_size_evidence(&mut self, pointer: &str, declaration: &StyleDeclaration) {
+        let Some(evidence) = &declaration.font_size_evidence else {
+            return;
+        };
+        let evidence_pointer = format!("{pointer}/fontSizeEvidence");
+        if declaration.property != StyleProperty::FontSize {
+            self.error(
+                evidence_pointer.clone(),
+                "is only valid on a fontSize declaration",
+            );
+        }
+        for (name, value) in [
+            ("specifiedPx", evidence.specified_px),
+            ("computedPx", evidence.computed_px),
+        ] {
+            if !value.is_finite() || value < 0.0 {
+                self.error(
+                    format!("{evidence_pointer}/{name}"),
+                    "must be a finite non-negative number",
+                );
+            }
+        }
+        if evidence.specified_px == 0.0 && evidence.computed_px != 0.0 {
+            self.error(
+                format!("{evidence_pointer}/computedPx"),
+                "must remain zero when the specified font size is zero",
+            );
+        }
+        if evidence.specified_px != 0.0 && evidence.computed_px < evidence.specified_px {
+            self.error(
+                format!("{evidence_pointer}/computedPx"),
+                "must not be lower than the nonzero specified font size",
+            );
+        }
     }
 
     fn document_declaration(&mut self, pointer: &str, declaration: &StyleDeclaration) {
@@ -2328,6 +2365,7 @@ impl<'a> Check<'a> {
                 format!("not a value for {:?}", declaration.property),
             );
         }
+        self.font_size_evidence(pointer, declaration);
         if let Some(condition) = &declaration.when {
             if condition.expr.is_some() {
                 self.error(
@@ -2680,6 +2718,9 @@ impl FeatureScan {
     }
 
     fn model(&mut self, model: &SourceModel) {
+        if model.environment.is_some() {
+            self.mark(ReaderFeature::ExpansionEnvironment, "/environment");
+        }
         if !model.redirect_edges.is_empty() {
             self.mark(ReaderFeature::RedirectEdge, "/redirectEdges");
         }
@@ -2746,6 +2787,12 @@ impl FeatureScan {
     }
 
     fn declaration(&mut self, pointer: &str, declaration: &StyleDeclaration) {
+        if declaration.font_size_evidence.is_some() {
+            self.mark(
+                ReaderFeature::FontSizeEvidence,
+                &format!("{pointer}/fontSizeEvidence"),
+            );
+        }
         if declaration.cascade.is_some() {
             self.mark(
                 ReaderFeature::BuiltCssCascade,
@@ -3378,7 +3425,6 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | P::PaddingBottom
         | P::PaddingStart
         | P::PaddingEnd
-        | P::FontSize
         | P::BorderRadius
         | P::BorderWidth
         | P::TransformOriginX
@@ -3393,6 +3439,23 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         P::AspectRatio => (false, true, false, Some(&["auto"])),
         P::Color | P::Background | P::BorderColor => (false, false, true, Some(&[])),
         P::FontFamily => (false, false, false, None),
+        P::FontSize => (
+            true,
+            false,
+            false,
+            Some(&[
+                "xx-small",
+                "x-small",
+                "small",
+                "medium",
+                "large",
+                "x-large",
+                "xx-large",
+                "xxx-large",
+                "smaller",
+                "larger",
+            ]),
+        ),
         P::FontStyle => (false, false, false, Some(&["normal", "italic"])),
         P::LineHeight => (true, true, false, Some(&["normal"])),
         P::TextDecorationLine => (
@@ -3402,8 +3465,15 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
             Some(&["none", "underline", "overline", "line-through"]),
         ),
         P::BorderCollapse => (false, false, false, Some(&["collapse", "separate"])),
-        P::VerticalAlign => (
+        P::CaptionSide => (false, false, false, Some(&["top", "bottom"])),
+        P::OverflowWrap => (
             false,
+            false,
+            false,
+            Some(&["normal", "break-word", "anywhere"]),
+        ),
+        P::VerticalAlign => (
+            true,
             false,
             false,
             Some(&[

@@ -1276,6 +1276,7 @@ async function main(): Promise<void> {
                 style: [
                   declaration("width", { kind: "length", value: 170, unit: "px" }),
                   declaration("fontSize", { kind: "length", value: 20, unit: "px" }),
+                  declaration("fontFamily", { kind: "keyword", value: "Arial, sans-serif" }),
                   declaration("columnWidth", { kind: "length", value: 4, unit: "ch" }),
                   declaration("columnGap", { kind: "length", value: 10, unit: "px" }),
                 ],
@@ -1807,6 +1808,24 @@ async function main(): Promise<void> {
         from: { syntax: "stylesheet", text, location },
       });
     }
+    customPropertiesModel.components[0].root.children.push({
+      kind: "element",
+      id: "calc-input",
+      tag: "input",
+      props: { type: { kind: "literal", value: "email" } },
+      style: [
+        declaration("display", { kind: "keyword", value: "block" }),
+        declaration("width", { kind: "length", value: 100, unit: "percent" }),
+        declaration("fontSize", { kind: "length", value: 16, unit: "px" }),
+        declaration("minHeight", {
+          kind: "unresolved",
+          text: "calc(1.5em + .5rem + calc(1px * 2))",
+          reason: "CSS value after custom-property substitution requires unsupported evaluation",
+        }),
+      ],
+      children: [],
+      location,
+    });
     for (const property of ["marginStart", "marginEnd"]) {
       const margin = declaration(property, {
         kind: "unresolved",
@@ -1840,6 +1859,9 @@ async function main(): Promise<void> {
           marginInlineStart: element ? getComputedStyle(element).marginInlineStart : 'missing',
           marginInlineEnd: element ? getComputedStyle(element).marginInlineEnd : 'missing',
           marginBottom: element ? getComputedStyle(element).marginBottom : 'missing',
+          calcInputWidth: getComputedStyle(document.querySelector('[data-dui-node="calc-input"]')).width,
+          calcInputHeight: getComputedStyle(document.querySelector('[data-dui-node="calc-input"]')).height,
+          calcInputMinHeight: getComputedStyle(document.querySelector('[data-dui-node="calc-input"]')).minHeight,
           scopedBefore: getComputedStyle(document.querySelector('[data-dui-node="svg-circle-probe"]')).fill,
           rootScoped: document.querySelector('[data-dui-node="root-node"]')?.hasAttribute('data-dui-document-root') === true,
         };
@@ -1862,6 +1884,9 @@ async function main(): Promise<void> {
     assert.equal(customPropertiesWidth.marginInlineStart, "32px");
     assert.equal(customPropertiesWidth.marginInlineEnd, "12px");
     assert.equal(customPropertiesWidth.marginBottom, "12px");
+    assert.equal(customPropertiesWidth.calcInputWidth, "120px");
+    assert.equal(customPropertiesWidth.calcInputHeight, "32.5px");
+    assert.equal(customPropertiesWidth.calcInputMinHeight, "32.5px");
     assert.equal(customPropertiesWidth.rootScoped, true);
     assert.equal(customPropertiesWidth.scopedBefore, "rgb(206, 206, 206)");
     assert.equal(

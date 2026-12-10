@@ -412,6 +412,7 @@ fn style_declaration(
         }),
         provenance: None,
         cascade: None,
+        font_size_evidence: None,
         from: m::StyleSource {
             syntax: m::StyleSyntax::Stylesheet,
             text: text.into(),
@@ -991,6 +992,7 @@ pub(crate) fn unresolved_for_build(
             when: None,
             provenance: None,
             cascade: None,
+            font_size_evidence: None,
             from: m::StyleSource {
                 syntax: m::StyleSyntax::Stylesheet,
                 text,

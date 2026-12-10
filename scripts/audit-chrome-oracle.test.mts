@@ -1693,3 +1693,156 @@ test("audit excludes form-control state rows of an unverified (layout-read-unkno
     rmSync(stage, { recursive: true, force: true });
   }
 });
+
+test("audit uses dual specified/computed font-size evidence for clamped relative chains", () => {
+  const stage = mkdtempSync(join(tmpdir(), "dui-audit-font-evidence-"));
+  try {
+    const modelPath = join(stage, "model.json");
+    const chromePath = join(stage, "chrome.json");
+    const outPath = join(stage, "audit.json");
+    const evidence = (specifiedPx: number, computedPx: number, absolutelySized = false) => ({
+      specifiedPx,
+      computedPx,
+      absolutelySized,
+    });
+    const length = (value: number, unit: string) => ({ kind: "length", value, unit });
+    const decl = (
+      property: string,
+      value: Record<string, unknown>,
+      fontSizeEvidence?: Record<string, unknown>,
+    ) => ({ property, value, ...(fontSizeEvidence ? { fontSizeEvidence } : {}) });
+    const text = { kind: "text", parts: [{ kind: "literal", value: "x" }] };
+    const model = {
+      documentStyle: { rootFontSize: { unit: "px", value: 16 } },
+      components: [
+        {
+          id: "test#Root",
+          root: {
+            kind: "element",
+            tag: "body",
+            style: [],
+            props: {},
+            children: [
+              {
+                kind: "element",
+                tag: "div",
+                style: [decl("fontSize", length(1, "rem"), evidence(16, 16, true))],
+                props: {},
+                children: [
+                  {
+                    kind: "element",
+                    tag: "small",
+                    style: [decl("fontSize", length(10, "px"), evidence(10, 10))],
+                    props: {},
+                    children: [
+                      {
+                        kind: "element",
+                        tag: "sup",
+                        style: [
+                          decl("fontSize", length(0.75, "em"), evidence(7.5, 7.5)),
+                          decl("lineHeight", length(0, "px")),
+                        ],
+                        props: {},
+                        children: [
+                          {
+                            kind: "element",
+                            tag: "span",
+                            style: [
+                              decl("fontSize", length(0.65, "em"), evidence(4.875, 6)),
+                              decl("lineHeight", { kind: "number", value: 1 }),
+                              decl("letterSpacing", length(0.5, "em")),
+                            ],
+                            props: {},
+                            children: [text],
+                          },
+                        ],
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      ],
+    };
+    const chrome = {
+      viewport: { width: 1440, height: 900 },
+      elements: [
+        { index: 0, tag: "html", xpath: "/html[1]", rendered: true, text: {} },
+        {
+          index: 1,
+          tag: "body",
+          xpath: "/html[1]/body[1]",
+          rendered: true,
+          text: {},
+          computed: {},
+        },
+        {
+          index: 2,
+          tag: "div",
+          xpath: "/html[1]/body[1]/div[1]",
+          rendered: true,
+          text: {},
+          computed: { fontSize: "16px" },
+        },
+        {
+          index: 3,
+          tag: "small",
+          xpath: "/html[1]/body[1]/div[1]/small[1]",
+          rendered: true,
+          text: {},
+          computed: { fontSize: "10px" },
+        },
+        {
+          index: 4,
+          tag: "sup",
+          xpath: "/html[1]/body[1]/div[1]/small[1]/sup[1]",
+          rendered: true,
+          text: {},
+          computed: { fontSize: "7.5px", lineHeight: "0px" },
+        },
+        {
+          index: 5,
+          tag: "span",
+          xpath: "/html[1]/body[1]/div[1]/small[1]/sup[1]/span[1]",
+          rendered: true,
+          text: { own: "x", inner: "x" },
+          computed: { fontSize: "6px", lineHeight: "6px", letterSpacing: "2.4375px" },
+        },
+      ],
+    };
+    writeFileSync(modelPath, JSON.stringify(model));
+    writeFileSync(chromePath, JSON.stringify(chrome));
+    const script = resolve(import.meta.dirname, "audit-chrome-oracle.mts");
+    const result = spawnSync(
+      process.execPath,
+      [
+        script,
+        "--model",
+        modelPath,
+        "--component",
+        "test#Root",
+        "--chrome",
+        chromePath,
+        "--out",
+        outPath,
+        "--fail-on-wrong",
+      ],
+      { encoding: "utf8" },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    const report = JSON.parse(readFileSync(outPath, "utf8"));
+    assert.equal(report.counts.wrong, 0, JSON.stringify(report.rows));
+    const rows = new Map(
+      report.rows
+        .filter((row: Record<string, unknown>) => row.tag === "span")
+        .map((row: Record<string, unknown>) => [row.property, row.comparedValue]),
+    );
+    assert.equal(rows.get("fontSize"), "6px");
+    assert.equal(rows.get("lineHeight"), "6px");
+    assert.equal(rows.get("letterSpacing"), "2.4375px");
+  } finally {
+    rmSync(stage, { recursive: true, force: true });
+  }
+});

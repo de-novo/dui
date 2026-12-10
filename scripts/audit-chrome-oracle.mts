@@ -333,40 +333,76 @@ const userAgentFontSizeTags = new Set([
   "tt",
 ]);
 
-function computedFontSizePx(
+type FontSizeState = { specified: number; computed: number };
+
+function fontSizeEvidenceState(declaration: Json | undefined): FontSizeState | null {
+  const evidence = declaration?.fontSizeEvidence;
+  if (evidence && Number.isFinite(evidence.specifiedPx) && Number.isFinite(evidence.computedPx)) {
+    return { specified: evidence.specifiedPx, computed: evidence.computedPx };
+  }
+  return null;
+}
+
+function fontSizeState(
   element: Json | undefined | null,
   scheme: string | undefined,
   width: number | undefined,
   rootFontSize: number,
-  cache: WeakMap<Json, number | null>,
-): number | null {
-  if (!element) return rootFontSize;
+  cache: WeakMap<Json, FontSizeState | null>,
+): FontSizeState | null {
+  if (!element) return { specified: rootFontSize, computed: rootFontSize };
   const cached = cache.get(element);
   if (cached !== undefined) return cached;
   // The root element's relative font size resolves against the initial `medium` size.
   const isDocumentRoot = !element.__parent && String(element.tag ?? "").toLowerCase() === "html";
-  const parentPx = isDocumentRoot
-    ? 16
-    : computedFontSizePx(element.__parent, scheme, width, rootFontSize, cache);
+  const parentState = isDocumentRoot
+    ? { specified: 16, computed: 16 }
+    : fontSizeState(element.__parent, scheme, width, rootFontSize, cache);
   const styles = effectiveStyles(element, scheme, width, rootFontSize);
   const declaration = styles.get("fontSize");
-  let result: number | null;
-  if (!declaration) {
-    result = userAgentFontSizeTags.has(String(element.tag ?? "").toLowerCase()) ? null : parentPx;
+  let result: FontSizeState | null;
+  const evidence = fontSizeEvidenceState(declaration);
+  if (evidence) {
+    result = evidence;
+  } else if (!declaration) {
+    result = userAgentFontSizeTags.has(String(element.tag ?? "").toLowerCase())
+      ? null
+      : parentState;
   } else {
     const value = declaration.value;
     if (value.kind === "unresolved") {
       result = null;
     } else if (value.kind === "keyword" && (value.value === "inherit" || value.value === "unset")) {
-      result = parentPx;
+      result = parentState;
     } else if (value.kind === "keyword" && value.value === "initial") {
-      result = 16;
+      result = { specified: 16, computed: 16 };
     } else {
-      result = pxLength(value, rootFontSize, parentPx, true);
+      const px = parentState ? pxLength(value, rootFontSize, parentState.specified, true) : null;
+      result = px === null ? null : { specified: px, computed: px };
     }
   }
   cache.set(element, result);
   return result;
+}
+
+function computedFontSizePx(
+  element: Json | undefined | null,
+  scheme: string | undefined,
+  width: number | undefined,
+  rootFontSize: number,
+  cache: WeakMap<Json, FontSizeState | null>,
+): number | null {
+  return fontSizeState(element, scheme, width, rootFontSize, cache)?.computed ?? null;
+}
+
+function specifiedFontSizePx(
+  element: Json | undefined | null,
+  scheme: string | undefined,
+  width: number | undefined,
+  rootFontSize: number,
+  cache: WeakMap<Json, FontSizeState | null>,
+): number | null {
+  return fontSizeState(element, scheme, width, rootFontSize, cache)?.specified ?? null;
 }
 
 function comparableValue(
@@ -376,9 +412,19 @@ function comparableValue(
   rootFontSize: number,
   scheme: string | undefined,
   width: number | undefined,
-  fontSizeCache: WeakMap<Json, number | null>,
+  fontSizeCache: WeakMap<Json, FontSizeState | null>,
 ): { value: string | null; unresolved: boolean; comparable: boolean; note?: string } {
   const value = declaration.value;
+  if (declaration.property === "fontSize") {
+    const evidence = fontSizeEvidenceState(declaration);
+    if (evidence) {
+      return {
+        value: `${evidence.computed}px`,
+        unresolved: false,
+        comparable: true,
+      };
+    }
+  }
   if (value.kind === "unresolved") return { value: null, unresolved: true, comparable: false };
   if (declaration.property === "fillLayers" && value.kind === "fillLayers") {
     const pattern = fillAuditValue(value, rootFontSize);
@@ -393,8 +439,10 @@ function comparableValue(
     return { value: null, unresolved: false, comparable: false, note: "percent" };
   const referenceFontSize =
     declaration.property === "fontSize"
-      ? computedFontSizePx(element.__parent, scheme, width, rootFontSize, fontSizeCache)
-      : computedFontSizePx(element, scheme, width, rootFontSize, fontSizeCache);
+      ? specifiedFontSizePx(element.__parent, scheme, width, rootFontSize, fontSizeCache)
+      : declaration.property === "lineHeight" && value.kind === "length" && value.unit === "percent"
+        ? computedFontSizePx(element, scheme, width, rootFontSize, fontSizeCache)
+        : specifiedFontSizePx(element, scheme, width, rootFontSize, fontSizeCache);
   if (value.kind === "keyword" && value.value === "inherit") {
     let parent = element.__parent;
     while (parent) {
@@ -411,8 +459,8 @@ function comparableValue(
       ) {
         const inheritedFontSize =
           declaration.property === "fontSize"
-            ? computedFontSizePx(parent.__parent, scheme, width, rootFontSize, fontSizeCache)
-            : computedFontSizePx(parent, scheme, width, rootFontSize, fontSizeCache);
+            ? specifiedFontSizePx(parent.__parent, scheme, width, rootFontSize, fontSizeCache)
+            : specifiedFontSizePx(parent, scheme, width, rootFontSize, fontSizeCache);
         return {
           value: valueText(
             inheritedDeclaration.value,
@@ -435,10 +483,7 @@ function comparableValue(
     };
   }
   if (declaration.property === "lineHeight" && value.kind === "number") {
-    const font = styles.get("fontSize")?.value;
-    const fontPx = font
-      ? computedFontSizePx(element, scheme, width, rootFontSize, fontSizeCache)
-      : null;
+    const fontPx = computedFontSizePx(element, scheme, width, rootFontSize, fontSizeCache);
     if (fontPx !== null) {
       return { value: `${value.value * fontPx}px`, unresolved: false, comparable: true };
     }
@@ -1304,7 +1349,7 @@ function main(): void {
     }
     return 16;
   })();
-  const fontSizeCache = new WeakMap<Json, number | null>();
+  const fontSizeCache = new WeakMap<Json, FontSizeState | null>();
   const modelWithParents: Json[] = [];
   const insideOpaquePackageBoundary = (element: Json) => {
     for (let parent = element.__parent; parent; parent = parent.__parent) {

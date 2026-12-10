@@ -28,8 +28,8 @@
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111; font-size: 24px\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; font-size: 24px; font-size: 24px; color: #111111\">Ag jy\nMoon lines</div></div>",
-      "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111; font-size: 24px\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; font-size: 24px; color: #111111\">Ag jy\nMoon lines</div></div>",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111; font-size: 24px\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; font-size: xx-small; font-size: 24px; color: #111111\">Ag jy\nMoon lines</div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111; font-size: 24px\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; font-size: xx-small; color: #111111\">Ag jy\nMoon lines</div></div>",
       "actions": [],
       "assertions": [
         {
@@ -74,8 +74,8 @@
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111; font-size: 24px\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; font-size: 24px; font-size: 24px; color: #111111\">Ag jy\nMoon lines</div></div>",
-      "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111; font-size: 24px\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; font-size: 24px; color: #111111\">Ag jy\nMoon lines</div></div>",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111; font-size: 24px\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; font-size: xx-small; font-size: 24px; color: #111111\">Ag jy\nMoon lines</div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111; font-size: 24px\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; font-size: xx-small; color: #111111\">Ag jy\nMoon lines</div></div>",
       "actions": [],
       "assertions": [
         {

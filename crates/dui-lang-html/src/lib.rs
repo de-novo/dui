@@ -442,6 +442,7 @@ fn inline_style_declarations(
                     when: None,
                     provenance: None,
                     cascade: None,
+                    font_size_evidence: None,
                     from: declaration.from.clone(),
                 });
             }
@@ -640,6 +641,7 @@ impl Build<'_> {
                                 proof: m::BuiltCssCascadeProof::DefinitionLocalIncomplete,
                                 incompleteness: vec![],
                             }),
+                            font_size_evidence: None,
                             from: declaration.from.clone(),
                         });
                     }
