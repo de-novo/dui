@@ -513,6 +513,12 @@ let runningTimeDependentCallback = false;
 // The callback function a virtual timer is running, through its microtask checkpoint.
 let runningTimerCallback = null;
 let runningAnimationFrame = false;
+// HTML "update the rendering" runs the scroll steps (which fire `scroll`) before it runs
+// the animation frame callbacks, and the callback map is read at that later step. A frame
+// requested while a viewport `scroll` event is dispatched therefore runs in the same
+// rendering update, before that frame is painted: it is part of the scroll's own frame,
+// not a later time state a reader may or may not reach.
+let dispatchingViewportScroll = false;
 let runningCallbackStateTime = null;
 let lastMutationTime = 0;
 let settleTime = null;
@@ -595,6 +601,7 @@ function scheduleVirtual(callback, delay, args, repeat, animationFrame = false) 
   // A frame requested from a frame callback continues an animation loop, and a
   // timer that schedules its own callback again continues a timer loop: both are
   // recurring work, the same as an interval.
+  const scrollFrame = animationFrame && dispatchingViewportScroll && !runningAnimationFrame;
   const recurring = repeat
     || (animationFrame && runningAnimationFrame)
     || (!animationFrame && runningTimerCallback !== null && runningTimerCallback === callback);
@@ -602,7 +609,7 @@ function scheduleVirtual(callback, delay, args, repeat, animationFrame = false) 
   // A zero-delay task continues the callback that scheduled it. Its state time is the
   // originating callback's time, recursively; a positive delay starts a time of its own.
   const stateTime = ms === 0 && runningCallbackStateTime !== null ? runningCallbackStateTime : time;
-  virtualTimers.set(id, { callback, args, time, stateTime, repeat, interval: ms, animationFrame, recurring });
+  virtualTimers.set(id, { callback, args, time, stateTime, repeat, interval: ms, animationFrame, recurring, scrollFrame });
   return id;
 }
 define('setTimeout', (callback, delay, ...args) => scheduleVirtual(callback, delay, args, false));
@@ -842,7 +849,7 @@ async function drainVirtualTimers(maxRecurringCallbacks = 512, maxCallbacks = 81
     }
     fired += 1;
     if (chosen.timer.recurring) recurringFired += 1;
-    runningTimeDependentCallback = settleTime !== null && virtualNow >= settleTime;
+    runningTimeDependentCallback = !chosen.timer.scrollFrame && settleTime !== null && virtualNow >= settleTime;
     runningAnimationFrame = Boolean(chosen.timer.animationFrame);
     runningCallbackStateTime = typeof chosen.timer.stateTime === 'number' ? chosen.timer.stateTime : virtualNow;
     runningTimerCallback = chosen.timer.callback;
@@ -856,7 +863,7 @@ async function drainVirtualTimers(maxRecurringCallbacks = 512, maxCallbacks = 81
     await hostTaskBoundary();
     attributeTimeMutations(timeObserver.takeRecords());
     timeObserver.disconnect();
-    if (settleTime !== null && runningCallbackStateTime > settleTime) {
+    if (!chosen.timer.scrollFrame && settleTime !== null && runningCallbackStateTime > settleTime) {
       notePostSettleTime(runningCallbackStateTime);
       await captureRequestedTimeSnapshot('time', runningCallbackStateTime);
     }
@@ -3087,7 +3094,8 @@ function setViewportScroll(x, y) {
   viewportScroll.y = Math.max(0, Number(y) || 0);
   // CSSOM View: a viewport scroll fires `scroll` at the Document, bubbling to the Window,
   // so listeners on either observe the document as the event target.
-  try { window.document.dispatchEvent(new window.Event('scroll', { bubbles: true })); } catch { /* listener errors are reported by jsdom */ }
+  dispatchingViewportScroll = true;
+  try { window.document.dispatchEvent(new window.Event('scroll', { bubbles: true })); } catch { /* listener errors are reported by jsdom */ } finally { dispatchingViewportScroll = false; }
   notifyViewportScroll();
 }
 define('scrollTo', (xOrOptions, yValue) => {
