@@ -8640,12 +8640,6 @@ fn collect_decisions(
                             && condition.equals.is_none()
                             && (condition.min_width.is_some() || condition.max_width.is_some())
                     });
-                // A concrete style-attribute declaration is not automatically the cascade
-                // winner: author important rules outrank inline normal declarations, and
-                // user-agent important rules outrank even inline important ones.
-                let element_attached_inline = declaration.from.syntax == sm::StyleSyntax::Inline
-                    && declaration.when.is_none()
-                    && !matches!(declaration.value, sm::StyleValue::Unresolved { .. });
                 let (reference, inferred_rule_ids) = if cascade_incomplete {
                     let Some(reference) = &declaration.cascade else {
                         continue;
@@ -8677,21 +8671,9 @@ fn collect_decisions(
                         continue;
                     }
                     (reference, Some(rule_ids))
-                } else if element_attached_inline {
-                    let Some((reference, css_property)) = inferred_reference(declaration.property)
-                    else {
-                        continue;
-                    };
-                    let rule_ids =
-                        inferred_candidate_rule_ids(table, tree.table_identity, &css_property);
-                    if rule_ids.is_empty() {
-                        continue;
-                    }
-                    (reference, Some(rule_ids))
                 } else {
                     continue;
                 };
-                let decision_rule_ids = inferred_rule_ids.clone();
                 let decision = decide_declaration(
                     table,
                     direction_rule_ids.clone(),
@@ -8705,23 +8687,7 @@ fn collect_decisions(
                     color_scheme,
                     settled_execution,
                 );
-                if element_attached_inline
-                    && decision_rule_ids.as_ref().is_some_and(|rule_ids| {
-                        element_attached_declaration_is_proven_winner(
-                            table,
-                            rule_ids,
-                            &reference.css_property,
-                            declaration.important == Some(true),
-                            &decision,
-                            tree,
-                            element_index,
-                            viewport,
-                            color_scheme,
-                        )
-                    })
-                {
-                    continue;
-                }
+
                 let (outcome, rule_id, reasons) = match &decision {
                     Decision::Winner { rule_id, .. } => {
                         counts.0 += 1;
@@ -11470,6 +11436,146 @@ fn compose_grid_placement_node(node: &mut sm::Node) {
     }
 }
 
+/// After the cascade pipeline, compete element-attached (inline) declarations against
+/// important rule-table winners. Per CSS Cascade 5 §6.1, inline normal declarations lose
+/// to author important rules, and inline important declarations lose only to user-agent
+/// important rules. When a rule-table winner outranks the inline declaration, the winner
+/// is appended after it so render order (last wins) produces the correct computed value.
+/// The inline declaration itself is preserved as evidence.
+#[allow(clippy::too_many_arguments)]
+fn apply_inline_cascade_competition(
+    node: &mut sm::Node,
+    table: &sm::BuiltCssCascade,
+    direction_rule_ids: BTreeSet<String>,
+    writing_mode_rule_ids: BTreeSet<String>,
+    tree: &ElementTree,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+    settled_execution: bool,
+) {
+    if let sm::Node::Element(element) = node {
+        if let Some(element_index) = tree.by_id.get(&element.id).copied() {
+            let inline_properties: Vec<(sm::StyleProperty, bool)> = element
+                .style
+                .iter()
+                .filter(|declaration| {
+                    declaration.from.syntax == sm::StyleSyntax::Inline
+                        && declaration.when.is_none()
+                        && !matches!(declaration.value, sm::StyleValue::Unresolved { .. })
+                })
+                .map(|declaration| (declaration.property, declaration.important == Some(true)))
+                .collect();
+            let mut additions = Vec::new();
+            for (property, inline_important) in inline_properties {
+                let Some((reference, css_property)) = inferred_reference(property) else {
+                    continue;
+                };
+                let rule_ids =
+                    inferred_candidate_rule_ids(table, tree.table_identity, &css_property);
+                if rule_ids.is_empty() {
+                    continue;
+                }
+                let decision = decide_declaration(
+                    table,
+                    direction_rule_ids.clone(),
+                    writing_mode_rule_ids.clone(),
+                    property,
+                    &reference,
+                    Some(rule_ids.clone()),
+                    tree,
+                    element_index,
+                    viewport,
+                    color_scheme,
+                    settled_execution,
+                );
+                let inline_wins = match &decision {
+                    Decision::Absent => true,
+                    Decision::Winner { .. } => {
+                        !winner_is_important(table, tree.table_identity, &decision)
+                            || (inline_important
+                                && !winner_is_user_agent_important(
+                                    table,
+                                    tree.table_identity,
+                                    &decision,
+                                ))
+                    }
+                    Decision::Unresolved { .. } => !important_element_attached_challenger(
+                        table,
+                        &rule_ids,
+                        &css_property,
+                        inline_important,
+                        tree,
+                        element_index,
+                        viewport,
+                        color_scheme,
+                    ),
+                };
+                if inline_wins {
+                    continue;
+                }
+                match decision {
+                    Decision::Winner { value, from, .. } => {
+                        additions.push(sm::StyleDeclaration {
+                            important: None,
+                            property,
+                            value,
+                            when: None,
+                            provenance: None,
+                            cascade: None,
+                            from,
+                        });
+                    }
+                    Decision::Unresolved {
+                        reason,
+                        winner_from,
+                        ..
+                    } => {
+                        let (text, from) = if let Some(winner_from) = winner_from {
+                            (winner_from.text.clone(), winner_from)
+                        } else {
+                            (
+                                format!("{css_property}: unproven cascade winner"),
+                                sm::StyleSource {
+                                    syntax: sm::StyleSyntax::Stylesheet,
+                                    text: css_property.clone(),
+                                    location: element.location.clone(),
+                                },
+                            )
+                        };
+                        additions.push(sm::StyleDeclaration {
+                            important: None,
+                            property,
+                            value: sm::StyleValue::Unresolved {
+                                text,
+                                reason,
+                                refinement: None,
+                            },
+                            when: None,
+                            provenance: None,
+                            cascade: None,
+                            from,
+                        });
+                    }
+                    Decision::Absent => {}
+                }
+            }
+            element.style.extend(additions);
+        }
+    }
+    for child in node.children_mut() {
+        apply_inline_cascade_competition(
+            child,
+            table,
+            direction_rule_ids.clone(),
+            writing_mode_rule_ids.clone(),
+            tree,
+            viewport,
+            color_scheme,
+            settled_execution,
+        );
+    }
+}
+
 fn decide_with_merged_table(
     root: &mut sm::Node,
     source_model: &sm::SourceModel,
@@ -11550,7 +11656,7 @@ fn decide_with_merged_table(
         root,
         table,
         direction_rule_ids.clone(),
-        writing_mode_rule_ids,
+        writing_mode_rule_ids.clone(),
         &tree,
         viewport,
         color_scheme,
@@ -11560,6 +11666,16 @@ fn decide_with_merged_table(
         settled_execution,
     );
     apply_decisions(root, &decisions);
+    apply_inline_cascade_competition(
+        root,
+        table,
+        direction_rule_ids.clone(),
+        writing_mode_rule_ids.clone(),
+        &tree,
+        viewport,
+        color_scheme,
+        settled_execution,
+    );
     let unmodeled_props: Vec<(String, Rc<CandidateRuleIds>, Rc<BTreeSet<String>>)> =
         unmodeled_css_properties(table)
             .into_iter()

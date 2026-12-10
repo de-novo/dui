@@ -8231,75 +8231,6 @@ fn drop_empty_unresolved_values(node: &mut sm::Node) {
     }
 }
 
-/// Chromium's `minimum_logical_font_size` (6px). Font sizes not explicitly specified
-/// in absolute units are clamped to this floor in the computed value. Explicit px sizes
-/// are exempt because the author asked for exactly that size.
-const MINIMUM_LOGICAL_FONT_SIZE: f64 = 6.0;
-
-/// Resolve font-size and line-height to absolute computed values.
-///
-/// Per CSS Fonts 4 §4.3, the computed value of `font-size` is an absolute length.
-/// `em` and percent sizes resolve against the parent element's computed font-size;
-/// `rem` resolves against the root. Chromium additionally clamps non-absolute-derived
-/// sizes to `minimum_logical_font_size` (6px default). Unitless `line-height` multiplies
-/// the element's own computed font-size (CSS 2.1 §10.8.1).
-fn resolve_computed_font_sizes(node: &mut sm::Node, inherited_font_size: f64, root_font_size: f64) {
-    let own_font_size = if let sm::Node::Element(element) = node {
-        let mut computed = inherited_font_size;
-        for declaration in element
-            .style
-            .iter_mut()
-            .filter(|d| d.property == sm::StyleProperty::FontSize)
-        {
-            let (px, explicit) = match &declaration.value {
-                sm::StyleValue::Length { value, unit } => match unit {
-                    sm::LengthUnit::Px | sm::LengthUnit::Pt | sm::LengthUnit::Dp => {
-                        (Some(*value), true)
-                    }
-                    sm::LengthUnit::Em | sm::LengthUnit::Sp => {
-                        (Some(value * inherited_font_size), false)
-                    }
-                    sm::LengthUnit::Rem => (Some(value * root_font_size), false),
-                    sm::LengthUnit::Percent => (Some(value * inherited_font_size / 100.0), false),
-                    _ => (None, false),
-                },
-                _ => (None, false),
-            };
-            if let Some(px) = px {
-                let clamped = if !explicit && px < MINIMUM_LOGICAL_FONT_SIZE {
-                    MINIMUM_LOGICAL_FONT_SIZE
-                } else {
-                    px
-                };
-                declaration.value = sm::StyleValue::Length {
-                    value: clamped,
-                    unit: sm::LengthUnit::Px,
-                };
-                computed = clamped;
-            }
-        }
-        for declaration in element
-            .style
-            .iter_mut()
-            .filter(|d| d.property == sm::StyleProperty::LineHeight)
-        {
-            if let sm::StyleValue::Number { value } = &declaration.value {
-                let px = value * computed;
-                declaration.value = sm::StyleValue::Length {
-                    value: px,
-                    unit: sm::LengthUnit::Px,
-                };
-            }
-        }
-        computed
-    } else {
-        inherited_font_size
-    };
-    for child in node.children_mut() {
-        resolve_computed_font_sizes(child, own_font_size, root_font_size);
-    }
-}
-
 pub fn expand_model(
     model: &sm::SourceModel,
     requested_options: &ExpandOptions,
@@ -8457,15 +8388,6 @@ pub fn expand_model(
         proven_color_scheme,
         &dom_attrs_closed,
         options.settled_execution,
-    );
-    let effective_root_font_size = options
-        .viewport
-        .map(|viewport| viewport.initial_font_size)
-        .unwrap_or(16.0);
-    resolve_computed_font_sizes(
-        &mut component.root,
-        effective_root_font_size,
-        effective_root_font_size,
     );
     simplify_proven_equality_conditions(&mut component.root);
     drop_empty_unresolved_values(&mut component.root);
