@@ -1,7 +1,7 @@
 //! Lower syntax into the model's node tree without running expressions or handlers.
 use crate::{
     Files, literal,
-    registry_package::{ClassHelperRule, RegistryPackages},
+    registry_package::{ClassHelperRule, ComponentStateRule, RegistryPackages, component_state_rules},
     style, symbol,
     syntax::{File, children, field, first, unwrap_expr},
     unknown,
@@ -10,15 +10,30 @@ use dui_core::source_model as m;
 use std::collections::BTreeMap;
 use tree_sitter::Node as Ast;
 
-const BASE_UI_DIALOG_RULE: &str = "base-ui-dialog-1.9";
-const BASE_UI_DIALOG_CONTEXT: &str = "@base-ui/react/dialog.Root.open";
 
-fn base_ui_dialog_part<'a>(module: &str, export: &'a str) -> Option<&'a str> {
-    if module != "@base-ui/react/dialog" {
-        return None;
-    }
-    let part = export.strip_prefix("Dialog.").unwrap_or(export);
-    matches!(part, "Root" | "Portal" | "Backdrop" | "Popup").then_some(part)
+/// The presence role a component-state rule assigns to an export of its module. A namespace
+/// prefix (`{symbol}.`) is part of the import spelling rather than the part identity, so it is
+/// dropped before the lookup.
+fn component_state_part<'a>(rule: &'a ComponentStateRule, export: &str) -> Option<&'a str> {
+    let part = match &rule.symbol {
+        Some(symbol) => export
+            .strip_prefix(symbol.as_str())
+            .and_then(|rest| rest.strip_prefix('.'))
+            .unwrap_or(export),
+        None => export,
+    };
+    rule.parts
+        .iter()
+        .find(|(_, export_name)| export_name.as_str() == part)
+        .map(|(role, _)| role.as_str())
+}
+
+fn component_state_context(rule: &ComponentStateRule) -> String {
+    format!("component-state:{}:open", rule.id)
+}
+
+fn component_state_force_mount_context(rule: &ComponentStateRule) -> String {
+    format!("component-state:{}:force-mount", rule.id)
 }
 
 pub struct Context<'a> {
@@ -4961,7 +4976,7 @@ impl Context<'_> {
         }
         self.named_element(n, id, name)
     }
-    fn dialog_prop_expr(&self, open: Ast<'_>, key: &str) -> m::Expr {
+    fn component_state_prop_expr(&self, open: Ast<'_>, key: &str) -> m::Expr {
         let mut value = m::Expr::Undefined;
         for attribute in open.children_by_field_name("attribute", &mut open.walk()) {
             if attribute.kind() == "jsx_attribute" {
@@ -5012,9 +5027,11 @@ impl Context<'_> {
         value
     }
 
-    fn dialog_open_expr(&self, open: Ast<'_>) -> m::Expr {
-        let controlled = self.dialog_prop_expr(open, "open");
-        let initial = self.dialog_prop_expr(open, "defaultOpen");
+    /// The open-state value a component-state root provides to its parts: the controlled prop
+    /// when present, otherwise the uncontrolled initial-state prop.
+    fn component_state_open_expr(&self, rule: &ComponentStateRule, open: Ast<'_>) -> m::Expr {
+        let controlled = self.component_state_prop_expr(open, &rule.open_prop);
+        let initial = self.component_state_prop_expr(open, &rule.default_open_prop);
         m::Expr::Conditional {
             condition: Box::new(m::Expr::Binary {
                 operator: "===".into(),
@@ -5024,6 +5041,99 @@ impl Context<'_> {
             consequent: Box::new(initial),
             alternate: Box::new(controlled),
         }
+    }
+
+    /// What a component-state root provides to the parts beneath it. Rules with a modal prop
+    /// provide a record so modal-gated parts can read both facts from the same provider.
+    fn component_state_provided_expr(&self, rule: &ComponentStateRule, open: Ast<'_>) -> m::Expr {
+        let open_expr = self.component_state_open_expr(rule, open);
+        let Some(modal_prop) = &rule.modal_prop else {
+            return open_expr;
+        };
+        let modal = self.component_state_prop_expr(open, modal_prop);
+        let modal_or_default = m::Expr::Conditional {
+            condition: Box::new(m::Expr::Binary {
+                operator: "===".into(),
+                left: Box::new(modal.clone()),
+                right: Box::new(m::Expr::Undefined),
+            }),
+            consequent: Box::new(m::Expr::Literal { value: true.into() }),
+            alternate: Box::new(modal),
+        };
+        m::Expr::Object {
+            properties: BTreeMap::from([
+                ("open".to_owned(), open_expr),
+                ("modal".to_owned(), modal_or_default),
+            ]),
+        }
+    }
+
+    /// The presence condition of a state-gated part. A mounted-always override prop on the part
+    /// itself wins over the provided open state, and modal-gated parts additionally require the
+    /// root's modal fact to hold.
+    fn component_state_presence_expr(
+        &self,
+        rule: &ComponentStateRule,
+        role: &str,
+        open: Ast<'_>,
+    ) -> m::Expr {
+        let context = component_state_context(rule);
+        let record = rule.modal_prop.is_some();
+        let open_read = m::Expr::Context {
+            context: context.clone(),
+            path: if record {
+                vec!["open".to_owned()]
+            } else {
+                vec![]
+            },
+            default: None,
+        };
+        let mut presence = open_read;
+        if let Some(force_mount_prop) = &rule.force_mount_prop {
+            let own = self.component_state_prop_expr(open, force_mount_prop);
+            let forced = if rule
+                .force_mount_inheriting_roles
+                .iter()
+                .any(|inheriting| inheriting == role)
+            {
+                let inherited = m::Expr::Context {
+                    context: component_state_force_mount_context(rule),
+                    path: vec![],
+                    default: Some(Box::new(m::Expr::Undefined)),
+                };
+                m::Expr::Conditional {
+                    condition: Box::new(m::Expr::Binary {
+                        operator: "===".into(),
+                        left: Box::new(own.clone()),
+                        right: Box::new(m::Expr::Undefined),
+                    }),
+                    consequent: Box::new(inherited),
+                    alternate: Box::new(own),
+                }
+            } else {
+                own
+            };
+            presence = m::Expr::Conditional {
+                condition: Box::new(forced),
+                consequent: Box::new(m::Expr::Literal { value: true.into() }),
+                alternate: Box::new(presence),
+            };
+        }
+        if record && rule.modal_parts.iter().any(|part| part == role) {
+            let modal_read = m::Expr::Context {
+                context,
+                path: vec!["modal".to_owned()],
+                default: None,
+            };
+            presence = m::Expr::Conditional {
+                condition: Box::new(modal_read),
+                consequent: Box::new(presence),
+                alternate: Box::new(m::Expr::Literal {
+                    value: false.into(),
+                }),
+            };
+        }
+        presence
     }
 
     fn transparent_children(&self, el: &m::Element) -> Vec<m::Node> {
@@ -5057,52 +5167,74 @@ impl Context<'_> {
         }
     }
 
-    fn base_ui_dialog_node(&self, open: Ast<'_>, el: &m::Element) -> Option<m::Node> {
+    /// Conditional presence of rule-pack component parts. The rule data names the module, the
+    /// state props and the part exports; the semantics here are generic: the root provides its
+    /// open state and renders no element, and every other part it lists is mounted only while
+    /// that state holds. Parts the rule does not list fall through to ordinary external elements.
+    fn component_state_node(&self, open: Ast<'_>, el: &m::Element) -> Option<m::Node> {
         let module = el.module.as_deref()?;
-        let part = base_ui_dialog_part(module, &el.tag)?;
-        if !self.registry.is_some_and(|registry| {
-            registry.component_state_rule(&self.file.path, module, BASE_UI_DIALOG_RULE)
-        }) {
-            return None;
+        let registry = self.registry?;
+        let mut matched = None;
+        for rule in component_state_rules() {
+            if rule.module != module {
+                continue;
+            }
+            let Some(role) = component_state_part(&rule, &el.tag) else {
+                continue;
+            };
+            if !registry.component_state_rule_applies(&self.file.path, &rule) {
+                continue;
+            }
+            matched = Some((rule, role.to_owned()));
+            break;
         }
-        match part {
-            "Root" => Some(m::Node::Fragment(m::Fragment {
+        let (rule, role) = matched?;
+        let location = first(open)
+            .map(|name| self.file.loc(name))
+            .unwrap_or_else(|| self.file.loc(open));
+        if role == "root" {
+            return Some(m::Node::Fragment(m::Fragment {
                 provides: Some(m::ProvidedValue {
-                    context: BASE_UI_DIALOG_CONTEXT.into(),
-                    value: self.dialog_open_expr(open),
+                    context: component_state_context(&rule),
+                    value: self.component_state_provided_expr(&rule, open),
                 }),
                 id: format!("{}.open-state", el.id),
                 children: self.transparent_children(el),
-                location: first(open)
-                    .map(|name| self.file.loc(name))
-                    .unwrap_or_else(|| self.file.loc(open)),
-            })),
-            "Portal" | "Backdrop" | "Popup" => {
-                let location = first(open)
-                    .map(|name| self.file.loc(name))
-                    .unwrap_or_else(|| self.file.loc(open));
-                Some(m::Node::Branch(m::Branch {
-                    id: format!("{}.open", el.id),
-                    on: m::Expr::Context {
-                        context: BASE_UI_DIALOG_CONTEXT.into(),
-                        path: vec![],
-                        default: None,
-                    },
-                    arms: vec![
-                        m::Arm {
-                            when: m::Match::Truthy(true),
-                            children: vec![m::Node::Element(el.clone())],
-                        },
-                        m::Arm {
-                            when: m::Match::Truthy(false),
-                            children: vec![],
-                        },
-                    ],
-                    location,
-                }))
-            }
-            _ => None,
+                location,
+            }));
         }
+        let branch = m::Node::Branch(m::Branch {
+            id: format!("{}.open", el.id),
+            on: self.component_state_presence_expr(&rule, &role, open),
+            arms: vec![
+                m::Arm {
+                    when: m::Match::Truthy(true),
+                    children: vec![m::Node::Element(el.clone())],
+                },
+                m::Arm {
+                    when: m::Match::Truthy(false),
+                    children: vec![],
+                },
+            ],
+            location: location.clone(),
+        });
+        // Parts beneath a portal can inherit its mounted-always override, so the portal provides
+        // its own value to its subtree before the presence gate applies.
+        if role == "portal"
+            && let Some(force_mount_prop) = &rule.force_mount_prop
+            && !rule.force_mount_inheriting_roles.is_empty()
+        {
+            return Some(m::Node::Fragment(m::Fragment {
+                provides: Some(m::ProvidedValue {
+                    context: component_state_force_mount_context(&rule),
+                    value: self.component_state_prop_expr(open, force_mount_prop),
+                }),
+                id: format!("{}.force-mount-state", el.id),
+                children: vec![branch],
+                location,
+            }));
+        }
+        Some(branch)
     }
 
     fn named_element(&mut self, n: Ast<'_>, id: String, name: &str) -> m::Node {
@@ -5769,7 +5901,7 @@ impl Context<'_> {
             })
         } else {
             el.prop_sources = prop_sources;
-            self.base_ui_dialog_node(open, &el)
+            self.component_state_node(open, &el)
                 .unwrap_or_else(|| m::Node::Element(el))
         }
     }

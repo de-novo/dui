@@ -26,11 +26,30 @@ pub(crate) struct ComponentStateRule {
     pub(crate) id: String,
     pub(crate) package: String,
     pub(crate) module: String,
+    pub(crate) symbol: Option<String>,
+    pub(crate) open_prop: String,
+    pub(crate) default_open_prop: String,
+    pub(crate) force_mount_prop: Option<String>,
+    /// Roles whose mounted-always override falls back to the enclosing portal part's own value
+    /// when the part does not carry the prop itself.
+    pub(crate) force_mount_inheriting_roles: Vec<String>,
+    pub(crate) modal_prop: Option<String>,
+    pub(crate) modal_parts: Vec<String>,
+    /// Presence role to the export name of the part that carries it. The `root` role provides the
+    /// open state to the other parts and renders no element of its own; every other role is mounted
+    /// only while that state holds.
+    pub(crate) parts: BTreeMap<String, String>,
     pub(crate) minimum: [u64; 3],
     pub(crate) maximum_major: u64,
 }
 
-pub(crate) fn component_state_rules() -> Vec<ComponentStateRule> {
+pub(crate) fn component_state_rules() -> &'static [ComponentStateRule] {
+    static RULES: std::sync::LazyLock<Vec<ComponentStateRule>> =
+        std::sync::LazyLock::new(parse_component_state_rules);
+    &RULES
+}
+
+fn parse_component_state_rules() -> Vec<ComponentStateRule> {
     let Ok(pack) = serde_json::from_str::<Value>(COMPONENT_STATE_PACK) else {
         return Vec::new();
     };
@@ -48,10 +67,58 @@ pub(crate) fn component_state_rules() -> Vec<ComponentStateRule> {
                     .parse::<u64>()
                     .ok()
             };
+            let parts = rule
+                .get("parts")?
+                .as_object()?
+                .iter()
+                .filter_map(|(role, export)| {
+                    Some((role.clone(), export.as_str()?.to_owned()))
+                })
+                .collect::<BTreeMap<_, _>>();
+            if parts.is_empty() {
+                return None;
+            }
             Some(ComponentStateRule {
                 id: rule.get("id")?.as_str()?.to_owned(),
                 package: rule.get("package")?.as_str()?.to_owned(),
                 module: rule.get("module")?.as_str()?.to_owned(),
+                symbol: rule
+                    .get("symbol")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned),
+                open_prop: rule.get("openProp")?.as_str()?.to_owned(),
+                default_open_prop: rule.get("defaultOpenProp")?.as_str()?.to_owned(),
+                force_mount_prop: rule
+                    .get("forceMountProp")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned),
+                force_mount_inheriting_roles: rule
+                    .get("forceMountInheritingRoles")
+                    .and_then(Value::as_array)
+                    .map(|roles| {
+                        roles
+                            .iter()
+                            .filter_map(Value::as_str)
+                            .map(str::to_owned)
+                            .collect()
+                    })
+                    .unwrap_or_default(),
+                modal_prop: rule
+                    .get("modalProp")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned),
+                modal_parts: rule
+                    .get("modalParts")
+                    .and_then(Value::as_array)
+                    .map(|parts| {
+                        parts
+                            .iter()
+                            .filter_map(Value::as_str)
+                            .map(str::to_owned)
+                            .collect()
+                    })
+                    .unwrap_or_default(),
+                parts,
                 minimum: [version(0)?, version(1)?, version(2)?],
                 maximum_major: rule.get("versions")?.get("maximumMajor")?.as_u64()?,
             })
@@ -302,14 +369,7 @@ impl RegistryPackages {
         })
     }
 
-    pub(crate) fn component_state_rule(&self, path: &str, module: &str, rule_id: &str) -> bool {
-        let rules = component_state_rules();
-        let Some(rule) = rules
-            .iter()
-            .find(|rule| rule.id == rule_id && rule.module == module)
-        else {
-            return false;
-        };
+    pub(crate) fn component_state_rule_applies(&self, path: &str, rule: &ComponentStateRule) -> bool {
         self.consistent_installed_version(path, &rule.package)
             .and_then(semver)
             .is_some_and(|version| in_component_state_range(version, rule))

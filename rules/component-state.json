@@ -19,6 +19,61 @@
         "maximumMajor": 2
       },
       "documentation": "https://base-ui.com/react/components/dialog"
+    },
+    {
+      "id": "radix-dialog-1",
+      "package": "@radix-ui/react-dialog",
+      "module": "@radix-ui/react-dialog",
+      "openProp": "open",
+      "defaultOpenProp": "defaultOpen",
+      "forceMountProp": "forceMount",
+      "forceMountInheritingRoles": [
+        "backdrop",
+        "popup"
+      ],
+      "modalProp": "modal",
+      "modalParts": [
+        "backdrop"
+      ],
+      "parts": {
+        "root": "Root",
+        "portal": "Portal",
+        "backdrop": "Overlay",
+        "popup": "Content"
+      },
+      "versions": {
+        "minimum": "1.0.0",
+        "maximumMajor": 2
+      },
+      "documentation": "https://www.radix-ui.com/primitives/docs/components/dialog"
+    },
+    {
+      "id": "radix-ui-umbrella-dialog-1",
+      "package": "radix-ui",
+      "module": "radix-ui",
+      "symbol": "Dialog",
+      "openProp": "open",
+      "defaultOpenProp": "defaultOpen",
+      "forceMountProp": "forceMount",
+      "forceMountInheritingRoles": [
+        "backdrop",
+        "popup"
+      ],
+      "modalProp": "modal",
+      "modalParts": [
+        "backdrop"
+      ],
+      "parts": {
+        "root": "Root",
+        "portal": "Portal",
+        "backdrop": "Overlay",
+        "popup": "Content"
+      },
+      "versions": {
+        "minimum": "1.0.0",
+        "maximumMajor": 2
+      },
+      "documentation": "https://www.radix-ui.com/primitives/docs/components/dialog"
     }
   ]
 }

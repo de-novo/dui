@@ -3094,8 +3094,12 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       renderedEntry.imageFallbackHeight = imageFallback.height;
     }
     rendered.push(renderedEntry);
-    applyResolvedStyle(element, computed.values, input, node.role, computed.unresolved);
-    applyInlineStyleProp(element, node, scope);
+    // A childless package boundary is only a presence-unproven placeholder: the package may
+    // render no host element at all, so the resolved declarations must not paint solid content.
+    if (!childlessPackageBoundary) {
+      applyResolvedStyle(element, computed.values, input, node.role, computed.unresolved);
+      applyInlineStyleProp(element, node, scope);
+    }
     neutralizeUnprovenReplacedSize(element, node, computed.values, computed.unresolved);
     applyImageFallbackDimensions(renderedEntry);
     const unresolved = elementUnresolvedIssues(node, computed.unresolved);
