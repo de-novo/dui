@@ -4,11 +4,13 @@ use dui_core::html_tokenizer::{
 use serde_json::{Map, Value, json};
 use std::{fs, path::Path};
 
-const UNREPRESENTABLE_FILES: &[(&str, usize, &str)] = &[(
-    "unicodeCharsProblematic.test",
-    5,
-    "the input stream contains lone surrogate code points, which Rust UTF-8 strings cannot represent",
-)];
+const LONE_SURROGATE_REASON: &str = "the input stream contains lone surrogate code points, which Rust UTF-8 strings cannot represent";
+const UNREPRESENTABLE_TESTS: &[(&str, usize, &str)] = &[
+    ("unicodeCharsProblematic.test", 0, LONE_SURROGATE_REASON),
+    ("unicodeCharsProblematic.test", 1, LONE_SURROGATE_REASON),
+    ("unicodeCharsProblematic.test", 2, LONE_SURROGATE_REASON),
+    ("unicodeCharsProblematic.test", 3, LONE_SURROGATE_REASON),
+];
 
 fn state(name: &str) -> HtmlTokenizerState {
     match name {
@@ -165,12 +167,6 @@ fn html5lib_tokenizer_suite_output_tokens_and_error_codes() {
     let mut passed = 0usize;
     let mut failures = Vec::new();
     for file in files {
-        if UNREPRESENTABLE_FILES
-            .iter()
-            .any(|(unsupported, _, _)| *unsupported == file)
-        {
-            continue;
-        }
         let path = root.join(&file);
         let source = fs::read_to_string(&path).expect("read tokenizer test");
         let data: Value = serde_json::from_str(&source).expect("parse tokenizer test JSON");
@@ -178,6 +174,12 @@ fn html5lib_tokenizer_suite_output_tokens_and_error_codes() {
             continue;
         };
         for (test_index, test) in tests.iter().enumerate() {
+            if UNREPRESENTABLE_TESTS
+                .iter()
+                .any(|(unsupported, index, _)| *unsupported == file && *index == test_index)
+            {
+                continue;
+            }
             let description = test
                 .get("description")
                 .and_then(Value::as_str)
@@ -255,16 +257,13 @@ fn html5lib_tokenizer_suite_output_tokens_and_error_codes() {
         }
     }
 
-    let unsupported: usize = UNREPRESENTABLE_FILES
-        .iter()
-        .map(|(_, count, _)| count)
-        .sum();
+    let unsupported = UNREPRESENTABLE_TESTS.len();
     eprintln!(
-        "html5lib tokenizer output/error-code pass rate: {passed}/{total} ({:.2}%; {unsupported} tests in explicitly unrepresentable files)",
+        "html5lib tokenizer output/error-code pass rate: {passed}/{total} ({:.2}%; {unsupported} tests in explicitly unrepresentable cases)",
         (passed as f64) * 100.0 / (total.max(1) as f64)
     );
-    for (file, count, reason) in UNREPRESENTABLE_FILES {
-        eprintln!("explicitly unsupported: {file} ({count} tests): {reason}");
+    for (file, index, reason) in UNREPRESENTABLE_TESTS {
+        eprintln!("explicitly unsupported: {file}#{index}: {reason}");
     }
     if !failures.is_empty() {
         panic!(
