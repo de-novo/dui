@@ -347,6 +347,7 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::TextTransform => "textTransform",
             sm::StyleProperty::WhiteSpace => "whiteSpace",
             sm::StyleProperty::OverflowWrap => "overflowWrap",
+            sm::StyleProperty::ListStyleType => "listStyleType",
             sm::StyleProperty::BackdropBlur => "backdropBlur",
             sm::StyleProperty::Position => "position",
             sm::StyleProperty::Top => "top",
@@ -461,6 +462,7 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::BackgroundClip
         | sm::StyleProperty::Visibility => false,
         sm::StyleProperty::Display
+        | sm::StyleProperty::ListStyleType
         | sm::StyleProperty::Float
         | sm::StyleProperty::Clear
         | sm::StyleProperty::GridColumnMinimum

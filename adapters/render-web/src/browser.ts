@@ -217,6 +217,7 @@ const INHERITED_PROPERTIES = new Set([
   "fontWeight",
   "letterSpacing",
   "lineHeight",
+  "listStyleType",
   "textAlign",
   "textTransform",
   "whiteSpace",
@@ -1828,6 +1829,7 @@ function applyResolvedStyle(
   if (values.tabSize?.kind === "number")
     style.setProperty("tab-size", String(values.tabSize.value));
   else setLength("tab-size", "tabSize");
+  setKeyword("list-style-type", "listStyleType");
 
   if (values.fontFamily?.kind === "keyword") style.fontFamily = String(values.fontFamily.value);
   setLength("font-size", "fontSize");
@@ -2004,9 +2006,11 @@ function applyResolvedStyle(
   const originIsKnown = !unknownOrigin && x !== undefined && y !== undefined;
   if (transform && originIsKnown) {
     style.transform = transform;
-    // The model's transform already composes the independent `translate` property, so a
-    // page sheet that sets `translate` must not apply it a second time.
+    // The model's transform already composes the independent `translate`, `rotate`, and
+    // `scale` properties, so a page sheet must not apply them a second time.
     style.translate = "none";
+    style.rotate = "none";
+    style.scale = "none";
   }
   if ((values.transformOriginX || values.transformOriginY) && originIsKnown) {
     style.transformOrigin = `${x} ${y}`;

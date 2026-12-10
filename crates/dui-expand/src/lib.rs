@@ -11076,6 +11076,7 @@ mod tests {
             source_order: order,
             important: false,
             when: Vec::new(),
+            containers: Vec::new(),
             match_limits: match_limits.into_iter().collect(),
             declarations: vec![dui_css::expand_declaration(
                 "transform-origin",
@@ -11098,6 +11099,7 @@ mod tests {
             source_order: order,
             important: false,
             when: Vec::new(),
+            containers: Vec::new(),
             match_limits: match_limits.into_iter().collect(),
             declarations: vec![dui_css::expand_declaration(
                 name,

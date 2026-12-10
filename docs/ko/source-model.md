@@ -2,6 +2,7 @@
 > 또한 Chromium 이중 font-size 상태, `fontSizeEvidence`, 입력 상태 `environment.fontMinimums` 및 해당 reader 기능 협상 규칙은 아직 동기화되지 않았습니다 (#957).
 > 또한 element-attached(inline) 스타일의 캐스케이드 우선순위에 대한 설명은 아직 동기화되지 않았습니다 (#957).
 > 또한 `captionSide`, `verticalAlign`, `overflowWrap` 어휘와 `display: contents` 자식 박스 끌어올림, 원자 inline 안의 좁은 float 추출, emergency wrapping 경계 설명은 아직 동기화되지 않았습니다 (#957).
+> 또한 `@container` 크기 쿼리의 구조화된 증거와 per-element 평가, `scale`/`rotate` 독립 속성 합성, SVG transform 프레젠테이션 속성의 단위 없는 문법, document-root 증명 상속 시드, `listStyleType` 모델 속성은 아직 동기화되지 않았습니다.
 > 또한 CSS multi-column (`columns`, `column-count`, `column-width`, `column-fill`, `column-span`, `break-inside`) 모델과 증명된 whole-box 균형 배치 규칙은 아직 동기화되지 않았습니다.
 > 또한 `--screen` 화면 주소 확장과 viewer/card 실행이 공유 라우트 화면의 concrete route를 전달하는 규칙은 아직 동기화되지 않았습니다.
 > 또한 never-settled 실행 보고서의 `settled` quiet-settle 의미, `completedWithoutFatalError` 필드, 모든 virtual timer/animation-frame mutation의 time-dependent/unverified 규칙은 아직 동기화되지 않았습니다.

@@ -26,6 +26,7 @@ import {
   gridScene,
   keyword,
   length,
+  listScene,
   multicolScene,
   number,
   overflowScene,
@@ -121,6 +122,7 @@ function valueForCell(cell: Cell): Json {
   }
   if (value.kind === "text") {
     if (cell.property === "fontFamily") return keyword("DuiMissingFixtureFont, serif");
+    if (cell.property === "listStyleType") return keyword("square");
     return keyword("4px 4px 0 2px #0000ff, -3px -3px 0 #ff0000");
   }
   if (value.kind === "inherit") return keyword("inherit");
@@ -261,6 +263,7 @@ function representativeValue(property: string): Json {
     colorScheme: keyword("dark"),
     visibility: keyword("hidden"),
     tabSize: number(4),
+    listStyleType: keyword("square"),
     fillLayers: {
       kind: "fillLayers",
       layers: [{ paint: { kind: "solid", color: "#3366cc" } }],
@@ -278,6 +281,8 @@ function differentValue(
 ): Json {
   if (property === "display")
     return keyword(test.kind === "keyword" && test.value === "none" ? "flex" : "none");
+  if (property === "listStyleType")
+    return keyword(test.kind === "keyword" && test.value === "none" ? "square" : "none");
   if (property === "gridColumnMinimum")
     return test.kind === "keyword" ? length(70) : keyword("single");
   if (test.kind === "length") return length(Number(test.value) + 13, test.unit);
@@ -402,6 +407,7 @@ function sceneFor(property: string): SceneNode {
     // Tab characters only move under preserved whitespace, so the scene needs both.
     return textScene([decl("whiteSpace", keyword("pre"))], "A\tB\nCC\tD");
   }
+  if (property === "listStyleType") return listScene();
   if (property === "writingDirection") {
     return textScene([decl("paddingStart", length(12)), decl("textAlign", keyword("start"))]);
   }

@@ -1732,6 +1732,10 @@ pub struct BuiltCssRule {
     /// Nested media/query conditions that all must hold.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub when: Vec<BuiltCssMediaCondition>,
+    /// Nested size container-query conditions that all must hold. Each evaluates against
+    /// the element's own nearest eligible query container, which can differ per condition.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub containers: Vec<BuiltCssContainerCondition>,
     /// Unsupported matching facts for this rule. Their absence can never mean certainty.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub match_limits: Vec<String>,
@@ -1758,6 +1762,31 @@ pub enum MediaPointer {
 pub enum MediaReducedMotion {
     NoPreference,
     Reduce,
+}
+
+/// Size facts for one `@container` prelude (CSS Containment 3 §4.4). Only the conjunctive
+/// width/inline-size subset is structured; every other feature or logic stays listed in
+/// `unsupported` so the condition can never be proven false through it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BuiltCssContainerCondition {
+    /// Exact query text after `@container`, preserved for provenance.
+    pub query: String,
+    /// Optional container-name filter selecting among ancestor query containers.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min_width: Option<Length>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_width: Option<Length>,
+    /// True when the width facts query the logical inline size rather than the physical
+    /// width; evaluation then requires a proven horizontal writing mode.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub inline_size: bool,
+    /// Query logic/features that were recognized but are not compile-time proof input,
+    /// such as style queries, boolean logic, height or orientation features.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unsupported: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -2156,6 +2185,8 @@ pub enum StyleProperty {
     Visibility,
     /// CSS tab-size controlling the width of tab characters in preserved whitespace.
     TabSize,
+    /// CSS Lists 3 list-style-type: the marker counter style, or `none` for no marker.
+    ListStyleType,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
