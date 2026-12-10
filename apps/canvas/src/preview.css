@@ -409,6 +409,14 @@ h2 {
   right: 6px;
   bottom: 6px;
 }
+.card-redirected-from {
+  flex-basis: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--map-link);
+}
+
 .card-source-location {
   flex-basis: 100%;
   overflow: hidden;

@@ -908,8 +908,79 @@ fn screen_matches_route(screen: &sm::Screen, route: &str) -> bool {
     false
 }
 
+/// A requested route that is the source of a declared redirect chain ending at a screen of
+/// the requested component. Execution requests `from`; the proof requires the document to
+/// settle at `target`.
+#[derive(Clone, Debug)]
+struct RedirectExpectation {
+    from: String,
+    target: String,
+    chain: Vec<String>,
+    evidence: Vec<String>,
+}
+
+fn redirect_expectation(
+    model: &SourceModel,
+    component: &str,
+    requested: &str,
+) -> Result<Option<RedirectExpectation>, String> {
+    let from = normalize_route_path(requested);
+    match sm::resolve_redirect(model, &from) {
+        sm::RedirectResolution::NotRedirect => Ok(None),
+        sm::RedirectResolution::Unknown { reason, .. } => Err(format!(
+            "execution-input-missing: route {from} is a declared redirect whose target is unknown: {reason}"
+        )),
+        sm::RedirectResolution::Screen { chain, screen } => {
+            let Some(target_screen) = model.screens.iter().find(|entry| entry.id == screen) else {
+                return Err(format!(
+                    "execution-input-missing: redirect target screen {screen} is missing"
+                ));
+            };
+            if target_screen.component != component {
+                return Err(format!(
+                    "execution-input-missing: route {from} redirects to screen {screen}, whose component is {}, not {component}",
+                    target_screen.component
+                ));
+            }
+            let evidence = chain
+                .iter()
+                .filter_map(|route| {
+                    model
+                        .redirect_edges
+                        .iter()
+                        .find(|edge| sm::normalize_route(&edge.from) == route)
+                })
+                .map(|edge| edge.evidence.clone())
+                .collect();
+            Ok(Some(RedirectExpectation {
+                from,
+                target: chain.last().cloned().unwrap_or_default(),
+                chain,
+                evidence,
+            }))
+        }
+    }
+}
+
+/// `base_url` with its route (the hash route when the URL routes by fragment, else the path)
+/// replaced by `route`.
+fn url_with_route(base_url: &str, route: &str) -> Option<String> {
+    let mut url = url::Url::parse(base_url).ok()?;
+    if url
+        .fragment()
+        .is_some_and(|fragment| fragment.starts_with('/'))
+    {
+        url.set_fragment(Some(route));
+    } else {
+        url.set_path(route);
+        url.set_query(None);
+        url.set_fragment(None);
+    }
+    Some(url.to_string())
+}
+
 /// The route to execute for `component`. An explicit `--execute-route` must name one of the
-/// component's screens. Without it, a component that is the screen of several concrete
+/// component's screens, or the source of a declared redirect that reaches one. Without it, a component that is the screen of several concrete
 /// routes does not identify one screen, so execution needs the caller to choose one.
 fn selected_route_for_component(
     model: &SourceModel,
@@ -918,6 +989,9 @@ fn selected_route_for_component(
 ) -> Result<Option<String>, String> {
     if let Some(route) = requested {
         let normalized = normalize_route_path(route);
+        if redirect_expectation(model, component, &normalized)?.is_some() {
+            return Ok(Some(normalized));
+        }
         return if model.screens.iter().any(|screen| {
             screen.component == component && screen_matches_route(screen, &normalized)
         }) {
@@ -4086,6 +4160,19 @@ struct ProbeContext {
     remote_records: Arc<[sm::RemoteResource]>,
     /// `url: reason` for each remote resource that could not be read.
     remote_unavailable: Arc<[String]>,
+    /// Set when the requested route is a declared redirect source (#915).
+    redirect: Option<RedirectExpectation>,
+}
+
+impl ProbeContext {
+    /// The URL the executed document must settle at: the request itself, or the declared
+    /// redirect target in the request's routing form.
+    fn proof_url(&self) -> String {
+        self.redirect
+            .as_ref()
+            .and_then(|redirect| url_with_route(&self.base_url, &redirect.target))
+            .unwrap_or_else(|| self.base_url.clone())
+    }
 }
 
 fn state_input_provenance(
@@ -4288,12 +4375,13 @@ fn execute_probe_detailed(
             module_error,
         });
     }
+    let proof_url = context.proof_url();
     let route_provenance = match validate_executed_tree(
         model,
         component,
         &execution.output,
         Some(&context.project_root),
-        &context.base_url,
+        &proof_url,
         context.static_document,
         context.static_document_module_scripts,
         context.route_shell,
@@ -4309,9 +4397,32 @@ fn execute_probe_detailed(
             });
         }
     };
+    if let Some(redirect) = &context.redirect {
+        // Proven: the request for the declared source settled at the declared target.
+        execution.output["routeRedirect"] = json!({
+            "kind": "declared-redirect",
+            "requestedRoute": redirect.from,
+            "settledRoute": redirect.target,
+            "chain": redirect.chain,
+            "evidence": redirect.evidence,
+            "requestedUrl": context.base_url,
+            "settledUrl": execution.output.get("settledUrl").cloned().unwrap_or(Value::Null),
+        });
+        let redirect = execution.output["routeRedirect"].clone();
+        if let Some(metrics) = execution
+            .output
+            .get_mut("metrics")
+            .and_then(Value::as_object_mut)
+        {
+            metrics.insert("routeRedirect".into(), redirect);
+        }
+    }
     if let Some(mut provenance) = route_provenance {
         if let Some(obj) = provenance.as_object_mut() {
             obj.insert("inputProvenance".into(), json!(input_provenance));
+            if let Some(redirect) = execution.output.get("routeRedirect") {
+                obj.insert("redirect".into(), redirect.clone());
+            }
         }
         execution.output["routeProvenance"] = provenance.clone();
         if let Some(metrics) = execution
@@ -4327,7 +4438,7 @@ fn execute_probe_detailed(
         component,
         &execution.output,
         Some(&context.project_root),
-        &context.base_url,
+        &proof_url,
         context.static_document,
     ) {
         Ok(converted) => converted,
@@ -6540,6 +6651,18 @@ pub fn prepare_model(
             Err(reason) => return Ok(fallback(reason)),
         }
     };
+    // A declared redirect source is executed as requested and proven at its target (#915).
+    let redirect = match (
+        state_url,
+        options.route.as_deref(),
+        selected_route.as_deref(),
+    ) {
+        (false, Some(_), Some(route)) => match redirect_expectation(model, component, route) {
+            Ok(redirect) => redirect,
+            Err(reason) => return Ok(fallback(reason)),
+        },
+        _ => None,
+    };
     let options = &ExecuteOptions {
         route: if state_url {
             None
@@ -6812,6 +6935,7 @@ pub fn prepare_model(
         _server_html_tempdir: server_html_tempdir.map(Arc::new),
         remote_records: remote.records.into(),
         remote_unavailable: remote.unavailable.into(),
+        redirect: redirect.clone(),
     };
     let mut executed_cache = expand_options
         .and_then(|expand_options| {
@@ -7193,6 +7317,18 @@ pub fn label_success(expanded_model: &mut Value, evidence: Option<&Value>) {
                 "code":"browserless-route-provenance",
                 "message":format!(
                     "executed route {expected} settled at {settled} ({mode} routing, input provenance: {input_prov})"
+                ),
+            }));
+        }
+        if let Some(redirect) = evidence.and_then(|value| value.get("routeRedirect"))
+            && let Some(chain) = redirect.get("chain").and_then(Value::as_array)
+        {
+            let chain: Vec<&str> = chain.iter().filter_map(Value::as_str).collect();
+            diagnostics.push(json!({
+                "code":"browserless-route-redirect",
+                "message":format!(
+                    "declared redirect {} proven: the request settled at the target screen route",
+                    chain.join(" → ")
                 ),
             }));
         }

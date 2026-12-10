@@ -1270,6 +1270,7 @@ mod tests {
             fetch_reads: vec![],
             tokens: vec![],
             edges: vec![],
+            redirect_edges: vec![],
             diagnostics: vec![],
             mock_values: vec![],
             viewport_values: vec![],

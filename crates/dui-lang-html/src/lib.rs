@@ -2121,6 +2121,7 @@ pub fn extract_with_assets_in_root_entries<P: AsRef<Path>>(
         fetch_reads: vec![],
         tokens: vec![],
         edges,
+        redirect_edges: Vec::new(),
         diagnostics,
         built_css_cascade: shared_cascade.map(|shared| shared.table),
         mock_values: Vec::new(),

@@ -179,6 +179,8 @@ export type Screen = {
   cells: Cell[];
   entries?: Cell[];
   discoveredFrom?: ScreenOrigin;
+  /** Routes the router configuration declares as redirects that reach this screen. */
+  redirectedFrom?: string[];
 };
 export type EdgeProvenance = "extracted" | "inferred" | "verified";
 export type EdgeAction = {
@@ -445,6 +447,16 @@ export function decodeOverview(raw: unknown): ScreenMap {
     }
   }
   const ids = new Set(screens.map((s) => s.id));
+  // A declared redirect is an edge from a route that is not a screen. It is shown on the
+  // screen its declared chain reaches; an unresolved chain stays a model diagnostic.
+  for (const edge of raw.edges) {
+    if (!record(edge) || edge.kind !== "redirectsTo") continue;
+    if (typeof edge.from !== "string" || typeof edge.target !== "string") continue;
+    const screen = screens.find((s) => s.id === edge.target);
+    if (!screen) continue;
+    (screen.redirectedFrom ??= []).push(edge.from);
+  }
+  for (const screen of screens) screen.redirectedFrom?.sort();
   const links: ScreenLink[] = [];
   for (const edge of raw.edges) {
     if (!record(edge) || edge.kind !== "linksTo") continue;

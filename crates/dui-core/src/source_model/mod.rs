@@ -66,6 +66,11 @@ pub struct SourceModel {
     pub tokens: Vec<Token>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub edges: Vec<Edge>,
+    /// Routes the router configuration declares as redirects. A redirect route is not a
+    /// screen: a request for `from` is answered by the declared target. Additive schema-v1
+    /// feature (`ReaderFeature::RedirectEdge`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub redirect_edges: Vec<RedirectEdge>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub diagnostics: Vec<Diagnostic>,
     /// Input values selected from type-derived mocks by expansion. Source extraction never
@@ -2485,6 +2490,7 @@ pub enum ReaderFeature {
     LocalProgram,
     ExpansionEnvironment,
     ScreenLayoutChain,
+    RedirectEdge,
 }
 
 /// Reader-declared support for additive schema-v1 features.
@@ -2548,6 +2554,7 @@ impl ReaderCapabilities {
             ReaderFeature::LocalProgram,
             ReaderFeature::ExpansionEnvironment,
             ReaderFeature::ScreenLayoutChain,
+            ReaderFeature::RedirectEdge,
         ] {
             capabilities.features.insert(feature);
         }
@@ -2759,6 +2766,131 @@ pub enum EdgeTarget {
     Opaque {
         expr: Expr,
     },
+}
+
+/// A route that the router configuration declares as a redirect (`from` → `to`). `from` is
+/// a concrete route path, not a node: a redirect route renders nothing of its own. Only a
+/// declaration read from compiler-resolved route objects, build artifacts or executed route
+/// configuration may produce one; undeclared navigations (guards, imperative calls) never do.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct RedirectEdge {
+    /// `redirect:<from>`.
+    pub id: String,
+    /// The concrete route path the declaration redirects.
+    pub from: String,
+    pub to: RedirectTarget,
+    pub origin: Origin,
+    /// What declared the redirect, for example the route record field named by a stack
+    /// rule and the evidence it was read from.
+    pub evidence: String,
+    pub location: Location,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+pub enum RedirectTarget {
+    /// A concrete declared target route.
+    Route { route: String },
+    /// The declaration exists but its target is computed at run time or otherwise unknown.
+    Unresolved { reason: String },
+}
+
+/// The outcome of following declared redirects from one requested route.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum RedirectResolution {
+    /// The route is not the source of a declared redirect.
+    NotRedirect,
+    /// Following the declared chain reaches the concrete route of a screen.
+    Screen {
+        /// Every route visited, starting with the requested one and ending at the target.
+        chain: Vec<String>,
+        screen: String,
+    },
+    /// The chain is declared but its end is unknown; `reason` says why.
+    Unknown { chain: Vec<String>, reason: String },
+}
+
+impl RedirectResolution {
+    pub fn target_route(&self) -> Option<&str> {
+        match self {
+            Self::Screen { chain, .. } => chain.last().map(String::as_str),
+            Self::NotRedirect | Self::Unknown { .. } => None,
+        }
+    }
+}
+
+/// Removes a trailing slash (except for the root) so `/a/` and `/a` name one route.
+pub fn normalize_route(route: &str) -> &str {
+    if route.len() > 1 {
+        route.trim_end_matches('/')
+    } else {
+        route
+    }
+}
+
+/// Follows declared redirect edges from `route`. Pure: the same model and route always give
+/// the same result. A target that is runtime-computed, not a concrete screen route, or part
+/// of a cycle stays unknown with a reason; nothing is guessed.
+pub fn resolve_redirect(model: &SourceModel, route: &str) -> RedirectResolution {
+    let find = |route: &str| {
+        let route = normalize_route(route);
+        model
+            .redirect_edges
+            .iter()
+            .find(|edge| normalize_route(&edge.from) == route)
+    };
+    let Some(mut edge) = find(route) else {
+        return RedirectResolution::NotRedirect;
+    };
+    let mut chain = vec![normalize_route(route).to_owned()];
+    loop {
+        let target = match &edge.to {
+            RedirectTarget::Route { route } => normalize_route(route).to_owned(),
+            RedirectTarget::Unresolved { reason } => {
+                return RedirectResolution::Unknown {
+                    chain,
+                    reason: format!("redirect target of {} is unresolved: {reason}", edge.from),
+                };
+            }
+        };
+        if chain.contains(&target) {
+            chain.push(target);
+            return RedirectResolution::Unknown {
+                reason: format!("declared redirects form a cycle: {}", chain.join(" → ")),
+                chain,
+            };
+        }
+        chain.push(target.clone());
+        if let Some(next) = find(&target) {
+            edge = next;
+            continue;
+        }
+        let screens: Vec<&Screen> = model
+            .screens
+            .iter()
+            .filter(|screen| {
+                screen
+                    .route
+                    .as_deref()
+                    .is_some_and(|candidate| normalize_route(candidate) == target)
+            })
+            .collect();
+        return match screens.as_slice() {
+            [screen] => RedirectResolution::Screen {
+                chain,
+                screen: screen.id.clone(),
+            },
+            [] => RedirectResolution::Unknown {
+                reason: format!("redirect target {target} is not a concrete screen route"),
+                chain,
+            },
+            _ => RedirectResolution::Unknown {
+                reason: format!("redirect target {target} names more than one screen"),
+                chain,
+            },
+        };
+    }
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]

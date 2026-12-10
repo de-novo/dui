@@ -4,9 +4,9 @@
 
 use super::{
     Component, Condition, Edge, EdgeTarget, Expr, FontSource, GridTrack, Location, Match, Motion,
-    MotionEasing, MotionTrigger, Node, ReaderCapabilities, ReaderFeature, ReducedMotion,
-    RemoteResource, SCHEMA_VERSION, Slot, SourceModel, StyleDeclaration, StyleProperty,
-    StyleSyntax, StyleValue, TransformOperation, TypeRef,
+    MotionEasing, MotionTrigger, Node, ReaderCapabilities, ReaderFeature, RedirectEdge,
+    RedirectTarget, ReducedMotion, RemoteResource, SCHEMA_VERSION, Slot, SourceModel,
+    StyleDeclaration, StyleProperty, StyleSyntax, StyleValue, TransformOperation, TypeRef,
 };
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt;
@@ -145,6 +145,7 @@ impl<'a> Check<'a> {
         self.sorted("/itemSchemas", &model.item_schemas, |schema| &schema.id);
         self.sorted("/tokens", &model.tokens, |token| &token.id);
         self.sorted("/edges", &model.edges, |edge| &edge.id);
+        self.sorted("/redirectEdges", &model.redirect_edges, |edge| &edge.id);
         self.sorted("/motion", &model.motion, |motion| &motion.id);
         fn remote_resources(
             validator: &mut Check<'_>,
@@ -685,6 +686,10 @@ impl<'a> Check<'a> {
 
         for (index, edge) in model.edges.iter().enumerate() {
             self.edge(&format!("/edges/{index}"), edge);
+        }
+
+        for (index, edge) in model.redirect_edges.iter().enumerate() {
+            self.redirect_edge(&format!("/redirectEdges/{index}"), edge);
         }
 
         for (index, diagnostic) in model.diagnostics.iter().enumerate() {
@@ -2497,6 +2502,47 @@ impl<'a> Check<'a> {
         }
     }
 
+    fn redirect_edge(&mut self, pointer: &str, edge: &'a RedirectEdge) {
+        self.location(&format!("{pointer}/location"), &edge.location);
+        self.non_empty(format!("{pointer}/evidence"), &edge.evidence);
+        if edge.id != format!("redirect:{}", edge.from) {
+            self.error(format!("{pointer}/id"), "must be redirect:<from>");
+        }
+        let concrete = |route: &str| {
+            route.starts_with('/')
+                && !route.contains(['*', '#', '?'])
+                && !route.split('/').any(|segment| segment.starts_with(':'))
+        };
+        if !concrete(&edge.from) {
+            self.error(
+                format!("{pointer}/from"),
+                "must be a concrete route path starting with /",
+            );
+        }
+        let from = super::normalize_route(&edge.from);
+        if self.model.screens.iter().any(|screen| {
+            screen
+                .route
+                .as_deref()
+                .is_some_and(|route| super::normalize_route(route) == from)
+        }) {
+            self.error(
+                format!("{pointer}/from"),
+                format!("redirect route {from:?} is also a screen"),
+            );
+        }
+        match &edge.to {
+            RedirectTarget::Route { route } => {
+                if !route.starts_with('/') {
+                    self.error(format!("{pointer}/to/route"), "must start with /");
+                }
+            }
+            RedirectTarget::Unresolved { reason } => {
+                self.non_empty(format!("{pointer}/to/reason"), reason);
+            }
+        }
+    }
+
     fn edge(&mut self, pointer: &str, edge: &'a Edge) {
         self.non_empty(format!("{pointer}/id"), &edge.id);
         self.location(&format!("{pointer}/location"), &edge.location);
@@ -2634,6 +2680,9 @@ impl FeatureScan {
     }
 
     fn model(&mut self, model: &SourceModel) {
+        if !model.redirect_edges.is_empty() {
+            self.mark(ReaderFeature::RedirectEdge, "/redirectEdges");
+        }
         if model.built_css_cascade.is_some() {
             self.mark(ReaderFeature::BuiltCssCascade, "/builtCssCascade");
         }
