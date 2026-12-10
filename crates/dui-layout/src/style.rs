@@ -67,6 +67,7 @@ pub fn inherited(property: sm::StyleProperty) -> bool {
     matches!(
         property,
         sm::StyleProperty::BorderCollapse
+            | sm::StyleProperty::CaptionSide
             | sm::StyleProperty::Color
             | sm::StyleProperty::FontFamily
             | sm::StyleProperty::FontSize
@@ -74,6 +75,7 @@ pub fn inherited(property: sm::StyleProperty) -> bool {
             | sm::StyleProperty::FontWeight
             | sm::StyleProperty::LetterSpacing
             | sm::StyleProperty::LineHeight
+            | sm::StyleProperty::OverflowWrap
             | sm::StyleProperty::TextAlign
             | sm::StyleProperty::TextTransform
             | sm::StyleProperty::WhiteSpace
@@ -320,9 +322,11 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::TextAlign => "textAlign",
             sm::StyleProperty::TextDecorationLine => "textDecorationLine",
             sm::StyleProperty::BorderCollapse => "borderCollapse",
+            sm::StyleProperty::CaptionSide => "captionSide",
             sm::StyleProperty::VerticalAlign => "verticalAlign",
             sm::StyleProperty::TextTransform => "textTransform",
             sm::StyleProperty::WhiteSpace => "whiteSpace",
+            sm::StyleProperty::OverflowWrap => "overflowWrap",
             sm::StyleProperty::BackdropBlur => "backdropBlur",
             sm::StyleProperty::Position => "position",
             sm::StyleProperty::Top => "top",
@@ -476,9 +480,11 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::LetterSpacing
         | sm::StyleProperty::TextAlign
         | sm::StyleProperty::BorderCollapse
+        | sm::StyleProperty::CaptionSide
         | sm::StyleProperty::VerticalAlign
         | sm::StyleProperty::TextTransform
         | sm::StyleProperty::WhiteSpace
+        | sm::StyleProperty::OverflowWrap
         | sm::StyleProperty::Position
         | sm::StyleProperty::Top
         | sm::StyleProperty::Right

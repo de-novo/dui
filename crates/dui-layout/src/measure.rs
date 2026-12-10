@@ -16,6 +16,7 @@ pub struct TextStyle {
     pub font: TextFont,
     pub line_height: Option<f64>,
     pub white_space: String,
+    pub overflow_wrap: String,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -192,6 +193,7 @@ mod tests {
             },
             line_height: Some(line_height),
             white_space: "normal".to_owned(),
+            overflow_wrap: "normal".to_owned(),
         }
     }
 

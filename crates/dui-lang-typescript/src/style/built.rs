@@ -2747,6 +2747,8 @@ impl<'a> Sheet<'a> {
         let keywords: &[&str] = match property {
             P::ColorScheme => &["normal", "light", "dark"],
             P::BorderCollapse => &["collapse", "separate"],
+            P::CaptionSide => &["top", "bottom"],
+            P::OverflowWrap => &["normal", "break-word", "anywhere"],
             P::VerticalAlign => &[
                 "baseline",
                 "top",

@@ -231,6 +231,108 @@ fn float_value_is_none(text: &str) -> bool {
     declaration_value_text(text).eq_ignore_ascii_case("none")
 }
 
+fn definite_independent_length(value: Option<&sm::StyleValue>) -> bool {
+    match value {
+        Some(sm::StyleValue::Length { .. } | sm::StyleValue::Clamp { .. }) => true,
+        Some(sm::StyleValue::Number { value }) => *value == 0.0,
+        Some(sm::StyleValue::Token {
+            resolved: Some(resolved),
+            ..
+        }) => definite_independent_length(Some(resolved)),
+        _ => false,
+    }
+}
+
+fn style_value(element: &sm::Element, property: sm::StyleProperty) -> Option<&sm::StyleValue> {
+    element
+        .style
+        .iter()
+        .filter(|declaration| declaration.property == property)
+        .last()
+        .map(|declaration| &declaration.value)
+}
+
+fn keyword_is_auto(value: Option<&sm::StyleValue>) -> bool {
+    match value {
+        None => true,
+        Some(sm::StyleValue::Keyword { value }) => value == "auto",
+        Some(_) => false,
+    }
+}
+
+fn axis_size_independent_of_grid_tracks(
+    element: &sm::Element,
+    size: sm::StyleProperty,
+    start: sm::StyleProperty,
+    end: sm::StyleProperty,
+) -> bool {
+    let size_value = style_value(element, size);
+    definite_independent_length(size_value)
+        || (keyword_is_auto(size_value)
+            && definite_independent_length(style_value(element, start))
+            && definite_independent_length(style_value(element, end)))
+}
+
+/// Whether an empty grid container's own border box is already fixed by absolute-position
+/// constraints (or by definite sizes). With no grid items there is no item placement or
+/// intrinsic track contribution left for an undecomposed grid template to influence
+/// (CSS Grid 1 §5.1/§7). The container's other unresolved sizing inputs remain unknown on
+/// their own merits; only grid-template evidence is filtered by this proof.
+fn empty_size_independent_grid_container(element: &sm::Element) -> bool {
+    if !element.children.is_empty() {
+        return false;
+    }
+    let display = style_value(element, sm::StyleProperty::Display).and_then(|value| match value {
+        sm::StyleValue::Keyword { value } => Some(value.as_str()),
+        _ => None,
+    });
+    let position =
+        style_value(element, sm::StyleProperty::Position).and_then(|value| match value {
+            sm::StyleValue::Keyword { value } => Some(value.as_str()),
+            _ => None,
+        });
+    matches!(display, Some("grid" | "inline-grid"))
+        && matches!(position, Some("absolute" | "fixed"))
+        && axis_size_independent_of_grid_tracks(
+            element,
+            sm::StyleProperty::Width,
+            sm::StyleProperty::Left,
+            sm::StyleProperty::Right,
+        )
+        && axis_size_independent_of_grid_tracks(
+            element,
+            sm::StyleProperty::Height,
+            sm::StyleProperty::Top,
+            sm::StyleProperty::Bottom,
+        )
+}
+
+fn grid_template_model_property(property: sm::StyleProperty) -> bool {
+    matches!(
+        property,
+        sm::StyleProperty::GridColumnMinimum
+            | sm::StyleProperty::GridTemplateColumns
+            | sm::StyleProperty::GridTemplateRows
+    )
+}
+
+fn grid_template_css_property(property: &str) -> bool {
+    matches!(
+        property,
+        "grid"
+            | "grid-template"
+            | "grid-template-areas"
+            | "grid-template-columns"
+            | "grid-template-rows"
+    )
+}
+
+fn grid_template_declaration(text: &str) -> bool {
+    text.split_once(':').is_some_and(|(property, _)| {
+        grid_template_css_property(property.trim().to_ascii_lowercase().as_str())
+    })
+}
+
 /// Unresolved style evidence on the element itself that can change geometry, each with
 /// the modeled property it names (`None` for unmodeled properties and other evidence).
 /// `scroll_container` says whether the element may be a scroll container; properties that
@@ -250,9 +352,13 @@ fn own_geometry_unknowns(
     float_inapplicable: bool,
 ) -> Vec<(Option<sm::StyleProperty>, String)> {
     let mut out = Vec::new();
+    let empty_independent_grid = empty_size_independent_grid_container(element);
     if let Some(node) = node {
         for entry in &node.unresolved {
             let property = dui_layout::unresolved_entry_property(entry);
+            if empty_independent_grid && property.is_some_and(grid_template_model_property) {
+                continue;
+            }
             if property.is_none_or(dui_layout::property_affects_geometry) {
                 out.push((property, entry.clone()));
             }
@@ -268,7 +374,9 @@ fn own_geometry_unknowns(
     for unmodeled in &element.unmodeled_style {
         let float_no_effect = unmodeled.css_property == "float"
             && (float_inapplicable || float_value_is_none(&unmodeled.text));
-        if affects_layout(&unmodeled.css_property) && !float_no_effect {
+        let grid_no_effect =
+            empty_independent_grid && grid_template_css_property(&unmodeled.css_property);
+        if affects_layout(&unmodeled.css_property) && !float_no_effect && !grid_no_effect {
             out.push((
                 None,
                 format!(
@@ -285,7 +393,8 @@ fn own_geometry_unknowns(
                 && unmodeled.location == unresolved.location
                 && !affects_layout(&unmodeled.css_property)
         });
-        if !paint_only {
+        let grid_no_effect = empty_independent_grid && grid_template_declaration(&unresolved.text);
+        if !paint_only && !grid_no_effect {
             out.push((None, unresolved.reason.clone()));
         }
     }
@@ -327,6 +436,14 @@ fn apply_css_wide_keyword(
         "revert" | "revert-layer" => None,
         _ => Some(Some(value.to_owned())),
     }
+}
+
+#[derive(Clone, Debug, Default)]
+struct OverflowWrapTextScan {
+    relevant_text: bool,
+    wrappable_text: bool,
+    overflow: bool,
+    unknown: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -496,10 +613,7 @@ fn overflow_wrap_property(property: &str) -> bool {
     matches!(property, "overflow-wrap" | "word-wrap")
 }
 
-fn text_has_line_overflow(node: &BoxNode) -> bool {
-    if node.text_lines.is_empty() {
-        return false;
-    }
+fn text_line_content_right(node: &BoxNode) -> f64 {
     let content_left = node.border.left + node.padding.left;
     let content_width = (node.width
         - node.border.left
@@ -507,10 +621,45 @@ fn text_has_line_overflow(node: &BoxNode) -> bool {
         - node.padding.left
         - node.padding.right)
         .max(0.0);
-    let content_right = content_left + content_width;
+    content_left + content_width
+}
+
+fn text_has_line_overflow(node: &BoxNode) -> bool {
+    if node.text_lines.is_empty() {
+        return false;
+    }
+    let content_right = text_line_content_right(node);
     node.text_lines
         .iter()
         .any(|fragment| fragment.x + fragment.width > content_right + EPSILON)
+}
+
+/// Whether overflowing text on a line is already reduced to a single ASCII unit. At that
+/// point `overflow-wrap: break-word` cannot create any further useful break: even in Chrome
+/// the unit must overflow a content box narrower than one glyph. Several nonempty fragments
+/// on the same line are reducible because emergency breaks may occur inside the word even
+/// across inline formatting boundaries.
+fn text_line_overflow_is_irreducible(node: &BoxNode, line: usize) -> bool {
+    let mut units = node
+        .text_lines
+        .iter()
+        .filter(|fragment| fragment.line == line && !fragment.text.is_empty())
+        .flat_map(|fragment| fragment.text.chars());
+    let Some(ch) = units.next() else {
+        return false;
+    };
+    units.next().is_none() && ch.is_ascii() && !ch.is_whitespace()
+}
+
+fn text_has_unproven_line_overflow(node: &BoxNode) -> bool {
+    if !text_has_line_overflow(node) {
+        return false;
+    }
+    let content_right = text_line_content_right(node);
+    node.text_lines
+        .iter()
+        .filter(|fragment| fragment.x + fragment.width > content_right + EPSILON)
+        .any(|fragment| !text_line_overflow_is_irreducible(node, fragment.line))
 }
 
 /// An element `dui-layout` did not lay out as a box of its own although its parent is
@@ -793,6 +942,57 @@ impl<'a> Context<'a> {
         true
     }
 
+    fn overflow_wrap_winner(entry: &ElementEntry<'_>, inherited: Option<String>) -> Option<String> {
+        // Expanded models carry the inherited computed value on every element. Prefer that
+        // compiler fact over reconstructing the legacy `word-wrap` alias cascade here.
+        if entry
+            .element
+            .style
+            .iter()
+            .any(|declaration| declaration.property == sm::StyleProperty::OverflowWrap)
+        {
+            let keyword = entry
+                .element
+                .style
+                .iter()
+                .filter(|declaration| declaration.property == sm::StyleProperty::OverflowWrap)
+                .rev()
+                .find_map(|declaration| match &declaration.value {
+                    sm::StyleValue::Keyword { value } => Some(value.as_str()),
+                    _ => None,
+                })?;
+            return matches!(keyword, "normal" | "break-word" | "anywhere")
+                .then(|| keyword.to_owned());
+        }
+        let mut winner = None::<String>;
+        let mut conflicting = false;
+        for unmodeled in entry
+            .element
+            .unmodeled_style
+            .iter()
+            .filter(|unmodeled| overflow_wrap_property(&unmodeled.css_property))
+        {
+            let raw = simple_css_keyword(&unmodeled.text)?;
+            let next = match raw.as_str() {
+                "initial" => Some("normal".to_owned()),
+                "inherit" | "unset" => inherited.clone(),
+                "revert" | "revert-layer" => return None,
+                "normal" | "break-word" | "anywhere" => Some(raw),
+                _ => return None,
+            };
+            if let Some(previous) = winner.as_ref()
+                && *previous != next.clone().unwrap_or_default()
+            {
+                conflicting = true;
+            }
+            winner = next;
+        }
+        if conflicting {
+            return None;
+        }
+        winner.or(inherited)
+    }
+
     fn computed_overflow_wrap(&self, id: &str) -> Option<String> {
         let mut value = Some("normal".to_owned());
         let chain = self.chain(id);
@@ -800,47 +1000,9 @@ impl<'a> Context<'a> {
             let Some(entry) = self.elements.get(current) else {
                 continue;
             };
-            let mut winner = None::<String>;
-            let mut conflicting = false;
-            for unmodeled in entry
-                .element
-                .unmodeled_style
-                .iter()
-                .filter(|unmodeled| overflow_wrap_property(&unmodeled.css_property))
-            {
-                let Some(raw) = simple_css_keyword(&unmodeled.text) else {
-                    return None;
-                };
-                let next = match raw.as_str() {
-                    "initial" => Some("normal".to_owned()),
-                    "inherit" | "unset" => value.clone(),
-                    "revert" | "revert-layer" => return None,
-                    "normal" | "break-word" | "anywhere" => Some(raw),
-                    _ => return None,
-                };
-                if let Some(previous) = winner.as_ref()
-                    && *previous != next.clone().unwrap_or_default()
-                {
-                    conflicting = true;
-                }
-                winner = next;
-            }
-            if conflicting {
-                return None;
-            }
-            if let Some(winner) = winner {
-                value = Some(winner);
-            }
+            value = Some(Self::overflow_wrap_winner(entry, value)?);
         }
         value
-    }
-
-    fn subtree_has_text(&self, id: &str) -> bool {
-        self.elements.get(id).is_some_and(|entry| entry.has_text)
-            || self
-                .element_children(id)
-                .iter()
-                .any(|child| self.subtree_has_text(child))
     }
 
     fn wrapping_allows_wrap(&self, id: &str) -> bool {
@@ -898,40 +1060,133 @@ impl<'a> Context<'a> {
         None
     }
 
-    fn text_subtree_line_overflows(&self, id: &str) -> bool {
+    /// Scan the text that can inherit this element's `overflow-wrap` value. Text inside a
+    /// closed select control is not ordinary document inline content here: option labels only
+    /// feed the control's unwrapped measurement, and `break-word` neither changes max-content
+    /// advances nor creates min-content opportunities (CSS Text 3 §5.4). Descendants that
+    /// override the inherited value are likewise outside this declaration's effect.
+    fn scan_overflow_wrap_text(
+        &self,
+        id: &str,
+        inherited: Option<String>,
+        inside_select: bool,
+        scan: &mut OverflowWrapTextScan,
+    ) {
         if self.hidden_by_display(id) {
-            return false;
+            return;
         }
-        let own_overflow = self.elements.get(id).is_some_and(|entry| entry.has_text)
-            && self
-                .text_fragment_box(id)
-                .is_none_or(|node| text_has_line_overflow(node));
-        own_overflow
-            || self
-                .element_children(id)
-                .iter()
-                .any(|child| self.text_subtree_line_overflows(child))
+        let Some(entry) = self.elements.get(id) else {
+            return;
+        };
+        if entry.inside_svg {
+            // SVG text/title content is not part of the HTML inline formatting context. Its
+            // geometry is proved (or left unknown) by the SVG viewport/shape path instead.
+            return;
+        }
+        let Some(computed) = Self::overflow_wrap_winner(entry, inherited) else {
+            scan.unknown = true;
+            return;
+        };
+        let tag = entry.element.tag.as_str();
+        let control_text = inside_select || matches!(tag, "select" | "option" | "optgroup");
+        if entry.has_text && !control_text {
+            match computed.as_str() {
+                "break-word" => {
+                    scan.relevant_text = true;
+                    if self.wrapping_allows_wrap(id) {
+                        scan.wrappable_text = true;
+                        if self
+                            .text_fragment_box(id)
+                            .is_none_or(|node| text_has_unproven_line_overflow(node))
+                        {
+                            scan.overflow = true;
+                        }
+                    }
+                }
+                // A descendant's own `anywhere` is a separate declaration and is assessed
+                // on that descendant. For this inherited break-word scan it is an override,
+                // so the inherited value cannot affect that text.
+                "normal" | "anywhere" => {}
+                _ => scan.unknown = true,
+            }
+        }
+        for child in self.element_children(id) {
+            self.scan_overflow_wrap_text(&child, Some(computed.clone()), control_text, scan);
+        }
     }
 
-    fn text_subtree_allows_wrap(&self, id: &str) -> bool {
-        (self.elements.get(id).is_some_and(|entry| entry.has_text) && self.wrapping_allows_wrap(id))
-            || self
-                .element_children(id)
-                .iter()
-                .any(|child| self.text_subtree_allows_wrap(child))
-    }
-
-    /// `overflow-wrap: break-word` only adds breaks when an otherwise unbreakable piece
-    /// overflows its line, and unlike `anywhere` those extra opportunities are excluded
-    /// from min-content sizing (CSS Text 3 §5.4). The laid-out line fragments carry the
-    /// measured advances. When the element's own text subtree has no line overflow and
-    /// wrapping is enabled, the extra opportunities cannot change this layout.
+    /// `overflow-wrap: normal` adds no break opportunities by definition. `break-word`
+    /// only adds breaks when an otherwise unbreakable piece overflows a line where wrapping
+    /// is enabled, and unlike `anywhere` those extra opportunities are excluded from
+    /// min-content sizing (CSS Text 3 §5.4). The laid-out line fragments carry the measured
+    /// advances; when no inheriting document text overflows, the declaration cannot change
+    /// this layout.
     fn overflow_wrap_has_no_layout_effect(&self, id: &str) -> bool {
-        if !self.subtree_has_text(id) {
-            return true;
+        match self.computed_overflow_wrap(id).as_deref() {
+            Some("normal") => true,
+            Some("break-word") => {
+                let mut scan = OverflowWrapTextScan::default();
+                self.scan_overflow_wrap_text(id, Some("normal".to_owned()), false, &mut scan);
+                !scan.unknown && (!scan.relevant_text || !scan.wrappable_text || !scan.overflow)
+            }
+            _ => false,
         }
-        self.computed_overflow_wrap(id).as_deref() == Some("break-word")
-            && (!self.text_subtree_allows_wrap(id) || !self.text_subtree_line_overflows(id))
+    }
+
+    /// Conservative proof boundary for the parts of emergency wrapping the layout engine
+    /// cannot yet implement. `break-word` layouts that no longer overflow are proven by
+    /// their resulting geometry; remaining overflow can come from fragmented inline boxes,
+    /// floats, non-ASCII grapheme clusters, or an impossible sub-character line width, so
+    /// the effect is left unknown. `anywhere` also changes min-content size and is not yet
+    /// implemented at all.
+    fn modeled_overflow_wrap_unknown(&self, id: &str) -> Option<String> {
+        let entry = self.elements.get(id)?;
+        if entry
+            .element
+            .unmodeled_style
+            .iter()
+            .any(|unmodeled| overflow_wrap_property(&unmodeled.css_property))
+        {
+            // Legacy expanded models keep these declarations unmodeled and use the older
+            // unmodeled-property proof path.
+            return None;
+        }
+        if !entry
+            .element
+            .style
+            .iter()
+            .any(|declaration| declaration.property == sm::StyleProperty::OverflowWrap)
+        {
+            return None;
+        }
+        let computed = self.computed_overflow_wrap(id)?;
+        let parent_value = entry
+            .parent
+            .as_ref()
+            .and_then(|parent| self.computed_overflow_wrap(parent))
+            .unwrap_or_else(|| "normal".to_owned());
+        if computed == parent_value {
+            return None;
+        }
+        match computed.as_str() {
+            "normal" => None,
+            "anywhere" => Some(
+                "overflow-wrap:anywhere affects min-content sizing and is not implemented"
+                    .to_owned(),
+            ),
+            "break-word" => {
+                let mut scan = OverflowWrapTextScan::default();
+                self.scan_overflow_wrap_text(id, Some("normal".to_owned()), false, &mut scan);
+                if scan.unknown {
+                    Some("overflow-wrap inheritance is ambiguous".to_owned())
+                } else if scan.relevant_text && scan.wrappable_text && scan.overflow {
+                    Some("overflow-wrap emergency wrapping is not proven".to_owned())
+                } else {
+                    None
+                }
+            }
+            _ => Some("overflow-wrap computed value is unsupported".to_owned()),
+        }
     }
 
     fn unmodeled_no_effect_properties(&mut self, id: &str) -> std::collections::BTreeSet<String> {
@@ -1150,6 +1405,25 @@ impl<'a> Context<'a> {
                 Proof::Hidden | Proof::Proven => continue,
             };
             if local.taints != Taint::None {
+                if let Ok(path) = std::env::var("DUI_LAYOUT_UNKNOWN_DEBUG") {
+                    if let Some(entry) = self.elements.get(&id) {
+                        let line = serde_json::json!({
+                            "id": id,
+                            "xpath": entry.xpath,
+                            "tag": entry.element.tag,
+                            "reason": reason,
+                            "taint": format!("{:?}", local.taints),
+                        });
+                        use std::io::Write as _;
+                        if let Ok(mut file) = std::fs::OpenOptions::new()
+                            .create(true)
+                            .append(true)
+                            .open(&path)
+                        {
+                            let _ = writeln!(file, "{}", line);
+                        }
+                    }
+                }
                 self.unknowns.entry(id).or_insert((reason, local.taints));
             }
         }
@@ -1188,9 +1462,12 @@ impl<'a> Context<'a> {
             match self.local_proof(&parent).proof {
                 Proof::Hidden => return inherited(Proof::Hidden),
                 Proof::NoBox => {
-                    return inherited(Proof::Unproven(
-                        "an ancestor's children are not laid out (display: contents)".to_owned(),
-                    ));
+                    if self.fact(&parent).is_some() || self.boxes.get(&parent).is_some() {
+                        return inherited(Proof::Unproven(
+                            "an ancestor's children are not laid out (display: contents)"
+                                .to_owned(),
+                        ));
+                    }
                 }
                 Proof::Unproven(_) | Proof::Proven => {}
             }
@@ -1199,7 +1476,18 @@ impl<'a> Context<'a> {
                     "an ancestor's display is unresolved".to_owned(),
                 ));
             }
-            if self.fact(&parent).is_none() && self.boxes.get(&parent).is_none() {
+            // SVG shapes have no CSS box of their own. Requiring one here would mistake the
+            // shape tree for missing HTML layout; their measurements are proved separately
+            // through the outer SVG viewport below.
+            let flattened_contents_parent = self.display_value(&parent).as_deref()
+                == Some("contents")
+                && self.fact(&parent).is_none()
+                && self.boxes.get(&parent).is_none();
+            if !inside_svg
+                && !flattened_contents_parent
+                && self.fact(&parent).is_none()
+                && self.boxes.get(&parent).is_none()
+            {
                 return folded(
                     element,
                     Proof::Unproven("an ancestor was not laid out".to_owned()),
@@ -1214,14 +1502,22 @@ impl<'a> Context<'a> {
         if display_unresolved(node) {
             return own(Proof::Unproven("display is unresolved".to_owned()));
         }
-        match self.display(id) {
+        let display = self.display_value(id);
+        match display.as_deref() {
             Some("none") => return inherited(Proof::Hidden),
-            // The element itself has no box, and `dui-layout` leaves out the children
-            // Chrome lays out in its place, so the boxes around it are unknown too.
+            // A flattened display-contents element has no box of its own, but its children
+            // were hoisted into the parent's formatting context. If the element still has a
+            // suppressed layout node, that hoisting was not representable and remains a
+            // layout-scope unknown instead of pretending the children are proven.
             Some("contents") => {
+                let flattened = node.is_none() && self.fact(id).is_none();
                 return LocalProof {
                     proof: Proof::NoBox,
-                    taints: Taint::LayoutScope,
+                    taints: if flattened {
+                        Taint::None
+                    } else {
+                        Taint::LayoutScope
+                    },
                 };
             }
             Some("table-column" | "table-column-group") => {
@@ -1249,6 +1545,9 @@ impl<'a> Context<'a> {
         };
         if !finite(node) {
             return own(Proof::Unproven("box is not finite".to_owned()));
+        }
+        if let Some(reason) = self.modeled_overflow_wrap_unknown(id) {
+            return own(Proof::Unproven(reason));
         }
         let unknowns = own_geometry_unknowns(
             element,
@@ -3268,6 +3567,38 @@ mod tests {
     }
 
     #[test]
+    fn svg_content_unknowns_do_not_taint_html_layout_scope() {
+        let facts = LayoutFacts::new();
+        let mut shape = element("shape", "g", Vec::new());
+        shape.style.push(sm::StyleDeclaration {
+            important: None,
+            property: sm::StyleProperty::Transform,
+            value: sm::StyleValue::Unresolved {
+                text: "translate(2 3)".to_owned(),
+                reason: "test-unresolved-transform".to_owned(),
+                refinement: None,
+            },
+            when: None,
+            provenance: None,
+            cascade: None,
+            from: sm::StyleSource {
+                syntax: sm::StyleSyntax::Inline,
+                text: "transform:translate(2 3)".to_owned(),
+                location: location(),
+            },
+        });
+        let svg = element("svg", "svg", vec![sm::Node::Element(shape)]);
+        let root = sm::Node::Element(element("root", "main", vec![sm::Node::Element(svg)]));
+        let mut context = dependency_context(&root, &facts);
+        context.collect_unknowns();
+        assert!(
+            !context.unknowns.contains_key("shape"),
+            "SVG shape transforms are proof requirements for shape reads, not HTML-layout unknowns: {:?}",
+            context.unknowns
+        );
+    }
+
+    #[test]
     fn float_applicability_uses_only_specified_out_of_flow_contexts() {
         assert!(float_value_is_none("float:none!important"));
         assert!(!float_value_is_none("float:inline-start;"));
@@ -3354,6 +3685,28 @@ mod tests {
     }
 
     #[test]
+    fn svg_title_text_does_not_trigger_overflow_wrap_unknowns() {
+        let text = sm::Node::Text(sm::Text {
+            id: "text".to_owned(),
+            parts: vec![literal("unbreakablelongword")],
+            location: location(),
+        });
+        let title = sm::Node::Element(element("title", "title", vec![text]));
+        let svg = sm::Node::Element(element("svg", "svg", vec![title]));
+        let mut root_element = element("root", "div", vec![svg]);
+        keyword_style(
+            &mut root_element,
+            sm::StyleProperty::OverflowWrap,
+            "word-wrap",
+            "break-word",
+        );
+        let root = sm::Node::Element(root_element);
+        let facts = LayoutFacts::new();
+        let context = dependency_context(&root, &facts);
+        assert_eq!(context.modeled_overflow_wrap_unknown("root"), None);
+    }
+
+    #[test]
     fn measured_text_lines_detect_unbreakable_overflow() {
         let mut node = BoxNode {
             id: "node".to_owned(),
@@ -3385,6 +3738,7 @@ mod tests {
                     },
                     line_height: None,
                     white_space: "normal".to_owned(),
+                    overflow_wrap: "normal".to_owned(),
                 },
             }],
             children: Vec::new(),
@@ -3392,6 +3746,11 @@ mod tests {
         assert!(!text_has_line_overflow(&node));
         node.text_lines[0].width = 41.0;
         assert!(text_has_line_overflow(&node));
+        assert!(text_has_unproven_line_overflow(&node));
+        node.text_lines[0].text = "x".to_owned();
+        assert!(!text_has_unproven_line_overflow(&node));
+        node.text_lines.push(node.text_lines[0].clone());
+        assert!(text_has_unproven_line_overflow(&node));
     }
 
     fn source(syntax: sm::StyleSyntax, text: &str) -> sm::StyleSource {

@@ -4477,6 +4477,7 @@ fn logical_competitors_uncached(css_property: &str) -> Option<BTreeSet<String>> 
             "inset",
             "inset-block",
         ]),
+        "overflow-wrap" | "word-wrap" => add(&[css_property, "overflow-wrap", "word-wrap"]),
         "width" | "inline-size" => add(&[css_property, "inline-size", "width"]),
         "height" | "block-size" => add(&[css_property, "block-size", "height"]),
         "min-width" | "min-inline-size" => add(&[css_property, "min-inline-size", "min-width"]),
@@ -4501,12 +4502,18 @@ fn logical_competitors_uncached(css_property: &str) -> Option<BTreeSet<String>> 
             if css_property == format!("border-{physical}-{part}")
                 || css_property == format!("border-{logical}-{part}")
             {
+                let axis = if logical.starts_with("inline") {
+                    "inline"
+                } else {
+                    "block"
+                };
                 add(&[
                     css_property,
                     &format!("border-{physical}-{part}"),
                     &format!("border-{logical}-{part}"),
                     &format!("border-{physical}"),
                     &format!("border-{logical}"),
+                    &format!("border-{axis}-{part}"),
                     if logical.starts_with("inline") {
                         "border-inline"
                     } else {
@@ -6318,9 +6325,11 @@ fn style_css_property(property: sm::StyleProperty) -> Option<&'static str> {
         P::Order => "order",
         P::TextAlign => "text-align",
         P::BorderCollapse => "border-collapse",
+        P::CaptionSide => "caption-side",
         P::VerticalAlign => "vertical-align",
         P::TextTransform => "text-transform",
         P::WhiteSpace => "white-space",
+        P::OverflowWrap => "overflow-wrap",
         P::BackdropBlur => "backdrop-filter",
         P::BorderStyle => "border-style",
         P::BorderTopWidth => "border-top-width",
@@ -6427,9 +6436,11 @@ fn model_property_for_css_property(css_property: &str) -> Option<sm::StyleProper
         "order" => P::Order,
         "text-align" => P::TextAlign,
         "border-collapse" => P::BorderCollapse,
+        "caption-side" => P::CaptionSide,
         "vertical-align" => P::VerticalAlign,
         "text-transform" => P::TextTransform,
         "white-space" => P::WhiteSpace,
+        "overflow-wrap" | "word-wrap" => P::OverflowWrap,
         "backdrop-filter" => P::BackdropBlur,
         "border-style" => P::BorderStyle,
         "border-top-width" => P::BorderTopWidth,
@@ -9486,7 +9497,7 @@ struct InheritedFontContext {
     parent_font_size: Option<f64>,
 }
 
-const INHERITED_PROPERTIES: [sm::StyleProperty; 12] = [
+const INHERITED_PROPERTIES: [sm::StyleProperty; 14] = [
     sm::StyleProperty::FontSize,
     sm::StyleProperty::Color,
     sm::StyleProperty::FontFamily,
@@ -9497,8 +9508,10 @@ const INHERITED_PROPERTIES: [sm::StyleProperty; 12] = [
     sm::StyleProperty::TextAlign,
     sm::StyleProperty::TextTransform,
     sm::StyleProperty::WhiteSpace,
+    sm::StyleProperty::OverflowWrap,
     sm::StyleProperty::Visibility,
     sm::StyleProperty::TabSize,
+    sm::StyleProperty::CaptionSide,
 ];
 
 /// Units whose computed value depends on the element's own font metrics. A declared value in
@@ -9590,12 +9603,57 @@ fn inherits_font_relative_length(property: sm::StyleProperty) -> bool {
     )
 }
 
+/// CSS Fonts 3 §3.5 makes absolute-size keywords entries in a user-agent table and
+/// relative-size keywords relative to the parent's computed size. The reference engine's
+/// 16px-medium table is the long-standing HTML table measured on neutral fixtures; other
+/// user defaults stay unknown rather than guessing how the agent scales that table. Its
+/// `larger`/`smaller` interpolation factor is 1.2 in both directions.
+fn font_size_keyword_px(
+    keyword: &str,
+    reference_font_size: Option<f64>,
+    base_initial_font_size: f64,
+) -> Result<Option<f64>, String> {
+    let lower = keyword.to_ascii_lowercase();
+    if lower == "medium" {
+        return Ok(Some(base_initial_font_size));
+    }
+    let absolute = match lower.as_str() {
+        "xx-small" => Some(10.0),
+        "x-small" => Some(10.0),
+        "small" => Some(13.0),
+        "large" => Some(18.0),
+        "x-large" => Some(24.0),
+        "xx-large" => Some(32.0),
+        "xxx-large" => Some(48.0),
+        _ => None,
+    };
+    if let Some(px) = absolute {
+        if (base_initial_font_size - 16.0).abs() <= 1e-9 {
+            return Ok(Some(px));
+        }
+        return Err(
+            "absolute font-size keyword depends on the user agent font-size table".to_owned(),
+        );
+    }
+    let factor = match lower.as_str() {
+        "larger" => 1.2,
+        "smaller" => 1.0 / 1.2,
+        _ => return Ok(None),
+    };
+    reference_font_size
+        .map(|size| size * factor)
+        .filter(|size| size.is_finite() && *size >= 0.0)
+        .map(Some)
+        .ok_or_else(|| "relative font-size keyword requires a proven parent font size".to_owned())
+}
+
 fn compute_inherited_value(
     property: sm::StyleProperty,
     value: &sm::StyleValue,
     from: &sm::StyleSource,
     reference_font_size: Option<f64>,
     root_font_size: Option<f64>,
+    base_initial_font_size: f64,
     viewport: Option<Viewport>,
     depth: usize,
 ) -> (sm::StyleValue, Option<f64>) {
@@ -9620,11 +9678,37 @@ fn compute_inherited_value(
                 from,
                 reference_font_size,
                 root_font_size,
+                base_initial_font_size,
                 viewport,
                 depth + 1,
             ),
             None => (value.clone(), None),
         },
+        sm::StyleValue::Keyword { value } if property == sm::StyleProperty::FontSize => {
+            match font_size_keyword_px(value, reference_font_size, base_initial_font_size) {
+                Ok(Some(px)) => (
+                    sm::StyleValue::Length {
+                        value: px,
+                        unit: sm::LengthUnit::Px,
+                    },
+                    Some(px),
+                ),
+                Ok(None) => (
+                    sm::StyleValue::Keyword {
+                        value: value.clone(),
+                    },
+                    None,
+                ),
+                Err(reason) => (
+                    sm::StyleValue::Unresolved {
+                        text: from.text.clone(),
+                        reason,
+                        refinement: None,
+                    },
+                    None,
+                ),
+            }
+        }
         sm::StyleValue::Length {
             value: amount,
             unit,
@@ -9834,8 +9918,10 @@ fn inherited_property_css(property: sm::StyleProperty) -> Option<&'static str> {
         P::TextAlign => "text-align",
         P::TextTransform => "text-transform",
         P::WhiteSpace => "white-space",
+        P::OverflowWrap => "overflow-wrap",
         P::Visibility => "visibility",
         P::TabSize => "tab-size",
+        P::CaptionSide => "caption-side",
         _ => return None,
     })
 }
@@ -9863,6 +9949,12 @@ fn initial_inherited_value(css_property: &str) -> Option<sm::StyleValue> {
             value: "visible".into(),
         }),
         "tab-size" => Some(sm::StyleValue::Number { value: 8.0 }),
+        "overflow-wrap" => Some(sm::StyleValue::Keyword {
+            value: "normal".into(),
+        }),
+        "caption-side" => Some(sm::StyleValue::Keyword {
+            value: "top".into(),
+        }),
         _ => None,
     }
 }
@@ -10056,6 +10148,7 @@ fn inherited_context(
                             &from,
                             reference_font_size,
                             font_context.root_font_size,
+                            font_context.base_initial_font_size,
                             viewport,
                             0,
                         );
@@ -10852,11 +10945,22 @@ fn resolve_inherited_keywords_node(
                             &from,
                             reference_font_size,
                             root_font_size,
+                            font_context.base_initial_font_size,
                             viewport,
                             0,
                         );
                         if property == sm::StyleProperty::FontSize {
                             own_font_size = resolved_px;
+                            // Font-size keywords have no independent meaning in the layout
+                            // engine. CSS Fonts computes them to absolute lengths, so keep
+                            // that computed length in the winning declaration as well as in
+                            // the inheritance context. Relative length forms stay as written
+                            // here; the layout engine resolves them against the parent font.
+                            if matches!(value, sm::StyleValue::Keyword { .. })
+                                && let Some(declaration) = element.style.get_mut(index)
+                            {
+                                declaration.value = computed.clone();
+                            }
                         }
                         context.insert(property, (computed, from));
                         if property == sm::StyleProperty::Visibility {
@@ -12727,6 +12831,78 @@ mod inherited_font_relative_tests {
             ),
             "child of nested 2em under 2em (16px root) must inherit 64px: {:?}",
             effective_value(leaf, sm::StyleProperty::FontSize)
+        );
+    }
+
+    #[test]
+    fn font_size_keywords_compute_to_absolute_lengths_before_inheritance() {
+        let root = elem(
+            "html-node",
+            "html",
+            vec![style_decl(
+                "fontSize",
+                json!({"kind": "length", "value": 20, "unit": "px"}),
+                "font-size: 20px;",
+            )],
+            vec![elem(
+                "keyword-parent",
+                "div",
+                vec![style_decl(
+                    "fontSize",
+                    json!({"kind": "length", "value": 16, "unit": "px"}),
+                    "font-size: 16px;",
+                )],
+                vec![
+                    elem(
+                        "absolute-keyword",
+                        "span",
+                        vec![style_decl(
+                            "fontSize",
+                            json!({"kind": "keyword", "value": "x-small"}),
+                            "font-size: x-small;",
+                        )],
+                        vec![elem("absolute-keyword-child", "em", vec![], vec![])],
+                    ),
+                    elem(
+                        "relative-keyword",
+                        "span",
+                        vec![style_decl(
+                            "fontSize",
+                            json!({"kind": "keyword", "value": "smaller"}),
+                            "font-size: smaller;",
+                        )],
+                        vec![],
+                    ),
+                ],
+            )],
+        );
+        let expanded = expand_tree(root);
+        let absolute = find_by_id(&expanded, "absolute-keyword");
+        assert!(
+            matches!(
+                effective_value(absolute, sm::StyleProperty::FontSize),
+                sm::StyleValue::Length { value, unit: sm::LengthUnit::Px } if (*value - 10.0).abs() < 1e-6
+            ),
+            "x-small uses the reference engine's 16px-medium table even when the root is 20px: {:?}",
+            effective_value(absolute, sm::StyleProperty::FontSize)
+        );
+        let absolute_child = find_by_id(&expanded, "absolute-keyword-child");
+        assert!(
+            matches!(
+                effective_value(absolute_child, sm::StyleProperty::FontSize),
+                sm::StyleValue::Length { value, unit: sm::LengthUnit::Px } if (*value - 10.0).abs() < 1e-6
+            ),
+            "the computed 10px length, not the keyword, inherits: {:?}",
+            effective_value(absolute_child, sm::StyleProperty::FontSize)
+        );
+        let relative = find_by_id(&expanded, "relative-keyword");
+        assert!(
+            matches!(
+                effective_value(relative, sm::StyleProperty::FontSize),
+                sm::StyleValue::Length { value, unit: sm::LengthUnit::Px } if (*value - (16.0 / 1.2)).abs() < 1e-5
+            ),
+            "smaller resolves against the parent font size: {:?}",
+            effective_value(relative, sm::StyleProperty::FontSize)
         );
     }
 

@@ -1974,6 +1974,48 @@ fn shorthand_targets(name: &str) -> Option<Vec<&'static str>> {
             "border-bottom-right-radius",
             "border-bottom-left-radius",
         ]),
+        "border-inline-width" => Some(vec!["border-inline-start-width", "border-inline-end-width"]),
+        "border-block-width" => Some(vec!["border-block-start-width", "border-block-end-width"]),
+        "border-inline-style" => Some(vec!["border-inline-start-style", "border-inline-end-style"]),
+        "border-block-style" => Some(vec!["border-block-start-style", "border-block-end-style"]),
+        "border-inline-color" => Some(vec!["border-inline-start-color", "border-inline-end-color"]),
+        "border-block-color" => Some(vec!["border-block-start-color", "border-block-end-color"]),
+        "border-inline-start" => Some(vec![
+            "border-inline-start-width",
+            "border-inline-start-style",
+            "border-inline-start-color",
+        ]),
+        "border-inline-end" => Some(vec![
+            "border-inline-end-width",
+            "border-inline-end-style",
+            "border-inline-end-color",
+        ]),
+        "border-block-start" => Some(vec![
+            "border-block-start-width",
+            "border-block-start-style",
+            "border-block-start-color",
+        ]),
+        "border-block-end" => Some(vec![
+            "border-block-end-width",
+            "border-block-end-style",
+            "border-block-end-color",
+        ]),
+        "border-inline" => Some(vec![
+            "border-inline-start-width",
+            "border-inline-start-style",
+            "border-inline-start-color",
+            "border-inline-end-width",
+            "border-inline-end-style",
+            "border-inline-end-color",
+        ]),
+        "border-block" => Some(vec![
+            "border-block-start-width",
+            "border-block-start-style",
+            "border-block-start-color",
+            "border-block-end-width",
+            "border-block-end-style",
+            "border-block-end-color",
+        ]),
         "border-width" => Some(vec![
             "border-top-width",
             "border-right-width",
@@ -2835,6 +2877,111 @@ pub fn expand_declaration(
                 }
             }
         }
+        name if matches!(
+            name,
+            "border-inline-width"
+                | "border-block-width"
+                | "border-inline-style"
+                | "border-block-style"
+                | "border-inline-color"
+                | "border-block-color"
+        ) =>
+        {
+            let axis = if name.starts_with("border-inline") {
+                "inline"
+            } else {
+                "block"
+            };
+            let part = name.rsplit('-').next().unwrap_or(name);
+            let valid = |word: &str| {
+                let lower = word.to_ascii_lowercase();
+                match part {
+                    "width" => {
+                        matches!(lower.as_str(), "thin" | "medium" | "thick")
+                            || crate::value::length(word).is_some()
+                    }
+                    "style" => matches!(
+                        lower.as_str(),
+                        "none"
+                            | "hidden"
+                            | "dotted"
+                            | "dashed"
+                            | "solid"
+                            | "double"
+                            | "groove"
+                            | "ridge"
+                            | "inset"
+                            | "outset"
+                    ),
+                    _ => color_like(word),
+                }
+            };
+            let words = css_words(value);
+            if (1..=2).contains(&words.len()) && words.iter().all(|word| valid(word)) {
+                let start = words[0];
+                let end = words.get(1).copied().unwrap_or(start);
+                longhands.push(longhand(&format!("border-{axis}-start-{part}"), start));
+                longhands.push(longhand(&format!("border-{axis}-end-{part}"), end));
+            } else {
+                let targets = shorthand_targets(name).unwrap_or_default();
+                push_shorthand_failure(
+                    &mut longhands,
+                    &targets.iter().map(|v| (*v).to_owned()).collect::<Vec<_>>(),
+                );
+            }
+        }
+        name if matches!(
+            name,
+            "border-inline-start"
+                | "border-inline-end"
+                | "border-block-start"
+                | "border-block-end"
+                | "border-inline"
+                | "border-block"
+        ) =>
+        {
+            let parts = parse_border_parts(value);
+            let Some(parts) = parts else {
+                let targets = shorthand_targets(name).unwrap_or_default();
+                push_shorthand_failure(
+                    &mut longhands,
+                    &targets.iter().map(|v| (*v).to_owned()).collect::<Vec<_>>(),
+                );
+                return m::BuiltCssDeclaration {
+                    css_property: name.into(),
+                    important,
+                    longhands,
+                    omitted_longhand_resets: resets,
+                    from,
+                };
+            };
+            let target_sides: Vec<&str> = match name {
+                "border-inline-start" => vec!["inline-start"],
+                "border-inline-end" => vec!["inline-end"],
+                "border-block-start" => vec!["block-start"],
+                "border-block-end" => vec!["block-end"],
+                "border-inline" => vec!["inline-start", "inline-end"],
+                _ => vec!["block-start", "block-end"],
+            };
+            let explicit = [
+                ("width", parts.width, "medium"),
+                ("style", parts.style, "none"),
+                ("color", parts.color, "currentcolor"),
+            ];
+            for side in target_sides {
+                for (part, found, initial) in explicit {
+                    let property = format!("border-{side}-{part}");
+                    if let Some(token) = found {
+                        longhands.push(longhand(&property, token));
+                    } else {
+                        resets.push(m::BuiltCssLonghand {
+                            css_property: property,
+                            value: typed_value(part, initial),
+                        });
+                    }
+                }
+            }
+        }
         "flex" => {
             if let Some([grow, shrink, basis]) = parse_flex(value) {
                 longhands.push(longhand("flex-grow", grow));
@@ -3056,9 +3203,11 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::Order => "order",
         P::TextAlign => "text-align",
         P::BorderCollapse => "border-collapse",
+        P::CaptionSide => "caption-side",
         P::VerticalAlign => "vertical-align",
         P::TextTransform => "text-transform",
         P::WhiteSpace => "white-space",
+        P::OverflowWrap => "overflow-wrap",
         P::BackdropBlur => "backdrop-filter",
         P::BorderStyle => "border-style",
         P::BorderTopWidth => "border-top-width",
@@ -3807,6 +3956,113 @@ mod tests {
                 .iter()
                 .any(|longhand| longhand.css_property == "border-top-color")
         );
+    }
+
+    #[test]
+    fn logical_border_shorthands_expand_to_logical_longhands() {
+        let declaration = expand_declaration(
+            "border-inline-start",
+            "1px solid #ffffff",
+            false,
+            source("border-inline-start: 1px solid #ffffff;"),
+        );
+        let value = |property: &str| {
+            declaration
+                .longhands
+                .iter()
+                .find(|longhand| longhand.css_property == property)
+                .map(|longhand| longhand.value.clone())
+        };
+        assert_eq!(
+            value("border-inline-start-width"),
+            Some(m::StyleValue::Length {
+                value: 1.0,
+                unit: m::LengthUnit::Px,
+            })
+        );
+        assert_eq!(
+            value("border-inline-start-style"),
+            Some(m::StyleValue::Keyword {
+                value: "solid".into()
+            })
+        );
+        assert!(matches!(
+            value("border-inline-start-color"),
+            Some(m::StyleValue::Color { value, .. }) if value == "#ffffff"
+        ));
+        assert!(declaration.omitted_longhand_resets.is_empty());
+
+        let zero = expand_declaration(
+            "border-inline-end",
+            "0",
+            false,
+            source("border-inline-end: 0;"),
+        );
+        assert!(zero.longhands.iter().any(|longhand| {
+            longhand.css_property == "border-inline-end-width"
+                && matches!(
+                    longhand.value,
+                    m::StyleValue::Length {
+                        value: 0.0,
+                        unit: m::LengthUnit::Px,
+                    }
+                )
+        }));
+        assert!(
+            zero.omitted_longhand_resets
+                .iter()
+                .any(|longhand| { longhand.css_property == "border-inline-end-style" })
+        );
+        assert!(
+            zero.omitted_longhand_resets
+                .iter()
+                .any(|longhand| { longhand.css_property == "border-inline-end-color" })
+        );
+
+        let axis = expand_declaration(
+            "border-inline",
+            "2px dashed rgb(1, 2, 3)",
+            false,
+            source("border-inline: 2px dashed rgb(1, 2, 3);"),
+        );
+        for side in ["start", "end"] {
+            assert!(axis.longhands.iter().any(|longhand| {
+                longhand.css_property == format!("border-inline-{side}-width")
+                    && matches!(
+                        longhand.value,
+                        m::StyleValue::Length {
+                            value: 2.0,
+                            unit: m::LengthUnit::Px,
+                        }
+                    )
+            }));
+            assert!(axis.longhands.iter().any(|longhand| {
+                longhand.css_property == format!("border-inline-{side}-style")
+                    && matches!(&longhand.value, m::StyleValue::Keyword { value } if value == "dashed")
+            }));
+        }
+
+        let widths = expand_declaration(
+            "border-inline-width",
+            "1px 2px",
+            false,
+            source("border-inline-width: 1px 2px;"),
+        );
+        for (property, width) in [
+            ("border-inline-start-width", 1.0),
+            ("border-inline-end-width", 2.0),
+        ] {
+            assert!(widths.longhands.iter().any(|longhand| {
+                longhand.css_property == property
+                    && matches!(
+                        longhand.value,
+                        m::StyleValue::Length {
+                            value,
+                            unit: m::LengthUnit::Px,
+                        } if value == width
+                    )
+            }));
+        }
     }
 
     #[test]

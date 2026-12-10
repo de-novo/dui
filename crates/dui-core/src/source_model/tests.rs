@@ -811,6 +811,33 @@ fn whole_numbers_serialize_without_a_fraction() {
 }
 
 #[test]
+fn vertical_align_accepts_lengths_and_percentages() {
+    for value in [
+        StyleValue::Length {
+            value: -2.0,
+            unit: LengthUnit::Px,
+        },
+        StyleValue::Length {
+            value: -0.125,
+            unit: LengthUnit::Rem,
+        },
+        StyleValue::Length {
+            value: 50.0,
+            unit: LengthUnit::Percent,
+        },
+    ] {
+        assert!(
+            accepts_style_value(StyleProperty::VerticalAlign, &value),
+            "expected vertical-align to accept {value:?}"
+        );
+    }
+    assert!(!accepts_style_value(
+        StyleProperty::VerticalAlign,
+        &StyleValue::Number { value: 2.0 }
+    ));
+}
+
+#[test]
 fn direction_accepts_reversed_flex_keywords() {
     for keyword in ["row", "column", "row-reverse", "column-reverse", "overlay"] {
         assert!(

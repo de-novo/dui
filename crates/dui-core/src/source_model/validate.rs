@@ -3305,7 +3305,6 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | P::PaddingBottom
         | P::PaddingStart
         | P::PaddingEnd
-        | P::FontSize
         | P::BorderRadius
         | P::BorderWidth
         | P::TransformOriginX
@@ -3320,6 +3319,23 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         P::AspectRatio => (false, true, false, Some(&["auto"])),
         P::Color | P::Background | P::BorderColor => (false, false, true, Some(&[])),
         P::FontFamily => (false, false, false, None),
+        P::FontSize => (
+            true,
+            false,
+            false,
+            Some(&[
+                "xx-small",
+                "x-small",
+                "small",
+                "medium",
+                "large",
+                "x-large",
+                "xx-large",
+                "xxx-large",
+                "smaller",
+                "larger",
+            ]),
+        ),
         P::FontStyle => (false, false, false, Some(&["normal", "italic"])),
         P::LineHeight => (true, true, false, Some(&["normal"])),
         P::TextDecorationLine => (
@@ -3329,8 +3345,15 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
             Some(&["none", "underline", "overline", "line-through"]),
         ),
         P::BorderCollapse => (false, false, false, Some(&["collapse", "separate"])),
-        P::VerticalAlign => (
+        P::CaptionSide => (false, false, false, Some(&["top", "bottom"])),
+        P::OverflowWrap => (
             false,
+            false,
+            false,
+            Some(&["normal", "break-word", "anywhere"]),
+        ),
+        P::VerticalAlign => (
+            true,
             false,
             false,
             Some(&[

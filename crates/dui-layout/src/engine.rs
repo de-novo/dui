@@ -5,7 +5,7 @@ use crate::style::{
 };
 use dui_core::source_model as sm;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use taffy::prelude::*;
 use taffy::style_helpers::{flex, line, minmax, repeat, span};
 use taffy::{
@@ -179,6 +179,11 @@ struct InlineItem {
     vertical_start: f64,
     vertical_end: f64,
     vertical_extras: f64,
+    margin_left: f64,
+    margin_right: f64,
+    margin_top: f64,
+    margin_bottom: f64,
+    vertical_align: Option<String>,
     intrinsic: Option<(f64, f64)>,
     replaced: Option<ReplacedInline>,
     border_box_width: Option<f64>,
@@ -200,6 +205,7 @@ struct ReplacedInline {
     border_box: bool,
     horizontal_extras: f64,
     vertical_extras: f64,
+    vertical_offset: f64,
     /// `vertical-align: baseline`: the bottom margin edge sits on the baseline, and the
     /// parent's strut (ascent, descent) stays in the line box.
     strut: Option<(f64, f64)>,
@@ -224,6 +230,7 @@ struct InlineSegment {
     layout_ascent: f64,
     layout_descent: f64,
     style: TextStyle,
+    break_widths: Vec<f64>,
 }
 
 #[derive(Clone, Debug)]
@@ -288,6 +295,7 @@ struct Builder<'a> {
     tables: Vec<TableLayoutPlan>,
     table_row_column: Option<usize>,
     table_roles: BTreeMap<u64, TableRole>,
+    table_caption_bottom: BTreeSet<u64>,
     child_item_context: Vec<bool>,
     root_line_height: Option<f64>,
     root_element_seen: bool,
@@ -1021,6 +1029,9 @@ fn text_style(style: &ComputedStyle, env: LayoutEnvironment) -> TextStyle {
     let white_space = keyword(&style.values, sm::StyleProperty::WhiteSpace)
         .unwrap_or("normal")
         .to_owned();
+    let overflow_wrap = keyword(&style.values, sm::StyleProperty::OverflowWrap)
+        .unwrap_or("normal")
+        .to_owned();
     TextStyle {
         font: TextFont {
             family,
@@ -1031,6 +1042,7 @@ fn text_style(style: &ComputedStyle, env: LayoutEnvironment) -> TextStyle {
         },
         line_height,
         white_space,
+        overflow_wrap,
     }
 }
 
@@ -2052,6 +2064,68 @@ fn atomic_inline_display(display: &str) -> bool {
     matches!(display, "inline-block" | "inline-flex" | "inline-grid")
 }
 
+/// Whether `display: contents` strips only the element's principal box. CSS Display 3
+/// Appendix B makes replaced elements, most form controls and outer SVG elements compute it
+/// to `none` instead; those stay on the existing hidden path.
+fn display_contents_flattens_tag(tag: &str) -> bool {
+    let tag = tag.to_ascii_lowercase();
+    !matches!(
+        tag.as_str(),
+        "br" | "wbr"
+            | "meter"
+            | "progress"
+            | "canvas"
+            | "embed"
+            | "object"
+            | "audio"
+            | "iframe"
+            | "img"
+            | "video"
+            | "frame"
+            | "frameset"
+            | "input"
+            | "textarea"
+            | "select"
+            | "svg"
+    )
+}
+
+/// Whether a child of a display-contents element can be hoisted without joining the
+/// surrounding inline formatting context. Block-level and out-of-flow boxes keep the same
+/// ordering and containing-block behavior when they become siblings of the contents element.
+/// Inline content needs inline-run splicing and is handled separately/conservatively.
+fn contents_child_hoists_as_independent_box(
+    node: &sm::Node,
+    inherited: &ComputedStyle,
+    env: LayoutEnvironment,
+) -> bool {
+    match node {
+        sm::Node::Text(_) => whitespace_only_text(node),
+        sm::Node::Fragment(fragment) => fragment
+            .children
+            .iter()
+            .all(|child| contents_child_hoists_as_independent_box(child, inherited, env)),
+        sm::Node::Element(element) => {
+            let (style, display) = element_inline_display(element, inherited, env);
+            if display == "none" {
+                return true;
+            }
+            if display == "contents" {
+                return !display_contents_flattens_tag(&element.tag)
+                    || element
+                        .children
+                        .iter()
+                        .all(|child| contents_child_hoists_as_independent_box(child, &style, env));
+            }
+            matches!(
+                keyword(&style.values, sm::StyleProperty::Position),
+                Some("absolute" | "fixed")
+            ) || !inline_display(&display)
+        }
+        _ => true,
+    }
+}
+
 fn element_inline_display(
     element: &sm::Element,
     inherited: &ComputedStyle,
@@ -2061,7 +2135,7 @@ fn element_inline_display(
     let display = keyword(&style.values, sm::StyleProperty::Display)
         .unwrap_or_else(|| default_display(&element.tag))
         .to_owned();
-    let blockified = display != "none"
+    let blockified = !matches!(display.as_str(), "none" | "contents")
         && physical_float_side(&style).is_some()
         && !matches!(
             keyword(&style.values, sm::StyleProperty::Position),
@@ -2249,6 +2323,22 @@ enum ReplacedLength {
     Unknown,
 }
 
+/// A calc with no percentage operand is definite once the element's font metrics and the
+/// viewport are known (CSS Values 4 §10). Keep percentage-bearing expressions symbolic:
+/// even a branch that wins at a zero basis can lose at the real containing-block basis.
+fn percentless_calc_replaced_length(
+    value: &sm::StyleValue,
+    env: LayoutEnvironment,
+    font_size: f64,
+) -> Option<f64> {
+    let text = unresolved_calc_text(value)?;
+    if text.contains('%') {
+        return None;
+    }
+    let (px, percent) = parse_calc_length_parts(text, env, font_size, 0.0)?;
+    (percent == 0.0 && px.is_finite() && px >= 0.0).then_some(px)
+}
+
 fn replaced_length(
     value: Option<&sm::StyleValue>,
     env: LayoutEnvironment,
@@ -2280,6 +2370,10 @@ fn replaced_length(
         Some(value @ (sm::StyleValue::Length { .. } | sm::StyleValue::Clamp { .. })) => {
             value_length_px(value, env, font_size, 0.0)
                 .filter(|px| px.is_finite() && *px >= 0.0)
+                .map_or(ReplacedLength::Unknown, ReplacedLength::Px)
+        }
+        Some(value @ sm::StyleValue::Unresolved { .. }) => {
+            percentless_calc_replaced_length(value, env, font_size)
                 .map_or(ReplacedLength::Unknown, ReplacedLength::Px)
         }
         Some(sm::StyleValue::Number { value }) if *value == 0.0 => ReplacedLength::Px(0.0),
@@ -2443,7 +2537,12 @@ fn unproven_replaced_size_reason(
         (sm::StyleProperty::MinHeight, "min-height"),
         (sm::StyleProperty::MaxHeight, "max-height"),
     ] {
-        if style.unresolved_values.contains_key(&property) {
+        if let Some(value) = style.unresolved_values.get(&property)
+            && matches!(
+                replaced_length(Some(value), env, font_size),
+                ReplacedLength::Unknown
+            )
+        {
             return Some(format!("{name} is not a proven length"));
         }
     }
@@ -2499,6 +2598,48 @@ fn neutralize_replaced_size(style: &mut ComputedStyle, reason: &str) {
     style.values.remove(&sm::StyleProperty::AspectRatio);
 }
 
+fn vertical_align_length_percent(value: &sm::StyleValue) -> bool {
+    match value {
+        sm::StyleValue::Length { unit, .. } => *unit == sm::LengthUnit::Percent,
+        sm::StyleValue::Clamp {
+            min,
+            preferred,
+            max,
+        } => [min, preferred, max]
+            .iter()
+            .any(|length| length.unit == sm::LengthUnit::Percent),
+        sm::StyleValue::Token { resolved, .. } => resolved
+            .as_deref()
+            .is_some_and(vertical_align_length_percent),
+        sm::StyleValue::Unresolved { refinement, .. } => refinement
+            .as_deref()
+            .is_some_and(vertical_align_length_percent),
+        _ => false,
+    }
+}
+
+/// CSS 2.1 §10.8: a vertical-align length raises the box when positive and lowers it
+/// when negative; percentages resolve against the element's own line-height. The returned
+/// distance uses the positive-is-upward sign convention.
+fn vertical_align_length_offset(
+    style: &ComputedStyle,
+    env: LayoutEnvironment,
+    font_size: f64,
+) -> Result<f64, String> {
+    let Some(value) = style.values.get(&sm::StyleProperty::VerticalAlign) else {
+        return Ok(0.0);
+    };
+    if matches!(value, sm::StyleValue::Keyword { .. }) {
+        return Ok(0.0);
+    }
+    if vertical_align_length_percent(value) && env.font.lh.is_none() {
+        return Err("percentage vertical-align requires a proven line-height".to_owned());
+    }
+    value_length_px(value, env, font_size, env.font.lh.unwrap_or(0.0))
+        .filter(|offset| offset.is_finite())
+        .ok_or_else(|| "vertical-align is not a proven length".to_owned())
+}
+
 /// Used content size of an inline-level replaced element (CSS 2.1 §10.3.2, §10.4, §10.6.2,
 /// §10.7; CSS Sizing 4 `aspect-ratio`). Percentages of the containing block width stay
 /// symbolic for line layout. Anything that cannot be proven returns the reason.
@@ -2509,6 +2650,7 @@ fn replaced_inline_size(
     font_size: f64,
     horizontal_extras: f64,
     vertical_extras: f64,
+    vertical_offset: f64,
 ) -> Result<ReplacedInline, String> {
     let tag = element.tag.as_str();
     let presentational = matches!(tag, "img" | "svg");
@@ -2696,6 +2838,7 @@ fn replaced_inline_size(
         border_box,
         horizontal_extras,
         vertical_extras,
+        vertical_offset,
         strut: baseline.then_some((0.0, 0.0)),
     })
 }
@@ -2750,7 +2893,7 @@ fn shallow_element(element: &sm::Element) -> sm::Element {
     }
 }
 
-fn non_percent_style_length_px(
+fn signed_non_percent_style_length_px(
     value: Option<&sm::StyleValue>,
     env: LayoutEnvironment,
     font_size: f64,
@@ -2775,12 +2918,20 @@ fn non_percent_style_length_px(
             value_length_px(value?, env, font_size, 0.0)?
         }
         sm::StyleValue::Token { resolved, .. } => {
-            non_percent_style_length_px(resolved.as_deref(), env, font_size)?
+            signed_non_percent_style_length_px(resolved.as_deref(), env, font_size)?
         }
         sm::StyleValue::Number { value } if *value == 0.0 => 0.0,
         _ => return None,
     };
-    (px.is_finite() && px >= 0.0).then_some(px)
+    px.is_finite().then_some(px)
+}
+
+fn non_percent_style_length_px(
+    value: Option<&sm::StyleValue>,
+    env: LayoutEnvironment,
+    font_size: f64,
+) -> Option<f64> {
+    signed_non_percent_style_length_px(value, env, font_size).filter(|px| *px >= 0.0)
 }
 
 fn proven_non_auto_inset(
@@ -2829,6 +2980,71 @@ fn atomic_inline_border_sizes(
                 }
             });
     (width, height, content_box)
+}
+
+/// Resolve a replaced child's percentage width against an atomic inline ancestor whose
+/// own width is definite. CSS 2.1 §10.1 makes the ancestor's content-box width the
+/// containing-block width, and §10.3.2 resolves the percentage there rather than against
+/// the outer line. `border_box_width` is normalized to the ancestor's border box, so the
+/// content width is always that width less horizontal padding and border.
+fn definite_atomic_replaced_size(
+    mut replaced: ReplacedInline,
+    items: &[InlineItem],
+    containing_item: Option<usize>,
+) -> Option<ReplacedInline> {
+    let container = containing_item
+        .and_then(|index| items.get(index))
+        .filter(|item| item.atomic)?;
+    let border_width = container.border_box_width?;
+    let containing =
+        (border_width - container.horizontal_start - container.horizontal_end).max(0.0);
+    let content = |fraction: f64| {
+        let px = fraction * containing;
+        if replaced.border_box {
+            (px - replaced.horizontal_extras).max(0.0)
+        } else {
+            px
+        }
+    };
+    let mut width = replaced.percent_width.map_or(replaced.width, content);
+    if let Some(fraction) = replaced.percent_max_width {
+        width = width.min(content(fraction));
+    }
+    let height = match replaced.ratio {
+        Some(ratio) if replaced.height_auto => width / ratio,
+        _ => replaced.height,
+    };
+    replaced.width = width;
+    replaced.height = height;
+    replaced.percent_width = None;
+    replaced.percent_max_width = None;
+    Some(replaced)
+}
+
+/// Definite min/max constraints interact with ratio-preserving size transfer after the
+/// percentage width is known. Keep those rarer cases unknown instead of reusing the
+/// unconstrained result; an unconstrained `max-width` percentage is symbolic in
+/// `ReplacedInline` and is resolved with the width above.
+fn definite_extreme_size_constraint(style: &ComputedStyle) -> bool {
+    [
+        sm::StyleProperty::MinWidth,
+        sm::StyleProperty::MinHeight,
+        sm::StyleProperty::MaxHeight,
+    ]
+    .iter()
+    .any(|property| style.values.contains_key(property))
+        || style
+            .values
+            .get(&sm::StyleProperty::MaxWidth)
+            .is_some_and(|value| {
+                !matches!(
+                    value,
+                    sm::StyleValue::Length {
+                        unit: sm::LengthUnit::Percent,
+                        ..
+                    } | sm::StyleValue::Keyword { .. }
+                )
+            })
 }
 
 /// Append an inline-level replaced element as one atomic inline box (U+FFFC stands for
@@ -2935,6 +3151,171 @@ fn sole_in_flow_content(
     })
 }
 
+fn physical_margin_length_px(
+    style: &ComputedStyle,
+    env: LayoutEnvironment,
+    font_size: f64,
+    left: bool,
+) -> Option<f64> {
+    let rtl = keyword(&style.values, sm::StyleProperty::WritingDirection) == Some("rtl");
+    let property = match (left, rtl) {
+        (true, false) | (false, true) => sm::StyleProperty::MarginStart,
+        _ => sm::StyleProperty::MarginEnd,
+    };
+    match style.values.get(&property) {
+        None => Some(0.0),
+        value => signed_non_percent_style_length_px(value, env, font_size),
+    }
+}
+
+fn inline_item_within(items: &[InlineItem], mut item: usize, container: usize) -> bool {
+    loop {
+        if item == container {
+            return true;
+        }
+        let Some(next) = items.get(item).and_then(|item| item.container) else {
+            return false;
+        };
+        item = next;
+    }
+}
+
+/// Whether this atomic inline item already has significant inline content before the
+/// float's static position. Collapsible white space at the start does not count (CSS 2.1
+/// §16.6.1); preserved white space does.
+fn atomic_item_has_prior_content(
+    items: &[InlineItem],
+    chars: &[InlineChar],
+    container: usize,
+) -> bool {
+    chars.iter().any(|part| {
+        let collapsible_space = part.ch.is_whitespace()
+            && !matches!(
+                part.style.white_space.as_str(),
+                "pre" | "pre-wrap" | "pre-line"
+            );
+        !collapsible_space
+            && part
+                .item
+                .is_some_and(|item| inline_item_within(items, item, container))
+    })
+}
+
+fn inline_margin_length_px(
+    style: &ComputedStyle,
+    property: sm::StyleProperty,
+    env: LayoutEnvironment,
+    font_size: f64,
+) -> Result<f64, String> {
+    match style.values.get(&property) {
+        None => Ok(0.0),
+        Some(sm::StyleValue::Keyword { value }) if value == "auto" => Ok(0.0),
+        value => signed_non_percent_style_length_px(value, env, font_size).ok_or_else(|| {
+            "margin in inline content is not a definite non-percentage length".to_owned()
+        }),
+    }
+}
+
+/// Physical margins of an atomic inline box. Percentage margins depend on the containing
+/// block width and are deliberately unproven here rather than silently treated as zero.
+fn inline_item_physical_margins(
+    style: &ComputedStyle,
+    env: LayoutEnvironment,
+    font_size: f64,
+) -> Result<(f64, f64, f64, f64), String> {
+    let rtl = keyword(&style.values, sm::StyleProperty::WritingDirection) == Some("rtl");
+    let left_property = if rtl {
+        sm::StyleProperty::MarginEnd
+    } else {
+        sm::StyleProperty::MarginStart
+    };
+    let right_property = if rtl {
+        sm::StyleProperty::MarginStart
+    } else {
+        sm::StyleProperty::MarginEnd
+    };
+    Ok((
+        inline_margin_length_px(style, left_property, env, font_size)?,
+        inline_margin_length_px(style, right_property, env, font_size)?,
+        inline_margin_length_px(style, sm::StyleProperty::MarginTop, env, font_size)?,
+        inline_margin_length_px(style, sm::StyleProperty::MarginBottom, env, font_size)?,
+    ))
+}
+
+/// A narrow provable case of a float inside an atomic inline box: a direct replaced child
+/// at the first significant static position whose border box stays entirely in the float
+/// side's padding/margin area. It cannot shorten any line box horizontally, so removing it
+/// from the flattened inline token stream does not change the atomic box's inline content.
+fn can_extract_atomic_replaced_float(
+    style: &ComputedStyle,
+    replaced: &ReplacedInline,
+    env: LayoutEnvironment,
+    font_size: f64,
+    items: &[InlineItem],
+    chars: &[InlineChar],
+    containing_item: Option<usize>,
+    direct_child_of_item: bool,
+) -> bool {
+    let Some(container) = containing_item.filter(|item| items[*item].atomic) else {
+        return false;
+    };
+    if !direct_child_of_item || atomic_item_has_prior_content(items, chars, container) {
+        return false;
+    }
+    if replaced.percent_width.is_some() || replaced.percent_max_width.is_some() {
+        return false;
+    }
+    let Some(side) = physical_float_side(style) else {
+        return false;
+    };
+    let left = side == "left";
+    let Some(margin) = physical_margin_length_px(style, env, font_size, left) else {
+        return false;
+    };
+    let border_width = replaced.width + replaced.horizontal_extras;
+    border_width.is_finite() && margin + border_width <= 1e-6
+}
+
+/// The same extraction proof for a non-replaced element with definite dimensions. This
+/// intentionally rejects automatic sizing: shrink-to-fit floats depend on their contents
+/// and are not part of the narrow case proven here.
+fn can_extract_atomic_sized_float(
+    style: &ComputedStyle,
+    env: LayoutEnvironment,
+    font_size: f64,
+    items: &[InlineItem],
+    chars: &[InlineChar],
+    containing_item: Option<usize>,
+    direct_child_of_item: bool,
+) -> bool {
+    let Some(container) = containing_item.filter(|item| items[*item].atomic) else {
+        return false;
+    };
+    if !direct_child_of_item || atomic_item_has_prior_content(items, chars, container) {
+        return false;
+    }
+    let Some(side) = physical_float_side(style) else {
+        return false;
+    };
+    let (horizontal_start, horizontal_end, vertical_start, vertical_end) =
+        inline_box_extras(style, env, font_size);
+    let (width, height, _) = atomic_inline_border_sizes(
+        style,
+        env,
+        font_size,
+        horizontal_start + horizontal_end,
+        vertical_start + vertical_end,
+    );
+    let (Some(border_width), Some(_)) = (width, height) else {
+        return false;
+    };
+    let left = side == "left";
+    let Some(margin) = physical_margin_length_px(style, env, font_size, left) else {
+        return false;
+    };
+    border_width.is_finite() && margin + border_width <= 1e-6
+}
+
 fn append_replaced(
     element: &sm::Element,
     style: &ComputedStyle,
@@ -2954,9 +3335,13 @@ fn append_replaced(
     let (horizontal_start, horizontal_end, vertical_start, vertical_end) =
         inline_box_extras(style, env, font_size);
     let mut unresolved = style.unresolved.clone();
-    if physical_float_side(style).is_some() {
-        push_float_inside_inline_unknown(&mut unresolved);
-    }
+    let vertical_offset = match vertical_align_length_offset(style, env, font_size) {
+        Ok(offset) => offset,
+        Err(reason) => {
+            unresolved.push(format!("verticalAlign: {reason}"));
+            0.0
+        }
+    };
     let nested_in_atomic = containing_item.is_some_and(|item| items[item].atomic);
     // CSS 2.1 §10.3.4 determines the width of a block-level replaced element as for an
     // inline replaced element, and §10.6.2 uses one height rule for both. A block-level
@@ -2977,16 +3362,24 @@ fn append_replaced(
             font_size,
             horizontal_start + horizontal_end,
             vertical_start + vertical_end,
+            vertical_offset,
         )
     } else {
         Err(format!("display {display} inside inline content"))
     };
     let replaced = match size {
         Ok(replaced) if nested_in_atomic && replaced.percent_width.is_some() => {
-            unresolved.push(format!(
-                "{REPLACED_SIZE_UNKNOWN}: percentage width inside an atomic inline box"
-            ));
-            None
+            if !definite_extreme_size_constraint(style)
+                && let Some(resolved) =
+                    definite_atomic_replaced_size(replaced, items, containing_item)
+            {
+                Some(resolved)
+            } else {
+                unresolved.push(format!(
+                    "{REPLACED_SIZE_UNKNOWN}: percentage width inside an atomic inline box"
+                ));
+                None
+            }
         }
         Ok(replaced) => Some(replaced),
         Err(reason) => {
@@ -2994,6 +3387,38 @@ fn append_replaced(
             None
         }
     };
+    if physical_float_side(style).is_some() {
+        let extracted = replaced.as_ref().is_some_and(|replaced| {
+            can_extract_atomic_replaced_float(
+                style,
+                replaced,
+                env,
+                font_size,
+                items,
+                chars,
+                containing_item,
+                direct_child_of_item,
+            )
+        });
+        if extracted {
+            if let Some(container) = containing_item
+                && let Some(subtree) = items[container].subtree.as_mut()
+            {
+                subtree.out_of_flow.push(sm::Node::Element(element.clone()));
+            }
+            return;
+        }
+        if let Some(container) = containing_item {
+            push_float_inside_inline_unknown(&mut items[container].unresolved);
+        }
+        push_float_inside_inline_unknown(&mut unresolved);
+    }
+    let margins = inline_item_physical_margins(style, env, font_size);
+    if let Err(reason) = &margins {
+        unresolved.push(reason.clone());
+    }
+    let (margin_left, margin_right, margin_top, margin_bottom) =
+        margins.unwrap_or((0.0, 0.0, 0.0, 0.0));
     items.push(InlineItem {
         id: element.id.clone(),
         tag: Some(element.tag.clone()),
@@ -3007,6 +3432,11 @@ fn append_replaced(
         vertical_start,
         vertical_end,
         vertical_extras: vertical_start + vertical_end,
+        margin_left,
+        margin_right,
+        margin_top,
+        margin_bottom,
+        vertical_align: keyword(&style.values, sm::StyleProperty::VerticalAlign).map(str::to_owned),
         intrinsic: Some(replaced.map_or((0.0, 0.0), |replaced| (replaced.width, replaced.height))),
         replaced,
         border_box_width: None,
@@ -3076,6 +3506,138 @@ fn fit_replaced_tokens(
         token.line_height = outer_height;
     }
     std::borrow::Cow::Owned(fitted)
+}
+
+fn break_word_token_splittable(token: &InlineToken) -> bool {
+    !token.space
+        && !token.hard_break
+        && token.replaced.is_none()
+        && token
+            .segments
+            .iter()
+            .any(|segment| !segment.text.is_empty())
+        && token.segments.iter().all(|segment| {
+            segment.item.is_none()
+                && !segment.text.is_empty()
+                && segment.style.overflow_wrap == "break-word"
+                && segment.style.font.letter_spacing == 0.0
+                && segment.text.is_ascii()
+                && segment.break_widths.len() == segment.text.chars().count() + 1
+        })
+}
+
+fn split_break_word_token(token: &InlineToken, width: f64) -> Option<Vec<InlineToken>> {
+    if !break_word_token_splittable(token) || token.width <= width + 0.01 {
+        return None;
+    }
+    #[derive(Clone, Copy)]
+    struct BreakUnit<'a> {
+        segment_index: usize,
+        ch: char,
+        width: f64,
+        segment: &'a InlineSegment,
+    }
+    let mut units = Vec::new();
+    for (segment_index, segment) in token.segments.iter().enumerate() {
+        for (index, ch) in segment.text.chars().enumerate() {
+            let width = (segment.break_widths[index + 1] - segment.break_widths[index]).max(0.0);
+            units.push(BreakUnit {
+                segment_index,
+                ch,
+                width,
+                segment,
+            });
+        }
+    }
+    if units.is_empty() {
+        return None;
+    }
+    let mut chunks: Vec<Vec<BreakUnit<'_>>> = Vec::new();
+    let mut current: Vec<BreakUnit<'_>> = Vec::new();
+    let mut current_width = 0.0;
+    for unit in units {
+        if !current.is_empty() && current_width + unit.width > width + 0.01 {
+            chunks.push(std::mem::take(&mut current));
+            current_width = 0.0;
+        }
+        current_width += unit.width;
+        current.push(unit);
+    }
+    if !current.is_empty() {
+        chunks.push(current);
+    }
+    if chunks.len() < 2 {
+        return None;
+    }
+    let out = chunks
+        .into_iter()
+        .map(|chunk| {
+            let mut grouped: Vec<(usize, InlineSegment)> = Vec::new();
+            for unit in chunk {
+                if grouped
+                    .last()
+                    .is_some_and(|(segment_index, _)| *segment_index == unit.segment_index)
+                    && let Some((_, last)) = grouped.last_mut()
+                {
+                    last.text.push(unit.ch);
+                    last.width += unit.width;
+                    continue;
+                }
+                let mut segment = unit.segment.clone();
+                segment.text = unit.ch.to_string();
+                segment.width = unit.width;
+                segment.break_widths = Vec::new();
+                grouped.push((unit.segment_index, segment));
+            }
+            let segments: Vec<InlineSegment> =
+                grouped.into_iter().map(|(_, segment)| segment).collect();
+            let width = segments.iter().map(|segment| segment.width).sum();
+            InlineToken {
+                segments,
+                width,
+                line_height: token.line_height,
+                space: false,
+                preserved_space: false,
+                hard_break: false,
+                replaced: None,
+            }
+        })
+        .collect::<Vec<_>>();
+    Some(out)
+}
+
+/// Apply definite replaced widths and break-word emergency chunks for a uniform-width line.
+/// Min-content measurement deliberately uses the unbroken token widths first (CSS Text 3
+/// §5.4); this split only happens when line layout has a definite width. Floats make the
+/// available width line-dependent, so they stay on the conservative unbroken path.
+fn prepare_inline_tokens<'a>(
+    tokens: &'a [InlineToken],
+    width: Option<f64>,
+    no_wrap: bool,
+    floats: &[FloatRect],
+) -> std::borrow::Cow<'a, [InlineToken]> {
+    let fitted = fit_replaced_tokens(tokens, width);
+    let Some(width) = width.filter(|width| width.is_finite() && *width >= 0.0) else {
+        return fitted;
+    };
+    if no_wrap || !floats.is_empty() {
+        return fitted;
+    }
+    if !fitted
+        .iter()
+        .any(|token| token.width > width + 0.01 && break_word_token_splittable(token))
+    {
+        return fitted;
+    }
+    let mut out = Vec::new();
+    for token in fitted.iter() {
+        if let Some(chunks) = split_break_word_token(token, width) {
+            out.extend(chunks);
+        } else {
+            out.push(token.clone());
+        }
+    }
+    std::borrow::Cow::Owned(out)
 }
 
 fn cjk_line_break_char(ch: char) -> bool {
@@ -3193,8 +3755,24 @@ fn inline_content_for_parts(
                         continue;
                     }
                     if physical_float_side(&style).is_some()
+                        && !inline_replaced_tag(&element.tag)
                         && let Some(container) = containing_item
                     {
+                        let font_size = text_style(&style, env).font.size;
+                        if can_extract_atomic_sized_float(
+                            &style,
+                            env,
+                            font_size,
+                            items,
+                            chars,
+                            containing_item,
+                            direct_child_of_item,
+                        ) {
+                            if let Some(subtree) = items[container].subtree.as_mut() {
+                                subtree.out_of_flow.push(node.clone());
+                            }
+                            continue;
+                        }
                         push_float_inside_inline_unknown(&mut items[container].unresolved);
                     }
                     if inline_replaced_tag(&element.tag) {
@@ -3209,10 +3787,16 @@ fn inline_content_for_parts(
                         );
                         continue;
                     }
-                    let creates_item = containing_item.is_none();
-                    let item = containing_item.or_else(|| {
-                        let display = keyword(&style.values, sm::StyleProperty::Display)
-                            .unwrap_or_else(|| default_display(&element.tag));
+                    let element_display = keyword(&style.values, sm::StyleProperty::Display)
+                        .unwrap_or_else(|| default_display(&element.tag));
+                    let creates_item = containing_item.is_none()
+                        || matches!(
+                            element_display,
+                            "inline-block" | "inline-flex" | "inline-grid"
+                        )
+                        || element.tag.eq_ignore_ascii_case("select");
+                    let item = containing_item.filter(|_| !creates_item).or_else(|| {
+                        let display = element_display;
                         let item_text_style = text_style(&style, env);
                         let font_size = item_text_style.font.size;
                         let horizontal_start: f64 = [
@@ -3303,12 +3887,18 @@ fn inline_content_for_parts(
                         if physical_float_side(&style).is_some() {
                             push_float_inside_inline_unknown(&mut unresolved);
                         }
+                        let margins = inline_item_physical_margins(&style, env, font_size);
+                        if let Err(reason) = &margins {
+                            unresolved.push(reason.clone());
+                        }
+                        let (margin_left, margin_right, margin_top, margin_bottom) =
+                            margins.unwrap_or((0.0, 0.0, 0.0, 0.0));
                         items.push(InlineItem {
                             id: element.id.clone(),
                             tag: Some(element.tag.clone()),
                             unresolved,
                             atomic,
-                            container: None,
+                            container: containing_item.filter(|item| items[*item].atomic),
                             display: display.to_owned(),
                             position: keyword(&style.values, sm::StyleProperty::Position)
                                 .map(str::to_owned),
@@ -3317,6 +3907,15 @@ fn inline_content_for_parts(
                             vertical_start,
                             vertical_end,
                             vertical_extras,
+                            margin_left,
+                            margin_right,
+                            margin_top,
+                            margin_bottom,
+                            vertical_align: keyword(
+                                &style.values,
+                                sm::StyleProperty::VerticalAlign,
+                            )
+                            .map(str::to_owned),
                             intrinsic,
                             replaced: None,
                             border_box_width,
@@ -3449,6 +4048,22 @@ fn inline_content_for_parts(
             } else {
                 shaped_metrics
             };
+            let break_widths = if !space
+                && measure_style.overflow_wrap == "break-word"
+                && measure_style.font.letter_spacing == 0.0
+                && text.is_ascii()
+            {
+                let mut widths = Vec::with_capacity(text.chars().count() + 1);
+                widths.push(0.0);
+                let mut prefix = String::new();
+                for ch in text.chars() {
+                    prefix.push(ch);
+                    widths.push(measurer.measure(&prefix, measure_style, None).width);
+                }
+                widths
+            } else {
+                Vec::new()
+            };
             segments.push(InlineSegment {
                 item: chars[start].item,
                 node_id: chars[start].node_id.clone(),
@@ -3463,6 +4078,7 @@ fn inline_content_for_parts(
                 layout_ascent,
                 layout_descent,
                 style: style.clone(),
+                break_widths,
             });
             start = end;
         }
@@ -3651,18 +4267,37 @@ fn inline_content_for_parts(
                     .unwrap_or(token.line_height + item.vertical_extras)
             });
             let (atomic_layout_ascent, atomic_layout_descent) = if item.intrinsic.is_some() {
-                (outer_height, 0.0)
+                let vertical_offset = item
+                    .replaced
+                    .map(|replaced| replaced.vertical_offset)
+                    .unwrap_or(0.0);
+                // CSS 2.1 §10.8.1: an inline-level replaced element's baseline is its
+                // bottom margin edge. The border-box distance above the baseline therefore
+                // includes a positive bottom margin, while the bottom margin edge itself
+                // is the descent edge.
+                (
+                    outer_height + vertical_offset + item.margin_bottom,
+                    -vertical_offset - item.margin_bottom,
+                )
             } else {
                 let content_ascent = token
                     .segments
                     .iter()
-                    .filter(|segment| segment.item == Some(item_index))
+                    .filter(|segment| {
+                        segment
+                            .item
+                            .is_some_and(|item| inline_item_within(&items, item, item_index))
+                    })
                     .map(|segment| segment.layout_ascent)
                     .fold(0.0f64, f64::max);
                 let content_descent = token
                     .segments
                     .iter()
-                    .filter(|segment| segment.item == Some(item_index))
+                    .filter(|segment| {
+                        segment
+                            .item
+                            .is_some_and(|item| inline_item_within(&items, item, item_index))
+                    })
                     .map(|segment| segment.layout_descent)
                     .fold(0.0f64, f64::max);
                 (
@@ -3680,6 +4315,26 @@ fn inline_content_for_parts(
             if let Some((width, _)) = item.intrinsic {
                 let replaced = item.replaced;
                 token.segments.clear();
+                let margin_ascent = atomic_layout_ascent + item.margin_top;
+                let margin_descent = atomic_layout_descent;
+                let margin_height = (outer_height + item.margin_top + item.margin_bottom).max(0.0);
+                let margin_segment = |width: f64, style: TextStyle| InlineSegment {
+                    item: None,
+                    node_id: None,
+                    text: String::new(),
+                    width,
+                    height: margin_height,
+                    ascent: 0.0,
+                    layout_ascent: margin_ascent,
+                    layout_descent: margin_descent,
+                    style,
+                    break_widths: Vec::new(),
+                };
+                if item.margin_left != 0.0 || item.margin_top != 0.0 || item.margin_bottom != 0.0 {
+                    token
+                        .segments
+                        .push(margin_segment(item.margin_left, item_style.clone()));
+                }
                 token.segments.push(InlineSegment {
                     item: Some(item_index),
                     node_id: None,
@@ -3690,9 +4345,14 @@ fn inline_content_for_parts(
                     layout_ascent: atomic_layout_ascent,
                     layout_descent: atomic_layout_descent,
                     style: item_style.clone(),
+                    break_widths: Vec::new(),
                 });
-                token.width = width + item.horizontal_start + item.horizontal_end;
-                token.line_height = outer_height;
+                token.width = item.margin_left
+                    + width
+                    + item.horizontal_start
+                    + item.horizontal_end
+                    + item.margin_right;
+                token.line_height = margin_height;
                 if let Some(mut replaced) = replaced {
                     if replaced.strut.is_some() {
                         let (strut_ascent, strut_descent) = *strut.get_or_insert_with(|| {
@@ -3723,9 +4383,15 @@ fn inline_content_for_parts(
                             layout_ascent: strut_ascent,
                             layout_descent: strut_descent,
                             style: item_style.clone(),
+                            break_widths: Vec::new(),
                         });
                     }
                     token.replaced = Some(replaced);
+                }
+                if item.margin_right != 0.0 || item.margin_top != 0.0 || item.margin_bottom != 0.0 {
+                    token
+                        .segments
+                        .push(margin_segment(item.margin_right, item_style));
                 }
                 tokens.push(token);
                 index = end;
@@ -3736,39 +4402,63 @@ fn inline_content_for_parts(
                     segment.height = outer_height;
                 }
             }
-            {
-                token.segments.insert(
-                    0,
-                    InlineSegment {
-                        item: Some(item_index),
-                        node_id: None,
-                        text: String::new(),
-                        width: item.horizontal_start,
-                        height: outer_height,
-                        ascent: 0.0,
-                        layout_ascent: atomic_layout_ascent,
-                        layout_descent: atomic_layout_descent,
-                        style: item_style.clone(),
-                    },
-                );
-            }
-            {
-                token.segments.push(InlineSegment {
+            let margin_ascent = atomic_layout_ascent + item.margin_top;
+            let margin_descent = atomic_layout_descent + item.margin_bottom;
+            let margin_height = (outer_height + item.margin_top + item.margin_bottom).max(0.0);
+            let margin_segment = |width: f64, style: TextStyle| InlineSegment {
+                item: None,
+                node_id: None,
+                text: String::new(),
+                width,
+                height: margin_height,
+                ascent: 0.0,
+                layout_ascent: margin_ascent,
+                layout_descent: margin_descent,
+                style,
+                break_widths: Vec::new(),
+            };
+            token.segments.insert(
+                0,
+                InlineSegment {
                     item: Some(item_index),
                     node_id: None,
                     text: String::new(),
-                    width: item.horizontal_end,
+                    width: item.horizontal_start,
                     height: outer_height,
                     ascent: 0.0,
                     layout_ascent: atomic_layout_ascent,
                     layout_descent: atomic_layout_descent,
-                    style: item_style,
-                });
+                    style: item_style.clone(),
+                    break_widths: Vec::new(),
+                },
+            );
+            if item.margin_left != 0.0 || item.margin_top != 0.0 || item.margin_bottom != 0.0 {
+                token
+                    .segments
+                    .insert(0, margin_segment(item.margin_left, item_style.clone()));
             }
-            token.width = item
-                .border_box_width
-                .unwrap_or_else(|| token.segments.iter().map(|segment| segment.width).sum());
-            token.line_height = token.line_height.max(outer_height);
+            token.segments.push(InlineSegment {
+                item: Some(item_index),
+                node_id: None,
+                text: String::new(),
+                width: item.horizontal_end,
+                height: outer_height,
+                ascent: 0.0,
+                layout_ascent: atomic_layout_ascent,
+                layout_descent: atomic_layout_descent,
+                style: item_style.clone(),
+                break_widths: Vec::new(),
+            });
+            if item.margin_right != 0.0 || item.margin_top != 0.0 || item.margin_bottom != 0.0 {
+                token
+                    .segments
+                    .push(margin_segment(item.margin_right, item_style));
+            }
+            token.width = item.border_box_width.map_or_else(
+                || token.segments.iter().map(|segment| segment.width).sum(),
+                |width| item.margin_left + width + item.margin_right,
+            );
+            token.line_height = token.line_height.max(margin_height);
             tokens.push(token);
             index = end;
             continue;
@@ -3893,6 +4583,10 @@ fn table_role(element: &sm::Element, style: &ComputedStyle) -> Option<TableRole>
         keyword(&style.values, sm::StyleProperty::Display),
         &element.tag,
     )
+}
+
+fn caption_side_bottom(style: &ComputedStyle) -> bool {
+    keyword(&style.values, sm::StyleProperty::CaptionSide) == Some("bottom")
 }
 
 fn node_table_role(
@@ -4237,6 +4931,9 @@ impl<'a> Builder<'a> {
                 table_role_from_display(keyword(&style.values, sm::StyleProperty::Display), tag)
         {
             self.table_roles.insert(u64::from(node), role);
+            if role == TableRole::Caption && caption_side_bottom(style) {
+                self.table_caption_bottom.insert(u64::from(node));
+            }
         }
         let leaf_display = keyword(&style.values, sm::StyleProperty::Display)
             .map(str::to_owned)
@@ -4798,6 +5495,21 @@ impl<'a> Builder<'a> {
         }
         let display = keyword(&style.values, sm::StyleProperty::Display)
             .unwrap_or_else(|| default_display(&element.tag));
+        if display == "contents" && display_contents_flattens_tag(&element.tag) {
+            let parent_item_context = self.child_item_context.last().copied().unwrap_or(false);
+            let independent_children = element
+                .children
+                .iter()
+                .all(|child| contents_child_hoists_as_independent_box(child, &style, self.env));
+            if parent_item_context || independent_children {
+                let mut children = Vec::new();
+                for child in &element.children {
+                    children.extend(self.build_node(child, &style, None));
+                }
+                self.env = parent_env;
+                return children;
+            }
+        }
         let inline_group = matches!(
             display,
             "block" | "inline-block" | "inline" | "table-cell" | "table-caption"
@@ -4951,7 +5663,8 @@ impl<'a> Builder<'a> {
                 .unwrap_or(0)
         });
         if role == Some(TableRole::Table) {
-            let mut captions = Vec::new();
+            let mut top_captions = Vec::new();
+            let mut bottom_captions = Vec::new();
             let mut headers = Vec::new();
             let mut rows = Vec::new();
             let mut footers = Vec::new();
@@ -4959,7 +5672,13 @@ impl<'a> Builder<'a> {
             let mut seen_footer = false;
             for child in ordered_children.drain(..) {
                 match self.table_roles.get(&u64::from(child)).copied() {
-                    Some(TableRole::Caption) => captions.push(child),
+                    Some(TableRole::Caption) => {
+                        if self.table_caption_bottom.contains(&u64::from(child)) {
+                            bottom_captions.push(child);
+                        } else {
+                            top_captions.push(child);
+                        }
+                    }
                     Some(TableRole::HeaderGroup) if !seen_header => {
                         seen_header = true;
                         headers.push(child);
@@ -4972,11 +5691,12 @@ impl<'a> Builder<'a> {
                 }
             }
             ordered_children.extend(
-                captions
+                top_captions
                     .into_iter()
                     .chain(headers)
                     .chain(rows)
-                    .chain(footers),
+                    .chain(footers)
+                    .chain(bottom_captions),
             );
         }
         let node = self
@@ -4985,6 +5705,9 @@ impl<'a> Builder<'a> {
             .expect("allocate element");
         if let Some(role) = role {
             self.table_roles.insert(u64::from(node), role);
+            if role == TableRole::Caption && caption_side_bottom(&style) {
+                self.table_caption_bottom.insert(u64::from(node));
+            }
         }
         for child in &children {
             if let Some(record) = self
@@ -5323,7 +6046,7 @@ fn measure_inline_tokens(
             .fold(0.0f64, f64::max);
         return measure_inline_tokens(tokens, Some(width), false, false, fallback_line_height, &[]);
     }
-    let tokens = fit_replaced_tokens(tokens, width_limit);
+    let tokens = prepare_inline_tokens(tokens, width_limit, no_wrap, floats);
     let lines = layout_inline_tokens(&tokens, width_limit, no_wrap, fallback_line_height, floats);
     let width = lines.iter().map(|line| line.width).fold(0.0f64, f64::max);
     let height = lines
@@ -5385,7 +6108,7 @@ fn inline_item_bounds_impl(
     no_wrap: bool,
     floats: &[FloatRect],
 ) -> Vec<Option<(f64, f64, f64, f64)>> {
-    let tokens = fit_replaced_tokens(tokens, Some(width));
+    let tokens = prepare_inline_tokens(tokens, Some(width), no_wrap, floats);
     let tokens = tokens.as_ref();
     let lines = layout_inline_tokens(tokens, Some(width), no_wrap, container_line_height, floats);
     let mut bounds = vec![None::<(f64, f64, f64, f64)>; item_count];
@@ -5425,7 +6148,18 @@ fn inline_item_bounds_impl(
                     .is_some_and(|replaced| replaced.strut.is_some());
                 for segment in &token.segments {
                     if let Some(item) = segment.item {
-                        let segment_y = if baseline_replaced {
+                        let baseline_atomic = segment.item.is_some_and(|item| {
+                            items.is_some_and(|items| {
+                                items[item].atomic
+                                    && (items[item].margin_top != 0.0
+                                        || items[item].margin_bottom != 0.0)
+                                    && matches!(
+                                        items[item].vertical_align.as_deref(),
+                                        None | Some("baseline")
+                                    )
+                            })
+                        });
+                        let segment_y = if baseline_replaced || baseline_atomic {
                             line_baseline - segment.layout_ascent
                         } else {
                             line_y + (line.line_height - segment.height).max(0.0) / 2.0
@@ -5470,7 +6204,7 @@ fn inline_text_fragments(
     no_wrap: bool,
     floats: &[FloatRect],
 ) -> Vec<TextLineFragment> {
-    let tokens = fit_replaced_tokens(tokens, Some(width));
+    let tokens = prepare_inline_tokens(tokens, Some(width), no_wrap, floats);
     let tokens = tokens.as_ref();
     let lines = layout_inline_tokens(tokens, Some(width), no_wrap, container_line_height, floats);
     let mut fragments = Vec::new();
@@ -6760,10 +7494,7 @@ fn prepare_inline_out_of_flow(builder: &mut Builder<'_>) -> Result<(), LayoutErr
             let Some(subtree) = item.subtree.as_ref() else {
                 continue;
             };
-            if subtree.out_of_flow.is_empty()
-                || item.border_box_width.is_none()
-                || item.border_box_height.is_none()
-            {
+            if subtree.out_of_flow.is_empty() {
                 continue;
             }
             let Some((left, top, right, bottom)) = bounds.get(item_index).copied().flatten() else {
@@ -6805,12 +7536,30 @@ fn prepare_inline_out_of_flow(builder: &mut Builder<'_>) -> Result<(), LayoutErr
     for job in jobs {
         let (tree, facts) =
             layout_model_with_facts(&job.model, &job.input, &mut *builder.measurer)?;
+        // Extracted floats are removed from the inline contents before the atomic box is
+        // measured. That is sound only while they do not increase the box's automatic or
+        // min-height bottom; otherwise the independent formatting context would have been
+        // taller (CSS 2.1 §10.6.7) and the measured size used for the subtree was wrong.
+        let float_overflows = tree.root.children.iter().any(|child| {
+            facts.get(&child.id).is_some_and(|fact| {
+                fact.float.is_some()
+                    && child.y + child.height + fact.margin.bottom
+                        > tree.root.y + tree.root.height + 0.01
+            })
+        });
         if let Some(item) = builder
             .records
             .get_mut(job.record_index)
             .and_then(|record| record.inline_items.get_mut(job.item_index))
             && let Some(subtree) = item.subtree.as_mut()
         {
+            if float_overflows {
+                let reason =
+                    "float: float height inside an atomic inline box is not proven".to_owned();
+                if !item.unresolved.contains(&reason) {
+                    item.unresolved.push(reason);
+                }
+            }
             subtree.root = Some(Box::new(tree.root));
         }
         builder.inline_facts.extend(facts);
@@ -6889,6 +7638,7 @@ pub fn layout_model_with_facts(
         tables: Vec::new(),
         table_row_column: None,
         table_roles: BTreeMap::new(),
+        table_caption_bottom: BTreeSet::new(),
         child_item_context: Vec::new(),
         root_line_height: None,
         root_element_seen: false,
@@ -7036,6 +7786,7 @@ mod tests {
             },
             line_height: Some(12.0),
             white_space: "normal".to_owned(),
+            overflow_wrap: "normal".to_owned(),
         }
     }
 
@@ -7051,6 +7802,7 @@ mod tests {
                 layout_ascent: 8.0,
                 layout_descent: 2.0,
                 style: test_text_style(),
+                break_widths: Vec::new(),
             }],
             width,
             line_height: 12.0,
@@ -7243,6 +7995,51 @@ mod tests {
     }
 
     #[test]
+    fn display_contents_children_participate_in_parent_flex_layout() {
+        let mut first = element("contents-first", "div", Vec::new());
+        first
+            .style
+            .push(declaration(sm::StyleProperty::Width, px(20.0)));
+        first
+            .style
+            .push(declaration(sm::StyleProperty::Height, px(10.0)));
+        let mut second = element("contents-second", "div", Vec::new());
+        second
+            .style
+            .push(declaration(sm::StyleProperty::Width, px(30.0)));
+        second
+            .style
+            .push(declaration(sm::StyleProperty::Height, px(10.0)));
+        let wrapper = displayed(
+            element(
+                "contents-wrapper",
+                "div",
+                vec![sm::Node::Element(first), sm::Node::Element(second)],
+            ),
+            "contents",
+        );
+        let root = displayed(
+            element("root", "div", vec![sm::Node::Element(wrapper)]),
+            "flex",
+        );
+        let tree = layout_test_tree(root);
+        let mut boxes = Vec::new();
+        flatten_boxes(&tree.root, &mut boxes);
+        assert!(
+            !boxes.iter().any(|node| node.id == "contents-wrapper"),
+            "{tree:#?}"
+        );
+        let first = box_by_id(&tree, "contents-first");
+        let second = box_by_id(&tree, "contents-second");
+        assert!(
+            (second.x - first.x - 20.0).abs() < 0.001,
+            "{first:?} {second:?}"
+        );
+        assert!((first.width - 20.0).abs() < 0.001, "{first:?}");
+        assert!((second.width - 30.0).abs() < 0.001, "{second:?}");
+    }
+
+    #[test]
     fn font_relative_lengths_resolve_from_measurer_metrics() {
         let mut wide = element("ch-width", "div", Vec::new());
         wide.style.push(declaration(
@@ -7394,6 +8191,29 @@ mod tests {
         let inner = box_by_id(&tree, "inner-percent");
         assert!((child.height - 452.0).abs() < 0.001, "{child:?}");
         assert!((inner.height - 452.0).abs() < 0.001, "{inner:?}");
+    }
+
+    #[test]
+    fn percentless_calc_min_height_sizes_a_replaced_input() {
+        let mut input = element("calc-input", "input", Vec::new());
+        input.style.extend([
+            declaration(sm::StyleProperty::Display, keyword("block")),
+            declaration(sm::StyleProperty::Width, px(100.0)),
+            declaration(sm::StyleProperty::FontSize, px(16.0)),
+            declaration(
+                sm::StyleProperty::MinHeight,
+                sm::StyleValue::Unresolved {
+                    reason: "test unresolved calc".to_owned(),
+                    text: "calc(1.5em + .5rem + calc(1px * 2))".to_owned(),
+                    refinement: None,
+                },
+            ),
+        ]);
+        let root = element("root", "div", vec![sm::Node::Element(input)]);
+        let tree = layout_test_tree(root);
+        let input_box = box_by_id(&tree, "calc-input");
+        assert!((input_box.height - 34.0).abs() < 0.001, "{input_box:?}");
+        assert!(input_box.unresolved.is_empty(), "{input_box:?}");
     }
 
     #[test]
@@ -8392,6 +9212,49 @@ mod tests {
         flatten_boxes(&tree.root, &mut boxes);
         assert!(!boxes.iter().any(|node| node.id == "column"));
         assert!(!boxes.iter().any(|node| node.id == "columns"));
+    }
+
+    #[test]
+    fn inherited_caption_side_bottom_places_the_caption_below_the_table_rows() {
+        let caption = displayed(
+            element(
+                "bottom-caption",
+                "caption",
+                vec![text("bottom-caption-text", "Caption below")],
+            ),
+            "table-caption",
+        );
+        let body = table_group(
+            "bottom-body",
+            "tbody",
+            "table-row-group",
+            vec![table_row(
+                "bottom-row",
+                vec![table_cell("bottom-cell", "td", "body")],
+            )],
+        );
+        let mut table = displayed(
+            element(
+                "bottom-table",
+                "table",
+                vec![sm::Node::Element(body), sm::Node::Element(caption)],
+            ),
+            "table",
+        );
+        table.style.push(declaration(
+            sm::StyleProperty::CaptionSide,
+            keyword("bottom"),
+        ));
+
+        let tree = layout_test_tree(table);
+        let caption_box = box_by_id(&tree, "bottom-caption");
+        let body_box = box_by_id(&tree, "bottom-body");
+        assert!(caption_box.height > 0.0, "{caption_box:?}");
+        assert!(body_box.height > 0.0, "{body_box:?}");
+        assert!(
+            caption_box.y >= body_box.y + body_box.height - 0.01,
+            "caption must follow the table rows: caption {caption_box:?}, body {body_box:?}"
+        );
     }
 
     #[test]
@@ -9722,6 +10585,73 @@ mod tests {
     }
 
     #[test]
+    fn vertical_align_lengths_shift_replaced_boxes_against_the_line_strut() {
+        fn literal(value: &str) -> sm::Expr {
+            sm::Expr::Literal {
+                value: serde_json::Value::String(value.to_owned()),
+            }
+        }
+        fn icon(id: &str, align: sm::StyleValue) -> sm::Element {
+            let mut icon = element(id, "svg", Vec::new());
+            icon.props.insert("width".to_owned(), literal("16"));
+            icon.props.insert("height".to_owned(), literal("16"));
+            icon.props
+                .insert("viewBox".to_owned(), literal("0 0 16 16"));
+            icon.style.extend([
+                declaration(sm::StyleProperty::Display, keyword("inline-block")),
+                declaration(sm::StyleProperty::VerticalAlign, align),
+            ]);
+            icon
+        }
+        fn case(id: &str, align: sm::StyleValue) -> sm::Element {
+            let mut case = element(
+                id,
+                "div",
+                vec![
+                    text(&format!("{id}-before"), "x"),
+                    sm::Node::Element(icon(&format!("{id}-icon"), align)),
+                    text(&format!("{id}-after"), "x"),
+                ],
+            );
+            case.style.extend([
+                declaration(sm::StyleProperty::Width, px(300.0)),
+                declaration(sm::StyleProperty::FontSize, px(16.0)),
+                declaration(sm::StyleProperty::LineHeight, px(24.0)),
+            ]);
+            case
+        }
+        let cases = [
+            ("baseline", keyword("baseline"), 1.5, 24.0),
+            ("down2", px(-2.0), 3.5, 24.0),
+            ("up2", px(2.0), 0.0, 24.5),
+            ("downrem", length(-0.125, sm::LengthUnit::Rem), 3.5, 24.0),
+            ("up50", length(50.0, sm::LengthUnit::Percent), 0.0, 34.5),
+            ("down50", length(-50.0, sm::LengthUnit::Percent), 13.5, 29.5),
+        ];
+        let root = element(
+            "root",
+            "div",
+            cases
+                .iter()
+                .map(|(id, align, _, _)| sm::Node::Element(case(id, align.clone())))
+                .collect(),
+        );
+        let tree = layout_test_tree(root);
+        for (id, _, icon_y, case_height) in cases {
+            let case_box = box_by_id(&tree, id);
+            let icon_box = box_by_id(&tree, &format!("{id}-icon"));
+            assert!(
+                (case_box.height - case_height).abs() < 0.01,
+                "{id}: case {case_box:?}"
+            );
+            assert!(
+                (icon_box.y - case_box.y - icon_y).abs() < 0.01,
+                "{id}: icon {icon_box:?} in {case_box:?}"
+            );
+        }
+    }
+
+    #[test]
     fn unproven_aspect_ratio_does_not_invalidate_two_definite_replaced_dimensions() {
         fn literal(value: &str) -> sm::Expr {
             sm::Expr::Literal {
@@ -9960,6 +10890,48 @@ mod tests {
             assert!(image_box.unresolved.is_empty(), "{image_box:?}");
         }
     }
+    #[test]
+    fn percentage_width_replaced_child_of_definite_atomic_inline_resolves_against_it() {
+        fn literal_number(value: u64) -> sm::Expr {
+            sm::Expr::Literal {
+                value: serde_json::Value::Number(value.into()),
+            }
+        }
+        let mut image = element("avatar-image", "img", Vec::new());
+        image
+            .props
+            .insert("intrinsicWidth".to_owned(), literal_number(128));
+        image
+            .props
+            .insert("intrinsicHeight".to_owned(), literal_number(128));
+        image.style.extend([
+            declaration(
+                sm::StyleProperty::Width,
+                length(100.0, sm::LengthUnit::Percent),
+            ),
+            declaration(sm::StyleProperty::Height, keyword("auto")),
+            declaration(sm::StyleProperty::BoxSizing, keyword("border-box")),
+        ]);
+        let mut avatar = element("avatar", "span", vec![sm::Node::Element(image)]);
+        avatar.style.extend([
+            declaration(sm::StyleProperty::Display, keyword("inline-flex")),
+            declaration(sm::StyleProperty::Width, px(40.0)),
+            declaration(sm::StyleProperty::Height, px(40.0)),
+            declaration(sm::StyleProperty::BoxSizing, keyword("border-box")),
+        ]);
+        let root = element("root", "div", vec![sm::Node::Element(avatar)]);
+        let tree = layout_test_tree(root);
+        let avatar_box = box_by_id(&tree, "avatar");
+        let image_box = box_by_id(&tree, "avatar-image");
+        assert!((avatar_box.width - 40.0).abs() < 0.01, "{avatar_box:?}");
+        assert!((image_box.width - 40.0).abs() < 0.01, "{image_box:?}");
+        assert!((image_box.height - 40.0).abs() < 0.01, "{image_box:?}");
+        assert!((image_box.x - avatar_box.x).abs() < 0.01, "{image_box:?}");
+        assert!((image_box.y - avatar_box.y).abs() < 0.01, "{image_box:?}");
+        assert!(image_box.unresolved.is_empty(), "{image_box:?}");
+        assert!(avatar_box.unresolved.is_empty(), "{avatar_box:?}");
+    }
+
     #[test]
     fn block_display_svg_inside_atomic_inline_boxes_is_sized_from_css() {
         fn literal(value: &str) -> sm::Expr {

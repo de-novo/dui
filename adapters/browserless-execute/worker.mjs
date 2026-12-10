@@ -1169,14 +1169,19 @@ function measuredRectFrom(element, api, found) {
 function measuredNumber(element, api) {
   const found = measurementBoxFor(element);
   let value = found.box ? found.box[api] : undefined;
-  // The root element's client area is the viewport in standards mode; the reference
-  // engine runs without scrollbars, so it equals the window's inner size.
+  let proofBox = found.box;
+  // CSSOM View §7.1: in standards mode the root element's client width and height are
+  // the viewport dimensions excluding scrollbars, independent of the root element's own
+  // CSS box. The reference engine runs without scrollbars, so they equal the inner size.
   if (element === window.document.documentElement && window.document.compatMode === 'CSS1Compat') {
     if (api === 'clientWidth') value = width;
     if (api === 'clientHeight') value = height;
+    if (api === 'clientWidth' || api === 'clientHeight') {
+      proofBox ??= { viewportRootClientArea: true };
+    }
   }
   if (typeof value !== 'number' || !Number.isFinite(value)) value = NaN;
-  const known = Number.isFinite(value) ? found : { ...found, box: null };
+  const known = Number.isFinite(value) ? { ...found, box: proofBox } : { ...found, box: null };
   recordMeasurementRead(element, api, known, roundedMeasurement(value));
   if (!Number.isFinite(value)) noteNonFiniteLayoutAnswer(element, api);
   return value;
@@ -1285,8 +1290,12 @@ installMeasurementBridge();
 function intersectionRectFor(element, api) {
   const found = measurementBoxFor(element);
   if (found.box?.hidden) {
-    recordMeasurementRead(element, api, { ...found, box: null });
-    return null;
+    // A proven display:none subtree has no layout box, so it cannot intersect any root.
+    // Keep the read proven instead of conflating it with an unknown layout box.
+    const rect = rectObject(0, 0, 0, 0);
+    rect.displayNone = true;
+    recordMeasurementRead(element, api, found, rectMeasurementAnswer(rect));
+    return rect;
   }
   const useVisual = found.box && transformNeedsVisualRect(element);
   const box = useVisual && found.box.visualStatus === 'unresolved' ? null : found.box;
@@ -1355,6 +1364,16 @@ function computeIntersection(element, root, rootMargin, api) {
     rootRect.width + margin.left + margin.right,
     rootRect.height + margin.top + margin.bottom,
   );
+  if (targetRect.displayNone) {
+    return {
+      status: 'not-intersecting',
+      targetRect,
+      rootRect: expandedRoot,
+      intersectionRect: rectObject(0, 0, 0, 0),
+      intersectionRatio: 0,
+      isIntersecting: false,
+    };
+  }
   const intersectionRect = rectangleIntersection(targetRect, expandedRoot);
   const targetArea = targetRect.width * targetRect.height;
   const intersectionArea = intersectionRect.width * intersectionRect.height;
