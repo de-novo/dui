@@ -1309,16 +1309,14 @@ fn container_size_feature(
 ) -> bool {
     let lower = inner.trim().to_ascii_lowercase();
     let width_feature = |name: &str| matches!(name, "width" | "min-width" | "max-width");
-    let inline_feature = |name: &str| {
-        matches!(
-            name,
-            "inline-size" | "min-inline-size" | "max-inline-size"
-        )
-    };
+    let inline_feature =
+        |name: &str| matches!(name, "inline-size" | "min-inline-size" | "max-inline-size");
     if let Some((name, value)) = lower.split_once(':') {
         let name = name.trim();
         let value = value.trim();
-        let inline = name.starts_with("min-inline") || name.starts_with("max-inline") || name == "inline-size";
+        let inline = name.starts_with("min-inline")
+            || name.starts_with("max-inline")
+            || name == "inline-size";
         if !(width_feature(name) || inline_feature(name)) {
             return false;
         }
@@ -1391,10 +1389,9 @@ fn container_size_feature(
         (2, 5) => {
             // length <op> width <op> length; both comparisons must point the same way
             // for a contiguous range.
-            let (Some(left), Some(right)) = (
-                container_length(tokens[0]),
-                container_length(tokens[4]),
-            ) else {
+            let (Some(left), Some(right)) =
+                (container_length(tokens[0]), container_length(tokens[4]))
+            else {
                 return false;
             };
             container_range_bound(min_width, max_width, tokens[1], left, true);
@@ -1482,7 +1479,8 @@ pub fn container_condition(prelude: &str) -> m::BuiltCssContainerCondition {
             break;
         };
         if inner.starts_with("style(") || inner.starts_with("style (") {
-            out.unsupported.push(format!("container-feature:style:{part}"));
+            out.unsupported
+                .push(format!("container-feature:style:{part}"));
             continue;
         }
         let mut min = None;
@@ -3319,9 +3317,9 @@ pub fn expand_declaration(
                     if idents.is_empty()
                         || idents.iter().any(|ident| {
                             ident.is_empty()
-                                || !ident.bytes().all(|b| {
-                                    b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_')
-                                })
+                                || !ident
+                                    .bytes()
+                                    .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
                                 || ident.bytes().next().is_some_and(|b| b.is_ascii_digit())
                                 || matches!(*ident, "none" | "and" | "not" | "or")
                         })

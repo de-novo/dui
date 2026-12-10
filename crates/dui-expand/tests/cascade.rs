@@ -4171,7 +4171,9 @@ fn scale_rule(id: &str, order: u32, x: f64, y: f64) -> Value {
         order,
         false,
         "scale",
-        vec![json!({"cssProperty":"scale","value":{"kind":"transforms","operations":[{"scale":{"x":x,"y":y}}]}})],
+        vec![
+            json!({"cssProperty":"scale","value":{"kind":"transforms","operations":[{"scale":{"x":x,"y":y}}]}}),
+        ],
         json!(null),
     )
 }
@@ -4211,7 +4213,9 @@ fn scale_and_translate_compose_in_specified_order() {
         2,
         false,
         "translate",
-        vec![json!({"cssProperty":"translate","value":{"kind":"transforms","operations":[{"translate":{"x":{"value":10.0,"unit":"px"},"y":{"value":0.0,"unit":"px"}}}]}})],
+        vec![
+            json!({"cssProperty":"translate","value":{"kind":"transforms","operations":[{"translate":{"x":{"value":10.0,"unit":"px"},"y":{"value":0.0,"unit":"px"}}}]}}),
+        ],
         json!(null),
     );
     let expanded = expand(
@@ -4226,8 +4230,10 @@ fn scale_and_translate_compose_in_specified_order() {
     let Some(sm::StyleValue::Transforms { operations }) = transform(&target) else {
         panic!("scale and translate must compose: {target:#?}")
     };
-    let [sm::TransformOperation::Scale(_), sm::TransformOperation::Translate(translate)] =
-        operations.as_slice()
+    let [
+        sm::TransformOperation::Scale(_),
+        sm::TransformOperation::Translate(translate),
+    ] = operations.as_slice()
     else {
         panic!("paint order must scale first and translate last: {operations:?}")
     };
@@ -4247,7 +4253,9 @@ fn transform_list_composes_before_independent_scale() {
         2,
         false,
         "transform",
-        vec![json!({"cssProperty":"transform","value":{"kind":"transforms","operations":[{"translate":{"x":{"value":5.0,"unit":"px"},"y":{"value":0.0,"unit":"px"}}}]}})],
+        vec![
+            json!({"cssProperty":"transform","value":{"kind":"transforms","operations":[{"translate":{"x":{"value":5.0,"unit":"px"},"y":{"value":0.0,"unit":"px"}}}]}}),
+        ],
         json!(null),
     );
     let expanded = expand(
@@ -4262,8 +4270,10 @@ fn transform_list_composes_before_independent_scale() {
     let Some(sm::StyleValue::Transforms { operations }) = transform(&target) else {
         panic!("transform list and scale must compose: {target:#?}")
     };
-    let [sm::TransformOperation::Translate(_), sm::TransformOperation::Scale(_)] =
-        operations.as_slice()
+    let [
+        sm::TransformOperation::Translate(_),
+        sm::TransformOperation::Scale(_),
+    ] = operations.as_slice()
     else {
         panic!("the transform list paints before the independent scale: {operations:?}")
     };
@@ -4286,7 +4296,11 @@ fn contributing_rotate_keeps_the_composed_transform_unresolved() {
         json!(null),
     );
     let expanded = expand(
-        &model(root, vec![rotate_rule.clone(), scale_rule("r-scale", 1, 2.0, 2.0)], vec![]),
+        &model(
+            root,
+            vec![rotate_rule.clone(), scale_rule("r-scale", 1, 2.0, 2.0)],
+            vec![],
+        ),
         Some(800.0),
     );
     let target = target(&expanded.model);
@@ -4313,7 +4327,11 @@ fn inert_rotate_none_does_not_block_scale_composition() {
         json!(null),
     );
     let expanded = expand(
-        &model(root, vec![rotate_rule.clone(), scale_rule("r-scale", 1, 2.0, 2.0)], vec![]),
+        &model(
+            root,
+            vec![rotate_rule.clone(), scale_rule("r-scale", 1, 2.0, 2.0)],
+            vec![],
+        ),
         Some(800.0),
     );
     let target = target(&expanded.model);
@@ -7752,7 +7770,12 @@ fn container_query_case(
             json!(null),
         ));
     }
-    let mut queried = width_rule("r-queried", json!({"compounds":[class(&["card"])]}), 3, 42.0);
+    let mut queried = width_rule(
+        "r-queried",
+        json!({"compounds":[class(&["card"])]}),
+        3,
+        42.0,
+    );
     queried["containers"] = json!([query]);
     rules.push(queried);
     rules.sort_by_key(|rule| rule["id"].as_str().map(str::to_owned));
@@ -7908,7 +7931,12 @@ fn list_style_type_inherits_from_the_list_to_items() {
     let item = element("item@0", "li", "item", vec![], vec![]);
     let list = element("list@0", "ul", "list", vec![item], vec![]);
     let root = element("root@0", "section", "shell", vec![list], vec![]);
-    let dummy = width_rule("r-unused", json!({"compounds":[class(&["unused"])]}), 1, 42.0);
+    let dummy = width_rule(
+        "r-unused",
+        json!({"compounds":[class(&["unused"])]}),
+        1,
+        42.0,
+    );
     let expanded = expand(&model(root, vec![dummy], vec![]), Some(800.0));
     let item = nested_target(&expanded.model, &[0, 0]);
     let value = item
@@ -7958,7 +7986,12 @@ fn svg_transform_presentation_attribute_types_unitless_translations() {
     group["props"]["transform"] = json!({"kind":"literal","value":"translate(0 -10)"});
     let image = element("image@0", "svg", "chart", vec![group], vec![]);
     let root = element("root@0", "section", "shell", vec![image], vec![]);
-    let dummy = width_rule("r-unused", json!({"compounds":[class(&["unused"])]}), 1, 42.0);
+    let dummy = width_rule(
+        "r-unused",
+        json!({"compounds":[class(&["unused"])]}),
+        1,
+        42.0,
+    );
     let expanded = expand(&model(root, vec![dummy], vec![]), Some(800.0));
     let group = nested_target(&expanded.model, &[0, 0]);
     let value = group
@@ -7971,7 +8004,8 @@ fn svg_transform_presentation_attribute_types_unitless_translations() {
     };
     let serialized = serde_json::to_value(operations).expect("serialize operations");
     assert!(
-        serialized == json!([{"translate":{"x":{"value":0,"unit":"px"},"y":{"value":-10,"unit":"px"}}}]),
+        serialized
+            == json!([{"translate":{"x":{"value":0,"unit":"px"},"y":{"value":-10,"unit":"px"}}}]),
         "unitless numbers are user units in the SVG attribute grammar: {serialized}"
     );
 }

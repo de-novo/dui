@@ -408,7 +408,11 @@ mod tests {
         assert_eq!(scale("2 3"), (2.0, 3.0));
         assert_eq!(scale("50%"), (0.5, 0.5));
         assert_eq!(scale("100% 25%"), (1.0, 0.25));
-        assert_eq!(scale("2 3 1"), (2.0, 3.0), "an exact z of 1 is two-dimensional");
+        assert_eq!(
+            scale("2 3 1"),
+            (2.0, 3.0),
+            "an exact z of 1 is two-dimensional"
+        );
         assert_eq!(scale("2 3 100%"), (2.0, 3.0));
         assert_eq!(scale("calc(.25 * 4)"), (1.0, 1.0));
         assert_eq!(scale("calc(100% / 2)"), (0.5, 0.5));
@@ -422,10 +426,7 @@ mod tests {
                 panic!("scale must keep a declaration: {raw}")
             };
             assert_eq!(props, vec![P::Transform]);
-            assert!(
-                matches!(value, V::Unresolved { .. }),
-                "{raw}: {value:?}"
-            );
+            assert!(matches!(value, V::Unresolved { .. }), "{raw}: {value:?}");
         }
     }
 
