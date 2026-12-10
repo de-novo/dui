@@ -10717,8 +10717,16 @@ fn compute_font_size_inherited(
                 viewport,
             ) {
                 Ok(Some(specified)) if specified.is_finite() => {
-                    let absolutely_sized =
-                        font_size_length_absolutely_sized(*unit, parent_font_size);
+                    // Extraction may fold a single-term math function such as
+                    // `calc(.25em)` into a plain length. The declared math function still
+                    // decides Chromium's provenance: length-typed math is absolutely sized,
+                    // and only a percentage-typed result follows the percentage path.
+                    let declared_math = font_size_math_text(value, from).is_some();
+                    let absolutely_sized = if declared_math && *unit != sm::LengthUnit::Percent {
+                        true
+                    } else {
+                        font_size_length_absolutely_sized(*unit, parent_font_size)
+                    };
                     let Some(state) = FontSizeState::new(specified, absolutely_sized, minimums)
                     else {
                         return (value.clone(), None);
@@ -15123,6 +15131,56 @@ mod inherited_font_relative_tests {
             "line-height 50% uses the clamped computed 6px font size: {:?}",
             effective_value(child, sm::StyleProperty::LineHeight)
         );
+    }
+
+    #[test]
+    fn folded_math_font_size_keeps_math_provenance() {
+        let root = elem(
+            "root16",
+            "div",
+            vec![],
+            vec![
+                elem(
+                    "folded-calc-em",
+                    "div",
+                    vec![style_decl(
+                        "fontSize",
+                        json!({"kind": "length", "value": 0.25, "unit": "em"}),
+                        "font-size: calc(.25em);",
+                    )],
+                    vec![],
+                ),
+                elem(
+                    "folded-calc-percent",
+                    "div",
+                    vec![style_decl(
+                        "fontSize",
+                        json!({"kind": "length", "value": 25, "unit": "percent"}),
+                        "font-size: calc(25%);",
+                    )],
+                    vec![],
+                ),
+                elem(
+                    "plain-em",
+                    "div",
+                    vec![style_decl(
+                        "fontSize",
+                        json!({"kind": "length", "value": 0.25, "unit": "em"}),
+                        "font-size: .25em;",
+                    )],
+                    vec![],
+                ),
+            ],
+        );
+        let expanded = expand_tree_with_minimums(root, floor6());
+        assert_font(find_by_id(&expanded, "folded-calc-em"), 4.0, 4.0, true);
+        assert_font(
+            find_by_id(&expanded, "folded-calc-percent"),
+            4.0,
+            6.0,
+            false,
+        );
+        assert_font(find_by_id(&expanded, "plain-em"), 4.0, 6.0, false);
     }
 
     #[test]
