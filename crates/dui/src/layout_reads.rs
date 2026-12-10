@@ -662,6 +662,31 @@ fn text_has_unproven_line_overflow(node: &BoxNode) -> bool {
         .any(|fragment| !text_line_overflow_is_irreducible(node, fragment.line))
 }
 
+fn vertical_align_length_value(value: &sm::StyleValue) -> bool {
+    match value {
+        sm::StyleValue::Length { .. } | sm::StyleValue::Clamp { .. } => true,
+        sm::StyleValue::Token {
+            resolved: Some(resolved),
+            ..
+        } => vertical_align_length_value(resolved),
+        _ => false,
+    }
+}
+
+/// `dui-layout` currently proves vertical-align lengths only for inline-level replaced
+/// elements whose object box participates as one atomic inline item. The same value on a
+/// non-replaced inline box, an atomic inline container, or a table cell follows different
+/// baseline/alignment rules and must stay unknown rather than being silently ignored.
+fn vertical_align_length_unproven(display: &str, tag: &str) -> bool {
+    let applies = matches!(
+        display,
+        "inline" | "inline-block" | "inline-flex" | "inline-grid" | "inline-table" | "table-cell"
+    );
+    let implemented =
+        matches!(tag, "img" | "canvas" | "svg") && matches!(display, "inline" | "inline-block");
+    applies && !implemented
+}
+
 /// An element `dui-layout` did not lay out as a box of its own although its parent is
 /// laid out: it is part of an ancestor's inline content (text with nested inline
 /// elements, or a form control's options), which the ancestor's box measures as a whole.
@@ -673,11 +698,13 @@ fn folded(
     proof: Proof,
     ignored_unmodeled: &std::collections::BTreeSet<String>,
     float_inapplicable: bool,
+    vertical_align_unproven: bool,
 ) -> LocalProof {
     let column = ["col", "colgroup"]
         .iter()
         .any(|tag| element.tag.eq_ignore_ascii_case(tag));
-    let unknown = column
+    let unknown = vertical_align_unproven
+        || column
         || !own_geometry_unknowns(element, None, true, ignored_unmodeled, float_inapplicable)
             .is_empty()
         || element.style.iter().any(|declaration| {
@@ -868,6 +895,23 @@ impl<'a> Context<'a> {
             .as_deref()
             .and_then(|parent| self.style_keyword(parent, sm::StyleProperty::Display));
         float_cannot_affect_layout(position, parent_display)
+    }
+
+    fn vertical_align_length_unproven(&self, id: &str) -> bool {
+        let Some(entry) = self.elements.get(id) else {
+            return false;
+        };
+        let Some(value) = style_value(&entry.element, sm::StyleProperty::VerticalAlign) else {
+            return false;
+        };
+        if !vertical_align_length_value(value) {
+            return false;
+        }
+        let display = self
+            .display_value(id)
+            .unwrap_or_else(|| "inline".to_owned())
+            .to_ascii_lowercase();
+        vertical_align_length_unproven(&display, &entry.element.tag.to_ascii_lowercase())
     }
 
     fn computed_list_values(&self, id: &str) -> Option<ListStyleValues> {
@@ -1439,6 +1483,7 @@ impl<'a> Context<'a> {
         let node = self.boxes.get(id).copied();
         let ignored_unmodeled = self.unmodeled_no_effect_properties(id);
         let float_inapplicable = self.float_inapplicable(id);
+        let vertical_align_unproven = self.vertical_align_length_unproven(id);
         if let Some(parent) = parent {
             match self.local_proof(&parent).proof {
                 Proof::Hidden => return inherited(Proof::Hidden),
@@ -1474,6 +1519,7 @@ impl<'a> Context<'a> {
                     Proof::Unproven("an ancestor was not laid out".to_owned()),
                     &ignored_unmodeled,
                     float_inapplicable,
+                    vertical_align_unproven,
                 );
             }
         }
@@ -1513,6 +1559,7 @@ impl<'a> Context<'a> {
                     Proof::Unproven("element was not laid out".to_owned()),
                     &ignored_unmodeled,
                     float_inapplicable,
+                    vertical_align_unproven,
                 );
             }
         }
@@ -1522,10 +1569,16 @@ impl<'a> Context<'a> {
                 Proof::Unproven("element was not laid out".to_owned()),
                 &ignored_unmodeled,
                 float_inapplicable,
+                vertical_align_unproven,
             );
         };
         if !finite(node) {
             return own(Proof::Unproven("box is not finite".to_owned()));
+        }
+        if vertical_align_unproven {
+            return own(Proof::Unproven(
+                "vertical-align length outside inline replaced elements is not proven".to_owned(),
+            ));
         }
         if let Some(reason) = self.modeled_overflow_wrap_unknown(id) {
             return own(Proof::Unproven(reason));
@@ -3925,6 +3978,90 @@ mod tests {
         let facts = LayoutFacts::new();
         let context = dependency_context(&root, &facts);
         assert_eq!(context.modeled_overflow_wrap_unknown("root"), None);
+    }
+
+    fn length_style(
+        element: &mut sm::Element,
+        property: sm::StyleProperty,
+        css_property: &str,
+        value: f64,
+        unit: sm::LengthUnit,
+    ) {
+        element.style.push(sm::StyleDeclaration {
+            important: None,
+            property,
+            value: sm::StyleValue::Length { value, unit },
+            when: None,
+            provenance: None,
+            cascade: None,
+            from: sm::StyleSource {
+                syntax: sm::StyleSyntax::Inline,
+                text: format!("{css_property}:{value}{unit:?}"),
+                location: location(),
+            },
+        });
+    }
+
+    #[test]
+    fn vertical_align_length_outside_inline_replaced_elements_is_not_proven() {
+        let mut inline_block = element("inline-block", "span", Vec::new());
+        display(&mut inline_block, "inline-block");
+        length_style(
+            &mut inline_block,
+            sm::StyleProperty::VerticalAlign,
+            "vertical-align",
+            2.0,
+            sm::LengthUnit::Px,
+        );
+        let mut icon = element("icon", "svg", Vec::new());
+        display(&mut icon, "inline-block");
+        length_style(
+            &mut icon,
+            sm::StyleProperty::VerticalAlign,
+            "vertical-align",
+            2.0,
+            sm::LengthUnit::Px,
+        );
+        let mut block = element("block", "div", Vec::new());
+        display(&mut block, "block");
+        length_style(
+            &mut block,
+            sm::StyleProperty::VerticalAlign,
+            "vertical-align",
+            2.0,
+            sm::LengthUnit::Px,
+        );
+        let mut root_element = element(
+            "root",
+            "main",
+            vec![
+                sm::Node::Element(inline_block),
+                sm::Node::Element(icon),
+                sm::Node::Element(block),
+            ],
+        );
+        display(&mut root_element, "block");
+        let root = sm::Node::Element(root_element);
+        let facts = LayoutFacts::new();
+        let root_box = test_box("root", "main", 0.0, 0.0, 100.0, 100.0, Vec::new());
+        let inline_box = test_box("inline-block", "span", 0.0, 0.0, 10.0, 10.0, Vec::new());
+        let icon_box = test_box("icon", "svg", 0.0, 10.0, 10.0, 10.0, Vec::new());
+        let block_box = test_box("block", "div", 0.0, 20.0, 10.0, 10.0, Vec::new());
+        let mut context = dependency_context(&root, &facts);
+        context.boxes.insert("root".to_owned(), &root_box);
+        context.boxes.insert("inline-block".to_owned(), &inline_box);
+        context.boxes.insert("icon".to_owned(), &icon_box);
+        context.boxes.insert("block".to_owned(), &block_box);
+        assert!(
+            matches!(
+                context.compute_local_proof("inline-block").proof,
+                Proof::Unproven(ref reason) if reason.contains("vertical-align length")
+            ),
+            "inline-block proof: {:?}",
+            context.compute_local_proof("inline-block")
+        );
+        assert_eq!(context.compute_local_proof("icon").proof, Proof::Proven);
+        assert_eq!(context.compute_local_proof("block").proof, Proof::Proven);
     }
 
     #[test]

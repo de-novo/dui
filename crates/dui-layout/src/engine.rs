@@ -8930,6 +8930,69 @@ mod tests {
     }
 
     #[test]
+    fn percent_width_replaced_input_keeps_proven_width_with_calc_min_height() {
+        let mut input = element("exact-input", "input", Vec::new());
+        input.props.insert(
+            "type".to_owned(),
+            sm::Expr::Literal {
+                value: serde_json::Value::String("email".to_owned()),
+            },
+        );
+        input.style.extend([
+            declaration(sm::StyleProperty::Display, keyword("block")),
+            declaration(sm::StyleProperty::BoxSizing, keyword("border-box")),
+            declaration(
+                sm::StyleProperty::Width,
+                length(100.0, sm::LengthUnit::Percent),
+            ),
+            declaration(
+                sm::StyleProperty::FontSize,
+                length(0.875, sm::LengthUnit::Rem),
+            ),
+            declaration(sm::StyleProperty::LineHeight, sm::StyleValue::Number { value: 1.5 }),
+            declaration(sm::StyleProperty::PaddingTop, length(0.25, sm::LengthUnit::Rem)),
+            declaration(sm::StyleProperty::PaddingBottom, length(0.25, sm::LengthUnit::Rem)),
+            declaration(sm::StyleProperty::PaddingStart, length(0.5, sm::LengthUnit::Rem)),
+            declaration(sm::StyleProperty::PaddingEnd, length(0.5, sm::LengthUnit::Rem)),
+            declaration(sm::StyleProperty::BorderTopWidth, px(1.0)),
+            declaration(sm::StyleProperty::BorderBottomWidth, px(1.0)),
+            declaration(sm::StyleProperty::BorderLeftWidth, px(1.0)),
+            declaration(sm::StyleProperty::BorderRightWidth, px(1.0)),
+            declaration(sm::StyleProperty::Appearance, keyword("none")),
+            declaration(sm::StyleProperty::MarginTop, px(0.0)),
+            declaration(sm::StyleProperty::MarginBottom, px(0.0)),
+            declaration(
+                sm::StyleProperty::MinHeight,
+                sm::StyleValue::Unresolved {
+                    reason: "test unresolved calc".to_owned(),
+                    text: "calc(1.5em + .5rem + calc(1px * 2))".to_owned(),
+                    refinement: None,
+                },
+            ),
+        ]);
+        let mut parent = element("parent", "div", vec![sm::Node::Element(input)]);
+        parent.style.extend([
+            declaration(sm::StyleProperty::Display, keyword("block")),
+            declaration(
+                sm::StyleProperty::Width,
+                length(83.33333333, sm::LengthUnit::Percent),
+            ),
+            declaration(sm::StyleProperty::FlexBasis, keyword("auto")),
+        ]);
+        let mut row = element("row", "div", vec![sm::Node::Element(parent)]);
+        row.style.extend([
+            declaration(sm::StyleProperty::Display, keyword("flex")),
+            declaration(sm::StyleProperty::Width, px(1065.1875)),
+        ]);
+        let root = element("root", "div", vec![sm::Node::Element(row)]);
+        let tree = layout_test_tree(root);
+        let input_box = box_by_id(&tree, "exact-input");
+        assert!((input_box.width - 887.65625).abs() < 0.01, "{input_box:?}");
+        assert!((input_box.height - 31.0).abs() < 0.01, "{input_box:?}");
+        assert!(input_box.unresolved.is_empty(), "{input_box:?}");
+    }
+
+    #[test]
     fn percent_font_calc_stays_unresolved_for_normal_flow() {
         let mut child = element("calc-percent", "div", Vec::new());
         child.style.extend([
@@ -11295,6 +11358,27 @@ mod tests {
                 "{property:?}: {icon:?}"
             );
         }
+    }
+
+    #[test]
+    fn percentless_calc_replaced_length_resolves_mixed_font_and_root_units() {
+        let env = LayoutEnvironment {
+            width: 1440.0,
+            height: 920.0,
+            root_font_size: 16.0,
+            font_scale: 1.0,
+            dark: false,
+            font: FontUnitMetrics::default(),
+        };
+        let value = sm::StyleValue::Unresolved {
+            text: "calc(1.5em + .5rem + calc(1px * 2))".to_owned(),
+            reason: "test".to_owned(),
+            refinement: None,
+        };
+        assert_eq!(
+            percentless_calc_replaced_length(&value, env, 14.0),
+            Some(31.0)
+        );
     }
 
     #[test]
