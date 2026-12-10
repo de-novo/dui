@@ -207,7 +207,7 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
                     matches!(lower.as_str(), "none" | "all").then(|| V::Keyword { value: lower }),
                 )
             }
-            "break-inside" | "page-break-inside" | "-webkit-column-break-inside" => {
+            "break-inside" => {
                 let lower = raw.trim().to_ascii_lowercase();
                 (
                     vec![P::BreakInside],
@@ -216,6 +216,14 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
                         "auto" | "avoid" | "avoid-page" | "avoid-column" | "avoid-region"
                     )
                     .then(|| V::Keyword { value: lower }),
+                )
+            }
+            // CSS Fragmentation 3 §3.4: the legacy shorthands accept only `auto | avoid`.
+            "page-break-inside" | "-webkit-column-break-inside" => {
+                let lower = raw.trim().to_ascii_lowercase();
+                (
+                    vec![P::BreakInside],
+                    matches!(lower.as_str(), "auto" | "avoid").then(|| V::Keyword { value: lower }),
                 )
             }
             "grid-column-start" => (
