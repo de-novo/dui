@@ -2136,7 +2136,7 @@ function domAttributeName(element: HTMLElement, name: string): string {
   return name;
 }
 
-function roleTag(node: Json): string {
+function roleTag(node: Json, parentNamespace: NamespaceContext): string {
   const role = node.role;
   if (role === "container") return "div";
   if (role === "text") return "span";
@@ -2147,6 +2147,8 @@ function roleTag(node: Json): string {
   if (role === "listItem") return "li";
   if (role === "scroll") return "div";
   if (role === "link") return "a";
+  if (typeof node.module === "string" && node.module)
+    return parentNamespace === "svg" ? "g" : "span";
   const tag = String(node.tag ?? "div");
   return /^[A-Za-z][A-Za-z0-9._-]*$/.test(tag) ? tag : "div";
 }
@@ -3016,8 +3018,12 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       ? placeholder("image bytes were not materialized", String(node.location?.file ?? ""), "image")
       : canvasReason
         ? placeholder(`unrenderable (${canvasReason})`, String(node.location?.file ?? ""), "canvas")
-        : createElementForTag(node.kind === "layer" ? "div" : roleTag(node), parentNamespace);
+        : createElementForTag(
+            node.kind === "layer" ? "div" : roleTag(node, parentNamespace),
+            parentNamespace,
+          );
     element.dataset.duiNode = node.id;
+    if (typeof node.module === "string" && node.module) element.dataset.duiModule = node.module;
     if (missingImageBytes && typeof node.tag === "string")
       element.dataset.duiReplacedTag = node.tag.toUpperCase();
     if (node.id) targets.set(node.id, element);
