@@ -1405,25 +1405,6 @@ impl<'a> Context<'a> {
                 Proof::Hidden | Proof::Proven => continue,
             };
             if local.taints != Taint::None {
-                if let Ok(path) = std::env::var("DUI_LAYOUT_UNKNOWN_DEBUG") {
-                    if let Some(entry) = self.elements.get(&id) {
-                        let line = serde_json::json!({
-                            "id": id,
-                            "xpath": entry.xpath,
-                            "tag": entry.element.tag,
-                            "reason": reason,
-                            "taint": format!("{:?}", local.taints),
-                        });
-                        use std::io::Write as _;
-                        if let Ok(mut file) = std::fs::OpenOptions::new()
-                            .create(true)
-                            .append(true)
-                            .open(&path)
-                        {
-                            let _ = writeln!(file, "{}", line);
-                        }
-                    }
-                }
                 self.unknowns.entry(id).or_insert((reason, local.taints));
             }
         }

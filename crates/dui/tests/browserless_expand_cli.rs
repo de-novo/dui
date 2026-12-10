@@ -1334,6 +1334,55 @@ document.body.appendChild(root);
     assert_eq!(image["intersection"], "not-intersecting", "{image}");
 }
 
+/// CSSOM View §7.1: the root element's client width is the viewport in standards mode,
+/// even when another part of the root layout cannot be proven.
+#[test]
+fn root_client_width_is_the_viewport_despite_descendant_layout_unknowns() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const style = document.createElement('style');
+style.textContent = '.unknown { width: 20px; height: 20px; zoom: 2; }';
+document.head.appendChild(style);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+root.className = 'host';
+const unknown = document.createElement('div');
+unknown.className = 'unknown';
+root.appendChild(unknown);
+document.body.appendChild(root);
+const width = document.documentElement.clientWidth;
+if (Number.isFinite(width)) root.setAttribute('data-root-client-width', String(width));
+"#,
+    );
+    let out = directory.path().join("root-client-width.json");
+    let report = directory.path().join("root-client-width-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    let report = report_json(&report);
+    let reads = report["measurementReads"]["reads"]
+        .as_array()
+        .expect("reads");
+    let client_width = reads
+        .iter()
+        .find(|entry| entry["api"] == "clientWidth" && entry["xpath"] == "/html[1]")
+        .expect("root clientWidth read");
+    assert_eq!(client_width["status"], "known", "{reads:?}");
+    assert_eq!(client_width["answer"], 390, "{client_width}");
+    assert_eq!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{}",
+        report["measurementReads"]
+    );
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let host = find_element_by_class(&root, "host").expect("host");
+    assert_eq!(
+        host["props"]["data-root-client-width"]["value"], "390",
+        "{host}"
+    );
+}
+
 #[test]
 fn layout_bridge_answers_a_read_with_the_same_nodes_settled_box() {
     // At read time a transient sibling precedes the root, so the measured node's read-time

@@ -5761,7 +5761,6 @@ const result = {
   missingBrowserApis,
   network,
   clipboard,
-  debugY: window.__debugY,
   modules: [...moduleCache.keys()],
   probe: probeOutput(),
   mount: mountEvidence(),
