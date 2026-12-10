@@ -3079,6 +3079,15 @@ async function main(): Promise<void> {
       join(served, "assets/app.js"),
       "document.documentElement.dataset.appCodeRan = 'yes'; document.body.textContent = '';",
     );
+    const multicolImageAsset = `asset-${"0".repeat(63)}4.png`;
+    writeFileSync(
+      join(scratch, multicolImageAsset),
+      Buffer.from(
+        "89504e470d0a1a0a0000000d49484452000000010000000c0806000000a38bd757" +
+          "0000001049444154789c63f8cfc0f09f813c0200cd8a17e9d6c617e10000000049454e44ae426082",
+        "hex",
+      ),
+    );
     const link = (id: string, href: string) => ({
       kind: "element",
       id,
@@ -3096,10 +3105,25 @@ async function main(): Promise<void> {
       tag: "div",
       props: { class: { kind: "literal", value: "executed-card" } },
       style: [
-        declaration("height", { kind: "length", value: 40, unit: "px" }),
+        declaration("fontSize", { kind: "length", value: 16, unit: "px" }),
+        declaration("lineHeight", { kind: "number", value: 1.25 }),
         declaration("breakInside", { kind: "keyword", value: "avoid" }),
       ],
-      children: [],
+      children: [
+        {
+          kind: "element",
+          id: `${id}-image`,
+          tag: "img",
+          props: {
+            assetSrc: { kind: "literal", value: multicolImageAsset },
+            alt: { kind: "literal", value: "" },
+          },
+          style: [declaration("display", { kind: "keyword", value: "block" })],
+          children: [],
+          location,
+        },
+        text(`${id}-text`, "x"),
+      ],
       location,
     });
     const executedModel = (executedDocument: Json): Json => ({
@@ -3269,14 +3293,14 @@ async function main(): Promise<void> {
     assert.equal(executed.height, 45, JSON.stringify(executed));
     assert.equal(executed.background, "rgb(1, 2, 3)", JSON.stringify(executed));
     const expectedExecutedMulticol = {
-      height: 80,
+      height: 64,
       cards: [
         [0, 0, 90],
-        [0, 40, 90],
+        [0, 32, 90],
         [100, 0, 90],
-        [100, 40, 90],
+        [100, 32, 90],
         [200, 0, 90],
-        [200, 40, 90],
+        [200, 32, 90],
       ],
     };
     assert.deepEqual(

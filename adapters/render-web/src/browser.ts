@@ -3137,7 +3137,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     imagesSettled,
     fontsSettled,
     ...resourceLoads,
-  ]).then(() => undefined);
+  ]).then(reapply);
   (window as any).__duiRenderReady = true;
 }
 
