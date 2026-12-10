@@ -19,3 +19,10 @@ License and attributions: .agents/skills/anti-ui-slop/LICENSE and NOTICE in the 
 Vercel Web Interface Guidelines agent skill (development tooling)
 Source: https://github.com/vercel-labs/agent-skills/tree/1a2c79d4e6c4a2283dc2c614b6538cbe1ed5ca62/skills/web-design-guidelines
 License: MIT, declared in the upstream README.md
+
+html5lib-tests tokenizer test data
+Upstream: https://github.com/html5lib/html5lib-tests/tree/c5495c539ca8a79c3c5107f5f14010bcff9a35d5/tokenizer
+Exact upstream commit: c5495c539ca8a79c3c5107f5f14010bcff9a35d5
+Local files: crates/dui-core/tests/html5lib-tokenizer/
+License: MIT
+License text: crates/dui-core/tests/html5lib-tokenizer/LICENSE
