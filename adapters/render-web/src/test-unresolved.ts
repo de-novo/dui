@@ -1195,25 +1195,14 @@ async function main(): Promise<void> {
     const solidPackageBoundary = packageBoundaryRows.find(
       (row) => row.id === "package-boundary-solid",
     );
-    assert.equal(
-      solidPackageBoundary?.placeholder,
-      true,
-      JSON.stringify(solidPackageBoundary),
-    );
-    assert.notEqual(
-      solidPackageBoundary?.position,
-      "fixed",
-      JSON.stringify(solidPackageBoundary),
-    );
+    assert.equal(solidPackageBoundary?.placeholder, true, JSON.stringify(solidPackageBoundary));
+    assert.notEqual(solidPackageBoundary?.position, "fixed", JSON.stringify(solidPackageBoundary));
     assert.notEqual(
       solidPackageBoundary?.backgroundColor,
       "rgb(0, 0, 0)",
       JSON.stringify(solidPackageBoundary),
     );
-    assert.ok(
-      Number(solidPackageBoundary?.width) < 1440,
-      JSON.stringify(solidPackageBoundary),
-    );
+    assert.ok(Number(solidPackageBoundary?.width) < 1440, JSON.stringify(solidPackageBoundary));
     await cdp.closePage(packageBoundaryPage.page);
 
     // #922: a screen whose execution received a non-finite layout answer is unverified. Its
