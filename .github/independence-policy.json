@@ -105,7 +105,7 @@
       "issue": "#530",
       "reason": "Registry class helpers and dialog/render-delegation rules kept until execution covers static Obora/demo/Next.js screens",
       "maxLines": {
-        "base-ui": 14,
+        "base-ui": 4,
         "clsx": 18,
         "tailwind": 9,
         "cva": 7

@@ -1103,6 +1103,28 @@ async function main(): Promise<void> {
                 module: "example-package",
                 location,
               },
+              {
+                kind: "element",
+                id: "package-boundary-solid",
+                tag: "Overlay",
+                module: "example-package",
+                style: [
+                  declaration("position", { kind: "keyword", value: "fixed" }),
+                  declaration("top", { kind: "length", value: 0, unit: "px" }),
+                  declaration("left", { kind: "length", value: 0, unit: "px" }),
+                  declaration("right", { kind: "length", value: 0, unit: "px" }),
+                  declaration("bottom", { kind: "length", value: 0, unit: "px" }),
+                  declaration("width", { kind: "length", value: 1440, unit: "px" }),
+                  declaration("height", { kind: "length", value: 920, unit: "px" }),
+                  declaration("backgroundColor", {
+                    kind: "color",
+                    value: "#000000",
+                    css: "rgb(0, 0, 0)",
+                  }),
+                  declaration("zIndex", { kind: "number", value: 50 }),
+                ],
+                location,
+              },
             ],
             location,
           },
@@ -1126,6 +1148,9 @@ async function main(): Promise<void> {
             id: element.getAttribute('data-dui-node'),
             localName: element.localName,
             display: getComputedStyle(element).display,
+            position: getComputedStyle(element).position,
+            backgroundColor: getComputedStyle(element).backgroundColor,
+            width: rect.width,
             height: rect.height,
             text: element.textContent?.trim(),
             placeholder: element.classList.contains('dui-placeholder'),
@@ -1133,7 +1158,7 @@ async function main(): Promise<void> {
           };
         }))()`,
     )) as Json[];
-    assert.equal(packageBoundaryRows.length, packageBoundaryNames.length + 1);
+    assert.equal(packageBoundaryRows.length, packageBoundaryNames.length + 2);
     for (const [index, row] of packageBoundaryRows
       .slice(0, packageBoundaryNames.length)
       .entries()) {
@@ -1165,6 +1190,26 @@ async function main(): Promise<void> {
       Number(childlessPackageBoundary?.height) > 0,
       JSON.stringify(childlessPackageBoundary),
     );
+    // A childless package boundary is presence-unproven: even with every declaration proven, the
+    // package may render no host element at all, so none of them may paint solid content.
+    const solidPackageBoundary = packageBoundaryRows.find(
+      (row) => row.id === "package-boundary-solid",
+    );
+    assert.equal(solidPackageBoundary?.placeholder, true, JSON.stringify(solidPackageBoundary));
+    // Proven geometry still applies because it is the best evidence for where the host would be,
+    // but the solid paint that masqueraded as real UI is cleared.
+    assert.equal(solidPackageBoundary?.position, "fixed", JSON.stringify(solidPackageBoundary));
+    assert.notEqual(
+      solidPackageBoundary?.backgroundColor,
+      "rgb(0, 0, 0)",
+      JSON.stringify(solidPackageBoundary),
+    );
+    assert.equal(
+      solidPackageBoundary?.backgroundColor,
+      "rgba(0, 0, 0, 0)",
+      JSON.stringify(solidPackageBoundary),
+    );
+    assert.equal(Number(solidPackageBoundary?.width), 390, JSON.stringify(solidPackageBoundary));
     await cdp.closePage(packageBoundaryPage.page);
 
     // #922: a screen whose execution received a non-finite layout answer is unverified. Its

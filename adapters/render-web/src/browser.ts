@@ -32,6 +32,7 @@ type RenderedElement = {
   parentValues: StyleValues;
   scope: RenderScope;
   label: HTMLElement;
+  presenceUnproven?: boolean;
   imageFallbackWidth?: number;
   imageFallbackHeight?: number;
 };
@@ -1693,6 +1694,27 @@ function layoutMulticolContainers(root: ParentNode): void {
   }
 }
 
+// A childless package boundary is only a presence-unproven placeholder: the package may render no
+// host element at all, so it must never masquerade as solid UI. Proven geometry still applies —
+// it is the best available evidence for where the host would be — but every declaration that
+// paints solid pixels is cleared so the box stays an outline with its reason.
+function clearSolidPaint(element: HTMLElement): void {
+  const style = element.style;
+  style.backgroundImage = "none";
+  style.backgroundColor = "transparent";
+  style.borderColor = "transparent";
+  style.outlineColor = "transparent";
+  style.boxShadow = "none";
+  style.textShadow = "none";
+  style.filter = "none";
+  style.backdropFilter = "none";
+  style.caretColor = "transparent";
+  style.fill = "none";
+  style.stroke = "none";
+  style.opacity = "";
+  style.visibility = "visible";
+}
+
 function applyResolvedStyle(
   element: HTMLElement,
   values: StyleValues,
@@ -2833,6 +2855,9 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
         computed.unresolved,
       );
       applyInlineStyleProp(entry.element, entry.node, entry.scope);
+      if (entry.presenceUnproven) {
+        clearSolidPaint(entry.element);
+      }
       neutralizeUnprovenReplacedSize(
         entry.element,
         entry.node,
@@ -3093,9 +3118,13 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       renderedEntry.imageFallbackWidth = imageFallback.width;
       renderedEntry.imageFallbackHeight = imageFallback.height;
     }
+    renderedEntry.presenceUnproven = childlessPackageBoundary;
     rendered.push(renderedEntry);
     applyResolvedStyle(element, computed.values, input, node.role, computed.unresolved);
     applyInlineStyleProp(element, node, scope);
+    if (renderedEntry.presenceUnproven) {
+      clearSolidPaint(element);
+    }
     neutralizeUnprovenReplacedSize(element, node, computed.values, computed.unresolved);
     applyImageFallbackDimensions(renderedEntry);
     const unresolved = elementUnresolvedIssues(node, computed.unresolved);
