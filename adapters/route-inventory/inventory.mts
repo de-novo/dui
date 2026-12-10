@@ -78,6 +78,7 @@ class ModelWriter {
   files = new Map<string, Any>();
   components = new Map<string, Any>();
   screens: Any[] = [];
+  redirectEdges: Any[] = [];
   diagnostics: Any[] = [];
   unresolved = 0;
 
@@ -171,6 +172,7 @@ class ModelWriter {
       files: sort([...this.files.values()], "path"),
       screens: sort(this.screens, "id"),
       components: sort([...this.components.values()], "id"),
+      ...(this.redirectEdges.length ? { redirectEdges: sort(this.redirectEdges, "id") } : {}),
       diagnostics: this.diagnostics,
     };
   }
@@ -442,6 +444,28 @@ function effectiveBuildOptions(
   return options;
 }
 
+// Route-record field meanings declared in stacks.toml (`[stack.route_records]`), selected by
+// the stack's package evidence. No router field name is written in this adapter.
+function routeRecordSpec(pkg: Any): Record<string, Any> | undefined {
+  const path = join(work, "route-records.json");
+  if (!existsSync(path)) return undefined;
+  let specs: Any;
+  try {
+    specs = JSON.parse(readFileSync(path, "utf8"));
+  } catch {
+    return undefined;
+  }
+  if (!Array.isArray(specs)) return undefined;
+  const declared = (name: string) =>
+    ["dependencies", "devDependencies", "peerDependencies"].some((group) => pkg?.[group]?.[name]);
+  return specs.find(
+    (spec) =>
+      isObject(spec) &&
+      Array.isArray(spec.packages) &&
+      spec.packages.some((name: unknown) => typeof name === "string" && declared(name)),
+  );
+}
+
 function loadStackBuildConfigSpecs(): Array<Record<string, Any>> {
   const path = join(work, "build-configs.json");
   if (!existsSync(path)) return [];
@@ -697,6 +721,7 @@ async function prepareAngular() {
     setupConfigFile: declaredSetup.configFile,
     setupModules,
     setupDiagnostics,
+    routeRecords: routeRecordSpec(pkg) ?? null,
   };
   return finishPrepare("angular", artifactRoot, entry, config);
 }
@@ -801,6 +826,20 @@ function finalizeSvelteKit(preparation: Any, probe: Any): Extraction {
   };
 }
 
+function normalizeRouteText(route: string): string {
+  const withSlash = route.startsWith("/") ? route : `/${route}`;
+  const collapsed = withSlash.replace(/\/+/g, "/");
+  return collapsed.length > 1 ? collapsed.replace(/\/+$/, "") : collapsed;
+}
+
+function concreteRoute(route: string): boolean {
+  return (
+    route.startsWith("/") &&
+    !/[*#?]/.test(route) &&
+    !route.split("/").some((segment) => segment.startsWith(":"))
+  );
+}
+
 function finalizeAngular(preparation: Any, probe: Any): Extraction {
   const failed = probeFailure(probe);
   if (failed) throw new Error(`framework route inventory execution failed: ${failed}`);
@@ -867,6 +906,39 @@ function finalizeAngular(preparation: Any, probe: Any): Extraction {
       location: component.location,
     });
   }
+  const screenRoutes = new Set(
+    writer.screens
+      .filter((screen) => typeof screen.route === "string")
+      .map((screen) => normalizeRouteText(String(screen.route))),
+  );
+  const evidence = String(preparation.config?.routeRecords?.redirect_evidence ?? "");
+  const seen = new Set<string>();
+  for (const row of Array.isArray(result.redirectEdges) ? result.redirectEdges : []) {
+    const from = normalizeRouteText(String(row.from ?? ""));
+    // A redirect source must be one concrete route that no screen also declares; anything
+    // else stays the diagnostic the walk already recorded.
+    if (!evidence || !concreteRoute(from) || screenRoutes.has(from) || seen.has(from)) continue;
+    seen.add(from);
+    const target = typeof row.to === "string" ? normalizeRouteText(row.to) : undefined;
+    writer.redirectEdges.push({
+      id: `redirect:${from}`,
+      from,
+      to:
+        target && concreteRoute(target)
+          ? { kind: "route", route: target }
+          : {
+              kind: "unresolved",
+              reason: target
+                ? `declared target ${target} is a route template; parameter values are not invented`
+                : String(
+                    row.reason ?? "the declared redirect target is computed at navigation time",
+                  ),
+            },
+      origin: "syntax",
+      evidence,
+      location: locationFor(row.moduleFile) ?? writer.baseLocation(entry),
+    });
+  }
   if (!writer.screens.length)
     throw new Error("executed router configuration did not declare any screens");
   const discovery: Any = {
@@ -879,7 +951,7 @@ function finalizeAngular(preparation: Any, probe: Any): Extraction {
     unsupported: Number.isInteger(result.unsupported) ? result.unsupported : 0,
     limitations: [
       "The route configuration module graph was bundled with the project's installed build dependency and executed in dui's confined browserless worker. Lazy route modules were executed inside that worker; component rendering remains an unresolved placeholder until an Angular language adapter exists.",
-      "Parameterized routes are route templates; no parameter values are invented. Redirects and wildcard routes are diagnostics rather than screens.",
+      "Parameterized routes are route templates; no parameter values are invented. Declared redirects are redirect edges and wildcard routes are diagnostics; neither is a screen.",
     ],
   };
   const executionEvidence = executionEvidenceDiscovery();
@@ -1029,6 +1101,10 @@ async function walkAngular(namespace) {
   let redirects = 0;
   let unsupported = 0;
   let depthUnresolved = 0;
+  const redirectEdges = [];
+  const redirectKey = config.routeRecords && typeof config.routeRecords.redirect_target_key === 'string'
+    ? config.routeRecords.redirect_target_key
+    : undefined;
   async function visit(routes, parent, moduleInfo, inherited, depth) {
     if (depth > 24) {
       diagnostics.push({
@@ -1061,14 +1137,26 @@ async function walkAngular(namespace) {
         });
         continue;
       }
-      if (typeof route.redirectTo === 'string') {
+      if (redirectKey && route[redirectKey] !== undefined && route[redirectKey] !== null) {
         redirects += 1;
-        const target = joinRoute(parent, route.redirectTo);
-        diagnostics.push({
-          code: 'redirect-route',
-          message: base + ' redirects to ' + target,
-          moduleFile: moduleInfo.source,
-        });
+        const declared = route[redirectKey];
+        if (typeof declared === 'string') {
+          const target = joinRoute(parent, declared);
+          redirectEdges.push({ from: base, to: target, moduleFile: moduleInfo.source });
+          diagnostics.push({
+            code: 'redirect-route',
+            message: base + ' redirects to ' + target,
+            moduleFile: moduleInfo.source,
+          });
+        } else {
+          const reason = 'the declared redirect target is a ' + typeof declared + ' evaluated at navigation time';
+          redirectEdges.push({ from: base, reason, moduleFile: moduleInfo.source });
+          diagnostics.push({
+            code: 'redirect-route',
+            message: base + ' redirects to a runtime-computed target',
+            moduleFile: moduleInfo.source,
+          });
+        }
         continue;
       }
       const own = componentFor(route, moduleInfo);
@@ -1113,7 +1201,7 @@ async function walkAngular(namespace) {
   }
   await visit(rootRoutes, '', { source: config.entry, bundle: config.entryModule }, [], 0);
   if (!screens.length) throw new Error('executed router configuration did not declare any screens');
-  return { entry: config.entry, screens, diagnostics, redirects, unsupported, depthUnresolved };
+  return { entry: config.entry, screens, diagnostics, redirects, redirectEdges, unsupported, depthUnresolved };
 }
 function integer(value) {
   return Number.isInteger(value) ? value : undefined;

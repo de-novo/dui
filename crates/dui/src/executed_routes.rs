@@ -1080,7 +1080,48 @@ fn merge_executed_routes(
             location: screen.location.clone(),
         });
     }
+    let screen_routes: BTreeSet<String> = model
+        .screens
+        .iter()
+        .filter_map(|screen| screen.route.as_deref())
+        .map(|route| sm::normalize_route(route).to_owned())
+        .collect();
+    let mut redirect_sources = BTreeSet::new();
     for (from, target, location) in &visit.redirects {
+        let source = sm::normalize_route(from).to_owned();
+        let concrete = |route: &str| {
+            route.starts_with('/')
+                && !route.contains(['*', '#', '?'])
+                && !route.split('/').any(|segment| segment.starts_with(':'))
+        };
+        // The executed table declares this record as a redirect element. A parameterized or
+        // duplicate source, or one a screen also declares, stays only a diagnostic.
+        if concrete(&source)
+            && !screen_routes.contains(&source)
+            && redirect_sources.insert(source.clone())
+        {
+            let to = match target.as_deref() {
+                Some(route) if concrete(route) => sm::RedirectTarget::Route {
+                    route: sm::normalize_route(route).to_owned(),
+                },
+                Some(route) if !route.is_empty() => sm::RedirectTarget::Unresolved {
+                    reason: format!(
+                        "declared target {route} is a route template; parameter values are not invented"
+                    ),
+                },
+                Some(_) | None => sm::RedirectTarget::Unresolved {
+                    reason: "the declared redirect target is computed at run time".into(),
+                },
+            };
+            model.redirect_edges.push(sm::RedirectEdge {
+                id: format!("redirect:{source}"),
+                from: source,
+                to,
+                origin: sm::Origin::Syntax,
+                evidence: "executed route table: the route element is the router's declared redirect element".into(),
+                location: location.clone(),
+            });
+        }
         model.diagnostics.push(sm::Diagnostic {
             code: "redirect-route".into(),
             message: match target.as_deref() {
@@ -1114,6 +1155,7 @@ fn merge_executed_routes(
     }
     model.components.sort_by(|a, b| a.id.cmp(&b.id));
     model.screens.sort_by(|a, b| a.id.cmp(&b.id));
+    model.redirect_edges.sort_by(|a, b| a.id.cmp(&b.id));
     Ok((seen.len(), unresolved, visit.redirects.len()))
 }
 
@@ -2379,6 +2421,21 @@ export function Route() { return null; }
                 .any(|diagnostic| diagnostic.code == "redirect-route"
                     && diagnostic.message == "/old-orders redirects to /orders")
         );
+        assert!(
+            model
+                .screens
+                .iter()
+                .all(|screen| screen.route.as_deref() != Some("/old-orders")),
+            "a declared redirect is not a screen"
+        );
+        assert_eq!(
+            sm::resolve_redirect(&model, "/old-orders"),
+            sm::RedirectResolution::Screen {
+                chain: vec!["/old-orders".into(), "/orders".into()],
+                screen: "route:/orders".into(),
+            }
+        );
+        sm::validate(&model).expect("redirect edges validate");
     }
 
     #[test]

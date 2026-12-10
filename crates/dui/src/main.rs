@@ -523,6 +523,46 @@ fn expand_command_with_os_language(
             return Err(failure(2, "--screen cannot be combined with --component"));
         }
         (Some(component), None) => component,
+        (None, Some(screen_id)) if model.redirect_edges.iter().any(|edge| edge.id == screen_id) => {
+            // A declared redirect is not a screen: executing it requests the redirect source
+            // and proves the target screen the declared chain reaches.
+            let from = model
+                .redirect_edges
+                .iter()
+                .find(|edge| edge.id == screen_id)
+                .map(|edge| edge.from.clone())
+                .unwrap_or_default();
+            let target = match dui_core::source_model::resolve_redirect(&model, &from) {
+                dui_core::source_model::RedirectResolution::Screen { screen, .. } => screen,
+                dui_core::source_model::RedirectResolution::Unknown { reason, .. } => {
+                    return Err(failure(2, &format!("redirect {screen_id}: {reason}")));
+                }
+                dui_core::source_model::RedirectResolution::NotRedirect => {
+                    return Err(failure(
+                        2,
+                        &format!("screen {screen_id} does not exist in the source model"),
+                    ));
+                }
+            };
+            if let Some(requested) = execute.route.as_deref()
+                && browserless_expand::normalize_route_path(requested)
+                    != browserless_expand::normalize_route_path(&from)
+            {
+                return Err(failure(
+                    2,
+                    &format!(
+                        "--execute-route {requested} conflicts with redirect {screen_id} route {from}"
+                    ),
+                ));
+            }
+            execute.route = Some(browserless_expand::normalize_route_path(&from));
+            model
+                .screens
+                .iter()
+                .find(|screen| screen.id == target)
+                .map(|screen| screen.component.clone())
+                .unwrap_or_default()
+        }
         (None, Some(screen_id)) => {
             let matches: Vec<_> = model
                 .screens
