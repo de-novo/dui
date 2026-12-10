@@ -8,21 +8,23 @@
 //! foreign content, and CR/CRLF input normalization. It is validated in CI against the vendored
 //! html5lib-tests tokenizer data.
 //!
-//! Tree construction is deliberately narrower than a browser. This module keeps elements in
-//! source order; it does not implement the full insertion-mode machine, implicit
-//! `html`/`head`/`body` synthesis, the adoption agency algorithm, or foster parenting. It does
-//! support explicit document structure, void elements, common optional end-tag closure, raw-text
-//! and RCDATA element contents, doctype document modes, simple HTML/SVG/MathML namespace tracking,
+//! Tree construction is deliberately narrower than a browser. This module implements the
+//! document-structure insertion needed by measured documents: optional `html`/`head`/`body`
+//! elements are synthesized, head content and body content are separated, whitespace outside the
+//! body is ignored where the standard ignores it, and content after `</body>`/`</html>` is
+//! reprocessed in the same body rather than duplicated. It does not implement the full
+//! insertion-mode machine, the adoption agency algorithm, or foster parenting. It does support
+//! explicit document structure, void elements, common optional end-tag closure, raw-text and
+//! RCDATA element contents, doctype document modes, simple HTML/SVG/MathML namespace tracking,
 //! HTML integration points, and the standard's MathML/SVG tag and attribute adjustment tables.
 //!
 //! Inputs that need unsupported relocation or reconstruction are not presented as
-//! browser-equivalent trees. Structural evidence such as implicit `html`/`head`/`body` insertion,
-//! misnested formatting elements, stray or non-whitespace content in table contexts, and
-//! foreign-content breakout is recorded in `parse_errors`; tokenizer-level parse errors and
-//! malformed/truncated markup are recorded there too. Downstream extraction turns that evidence
-//! into `incomplete-document`, so affected style values stay unresolved instead of following a
-//! wrong tree. Valid bare `>` and unambiguous `&` remain accepted, and well-formed tables do not
-//! produce recovery evidence.
+//! browser-equivalent trees. Structural evidence such as misnested formatting elements, stray or
+//! non-whitespace content in table contexts, and foreign-content breakout is recorded in
+//! `parse_errors`; tokenizer-level parse errors and malformed/truncated markup are recorded there
+//! too. Downstream extraction turns that evidence into `incomplete-document`, so affected style
+//! values stay unresolved instead of following a wrong tree. Valid bare `>` and unambiguous `&`
+//! remain accepted, and well-formed tables do not produce recovery evidence.
 
 use crate::html_tokenizer::{
     HtmlTokenizer, HtmlTokenizerAttribute, HtmlTokenizerState, HtmlTokenizerToken,
@@ -599,8 +601,9 @@ struct Parser {
     pending_text: Option<PendingText>,
     raw_capture: Option<RawCapture>,
     document_mode: Option<HtmlDocumentMode>,
-    saw_html_start: bool,
-    structural_recovery_noted: bool,
+    html_index: Option<usize>,
+    head_index: Option<usize>,
+    body_index: Option<usize>,
 }
 
 impl Parser {
@@ -620,8 +623,9 @@ impl Parser {
             pending_text: None,
             raw_capture: None,
             document_mode: None,
-            saw_html_start: false,
-            structural_recovery_noted: false,
+            html_index: None,
+            head_index: None,
+            body_index: None,
         }
     }
 
@@ -693,54 +697,182 @@ impl Parser {
         });
     }
 
-    fn note_unsupported_structure(&mut self, at: usize) {
-        if !self.structural_recovery_noted {
-            self.note_error(at);
-            self.structural_recovery_noted = true;
-        }
+    fn stack_contains(&self, index: usize) -> bool {
+        self.stack.iter().any(|entry| entry.index == index)
     }
 
-    fn detect_insertion_mode_relocation_for_start(&mut self, tag: &str, at: usize) {
-        if !self.saw_html_start {
-            if tag == "html" {
-                self.saw_html_start = true;
-            } else {
-                // The standard synthesizes `html` (and usually `head`/`body`) here. Those
-                // insertion modes are outside the supported subset, so mark the tree recovered.
-                self.note_unsupported_structure(at);
+    fn insert_synthetic_html_element(
+        &mut self,
+        tag: &str,
+        parent: usize,
+        at: usize,
+        push: bool,
+    ) -> usize {
+        let index = self.nodes.len();
+        self.nodes.push(HtmlNode {
+            kind: HtmlNodeKind::Element {
+                tag: tag.into(),
+                attrs: Vec::new(),
+                start_tag_start: at,
+                start_tag_end: at,
+                raw_text_range: None,
+                self_closing: false,
+            },
+            start: at,
+            end: at,
+            children: Vec::new(),
+        });
+        self.nodes[parent].children.push(index);
+        if push {
+            self.stack.push(StackEntry {
+                index,
+                tag: tag.into(),
+                namespace: Namespace::Html,
+                html_integration_point: false,
+            });
+        }
+        index
+    }
+
+    fn ensure_html_element(&mut self, at: usize) -> usize {
+        if let Some(index) = self.html_index {
+            return index;
+        }
+        let index = self.insert_synthetic_html_element("html", 0, at, true);
+        self.html_index = Some(index);
+        index
+    }
+
+    fn ensure_open_head_element(&mut self, at: usize) {
+        let html = self.ensure_html_element(at);
+        if let Some(head) = self.head_index {
+            if !self.stack_contains(head) {
+                // Late metadata is reinserted through the standard's head-element pointer.
+                // That relocation outside source order is outside the supported subset.
+                self.note_error(at);
             }
             return;
         }
-        let Some(top) = self.stack.last() else {
+        let head = self.insert_synthetic_html_element("head", html, at, true);
+        self.head_index = Some(head);
+    }
+
+    fn close_head_for_body(&mut self, at: usize) {
+        let html = self.ensure_html_element(at);
+        let Some(head) = self.head_index else {
+            let head = self.insert_synthetic_html_element("head", html, at, false);
+            self.head_index = Some(head);
             return;
         };
-        if top.tag == "html" && !matches!(tag, "head" | "body" | "frameset") {
-            // Flow or metadata content directly under `html` requires implicit head/body
-            // insertion rather than source-order nesting.
-            self.note_unsupported_structure(at);
-        } else if top.tag == "head" && !is_head_content_element(tag) && tag != "body" {
-            // Non-head content closes `head` in the standard and is then inserted in `body`.
-            self.note_unsupported_structure(at);
+        while self.stack_contains(head) {
+            let Some((top_index, top_optional)) = self
+                .stack
+                .last()
+                .map(|entry| (entry.index, is_optional_end_tag(&entry.tag)))
+            else {
+                break;
+            };
+            if top_index != head && !top_optional {
+                self.note_error(at);
+            }
+            self.close_top(at);
+            if top_index == head {
+                break;
+            }
         }
     }
 
-    fn detect_insertion_mode_relocation_for_text(&mut self, text: &str, at: usize) {
-        if text.chars().all(is_html_whitespace_char) {
+    fn ensure_open_body_element(&mut self, at: usize) {
+        let html = self.ensure_html_element(at);
+        self.close_head_for_body(at);
+        if let Some(body) = self.body_index {
+            if !self.stack_contains(body) {
+                // The standard's after-body modes reprocess content in the body rather
+                // than creating a second body. Re-entering the same source node preserves
+                // that browser-visible tree without treating the common trailing-script
+                // shape as unsupported reconstruction.
+                if let Some(html) = self.html_index
+                    && !self.stack_contains(html)
+                {
+                    self.stack.push(StackEntry {
+                        index: html,
+                        tag: "html".into(),
+                        namespace: Namespace::Html,
+                        html_integration_point: false,
+                    });
+                }
+                let tag = self.nodes[body].tag().unwrap_or("body").to_owned();
+                self.stack.push(StackEntry {
+                    index: body,
+                    tag,
+                    namespace: Namespace::Html,
+                    html_integration_point: false,
+                });
+            }
             return;
         }
-        if !self.saw_html_start {
-            self.note_unsupported_structure(at);
+        let body = self.insert_synthetic_html_element("body", html, at, true);
+        self.body_index = Some(body);
+    }
+
+    fn prepare_document_insertion_for_start(&mut self, tag: &str, at: usize) {
+        if tag == "html" {
+            if self.html_index.is_some() {
+                self.note_error(at);
+            }
             return;
         }
-        let Some(top) = self.stack.last() else {
-            self.note_unsupported_structure(at);
+        if tag == "head" {
+            self.ensure_html_element(at);
+            if self.head_index.is_some() || self.body_index.is_some() {
+                self.note_error(at);
+            }
             return;
-        };
-        if top.tag == "html"
-            || (top.tag == "head" && !self.stack.iter().any(|entry| entry.tag == "body"))
-        {
-            self.note_unsupported_structure(at);
         }
+
+        self.ensure_html_element(at);
+        if matches!(tag, "body" | "frameset") {
+            if self.body_index.is_some() {
+                self.note_error(at);
+            }
+            self.close_head_for_body(at);
+            return;
+        }
+
+        if self.body_index.is_none() && is_head_content_element(tag) {
+            let head_open = self
+                .head_index
+                .is_some_and(|head| self.stack_contains(head));
+            if self.head_index.is_none() || head_open {
+                self.ensure_open_head_element(at);
+                return;
+            }
+            // Metadata after a closed explicit head is inserted through the head-element
+            // pointer in the standard. That is relocation outside the implemented subset.
+            self.note_error(at);
+        }
+        self.ensure_open_body_element(at);
+    }
+
+    fn prepare_document_insertion_for_text(&mut self, text: &str, at: usize) -> bool {
+        let whitespace = text.chars().all(is_html_whitespace_char);
+        let head_open = self
+            .head_index
+            .is_some_and(|head| self.stack_contains(head));
+        let body_open = self
+            .body_index
+            .is_some_and(|body| self.stack_contains(body));
+        if whitespace {
+            // Whitespace before html/head/body and after body is ignored by the standard.
+            return head_open || body_open;
+        }
+        if self.raw_capture.is_some() {
+            return true;
+        }
+        // Character content outside raw-text/RCDATA head elements belongs in body. This
+        // synthesizes the measured optional document structure instead of marking it unknown.
+        self.ensure_open_body_element(at);
+        true
     }
 
     fn apply_implicit_closures(&mut self, incoming: &str, tag_start: usize) {
@@ -891,7 +1023,9 @@ impl Parser {
             return;
         }
         let mut text = text;
-        self.detect_insertion_mode_relocation_for_text(&text, start);
+        if !self.prepare_document_insertion_for_text(&text, start) {
+            return;
+        }
         if self.current_namespace() != Namespace::Html && text.contains('\0') {
             self.note_error(start);
             text = text.replace('\0', "\u{fffd}");
@@ -927,7 +1061,7 @@ impl Parser {
         token_end: usize,
     ) {
         self.flush_text();
-        self.detect_insertion_mode_relocation_for_start(&token_name, token_start);
+        self.prepare_document_insertion_for_start(&token_name, token_start);
         self.apply_implicit_closures(&token_name, token_start);
         if self.current_namespace() != Namespace::Html
             && is_foreign_content_breakout(&token_name, &token_attrs)
@@ -995,6 +1129,16 @@ impl Parser {
             children: Vec::new(),
         });
         self.nodes[parent].children.push(index);
+        if element_namespace == Namespace::Html {
+            match tag.as_str() {
+                "html" if self.html_index.is_none() => self.html_index = Some(index),
+                "head" if self.head_index.is_none() => self.head_index = Some(index),
+                "body" | "frameset" if self.body_index.is_none() => {
+                    self.body_index = Some(index);
+                }
+                _ => {}
+            }
+        }
 
         let html_void = element_namespace == Namespace::Html && is_void_element(&tag);
         if element_namespace == Namespace::Html && self_closing && !html_void {
@@ -1520,13 +1664,71 @@ mod tests {
     }
 
     #[test]
-    fn marks_implicit_html_head_body_relocation_as_unsupported_recovery() {
+    fn synthesizes_measured_optional_document_structure() {
         let doc = parse("<!doctype html><title>Hi</title><p>text</p>");
-        assert!(doc.parse_errors);
+        assert!(!doc.parse_errors, "unexpected parse error: {doc:?}");
+        let html_index = doc
+            .nodes
+            .iter()
+            .position(|node| node.tag() == Some("html"))
+            .expect("html");
+        let head = doc
+            .nodes
+            .iter()
+            .find(|node| node.tag() == Some("head"))
+            .expect("head");
+        let body = doc
+            .nodes
+            .iter()
+            .find(|node| node.tag() == Some("body"))
+            .expect("body");
+        assert!(doc.nodes[0].children.contains(&html_index));
+        assert!(
+            head.children
+                .iter()
+                .any(|&child| { doc.nodes[child].tag() == Some("title") })
+        );
+        assert!(
+            body.children
+                .iter()
+                .any(|&child| { doc.nodes[child].tag() == Some("p") })
+        );
+
         let doc = parse("<!doctype html><html><div>text</div></html>");
-        assert!(doc.parse_errors);
+        assert!(!doc.parse_errors, "unexpected parse error: {doc:?}");
+        let body = doc
+            .nodes
+            .iter()
+            .find(|node| node.tag() == Some("body"))
+            .expect("body");
+        assert!(
+            body.children
+                .iter()
+                .any(|&child| doc.nodes[child].tag() == Some("div"))
+        );
+
+        // A division inside an explicit head still closes that head. The later stray
+        // `</head>` is parse-error evidence even though the division itself is placed in body.
         let doc = parse("<!doctype html><html><head><div>text</div></head></html>");
         assert!(doc.parse_errors);
+    }
+
+    #[test]
+    fn reprocesses_after_body_content_in_the_same_body() {
+        let doc = parse(
+            "<!doctype html><html><body><main>x</main></body></html><script type=\"module\">late()</script>",
+        );
+        assert!(!doc.parse_errors, "unexpected parse error: {doc:?}");
+        let body = doc
+            .nodes
+            .iter()
+            .find(|node| node.tag() == Some("body"))
+            .expect("body");
+        assert!(
+            body.children
+                .iter()
+                .any(|&child| doc.nodes[child].tag() == Some("script"))
+        );
     }
 
     #[test]
