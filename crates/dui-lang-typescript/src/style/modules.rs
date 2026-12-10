@@ -181,6 +181,7 @@ fn rules(
                             when: when.cloned(),
                             provenance: None,
                             cascade: None,
+                            font_size_evidence: None,
                             from: from.clone(),
                         });
                     }

@@ -37,7 +37,11 @@ fn reject_unknown(
 
 fn normalized_environment(value: &Value, context: &str) -> Result<Value, (u8, Value)> {
     let environment = object(value, context)?;
-    reject_unknown(environment, &["language", "resources"], context)?;
+    reject_unknown(
+        environment,
+        &["language", "resources", "fontMinimums"],
+        context,
+    )?;
     if let Some(language) = environment.get("language") {
         match language {
             Value::Null => {}
@@ -45,6 +49,25 @@ fn normalized_environment(value: &Value, context: &str) -> Result<Value, (u8, Va
             _ => {
                 return Err(invalid(format!(
                     "{context}.language must be a BCP 47 tag or null"
+                )));
+            }
+        }
+    }
+    if let Some(raw_minimums) = environment.get("fontMinimums") {
+        let minimums = object(raw_minimums, &format!("{context}.fontMinimums"))?;
+        reject_unknown(
+            minimums,
+            &["hardPx", "logicalPx"],
+            &format!("{context}.fontMinimums"),
+        )?;
+        for key in ["hardPx", "logicalPx"] {
+            if !minimums
+                .get(key)
+                .and_then(Value::as_u64)
+                .is_some_and(|value| u32::try_from(value).is_ok())
+            {
+                return Err(invalid(format!(
+                    "{context}.fontMinimums.{key} must be a non-negative integer"
                 )));
             }
         }

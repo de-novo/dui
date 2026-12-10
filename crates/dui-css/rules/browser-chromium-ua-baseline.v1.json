@@ -5,6 +5,35 @@
   "platform": "macOS arm64 (Darwin 25.5.0)",
   "measured": "2026-12-03",
   "method": "getComputedStyle on button/input/select/textarea elements appended to a real Chrome document, plus datalist/optgroup/option widget-part measurements; values are baseline measurements for properties the HTML Standard leaves to the user agent",
+  "fontSizeMinimums": {
+    "measured": "2026-12-10",
+    "method": "neutral Chrome fixtures plus current Chromium font-size computation source; see the minimum-font-size evidence recorded for issue #957",
+    "applicability": {
+      "zero": "zero font sizes are exempt",
+      "hard": "the hard minimum applies first to every nonzero font size",
+      "logical": "the logical minimum applies second only to nonzero values that are not absolutely sized",
+      "preferenceOverride": "explicit profile font-size minimum preferences replace these resource defaults",
+      "documentLanguage": "the document lang attribute does not select these values; the browser UI language resource does",
+      "uiLanguageHardMinimum": "the ko locale resource also names a hard minimum of 10, but a Korean-UI Chrome measured font-size:4px as 4px, so no hard-minimum language override is recorded"
+    },
+    "platformDefaults": {
+      "linux": {
+        "hardPx": 0,
+        "logicalPx": 6
+      },
+      "macos": {
+        "hardPx": 0,
+        "logicalPx": 9
+      },
+      "windows": {
+        "hardPx": 0,
+        "logicalPx": 6
+      }
+    },
+    "uiLanguageLogicalOverridesPx": {
+      "ko": 10
+    }
+  },
   "properties": {
     "appearance": {
       "button": "auto",
@@ -113,6 +142,12 @@
       "input": "normal",
       "select": "pre",
       "textarea": "pre-wrap"
+    },
+    "overflowWrap": {
+      "button": "normal",
+      "input": "normal",
+      "select": "normal",
+      "textarea": "break-word"
     }
   },
   "widgetParts": {

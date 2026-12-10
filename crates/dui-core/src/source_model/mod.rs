@@ -197,6 +197,15 @@ pub enum LanguageSource {
     Unknown,
 }
 
+/// Reference-engine font-size minimums, in CSS pixels. Chromium stores these
+/// settings as integer preferences; zero disables the corresponding minimum.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FontSizeMinimums {
+    pub hard_px: u32,
+    pub logical_px: u32,
+}
+
 /// Environment facts recorded in an expanded artifact.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -204,6 +213,9 @@ pub struct ExpansionEnvironment {
     /// The resolved BCP 47 language tag, or JSON null when no usable language exists.
     pub language: Option<String>,
     pub language_source: LanguageSource,
+    /// Effective reference-engine font-size minimums used by expansion, when known.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub font_minimums: Option<FontSizeMinimums>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -1946,6 +1958,19 @@ pub enum BuiltCssCascadeIncompleteness {
     CustomProperties,
 }
 
+/// Expansion-only evidence for Chromium's dual font-size state. `specifiedPx`
+/// is the unclamped input used for `em`, percentage font sizes, and relative
+/// keywords; `computedPx` is the inherited/`getComputedStyle` size after any
+/// modeled minimum. `absolutelySized` is Chromium's provenance bit: only
+/// non-absolutely-sized nonzero values are eligible for the logical minimum.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FontSizeEvidence {
+    pub specified_px: f64,
+    pub computed_px: f64,
+    pub absolutely_sized: bool,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct StyleDeclaration {
@@ -1964,6 +1989,10 @@ pub struct StyleDeclaration {
     /// Candidate built-CSS rules for a definition-local cascade proof that stayed incomplete.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cascade: Option<BuiltCssCascadeReference>,
+    /// Font-size specified/computed provenance recorded by expansion. Source
+    /// extraction leaves this absent because it depends on the expansion environment.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub font_size_evidence: Option<FontSizeEvidence>,
     pub from: StyleSource,
 }
 
@@ -2082,9 +2111,11 @@ pub enum StyleProperty {
     TextAlign,
     TextDecorationLine,
     BorderCollapse,
+    CaptionSide,
     VerticalAlign,
     TextTransform,
     WhiteSpace,
+    OverflowWrap,
     BackdropBlur,
     Position,
     Top,
@@ -2521,6 +2552,7 @@ pub enum ReaderFeature {
     LocalProgram,
     ExpansionEnvironment,
     ScreenLayoutChain,
+    FontSizeEvidence,
     RedirectEdge,
 }
 
@@ -2565,6 +2597,8 @@ impl ReaderCapabilities {
             ReaderFeature::StyleProperty(StyleProperty::FillLayers),
             ReaderFeature::StyleProperty(StyleProperty::Visibility),
             ReaderFeature::StyleProperty(StyleProperty::TabSize),
+            ReaderFeature::StyleProperty(StyleProperty::CaptionSide),
+            ReaderFeature::StyleProperty(StyleProperty::OverflowWrap),
             ReaderFeature::StyleProperty(StyleProperty::ColumnCount),
             ReaderFeature::StyleProperty(StyleProperty::ColumnWidth),
             ReaderFeature::StyleProperty(StyleProperty::ColumnFill),
@@ -2585,6 +2619,7 @@ impl ReaderCapabilities {
             ReaderFeature::LocalProgram,
             ReaderFeature::ExpansionEnvironment,
             ReaderFeature::ScreenLayoutChain,
+            ReaderFeature::FontSizeEvidence,
             ReaderFeature::RedirectEdge,
         ] {
             capabilities.features.insert(feature);

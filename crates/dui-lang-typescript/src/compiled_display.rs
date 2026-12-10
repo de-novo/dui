@@ -241,6 +241,7 @@ pub(crate) fn class_rules(file: &syntax::File) -> Vec<m::ClassDisplay> {
                                 when: when.clone(),
                                 provenance: None,
                                 cascade: None,
+                                font_size_evidence: None,
                                 from: m::StyleSource {
                                     syntax: m::StyleSyntax::Stylesheet,
                                     text: file.text(d).into(),

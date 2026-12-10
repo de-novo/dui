@@ -280,6 +280,9 @@ mod tests {
             "user-select",
             "transition",
             "transition-duration",
+            "scroll-timeline",
+            "scroll-timeline-name",
+            "scroll-timeline-axis",
             "will-change",
         ] {
             let effect = classify(property);
@@ -312,6 +315,7 @@ mod tests {
         for property in [
             "outline-color",
             "text-overflow",
+            "clip",
             "fill",
             "text-decoration-color",
             "background-blend-mode",

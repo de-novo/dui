@@ -672,6 +672,108 @@ observer.observe(target);
         );
     }
 
+    #[test]
+    fn animation_frame_requested_by_a_scroll_listener_belongs_to_the_scroll_frame() {
+        let directory = tempfile::tempdir().expect("fixture");
+        let build = directory.path().join("build");
+        fs::create_dir_all(&build).expect("build");
+        let measurements = directory.path().join("measurements.json");
+        fs::write(
+            &measurements,
+            serde_json::to_vec_pretty(&serde_json::json!({
+                "round": 1,
+                "boxes": {
+                    "/html[1]/body[1]/div[1]": {"x": 0, "y": 0, "width": 800, "height": 40},
+                    "/html[1]/body[1]/div[2]": {"x": 0, "y": 40, "width": 800, "height": 40},
+                    "/html[1]/body[1]/div[3]": {"x": 0, "y": 1400, "width": 800, "height": 100}
+                },
+                "lookups": []
+            }))
+            .expect("measurements json"),
+        )
+        .expect("measurements");
+        let html = build.join("index.html");
+        fs::write(
+            &html,
+            r#"<!doctype html><html><head></head><body><div id="bar">bar</div><div id="animated">animated</div><div id="far">far</div></body></html>"#,
+        )
+        .expect("html");
+        fs::write(
+            build.join("app.js"),
+            r#"const bar = document.getElementById('bar');
+const animated = document.getElementById('animated');
+let queued = false;
+const update = () => {
+  if (window.scrollY > 60) bar.classList.add('scrolled');
+  else bar.classList.remove('scrolled');
+  queued = false;
+  if (window.scrollY > 60 && !animated.hasAttribute('data-step')) {
+    requestAnimationFrame(() => animated.setAttribute('data-step', 'next-frame'));
+  }
+};
+document.addEventListener('scroll', () => {
+  if (!queued) {
+    queued = true;
+    requestAnimationFrame(update);
+  }
+}, { passive: true });
+update();
+new IntersectionObserver(() => {}).observe(document.getElementById('far'));
+// A quiet no-op timer past the settle window: the viewport scroll-through then runs
+// after settle, as it does after any page's boot timers.
+setTimeout(() => {}, 600);
+"#,
+        )
+        .expect("module");
+        let job = BrowserlessExecutionJob {
+            artifact_root: build.clone(),
+            html,
+            module: Some("app.js".into()),
+            project_root: None,
+            base_url: "https://dui.local/".into(),
+            width: 800,
+            height: 600,
+            state: serde_json::json!({"environment": {"resources": {}}}),
+            bootstrap_js: None,
+            measurement_feedback: Some(measurements),
+            probe_global: None,
+            document_scripts: true,
+            shell_classic_scripts: false,
+            timeout: Duration::from_secs(10),
+            memory_cap_bytes: 512 * 1024 * 1024,
+            output_size_cap_bytes: 64 * 1024 * 1024,
+            cancellation: None,
+        };
+        let mut renderer = BrowserlessRenderer::new();
+        let output = renderer.execute_browserless(&job).expect("execution");
+        assert_eq!(output.output["settled"], true, "{}", output.output);
+        assert_eq!(
+            output.output["viewportScrollThrough"]["scrolled"],
+            serde_json::json!(true),
+            "{}",
+            output.output["viewportScrollThrough"]
+        );
+        // HTML "update the rendering": scroll steps fire `scroll`, then the same update
+        // runs the animation frame callbacks requested so far. The listener's frame is
+        // part of each scroll, so the restored top position leaves no `scrolled` class
+        // and no time-dependent value behind.
+        let bar = tree_node_with_id(&output.output["tree"], "bar").expect("bar in tree");
+        assert!(
+            bar.get("timeDependent").is_none(),
+            "scroll-frame callback was stamped as time-dependent: {bar}"
+        );
+        assert_eq!(bar["attributes"]["class"], serde_json::json!(""), "{bar}");
+        // A frame requested from that frame callback is the next frame of an animation:
+        // it is a later state and stays time-dependent.
+        let animated =
+            tree_node_with_id(&output.output["tree"], "animated").expect("animated in tree");
+        assert_eq!(
+            animated.get("timeDependent"),
+            Some(&serde_json::json!(true)),
+            "{animated}"
+        );
+    }
+
     fn run_timer_fixture(script: &str) -> serde_json::Value {
         let directory = tempfile::tempdir().expect("fixture");
         let build = directory.path().join("build");
