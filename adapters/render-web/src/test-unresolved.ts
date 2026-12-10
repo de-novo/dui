@@ -1196,13 +1196,20 @@ async function main(): Promise<void> {
       (row) => row.id === "package-boundary-solid",
     );
     assert.equal(solidPackageBoundary?.placeholder, true, JSON.stringify(solidPackageBoundary));
-    assert.notEqual(solidPackageBoundary?.position, "fixed", JSON.stringify(solidPackageBoundary));
+    // Proven geometry still applies because it is the best evidence for where the host would be,
+    // but the solid paint that masqueraded as real UI is cleared.
+    assert.equal(solidPackageBoundary?.position, "fixed", JSON.stringify(solidPackageBoundary));
     assert.notEqual(
       solidPackageBoundary?.backgroundColor,
       "rgb(0, 0, 0)",
       JSON.stringify(solidPackageBoundary),
     );
-    assert.ok(Number(solidPackageBoundary?.width) < 1440, JSON.stringify(solidPackageBoundary));
+    assert.equal(
+      solidPackageBoundary?.backgroundColor,
+      "rgba(0, 0, 0, 0)",
+      JSON.stringify(solidPackageBoundary),
+    );
+    assert.equal(Number(solidPackageBoundary?.width), 390, JSON.stringify(solidPackageBoundary));
     await cdp.closePage(packageBoundaryPage.page);
 
     // #922: a screen whose execution received a non-finite layout answer is unverified. Its
