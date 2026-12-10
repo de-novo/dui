@@ -2498,44 +2498,78 @@ fn push_point(points: &mut Vec<(f64, f64)>, x: f64, y: f64) {
     }
 }
 
-/// Object bounding box of a path for the exactly representable command subset. Cubic and
-/// quadratic extrema are solved from their Bézier derivatives (SVG 2 §8.10: control points
-/// alone are not the bbox). Elliptical arcs are left unknown rather than approximated.
+/// Object bounding box of a path for the exactly representable command subset. Cubic,
+/// quadratic and elliptical-arc extrema are solved exactly rather than approximated from
+/// control points or tessellation (SVG 2 §8.10: control points alone are not the bbox).
 fn svg_path_object_bbox(data: &str) -> Result<Option<SvgRect>, String> {
-    #[derive(Clone, Copy, Debug)]
+    #[derive(Clone, Debug)]
     enum Token {
         Command(char),
-        Number(f64),
+        Number { value: f64, text: String },
     }
+    let chars: Vec<char> = data.chars().collect();
+    let scan_number = |start: usize| -> Result<(String, usize), String> {
+        let mut index = start;
+        if matches!(chars.get(index), Some('+' | '-')) {
+            index += 1;
+        }
+        let mut digits = 0usize;
+        while chars.get(index).is_some_and(|ch| ch.is_ascii_digit()) {
+            index += 1;
+            digits += 1;
+        }
+        if chars.get(index) == Some(&'.') {
+            index += 1;
+            while chars.get(index).is_some_and(|ch| ch.is_ascii_digit()) {
+                index += 1;
+                digits += 1;
+            }
+        }
+        if digits == 0 {
+            return Err("SVG path data contains an invalid number".to_owned());
+        }
+        if matches!(chars.get(index), Some('e' | 'E')) {
+            let exponent = index;
+            index += 1;
+            if matches!(chars.get(index), Some('+' | '-')) {
+                index += 1;
+            }
+            let exponent_digits = index;
+            while chars.get(index).is_some_and(|ch| ch.is_ascii_digit()) {
+                index += 1;
+            }
+            if index == exponent_digits {
+                return Err("SVG path data contains an invalid number".to_owned());
+            }
+            debug_assert!(index > exponent);
+        }
+        Ok((chars[start..index].iter().collect(), index))
+    };
     let mut tokens = Vec::new();
-    let mut chars = data.chars().peekable();
-    while let Some(ch) = chars.next() {
+    let mut char_index = 0usize;
+    while char_index < chars.len() {
+        let ch = chars[char_index];
         if ch.is_whitespace() || ch == ',' {
+            char_index += 1;
             continue;
         }
         if ch.is_ascii_alphabetic() {
             tokens.push(Token::Command(ch));
+            char_index += 1;
             continue;
         }
         if ch.is_ascii_digit() || matches!(ch, '+' | '-' | '.') {
-            let mut text = String::from(ch);
-            while let Some(&next) = chars.peek() {
-                if next.is_ascii_digit()
-                    || next == '.'
-                    || ((next == '-' || next == '+')
-                        && matches!(text.chars().last(), Some('e' | 'E')))
-                    || ((next == 'e' || next == 'E') && !text.contains(['e', 'E']))
-                {
-                    text.push(next);
-                    chars.next();
-                } else {
-                    break;
-                }
-            }
-            match text.parse::<f64>() {
-                Ok(number) if number.is_finite() => tokens.push(Token::Number(number)),
-                _ => return Err("SVG path data contains an invalid number".to_owned()),
-            }
+            let (text, next) = scan_number(char_index)?;
+            let number = text
+                .parse::<f64>()
+                .ok()
+                .filter(|number| number.is_finite())
+                .ok_or_else(|| "SVG path data contains an invalid number".to_owned())?;
+            tokens.push(Token::Number {
+                value: number,
+                text,
+            });
+            char_index = next;
         } else {
             return Err("SVG path data contains an unsupported character".to_owned());
         }
@@ -2547,7 +2581,7 @@ fn svg_path_object_bbox(data: &str) -> Result<Option<SvgRect>, String> {
     }
     fn number(tokens: &[Token], index: &mut usize) -> Result<f64, String> {
         match tokens.get(*index) {
-            Some(Token::Number(value)) => {
+            Some(Token::Number { value, .. }) => {
                 *index += 1;
                 Ok(*value)
             }
@@ -2633,6 +2667,134 @@ fn svg_path_object_bbox(data: &str) -> Result<Option<SvgRect>, String> {
                 push_point(points, quad_at(x0, x1, x2, t), quad_at(y0, y1, y2, t));
             }
         }
+    }
+
+    fn arc_flag(tokens: &mut [Token], index: &mut usize) -> Result<bool, String> {
+        let Some(Token::Number { text, .. }) = tokens.get(*index) else {
+            return Err("SVG path data ended inside an arc command".to_owned());
+        };
+        if text.is_empty() || !text.chars().all(|ch| ch.is_ascii_digit()) {
+            return Err("SVG elliptical arc flag is not 0 or 1".to_owned());
+        }
+        let flag = match text.as_bytes()[0] {
+            b'0' => false,
+            b'1' => true,
+            _ => return Err("SVG elliptical arc flag is not 0 or 1".to_owned()),
+        };
+        if text.len() == 1 {
+            *index += 1;
+        } else {
+            let rest = text[1..].to_owned();
+            let value = rest
+                .parse::<f64>()
+                .ok()
+                .filter(|value| value.is_finite())
+                .ok_or_else(|| "SVG path data contains an invalid number".to_owned())?;
+            tokens[*index] = Token::Number { value, text: rest };
+        }
+        Ok(flag)
+    }
+
+    fn arc_point(
+        cx: f64,
+        cy: f64,
+        rx: f64,
+        ry: f64,
+        cos_phi: f64,
+        sin_phi: f64,
+        theta: f64,
+    ) -> (f64, f64) {
+        (
+            cx + rx * cos_phi * theta.cos() - ry * sin_phi * theta.sin(),
+            cy + rx * sin_phi * theta.cos() + ry * cos_phi * theta.sin(),
+        )
+    }
+
+    fn angle_on_arc(theta: f64, start: f64, delta: f64) -> bool {
+        let turns = 2.0 * std::f64::consts::PI;
+        if delta >= 0.0 {
+            (theta - start).rem_euclid(turns) <= delta + 1e-12
+        } else {
+            (start - theta).rem_euclid(turns) <= -delta + 1e-12
+        }
+    }
+
+    /// Endpoint parameterization and exact extrema of an elliptical arc (SVG 1.1 §F.6,
+    /// SVG 2 §8.4.8). The center form makes the x/y extrema the rotated ellipse's axis
+    /// angles; only extrema inside the signed sweep contribute to the object bbox.
+    fn push_arc(
+        points: &mut Vec<(f64, f64)>,
+        x0: f64,
+        y0: f64,
+        rx: f64,
+        ry: f64,
+        rotation: f64,
+        large_arc: bool,
+        sweep: bool,
+        x1: f64,
+        y1: f64,
+    ) -> Result<(), String> {
+        if rx < 0.0 || ry < 0.0 {
+            return Err("SVG elliptical arc has a negative radius".to_owned());
+        }
+        push_point(points, x0, y0);
+        push_point(points, x1, y1);
+        if (x0 - x1).abs() <= f64::EPSILON && (y0 - y1).abs() <= f64::EPSILON {
+            return Ok(());
+        }
+        if rx == 0.0 || ry == 0.0 {
+            return Ok(());
+        }
+        let phi = rotation.to_radians();
+        let (sin_phi, cos_phi) = phi.sin_cos();
+        let dx = (x0 - x1) / 2.0;
+        let dy = (y0 - y1) / 2.0;
+        let x1_prime = cos_phi * dx + sin_phi * dy;
+        let y1_prime = -sin_phi * dx + cos_phi * dy;
+        let mut rx = rx.abs();
+        let mut ry = ry.abs();
+        let lambda = x1_prime * x1_prime / (rx * rx) + y1_prime * y1_prime / (ry * ry);
+        if lambda > 1.0 {
+            let scale = lambda.sqrt();
+            rx *= scale;
+            ry *= scale;
+        }
+        let rx2 = rx * rx;
+        let ry2 = ry * ry;
+        let x1p2 = x1_prime * x1_prime;
+        let y1p2 = y1_prime * y1_prime;
+        let denominator = rx2 * y1p2 + ry2 * x1p2;
+        if denominator <= 0.0 {
+            return Ok(());
+        }
+        let numerator = rx2 * ry2 - rx2 * y1p2 - ry2 * x1p2;
+        let center_scale =
+            if large_arc == sweep { -1.0 } else { 1.0 } * (numerator / denominator).max(0.0).sqrt();
+        let cx_prime = center_scale * rx * y1_prime / ry;
+        let cy_prime = -center_scale * ry * x1_prime / rx;
+        let cx = cos_phi * cx_prime - sin_phi * cy_prime + (x0 + x1) / 2.0;
+        let cy = sin_phi * cx_prime + cos_phi * cy_prime + (y0 + y1) / 2.0;
+        let theta1 = ((y1_prime - cy_prime) / ry).atan2((x1_prime - cx_prime) / rx);
+        let theta2 = ((-y1_prime - cy_prime) / ry).atan2((-x1_prime - cx_prime) / rx);
+        let mut delta = theta2 - theta1;
+        let turns = 2.0 * std::f64::consts::PI;
+        if sweep && delta < 0.0 {
+            delta += turns;
+        } else if !sweep && delta > 0.0 {
+            delta -= turns;
+        }
+        for theta in [
+            (-ry * sin_phi).atan2(rx * cos_phi),
+            (-ry * sin_phi).atan2(rx * cos_phi) + std::f64::consts::PI,
+            (ry * cos_phi).atan2(rx * sin_phi),
+            (ry * cos_phi).atan2(rx * sin_phi) + std::f64::consts::PI,
+        ] {
+            if angle_on_arc(theta, theta1, delta) {
+                let (x, y) = arc_point(cx, cy, rx, ry, cos_phi, sin_phi, theta);
+                push_point(points, x, y);
+            }
+        }
+        Ok(())
     }
 
     let mut points = Vec::new();
@@ -2738,7 +2900,31 @@ fn svg_path_object_bbox(data: &str) -> Result<Option<SvgRect>, String> {
                 last_cubic_control = None;
                 command = Some(cmd);
             }
-            'A' => return Err("SVG elliptical arc path commands are unsupported".to_owned()),
+            'A' => {
+                let rx = number(&tokens, &mut index)?;
+                let ry = number(&tokens, &mut index)?;
+                let rotation = number(&tokens, &mut index)?;
+                let large_arc = arc_flag(&mut tokens, &mut index)?;
+                let sweep = arc_flag(&mut tokens, &mut index)?;
+                let end = pair(&tokens, &mut index, x, y, relative)?;
+                push_arc(
+                    &mut points,
+                    x,
+                    y,
+                    rx,
+                    ry,
+                    rotation,
+                    large_arc,
+                    sweep,
+                    end.0,
+                    end.1,
+                )?;
+                x = end.0;
+                y = end.1;
+                last_cubic_control = None;
+                last_quad_control = None;
+                command = Some(cmd);
+            }
             _ => return Err(format!("SVG path command {upper} is unsupported")),
         }
     }
@@ -3406,6 +3592,60 @@ mod tests {
                 height: 6.0,
             }
         );
+    }
+
+    #[test]
+    fn svg_path_numbers_follow_compressed_decimal_and_exponent_grammar() {
+        // SVG 2 §8.3.2 path numbers need no separator when a second decimal point or sign
+        // starts the next number. Chrome's neutral-fixture bbox for `M0 0L10.5.5` is
+        // (0,0,10.5,0.5); see issue-957 handoff evidence.
+        let rect = svg_path_object_bbox("M0 0L10.5.5")
+            .expect("compressed decimal path")
+            .expect("non-empty path");
+        assert!((rect.width - 10.5).abs() < 0.001, "{rect:?}");
+        assert!((rect.height - 0.5).abs() < 0.001, "{rect:?}");
+        let exponent = svg_path_object_bbox("M0 0L1e1 5e-1")
+            .expect("exponent path")
+            .expect("non-empty path");
+        assert!((exponent.width - 10.0).abs() < 0.001, "{exponent:?}");
+        assert!((exponent.height - 0.5).abs() < 0.001, "{exponent:?}");
+        for invalid in ["M0 0L1e 1", "M0 0L. 1", "M0 0L1e999 1"] {
+            assert!(svg_path_object_bbox(invalid).is_err(), "{invalid}");
+        }
+    }
+
+    #[test]
+    fn svg_path_arcs_use_exact_endpoint_parameterization() {
+        // Chrome `getBBox` oracle for these neutral paths (issue-957 handoff):
+        // semicircle (0,-50,100,50), reverse semicircle (0,0,100,50), rotated arc
+        // (10,20,76.37086486816406,60.35685729980469), and compressed flags matching the
+        // same semicircle.
+        let assert_bbox = |data: &str, expected: (f64, f64, f64, f64)| {
+            let rect = svg_path_object_bbox(data)
+                .unwrap_or_else(|error| panic!("{data}: {error}"))
+                .expect("non-empty path");
+            for (actual, expected) in [
+                (rect.x, expected.0),
+                (rect.y, expected.1),
+                (rect.width, expected.2),
+                (rect.height, expected.3),
+            ] {
+                assert!(
+                    (actual - expected).abs() < 0.001,
+                    "{data}: actual {rect:?}, expected {expected:?}"
+                );
+            }
+        };
+        assert_bbox("M0 0 A50 50 0 0 1 100 0", (0.0, -50.0, 100.0, 50.0));
+        assert_bbox("M0 0 A50 50 0 0 0 100 0", (0.0, 0.0, 100.0, 50.0));
+        assert_bbox(
+            "M10 20 A30 10 30 0 1 70 80",
+            (10.0, 20.0, 76.37086486816406, 60.35685729980469),
+        );
+        assert_bbox("M0 0 A10 10 0 0 1 100 0", (0.0, -50.0, 100.0, 50.0));
+        assert_bbox("M0 0A50 50 0 01100 0", (0.0, -50.0, 100.0, 50.0));
+        assert!(svg_path_object_bbox("M0 0 A-1 1 0 0 1 10 0").is_err());
+        assert!(svg_path_object_bbox("M0 0 A1 1 0 2 1 10 0").is_err());
     }
 
     #[test]
