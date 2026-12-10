@@ -13,7 +13,6 @@ url.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
 tree-sitter.workspace = true
-tree-sitter-html.workspace = true
 tree-sitter-javascript.workspace = true
 
 [dev-dependencies]
