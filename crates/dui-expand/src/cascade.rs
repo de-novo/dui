@@ -3612,7 +3612,7 @@ fn proven_container_content_width(
         Decision::Winner {
             value: sm::StyleValue::Keyword { value },
             ..
-        } if value == "border-box" => true,
+        } if matches!(value.as_str(), "border-box") => true,
         Decision::Winner {
             value: sm::StyleValue::Keyword { value },
             ..
@@ -3629,7 +3629,7 @@ fn proven_container_content_width(
             "border-right-width",
         ] {
             // Border widths collapse to zero when the matching style is none or hidden.
-            let deduction = if property.starts_with("border-") {
+            let deduction = if matches!(property, "border-left-width" | "border-right-width") {
                 let style_property = property.replace("-width", "-style");
                 match container_side_decision(
                     table, tree, container, &style_property, viewport, color_scheme,
