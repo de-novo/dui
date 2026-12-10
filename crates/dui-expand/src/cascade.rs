@@ -807,6 +807,7 @@ fn html_presentation_rule(element: &ElementRecord) -> Option<sm::BuiltCssRule> {
         source_order: 0,
         important: false,
         when: Vec::new(),
+        containers: Vec::new(),
         match_limits: Vec::new(),
         declarations: vec![declaration],
     })
@@ -850,6 +851,7 @@ fn svg_presentation_rule(element: &ElementRecord) -> Option<sm::BuiltCssRule> {
         source_order: 0,
         important: false,
         when: Vec::new(),
+        containers: Vec::new(),
         match_limits: Vec::new(),
         declarations,
     })
@@ -3352,9 +3354,511 @@ fn rightmost_positive_definitely_no(
         .any(|attribute| attr_state(record, attribute) == Tri::No)
 }
 
+thread_local! {
+    static CONTAINER_EVAL_DEPTH: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+    static CONTAINER_RESOLUTION_CACHE: RefCell<
+        BTreeMap<(usize, usize, Option<String>), Tri>,
+    > = RefCell::new(BTreeMap::new());
+}
+
+/// Decide one non-inherited keyword/length property on one element as container-establishing
+/// evidence. Only proven winners or proven absence count; everything else is uncertainty.
+fn container_side_decision(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    css_property: &str,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> Decision {
+    let rule_ids = exact_rule_ids(table, tree.table_identity, css_property);
+    let properties = singleton(css_property);
+    decide_simple(
+        table,
+        &rule_ids,
+        &properties,
+        None,
+        None,
+        Some(rule_ids.identity),
+        tree,
+        element,
+        viewport,
+        color_scheme,
+    )
+}
+
+/// Whether the ancestor at `index` establishes a query container usable for size features,
+/// honouring an optional container-name filter. CSS Containment 3 §4.2: the query container
+/// is the nearest ancestor with size or inline-size containment whose container-name list
+/// includes the queried name.
+fn container_establishment(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    name: Option<&str>,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> Tri {
+    let type_decision = container_side_decision(
+        table,
+        tree,
+        element,
+        "container-type",
+        viewport,
+        color_scheme,
+    );
+    let establishes = match &type_decision {
+        Decision::Winner {
+            value: sm::StyleValue::Keyword { value },
+            ..
+        } if matches!(value.as_str(), "size" | "inline-size") => Tri::Yes,
+        Decision::Winner { .. } => Tri::No,
+        Decision::Absent => Tri::No,
+        Decision::Unresolved { .. } => Tri::Maybe,
+    };
+    if establishes != Tri::Yes {
+        return establishes;
+    }
+    let Some(name) = name else {
+        return Tri::Yes;
+    };
+    let name_decision = container_side_decision(
+        table,
+        tree,
+        element,
+        "container-name",
+        viewport,
+        color_scheme,
+    );
+    match &name_decision {
+        Decision::Absent => Tri::No,
+        Decision::Winner {
+            value: sm::StyleValue::Keyword { value },
+            ..
+        } => {
+            if value.split_ascii_whitespace().any(|entry| entry == name) {
+                Tri::Yes
+            } else {
+                Tri::No
+            }
+        }
+        Decision::Winner { .. } | Decision::Unresolved { .. } => Tri::Maybe,
+    }
+}
+
+enum ContainerResolution {
+    /// The nearest eligible query container element.
+    Found(usize),
+    /// No ancestor can establish a query container, so the query can never match here.
+    Missing,
+    /// Eligibility evidence is incomplete.
+    Unknown,
+}
+
+fn query_container_resolution(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    name: Option<&str>,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> ContainerResolution {
+    let mut uncertain = false;
+    let mut index = element;
+    while let Some(parent) = tree.element(index).parent {
+        match container_establishment(table, tree, parent, name, viewport, color_scheme) {
+            Tri::Yes => return ContainerResolution::Found(parent),
+            Tri::No => {}
+            Tri::Maybe => uncertain = true,
+        }
+        index = parent;
+    }
+    if uncertain {
+        ContainerResolution::Unknown
+    } else {
+        ContainerResolution::Missing
+    }
+}
+
+/// Resolve a query length against compile-time evidence. `em` is intentionally unproven:
+/// it is relative to the query container's font size, which the width proof cannot know
+/// before deciding font size, and guessing would move off the invariant.
+fn query_length_px(
+    length: &sm::Length,
+    root_font_size: Option<f64>,
+    viewport: Option<Viewport>,
+) -> Option<f64> {
+    match length.unit {
+        sm::LengthUnit::Px => Some(length.value),
+        sm::LengthUnit::Rem => root_font_size.map(|root| length.value * root),
+        sm::LengthUnit::Vw | sm::LengthUnit::Svw | sm::LengthUnit::Lvw | sm::LengthUnit::Dvw => {
+            viewport.map(|viewport| length.value * viewport.width / 100.0)
+        }
+        sm::LengthUnit::Vh | sm::LengthUnit::Svh | sm::LengthUnit::Lvh | sm::LengthUnit::Dvh => {
+            viewport
+                .and_then(|viewport| viewport.height)
+                .map(|height| length.value * height / 100.0)
+        }
+        sm::LengthUnit::Vmin => viewport.and_then(|viewport| {
+            viewport.height.map(|height| {
+                length.value * viewport.width.min(height) / 100.0
+            })
+        }),
+        sm::LengthUnit::Vmax => viewport.and_then(|viewport| {
+            viewport.height.map(|height| {
+                length.value * viewport.width.max(height) / 100.0
+            })
+        }),
+        _ => None,
+    }
+}
+
+/// The root element's font size as compile-time evidence: a proven absolute winner or,
+/// when nothing declares it, the browser initial value carried by the viewport.
+fn proven_root_font_size(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> Option<f64> {
+    let fallback = viewport.map(|viewport| viewport.initial_font_size);
+    let root = tree
+        .elements
+        .iter()
+        .position(|element| element.parent.is_none())?;
+    match container_side_decision(table, tree, root, "font-size", viewport, color_scheme) {
+        Decision::Absent => fallback,
+        Decision::Winner {
+            value:
+                sm::StyleValue::Length {
+                    value,
+                    unit: sm::LengthUnit::Px,
+                },
+            ..
+        } => Some(value),
+        _ => None,
+    }
+}
+
+/// Prove the content-box inline size of a query container whose writing mode is horizontal.
+/// Returns `None` whenever any participating fact is unproven. Width may clamp through
+/// min/max-width, padding and border subtract under border-box sizing, and flex/grid item
+/// shrink makes a fixed width only a maximum rather than the final size.
+fn proven_container_content_width(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    container: usize,
+    root_font_size: Option<f64>,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> Option<f64> {
+    let length_of = |decision: Decision| -> Option<Option<f64>> {
+        // Outer None: unproven. Inner None: no declaration applies (zero or absent).
+        match decision {
+            Decision::Absent => Some(None),
+            Decision::Winner {
+                value: sm::StyleValue::Length { value, unit },
+                ..
+            } => query_length_px(&sm::Length { value, unit }, root_font_size, viewport)
+                .map(Some),
+            Decision::Winner {
+                value: sm::StyleValue::Keyword { value },
+                ..
+            } if value == "none" => Some(Some(0.0)),
+            _ => None,
+        }
+    };
+    let width = match container_side_decision(
+        table, tree, container, "width", viewport, color_scheme,
+    ) {
+        Decision::Winner {
+            value: sm::StyleValue::Length { value, unit },
+            ..
+        } => query_length_px(&sm::Length { value, unit }, root_font_size, viewport)?,
+        _ => return None,
+    };
+    // A fixed width is only the final inline size when nothing can squeeze the box.
+    if let Some(parent) = tree.element(container).parent {
+        match container_side_decision(table, tree, parent, "display", viewport, color_scheme) {
+            Decision::Winner {
+                value: sm::StyleValue::Keyword { value },
+                ..
+            } if matches!(
+                value.as_str(),
+                "flex" | "inline-flex" | "grid" | "inline-grid"
+            ) =>
+            {
+                let shrink = container_side_decision(
+                    table, tree, container, "flex-shrink", viewport, color_scheme,
+                );
+                match shrink {
+                    Decision::Winner {
+                        value: sm::StyleValue::Number { value },
+                        ..
+                    } if value == 0.0 => {}
+                    Decision::Winner {
+                        value: sm::StyleValue::Keyword { value },
+                        ..
+                    } if value == "0" => {}
+                    _ => return None,
+                }
+            }
+            Decision::Unresolved { .. } => return None,
+            _ => {}
+        }
+    }
+    let sizing = container_side_decision(table, tree, container, "box-sizing", viewport, color_scheme);
+    let border_box = match sizing {
+        Decision::Winner {
+            value: sm::StyleValue::Keyword { value },
+            ..
+        } if value == "border-box" => true,
+        Decision::Winner {
+            value: sm::StyleValue::Keyword { value },
+            ..
+        } if value == "content-box" => false,
+        Decision::Absent => false,
+        _ => return None,
+    };
+    let mut content = width;
+    if border_box {
+        for property in [
+            "padding-left",
+            "padding-right",
+            "border-left-width",
+            "border-right-width",
+        ] {
+            // Border widths collapse to zero when the matching style is none or hidden.
+            let deduction = if property.starts_with("border-") {
+                let style_property = property.replace("-width", "-style");
+                match container_side_decision(
+                    table, tree, container, &style_property, viewport, color_scheme,
+                ) {
+                    Decision::Absent => Some(0.0),
+                    Decision::Winner {
+                        value: sm::StyleValue::Keyword { value },
+                        ..
+                    } if matches!(value.as_str(), "none" | "hidden") => Some(0.0),
+                    Decision::Winner { .. } => {
+                        match length_of(container_side_decision(
+                            table, tree, container, property, viewport, color_scheme,
+                        )) {
+                            Some(length) => length.or(Some(0.0)),
+                            None => None,
+                        }
+                    }
+                    Decision::Unresolved { .. } => None,
+                }
+            } else {
+                match length_of(container_side_decision(
+                    table, tree, container, property, viewport, color_scheme,
+                )) {
+                    Some(length) => length.or(Some(0.0)),
+                    None => None,
+                }
+            }?;
+            content -= deduction;
+        }
+    }
+    content = content.max(0.0);
+    for (property, is_min) in [("min-width", true), ("max-width", false)] {
+        match container_side_decision(table, tree, container, property, viewport, color_scheme) {
+            Decision::Absent => {}
+            decision => {
+                if let Some(Some(limit)) = length_of(decision) {
+                    content = if is_min {
+                        content.max(limit)
+                    } else {
+                        content.min(limit)
+                    };
+                } else {
+                    return None;
+                }
+            }
+        }
+    }
+    Some(content)
+}
+
+/// Evaluate one `@container` size condition for one element. CSS Containment 3 §4.4: with
+/// no eligible query container the query never matches, and otherwise every size feature
+/// compares against the container's content-box measured in the axis the feature names.
+fn container_condition_state(
+    condition: &sm::BuiltCssContainerCondition,
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> (Tri, Vec<String>) {
+    let mut reasons = Vec::new();
+    if CONTAINER_EVAL_DEPTH.with(|depth| depth.get()) >= 8 {
+        return (
+            Tri::Maybe,
+            vec!["container query evidence depends on nested container query evidence".into()],
+        );
+    }
+    struct DepthGuard;
+    impl DepthGuard {
+        fn enter() -> Self {
+            CONTAINER_EVAL_DEPTH.with(|depth| depth.set(depth.get() + 1));
+            DepthGuard
+        }
+    }
+    impl Drop for DepthGuard {
+        fn drop(&mut self) {
+            CONTAINER_EVAL_DEPTH.with(|depth| depth.set(depth.get() - 1));
+        }
+    }
+    let _guard = DepthGuard::enter();
+    if condition.inline_size {
+        let direction_rule_ids = exact_rule_ids(table, tree.table_identity, "direction")
+            .iter()
+            .cloned()
+            .collect();
+        let writing_mode_rule_ids = exact_rule_ids(table, tree.table_identity, "writing-mode")
+            .iter()
+            .cloned()
+            .collect();
+        match writing_proof(
+            table,
+            direction_rule_ids,
+            writing_mode_rule_ids,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+        ) {
+            WritingProof::LtrHorizontal => {}
+            WritingProof::Unsupported => {
+                return (
+                    Tri::Maybe,
+                    vec!["inline-size container query requires a proven horizontal writing mode".into()],
+                );
+            }
+            WritingProof::Unknown => {
+                return (
+                    Tri::Maybe,
+                    vec!["document writing mode or direction is unproven".into()],
+                );
+            }
+        }
+    }
+    let resolution_key = (
+        tree.evaluation_scope,
+        element,
+        condition.name.clone(),
+    );
+    let resolution = if let Some(cached) =
+        CONTAINER_RESOLUTION_CACHE.with(|cache| cache.borrow().get(&resolution_key).copied())
+    {
+        match cached {
+            Tri::Yes => {
+                // Cached yes cannot reconstruct which ancestor, so recompute the walk; the
+                // per-property decisions are cached and make this cheap.
+                query_container_resolution(
+                    table,
+                    tree,
+                    element,
+                    condition.name.as_deref(),
+                    viewport,
+                    color_scheme,
+                )
+            }
+            Tri::No => ContainerResolution::Missing,
+            Tri::Maybe => ContainerResolution::Unknown,
+        }
+    } else {
+        let resolution = query_container_resolution(
+            table,
+            tree,
+            element,
+            condition.name.as_deref(),
+            viewport,
+            color_scheme,
+        );
+        let tri = match resolution {
+            ContainerResolution::Found(_) => Tri::Yes,
+            ContainerResolution::Missing => Tri::No,
+            ContainerResolution::Unknown => Tri::Maybe,
+        };
+        CONTAINER_RESOLUTION_CACHE.with(|cache| {
+            cache.borrow_mut().insert(resolution_key, tri);
+        });
+        resolution
+    };
+    match resolution {
+        ContainerResolution::Missing => (Tri::No, reasons),
+        ContainerResolution::Unknown => {
+            reasons.push("eligibility of an ancestor as query container is unproven".into());
+            (Tri::Maybe, reasons)
+        }
+        ContainerResolution::Found(container) => {
+            let mut state = Tri::Yes;
+            let needs_width = condition.min_width.is_some() || condition.max_width.is_some();
+            if needs_width {
+                let root_font_size =
+                    proven_root_font_size(table, tree, viewport, color_scheme);
+                match proven_container_content_width(
+                    table,
+                    tree,
+                    container,
+                    root_font_size,
+                    viewport,
+                    color_scheme,
+                ) {
+                    Some(width) => {
+                        if let Some(min) = &condition.min_width {
+                            match query_length_px(min, root_font_size, viewport) {
+                                Some(px) => {
+                                    state = state.and(if width >= px { Tri::Yes } else { Tri::No })
+                                }
+                                None => {
+                                    state = state.and(Tri::Maybe);
+                                    reasons.push(
+                                        "container query width unit is not compile-time evidence"
+                                            .into(),
+                                    );
+                                }
+                            }
+                        }
+                        if let Some(max) = &condition.max_width {
+                            match query_length_px(max, root_font_size, viewport) {
+                                Some(px) => {
+                                    state = state.and(if width <= px { Tri::Yes } else { Tri::No })
+                                }
+                                None => {
+                                    state = state.and(Tri::Maybe);
+                                    reasons.push(
+                                        "container query width unit is not compile-time evidence"
+                                            .into(),
+                                    );
+                                }
+                            }
+                        }
+                    }
+                    None => {
+                        state = Tri::Maybe;
+                        reasons.push(
+                            "query container content-box inline size is not compile-time proven"
+                                .into(),
+                        );
+                    }
+                }
+            }
+            for unsupported in &condition.unsupported {
+                state = state.and(Tri::Maybe);
+                reasons.push(format!("unsupported container query evidence: {unsupported}"));
+            }
+            (state, reasons)
+        }
+    }
+}
+
 fn rule_state_uncached(
     rule: &sm::BuiltCssRule,
     rule_index: usize,
+    table: &sm::BuiltCssCascade,
     tree: &ElementTree,
     element: usize,
     viewport: Option<Viewport>,
@@ -3389,6 +3893,12 @@ fn rule_state_uncached(
         state = state.and(media);
         reasons.extend(media_reasons);
     }
+    for condition in &rule.containers {
+        let (container, container_reasons) =
+            container_condition_state(condition, table, tree, element, viewport, color_scheme);
+        state = state.and(container);
+        reasons.extend(container_reasons);
+    }
     let unsupported_limits: Vec<_> = rule
         .match_limits
         .iter()
@@ -3421,6 +3931,7 @@ fn rule_state_uncached(
 fn rule_state(
     rule: &sm::BuiltCssRule,
     rule_index: usize,
+    table: &sm::BuiltCssCascade,
     tree: &ElementTree,
     element: usize,
     viewport: Option<Viewport>,
@@ -3434,7 +3945,7 @@ fn rule_state(
     if let Some(cached) = RULE_STATE_CACHE.with(|cache| cache.borrow().get(&key).cloned()) {
         return cached;
     }
-    let state = rule_state_uncached(rule, rule_index, tree, element, viewport, color_scheme);
+    let state = rule_state_uncached(rule, rule_index, table, tree, element, viewport, color_scheme);
     RULE_STATE_CACHE.with(|cache| {
         cache.borrow_mut().insert(key, state.clone());
     });
@@ -3688,7 +4199,7 @@ fn element_context_id_uncached(
                         return None;
                     }
                     let (state, reasons) =
-                        rule_state(rule, rule_index, tree, index, viewport, color_scheme);
+                        rule_state(rule, rule_index, table, tree, index, viewport, color_scheme);
                     (state != Tri::No).then_some((rule_index, state, reasons))
                 })
                 .collect(),
@@ -4004,7 +4515,7 @@ fn decide_simple_uncached(
                         })
                 })
                 .unwrap_or_else(|| {
-                    rule_state(rule, rule_index, tree, element, viewport, color_scheme)
+                    rule_state(rule, rule_index, table, tree, element, viewport, color_scheme)
                 })
         };
         if state == Tri::No {
@@ -4845,7 +5356,7 @@ fn decide_custom_local(
         let Some(contribution) = contribution(rule, &properties, None) else {
             continue;
         };
-        let (state, _) = rule_state(rule, rule_index, tree, element, viewport, color_scheme);
+        let (state, _) = rule_state(rule, rule_index, table, tree, element, viewport, color_scheme);
         if state == Tri::No {
             continue;
         }
@@ -4987,7 +5498,7 @@ fn custom_property_value_uncached(
             if !important {
                 continue;
             }
-            match rule_state(rule, rule_index, tree, index, viewport, color_scheme).0 {
+            match rule_state(rule, rule_index, table, tree, index, viewport, color_scheme).0 {
                 Tri::Yes => {
                     certain = true;
                     possible = true;
@@ -6437,6 +6948,7 @@ fn style_css_property(property: sm::StyleProperty) -> Option<&'static str> {
         P::TabSize => "tab-size",
         P::WritingDirection => "direction",
         P::Isolation => "isolation",
+        P::ListStyleType => "list-style-type",
         P::Transform => "transform",
         P::TransformOriginX | P::TransformOriginY => "transform-origin",
         _ => return None,
@@ -8202,6 +8714,7 @@ fn animation_override_evidence_uncached(
         if rule_state_uncached(
             rule,
             rule_index,
+            evaluation_table,
             evaluation_tree,
             element,
             viewport,
@@ -11636,7 +12149,7 @@ fn user_agent_important_could_apply(
         rule.important
             && contribution(rule, &css_properties, None)
                 .is_some_and(|candidate| candidate.from.syntax == sm::StyleSyntax::UserAgent)
-            && rule_state_uncached(rule, rule_index, tree, element, viewport, color_scheme).0
+            && rule_state_uncached(rule, rule_index, table, tree, element, viewport, color_scheme).0
                 != Tri::No
     })
 }
