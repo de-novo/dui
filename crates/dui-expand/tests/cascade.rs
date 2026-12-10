@@ -4161,6 +4161,288 @@ fn independent_translate_property_is_completed_as_a_transform() {
     );
 }
 
+fn scale_rule(id: &str, order: u32, x: f64, y: f64) -> Value {
+    rule(
+        id,
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        order,
+        false,
+        "scale",
+        vec![
+            json!({"cssProperty":"scale","value":{"kind":"transforms","operations":[{"scale":{"x":x,"y":y}}]}}),
+        ],
+        json!(null),
+    )
+}
+
+#[test]
+fn independent_scale_property_is_completed_as_a_transform() {
+    let target_node = element("target@0", "div", "card", vec![], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let expanded = expand(
+        &model(root, vec![scale_rule("r-scale", 1, 2.0, 3.0)], vec![]),
+        Some(800.0),
+    );
+    let target = target(&expanded.model);
+    let Some(sm::StyleValue::Transforms { operations }) = transform(&target) else {
+        panic!("scale must complete as a transform: {target:#?}")
+    };
+    let [sm::TransformOperation::Scale(scale)] = operations.as_slice() else {
+        panic!("expected one scale operation: {operations:?}")
+    };
+    assert_eq!(scale.scale.x, 2.0);
+    assert_eq!(scale.scale.y, 3.0);
+}
+
+#[test]
+fn scale_and_translate_compose_in_specified_order() {
+    // CSS Transforms 2 §4: the independent properties compose as the written order
+    // `translate rotate scale <transform list>`, so the translation is outermost and the
+    // point is scaled before it is shifted. The model's paint-time order is the reverse.
+    let target_node = element("target@0", "div", "card", vec![], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let translate_rule = rule(
+        "r-translate",
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        2,
+        false,
+        "translate",
+        vec![
+            json!({"cssProperty":"translate","value":{"kind":"transforms","operations":[{"translate":{"x":{"value":10.0,"unit":"px"},"y":{"value":0.0,"unit":"px"}}}]}}),
+        ],
+        json!(null),
+    );
+    let expanded = expand(
+        &model(
+            root,
+            vec![scale_rule("r-scale", 1, 2.0, 2.0), translate_rule],
+            vec![],
+        ),
+        Some(800.0),
+    );
+    let target = target(&expanded.model);
+    let Some(sm::StyleValue::Transforms { operations }) = transform(&target) else {
+        panic!("scale and translate must compose: {target:#?}")
+    };
+    let [
+        sm::TransformOperation::Scale(_),
+        sm::TransformOperation::Translate(translate),
+    ] = operations.as_slice()
+    else {
+        panic!("paint order must scale first and translate last: {operations:?}")
+    };
+    assert_eq!(translate.translate.x.value, 10.0);
+}
+
+#[test]
+fn transform_list_composes_before_independent_scale() {
+    let target_node = element("target@0", "div", "card", vec![], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let transform_rule = rule(
+        "r-transform",
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        2,
+        false,
+        "transform",
+        vec![
+            json!({"cssProperty":"transform","value":{"kind":"transforms","operations":[{"translate":{"x":{"value":5.0,"unit":"px"},"y":{"value":0.0,"unit":"px"}}}]}}),
+        ],
+        json!(null),
+    );
+    let expanded = expand(
+        &model(
+            root,
+            vec![scale_rule("r-scale", 1, 2.0, 2.0), transform_rule],
+            vec![],
+        ),
+        Some(800.0),
+    );
+    let target = target(&expanded.model);
+    let Some(sm::StyleValue::Transforms { operations }) = transform(&target) else {
+        panic!("transform list and scale must compose: {target:#?}")
+    };
+    let [
+        sm::TransformOperation::Translate(_),
+        sm::TransformOperation::Scale(_),
+    ] = operations.as_slice()
+    else {
+        panic!("the transform list paints before the independent scale: {operations:?}")
+    };
+}
+
+#[test]
+fn unrepresentable_3d_rotate_keeps_the_composed_transform_unresolved() {
+    let target_node = element("target@0", "div", "card", vec![], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let rotate_rule = rule(
+        "r-rotate",
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        2,
+        false,
+        "rotate",
+        vec![json!({
+            "cssProperty":"rotate",
+            "value":{"kind":"unresolved","text":"x 45deg","reason":"Cannot determine style value locally from built CSS"}
+        })],
+        json!(null),
+    );
+    let expanded = expand(
+        &model(
+            root,
+            vec![rotate_rule, scale_rule("r-scale", 1, 2.0, 2.0)],
+            vec![],
+        ),
+        Some(800.0),
+    );
+    let target = target(&expanded.model);
+    assert!(
+        matches!(transform(&target), Some(sm::StyleValue::Unresolved { text, .. }) if text == "x 45deg"),
+        "an unrepresentable 3D rotate cannot be dropped from the composition: {target:#?}"
+    );
+}
+
+#[test]
+fn translate_percent_composes_with_scale_and_rotate_in_spec_order() {
+    // CSS Transforms 2 §2: written order is translate rotate scale <transform-list>;
+    // model paint-time order is the reverse: transform-list, scale, rotate, translate.
+    let target_node = element("target@0", "div", "card", vec![], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let translate_rule = rule(
+        "r-translate",
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "translate",
+        vec![json!({
+            "cssProperty":"translate",
+            "value":{"kind":"transforms","operations":[
+                {"translate":{"x":{"value":-50.0,"unit":"percent"},"y":{"value":-50.0,"unit":"percent"}}}
+            ]}
+        })],
+        json!(null),
+    );
+    let rotate_rule = rule(
+        "r-rotate",
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        3,
+        false,
+        "rotate",
+        vec![json!({
+            "cssProperty":"rotate",
+            "value":{"kind":"transforms","operations":[{"rotate":{"degrees":0.0}}]}
+        })],
+        json!(null),
+    );
+    let expanded = expand(
+        &model(
+            root,
+            vec![
+                rotate_rule,
+                scale_rule("r-scale", 2, 1.0, 1.0),
+                translate_rule,
+            ],
+            vec![],
+        ),
+        Some(800.0),
+    );
+    let target = target(&expanded.model);
+    let Some(sm::StyleValue::Transforms { operations }) = transform(&target) else {
+        panic!(
+            "translate, scale, and 2D rotate must compose without dropping translate: {target:#?}"
+        )
+    };
+    let [
+        sm::TransformOperation::Scale(scale),
+        sm::TransformOperation::Rotate(rotate),
+        sm::TransformOperation::Translate(translate),
+    ] = operations.as_slice()
+    else {
+        panic!("expected paint-time order [scale, rotate, translate]: {operations:?}")
+    };
+    assert_eq!((scale.scale.x, scale.scale.y), (1.0, 1.0));
+    assert_eq!(rotate.rotate.degrees, 0.0);
+    assert_eq!(translate.translate.x.value, -50.0);
+    assert_eq!(translate.translate.x.unit, sm::LengthUnit::Percent);
+    assert_eq!(translate.translate.y.value, -50.0);
+    assert_eq!(translate.translate.y.unit, sm::LengthUnit::Percent);
+}
+
+#[test]
+fn inert_rotate_none_does_not_block_scale_composition() {
+    let target_node = element("target@0", "div", "card", vec![], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let rotate_rule = rule(
+        "r-rotate",
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        2,
+        false,
+        "rotate",
+        vec![json!({"cssProperty":"rotate","value":{"kind":"keyword","value":"none"}})],
+        json!(null),
+    );
+    let expanded = expand(
+        &model(
+            root,
+            vec![rotate_rule.clone(), scale_rule("r-scale", 1, 2.0, 2.0)],
+            vec![],
+        ),
+        Some(800.0),
+    );
+    let target = target(&expanded.model);
+    let Some(sm::StyleValue::Transforms { operations }) = transform(&target) else {
+        panic!("rotate:none is no rotation, so scale must compose: {target:#?}")
+    };
+    assert_eq!(operations.len(), 1, "{operations:?}");
+}
+
+#[test]
+fn winning_scale_none_computes_the_initial_absent_transform() {
+    let target_node = element("target@0", "div", "card", vec![], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let none_scale = rule(
+        "r-scale",
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "scale",
+        vec![json!({"cssProperty":"scale","value":{"kind":"keyword","value":"none"}})],
+        json!(null),
+    );
+    let expanded = expand(&model(root, vec![none_scale], vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    assert!(
+        !target
+            .style
+            .iter()
+            .any(|declaration| declaration.property == sm::StyleProperty::Transform),
+        "scale:none is no transform at all: {target:#?}"
+    );
+}
+
 #[test]
 fn substituted_translate_components_evaluate_math_functions() {
     let calc = "calc(calc(1 / 2 * 100%) * -1)";
@@ -6648,7 +6930,7 @@ fn html_align_presentational_hint_maps_to_text_align_per_element_kind() {
 fn visibility_is_inherited_and_child_visible_overrides_hidden_ancestor() {
     let sheet = dui_css::StylesheetFile::parse(
         "styles/app.css",
-        ".panel { visibility: hidden; } .panel .badge { visibility: visible; } @container (min-width: 100px) { .uncertain { visibility: hidden; } } .code { tab-size: 4; }".into(),
+        ".panel { visibility: hidden; } .panel .badge { visibility: visible; } main { container-type: inline-size; } @container (min-width: 100px) { .uncertain { visibility: hidden; } } .code { tab-size: 4; }".into(),
     )
     .expect("parse stylesheet");
     let cascade = dui_css::parse_file(&sheet).model;
@@ -7530,5 +7812,275 @@ fn transform_custom_property_environment_resolves_composed_utility_transform() {
             .iter()
             .any(|operation| matches!(operation, sm::TransformOperation::Translate(_))),
         "the resolved transform must keep its translate operation: {operations:#?}"
+    );
+}
+
+// --- #895: container queries, root inherit seeding, list-style-type, SVG transform ---
+
+fn container_query_case(
+    query: Value,
+    container_width: Value,
+    with_container_type: bool,
+) -> dui_expand::ExpandedModel {
+    let mut rules = vec![width_rule(
+        "r-width",
+        json!({"compounds":[class(&["container"])]}),
+        1,
+        200.0,
+    )];
+    if !container_width.is_null() {
+        rules[0]["declarations"][0]["longhands"][0]["value"] = container_width;
+    }
+    if with_container_type {
+        rules.push(rule(
+            "r-type",
+            ".container",
+            json!({"compounds":[class(&["container"])]}),
+            [0, 1, 0],
+            None,
+            2,
+            false,
+            "container-type",
+            vec![json!({"cssProperty":"container-type","value":{"kind":"keyword","value":"inline-size"}})],
+            json!(null),
+        ));
+    }
+    let mut queried = width_rule(
+        "r-queried",
+        json!({"compounds":[class(&["card"])]}),
+        3,
+        42.0,
+    );
+    queried["containers"] = json!([query]);
+    rules.push(queried);
+    rules.sort_by_key(|rule| rule["id"].as_str().map(str::to_owned));
+    let target_decl = declaration("width", "width");
+    let card = element("card@0", "div", "card", vec![], vec![target_decl]);
+    let container = element("container@0", "div", "container", vec![card], vec![]);
+    let root = element("root@0", "section", "shell", vec![container], vec![]);
+    expand(&model(root, rules, vec![]), Some(800.0))
+}
+
+fn card_element(model: &sm::SourceModel) -> sm::Element {
+    nested_target(model, &[0, 0])
+}
+
+#[test]
+fn container_query_width_applies_when_the_container_size_proves_it() {
+    let query = json!({"query":"(min-width: 150px)","minWidth":{"value":150.0,"unit":"px"}});
+    let expanded = container_query_case(query, json!(null), true);
+    let card = card_element(&expanded.model);
+    assert!(
+        matches!(width(&card), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+        "200px container satisfies min-width 150px, so the rule applies: {card:#?}"
+    );
+}
+
+#[test]
+fn container_query_width_does_not_apply_above_the_proven_container_size() {
+    let query = json!({"query":"(min-width: 250px)","minWidth":{"value":250.0,"unit":"px"}});
+    let expanded = container_query_case(query, json!(null), true);
+    let card = card_element(&expanded.model);
+    assert!(
+        width(&card).is_none(),
+        "200px container can never satisfy min-width 250px: {card:#?}"
+    );
+}
+
+#[test]
+fn container_query_never_matches_without_an_eligible_query_container() {
+    let query = json!({"query":"(min-width: 150px)","minWidth":{"value":150.0,"unit":"px"}});
+    let expanded = container_query_case(query, json!(null), false);
+    let card = card_element(&expanded.model);
+    assert!(
+        width(&card).is_none(),
+        "without container-type no ancestor is a query container, so the rule never applies: {card:#?}"
+    );
+}
+
+#[test]
+fn container_query_stays_unresolved_with_named_evidence_when_size_is_unproven() {
+    let query = json!({"query":"(min-width: 150px)","minWidth":{"value":150.0,"unit":"px"}});
+    let expanded = container_query_case(
+        query,
+        json!({"kind":"length","value":50.0,"unit":"percent"}),
+        true,
+    );
+    let card = card_element(&expanded.model);
+    assert!(
+        matches!(
+            width(&card),
+            Some(sm::StyleValue::Unresolved { reason, .. })
+                if reason.contains("content-box inline size")
+        ),
+        "a percentage container width is not compile-time proof, so the named evidence must surface: {card:#?}"
+    );
+}
+
+#[test]
+fn document_root_proven_font_family_resolves_explicit_inherit() {
+    let inherit_rule = rule(
+        "r1",
+        ".btn",
+        json!({"compounds":[class(&["btn"])]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "font-family",
+        vec![json!({"cssProperty":"font-family","value":{"kind":"keyword","value":"inherit"}})],
+        json!(null),
+    );
+    let target_decl = declaration("fontFamily", "font-family");
+    let button = element("button@0", "div", "btn", vec![], vec![target_decl]);
+    let root = element("root@0", "div", "shell", vec![button], vec![]);
+    let mut source = model(root, vec![inherit_rule], vec![]);
+    source.document_style = serde_json::from_value(json!({
+        "root": {
+            "style": [{
+                "property":"fontFamily",
+                "value":{"kind":"keyword","value":"Inter,\"sans-serif\""},
+                "from":{"syntax":"stylesheet","text":"font-family:Inter","location":location()},
+            }],
+        },
+    }))
+    .expect("document style");
+    // Extraction proves the document shell elements, so their class evidence is closed
+    // and no component-local class selector can speculatively match them.
+    let mut body_node = element("body@0", "body", "", vec![], vec![]);
+    body_node["location"] = json!({"file":"src/test.tsx","line":3,"column":1,"start":20,"end":30});
+    let mut html_node = element("html@0", "html", "", vec![body_node], vec![]);
+    html_node["location"] = json!({"file":"src/test.tsx","line":2,"column":1,"start":10,"end":40});
+    let document: sm::Component = serde_json::from_value(json!({
+        "id":"document","name":"document","location":location(),
+        "root":html_node,
+    }))
+    .expect("document component");
+    source.components.push(document);
+    let expanded = expand(&source, Some(800.0));
+    let button = nested_target(&expanded.model, &[0]);
+    let value = button
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::FontFamily)
+        .map(|declaration| &declaration.value);
+    assert!(
+        matches!(value, Some(sm::StyleValue::Keyword { value }) if value.starts_with("Inter")),
+        "the explicit inherit must resolve to the document-root proven font family: {button:#?}"
+    );
+}
+
+#[test]
+fn explicit_inherit_stays_unresolved_without_document_root_evidence() {
+    let inherit_rule = rule(
+        "r1",
+        ".btn",
+        json!({"compounds":[class(&["btn"])]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "font-family",
+        vec![json!({"cssProperty":"font-family","value":{"kind":"keyword","value":"inherit"}})],
+        json!(null),
+    );
+    let target_decl = declaration("fontFamily", "font-family");
+    let button = element("button@0", "div", "btn", vec![], vec![target_decl]);
+    let root = element("root@0", "div", "shell", vec![button], vec![]);
+    let source = model(root, vec![inherit_rule], vec![]);
+    let expanded = expand(&source, Some(800.0));
+    let button = nested_target(&expanded.model, &[0]);
+    let value = button
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::FontFamily)
+        .map(|declaration| &declaration.value);
+    assert!(
+        matches!(value, Some(sm::StyleValue::Unresolved { .. })),
+        "without any proven parent or document value, inherit must stay unresolved: {button:#?}"
+    );
+}
+
+#[test]
+fn list_style_type_inherits_from_the_list_to_items() {
+    let item = element("item@0", "li", "item", vec![], vec![]);
+    let list = element("list@0", "ul", "list", vec![item], vec![]);
+    let root = element("root@0", "section", "shell", vec![list], vec![]);
+    let dummy = width_rule(
+        "r-unused",
+        json!({"compounds":[class(&["unused"])]}),
+        1,
+        42.0,
+    );
+    let expanded = expand(&model(root, vec![dummy], vec![]), Some(800.0));
+    let item = nested_target(&expanded.model, &[0, 0]);
+    let value = item
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::ListStyleType)
+        .map(|declaration| &declaration.value);
+    assert!(
+        matches!(value, Some(sm::StyleValue::Keyword { value }) if value == "disc"),
+        "the UA list-style-type disc must inherit from the ul onto the li: {item:#?}"
+    );
+}
+
+#[test]
+fn author_list_style_type_none_wins_and_inherits() {
+    let none_rule = rule(
+        "r-none",
+        ".list",
+        json!({"compounds":[class(&["list"])]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "list-style-type",
+        vec![json!({"cssProperty":"list-style-type","value":{"kind":"keyword","value":"none"}})],
+        json!(null),
+    );
+    let item = element("item@0", "li", "item", vec![], vec![]);
+    let list = element("list@0", "ul", "list", vec![item], vec![]);
+    let root = element("root@0", "section", "shell", vec![list], vec![]);
+    let expanded = expand(&model(root, vec![none_rule], vec![]), Some(800.0));
+    let item = nested_target(&expanded.model, &[0, 0]);
+    let value = item
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::ListStyleType)
+        .map(|declaration| &declaration.value);
+    assert!(
+        matches!(value, Some(sm::StyleValue::Keyword { value }) if value == "none"),
+        "author none beats the UA disc and inherits onto the li: {item:#?}"
+    );
+}
+
+#[test]
+fn svg_transform_presentation_attribute_types_unitless_translations() {
+    let mut group = element("group@0", "g", "tick", vec![], vec![]);
+    group["props"]["transform"] = json!({"kind":"literal","value":"translate(0 -10)"});
+    let image = element("image@0", "svg", "chart", vec![group], vec![]);
+    let root = element("root@0", "section", "shell", vec![image], vec![]);
+    let dummy = width_rule(
+        "r-unused",
+        json!({"compounds":[class(&["unused"])]}),
+        1,
+        42.0,
+    );
+    let expanded = expand(&model(root, vec![dummy], vec![]), Some(800.0));
+    let group = nested_target(&expanded.model, &[0, 0]);
+    let value = group
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::Transform)
+        .map(|declaration| &declaration.value);
+    let Some(sm::StyleValue::Transforms { operations }) = value else {
+        panic!("the unitless attribute translation must type as transform operations: {group:#?}");
+    };
+    let serialized = serde_json::to_value(operations).expect("serialize operations");
+    assert!(
+        serialized
+            == json!([{"translate":{"x":{"value":0,"unit":"px"},"y":{"value":-10,"unit":"px"}}}]),
+        "unitless numbers are user units in the SVG attribute grammar: {serialized}"
     );
 }

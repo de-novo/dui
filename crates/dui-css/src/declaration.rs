@@ -260,6 +260,8 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
                 vec![P::Transform],
                 crate::value::translate_value(raw, numeric_or_calc_length),
             ),
+            "rotate" => (vec![P::Transform], crate::value::rotate_value(raw)),
+            "scale" => (vec![P::Transform], crate::value::scale_value(raw)),
             "transform" => (
                 vec![P::Transform],
                 crate::value::transform_value(raw, numeric_or_calc_length),
@@ -388,6 +390,90 @@ mod tests {
                 matches!(value, V::Unresolved { .. }),
                 "{invalid}: {value:?}"
             );
+        }
+    }
+
+    #[test]
+    fn scale_parses_numbers_percentages_and_calc() {
+        let scale = |raw: &str| {
+            let Some((props, V::Transforms { operations })) = declaration("scale", raw) else {
+                panic!("scale must parse: {raw}")
+            };
+            assert_eq!(props, vec![P::Transform]);
+            let [m::TransformOperation::Scale(operation)] = operations.as_slice() else {
+                panic!("expected one scale operation for {raw}: {operations:?}")
+            };
+            (operation.scale.x, operation.scale.y)
+        };
+        assert_eq!(scale("2"), (2.0, 2.0));
+        assert_eq!(scale("2 3"), (2.0, 3.0));
+        assert_eq!(scale("50%"), (0.5, 0.5));
+        assert_eq!(scale("100% 25%"), (1.0, 0.25));
+        assert_eq!(
+            scale("2 3 1"),
+            (2.0, 3.0),
+            "an exact z of 1 is two-dimensional"
+        );
+        assert_eq!(scale("2 3 100%"), (2.0, 3.0));
+        assert_eq!(scale("calc(.25 * 4)"), (1.0, 1.0));
+        assert_eq!(scale("calc(100% / 2)"), (0.5, 0.5));
+        assert_eq!(scale("-1"), (-1.0, -1.0), "negative scale mirrors");
+    }
+
+    #[test]
+    fn scale_leaves_3d_and_invalid_values_unresolved() {
+        for raw in ["none", "2 3 0.5", "2 3 4 5", "abc", "2px", ""] {
+            let Some((props, value)) = declaration("scale", raw) else {
+                panic!("scale must keep a declaration: {raw}")
+            };
+            assert_eq!(props, vec![P::Transform]);
+            assert!(matches!(value, V::Unresolved { .. }), "{raw}: {value:?}");
+        }
+    }
+
+    #[test]
+    fn rotate_parses_2d_angles_z_axis_and_calc() {
+        let rotate = |raw: &str| {
+            let Some((props, V::Transforms { operations })) = declaration("rotate", raw) else {
+                panic!("rotate must parse: {raw}")
+            };
+            assert_eq!(props, vec![P::Transform]);
+            let [m::TransformOperation::Rotate(operation)] = operations.as_slice() else {
+                panic!("expected one rotate operation for {raw}: {operations:?}")
+            };
+            operation.rotate.degrees
+        };
+        assert_eq!(rotate("0deg"), 0.0);
+        assert_eq!(rotate("-90deg"), -90.0);
+        assert_eq!(rotate("0.25turn"), 90.0);
+        assert_eq!(rotate("100grad"), 90.0);
+        assert!((rotate("3.141592653589793rad") - 180.0).abs() < 1e-9);
+        assert_eq!(rotate("z 45deg"), 45.0);
+        assert_eq!(rotate("45deg z"), 45.0);
+        assert_eq!(rotate("0 0 1 30deg"), 30.0);
+        assert_eq!(rotate("0 0 -2 30deg"), -30.0);
+        assert_eq!(rotate("calc(90deg * -1)"), -90.0);
+        assert_eq!(rotate("calc(0.25turn + 45deg)"), 135.0);
+    }
+
+    #[test]
+    fn rotate_leaves_3d_none_and_invalid_values_unresolved() {
+        for raw in [
+            "none",
+            "0",
+            "x 45deg",
+            "y 45deg",
+            "1 0 0 45deg",
+            "0 0 0 45deg",
+            "45px",
+            "abc",
+            "",
+        ] {
+            let Some((props, value)) = declaration("rotate", raw) else {
+                panic!("rotate must keep a declaration: {raw}")
+            };
+            assert_eq!(props, vec![P::Transform]);
+            assert!(matches!(value, V::Unresolved { .. }), "{raw}: {value:?}");
         }
     }
 

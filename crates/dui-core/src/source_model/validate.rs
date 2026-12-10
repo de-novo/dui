@@ -3208,6 +3208,9 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
             Some(&["visible", "hidden", "collapse"]),
         ),
         P::TabSize => (true, true, false, Some(&[])),
+        // CSS Lists 3: counter-style names are open-ended custom idents, so the keyword
+        // set cannot be closed; `none` is the layout-relevant absence of a marker.
+        P::ListStyleType => (false, false, false, None),
         P::GridColumnMinimum => (true, false, false, Some(&["single"])),
         P::ColumnCount => (false, true, false, Some(&["auto"])),
         P::ColumnWidth => (true, false, false, Some(&["auto"])),
