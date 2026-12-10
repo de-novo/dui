@@ -9699,41 +9699,6 @@ fn important_element_attached_challenger(
     false
 }
 
-/// The element-attached declaration is already the proven winner when no important
-/// rule-table declaration outranks it. Returning `false` means the rule-table decision
-/// must replace it or make it unknown; it never means the inline value may be guessed.
-#[allow(clippy::too_many_arguments)]
-fn element_attached_declaration_is_proven_winner(
-    table: &sm::BuiltCssCascade,
-    candidate_rule_ids: &CandidateRuleIds,
-    css_property: &str,
-    inline_important: bool,
-    decision: &Decision,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
-) -> bool {
-    match decision {
-        Decision::Absent => true,
-        Decision::Winner { .. } => {
-            !winner_is_important(table, tree.table_identity, decision)
-                || (inline_important
-                    && !winner_is_user_agent_important(table, tree.table_identity, decision))
-        }
-        Decision::Unresolved { .. } => !important_element_attached_challenger(
-            table,
-            candidate_rule_ids,
-            css_property,
-            inline_important,
-            tree,
-            element,
-            viewport,
-            color_scheme,
-        ),
-    }
-}
-
 #[allow(clippy::too_many_arguments)]
 fn collect_user_agent_decisions(
     node: &sm::Node,
