@@ -3733,12 +3733,14 @@ fn font_var_shorthand_preserves_size_line_height_pair() {
         ],
     );
     let target = font_shorthand_case(vec![size, family, font]);
+    // Computed font-size is absolute: 0.875rem * 13px root = 11.375px.
+    // Computed line-height from a number multiplier: 1.4 * 11.375px = 15.925px.
     assert!(
-        matches!(border_value(&target, sm::StyleProperty::LineHeight), Some(sm::StyleValue::Number { value }) if (*value - 1.4).abs() < 0.000001),
+        matches!(border_value(&target, sm::StyleProperty::LineHeight), Some(sm::StyleValue::Length { value, unit }) if (*value - 15.925).abs() < 0.01 && *unit == sm::LengthUnit::Px),
         "{target:#?}"
     );
     assert!(
-        matches!(border_value(&target, sm::StyleProperty::FontSize), Some(sm::StyleValue::Length { value, unit }) if (*value - 0.875).abs() < 0.000001 && *unit == sm::LengthUnit::Rem),
+        matches!(border_value(&target, sm::StyleProperty::FontSize), Some(sm::StyleValue::Length { value, unit }) if (*value - 11.375).abs() < 0.01 && *unit == sm::LengthUnit::Px),
         "{target:#?}"
     );
 }
@@ -7306,6 +7308,63 @@ fn element_attached_declarations_follow_the_unreadable_sheet_bound() {
     );
 }
 
+fn display_rule(id: &str, order: u32, important: bool, value: &str) -> Value {
+    rule(
+        id,
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        order,
+        important,
+        "display",
+        vec![json!({"cssProperty":"display","value":{"kind":"keyword","value":value}})],
+        json!(null),
+    )
+}
+
+fn inline_display_case(inline_important: bool, display_rule_value: Value) -> sm::Element {
+    let inline_display = json!({
+        "property":"display","value":{"kind":"keyword","value":"contents"},
+        "important":inline_important,
+        "from":{"syntax":"inline","text":"display: contents","location":location()},
+    });
+    let target_node = element("target@0", "div", "card", vec![], vec![inline_display]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(root, vec![display_rule_value], vec![]);
+    target(&expand(&source, Some(390.0)).model)
+}
+
+#[test]
+fn author_important_outranks_inline_normal_but_not_inline_important() {
+    let normal_target = inline_display_case(false, display_rule("r1", 1, false, "none"));
+    assert!(
+        matches!(
+            display_of(&normal_target),
+            Some(sm::StyleValue::Keyword { value }) if value == "contents"
+        ),
+        "author normal rules lose to inline normal declarations: {normal_target:#?}"
+    );
+
+    let important_target = inline_display_case(false, display_rule("r1", 1, true, "none"));
+    assert!(
+        matches!(
+            display_of(&important_target),
+            Some(sm::StyleValue::Keyword { value }) if value == "none"
+        ),
+        "author important rules outrank inline normal declarations: {important_target:#?}"
+    );
+
+    let inline_important_target = inline_display_case(true, display_rule("r1", 1, true, "none"));
+    assert!(
+        matches!(
+            display_of(&inline_important_target),
+            Some(sm::StyleValue::Keyword { value }) if value == "contents"
+        ),
+        "inline important declarations outrank author important rules: {inline_important_target:#?}"
+    );
+}
+
 #[test]
 fn inline_important_is_proven_beside_an_unreadable_sheet_while_inline_normal_is_not() {
     let inline_color = json!({
@@ -7347,7 +7406,7 @@ fn inline_important_is_proven_beside_an_unreadable_sheet_while_inline_normal_is_
 }
 
 #[test]
-fn inline_important_stays_unresolved_when_a_user_agent_important_candidate_can_apply() {
+fn user_agent_important_outranks_inline_important_even_beside_an_unreadable_sheet() {
     let inline_display = json!({
         "property":"display","value":{"kind":"keyword","value":"block"},"important":true,
         "from":{"syntax":"inline","text":"display: block","location":location()},
@@ -7362,10 +7421,105 @@ fn inline_important_stays_unresolved_when_a_user_agent_important_candidate_can_a
     );
     source.extractor.name = "dui-lang-html".into();
     let target = target(&expand(&source, Some(800.0)).model);
-    assert_eq!(
-        unreadable_reason(display_of(&target).as_ref()),
-        Some(UNREADABLE_STYLESHEET),
-        "the hidden-input user-agent !important rule cannot be ruled out: {target:#?}"
+    assert!(
+        matches!(
+            display_of(&target),
+            Some(sm::StyleValue::Keyword { value }) if value == "none"
+        ),
+        "the hidden-input user-agent !important rule wins regardless of unknown author sheets: {target:#?}"
+    );
+}
+
+#[test]
+fn em_font_size_resolves_to_absolute_px_with_minimum_clamp() {
+    // small(10px) > sup(0.75em=7.5px) > span(0.65em=4.875px, clamped to 6px)
+    let small_font = json!({
+        "property":"fontSize","value":{"kind":"length","value":10.0,"unit":"px"},
+        "from":{"syntax":"stylesheet","text":"font-size:10px","location":location()},
+    });
+    let sup_font = json!({
+        "property":"fontSize","value":{"kind":"length","value":0.75,"unit":"em"},
+        "from":{"syntax":"stylesheet","text":"font-size:.75em","location":location()},
+    });
+    let span_font = json!({
+        "property":"fontSize","value":{"kind":"length","value":0.65,"unit":"em"},
+        "from":{"syntax":"stylesheet","text":"font-size:.65em","location":location()},
+    });
+    let span = element("span@0", "span", "badge", vec![], vec![span_font]);
+    let sup = element("sup@0", "sup", "", vec![span], vec![sup_font]);
+    let small = element("small@0", "small", "", vec![sup], vec![small_font]);
+    let root = element("root@0", "section", "shell", vec![small], vec![]);
+    let dummy = width_rule("r0", json!({"compounds":[class(&["noop"])]}), 0, 1.0);
+    let source = model(root, vec![dummy], vec![]);
+    let expanded = expand(&source, Some(800.0));
+
+    // Navigate to the span
+    let sm::Node::Element(root_el) = &expanded.model.components[0].root else { panic!("root") };
+    let sm::Node::Element(small_el) = &root_el.children[0] else { panic!("small") };
+    let sm::Node::Element(sup_el) = &small_el.children[0] else { panic!("sup") };
+    let sm::Node::Element(span_el) = &sup_el.children[0] else { panic!("span") };
+
+    // small: explicit 10px stays 10px
+    let small_fs = small_el.style.iter()
+        .find(|d| d.property == sm::StyleProperty::FontSize)
+        .map(|d| &d.value);
+    assert!(
+        matches!(small_fs, Some(sm::StyleValue::Length { value, unit }) if *value == 10.0 && *unit == sm::LengthUnit::Px),
+        "explicit px unchanged: {small_fs:?}"
+    );
+
+    // sup: 0.75em of 10px = 7.5px
+    let sup_fs = sup_el.style.iter()
+        .find(|d| d.property == sm::StyleProperty::FontSize)
+        .map(|d| &d.value);
+    assert!(
+        matches!(sup_fs, Some(sm::StyleValue::Length { value, unit }) if (*value - 7.5).abs() < 0.01 && *unit == sm::LengthUnit::Px),
+        "0.75em of 10px = 7.5px: {sup_fs:?}"
+    );
+
+    // span: 0.65em of 7.5px = 4.875px, clamped to 6px
+    let span_fs = span_el.style.iter()
+        .find(|d| d.property == sm::StyleProperty::FontSize)
+        .map(|d| &d.value);
+    assert!(
+        matches!(span_fs, Some(sm::StyleValue::Length { value, unit }) if (*value - 6.0).abs() < 0.01 && *unit == sm::LengthUnit::Px),
+        "0.65em of 7.5px clamped to 6px: {span_fs:?}"
+    );
+}
+
+#[test]
+fn line_height_number_resolves_against_computed_font_size() {
+    let font = json!({
+        "property":"fontSize","value":{"kind":"length","value":0.65,"unit":"em"},
+        "from":{"syntax":"stylesheet","text":"font-size:.65em","location":location()},
+    });
+    let lh = json!({
+        "property":"lineHeight","value":{"kind":"number","value":1.0},
+        "from":{"syntax":"stylesheet","text":"line-height:1","location":location()},
+    });
+    let parent_font = json!({
+        "property":"fontSize","value":{"kind":"length","value":10.0,"unit":"px"},
+        "from":{"syntax":"stylesheet","text":"font-size:10px","location":location()},
+    });
+    let span = element("span@0", "span", "badge", vec![], vec![font, lh]);
+    let parent = element("parent@0", "small", "", vec![span], vec![parent_font]);
+    let root = element("root@0", "section", "shell", vec![parent], vec![]);
+    let dummy = width_rule("r0", json!({"compounds":[class(&["noop"])]}), 0, 1.0);
+    let source = model(root, vec![dummy], vec![]);
+    let expanded = expand(&source, Some(800.0));
+
+    let sm::Node::Element(root_el) = &expanded.model.components[0].root else { panic!("root") };
+    let sm::Node::Element(parent_el) = &root_el.children[0] else { panic!("parent") };
+    let sm::Node::Element(span_el) = &parent_el.children[0] else { panic!("span") };
+
+    // font-size: 0.65em of 10px = 6.5px (not clamped, >= 6)
+    // line-height: 1 * 6.5 = 6.5px
+    let span_lh = span_el.style.iter()
+        .find(|d| d.property == sm::StyleProperty::LineHeight)
+        .map(|d| &d.value);
+    assert!(
+        matches!(span_lh, Some(sm::StyleValue::Length { value, unit }) if (*value - 6.5).abs() < 0.01 && *unit == sm::LengthUnit::Px),
+        "line-height 1 * 6.5px = 6.5px: {span_lh:?}"
     );
 }
 

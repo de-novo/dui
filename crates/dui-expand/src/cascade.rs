@@ -8640,6 +8640,12 @@ fn collect_decisions(
                             && condition.equals.is_none()
                             && (condition.min_width.is_some() || condition.max_width.is_some())
                     });
+                // A concrete style-attribute declaration is not automatically the cascade
+                // winner: author important rules outrank inline normal declarations, and
+                // user-agent important rules outrank even inline important ones.
+                let element_attached_inline = declaration.from.syntax == sm::StyleSyntax::Inline
+                    && declaration.when.is_none()
+                    && !matches!(declaration.value, sm::StyleValue::Unresolved { .. });
                 let (reference, inferred_rule_ids) = if cascade_incomplete {
                     let Some(reference) = &declaration.cascade else {
                         continue;
@@ -8671,9 +8677,21 @@ fn collect_decisions(
                         continue;
                     }
                     (reference, Some(rule_ids))
+                } else if element_attached_inline {
+                    let Some((reference, css_property)) = inferred_reference(declaration.property)
+                    else {
+                        continue;
+                    };
+                    let rule_ids =
+                        inferred_candidate_rule_ids(table, tree.table_identity, &css_property);
+                    if rule_ids.is_empty() {
+                        continue;
+                    }
+                    (reference, Some(rule_ids))
                 } else {
                     continue;
                 };
+                let decision_rule_ids = inferred_rule_ids.clone();
                 let decision = decide_declaration(
                     table,
                     direction_rule_ids.clone(),
@@ -8687,6 +8705,23 @@ fn collect_decisions(
                     color_scheme,
                     settled_execution,
                 );
+                if element_attached_inline
+                    && decision_rule_ids.as_ref().is_some_and(|rule_ids| {
+                        element_attached_declaration_is_proven_winner(
+                            table,
+                            rule_ids,
+                            &reference.css_property,
+                            declaration.important == Some(true),
+                            &decision,
+                            tree,
+                            element_index,
+                            viewport,
+                            color_scheme,
+                        )
+                    })
+                {
+                    continue;
+                }
                 let (outcome, rule_id, reasons) = match &decision {
                     Decision::Winner { rule_id, .. } => {
                         counts.0 += 1;
@@ -8910,6 +8945,98 @@ fn winner_is_important(table: &sm::BuiltCssCascade, table_id: usize, decision: &
             rule_by_id(table, table_id, rule_id).is_some_and(|rule| rule.important)
         }
         Decision::Absent | Decision::Unresolved { .. } => false,
+    }
+}
+
+fn winner_is_user_agent_important(
+    table: &sm::BuiltCssCascade,
+    table_id: usize,
+    decision: &Decision,
+) -> bool {
+    winner_is_important(table, table_id, decision)
+        && matches!(
+            decision,
+            Decision::Winner { from, .. } if from.syntax == sm::StyleSyntax::UserAgent
+        )
+}
+
+/// Whether a rule-table `!important` declaration that can outrank an element-attached
+/// declaration remains applicable or uncertain. Inline normal declarations lose to every
+/// important rule; inline important declarations lose only to user-agent important rules
+/// (CSS Cascade 5 §6.1, element-attached styles).
+#[allow(clippy::too_many_arguments)]
+fn important_element_attached_challenger(
+    table: &sm::BuiltCssCascade,
+    candidate_rule_ids: &CandidateRuleIds,
+    css_property: &str,
+    inline_important: bool,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> bool {
+    let mut properties = BTreeSet::from([css_property.to_owned()]);
+    if let Some(competitors) = logical_competitors(css_property) {
+        properties.extend(competitors.iter().cloned());
+    }
+    for rule_id in candidate_rule_ids.iter() {
+        let Some(rule_index) = rule_index_by_id(table, tree.table_identity, rule_id) else {
+            continue;
+        };
+        let rule = &table.rules[rule_index];
+        if !rule.important {
+            continue;
+        }
+        let user_agent = rule
+            .declarations
+            .first()
+            .is_some_and(|declaration| declaration.from.syntax == sm::StyleSyntax::UserAgent);
+        if inline_important && !user_agent {
+            continue;
+        }
+        if contribution(rule, &properties, Some(css_property)).is_none() {
+            continue;
+        }
+        let (state, _) = rule_state(rule, rule_index, tree, element, viewport, color_scheme);
+        if state != Tri::No {
+            return true;
+        }
+    }
+    false
+}
+
+/// The element-attached declaration is already the proven winner when no important
+/// rule-table declaration outranks it. Returning `false` means the rule-table decision
+/// must replace it or make it unknown; it never means the inline value may be guessed.
+#[allow(clippy::too_many_arguments)]
+fn element_attached_declaration_is_proven_winner(
+    table: &sm::BuiltCssCascade,
+    candidate_rule_ids: &CandidateRuleIds,
+    css_property: &str,
+    inline_important: bool,
+    decision: &Decision,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> bool {
+    match decision {
+        Decision::Absent => true,
+        Decision::Winner { .. } => {
+            !winner_is_important(table, tree.table_identity, decision)
+                || (inline_important
+                    && !winner_is_user_agent_important(table, tree.table_identity, decision))
+        }
+        Decision::Unresolved { .. } => !important_element_attached_challenger(
+            table,
+            candidate_rule_ids,
+            css_property,
+            inline_important,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+        ),
     }
 }
 
