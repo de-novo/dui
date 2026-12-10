@@ -1073,6 +1073,100 @@ async function main(): Promise<void> {
     assert.equal(documentMetrics.outerBodyHeight, 844);
     await cdp.closePage(documentPage.page);
 
+    const packageBoundaryNames = ["Link", "Meta", "Title", "Style"];
+    const packageBoundaryModel: Json = {
+      schemaVersion: 1,
+      extractor: { name: "render-web-test", version: "0" },
+      files: [{ path: "src/Test.tsx", language: "typescript", sha256: "0".repeat(64) }],
+      components: [
+        {
+          id: "root",
+          name: "root",
+          location,
+          root: {
+            kind: "element",
+            id: "package-boundary-root",
+            tag: "main",
+            children: [
+              ...packageBoundaryNames.map((name) => ({
+                kind: "element",
+                id: `package-boundary-${name}`,
+                tag: name,
+                module: "example-package",
+                children: [text(`package-boundary-text-${name}`, `visible ${name}`)],
+                location,
+              })),
+              {
+                kind: "element",
+                id: "package-boundary-childless",
+                tag: "Meta",
+                module: "example-package",
+                location,
+              },
+            ],
+            location,
+          },
+        },
+      ],
+    };
+    const packageBoundaryPage = await openModel(
+      cdp,
+      scratch,
+      "package-boundary-html-name-collisions",
+      packageBoundaryModel,
+      { component: "root", unresolvedLabels: false },
+    );
+    const packageBoundaryRows = (await cdp.evaluate(
+      packageBoundaryPage.page,
+      `(() => [...document.querySelectorAll('[data-dui-node^="package-boundary-"]')]
+        .filter((element) => element.getAttribute('data-dui-node') !== 'package-boundary-root')
+        .map((element) => {
+          const rect = element.getBoundingClientRect();
+          return {
+            id: element.getAttribute('data-dui-node'),
+            localName: element.localName,
+            display: getComputedStyle(element).display,
+            height: rect.height,
+            text: element.textContent?.trim(),
+            placeholder: element.classList.contains('dui-placeholder'),
+            reason: element.getAttribute('aria-description') ?? element.getAttribute('title'),
+          };
+        }))()`,
+    )) as Json[];
+    assert.equal(packageBoundaryRows.length, packageBoundaryNames.length + 1);
+    for (const [index, row] of packageBoundaryRows
+      .slice(0, packageBoundaryNames.length)
+      .entries()) {
+      const name = packageBoundaryNames[index];
+      assert.notEqual(row.localName, name.toLowerCase(), JSON.stringify(row));
+      assert.notEqual(row.display, "none", JSON.stringify(row));
+      assert.ok(Number(row.height) > 0, JSON.stringify(row));
+      assert.equal(row.text, `visible ${name}`, JSON.stringify(row));
+    }
+    const childlessPackageBoundary = packageBoundaryRows.find(
+      (row) => row.id === "package-boundary-childless",
+    );
+    assert.equal(
+      childlessPackageBoundary?.localName,
+      "div",
+      JSON.stringify(childlessPackageBoundary),
+    );
+    assert.equal(
+      childlessPackageBoundary?.placeholder,
+      true,
+      JSON.stringify(childlessPackageBoundary),
+    );
+    assert.match(
+      String(childlessPackageBoundary?.reason),
+      /package component implementation is not described/,
+      JSON.stringify(childlessPackageBoundary),
+    );
+    assert.ok(
+      Number(childlessPackageBoundary?.height) > 0,
+      JSON.stringify(childlessPackageBoundary),
+    );
+    await cdp.closePage(packageBoundaryPage.page);
+
     // #922: a screen whose execution received a non-finite layout answer is unverified. Its
     // observed styles stay drawn and one whole-screen marker states the reason, also when the
     // unresolved labels are hidden.
