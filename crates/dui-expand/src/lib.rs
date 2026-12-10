@@ -11374,6 +11374,11 @@ mod tests {
         assert!(
             matches!(style_value(find_element(root, "textarea").expect("textarea"), sm::StyleProperty::FontFamily), sm::StyleValue::Keyword { value } if value == "monospace")
         );
+        // Measured Chrome 158: a textarea computes `overflow-wrap: break-word` even under an
+        // inherited `anywhere`; button, input and select keep the inherited `normal`.
+        assert!(
+            matches!(style_value(find_element(root, "textarea").expect("textarea"), sm::StyleProperty::OverflowWrap), sm::StyleValue::Keyword { value } if value == "break-word")
+        );
         let option = find_element(root, "option").expect("option");
         assert!(
             matches!(style_value(option, sm::StyleProperty::Display), sm::StyleValue::Keyword { value } if value == "block")
