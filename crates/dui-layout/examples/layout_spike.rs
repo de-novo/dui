@@ -562,6 +562,11 @@ fn measure_cases(
                 .and_then(|value| value.as_str())
                 .unwrap_or("normal")
                 .to_owned(),
+            overflow_wrap: case
+                .get("overflowWrap")
+                .and_then(|value| value.as_str())
+                .unwrap_or("normal")
+                .to_owned(),
         };
         let measured = measurer.measure(text, &style, None);
         measurements.push(serde_json::json!({
