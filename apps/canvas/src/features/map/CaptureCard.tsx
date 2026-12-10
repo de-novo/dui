@@ -393,6 +393,15 @@ export function CaptureCard({
       </div>
       <div className="card-caption">
         <strong>{screen.nativeSource?.name ?? screen.name ?? routeName(screen.path)}</strong>
+        {screen.redirectedFrom && screen.redirectedFrom.length > 0 && (
+          <small
+            className="card-redirected-from"
+            data-redirected-from={screen.redirectedFrom.join(" ")}
+          >
+            <span aria-hidden="true">↪ </span>
+            {t.redirectedFrom(screen.redirectedFrom.join(", "))}
+          </small>
+        )}
         {screen.sourceLocation && (
           <small className="card-source-location">
             {screen.sourceLocation.file}

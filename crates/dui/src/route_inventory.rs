@@ -108,6 +108,11 @@ fn extract(project: &Path) -> Result<Option<(SourceModel, Value)>, (u8, Value)> 
         include_str!(concat!(env!("OUT_DIR"), "/stacks-build-configs.json")),
     )
     .map_err(io)?;
+    fs::write(
+        work.path().join("route-records.json"),
+        include_str!(concat!(env!("OUT_DIR"), "/stacks-route-records.json")),
+    )
+    .map_err(io)?;
 
     let prepared = run_inventory_step(&script, project, work.path(), "prepare")?;
     if prepared["status"] == "unsupported" {
@@ -277,6 +282,39 @@ fn attach_server_execution_inputs(
     Ok(())
 }
 
+/// Graph edges for declared redirects. A redirect source is not a screen node, so the edge
+/// names it by route; `target` is present only when the declared chain reaches one screen.
+pub(crate) fn redirect_graph_edges(model: &SourceModel) -> Vec<Value> {
+    use dui_core::source_model::{RedirectResolution, resolve_redirect};
+    model
+        .redirect_edges
+        .iter()
+        .map(|edge| {
+            let mut out = json!({
+                "kind":"redirectsTo",
+                "source":edge.id,
+                "from":edge.from,
+                "modelRedirect":edge.id,
+                "origin":edge.origin,
+                "evidence":edge.evidence,
+                "location":edge.location,
+            });
+            match resolve_redirect(model, &edge.from) {
+                RedirectResolution::Screen { chain, screen } => {
+                    out["target"] = json!(screen);
+                    out["chain"] = json!(chain);
+                }
+                RedirectResolution::Unknown { chain, reason } => {
+                    out["chain"] = json!(chain);
+                    out["reason"] = json!(reason);
+                }
+                RedirectResolution::NotRedirect => {}
+            }
+            out
+        })
+        .collect()
+}
+
 fn projection(model: &SourceModel, mut discovery: Value) -> (Vec<Value>, Value) {
     let nodes: Vec<_> = model
         .screens
@@ -308,6 +346,7 @@ fn projection(model: &SourceModel, mut discovery: Value) -> (Vec<Value>, Value) 
         discovery = json!({"kind":"framework-route-inventory"});
     }
     discovery["declared"] = json!(nodes.len());
+    discovery["redirectEdges"] = json!(model.redirect_edges.len());
     discovery["diagnostics"] = json!(model.diagnostics);
     (nodes, discovery)
 }
@@ -342,7 +381,7 @@ pub(crate) fn publish_if_supported(project: &Path) -> Result<Option<Reply>, (u8,
     let (nodes, discovery) = projection(&model, discovery);
     let graph = json!({
         "nodes":nodes,
-        "edges":[],
+        "edges":redirect_graph_edges(&model),
         "cells":[],
         "overview":[],
         "screenDiscovery":discovery,

@@ -7997,3 +7997,152 @@ fn execution_without_eligible_remote_requests_runs_exactly_one_runtime_round() {
         .expect("runtime round evidence");
     assert_eq!(rounds.len(), 1, "{rounds:?}");
 }
+
+/// #915: a route the router configuration declares as a redirect is an edge, not a screen.
+/// A request for the redirect source that settles at the declared target proves the target
+/// screen; an undeclared navigation (a gate) and a declared redirect that settles elsewhere
+/// stay rejected; a cyclic chain stays unknown with a reason.
+#[test]
+fn declared_redirect_executes_as_its_target_and_undeclared_redirect_stays_rejected() {
+    let angular_json = r#"{
+  "version": 1,
+  "projects": {
+    "app": {
+      "projectType": "application",
+      "root": "",
+      "architect": {"build": {"options": {"outputPath": {"base": "dist/app", "browser": "client"}, "index": "src/index.html"}}}
+    }
+  }
+}"#;
+    // The app's own navigation: declared redirects and an undeclared gate look the same at
+    // run time. Only the model's declared edges decide which one proves a screen.
+    let module_js = r#"
+const navigations = {'/': '/dashboard', '/start': '/dashboard', '/gate': '/login', '/old': '/login'};
+const next = navigations[window.location.pathname];
+if (next) history.replaceState(null, '', next);
+const host = document.querySelector('app-root');
+host.replaceChildren();
+const outlet = document.createElement('router-outlet');
+const view = document.createElement('section');
+view.id = 'routed-view';
+view.textContent = `rendered:${window.location.pathname}`;
+host.appendChild(outlet);
+host.appendChild(view);
+"#;
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_route_inventory_shell_fixture(
+        directory.path(),
+        angular_json,
+        Some("dist/app/client/index.html"),
+        module_js,
+        &[
+            (
+                "/dashboard",
+                "src/app/dashboard.component.ts",
+                "DashboardComponent",
+            ),
+            ("/gate", "src/app/gate.component.ts", "GateComponent"),
+        ],
+        "./",
+    );
+    let model_path = directory.path().join("model/source-model.json");
+    let mut model: Value =
+        serde_json::from_slice(&fs::read(&model_path).expect("model")).expect("model json");
+    let location = serde_json::json!({"file": "src/app/dashboard.component.ts", "line": 1, "column": 1, "start": 0, "end": 0});
+    let edge = |from: &str, to: &str| {
+        serde_json::json!({
+            "id": format!("redirect:{from}"),
+            "from": from,
+            "to": {"kind": "route", "route": to},
+            "origin": "syntax",
+            "evidence": "fixture route record redirect field",
+            "location": location,
+        })
+    };
+    model["redirectEdges"] = serde_json::json!([
+        edge("/", "/dashboard"),
+        edge("/loop-a", "/loop-b"),
+        edge("/loop-b", "/loop-a"),
+        edge("/old", "/dashboard"),
+        edge("/start", "/"),
+    ]);
+    fs::write(
+        &model_path,
+        serde_json::to_vec_pretty(&model).expect("model"),
+    )
+    .expect("write");
+    let dashboard = "src/app/dashboard.component.ts#DashboardComponent";
+
+    // A declared redirect, requested by its edge id, executes as its target screen.
+    let out = directory.path().join("redirect-root.json");
+    let (response, stderr) = run_expand_screen(&model_path, "redirect:/", &out, &["--execute"]);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["execution"]["status"], "executed", "{response}");
+    let expanded = fs::read_to_string(&out).expect("expanded");
+    assert_eq!(
+        expanded_text_by_id(&expanded, dashboard, "routed-view").as_deref(),
+        Some("rendered:/dashboard"),
+        "{expanded}"
+    );
+    assert!(
+        expanded.contains("declared redirect / → /dashboard proven"),
+        "redirect provenance is recorded: {expanded}"
+    );
+
+    // A chain of two declared redirects resolves to the final screen.
+    let out = directory.path().join("redirect-chain.json");
+    let (response, stderr) = run_expand_component(
+        &model_path,
+        dashboard,
+        &out,
+        &["--execute", "--execute-route", "/start"],
+    );
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["execution"]["status"], "executed", "{response}");
+    assert!(
+        fs::read_to_string(&out)
+            .expect("expanded")
+            .contains("declared redirect /start → / → /dashboard proven"),
+    );
+
+    // An undeclared navigation (a gate to another route) still fails closed.
+    let out = directory.path().join("gate.json");
+    let (response, stderr) = run_expand_component(
+        &model_path,
+        "src/app/gate.component.ts#GateComponent",
+        &out,
+        &["--execute", "--execute-route", "/gate"],
+    );
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(
+        response["execution"]["status"], "execution-failed",
+        "{response}"
+    );
+    assert!(
+        response["execution"]["reason"]
+            .as_str()
+            .is_some_and(
+                |reason| reason.contains("execution-route-mismatch") && reason.contains("/login")
+            ),
+        "{response}"
+    );
+
+    // A declared redirect whose request settles somewhere other than its target is rejected.
+    let out = directory.path().join("old.json");
+    let (response, stderr) = run_expand_screen(&model_path, "redirect:/old", &out, &["--execute"]);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(
+        response["execution"]["status"], "execution-failed",
+        "{response}"
+    );
+
+    // A cycle stays unknown with a reason; nothing is executed.
+    let out = directory.path().join("loop.json");
+    let (response, stderr) =
+        run_expand_screen(&model_path, "redirect:/loop-a", &out, &["--execute"]);
+    assert_ne!(response["status"], "ok", "{stderr} {response}");
+    assert!(
+        format!("{stderr} {response}").contains("declared redirects form a cycle"),
+        "{stderr} {response}"
+    );
+}

@@ -1,6 +1,7 @@
 [English](../en/supported-frameworks.md) | 简体中文 | [한국어](../ko/supported-frameworks.md)
 
 > ⚠️ 本译文可能已过时，请以[英文原文](../en/supported-frameworks.md)为准。
+> 2026-12-10：英文版新增声明的重定向是显示在目标卡片上的重定向边的说明（#915）。
 > 2026-12-07：英文版新增框架路由清单提取说明。
 
 # dui 可以分析和渲染什么

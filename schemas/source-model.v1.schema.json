@@ -69,6 +69,12 @@
         "$ref": "#/$defs/edge"
       }
     },
+    "redirectEdges": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/redirectEdge"
+      }
+    },
     "diagnostics": {
       "type": "array",
       "items": {
@@ -3100,6 +3106,73 @@
         },
         "origin": {
           "$ref": "#/$defs/origin"
+        },
+        "location": {
+          "$ref": "#/$defs/location"
+        }
+      }
+    },
+    "redirectEdge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "from",
+        "to",
+        "origin",
+        "evidence",
+        "location"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "from": {
+          "$ref": "#/$defs/route"
+        },
+        "to": {
+          "type": "object",
+          "required": [
+            "kind"
+          ],
+          "oneOf": [
+            {
+              "additionalProperties": false,
+              "required": [
+                "route"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "route"
+                },
+                "route": {
+                  "$ref": "#/$defs/route"
+                }
+              }
+            },
+            {
+              "additionalProperties": false,
+              "required": [
+                "reason"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "unresolved"
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          ]
+        },
+        "origin": {
+          "$ref": "#/$defs/origin"
+        },
+        "evidence": {
+          "type": "string",
+          "minLength": 1
         },
         "location": {
           "$ref": "#/$defs/location"

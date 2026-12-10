@@ -121,3 +121,23 @@ test("tsx source-model archive screens keep component, name, location and discov
     column: 9,
   });
 });
+
+test("declared redirect edges label their target screen instead of becoming cards", () => {
+  const decoded = decodeOverview({
+    nodes: [{ kind: "screen", id: "route:/dashboard", label: "/dashboard" }],
+    edges: [
+      {
+        kind: "redirectsTo",
+        source: "redirect:/legacy",
+        from: "/legacy",
+        target: "route:/dashboard",
+      },
+      { kind: "redirectsTo", source: "redirect:/", from: "/", target: "route:/dashboard" },
+      { kind: "redirectsTo", source: "redirect:/loop", from: "/loop", reason: "cycle" },
+    ],
+    overview: [],
+  });
+  assert.equal(decoded.screens.length, 1);
+  assert.deepEqual(decoded.screens[0].redirectedFrom, ["/", "/legacy"]);
+  assert.equal(decoded.links.length, 0);
+});

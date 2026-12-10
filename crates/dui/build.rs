@@ -268,12 +268,86 @@ fn compile_stacks_build_configs(root: &Path, out_dir: &Path) {
     .expect("write stacks-build-configs.json");
 }
 
+/// `[stack.route_records]` tables: which executed route-record fields mean what, per stack,
+/// with the stack's package list so adapters select a table from package evidence.
+fn compile_stacks_route_records(root: &Path, out_dir: &Path) {
+    let text = fs::read_to_string(root.join("stacks.toml")).expect("read stacks.toml");
+    let mut rendered = Vec::new();
+    let mut stack_id = String::new();
+    let mut packages = Vec::new();
+    let mut fields: Option<Vec<(String, String)>> = None;
+    let flush = |fields: &mut Option<Vec<(String, String)>>,
+                 stack_id: &str,
+                 packages: &[String],
+                 rendered: &mut Vec<String>| {
+        if let Some(fields) = fields.take() {
+            let mut pairs = vec![
+                format!("\"stack_id\":{}", json_escape(stack_id)),
+                format!(
+                    "\"packages\":[{}]",
+                    packages
+                        .iter()
+                        .map(|p| json_escape(p))
+                        .collect::<Vec<_>>()
+                        .join(",")
+                ),
+            ];
+            pairs.extend(
+                fields
+                    .iter()
+                    .map(|(k, v)| format!("{}:{}", json_escape(k), v)),
+            );
+            rendered.push(format!("{{{}}}", pairs.join(",")));
+        }
+    };
+    for raw_line in text.lines() {
+        let line = raw_line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        if line.starts_with('[') {
+            if line == "[[stack]]" {
+                flush(&mut fields, &stack_id, &packages, &mut rendered);
+                stack_id.clear();
+                packages.clear();
+            } else if line == "[stack.route_records]" {
+                fields = Some(Vec::new());
+            } else if fields.is_some() {
+                flush(&mut fields, &stack_id, &packages, &mut rendered);
+            }
+            continue;
+        }
+        let Some((key, value)) = line.split_once('=') else {
+            continue;
+        };
+        let (key, value) = (key.trim(), value.trim());
+        if let Some(entries) = fields.as_mut() {
+            let text = unquote_toml_string(value)
+                .unwrap_or_else(|| panic!("invalid string value for {key} in stacks.toml"));
+            entries.push((key.to_owned(), json_escape(&text)));
+        } else if key == "id"
+            && let Some(parsed) = unquote_toml_string(value)
+        {
+            stack_id = parsed;
+        } else if key == "packages" {
+            packages = parse_toml_string_array(value).unwrap_or_default();
+        }
+    }
+    flush(&mut fields, &stack_id, &packages, &mut rendered);
+    fs::write(
+        out_dir.join("stacks-route-records.json"),
+        format!("[{}]\n", rendered.join(",")),
+    )
+    .expect("write stacks-route-records.json");
+}
+
 fn main() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let out_dir = PathBuf::from(env::var_os("OUT_DIR").expect("OUT_DIR"));
     println!("cargo:rerun-if-env-changed=DUI_VERSION");
     println!("cargo:rustc-env=DUI_VERSION={}", build_version(&root));
     compile_stacks_build_configs(&root, &out_dir);
+    compile_stacks_route_records(&root, &out_dir);
 
     for path in [
         "adapters",

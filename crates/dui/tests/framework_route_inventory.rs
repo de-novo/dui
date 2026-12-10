@@ -158,6 +158,60 @@ fn executable_lazy_route_configuration_maps_components_templates_and_diagnostics
         model.diagnostics
     );
     assert_eq!(graph["nodes"].as_array().expect("graph nodes").len(), 3);
+
+    // Declared redirects are edges, not screens, and resolve to their target screen.
+    let edges: Vec<_> = model
+        .redirect_edges
+        .iter()
+        .map(|edge| {
+            (
+                edge.from.as_str(),
+                match &edge.to {
+                    dui_core::source_model::RedirectTarget::Route { route } => route.as_str(),
+                    dui_core::source_model::RedirectTarget::Unresolved { reason } => {
+                        reason.as_str()
+                    }
+                },
+            )
+        })
+        .collect();
+    assert_eq!(
+        edges,
+        [
+            ("/", "/dashboard"),
+            ("/legacy", "/dashboard"),
+            ("/library", "/library/list"),
+        ]
+    );
+    assert!(
+        model
+            .redirect_edges
+            .iter()
+            .all(|edge| edge.evidence.contains("redirectTo")),
+        "the stack rule names the declaring field: {:?}",
+        model.redirect_edges
+    );
+    assert_eq!(
+        dui_core::source_model::resolve_redirect(&model, "/"),
+        dui_core::source_model::RedirectResolution::Screen {
+            chain: vec!["/".into(), "/dashboard".into()],
+            screen: "route:/dashboard".into(),
+        }
+    );
+    let redirect_edges: Vec<_> = graph["edges"]
+        .as_array()
+        .expect("graph edges")
+        .iter()
+        .filter(|edge| edge["kind"] == "redirectsTo")
+        .map(|edge| {
+            (
+                edge["from"].as_str().unwrap_or_default(),
+                edge["target"].clone(),
+            )
+        })
+        .collect();
+    assert_eq!(redirect_edges.len(), 3, "{graph}");
+    assert!(redirect_edges.contains(&("/", serde_json::json!("route:/dashboard"))));
 }
 
 #[test]

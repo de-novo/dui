@@ -4914,6 +4914,7 @@ fn extract_in_context_impl<'a>(
         fetch_reads: vec![],
         tokens: vec![],
         edges: vec![],
+        redirect_edges: vec![],
         diagnostics,
         mock_values: Vec::new(),
         viewport_values: Vec::new(),
