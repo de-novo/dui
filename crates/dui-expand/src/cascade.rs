@@ -544,23 +544,27 @@ fn svg_presentation_attribute_name(name: &str) -> Option<&'static str> {
 }
 
 fn svg_presentation_attribute_applies(tag: &str, attr: &str, property: &str) -> bool {
+    let tag = tag.to_ascii_lowercase();
     let token = svg_attribute_token(attr);
     match property {
-        "cx" | "cy" => matches!(tag, "circle" | "ellipse"),
+        "cx" | "cy" => matches!(tag.as_str(), "circle" | "ellipse"),
         "r" => tag == "circle",
-        "rx" | "ry" => matches!(tag, "ellipse" | "rect"),
+        "rx" | "ry" => matches!(tag.as_str(), "ellipse" | "rect"),
         "d" => tag == "path",
         "width" | "height" | "x" | "y" => {
-            matches!(tag, "foreignobject" | "image" | "rect" | "svg")
+            matches!(tag.as_str(), "foreignobject" | "image" | "rect" | "svg")
         }
         "transform" => match token.as_str() {
-            "transform" => !matches!(tag, "lineargradient" | "pattern" | "radialgradient"),
-            "gradienttransform" => matches!(tag, "lineargradient" | "radialgradient"),
+            "transform" => !matches!(
+                tag.as_str(),
+                "lineargradient" | "pattern" | "radialgradient"
+            ),
+            "gradienttransform" => matches!(tag.as_str(), "lineargradient" | "radialgradient"),
             "patterntransform" => tag == "pattern",
             _ => false,
         },
         "fill" => !matches!(
-            tag,
+            tag.as_str(),
             "animate" | "animatemotion" | "animatetransform" | "discard" | "set"
         ),
         _ => true,
@@ -1712,7 +1716,7 @@ fn mark_svg_namespace(elements: &mut [ElementRecord]) {
         let mut svg = elements[index].tag == "svg";
         let mut parent = elements[index].parent;
         while let Some(ancestor) = parent {
-            if elements[ancestor].tag == "foreignobject" {
+            if elements[ancestor].tag.eq_ignore_ascii_case("foreignobject") {
                 svg = false;
                 break;
             }
@@ -2528,7 +2532,12 @@ fn element_namespace_state(tree: &ElementTree, index: usize, namespace: &str) ->
     }
     let inside_math = std::iter::once(index)
         .chain(tree.ancestors(index))
-        .take_while(|ancestor| tree.element(*ancestor).tag != "foreignobject")
+        .take_while(|ancestor| {
+            !tree
+                .element(*ancestor)
+                .tag
+                .eq_ignore_ascii_case("foreignobject")
+        })
         .any(|ancestor| tree.element(ancestor).tag == "math");
     if inside_math {
         Tri::Maybe
@@ -10187,8 +10196,9 @@ fn apply_decisions(node: &mut sm::Node, decisions: &BTreeMap<String, Vec<Cascade
 #[cfg(test)]
 mod tests {
     use super::{
-        Tri, add_static_synthetic, attr_state, media_state, normalize_font_family_list,
-        shorthand_covers,
+        ClassEvidence, ElementRecord, ElementTree, Tri, add_static_synthetic, attr_state,
+        element_namespace_state, mark_svg_namespace, media_state, normalize_font_family_list,
+        shorthand_covers, svg_presentation_attribute_applies,
     };
 
     #[test]
@@ -10272,6 +10282,73 @@ mod tests {
         assert!(shorthand_covers("place-content", "justify-content"));
         assert!(!shorthand_covers("place-items", "align-self"));
         assert!(!shorthand_covers("place-content", "justify-items"));
+    }
+
+    fn namespace_test_record(tag: &str, parent: Option<usize>) -> ElementRecord {
+        ElementRecord {
+            tag: tag.into(),
+            opaque_component: false,
+            classes: ClassEvidence::Closed(std::collections::BTreeSet::new()),
+            attrs: std::collections::BTreeMap::new(),
+            unknown_attrs: std::collections::BTreeSet::new(),
+            attrs_open: false,
+            dynamic_class: false,
+            parent,
+            children: Vec::new(),
+            positional_unknown: false,
+            children_unknown: false,
+            rendered: Tri::Yes,
+            inline_display: false,
+            inline_custom_properties: std::collections::BTreeMap::new(),
+            empty: Tri::Yes,
+            svg_namespace: false,
+            location: None,
+            presentation_rule: None,
+        }
+    }
+
+    #[test]
+    fn canonical_foreign_object_case_returns_children_to_the_html_namespace() {
+        let mut elements = vec![
+            namespace_test_record("svg", None),
+            namespace_test_record("foreignObject", Some(0)),
+            namespace_test_record("div", Some(1)),
+        ];
+        elements[0].children = vec![1];
+        elements[1].children = vec![2];
+        mark_svg_namespace(&mut elements);
+        assert!(elements[0].svg_namespace);
+        assert!(elements[1].svg_namespace);
+        assert!(!elements[2].svg_namespace);
+        let tree = ElementTree {
+            elements,
+            by_id: std::collections::BTreeMap::new(),
+            table_identity: 0,
+            evaluation_scope: 0,
+        };
+        assert_eq!(
+            element_namespace_state(&tree, 2, super::HTML_NAMESPACE),
+            Tri::Yes
+        );
+    }
+
+    #[test]
+    fn canonical_svg_tag_case_keeps_presentation_attribute_rules() {
+        assert!(svg_presentation_attribute_applies(
+            "linearGradient",
+            "gradientTransform",
+            "transform"
+        ));
+        assert!(!svg_presentation_attribute_applies(
+            "linearGradient",
+            "transform",
+            "transform"
+        ));
+        assert!(svg_presentation_attribute_applies(
+            "foreignObject",
+            "width",
+            "width"
+        ));
     }
 
     #[test]

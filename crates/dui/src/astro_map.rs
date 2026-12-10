@@ -1005,7 +1005,7 @@ mod tests {
             b"\x89PNG\r\n\x1a\n0123456789",
         )
         .unwrap();
-        let document = "<!doctype html><html class=\"light\" lang=\"en\"><head><script>document.documentElement.setAttribute(\"class\", window.theme);</script><link rel=\"stylesheet\" href=\"/assets/site.css\"></head><body class=\"page\"><p>é😀😀</p><main class=\"shell\" style=\"padding-left: 4px\"><svg class=\"icon\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M0 0h24v24H0z\"/></svg><img src=\"images/dot.png\" width=\"1\" height=\"1\" alt=\"\"><h1>Evidence</h1></main></body></html>";
+        let document = "<!doctype html><html class=\"light\" lang=\"en\"><head><script>document.documentElement.setAttribute(\"class\", window.theme);</script><link rel=\"stylesheet\" href=\"/assets/site.css\"></head><body class=\"page\"><p>é😀😀</p><main class=\"shell\" style=\"padding-left: 4px\"><svg class=\"icon\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><defs><linearGradient id=\"gradient\" gradientUnits=\"userSpaceOnUse\" xlink:href=\"#base\" xml:space=\"preserve\"/></defs><path d=\"M0 0h24v24H0z\"/></svg><img src=\"images/dot.png\" width=\"1\" height=\"1\" alt=\"\"><h1>Evidence</h1></main></body></html>";
         write(&root.join("dist/index.html"), document);
 
         let extracted = open(root, None);
@@ -1070,6 +1070,28 @@ mod tests {
             "SVG class prop missing: {:?}",
             svg.props
         );
+        assert!(
+            matches!(svg.props.get("viewBox"), Some(Expr::Literal { value }) if value == "0 0 24 24"),
+            "SVG viewBox case missing: {:?}",
+            svg.props
+        );
+        assert!(
+            !svg.props.contains_key("viewbox"),
+            "lowercase SVG viewbox leaked into the model: {:?}",
+            svg.props
+        );
+        let gradient = find_element(&component.root, "linearGradient").expect("linear gradient");
+        for (name, expected) in [
+            ("gradientUnits", "userSpaceOnUse"),
+            ("xlink:href", "#base"),
+            ("xml:space", "preserve"),
+        ] {
+            assert!(
+                matches!(gradient.props.get(name), Some(Expr::Literal { value }) if value == expected),
+                "{name} missing: {:?}",
+                gradient.props
+            );
+        }
         assert!(
             !svg.style.iter().any(|declaration| {
                 declaration.from.syntax == dui_core::source_model::StyleSyntax::Stylesheet
