@@ -409,6 +409,16 @@ h2 {
   right: 6px;
   bottom: 6px;
 }
+.card-redirected-from {
+  display: block;
+  flex-basis: 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--map-link);
+}
+
 .card-source-location {
   flex-basis: 100%;
   overflow: hidden;
@@ -2731,6 +2741,11 @@ h2 {
     font-family: var(--font-mono);
     font-size: 0.72rem;
     color: var(--muted-foreground);
+  }
+
+  .mobile-deck-card-hit > .card-redirected-from {
+    padding: 4px 12px 0;
+    font-size: 0.72rem;
   }
 
   .mobile-deck-status-row {

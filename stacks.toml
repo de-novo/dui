@@ -21,6 +21,12 @@ baseline = "22.0.0"
 fixture = "fixtures/route-inventory/angular"
 check = "cargo test --locked -p dui --test framework_route_inventory"
 
+[stack.route_records]
+# Which field of an executed route record declares a redirect, with its provenance.
+# A record carrying this field is a redirect edge, not a screen.
+redirect_target_key = "redirectTo"
+redirect_evidence = "executed @angular/router Route record: redirectTo"
+
 [stack.build_config]
 files = ["angular.json", "workspace.json", "project.json"]
 projects_path = "projects"
