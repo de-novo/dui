@@ -217,6 +217,7 @@ const INHERITED_PROPERTIES = new Set([
   "fontWeight",
   "letterSpacing",
   "lineHeight",
+  "listStyleType",
   "textAlign",
   "textTransform",
   "whiteSpace",
@@ -1806,6 +1807,7 @@ function applyResolvedStyle(
   if (values.tabSize?.kind === "number")
     style.setProperty("tab-size", String(values.tabSize.value));
   else setLength("tab-size", "tabSize");
+  setKeyword("list-style-type", "listStyleType");
 
   if (values.fontFamily?.kind === "keyword") style.fontFamily = String(values.fontFamily.value);
   setLength("font-size", "fontSize");

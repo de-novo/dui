@@ -659,6 +659,9 @@ export function referenceCssFor(
     case "tabSize":
       push(css, "tab-size", scalar);
       break;
+    case "listStyleType":
+      pushKeyword(css, "list-style-type", value);
+      break;
     case "aspectRatio":
       if (value.kind === "number") push(css, "aspect-ratio", String(value.value));
       else pushKeyword(css, "aspect-ratio", value);
@@ -681,6 +684,7 @@ const INHERITED_PROPERTIES = new Set([
   "fontWeight",
   "letterSpacing",
   "lineHeight",
+  "listStyleType",
   "textAlign",
   "textTransform",
   "tabSize",
@@ -1375,6 +1379,44 @@ export function tableScene(targetStyle: SceneDecl[] = [], targetCell = false): S
               },
               { id: "other", tag: "td", text: "zz", style: cellStyle },
             ],
+          },
+        ],
+      },
+    ],
+  };
+}
+
+export function listScene(targetStyle: SceneDecl[] = []): SceneNode {
+  return {
+    id: "root",
+    tag: "div",
+    style: [
+      decl("width", length(160)),
+      decl("height", length(100)),
+      decl("fontSize", length(20)),
+      decl("color", color("#111111")),
+    ],
+    children: [
+      {
+        id: "list",
+        tag: "ul",
+        style: [
+          decl("marginTop", length(0)),
+          decl("marginBottom", length(0)),
+          decl("paddingStart", length(28)),
+        ],
+        children: [
+          {
+            id: "target",
+            tag: "li",
+            target: true,
+            text: "Item",
+            style: [decl("background", color("#eeeeee")), ...targetStyle],
+          },
+          {
+            id: "other",
+            tag: "li",
+            text: "Next",
           },
         ],
       },

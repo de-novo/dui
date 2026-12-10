@@ -2958,6 +2958,90 @@ async function main(): Promise<void> {
     assert.equal(visCheck.tabSize, "4");
     await cdp.closePage(visPage.page);
 
+    const listStyleModel: Json = {
+      schemaVersion: 1,
+      extractor: { name: "render-web-test", version: "0" },
+      files: [{ path: "src/Test.tsx", language: "typescript", sha256: "0".repeat(64) }],
+      components: [
+        {
+          id: "root",
+          name: "root",
+          location,
+          root: {
+            kind: "element",
+            id: "list-root",
+            tag: "ul",
+            style: [declaration("listStyleType", { kind: "keyword", value: "square" })],
+            children: [
+              {
+                kind: "element",
+                id: "list-inherited",
+                tag: "li",
+                children: [text("list-inherited-text", "inherited")],
+                location,
+              },
+              {
+                kind: "element",
+                id: "list-none",
+                tag: "li",
+                style: [declaration("listStyleType", { kind: "keyword", value: "none" })],
+                children: [text("list-none-text", "none")],
+                location,
+              },
+              {
+                kind: "element",
+                id: "list-explicit-inherit",
+                tag: "li",
+                style: [declaration("listStyleType", { kind: "keyword", value: "inherit" })],
+                children: [text("list-explicit-inherit-text", "explicit")],
+                location,
+              },
+              {
+                kind: "element",
+                id: "list-unresolved",
+                tag: "li",
+                style: [
+                  declaration("listStyleType", {
+                    kind: "unresolved",
+                    text: "var(--marker)",
+                    reason: "Cannot prove list-style-type",
+                  }),
+                ],
+                children: [text("list-unresolved-text", "uncertain")],
+                location,
+              },
+            ],
+            location,
+          },
+        },
+      ],
+    };
+    const listPage = await openModel(cdp, scratch, "list-style-model", listStyleModel, {
+      component: "root",
+    });
+    const listCheck = (await cdp.evaluate(
+      listPage.page,
+      `(() => {
+        const inherited = document.querySelector('[data-dui-node="list-inherited"]');
+        const none = document.querySelector('[data-dui-node="list-none"]');
+        const explicit = document.querySelector('[data-dui-node="list-explicit-inherit"]');
+        const unres = document.querySelector('[data-dui-node="list-unresolved"]');
+        return {
+          inherited: getComputedStyle(inherited).listStyleType,
+          none: getComputedStyle(none).listStyleType,
+          explicit: getComputedStyle(explicit).listStyleType,
+          unresClass: unres.className,
+          unresDataset: unres.dataset.duiUnresolved ?? '',
+        };
+      })()`,
+    )) as Json;
+    assert.equal(listCheck.inherited, "square");
+    assert.equal(listCheck.none, "none");
+    assert.equal(listCheck.explicit, "square");
+    assert.match(String(listCheck.unresClass), /dui-unresolved/);
+    assert.match(String(listCheck.unresDataset), /listStyleType/);
+    await cdp.closePage(listPage.page);
+
     const relativeFontModel: Json = {
       schemaVersion: 1,
       extractor: { name: "render-web-test", version: "0" },
