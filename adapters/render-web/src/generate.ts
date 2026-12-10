@@ -161,6 +161,11 @@ function representativeValue(property: string): Json {
     flexBasis: length(36),
     rowGap: length(8),
     columnGap: length(9),
+    columnCount: number(2),
+    columnWidth: length(80),
+    columnFill: keyword("balance"),
+    columnSpan: keyword("none"),
+    breakInside: keyword("avoid"),
     gap: length(7),
     paddingTop: length(6),
     paddingBottom: length(7),
@@ -286,6 +291,7 @@ function differentValue(
       "gridRowStart",
       "gridRowEnd",
       "gridRowSpan",
+      "columnCount",
     ]).has(property);
     return number(Number(test.value) + (integer ? 2 : 1.25));
   }
