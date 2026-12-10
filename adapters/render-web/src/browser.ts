@@ -32,6 +32,7 @@ type RenderedElement = {
   parentValues: StyleValues;
   scope: RenderScope;
   label: HTMLElement;
+  presenceUnproven?: boolean;
   imageFallbackWidth?: number;
   imageFallbackHeight?: number;
 };
@@ -2825,14 +2826,16 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       );
       addUnprovenFontFamilyEvidence(computed.values, computed.unresolved, unprovenFonts);
       containUncertainPercentTransform(computed.values, computed.unresolved);
-      applyResolvedStyle(
-        entry.element,
-        computed.values,
-        input,
-        entry.node.role,
-        computed.unresolved,
-      );
-      applyInlineStyleProp(entry.element, entry.node, entry.scope);
+      if (!entry.presenceUnproven) {
+        applyResolvedStyle(
+          entry.element,
+          computed.values,
+          input,
+          entry.node.role,
+          computed.unresolved,
+        );
+        applyInlineStyleProp(entry.element, entry.node, entry.scope);
+      }
       neutralizeUnprovenReplacedSize(
         entry.element,
         entry.node,
@@ -3093,10 +3096,11 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       renderedEntry.imageFallbackWidth = imageFallback.width;
       renderedEntry.imageFallbackHeight = imageFallback.height;
     }
-    rendered.push(renderedEntry);
     // A childless package boundary is only a presence-unproven placeholder: the package may
     // render no host element at all, so the resolved declarations must not paint solid content.
-    if (!childlessPackageBoundary) {
+    renderedEntry.presenceUnproven = childlessPackageBoundary;
+    rendered.push(renderedEntry);
+    if (!renderedEntry.presenceUnproven) {
       applyResolvedStyle(element, computed.values, input, node.role, computed.unresolved);
       applyInlineStyleProp(element, node, scope);
     }
