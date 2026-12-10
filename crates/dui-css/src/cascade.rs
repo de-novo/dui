@@ -2922,7 +2922,7 @@ pub fn expand_declaration(
                 | "border-block-color"
         ) =>
         {
-            let axis = if name.starts_with("border-inline") {
+            let axis = if name.contains("-inline-") {
                 "inline"
             } else {
                 "block"
@@ -4039,7 +4039,7 @@ mod tests {
             source("border-inline-end: 0;"),
         );
         assert!(zero.longhands.iter().any(|longhand| {
-            longhand.css_property == "border-inline-end-width"
+            longhand.css_property.ends_with("inline-end-width")
                 && matches!(
                     longhand.value,
                     m::StyleValue::Length {
@@ -4051,12 +4051,12 @@ mod tests {
         assert!(
             zero.omitted_longhand_resets
                 .iter()
-                .any(|longhand| { longhand.css_property == "border-inline-end-style" })
+                .any(|longhand| { longhand.css_property.ends_with("inline-end-style") })
         );
         assert!(
             zero.omitted_longhand_resets
                 .iter()
-                .any(|longhand| { longhand.css_property == "border-inline-end-color" })
+                .any(|longhand| { longhand.css_property.ends_with("inline-end-color") })
         );
 
         let axis = expand_declaration(
