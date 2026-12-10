@@ -1322,6 +1322,25 @@ pub fn transform_value(raw: &str, parse_length: impl Fn(&str) -> Option<m::Lengt
     (!operations.is_empty()).then_some(V::Transforms { operations })
 }
 
+/// Parse the SVG `transform` presentation attribute value. SVG 2 makes the attribute a
+/// presentation attribute of the CSS transform property but keeps backward-compatible
+/// attribute parsing, where unitless numbers are user units for translations and degrees
+/// for rotations; CSS stylesheets instead require units outside zero (SVG 2 §8.4.2).
+pub fn svg_transform_attribute_value(raw: &str) -> Option<V> {
+    transform_value(raw, |part| {
+        numeric_length(part).or_else(|| {
+            part.trim()
+                .parse::<f64>()
+                .ok()
+                .filter(|v| v.is_finite())
+                .map(|value| m::Length {
+                    value,
+                    unit: m::LengthUnit::Px,
+                })
+        })
+    })
+}
+
 /// Parse CSS Box Sizing `aspect-ratio` into its positive width/height quotient.
 /// `auto` alone is the initial keyword; `auto <ratio>` keeps the ratio because it is
 /// the preferred fallback when no intrinsic ratio exists. Other grammar stays unsupported.

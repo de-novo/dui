@@ -658,6 +658,23 @@ fn presentation_declaration(
     let text = raw.unwrap_or("");
     let from = presentation_style_source(element, property, text);
     if let Some(raw) = raw {
+        // The transform presentation attribute keeps the backward-compatible SVG grammar
+        // in which unitless numbers are user units; the CSS value parser would reject
+        // them, so type it before the generic declaration expansion (SVG 2 §8.4.2).
+        if property == "transform"
+            && let Some(value) = dui_css::value::svg_transform_attribute_value(raw)
+        {
+            return sm::BuiltCssDeclaration {
+                css_property: property.into(),
+                important: false,
+                longhands: vec![sm::BuiltCssLonghand {
+                    css_property: property.into(),
+                    value,
+                }],
+                omitted_longhand_resets: Vec::new(),
+                from,
+            };
+        }
         let mut declaration = dui_css::cascade::expand_declaration(property, raw, false, from);
         finish_presentation_declaration(&mut declaration, raw);
         declaration
