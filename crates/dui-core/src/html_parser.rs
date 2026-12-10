@@ -854,6 +854,20 @@ impl Parser {
         self.ensure_open_body_element(at);
     }
 
+    fn finish_document_structure(&mut self) {
+        let at = self.input_len;
+        let html = self.ensure_html_element(at);
+        if self.head_index.is_none() {
+            let head = self.insert_synthetic_html_element("head", html, at, false);
+            self.head_index = Some(head);
+        }
+        if self.body_index.is_none() {
+            self.close_head_for_body(at);
+            let body = self.insert_synthetic_html_element("body", html, at, false);
+            self.body_index = Some(body);
+        }
+    }
+
     fn prepare_document_insertion_for_text(&mut self, text: &str, at: usize) -> bool {
         let whitespace = text.chars().all(is_html_whitespace_char);
         let head_open = self
@@ -1286,6 +1300,7 @@ impl Parser {
             self.process_token(token);
         }
         self.flush_text();
+        self.finish_document_structure();
         self.finish_raw_capture(self.input_len);
         let tokenizer_errors = self.tokenizer.errors().to_vec();
         for error in tokenizer_errors {
@@ -1729,6 +1744,18 @@ mod tests {
                 .iter()
                 .any(|&child| doc.nodes[child].tag() == Some("script"))
         );
+    }
+
+    #[test]
+    fn empty_doctype_document_still_has_document_structure() {
+        let doc = parse("<!doctype html>");
+        assert!(!doc.parse_errors, "unexpected parse error: {doc:?}");
+        for tag in ["html", "head", "body"] {
+            assert!(
+                doc.nodes.iter().any(|node| node.tag() == Some(tag)),
+                "missing {tag}: {doc:?}"
+            );
+        }
     }
 
     #[test]
