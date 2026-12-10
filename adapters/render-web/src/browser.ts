@@ -1336,13 +1336,28 @@ function numericStyleNumber(value: Json | undefined): number | undefined {
     : undefined;
 }
 
-function multicolLengthPx(
+function multicolLengthCss(
   value: Json | undefined,
   input: Required<RenderInput>,
+): string | undefined {
+  if (value?.kind !== "length" && value?.kind !== "clamp") return undefined;
+  return scalarCss(value, input);
+}
+
+function resolveMulticolLength(
+  container: HTMLElement,
+  cssText: string | undefined,
 ): number | undefined {
-  if (value?.kind !== "length") return undefined;
-  const px = lengthInPx(value, input);
-  return Number.isFinite(px) && px >= 0 ? px : undefined;
+  if (!cssText || !CSS.supports("width", cssText)) return undefined;
+  const probe = document.createElement("div");
+  probe.style.cssText =
+    "display:block;visibility:hidden;height:0;margin:0;padding:0;border:0;overflow:hidden;";
+  probe.style.width = cssText;
+  if (!probe.style.getPropertyValue("width")) return undefined;
+  container.append(probe);
+  const width = probe.getBoundingClientRect().width;
+  probe.remove();
+  return Number.isFinite(width) && width >= 0 ? width : undefined;
 }
 
 const CSS_BORDER_BOX = "border-box";
@@ -1418,7 +1433,11 @@ function layoutMulticolContainers(root: ParentNode): void {
   for (const container of containers) {
     delete container.dataset.duiMulticolUnresolved;
     const count = Number.parseFloat(container.dataset.duiMulticolCount ?? "");
-    const width = Number.parseFloat(container.dataset.duiMulticolWidth ?? "");
+    const width = resolveMulticolLength(container, container.dataset.duiMulticolWidth);
+    if (container.dataset.duiMulticolWidth !== undefined && width === undefined) {
+      markMulticolUnsupported(container, "multi-column width could not be resolved");
+      continue;
+    }
     const fill = container.dataset.duiMulticolFill || "balance";
     if (!(fill === "balance" || fill === "balance-all")) {
       markMulticolUnsupported(container, "column-fill auto requires sequential fragmentation");
@@ -1445,7 +1464,12 @@ function layoutMulticolContainers(root: ParentNode): void {
     const paddingBottom = cssPixels(computed.paddingBottom);
     const contentWidth = Math.max(0, container.clientWidth - paddingLeft - paddingRight);
     const gapValue = container.dataset.duiMulticolGap;
-    const gap = gapValue ? Number.parseFloat(gapValue) : cssPixels(computed.fontSize) || 16;
+    const resolvedGap = resolveMulticolLength(container, gapValue);
+    if (gapValue !== undefined && resolvedGap === undefined) {
+      markMulticolUnsupported(container, "multi-column gap could not be resolved");
+      continue;
+    }
+    const gap = resolvedGap ?? (cssPixels(computed.fontSize) || 16);
     const columns = multicolColumnCountWidth(
       contentWidth,
       Number.isFinite(count) ? count : undefined,
@@ -1963,12 +1987,12 @@ function applyResolvedStyle(
     style.transformOrigin = `${x} ${y}`;
   }
   const columnCount = numericStyleNumber(values.columnCount);
-  const columnWidth = multicolLengthPx(values.columnWidth, input);
+  const columnWidth = multicolLengthCss(values.columnWidth, input);
   if (columnCount !== undefined) element.dataset.duiMulticolCount = String(columnCount);
   else delete element.dataset.duiMulticolCount;
   if (columnWidth !== undefined) element.dataset.duiMulticolWidth = String(columnWidth);
   else delete element.dataset.duiMulticolWidth;
-  const columnGap = multicolLengthPx(values.columnGap ?? values.gap, input);
+  const columnGap = multicolLengthCss(values.columnGap ?? values.gap, input);
   if (columnGap !== undefined) element.dataset.duiMulticolGap = String(columnGap);
   else delete element.dataset.duiMulticolGap;
   const columnFill = keywordCss(values.columnFill);

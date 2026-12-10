@@ -1230,6 +1230,17 @@ async function main(): Promise<void> {
       children: [],
       location,
     });
+    const multicolUnitCard = (id: string, height: number): Json => ({
+      kind: "element",
+      id,
+      tag: "div",
+      style: [
+        declaration("height", { kind: "length", value: height, unit: "px" }),
+        declaration("breakInside", { kind: "keyword", value: "avoid" }),
+      ],
+      children: [],
+      location,
+    });
     const multicolModel: Json = {
       schemaVersion: 1,
       extractor: { name: "render-web-test", version: "0" },
@@ -1255,6 +1266,40 @@ async function main(): Promise<void> {
                 ],
                 children: [100, 120, 80, 60, 40].map((height, index) =>
                   multicolCard(`multicol-card-${index + 1}`, height),
+                ),
+                location,
+              },
+              {
+                kind: "element",
+                id: "multicol-font-unit",
+                tag: "div",
+                style: [
+                  declaration("width", { kind: "length", value: 170, unit: "px" }),
+                  declaration("fontSize", { kind: "length", value: 20, unit: "px" }),
+                  declaration("columnWidth", { kind: "length", value: 4, unit: "ch" }),
+                  declaration("columnGap", { kind: "length", value: 10, unit: "px" }),
+                ],
+                children: [28, 24, 20, 16].map((height, index) =>
+                  multicolUnitCard(`multicol-font-unit-card-${index + 1}`, height),
+                ),
+                location,
+              },
+              {
+                kind: "element",
+                id: "multicol-clamp",
+                tag: "div",
+                style: [
+                  declaration("width", { kind: "length", value: 170, unit: "px" }),
+                  declaration("columnWidth", {
+                    kind: "clamp",
+                    min: { value: 12, unit: "px" },
+                    preferred: { value: 24, unit: "px" },
+                    max: { value: 40, unit: "px" },
+                  }),
+                  declaration("columnGap", { kind: "length", value: 10, unit: "px" }),
+                ],
+                children: [28, 24, 20, 16].map((height, index) =>
+                  multicolUnitCard(`multicol-clamp-card-${index + 1}`, height),
                 ),
                 location,
               },
@@ -1300,6 +1345,14 @@ async function main(): Promise<void> {
         return {
           containerHeight: container.height,
           cards,
+          fontUnit: {
+            container: box('multicol-font-unit'),
+            cards: [1, 2, 3, 4].map((index) => box('multicol-font-unit-card-' + index)),
+          },
+          clamp: {
+            container: box('multicol-clamp'),
+            cards: [1, 2, 3, 4].map((index) => box('multicol-clamp-card-' + index)),
+          },
           breakable: box('multicol-breakable'),
           breakableChild: box('multicol-breakable-child'),
         };
@@ -1316,6 +1369,38 @@ async function main(): Promise<void> {
         [340, 164, 160],
       ],
       JSON.stringify(multicolGeometry),
+    );
+    assert.deepEqual(
+      multicolGeometry.fontUnit.cards
+        .slice(0, 3)
+        .map((row: Json) => [row.x - multicolGeometry.fontUnit.container.x, row.width]),
+      [
+        [0, 50],
+        [60, 50],
+        [120, 50],
+      ],
+      JSON.stringify(multicolGeometry.fontUnit),
+    );
+    assert.equal(
+      multicolGeometry.fontUnit.container.unresolved ?? "",
+      "",
+      JSON.stringify(multicolGeometry.fontUnit),
+    );
+    assert.deepEqual(
+      multicolGeometry.clamp.cards
+        .slice(0, 3)
+        .map((row: Json) => [row.x - multicolGeometry.clamp.container.x, row.width]),
+      [
+        [0, 26],
+        [36, 26],
+        [72, 26],
+      ],
+      JSON.stringify(multicolGeometry.clamp),
+    );
+    assert.equal(
+      multicolGeometry.clamp.container.unresolved ?? "",
+      "",
+      JSON.stringify(multicolGeometry.clamp),
     );
     assert.match(String(multicolGeometry.breakable.unresolved), /breakable block content/);
     assert.match(String(multicolGeometry.breakableChild.unresolved), /breakable block content/);

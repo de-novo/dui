@@ -1431,6 +1431,371 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.columnGap=unresolved"
     },
     {
+      "cell": "style.columnCount=number",
+      "status": "supported",
+      "mapping": "adapter manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnCount--number.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnCount=number"
+    },
+    {
+      "cell": "style.columnCount=auto",
+      "status": "supported",
+      "mapping": "adapter manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnCount--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnCount=auto"
+    },
+    {
+      "cell": "style.columnCount=inherit",
+      "status": "supported",
+      "mapping": "adapter manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnCount--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnCount=inherit"
+    },
+    {
+      "cell": "style.columnCount=token",
+      "status": "supported",
+      "mapping": "adapter manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnCount--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnCount=token"
+    },
+    {
+      "cell": "style.columnCount=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnCount--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnCount=unresolved"
+    },
+    {
+      "cell": "style.columnWidth=length:px",
+      "status": "supported",
+      "mapping": "adapter manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnWidth--length@px.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnWidth=length:px"
+    },
+    {
+      "cell": "style.columnWidth=length:rem",
+      "status": "supported",
+      "mapping": "adapter manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnWidth--length@rem.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnWidth=length:rem"
+    },
+    {
+      "cell": "style.columnWidth=length:em",
+      "status": "supported",
+      "mapping": "adapter manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnWidth--length@em.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnWidth=length:em"
+    },
+    {
+      "cell": "style.columnWidth=length:ch",
+      "status": "supported",
+      "mapping": "adapter manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnWidth--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnWidth=length:ch"
+    },
+    {
+      "cell": "style.columnWidth=length:ex",
+      "status": "supported",
+      "mapping": "adapter manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnWidth--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnWidth=length:ex"
+    },
+    {
+      "cell": "style.columnWidth=length:cap",
+      "status": "supported",
+      "mapping": "adapter manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnWidth--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnWidth=length:cap"
+    },
+    {
+      "cell": "style.columnWidth=length:ic",
+      "status": "supported",
+      "mapping": "adapter manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnWidth--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnWidth=length:ic"
+    },
+    {
+      "cell": "style.columnWidth=length:lh",
+      "status": "supported",
+      "mapping": "adapter manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnWidth--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnWidth=length:lh"
+    },
+    {
+      "cell": "style.columnWidth=length:rlh",
+      "status": "supported",
+      "mapping": "adapter manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnWidth--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnWidth=length:rlh"
+    },
+    {
+      "cell": "style.columnWidth=length:pt",
+      "status": "supported",
+      "mapping": "adapter manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnWidth--length@pt.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnWidth=length:pt"
+    },
+    {
+      "cell": "style.columnWidth=length:dp",
+      "status": "supported",
+      "mapping": "adapter manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnWidth--length@dp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnWidth=length:dp"
+    },
+    {
+      "cell": "style.columnWidth=length:vw",
+      "status": "supported",
+      "mapping": "adapter manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnWidth--length@vw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnWidth=length:vw"
+    },
+    {
+      "cell": "style.columnWidth=length:vh",
+      "status": "supported",
+      "mapping": "adapter manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnWidth--length@vh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnWidth=length:vh"
+    },
+    {
+      "cell": "style.columnWidth=length:svw",
+      "status": "supported",
+      "mapping": "adapter manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnWidth--length@svw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnWidth=length:svw"
+    },
+    {
+      "cell": "style.columnWidth=length:svh",
+      "status": "supported",
+      "mapping": "adapter manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnWidth--length@svh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnWidth=length:svh"
+    },
+    {
+      "cell": "style.columnWidth=length:lvw",
+      "status": "supported",
+      "mapping": "adapter manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnWidth--length@lvw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnWidth=length:lvw"
+    },
+    {
+      "cell": "style.columnWidth=length:lvh",
+      "status": "supported",
+      "mapping": "adapter manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnWidth--length@lvh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnWidth=length:lvh"
+    },
+    {
+      "cell": "style.columnWidth=length:dvw",
+      "status": "supported",
+      "mapping": "adapter manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnWidth--length@dvw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnWidth=length:dvw"
+    },
+    {
+      "cell": "style.columnWidth=length:dvh",
+      "status": "supported",
+      "mapping": "adapter manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnWidth--length@dvh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnWidth=length:dvh"
+    },
+    {
+      "cell": "style.columnWidth=length:vmin",
+      "status": "supported",
+      "mapping": "adapter manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnWidth--length@vmin.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnWidth=length:vmin"
+    },
+    {
+      "cell": "style.columnWidth=length:vmax",
+      "status": "supported",
+      "mapping": "adapter manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnWidth--length@vmax.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnWidth=length:vmax"
+    },
+    {
+      "cell": "style.columnWidth=length:sp",
+      "status": "supported",
+      "mapping": "adapter manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnWidth--length@sp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnWidth=length:sp"
+    },
+    {
+      "cell": "style.columnWidth=clamp",
+      "status": "supported",
+      "mapping": "adapter manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnWidth--clamp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnWidth=clamp"
+    },
+    {
+      "cell": "style.columnWidth=auto",
+      "status": "supported",
+      "mapping": "adapter manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnWidth--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnWidth=auto"
+    },
+    {
+      "cell": "style.columnWidth=inherit",
+      "status": "supported",
+      "mapping": "adapter manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnWidth--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnWidth=inherit"
+    },
+    {
+      "cell": "style.columnWidth=token",
+      "status": "supported",
+      "mapping": "adapter manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnWidth--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnWidth=token"
+    },
+    {
+      "cell": "style.columnWidth=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnWidth--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnWidth=unresolved"
+    },
+    {
+      "cell": "style.columnFill=auto",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnFill--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnFill=auto"
+    },
+    {
+      "cell": "style.columnFill=balance",
+      "status": "supported",
+      "mapping": "adapter manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnFill--balance.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnFill=balance"
+    },
+    {
+      "cell": "style.columnFill=balance-all",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.columnFill=inherit",
+      "status": "supported",
+      "mapping": "adapter manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnFill--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnFill=inherit"
+    },
+    {
+      "cell": "style.columnFill=token",
+      "status": "supported",
+      "mapping": "adapter manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnFill--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnFill=token"
+    },
+    {
+      "cell": "style.columnFill=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnFill--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnFill=unresolved"
+    },
+    {
+      "cell": "style.columnSpan=none",
+      "status": "supported",
+      "mapping": "adapter exposes column spanning on children; span-all fragmentation stays explicitly unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnSpan--none.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnSpan=none"
+    },
+    {
+      "cell": "style.columnSpan=all",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter exposes column spanning on children; span-all fragmentation stays explicitly unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnSpan--all.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnSpan=all"
+    },
+    {
+      "cell": "style.columnSpan=inherit",
+      "status": "supported",
+      "mapping": "adapter exposes column spanning on children; span-all fragmentation stays explicitly unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnSpan--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnSpan=inherit"
+    },
+    {
+      "cell": "style.columnSpan=token",
+      "status": "supported",
+      "mapping": "adapter exposes column spanning on children; span-all fragmentation stays explicitly unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnSpan--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnSpan=token"
+    },
+    {
+      "cell": "style.columnSpan=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnSpan--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnSpan=unresolved"
+    },
+    {
+      "cell": "style.breakInside=auto",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter uses break avoidance as evidence that a multicol child is whole; breakable content stays explicitly unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.breakInside--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.breakInside=auto"
+    },
+    {
+      "cell": "style.breakInside=avoid",
+      "status": "supported",
+      "mapping": "adapter uses break avoidance as evidence that a multicol child is whole; breakable content stays explicitly unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.breakInside--avoid.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.breakInside=avoid"
+    },
+    {
+      "cell": "style.breakInside=avoid-page",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter uses break avoidance as evidence that a multicol child is whole; breakable content stays explicitly unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.breakInside--avoid-page.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.breakInside=avoid-page"
+    },
+    {
+      "cell": "style.breakInside=avoid-column",
+      "status": "supported",
+      "mapping": "adapter uses break avoidance as evidence that a multicol child is whole; breakable content stays explicitly unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.breakInside--avoid-column.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.breakInside=avoid-column"
+    },
+    {
+      "cell": "style.breakInside=avoid-region",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter uses break avoidance as evidence that a multicol child is whole; breakable content stays explicitly unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.breakInside--avoid-region.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.breakInside=avoid-region"
+    },
+    {
+      "cell": "style.breakInside=inherit",
+      "status": "supported",
+      "mapping": "adapter uses break avoidance as evidence that a multicol child is whole; breakable content stays explicitly unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.breakInside--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.breakInside=inherit"
+    },
+    {
+      "cell": "style.breakInside=token",
+      "status": "supported",
+      "mapping": "adapter uses break avoidance as evidence that a multicol child is whole; breakable content stays explicitly unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.breakInside--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.breakInside=token"
+    },
+    {
+      "cell": "style.breakInside=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.breakInside--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.breakInside=unresolved"
+    },
+    {
       "cell": "style.gap=length:px",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gap",
