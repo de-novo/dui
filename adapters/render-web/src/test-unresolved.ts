@@ -3072,7 +3072,7 @@ async function main(): Promise<void> {
     mkdirSync(join(served, "assets"), { recursive: true });
     writeFileSync(
       join(served, "assets/app.css"),
-      '@import "/assets/size.css";\n.executed-target{display:block;background-color:rgb(1, 2, 3)}',
+      '@import "/assets/size.css";\n.executed-target{display:block;background-color:rgb(1, 2, 3)}\n.executed-multicol{column-count:3;column-gap:10px}\n.executed-card{break-inside:avoid}',
     );
     writeFileSync(join(served, "assets/size.css"), ".executed-target{width:123px;height:45px}");
     writeFileSync(
@@ -3087,6 +3087,18 @@ async function main(): Promise<void> {
         rel: { kind: "literal", value: "stylesheet" },
         href: { kind: "literal", value: href },
       },
+      children: [],
+      location,
+    });
+    const executedMulticolCard = (id: string): Json => ({
+      kind: "element",
+      id,
+      tag: "div",
+      props: { class: { kind: "literal", value: "executed-card" } },
+      style: [
+        declaration("height", { kind: "length", value: 40, unit: "px" }),
+        declaration("breakInside", { kind: "keyword", value: "avoid" }),
+      ],
       children: [],
       location,
     });
@@ -3126,6 +3138,21 @@ async function main(): Promise<void> {
                 tag: "div",
                 props: { class: { kind: "literal", value: "executed-target" } },
                 children: [],
+                location,
+              },
+              {
+                kind: "element",
+                id: "executed-multicol",
+                tag: "div",
+                props: { class: { kind: "literal", value: "executed-multicol" } },
+                style: [
+                  declaration("width", { kind: "length", value: 290, unit: "px" }),
+                  declaration("columnCount", { kind: "number", value: 3 }),
+                  declaration("columnGap", { kind: "length", value: 10, unit: "px" }),
+                ],
+                children: [1, 2, 3, 4, 5, 6].map((index) =>
+                  executedMulticolCard(`executed-card-${index}`),
+                ),
                 location,
               },
             ],
@@ -3169,6 +3196,29 @@ async function main(): Promise<void> {
               reason: element.dataset.duiResourceReason ?? null,
             };
           };
+          const round = (value) => Math.round(value * 1000) / 1000;
+          const multicolBox = () => {
+            const container = document.querySelector('[data-dui-node="executed-multicol"]');
+            const containerRect = container.getBoundingClientRect();
+            return {
+              height: round(containerRect.height),
+              cards: [1, 2, 3, 4, 5, 6].map((index) => {
+                const rect = document
+                  .querySelector('[data-dui-node="executed-card-' + index + '"]')
+                  .getBoundingClientRect();
+                return [
+                  round(rect.x - containerRect.x),
+                  round(rect.y - containerRect.y),
+                  round(rect.width),
+                ];
+              }),
+            };
+          };
+          const multicolBeforeReapply = multicolBox();
+          window.__duiRenderWeb.reapply();
+          const multicolAfterReapply = multicolBox();
+          window.__duiRenderWeb.reapply();
+          const multicolAfterSecondReapply = multicolBox();
           return {
             location: location.href,
             width: box.width,
@@ -3183,6 +3233,9 @@ async function main(): Promise<void> {
             documentUnresolved: document.documentElement.dataset.duiUnresolved ?? '',
             documentMarked: document.documentElement.classList.contains('dui-unresolved'),
             appCodeRan: document.documentElement.dataset.appCodeRan ?? 'no',
+            multicolBeforeReapply,
+            multicolAfterReapply,
+            multicolAfterSecondReapply,
           };
         })()`,
       )) as Json;
@@ -3215,6 +3268,32 @@ async function main(): Promise<void> {
     assert.equal(executed.width, 123, JSON.stringify(executed));
     assert.equal(executed.height, 45, JSON.stringify(executed));
     assert.equal(executed.background, "rgb(1, 2, 3)", JSON.stringify(executed));
+    const expectedExecutedMulticol = {
+      height: 80,
+      cards: [
+        [0, 0, 90],
+        [0, 40, 90],
+        [100, 0, 90],
+        [100, 40, 90],
+        [200, 0, 90],
+        [200, 40, 90],
+      ],
+    };
+    assert.deepEqual(
+      executed.multicolBeforeReapply,
+      expectedExecutedMulticol,
+      JSON.stringify(executed),
+    );
+    assert.deepEqual(
+      executed.multicolAfterReapply,
+      executed.multicolBeforeReapply,
+      JSON.stringify(executed),
+    );
+    assert.deepEqual(
+      executed.multicolAfterSecondReapply,
+      executed.multicolBeforeReapply,
+      JSON.stringify(executed),
+    );
     assert.equal(executed.served.href, "/assets/app.css", "the document's href stays as written");
     assert.equal(executed.served.resource, null);
     assert.equal(executed.missing.resource, "unresolved", JSON.stringify(executed));

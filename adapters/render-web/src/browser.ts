@@ -1553,10 +1553,13 @@ function layoutMulticolContainers(root: ParentNode): void {
     if (unsupported) continue;
 
     const state: MulticolState = {
-      container: inlineStyles(container, ["height", "overflow"]),
+      container: inlineStyles(container, ["height", "overflow", "column-count", "column-width"]),
       children: new Map(),
     };
     MULTICOL_STATES.set(container, state);
+    container.style.setProperty("column-count", "auto", "important");
+    container.style.setProperty("column-width", "auto", "important");
+    void container.offsetHeight;
     const originalContentWidth = contentWidth;
     for (const child of childElements) {
       state.children.set(child, inlineStyles(child, ["position", "left", "top", "width"]));
