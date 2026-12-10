@@ -26,6 +26,7 @@ import {
   gridScene,
   keyword,
   length,
+  multicolScene,
   number,
   overflowScene,
   positionScene,
@@ -161,6 +162,11 @@ function representativeValue(property: string): Json {
     flexBasis: length(36),
     rowGap: length(8),
     columnGap: length(9),
+    columnCount: number(2),
+    columnWidth: length(80),
+    columnFill: keyword("balance"),
+    columnSpan: keyword("none"),
+    breakInside: keyword("avoid"),
     gap: length(7),
     paddingTop: length(6),
     paddingBottom: length(7),
@@ -286,6 +292,7 @@ function differentValue(
       "gridRowStart",
       "gridRowEnd",
       "gridRowSpan",
+      "columnCount",
     ]).has(property);
     return number(Number(test.value) + (integer ? 2 : 1.25));
   }
@@ -368,6 +375,8 @@ const TEXT = new Set([
 ]);
 const TABLE = new Set(["borderCollapse"]);
 const TABLE_CELL = new Set(["verticalAlign"]);
+const MULTICOL_CONTAINER = new Set(["columnCount", "columnWidth", "columnFill"]);
+const MULTICOL_CHILD = new Set(["columnSpan", "breakInside"]);
 
 function sceneFor(property: string): SceneNode {
   if (FLEX_CONTAINER.has(property)) return flexContainerScene();
@@ -379,6 +388,10 @@ function sceneFor(property: string): SceneNode {
   if (TEXT.has(property)) return textScene();
   if (TABLE.has(property)) return tableScene();
   if (TABLE_CELL.has(property)) return tableScene([], true);
+  if (property === "columnFill") return multicolScene(false, [decl("columnCount", number(2))]);
+  if (MULTICOL_CONTAINER.has(property)) return multicolScene();
+  if (property === "breakInside") return multicolScene(true, [], true);
+  if (MULTICOL_CHILD.has(property)) return multicolScene(true);
   if (property === "display") return boxScene({ child: true });
   if (property.startsWith("margin")) {
     return boxScene({ parentStyle: [decl("overflowY", keyword("hidden"))], child: true });
@@ -441,6 +454,16 @@ function mappingFor(property: string): string {
     shadowColor:
       "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
     writingDirection: "adapter maps the neutral writing direction to the CSS direction property",
+    columnCount:
+      "adapter manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
+    columnWidth:
+      "adapter manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
+    columnFill:
+      "adapter manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
+    columnSpan:
+      "adapter exposes column spanning on children; span-all fragmentation stays explicitly unresolved",
+    breakInside:
+      "adapter uses break avoidance as evidence that a multicol child is whole; breakable content stays explicitly unresolved",
     lineSpacing:
       "adapter implements extra line spacing in addition to lineHeight when CSS has no separate property",
     transform:
@@ -559,8 +582,18 @@ function main(): void {
     cell.group === "style" &&
     cell.value?.kind !== "unresolved" &&
     unimplementedProperties.has(cell.property ?? "");
+  const multicolAssertionFailures = new Set([
+    "style.columnFill=auto",
+    "style.columnSpan=all",
+    "style.breakInside=auto",
+    "style.breakInside=avoid-page",
+    "style.breakInside=avoid-region",
+  ]);
+  const multicolWithoutOfficialProof = new Set(["style.columnFill=balance-all"]);
   const unsupportedReason = (cell: Cell): string | undefined => {
     if (cell.id === "style.borderWidth=length:percent") return "assertion-failed";
+    if (multicolAssertionFailures.has(cell.id)) return "assertion-failed";
+    if (multicolWithoutOfficialProof.has(cell.id)) return "no-official-renderer-proof";
     if (isInvalidInherit(cell)) return "no-official-renderer-proof";
     if (isUnimplementedStyle(cell)) return "not-implemented";
     if (cell.value?.kind === "unresolved") return "placeholder-only";
@@ -568,7 +601,10 @@ function main(): void {
   };
   for (const cell of derived.cells) {
     const reason = unsupportedReason(cell);
-    const skipFixture = isInvalidInherit(cell) || isUnimplementedStyle(cell);
+    const skipFixture =
+      isInvalidInherit(cell) ||
+      isUnimplementedStyle(cell) ||
+      multicolWithoutOfficialProof.has(cell.id);
     const styleBuilt =
       !skipFixture && cell.group === "style" ? buildStyleCell(cell, derived.acceptance) : undefined;
     const specialBuilt = styleBuilt || skipFixture ? undefined : buildSpecialCell(cell);

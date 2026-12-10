@@ -1,0 +1,100 @@
+{
+  "cell": "style.columnWidth=length:rlh",
+  "input": {
+    "fontScale": 1.5
+  },
+  "views": [
+    {
+      "width": 390,
+      "height": 844,
+      "targetStage": {
+        "x": 0,
+        "y": 0,
+        "width": 180,
+        "height": 120
+      },
+      "referenceStage": {
+        "x": 0,
+        "y": 128,
+        "width": 180,
+        "height": 120
+      },
+      "baselineStage": {
+        "x": 0,
+        "y": 256,
+        "width": 180,
+        "height": 120
+      },
+      "input": {
+        "fontScale": 1.5
+      },
+      "referenceHtml": "<div style=\"width: 176px; height: 100px; font-size: 20px\"><div style=\"display: contents; font-size: 20px\"><div style=\"width: 170px; background-color: #eeeeee; column-gap: 10px; column-width: 14.5rlh; column-width: 1.5rlh; font-size: 20px\"><div style=\"height: 28px; background-color: #ff0000; break-inside: avoid; font-size: 20px\"></div><div style=\"height: 22px; background-color: #0000ff; break-inside: avoid; font-size: 20px\"></div><div style=\"height: 18px; background-color: #008000; break-inside: avoid; font-size: 20px\"></div><div style=\"height: 14px; background-color: #ff00ff; break-inside: avoid; font-size: 20px\"></div><div style=\"height: 10px; background-color: #000000; break-inside: avoid; font-size: 20px\"></div></div></div></div>",
+      "baselineHtml": "<div style=\"width: 176px; height: 100px; font-size: 20px\"><div style=\"display: contents; font-size: 20px\"><div style=\"width: 170px; background-color: #eeeeee; column-gap: 10px; column-width: 14.5rlh; font-size: 20px\"><div style=\"height: 28px; background-color: #ff0000; break-inside: avoid; font-size: 20px\"></div><div style=\"height: 22px; background-color: #0000ff; break-inside: avoid; font-size: 20px\"></div><div style=\"height: 18px; background-color: #008000; break-inside: avoid; font-size: 20px\"></div><div style=\"height: 14px; background-color: #ff00ff; break-inside: avoid; font-size: 20px\"></div><div style=\"height: 10px; background-color: #000000; break-inside: avoid; font-size: 20px\"></div></div></div></div>",
+      "actions": [],
+      "assertions": [
+        {
+          "type": "regionEqual",
+          "target": {
+            "x": 0,
+            "y": 0,
+            "width": 180,
+            "height": 120
+          },
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "tolerance": 2
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "height": 920,
+      "targetStage": {
+        "x": 0,
+        "y": 0,
+        "width": 180,
+        "height": 120
+      },
+      "referenceStage": {
+        "x": 0,
+        "y": 128,
+        "width": 180,
+        "height": 120
+      },
+      "baselineStage": {
+        "x": 0,
+        "y": 256,
+        "width": 180,
+        "height": 120
+      },
+      "input": {
+        "fontScale": 1.5
+      },
+      "referenceHtml": "<div style=\"width: 176px; height: 100px; font-size: 20px\"><div style=\"display: contents; font-size: 20px\"><div style=\"width: 170px; background-color: #eeeeee; column-gap: 10px; column-width: 14.5rlh; column-width: 1.5rlh; font-size: 20px\"><div style=\"height: 28px; background-color: #ff0000; break-inside: avoid; font-size: 20px\"></div><div style=\"height: 22px; background-color: #0000ff; break-inside: avoid; font-size: 20px\"></div><div style=\"height: 18px; background-color: #008000; break-inside: avoid; font-size: 20px\"></div><div style=\"height: 14px; background-color: #ff00ff; break-inside: avoid; font-size: 20px\"></div><div style=\"height: 10px; background-color: #000000; break-inside: avoid; font-size: 20px\"></div></div></div></div>",
+      "baselineHtml": "<div style=\"width: 176px; height: 100px; font-size: 20px\"><div style=\"display: contents; font-size: 20px\"><div style=\"width: 170px; background-color: #eeeeee; column-gap: 10px; column-width: 14.5rlh; font-size: 20px\"><div style=\"height: 28px; background-color: #ff0000; break-inside: avoid; font-size: 20px\"></div><div style=\"height: 22px; background-color: #0000ff; break-inside: avoid; font-size: 20px\"></div><div style=\"height: 18px; background-color: #008000; break-inside: avoid; font-size: 20px\"></div><div style=\"height: 14px; background-color: #ff00ff; break-inside: avoid; font-size: 20px\"></div><div style=\"height: 10px; background-color: #000000; break-inside: avoid; font-size: 20px\"></div></div></div></div>",
+      "actions": [],
+      "assertions": [
+        {
+          "type": "regionEqual",
+          "target": {
+            "x": 0,
+            "y": 0,
+            "width": 180,
+            "height": 120
+          },
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "tolerance": 2
+        }
+      ]
+    }
+  ]
+}
