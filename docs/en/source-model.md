@@ -411,7 +411,7 @@ The additive v1 style vocabulary adds these properties. As with the original voc
 | `gridColumnStart`, `gridRowStart` | integer number at least 1, or keyword `auto` or `span N` with a positive integer `N` | The first grid line where a child is placed, or span evidence contributed by that edge |
 | `gridColumnEnd`, `gridRowEnd` | nonzero integer number, or keyword `auto` or `span N` with a positive integer `N` | The ending grid line; negative lines count back from the explicit-grid end edge; `span N` is span evidence contributed by that edge |
 | `gridColumnSpan`, `gridRowSpan` | integer number at least 1 | How many grid tracks a child occupies |
-| `transform` | `transforms` | Ordered paint-time translate, scale and rotate operations; they do not move the layout box. The independent `translate` and `scale` properties compose with the list in the CSS Transforms 2 order; an independent `rotate` outside the representable model keeps the composition unresolved rather than dropping it |
+| `transform` | `transforms` | Ordered paint-time translate, scale and rotate operations; they do not move the layout box. The independent `translate`, 2D `rotate`, and `scale` properties compose with the list in the CSS Transforms 2 order; an independent 3D or unrepresentable transform winner keeps the composition unresolved rather than dropping it |
 | `transformOriginX`, `transformOriginY` | length or clamp | The transform reference point; when absent it is the element center |
 | `isolation` | keyword: `auto`, `isolate` | With `isolate`, this element starts a new stacking group so descendant `zIndex` values do not interleave outside it |
 | `fontOpticalSize` | length or clamp, or keyword `auto` | The font optical-size axis; `auto` follows the font size |

@@ -3156,7 +3156,7 @@ async function main(): Promise<void> {
     mkdirSync(join(served, "assets"), { recursive: true });
     writeFileSync(
       join(served, "assets/app.css"),
-      '@import "/assets/size.css";\n.executed-target{display:block;background-color:rgb(1, 2, 3)}\n.executed-multicol{column-count:3;column-gap:10px}\n.executed-card{break-inside:avoid}',
+      '@import "/assets/size.css";\n.executed-target{display:block;background-color:rgb(1, 2, 3)}\n.executed-multicol{column-count:3;column-gap:10px}\n.executed-card{break-inside:avoid}\n.executed-scaled{scale:1.25}\n.executed-rotated{rotate:45deg}\n.executed-composed{translate:-50% -50%;scale:100%;rotate:0deg}',
     );
     writeFileSync(join(served, "assets/size.css"), ".executed-target{width:123px;height:45px}");
     writeFileSync(
@@ -3263,6 +3263,79 @@ async function main(): Promise<void> {
                 ),
                 location,
               },
+              {
+                kind: "element",
+                id: "executed-scaled",
+                tag: "div",
+                props: { class: { kind: "literal", value: "executed-scaled" } },
+                style: [
+                  declaration("width", { kind: "length", value: 28, unit: "px" }),
+                  declaration("height", { kind: "length", value: 28, unit: "px" }),
+                  declaration("transform", {
+                    kind: "transforms",
+                    operations: [{ scale: { x: 1.25, y: 1.25 } }],
+                  }),
+                ],
+                children: [],
+                location,
+              },
+              {
+                kind: "element",
+                id: "executed-rotated",
+                tag: "div",
+                props: { class: { kind: "literal", value: "executed-rotated" } },
+                style: [
+                  declaration("width", { kind: "length", value: 20, unit: "px" }),
+                  declaration("height", { kind: "length", value: 20, unit: "px" }),
+                  declaration("transform", {
+                    kind: "transforms",
+                    operations: [{ rotate: { degrees: 45 } }],
+                  }),
+                ],
+                children: [],
+                location,
+              },
+              {
+                kind: "element",
+                id: "executed-composed-parent",
+                tag: "div",
+                style: [
+                  declaration("position", { kind: "keyword", value: "relative" }),
+                  declaration("width", { kind: "length", value: 32, unit: "px" }),
+                  declaration("height", { kind: "length", value: 32, unit: "px" }),
+                ],
+                children: [
+                  {
+                    kind: "element",
+                    id: "executed-composed",
+                    tag: "div",
+                    props: { class: { kind: "literal", value: "executed-composed" } },
+                    style: [
+                      declaration("position", { kind: "keyword", value: "absolute" }),
+                      declaration("top", { kind: "length", value: 50, unit: "percent" }),
+                      declaration("left", { kind: "length", value: 50, unit: "percent" }),
+                      declaration("width", { kind: "length", value: 24, unit: "px" }),
+                      declaration("height", { kind: "length", value: 24, unit: "px" }),
+                      declaration("transform", {
+                        kind: "transforms",
+                        operations: [
+                          { scale: { x: 1, y: 1 } },
+                          { rotate: { degrees: 0 } },
+                          {
+                            translate: {
+                              x: { value: -50, unit: "percent" },
+                              y: { value: -50, unit: "percent" },
+                            },
+                          },
+                        ],
+                      }),
+                    ],
+                    children: [],
+                    location,
+                  },
+                ],
+                location,
+              },
             ],
             location,
           },
@@ -3327,6 +3400,18 @@ async function main(): Promise<void> {
           const multicolAfterReapply = multicolBox();
           window.__duiRenderWeb.reapply();
           const multicolAfterSecondReapply = multicolBox();
+          const scaledRect = document
+            .querySelector('[data-dui-node="executed-scaled"]')
+            .getBoundingClientRect();
+          const rotatedRect = document
+            .querySelector('[data-dui-node="executed-rotated"]')
+            .getBoundingClientRect();
+          const composedParentRect = document
+            .querySelector('[data-dui-node="executed-composed-parent"]')
+            .getBoundingClientRect();
+          const composedRect = document
+            .querySelector('[data-dui-node="executed-composed"]')
+            .getBoundingClientRect();
           return {
             location: location.href,
             width: box.width,
@@ -3344,6 +3429,14 @@ async function main(): Promise<void> {
             multicolBeforeReapply,
             multicolAfterReapply,
             multicolAfterSecondReapply,
+            scaled: { width: round(scaledRect.width), height: round(scaledRect.height) },
+            rotated: { width: round(rotatedRect.width), height: round(rotatedRect.height) },
+            composed: {
+              x: round(composedRect.x - composedParentRect.x),
+              y: round(composedRect.y - composedParentRect.y),
+              width: round(composedRect.width),
+              height: round(composedRect.height),
+            },
           };
         })()`,
       )) as Json;
@@ -3400,6 +3493,16 @@ async function main(): Promise<void> {
     assert.deepEqual(
       executed.multicolAfterSecondReapply,
       executed.multicolBeforeReapply,
+      JSON.stringify(executed),
+    );
+    assert.deepEqual(executed.scaled, { width: 35, height: 35 }, JSON.stringify(executed));
+    assert.ok(
+      Math.abs(Number(executed.rotated.width) - 20 * Math.SQRT2) < 0.1,
+      JSON.stringify(executed),
+    );
+    assert.deepEqual(
+      executed.composed,
+      { x: 4, y: 4, width: 24, height: 24 },
       JSON.stringify(executed),
     );
     assert.equal(executed.served.href, "/assets/app.css", "the document's href stays as written");

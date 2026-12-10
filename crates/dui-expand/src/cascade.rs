@@ -7098,7 +7098,7 @@ fn model_property_for_css_property(css_property: &str) -> Option<sm::StyleProper
         "direction" => P::WritingDirection,
         "isolation" => P::Isolation,
         "list-style-type" => P::ListStyleType,
-        "transform" | "translate" | "scale" => P::Transform,
+        "transform" | "translate" | "rotate" | "scale" => P::Transform,
         _ => return None,
     })
 }
@@ -8416,15 +8416,24 @@ fn initial_transform_none_decision(decision: Decision) -> Decision {
     };
     if !matches!(
         declaration_css_property.as_str(),
-        "transform" | "translate" | "scale"
+        "transform" | "translate" | "rotate" | "scale"
     ) {
         return decision;
     }
-    // `none` is no transform at all (CSS Transforms 2 §5): it neither composes nor creates
-    // a stacking context, exactly like an absent declaration. Extraction types the keyword
-    // directly while older or substituted evidence can keep it as unresolved text.
-    let none = matches!(value, sm::StyleValue::Unresolved { text, .. } if text.trim().eq_ignore_ascii_case("none"))
-        || matches!(value, sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case("none"));
+    // `none` (and CSS-wide `initial`, whose initial value is `none`) is no transform at all
+    // (CSS Transforms 2 §5): it neither composes nor creates a stacking context, exactly like
+    // an absent declaration. Extraction types the keyword directly while older or substituted
+    // evidence can keep it as unresolved text.
+    let none = matches!(
+        value,
+        sm::StyleValue::Unresolved { text, .. }
+            if text.trim().eq_ignore_ascii_case("none")
+                || text.trim().eq_ignore_ascii_case("initial")
+    ) || matches!(
+        value,
+        sm::StyleValue::Keyword { value }
+            if value.eq_ignore_ascii_case("none") || value.eq_ignore_ascii_case("initial")
+    );
     if none { Decision::Absent } else { decision }
 }
 
@@ -8493,54 +8502,28 @@ fn empty_transform_value(value: &sm::StyleValue) -> bool {
     )
 }
 
-/// Whether an independent `rotate` winner contributes nothing to the composed transform.
-/// Only the exact initial-equivalent keywords are non-contributing; every other winner,
-/// including unresolved text, may rotate and therefore blocks exact composition.
-fn rotate_winner_is_inert(value: &sm::StyleValue) -> bool {
-    match value {
-        sm::StyleValue::Keyword { value } => {
-            value.eq_ignore_ascii_case("none") || value.eq_ignore_ascii_case("initial")
-        }
-        sm::StyleValue::Unresolved { text, .. } => {
-            text.trim().eq_ignore_ascii_case("none") || text.trim().eq_ignore_ascii_case("initial")
-        }
-        _ => false,
-    }
-}
-
 /// Compose the `transform` list winner with the independent CSS Transforms 2 property
 /// winners. The spec composition equals the written order `translate rotate scale
 /// <transform list>`; the model stores paint-time order, which is the reverse, so the
-/// composed operations are the transform-list operations, then scale, then translate.
-/// A contributing `rotate` winner is part of that composition but has no model value
-/// yet, so the composed transform stays explicitly unresolved rather than dropping it.
+/// composed operations are the transform-list operations, then scale, then rotate, then
+/// translate. Any unrepresentable or unresolved winner keeps the composed transform
+/// explicitly unresolved rather than dropping it.
 fn compose_transform_decisions(
     transform: Decision,
     scale: Decision,
     translate: Decision,
     rotate: Decision,
 ) -> Decision {
-    for decision in [&transform, &scale, &translate, &rotate] {
+    for decision in [&transform, &scale, &rotate, &translate] {
         if let Decision::Unresolved { .. } = decision {
             return (*decision).clone();
         }
     }
-    if let Decision::Winner { value, .. } = &rotate
-        && !rotate_winner_is_inert(value)
-    {
-        let reason =
-            "CSS rotate winners require unsupported independent-property composition".to_owned();
-        return Decision::Unresolved {
-            reason: reason.clone(),
-            reasons: vec![reason],
-            winner_from: None,
-        };
-    }
     // Paint-time composition order: transform-list operations first, then scale, then
-    // translate, because the model list is the reverse of the spec's written order.
+    // rotate, then translate, because the model list is the reverse of the spec's written order.
     let mut operations = Vec::new();
     let mut provenance = None;
-    for decision in [&transform, &scale, &translate] {
+    for decision in [&transform, &scale, &rotate, &translate] {
         let Decision::Winner {
             value,
             from,
@@ -8557,9 +8540,17 @@ fn compose_transform_decisions(
             operations: winner_operations,
         } = value
         else {
-            // A winner outside the transform value type (unparsed or substituted text)
-            // cannot compose exactly; its evidence becomes the transform outcome.
-            return (*decision).clone();
+            if matches!(value, sm::StyleValue::Unresolved { .. }) {
+                return (*decision).clone();
+            }
+            let reason = format!(
+                "CSS {declaration_css_property} winner cannot be represented in 2D transform composition"
+            );
+            return Decision::Unresolved {
+                reason: reason.clone(),
+                reasons: vec![reason],
+                winner_from: Some(from.clone()),
+            };
         };
         if provenance.is_none() {
             provenance = Some((

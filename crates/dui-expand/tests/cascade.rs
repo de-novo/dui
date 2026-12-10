@@ -4280,7 +4280,7 @@ fn transform_list_composes_before_independent_scale() {
 }
 
 #[test]
-fn contributing_rotate_keeps_the_composed_transform_unresolved() {
+fn unrepresentable_3d_rotate_keeps_the_composed_transform_unresolved() {
     let target_node = element("target@0", "div", "card", vec![], vec![]);
     let root = element("root@0", "section", "shell", vec![target_node], vec![]);
     let rotate_rule = rule(
@@ -4292,22 +4292,97 @@ fn contributing_rotate_keeps_the_composed_transform_unresolved() {
         2,
         false,
         "rotate",
-        vec![json!({"cssProperty":"rotate","value":{"kind":"keyword","value":"45deg"}})],
+        vec![json!({
+            "cssProperty":"rotate",
+            "value":{"kind":"unresolved","text":"x 45deg","reason":"Cannot determine style value locally from built CSS"}
+        })],
         json!(null),
     );
     let expanded = expand(
         &model(
             root,
-            vec![rotate_rule.clone(), scale_rule("r-scale", 1, 2.0, 2.0)],
+            vec![rotate_rule, scale_rule("r-scale", 1, 2.0, 2.0)],
             vec![],
         ),
         Some(800.0),
     );
     let target = target(&expanded.model);
     assert!(
-        matches!(transform(&target), Some(sm::StyleValue::Unresolved { reason, .. }) if reason.contains("rotate")),
-        "a contributing rotate cannot be dropped from the composition: {target:#?}"
+        matches!(transform(&target), Some(sm::StyleValue::Unresolved { text, .. }) if text == "x 45deg"),
+        "an unrepresentable 3D rotate cannot be dropped from the composition: {target:#?}"
     );
+}
+
+#[test]
+fn translate_percent_composes_with_scale_and_rotate_in_spec_order() {
+    // CSS Transforms 2 §2: written order is translate rotate scale <transform-list>;
+    // model paint-time order is the reverse: transform-list, scale, rotate, translate.
+    let target_node = element("target@0", "div", "card", vec![], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let translate_rule = rule(
+        "r-translate",
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "translate",
+        vec![json!({
+            "cssProperty":"translate",
+            "value":{"kind":"transforms","operations":[
+                {"translate":{"x":{"value":-50.0,"unit":"percent"},"y":{"value":-50.0,"unit":"percent"}}}
+            ]}
+        })],
+        json!(null),
+    );
+    let rotate_rule = rule(
+        "r-rotate",
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        3,
+        false,
+        "rotate",
+        vec![json!({
+            "cssProperty":"rotate",
+            "value":{"kind":"transforms","operations":[{"rotate":{"degrees":0.0}}]}
+        })],
+        json!(null),
+    );
+    let expanded = expand(
+        &model(
+            root,
+            vec![
+                rotate_rule,
+                scale_rule("r-scale", 2, 1.0, 1.0),
+                translate_rule,
+            ],
+            vec![],
+        ),
+        Some(800.0),
+    );
+    let target = target(&expanded.model);
+    let Some(sm::StyleValue::Transforms { operations }) = transform(&target) else {
+        panic!(
+            "translate, scale, and 2D rotate must compose without dropping translate: {target:#?}"
+        )
+    };
+    let [
+        sm::TransformOperation::Scale(scale),
+        sm::TransformOperation::Rotate(rotate),
+        sm::TransformOperation::Translate(translate),
+    ] = operations.as_slice()
+    else {
+        panic!("expected paint-time order [scale, rotate, translate]: {operations:?}")
+    };
+    assert_eq!((scale.scale.x, scale.scale.y), (1.0, 1.0));
+    assert_eq!(rotate.rotate.degrees, 0.0);
+    assert_eq!(translate.translate.x.value, -50.0);
+    assert_eq!(translate.translate.x.unit, sm::LengthUnit::Percent);
+    assert_eq!(translate.translate.y.value, -50.0);
+    assert_eq!(translate.translate.y.unit, sm::LengthUnit::Percent);
 }
 
 #[test]

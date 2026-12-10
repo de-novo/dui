@@ -11,6 +11,7 @@ pub const DIRECT: &[(&str, P)] = &[
     ("visibility", P::Visibility),
     ("tab-size", P::TabSize),
     ("translate", P::Transform),
+    ("rotate", P::Transform),
     ("scale", P::Transform),
     ("list-style-type", P::ListStyleType),
     ("transform", P::Transform),
