@@ -7454,13 +7454,23 @@ fn em_font_size_resolves_to_absolute_px_with_minimum_clamp() {
     let expanded = expand(&source, Some(800.0));
 
     // Navigate to the span
-    let sm::Node::Element(root_el) = &expanded.model.components[0].root else { panic!("root") };
-    let sm::Node::Element(small_el) = &root_el.children[0] else { panic!("small") };
-    let sm::Node::Element(sup_el) = &small_el.children[0] else { panic!("sup") };
-    let sm::Node::Element(span_el) = &sup_el.children[0] else { panic!("span") };
+    let sm::Node::Element(root_el) = &expanded.model.components[0].root else {
+        panic!("root")
+    };
+    let sm::Node::Element(small_el) = &root_el.children[0] else {
+        panic!("small")
+    };
+    let sm::Node::Element(sup_el) = &small_el.children[0] else {
+        panic!("sup")
+    };
+    let sm::Node::Element(span_el) = &sup_el.children[0] else {
+        panic!("span")
+    };
 
     // small: explicit 10px stays 10px
-    let small_fs = small_el.style.iter()
+    let small_fs = small_el
+        .style
+        .iter()
         .find(|d| d.property == sm::StyleProperty::FontSize)
         .map(|d| &d.value);
     assert!(
@@ -7469,7 +7479,9 @@ fn em_font_size_resolves_to_absolute_px_with_minimum_clamp() {
     );
 
     // sup: 0.75em of 10px = 7.5px
-    let sup_fs = sup_el.style.iter()
+    let sup_fs = sup_el
+        .style
+        .iter()
         .find(|d| d.property == sm::StyleProperty::FontSize)
         .map(|d| &d.value);
     assert!(
@@ -7478,7 +7490,9 @@ fn em_font_size_resolves_to_absolute_px_with_minimum_clamp() {
     );
 
     // span: 0.65em of 7.5px = 4.875px, clamped to 6px
-    let span_fs = span_el.style.iter()
+    let span_fs = span_el
+        .style
+        .iter()
         .find(|d| d.property == sm::StyleProperty::FontSize)
         .map(|d| &d.value);
     assert!(
@@ -7508,13 +7522,21 @@ fn line_height_number_resolves_against_computed_font_size() {
     let source = model(root, vec![dummy], vec![]);
     let expanded = expand(&source, Some(800.0));
 
-    let sm::Node::Element(root_el) = &expanded.model.components[0].root else { panic!("root") };
-    let sm::Node::Element(parent_el) = &root_el.children[0] else { panic!("parent") };
-    let sm::Node::Element(span_el) = &parent_el.children[0] else { panic!("span") };
+    let sm::Node::Element(root_el) = &expanded.model.components[0].root else {
+        panic!("root")
+    };
+    let sm::Node::Element(parent_el) = &root_el.children[0] else {
+        panic!("parent")
+    };
+    let sm::Node::Element(span_el) = &parent_el.children[0] else {
+        panic!("span")
+    };
 
     // font-size: 0.65em of 10px = 6.5px (not clamped, >= 6)
     // line-height: 1 * 6.5 = 6.5px
-    let span_lh = span_el.style.iter()
+    let span_lh = span_el
+        .style
+        .iter()
         .find(|d| d.property == sm::StyleProperty::LineHeight)
         .map(|d| &d.value);
     assert!(

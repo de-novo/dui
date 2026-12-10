@@ -8260,9 +8260,7 @@ fn resolve_computed_font_sizes(node: &mut sm::Node, inherited_font_size: f64, ro
                         (Some(value * inherited_font_size), false)
                     }
                     sm::LengthUnit::Rem => (Some(value * root_font_size), false),
-                    sm::LengthUnit::Percent => {
-                        (Some(value * inherited_font_size / 100.0), false)
-                    }
+                    sm::LengthUnit::Percent => (Some(value * inherited_font_size / 100.0), false),
                     _ => (None, false),
                 },
                 _ => (None, false),

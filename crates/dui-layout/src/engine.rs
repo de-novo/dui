@@ -8949,11 +8949,26 @@ mod tests {
                 sm::StyleProperty::FontSize,
                 length(0.875, sm::LengthUnit::Rem),
             ),
-            declaration(sm::StyleProperty::LineHeight, sm::StyleValue::Number { value: 1.5 }),
-            declaration(sm::StyleProperty::PaddingTop, length(0.25, sm::LengthUnit::Rem)),
-            declaration(sm::StyleProperty::PaddingBottom, length(0.25, sm::LengthUnit::Rem)),
-            declaration(sm::StyleProperty::PaddingStart, length(0.5, sm::LengthUnit::Rem)),
-            declaration(sm::StyleProperty::PaddingEnd, length(0.5, sm::LengthUnit::Rem)),
+            declaration(
+                sm::StyleProperty::LineHeight,
+                sm::StyleValue::Number { value: 1.5 },
+            ),
+            declaration(
+                sm::StyleProperty::PaddingTop,
+                length(0.25, sm::LengthUnit::Rem),
+            ),
+            declaration(
+                sm::StyleProperty::PaddingBottom,
+                length(0.25, sm::LengthUnit::Rem),
+            ),
+            declaration(
+                sm::StyleProperty::PaddingStart,
+                length(0.5, sm::LengthUnit::Rem),
+            ),
+            declaration(
+                sm::StyleProperty::PaddingEnd,
+                length(0.5, sm::LengthUnit::Rem),
+            ),
             declaration(sm::StyleProperty::BorderTopWidth, px(1.0)),
             declaration(sm::StyleProperty::BorderBottomWidth, px(1.0)),
             declaration(sm::StyleProperty::BorderLeftWidth, px(1.0)),
