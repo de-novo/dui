@@ -3014,21 +3014,34 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
         recordedRemoteImageUrl(node, scope) !== undefined
       );
     const canvasReason = unrenderableCanvasReason(node, scope);
+    const childlessPackageBoundary =
+      typeof node.module === "string" &&
+      node.module.length > 0 &&
+      !node.role &&
+      !(node.children?.length ?? 0) &&
+      parentNamespace === "html";
     const element = missingImageBytes
       ? placeholder("image bytes were not materialized", String(node.location?.file ?? ""), "image")
       : canvasReason
         ? placeholder(`unrenderable (${canvasReason})`, String(node.location?.file ?? ""), "canvas")
-        : createElementForTag(
-            node.kind === "layer" ? "div" : roleTag(node, parentNamespace),
-            parentNamespace,
-          );
+        : childlessPackageBoundary
+          ? placeholder(
+              "package component implementation is not described",
+              String(node.location?.file ?? ""),
+              typeof node.tag === "string" && node.tag ? node.tag : "component",
+            )
+          : createElementForTag(
+              node.kind === "layer" ? "div" : roleTag(node, parentNamespace),
+              parentNamespace,
+            );
     element.dataset.duiNode = node.id;
     if (typeof node.module === "string" && node.module) element.dataset.duiModule = node.module;
     if (missingImageBytes && typeof node.tag === "string")
       element.dataset.duiReplacedTag = node.tag.toUpperCase();
     if (node.id) targets.set(node.id, element);
     applyProps(element, node, scope);
-    if (missingImageBytes || canvasReason) element.classList.add("dui-placeholder");
+    if (missingImageBytes || canvasReason || childlessPackageBoundary)
+      element.classList.add("dui-placeholder");
     if (!missingImageBytes && element instanceof HTMLImageElement) watchImageAsset(element, node);
     if (element instanceof HTMLLinkElement) watchExecutedResource(element);
     applyUnresolvedPropDiagnostics(element, node);

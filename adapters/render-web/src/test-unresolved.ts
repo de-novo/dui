@@ -1087,14 +1087,23 @@ async function main(): Promise<void> {
             kind: "element",
             id: "package-boundary-root",
             tag: "main",
-            children: packageBoundaryNames.map((name) => ({
-              kind: "element",
-              id: `package-boundary-${name}`,
-              tag: name,
-              module: "example-package",
-              children: [text(`package-boundary-text-${name}`, `visible ${name}`)],
-              location,
-            })),
+            children: [
+              ...packageBoundaryNames.map((name) => ({
+                kind: "element",
+                id: `package-boundary-${name}`,
+                tag: name,
+                module: "example-package",
+                children: [text(`package-boundary-text-${name}`, `visible ${name}`)],
+                location,
+              })),
+              {
+                kind: "element",
+                id: "package-boundary-childless",
+                tag: "Meta",
+                module: "example-package",
+                location,
+              },
+            ],
             location,
           },
         },
@@ -1119,17 +1128,43 @@ async function main(): Promise<void> {
             display: getComputedStyle(element).display,
             height: rect.height,
             text: element.textContent?.trim(),
+            placeholder: element.classList.contains('dui-placeholder'),
+            reason: element.getAttribute('aria-description') ?? element.getAttribute('title'),
           };
         }))()`,
     )) as Json[];
-    assert.equal(packageBoundaryRows.length, packageBoundaryNames.length);
-    for (const [index, row] of packageBoundaryRows.entries()) {
+    assert.equal(packageBoundaryRows.length, packageBoundaryNames.length + 1);
+    for (const [index, row] of packageBoundaryRows
+      .slice(0, packageBoundaryNames.length)
+      .entries()) {
       const name = packageBoundaryNames[index];
       assert.notEqual(row.localName, name.toLowerCase(), JSON.stringify(row));
       assert.notEqual(row.display, "none", JSON.stringify(row));
       assert.ok(Number(row.height) > 0, JSON.stringify(row));
       assert.equal(row.text, `visible ${name}`, JSON.stringify(row));
     }
+    const childlessPackageBoundary = packageBoundaryRows.find(
+      (row) => row.id === "package-boundary-childless",
+    );
+    assert.equal(
+      childlessPackageBoundary?.localName,
+      "div",
+      JSON.stringify(childlessPackageBoundary),
+    );
+    assert.equal(
+      childlessPackageBoundary?.placeholder,
+      true,
+      JSON.stringify(childlessPackageBoundary),
+    );
+    assert.match(
+      String(childlessPackageBoundary?.reason),
+      /package component implementation is not described/,
+      JSON.stringify(childlessPackageBoundary),
+    );
+    assert.ok(
+      Number(childlessPackageBoundary?.height) > 0,
+      JSON.stringify(childlessPackageBoundary),
+    );
     await cdp.closePage(packageBoundaryPage.page);
 
     // #922: a screen whose execution received a non-finite layout answer is unverified. Its
