@@ -3599,6 +3599,7 @@ fn proven_root_font(source: &mut sm::SourceModel, value: f64) {
                 when: None,
                 provenance: None,
                 cascade: None,
+                font_size_evidence: None,
                 from: sm::StyleSource {
                     syntax: sm::StyleSyntax::Stylesheet,
                     text: format!("font-size:{value}px"),

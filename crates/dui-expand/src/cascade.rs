@@ -5380,6 +5380,9 @@ struct CssCalcParser<'a> {
     text: &'a str,
     at: usize,
     viewport: Option<Viewport>,
+    font_em_px: Option<f64>,
+    font_percent_px: Option<f64>,
+    root_font_px: Option<f64>,
 }
 
 impl CssCalcParser<'_> {
@@ -5555,6 +5558,12 @@ impl CssCalcParser<'_> {
             false
         };
         if percent {
+            if let Some(reference) = self.font_percent_px {
+                return Some(CalcNumber {
+                    value: number * reference / 100.0,
+                    dimension: CalcDimension::Length(sm::LengthUnit::Px),
+                });
+            }
             return Some(CalcNumber {
                 value: number,
                 dimension: CalcDimension::Percent,
@@ -5571,8 +5580,9 @@ impl CssCalcParser<'_> {
             "pt" => (sm::LengthUnit::Px, 96.0 / 72.0),
             "rem" => (
                 sm::LengthUnit::Px,
-                self.viewport
-                    .map_or(16.0, |viewport| viewport.initial_font_size),
+                self.root_font_px
+                    .or_else(|| self.viewport.map(|viewport| viewport.initial_font_size))
+                    .unwrap_or(16.0),
             ),
             "vw" | "svw" | "lvw" | "dvw" => (sm::LengthUnit::Px, self.viewport?.width / 100.0),
             "vh" | "svh" | "lvh" | "dvh" => (sm::LengthUnit::Px, self.viewport?.height? / 100.0),
@@ -5584,7 +5594,11 @@ impl CssCalcParser<'_> {
                 sm::LengthUnit::Px,
                 self.viewport?.width.max(self.viewport?.height?) / 100.0,
             ),
-            "em" => (sm::LengthUnit::Em, 1.0),
+            "em" => self
+                .font_em_px
+                .map_or((sm::LengthUnit::Em, 1.0), |reference| {
+                    (sm::LengthUnit::Px, reference)
+                }),
             "ch" => (sm::LengthUnit::Ch, 1.0),
             "ex" => (sm::LengthUnit::Ex, 1.0),
             "cap" => (sm::LengthUnit::Cap, 1.0),
@@ -5600,14 +5614,62 @@ impl CssCalcParser<'_> {
     }
 }
 
-fn evaluate_calc_text(text: &str, viewport: Option<Viewport>) -> Option<CalcNumber> {
+fn evaluate_calc_text_with_font_references(
+    text: &str,
+    viewport: Option<Viewport>,
+    font_em_px: Option<f64>,
+    font_percent_px: Option<f64>,
+    root_font_px: Option<f64>,
+) -> Option<CalcNumber> {
     let mut parser = CssCalcParser {
         text: text.trim(),
         at: 0,
         viewport,
+        font_em_px,
+        font_percent_px,
+        root_font_px,
     };
     let value = parser.parse_sum()?;
     parser.expect_end().then_some(value)
+}
+
+fn evaluate_calc_text(text: &str, viewport: Option<Viewport>) -> Option<CalcNumber> {
+    evaluate_calc_text_with_font_references(text, viewport, None, None, None)
+}
+
+/// Evaluate a font-relative calculation after resolving its references. The first pass
+/// leaves percentages unconverted so a homogeneous percentage calculation keeps
+/// Chromium's percentage-typed exception; the second pass produces absolute CSS pixels.
+fn evaluate_font_calc_text(
+    text: &str,
+    percent_uses_computed_font_size: bool,
+    reference_font: Option<FontSizeState>,
+    root_font: Option<FontSizeState>,
+    viewport: Option<Viewport>,
+) -> Option<(f64, bool)> {
+    let reference = reference_font?;
+    let em_reference = reference.specified;
+    let percent_reference = if percent_uses_computed_font_size {
+        reference.computed
+    } else {
+        reference.specified
+    };
+    let root_reference = root_font.map(|root| root.specified);
+    let percentage_typed =
+        evaluate_calc_text_with_font_references(text, viewport, None, None, root_reference)
+            .is_some_and(|classification| classification.dimension == CalcDimension::Percent);
+    let evaluated = evaluate_calc_text_with_font_references(
+        text,
+        viewport,
+        Some(em_reference),
+        Some(percent_reference),
+        root_reference,
+    )?;
+    let CalcDimension::Length(sm::LengthUnit::Px) = evaluated.dimension else {
+        return None;
+    };
+    (evaluated.value.is_finite() && evaluated.value >= 0.0)
+        .then_some((evaluated.value, percentage_typed))
 }
 
 fn calc_style_value(number: CalcNumber) -> Option<sm::StyleValue> {
@@ -9360,6 +9422,7 @@ fn apply_decisions(node: &mut sm::Node, decisions: &BTreeMap<String, Vec<Cascade
                                     when: None,
                                     provenance: None,
                                     cascade: None,
+                                    font_size_evidence: None,
                                     from: from.clone(),
                                 });
                             } else {
@@ -9407,6 +9470,7 @@ fn apply_decisions(node: &mut sm::Node, decisions: &BTreeMap<String, Vec<Cascade
                                     when: None,
                                     provenance: None,
                                     cascade: None,
+                                    font_size_evidence: None,
                                     from,
                                 });
                             } else if let Some(declaration) = element.style.get(*index) {
@@ -9598,10 +9662,60 @@ mod tests {
 type InheritedContext = BTreeMap<sm::StyleProperty, (sm::StyleValue, sm::StyleSource)>;
 
 #[derive(Clone, Copy, Debug)]
+struct FontSizeState {
+    /// The unclamped input Chromium keeps for font-relative resolution.
+    specified: f64,
+    /// The inherited and `getComputedStyle` value after modeled minimums.
+    computed: f64,
+    /// Chromium's absolute-size provenance bit. Only non-absolute nonzero sizes are
+    /// eligible for the smart logical minimum.
+    absolutely_sized: bool,
+}
+
+impl FontSizeState {
+    fn new(
+        specified: f64,
+        absolutely_sized: bool,
+        minimums: Option<sm::FontSizeMinimums>,
+    ) -> Option<Self> {
+        if !specified.is_finite() || specified < 0.0 {
+            return None;
+        }
+        let mut computed = specified;
+        if specified != 0.0
+            && let Some(minimums) = minimums
+        {
+            let hard = f64::from(minimums.hard_px);
+            let logical = f64::from(minimums.logical_px);
+            if computed < hard {
+                computed = hard;
+            }
+            if !absolutely_sized && computed < logical {
+                computed = logical;
+            }
+        }
+        Some(Self {
+            specified,
+            computed,
+            absolutely_sized,
+        })
+    }
+
+    fn evidence(self) -> sm::FontSizeEvidence {
+        sm::FontSizeEvidence {
+            specified_px: self.specified,
+            computed_px: self.computed,
+            absolutely_sized: self.absolutely_sized,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
 struct InheritedFontContext {
     base_initial_font_size: f64,
-    root_font_size: Option<f64>,
-    parent_font_size: Option<f64>,
+    root_font_size: Option<FontSizeState>,
+    parent_font_size: Option<FontSizeState>,
+    font_minimums: Option<sm::FontSizeMinimums>,
 }
 
 const INHERITED_PROPERTIES: [sm::StyleProperty; 14] = [
@@ -9642,8 +9756,8 @@ fn length_unit_compounds_on_inheritance(unit: sm::LengthUnit) -> bool {
 fn resolve_inherited_length_px(
     length: &sm::Length,
     property: sm::StyleProperty,
-    reference_font_size: Option<f64>,
-    root_font_size: Option<f64>,
+    reference_font_size: Option<FontSizeState>,
+    root_font_size: Option<FontSizeState>,
     viewport: Option<Viewport>,
 ) -> Result<Option<f64>, String> {
     let css_name = inherited_property_css(property).unwrap_or("property");
@@ -9657,20 +9771,32 @@ fn resolve_inherited_length_px(
         sm::LengthUnit::Px | sm::LengthUnit::Dp => Ok(Some(normalize(length.value))),
         sm::LengthUnit::Pt => Ok(Some(normalize(length.value * 96.0 / 72.0))),
         sm::LengthUnit::Em => reference_font_size
-            .map(|font| Some(normalize(length.value * font)))
+            .map(|font| Some(normalize(length.value * font.specified)))
             .ok_or_else(|| {
                 format!(
                     "Cannot resolve inherited {css_name} because the {font_subject} is unresolved"
                 )
             }),
         sm::LengthUnit::Percent => reference_font_size
-            .map(|font| Some(normalize(length.value * font / 100.0)))
+            .map(|font| {
+                let reference = if property == sm::StyleProperty::LineHeight {
+                    // CSS Inline 3 resolves percentage line-height against the element's
+                    // computed font size. This is the only inherited property here whose
+                    // percentage base is the clamped computed size.
+                    font.computed
+                } else {
+                    font.specified
+                };
+                Some(normalize(length.value * reference / 100.0))
+            })
             .ok_or_else(|| {
                 format!(
                     "Cannot resolve inherited {css_name} because the {font_subject} is unresolved"
                 )
             }),
-        sm::LengthUnit::Rem => Ok(root_font_size.map(|root| normalize(length.value * root))),
+        sm::LengthUnit::Rem => {
+            Ok(root_font_size.map(|root| normalize(length.value * root.specified)))
+        }
         sm::LengthUnit::Rlh => Ok(None),
         sm::LengthUnit::Ch
         | sm::LengthUnit::Ex
@@ -9711,21 +9837,24 @@ fn inherits_font_relative_length(property: sm::StyleProperty) -> bool {
 }
 
 /// CSS Fonts 3 §3.5 makes absolute-size keywords entries in a user-agent table and
-/// relative-size keywords relative to the parent's computed size. The reference engine's
-/// 16px-medium table is the long-standing HTML table measured on neutral fixtures; other
-/// user defaults stay unknown rather than guessing how the agent scales that table. Its
-/// `larger`/`smaller` interpolation factor is 1.2 in both directions.
-fn font_size_keyword_px(
+/// relative-size keywords relative to the parent's specified font-size input. The
+/// reference engine's 16px-medium table is the long-standing HTML table measured on
+/// neutral fixtures; other user defaults stay unknown rather than guessing how the
+/// agent scales that table. Its `larger`/`smaller` interpolation factor is 1.2 in
+/// both directions. The returned boolean is Chromium's absolutely-sized provenance:
+/// even the named "absolute-size" keywords are not absolutely sized for the smart
+/// logical minimum, while relative keywords copy the parent's bit.
+fn font_size_keyword_specified(
     keyword: &str,
-    reference_font_size: Option<f64>,
+    parent_font_size: Option<FontSizeState>,
     base_initial_font_size: f64,
-) -> Result<Option<f64>, String> {
+) -> Result<Option<(f64, bool)>, String> {
     let lower = keyword.to_ascii_lowercase();
     if lower == "medium" {
-        return Ok(Some(base_initial_font_size));
+        return Ok(Some((base_initial_font_size, false)));
     }
     let absolute = match lower.as_str() {
-        "xx-small" => Some(10.0),
+        "xx-small" => Some(9.0),
         "x-small" => Some(10.0),
         "small" => Some(13.0),
         "large" => Some(18.0),
@@ -9736,7 +9865,7 @@ fn font_size_keyword_px(
     };
     if let Some(px) = absolute {
         if (base_initial_font_size - 16.0).abs() <= 1e-9 {
-            return Ok(Some(px));
+            return Ok(Some((px, false)));
         }
         return Err(
             "absolute font-size keyword depends on the user agent font-size table".to_owned(),
@@ -9747,21 +9876,289 @@ fn font_size_keyword_px(
         "smaller" => 1.0 / 1.2,
         _ => return Ok(None),
     };
-    reference_font_size
-        .map(|size| size * factor)
-        .filter(|size| size.is_finite() && *size >= 0.0)
+    parent_font_size
+        .map(|parent| {
+            let specified = parent.specified * factor;
+            (specified.is_finite() && specified >= 0.0)
+                .then_some((specified, parent.absolutely_sized))
+        })
+        .flatten()
         .map(Some)
         .ok_or_else(|| "relative font-size keyword requires a proven parent font size".to_owned())
+}
+
+/// Chromium propagates the absolutely-sized bit through non-math font-relative
+/// font sizes. Absolute lengths, root-relative lengths, and viewport lengths are
+/// absolute for minimum-font purposes.
+fn font_size_length_absolutely_sized(
+    unit: sm::LengthUnit,
+    parent_font_size: Option<FontSizeState>,
+) -> bool {
+    match unit {
+        sm::LengthUnit::Em
+        | sm::LengthUnit::Percent
+        | sm::LengthUnit::Ch
+        | sm::LengthUnit::Ex
+        | sm::LengthUnit::Cap
+        | sm::LengthUnit::Ic
+        | sm::LengthUnit::Lh => parent_font_size
+            .map(|parent| parent.absolutely_sized)
+            .unwrap_or(false),
+        sm::LengthUnit::Px
+        | sm::LengthUnit::Dp
+        | sm::LengthUnit::Pt
+        | sm::LengthUnit::Rem
+        | sm::LengthUnit::Rlh
+        | sm::LengthUnit::Vw
+        | sm::LengthUnit::Svw
+        | sm::LengthUnit::Lvw
+        | sm::LengthUnit::Dvw
+        | sm::LengthUnit::Vh
+        | sm::LengthUnit::Svh
+        | sm::LengthUnit::Lvh
+        | sm::LengthUnit::Dvh
+        | sm::LengthUnit::Vmin
+        | sm::LengthUnit::Vmax
+        | sm::LengthUnit::Sp => true,
+    }
+}
+
+fn font_size_context_value(
+    original: &sm::StyleValue,
+    state: FontSizeState,
+    compounds_on_inheritance: bool,
+) -> sm::StyleValue {
+    if compounds_on_inheritance || (state.computed - state.specified).abs() > 1e-9 {
+        sm::StyleValue::Length {
+            value: state.computed,
+            unit: sm::LengthUnit::Px,
+        }
+    } else {
+        original.clone()
+    }
+}
+
+fn unresolved_inherited_value(from: &sm::StyleSource, reason: String) -> sm::StyleValue {
+    sm::StyleValue::Unresolved {
+        text: from.text.clone(),
+        reason,
+        refinement: None,
+    }
+}
+
+fn is_css_math_expression(text: &str) -> bool {
+    let lower = text.trim_start().to_ascii_lowercase();
+    ["calc(", "min(", "max(", "clamp("]
+        .iter()
+        .any(|prefix| lower.starts_with(prefix))
+}
+
+/// Recover the font-size math expression from either the unresolved value itself or
+/// the source declaration text. Declaration splitting is the shared CSS parser's
+/// balanced splitter, not delimiter guessing.
+fn font_size_math_text(value: &sm::StyleValue, from: &sm::StyleSource) -> Option<String> {
+    if let sm::StyleValue::Unresolved { text, .. } = value
+        && is_css_math_expression(text)
+    {
+        return Some(text.trim().to_owned());
+    }
+    for declaration in dui_css::split_declarations(&from.text) {
+        let Some((property, raw_value)) = declaration.split_once(':') else {
+            continue;
+        };
+        if !property.trim().eq_ignore_ascii_case("font-size") {
+            continue;
+        }
+        let (raw_value, _) = dui_css::syntax::split_declaration_importance(raw_value.trim());
+        let raw_value = raw_value.trim();
+        if is_css_math_expression(raw_value) {
+            return Some(raw_value.to_owned());
+        }
+    }
+    let trimmed = from.text.trim().trim_end_matches(';').trim();
+    is_css_math_expression(trimmed).then(|| trimmed.to_owned())
+}
+
+/// Compute Chromium's dual font-size state for one winning declaration. `specified`
+/// remains the reference for descendant `em`, percentage font sizes, and relative
+/// keywords even when the inherited/`getComputedStyle` value is raised by a minimum.
+fn compute_font_size_inherited(
+    value: &sm::StyleValue,
+    from: &sm::StyleSource,
+    parent_font_size: Option<FontSizeState>,
+    root_font_size: Option<FontSizeState>,
+    base_initial_font_size: f64,
+    viewport: Option<Viewport>,
+    minimums: Option<sm::FontSizeMinimums>,
+    depth: usize,
+) -> (sm::StyleValue, Option<FontSizeState>) {
+    if depth > 8 {
+        return (
+            unresolved_inherited_value(
+                from,
+                "Token recursion while computing inherited font size".into(),
+            ),
+            None,
+        );
+    }
+    match value {
+        sm::StyleValue::Token { resolved, .. } => match resolved.as_deref() {
+            Some(inner) => compute_font_size_inherited(
+                inner,
+                from,
+                parent_font_size,
+                root_font_size,
+                base_initial_font_size,
+                viewport,
+                minimums,
+                depth + 1,
+            ),
+            None => (value.clone(), None),
+        },
+        sm::StyleValue::Keyword { value: keyword } => {
+            match font_size_keyword_specified(keyword, parent_font_size, base_initial_font_size) {
+                Ok(Some((specified, absolutely_sized))) => {
+                    let Some(state) = FontSizeState::new(specified, absolutely_sized, minimums)
+                    else {
+                        return (value.clone(), None);
+                    };
+                    (
+                        sm::StyleValue::Length {
+                            value: state.computed,
+                            unit: sm::LengthUnit::Px,
+                        },
+                        Some(state),
+                    )
+                }
+                Ok(None) => (value.clone(), None),
+                Err(reason) => (unresolved_inherited_value(from, reason), None),
+            }
+        }
+        sm::StyleValue::Length {
+            value: amount,
+            unit,
+        } => {
+            let length = sm::Length {
+                value: *amount,
+                unit: *unit,
+            };
+            match resolve_inherited_length_px(
+                &length,
+                sm::StyleProperty::FontSize,
+                parent_font_size,
+                root_font_size,
+                viewport,
+            ) {
+                Ok(Some(specified)) if specified.is_finite() => {
+                    let absolutely_sized =
+                        font_size_length_absolutely_sized(*unit, parent_font_size);
+                    let Some(state) = FontSizeState::new(specified, absolutely_sized, minimums)
+                    else {
+                        return (value.clone(), None);
+                    };
+                    (
+                        font_size_context_value(
+                            value,
+                            state,
+                            length_unit_compounds_on_inheritance(*unit),
+                        ),
+                        Some(state),
+                    )
+                }
+                Ok(_) => (value.clone(), None),
+                Err(reason) => (unresolved_inherited_value(from, reason), None),
+            }
+        }
+        sm::StyleValue::Clamp {
+            min,
+            preferred,
+            max,
+        } => {
+            let percentage_typed = [min, preferred, max]
+                .into_iter()
+                .all(|part| part.unit == sm::LengthUnit::Percent);
+            let resolved = [min, preferred, max].map(|part| {
+                resolve_inherited_length_px(
+                    part,
+                    sm::StyleProperty::FontSize,
+                    parent_font_size,
+                    root_font_size,
+                    viewport,
+                )
+            });
+            let [min, preferred, max] = resolved;
+            match (min, preferred, max) {
+                (Ok(Some(lo)), Ok(Some(mid)), Ok(Some(hi)))
+                    if lo.is_finite() && mid.is_finite() && hi.is_finite() =>
+                {
+                    let specified = mid.min(hi).max(lo);
+                    // clamp() is a math function. A purely percentage-typed calculation is
+                    // the sole exception that follows the percentage provenance path.
+                    let absolutely_sized = if percentage_typed {
+                        parent_font_size
+                            .map(|parent| parent.absolutely_sized)
+                            .unwrap_or(false)
+                    } else {
+                        true
+                    };
+                    let Some(state) = FontSizeState::new(specified, absolutely_sized, minimums)
+                    else {
+                        return (value.clone(), None);
+                    };
+                    (font_size_context_value(value, state, true), Some(state))
+                }
+                (Err(reason), _, _) | (_, Err(reason), _) | (_, _, Err(reason)) => {
+                    (unresolved_inherited_value(from, reason), None)
+                }
+                _ => (value.clone(), None),
+            }
+        }
+        sm::StyleValue::Unresolved { .. } => {
+            if let Some(text) = font_size_math_text(value, from)
+                && let Some((specified, percentage_typed)) = evaluate_font_calc_text(
+                    &text,
+                    false,
+                    parent_font_size,
+                    root_font_size,
+                    viewport,
+                )
+            {
+                let absolutely_sized = if percentage_typed {
+                    parent_font_size
+                        .map(|parent| parent.absolutely_sized)
+                        .unwrap_or(false)
+                } else {
+                    true
+                };
+                if let Some(state) = FontSizeState::new(specified, absolutely_sized, minimums) {
+                    return (
+                        sm::StyleValue::Length {
+                            value: state.computed,
+                            unit: sm::LengthUnit::Px,
+                        },
+                        Some(state),
+                    );
+                }
+            }
+            (value.clone(), None)
+        }
+        sm::StyleValue::Number { .. }
+        | sm::StyleValue::Color { .. }
+        | sm::StyleValue::Tracks { .. }
+        | sm::StyleValue::Transforms { .. }
+        | sm::StyleValue::FillLayers { .. } => (value.clone(), None),
+    }
 }
 
 fn compute_inherited_value(
     property: sm::StyleProperty,
     value: &sm::StyleValue,
     from: &sm::StyleSource,
-    reference_font_size: Option<f64>,
-    root_font_size: Option<f64>,
+    reference_font_size: Option<FontSizeState>,
+    root_font_size: Option<FontSizeState>,
     base_initial_font_size: f64,
     viewport: Option<Viewport>,
+    minimums: Option<sm::FontSizeMinimums>,
     depth: usize,
 ) -> (sm::StyleValue, Option<f64>) {
     if !inherits_font_relative_length(property) {
@@ -9787,34 +10184,23 @@ fn compute_inherited_value(
                 root_font_size,
                 base_initial_font_size,
                 viewport,
+                minimums,
                 depth + 1,
             ),
             None => (value.clone(), None),
         },
-        sm::StyleValue::Keyword { value } if property == sm::StyleProperty::FontSize => {
-            match font_size_keyword_px(value, reference_font_size, base_initial_font_size) {
-                Ok(Some(px)) => (
-                    sm::StyleValue::Length {
-                        value: px,
-                        unit: sm::LengthUnit::Px,
-                    },
-                    Some(px),
-                ),
-                Ok(None) => (
-                    sm::StyleValue::Keyword {
-                        value: value.clone(),
-                    },
-                    None,
-                ),
-                Err(reason) => (
-                    sm::StyleValue::Unresolved {
-                        text: from.text.clone(),
-                        reason,
-                        refinement: None,
-                    },
-                    None,
-                ),
-            }
+        sm::StyleValue::Keyword { .. } if property == sm::StyleProperty::FontSize => {
+            let (computed, state) = compute_font_size_inherited(
+                value,
+                from,
+                reference_font_size,
+                root_font_size,
+                base_initial_font_size,
+                viewport,
+                minimums,
+                depth,
+            );
+            (computed, state.map(|state| state.computed))
         }
         sm::StyleValue::Length {
             value: amount,
@@ -10093,10 +10479,13 @@ fn inherited_context(
     viewport: Option<Viewport>,
     base_initial_font_size: f64,
     color_scheme: Option<sm::ColorScheme>,
+    font_minimums: Option<sm::FontSizeMinimums>,
 ) -> (InheritedContext, InheritedFontContext) {
     let mut context = BTreeMap::new();
     let root_default_font_size =
         initial_root_font_size(source_model, viewport, base_initial_font_size);
+    let root_default_font_state = FontSizeState::new(root_default_font_size, false, font_minimums);
+    let initial_font_state = FontSizeState::new(base_initial_font_size, false, font_minimums);
     // An applicable unknown author sheet may declare any inherited property on any
     // ancestor, so the initial value seeded at the root is not proven while one applies.
     let unknown_sheets_apply = !applicable_unknown_sheets(table, viewport, color_scheme).is_empty();
@@ -10107,8 +10496,8 @@ fn inherited_context(
             && !matches!(css_property, "visibility" | "tab-size")
         {
             let initial = if property == sm::StyleProperty::FontSize {
-                Some(sm::StyleValue::Length {
-                    value: root_default_font_size,
+                root_default_font_state.map(|state| sm::StyleValue::Length {
+                    value: state.computed,
                     unit: sm::LengthUnit::Px,
                 })
             } else {
@@ -10133,8 +10522,9 @@ fn inherited_context(
     }
     let mut font_context = InheritedFontContext {
         base_initial_font_size,
-        root_font_size: Some(root_default_font_size),
-        parent_font_size: Some(root_default_font_size),
+        root_font_size: root_default_font_state,
+        parent_font_size: root_default_font_state,
+        font_minimums,
     };
     let document_body = tree
         .elements
@@ -10174,7 +10564,7 @@ fn inherited_context(
         let is_html =
             tree.element(ancestor).parent.is_none() && tree.element(ancestor).tag == "html";
         let parent_font_size = if is_html {
-            Some(font_context.base_initial_font_size)
+            initial_font_state
         } else {
             font_context.parent_font_size
         };
@@ -10240,7 +10630,7 @@ fn inherited_context(
                             context.remove(&property);
                         }
                         if property == sm::StyleProperty::FontSize {
-                            own_font_size = Some(font_context.base_initial_font_size);
+                            own_font_size = initial_font_state;
                         }
                     }
                     value if accepts_style_value(property, &value) => {
@@ -10249,18 +10639,33 @@ fn inherited_context(
                         } else {
                             own_font_size
                         };
-                        let (computed, resolved_px) = compute_inherited_value(
-                            property,
-                            &value,
-                            &from,
-                            reference_font_size,
-                            font_context.root_font_size,
-                            font_context.base_initial_font_size,
-                            viewport,
-                            0,
-                        );
+                        let (computed, font_state) = if property == sm::StyleProperty::FontSize {
+                            compute_font_size_inherited(
+                                &value,
+                                &from,
+                                reference_font_size,
+                                font_context.root_font_size,
+                                font_context.base_initial_font_size,
+                                viewport,
+                                font_minimums,
+                                0,
+                            )
+                        } else {
+                            let (computed, _) = compute_inherited_value(
+                                property,
+                                &value,
+                                &from,
+                                reference_font_size,
+                                font_context.root_font_size,
+                                font_context.base_initial_font_size,
+                                viewport,
+                                font_minimums,
+                                0,
+                            );
+                            (computed, None)
+                        };
                         if property == sm::StyleProperty::FontSize {
-                            own_font_size = resolved_px;
+                            own_font_size = font_state;
                         }
                         context.insert(property, (computed, from));
                     }
@@ -10424,6 +10829,11 @@ fn inherited_specified_value(
         return InheritedSpecified::Unknown;
     }
     match value {
+        sm::StyleValue::Unresolved { ref text, .. }
+            if property == sm::StyleProperty::FontSize && is_css_math_expression(text) =>
+        {
+            InheritedSpecified::Value(index, value)
+        }
         sm::StyleValue::Unresolved { .. } => InheritedSpecified::Unknown,
         sm::StyleValue::Keyword { ref value }
             if value.eq_ignore_ascii_case("inherit") || value.eq_ignore_ascii_case("unset") =>
@@ -10946,13 +11356,18 @@ fn resolve_inherited_keywords_node(
             let mut child_unresolved_visibility = parent_unresolved_visibility.cloned();
             let tag_lower = element.tag.to_ascii_lowercase();
             let is_html = tag_lower == "html";
+            let initial_font_state = FontSizeState::new(
+                font_context.base_initial_font_size,
+                false,
+                font_context.font_minimums,
+            );
             for property in INHERITED_PROPERTIES {
                 if user_agent_inherited_uncertainty(&tag_lower, property) {
                     context.remove(&property);
                 }
             }
             let parent_font_size = if is_html {
-                Some(font_context.base_initial_font_size)
+                initial_font_state
             } else {
                 font_context.parent_font_size
             };
@@ -10985,6 +11400,9 @@ fn resolve_inherited_keywords_node(
                                 when: None,
                                 provenance: None,
                                 cascade: None,
+                                font_size_evidence: (property == sm::StyleProperty::FontSize)
+                                    .then(|| own_font_size.map(FontSizeState::evidence))
+                                    .flatten(),
                                 from: from.clone(),
                             });
                             context.insert(property, (value, from));
@@ -11002,6 +11420,7 @@ fn resolve_inherited_keywords_node(
                                 when: None,
                                 provenance: None,
                                 cascade: None,
+                                font_size_evidence: None,
                                 from: from.clone(),
                             });
                         }
@@ -11046,27 +11465,44 @@ fn resolve_inherited_keywords_node(
                         } else {
                             own_font_size
                         };
-                        let (computed, resolved_px) = compute_inherited_value(
-                            property,
-                            &value,
-                            &from,
-                            reference_font_size,
-                            root_font_size,
-                            font_context.base_initial_font_size,
-                            viewport,
-                            0,
-                        );
+                        let (computed, font_state) = if property == sm::StyleProperty::FontSize {
+                            compute_font_size_inherited(
+                                &value,
+                                &from,
+                                reference_font_size,
+                                root_font_size,
+                                font_context.base_initial_font_size,
+                                viewport,
+                                font_context.font_minimums,
+                                0,
+                            )
+                        } else {
+                            let (computed, _) = compute_inherited_value(
+                                property,
+                                &value,
+                                &from,
+                                reference_font_size,
+                                root_font_size,
+                                font_context.base_initial_font_size,
+                                viewport,
+                                font_context.font_minimums,
+                                0,
+                            );
+                            (computed, None)
+                        };
                         if property == sm::StyleProperty::FontSize {
-                            own_font_size = resolved_px;
+                            own_font_size = font_state;
                             // Font-size keywords have no independent meaning in the layout
                             // engine. CSS Fonts computes them to absolute lengths, so keep
                             // that computed length in the winning declaration as well as in
                             // the inheritance context. Relative length forms stay as written
-                            // here; the layout engine resolves them against the parent font.
-                            if matches!(value, sm::StyleValue::Keyword { .. })
-                                && let Some(declaration) = element.style.get_mut(index)
-                            {
-                                declaration.value = computed.clone();
+                            // here; the audit reads their specified/computed evidence.
+                            if let Some(declaration) = element.style.get_mut(index) {
+                                if matches!(value, sm::StyleValue::Keyword { .. }) {
+                                    declaration.value = computed.clone();
+                                }
+                                declaration.font_size_evidence =
+                                    font_state.map(FontSizeState::evidence);
                             }
                         }
                         context.insert(property, (computed, from));
@@ -11086,6 +11522,10 @@ fn resolve_inherited_keywords_node(
                             }
                             if let Some(declaration) = element.style.get_mut(index) {
                                 declaration.value = value.clone();
+                                if property == sm::StyleProperty::FontSize {
+                                    declaration.font_size_evidence =
+                                        parent_font_size.map(FontSizeState::evidence);
+                                }
                             }
                             context.insert(property, (value, from));
                             if property == sm::StyleProperty::Visibility {
@@ -11124,7 +11564,11 @@ fn resolve_inherited_keywords_node(
                             context.remove(&property);
                         }
                         if property == sm::StyleProperty::FontSize {
-                            own_font_size = Some(font_context.base_initial_font_size);
+                            own_font_size = initial_font_state;
+                            if let Some(declaration) = element.style.get_mut(index) {
+                                declaration.font_size_evidence =
+                                    initial_font_state.map(FontSizeState::evidence);
+                            }
                         }
                     }
                 }
@@ -11136,6 +11580,7 @@ fn resolve_inherited_keywords_node(
                 base_initial_font_size: font_context.base_initial_font_size,
                 root_font_size,
                 parent_font_size: own_font_size,
+                font_minimums: font_context.font_minimums,
             };
             for child in &mut element.children {
                 resolve_inherited_keywords_node(
@@ -11382,6 +11827,7 @@ fn upsert_grid_span(
         when: None,
         provenance: None,
         cascade: None,
+        font_size_evidence: None,
         from,
     });
 }
@@ -11522,6 +11968,7 @@ fn apply_inline_cascade_competition(
                             when: None,
                             provenance: None,
                             cascade: None,
+                            font_size_evidence: None,
                             from,
                         });
                     }
@@ -11553,6 +12000,7 @@ fn apply_inline_cascade_competition(
                             when: None,
                             provenance: None,
                             cascade: None,
+                            font_size_evidence: None,
                             from,
                         });
                     }
@@ -11585,6 +12033,7 @@ fn decide_with_merged_table(
     color_scheme: Option<sm::ColorScheme>,
     dom_attrs_closed: &BTreeMap<String, bool>,
     settled_execution: bool,
+    font_minimums: Option<sm::FontSizeMinimums>,
 ) -> BuiltCssCascadeReport {
     let mut report = BuiltCssCascadeReport::default();
     let table = &merged_table;
@@ -11722,6 +12171,7 @@ fn decide_with_merged_table(
         viewport,
         base_initial_font_size,
         color_scheme,
+        font_minimums,
     );
     let initial_text_align = inherited
         .get(&sm::StyleProperty::TextAlign)
@@ -12245,6 +12695,7 @@ pub(crate) fn decide_built_css_cascade(
     color_scheme: Option<sm::ColorScheme>,
     dom_attrs_closed: &BTreeMap<String, bool>,
     settled_execution: bool,
+    font_minimums: Option<sm::FontSizeMinimums>,
 ) -> BuiltCssCascadeReport {
     let web_input = web_document_input(source_model);
     if source_model.built_css_cascade.is_none() && !web_input {
@@ -12287,6 +12738,7 @@ pub(crate) fn decide_built_css_cascade(
         color_scheme,
         dom_attrs_closed,
         settled_execution,
+        font_minimums,
     );
     if web_input {
         apply_chromium_select_control_values(root);
@@ -12351,6 +12803,7 @@ fn adjust_select_line_height(element: &mut sm::Element) {
                 when: None,
                 provenance: None,
                 cascade: None,
+                font_size_evidence: None,
                 from: chromium_select_line_height_source(),
             });
         }
@@ -12456,6 +12909,7 @@ fn adjust_select_overflow(element: &mut sm::Element) {
                         when: None,
                         provenance: None,
                         cascade: None,
+                        font_size_evidence: None,
                         from: chromium_select_overflow_source(),
                     });
                 }
@@ -12928,6 +13382,13 @@ mod inherited_font_relative_tests {
     }
 
     fn expand_tree(root: serde_json::Value) -> sm::Node {
+        expand_tree_with_minimums(root, None)
+    }
+
+    fn expand_tree_with_minimums(
+        root: serde_json::Value,
+        font_minimums: Option<sm::FontSizeMinimums>,
+    ) -> sm::Node {
         let source: sm::SourceModel = serde_json::from_value(json!({
             "schemaVersion": 1,
             "extractor": {"name": "dui-lang-html", "version": "0"},
@@ -12947,11 +13408,13 @@ mod inherited_font_relative_tests {
             }
         }))
         .expect("source model");
+        let mut values = crate::InputValues::default();
+        values.environment.font_minimums = font_minimums;
         let expanded = crate::expand_model(
             &source,
             &crate::ExpandOptions {
                 component: "root".into(),
-                values: crate::InputValues::default(),
+                values,
                 viewport: Some(Viewport {
                     width: 1440.0,
                     height: Some(900.0),
@@ -13018,6 +13481,36 @@ mod inherited_font_relative_tests {
             .find(|decl| decl.property == property)
             .map(|decl| &decl.value)
             .unwrap_or_else(|| panic!("missing {property:?} on {}", element.id))
+    }
+
+    fn font_evidence(element: &sm::Element) -> sm::FontSizeEvidence {
+        element
+            .style
+            .iter()
+            .rev()
+            .find(|decl| decl.property == sm::StyleProperty::FontSize)
+            .and_then(|decl| decl.font_size_evidence)
+            .unwrap_or_else(|| panic!("missing fontSizeEvidence on {}", element.id))
+    }
+
+    fn assert_font(element: &sm::Element, specified: f64, computed: f64, absolutely_sized: bool) {
+        let evidence = font_evidence(element);
+        assert!(
+            (evidence.specified_px - specified).abs() < 1e-6,
+            "specified font size: {evidence:?}"
+        );
+        assert!(
+            (evidence.computed_px - computed).abs() < 1e-6,
+            "computed font size: {evidence:?}"
+        );
+        assert_eq!(evidence.absolutely_sized, absolutely_sized);
+    }
+
+    fn floor6() -> Option<sm::FontSizeMinimums> {
+        Some(sm::FontSizeMinimums {
+            hard_px: 0,
+            logical_px: 6,
+        })
     }
 
     #[test]
@@ -13528,5 +14021,371 @@ mod inherited_font_relative_tests {
             "explicit inherit takes the parent's computed 40px, not 2em: {:?}",
             effective_value(explicit, sm::StyleProperty::FontSize)
         );
+    }
+
+    #[test]
+    fn minimum_font_floor_uses_specified_state_through_inheritance() {
+        let root = elem(
+            "root16",
+            "div",
+            vec![],
+            vec![elem(
+                "relative-parent",
+                "div",
+                vec![
+                    style_decl(
+                        "fontSize",
+                        json!({"kind": "length", "value": 0.25, "unit": "em"}),
+                        "font-size: .25em;",
+                    ),
+                    style_decl(
+                        "lineHeight",
+                        json!({"kind": "length", "value": 0.5, "unit": "em"}),
+                        "line-height: .5em;",
+                    ),
+                ],
+                vec![elem(
+                    "undeclared-child",
+                    "div",
+                    vec![],
+                    vec![
+                        elem(
+                            "larger-grandchild",
+                            "span",
+                            vec![style_decl(
+                                "fontSize",
+                                json!({"kind": "length", "value": 1.4, "unit": "em"}),
+                                "font-size: 1.4em;",
+                            )],
+                            vec![],
+                        ),
+                        elem(
+                            "inherit-grandchild",
+                            "span",
+                            vec![style_decl(
+                                "fontSize",
+                                json!({"kind": "keyword", "value": "inherit"}),
+                                "font-size: inherit;",
+                            )],
+                            vec![],
+                        ),
+                    ],
+                )],
+            )],
+        );
+        let expanded = expand_tree_with_minimums(root, floor6());
+        let parent = find_by_id(&expanded, "relative-parent");
+        assert_font(parent, 4.0, 6.0, false);
+        let child = find_by_id(&expanded, "undeclared-child");
+        assert_font(child, 4.0, 6.0, false);
+        assert!(
+            matches!(
+                effective_value(child, sm::StyleProperty::FontSize),
+                sm::StyleValue::Length { value, unit: sm::LengthUnit::Px } if (*value - 6.0).abs() < 1e-6
+            ),
+            "the undeclared child inherits the clamped computed 6px: {:?}",
+            effective_value(child, sm::StyleProperty::FontSize)
+        );
+        assert!(
+            matches!(
+                effective_value(child, sm::StyleProperty::LineHeight),
+                sm::StyleValue::Length { value, unit: sm::LengthUnit::Px } if (*value - 2.0).abs() < 1e-6
+            ),
+            "line-height .5em uses the unclamped specified 4px: {:?}",
+            effective_value(child, sm::StyleProperty::LineHeight)
+        );
+        let larger = find_by_id(&expanded, "larger-grandchild");
+        assert_font(larger, 5.6, 6.0, false);
+        let inherited = find_by_id(&expanded, "inherit-grandchild");
+        assert_font(inherited, 4.0, 6.0, false);
+    }
+
+    #[test]
+    fn absolute_lengths_hard_minimum_and_zero_follow_chromium_provenance() {
+        let root = elem(
+            "root16",
+            "div",
+            vec![],
+            vec![elem(
+                "relative-parent",
+                "div",
+                vec![style_decl(
+                    "fontSize",
+                    json!({"kind": "length", "value": 0.25, "unit": "em"}),
+                    "font-size: .25em;",
+                )],
+                vec![
+                    elem(
+                        "absolute-reset",
+                        "div",
+                        vec![style_decl(
+                            "fontSize",
+                            json!({"kind": "length", "value": 4, "unit": "px"}),
+                            "font-size: 4px;",
+                        )],
+                        vec![elem(
+                            "half-em",
+                            "span",
+                            vec![style_decl(
+                                "fontSize",
+                                json!({"kind": "length", "value": 0.5, "unit": "em"}),
+                                "font-size: .5em;",
+                            )],
+                            vec![],
+                        )],
+                    ),
+                    elem(
+                        "quarter-rem",
+                        "div",
+                        vec![style_decl(
+                            "fontSize",
+                            json!({"kind": "length", "value": 0.25, "unit": "rem"}),
+                            "font-size: .25rem;",
+                        )],
+                        vec![],
+                    ),
+                    elem(
+                        "zero-em",
+                        "div",
+                        vec![style_decl(
+                            "fontSize",
+                            json!({"kind": "length", "value": 0, "unit": "em"}),
+                            "font-size: 0em;",
+                        )],
+                        vec![],
+                    ),
+                ],
+            )],
+        );
+        let expanded = expand_tree_with_minimums(root, floor6());
+        assert_font(find_by_id(&expanded, "absolute-reset"), 4.0, 4.0, true);
+        assert_font(find_by_id(&expanded, "half-em"), 2.0, 2.0, true);
+        assert_font(find_by_id(&expanded, "quarter-rem"), 4.0, 4.0, true);
+        assert_font(find_by_id(&expanded, "zero-em"), 0.0, 0.0, false);
+
+        let expanded_hard = expand_tree_with_minimums(
+            elem(
+                "root16",
+                "div",
+                vec![],
+                vec![elem(
+                    "absolute-reset",
+                    "div",
+                    vec![style_decl(
+                        "fontSize",
+                        json!({"kind": "length", "value": 4, "unit": "px"}),
+                        "font-size: 4px;",
+                    )],
+                    vec![],
+                )],
+            ),
+            Some(sm::FontSizeMinimums {
+                hard_px: 8,
+                logical_px: 6,
+            }),
+        );
+        assert_font(find_by_id(&expanded_hard, "absolute-reset"), 4.0, 8.0, true);
+    }
+
+    #[test]
+    fn percent_keyword_and_math_font_sizes_keep_their_minimum_provenance() {
+        let unresolved_calc =
+            |text: &str| json!({"kind":"unresolved","text":text,"reason":"test math function"});
+        let root = elem(
+            "root16",
+            "div",
+            vec![],
+            vec![
+                elem(
+                    "percent-quarter",
+                    "div",
+                    vec![style_decl(
+                        "fontSize",
+                        json!({"kind": "length", "value": 25, "unit": "percent"}),
+                        "font-size: 25%;",
+                    )],
+                    vec![elem(
+                        "smaller-child",
+                        "span",
+                        vec![style_decl(
+                            "fontSize",
+                            json!({"kind": "keyword", "value": "smaller"}),
+                            "font-size: smaller;",
+                        )],
+                        vec![],
+                    )],
+                ),
+                elem(
+                    "calc-em",
+                    "div",
+                    vec![style_decl(
+                        "fontSize",
+                        unresolved_calc("calc(.25em)"),
+                        "font-size: calc(.25em);",
+                    )],
+                    vec![],
+                ),
+                elem(
+                    "calc-mixed",
+                    "div",
+                    vec![style_decl(
+                        "fontSize",
+                        unresolved_calc("calc(1px + .125em)"),
+                        "font-size: calc(1px + .125em);",
+                    )],
+                    vec![],
+                ),
+                elem(
+                    "calc-percent",
+                    "div",
+                    vec![style_decl(
+                        "fontSize",
+                        unresolved_calc("calc(25%)"),
+                        "font-size: calc(25%);",
+                    )],
+                    vec![],
+                ),
+                elem(
+                    "calc-percent-length",
+                    "div",
+                    vec![style_decl(
+                        "fontSize",
+                        unresolved_calc("calc(25% + 1px)"),
+                        "font-size: calc(25% + 1px);",
+                    )],
+                    vec![],
+                ),
+            ],
+        );
+        let expanded = expand_tree_with_minimums(root, floor6());
+        assert_font(find_by_id(&expanded, "percent-quarter"), 4.0, 6.0, false);
+        assert_font(
+            find_by_id(&expanded, "smaller-child"),
+            10.0 / 3.0,
+            6.0,
+            false,
+        );
+        assert_font(find_by_id(&expanded, "calc-em"), 4.0, 4.0, true);
+        assert_font(find_by_id(&expanded, "calc-mixed"), 3.0, 3.0, true);
+        assert_font(find_by_id(&expanded, "calc-percent"), 4.0, 6.0, false);
+        assert_font(find_by_id(&expanded, "calc-percent-length"), 5.0, 5.0, true);
+    }
+
+    #[test]
+    fn clamped_root_keeps_unclamped_rem_reference_and_percentage_line_height_uses_computed_size() {
+        let root = elem(
+            "html-root",
+            "html",
+            vec![style_decl(
+                "fontSize",
+                json!({"kind": "length", "value": 25, "unit": "percent"}),
+                "font-size: 25%;",
+            )],
+            vec![elem(
+                "body-root",
+                "body",
+                vec![],
+                vec![
+                    elem(
+                        "one-rem",
+                        "div",
+                        vec![style_decl(
+                            "fontSize",
+                            json!({"kind": "length", "value": 1, "unit": "rem"}),
+                            "font-size: 1rem;",
+                        )],
+                        vec![],
+                    ),
+                    elem(
+                        "line-parent",
+                        "div",
+                        vec![
+                            style_decl(
+                                "fontSize",
+                                json!({"kind": "length", "value": 0.25, "unit": "em"}),
+                                "font-size: .25em;",
+                            ),
+                            style_decl(
+                                "lineHeight",
+                                json!({"kind": "length", "value": 50, "unit": "percent"}),
+                                "line-height: 50%;",
+                            ),
+                        ],
+                        vec![elem("line-child", "span", vec![], vec![])],
+                    ),
+                ],
+            )],
+        );
+        let expanded = expand_tree_with_minimums(root, floor6());
+        assert_font(find_by_id(&expanded, "html-root"), 4.0, 6.0, false);
+        assert_font(find_by_id(&expanded, "one-rem"), 4.0, 4.0, true);
+        let child = find_by_id(&expanded, "line-child");
+        assert!(
+            matches!(
+                effective_value(child, sm::StyleProperty::LineHeight),
+                sm::StyleValue::Length { value, unit: sm::LengthUnit::Px } if (*value - 3.0).abs() < 1e-6
+            ),
+            "line-height 50% uses the clamped computed 6px font size: {:?}",
+            effective_value(child, sm::StyleProperty::LineHeight)
+        );
+    }
+
+    #[test]
+    fn keyword_then_nested_em_chain_matches_the_forced_floor() {
+        let root = elem(
+            "bodyfont",
+            "div",
+            vec![style_decl(
+                "fontSize",
+                json!({"kind": "length", "value": 1, "unit": "rem"}),
+                "font-size: 1rem;",
+            )],
+            vec![elem(
+                "small-chain",
+                "small",
+                vec![style_decl(
+                    "fontSize",
+                    json!({"kind": "keyword", "value": "x-small"}),
+                    "font-size: x-small;",
+                )],
+                vec![elem(
+                    "sup-chain",
+                    "sup",
+                    vec![
+                        style_decl(
+                            "fontSize",
+                            json!({"kind": "length", "value": 0.75, "unit": "em"}),
+                            "font-size: .75em;",
+                        ),
+                        style_decl(
+                            "lineHeight",
+                            json!({"kind": "length", "value": 0, "unit": "px"}),
+                            "line-height: 0;",
+                        ),
+                    ],
+                    vec![elem(
+                        "badge-chain",
+                        "span",
+                        vec![
+                            style_decl(
+                                "fontSize",
+                                json!({"kind": "length", "value": 0.65, "unit": "em"}),
+                                "font-size: .65em;",
+                            ),
+                            style_decl(
+                                "lineHeight",
+                                json!({"kind": "number", "value": 1}),
+                                "line-height: 1;",
+                            ),
+                        ],
+                        vec![],
+                    )],
+                )],
+            )],
+        );
+        let expanded = expand_tree_with_minimums(root, floor6());
+        assert_font(find_by_id(&expanded, "small-chain"), 10.0, 10.0, false);
+        assert_font(find_by_id(&expanded, "sup-chain"), 7.5, 7.5, false);
+        assert_font(find_by_id(&expanded, "badge-chain"), 4.875, 6.0, false);
     }
 }

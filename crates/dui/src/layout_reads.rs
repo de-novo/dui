@@ -3483,6 +3483,7 @@ mod tests {
             when: None,
             provenance: None,
             cascade: None,
+            font_size_evidence: None,
             from: sm::StyleSource {
                 syntax: sm::StyleSyntax::Inline,
                 text: format!("{css_property}:{value}"),
@@ -3855,6 +3856,7 @@ mod tests {
             when: None,
             provenance: None,
             cascade: None,
+            font_size_evidence: None,
             from: sm::StyleSource {
                 syntax: sm::StyleSyntax::Inline,
                 text: "transform:translate(2 3)".to_owned(),
@@ -3994,6 +3996,7 @@ mod tests {
             when: None,
             provenance: None,
             cascade: None,
+            font_size_evidence: None,
             from: sm::StyleSource {
                 syntax: sm::StyleSyntax::Inline,
                 text: format!("{css_property}:{value}{unit:?}"),
@@ -4263,6 +4266,7 @@ mod tests {
             when: None,
             provenance: None,
             cascade: None,
+            font_size_evidence: None,
             from: source(sm::StyleSyntax::Inline, "width:10;"),
         });
         assert!(
@@ -4279,6 +4283,7 @@ mod tests {
             when: None,
             provenance: None,
             cascade: None,
+            font_size_evidence: None,
             from: source(sm::StyleSyntax::Stylesheet, "width: 50px"),
         });
         assert!(svg_element_bbox(&rect, 0).is_err(), "author width");

@@ -967,3 +967,64 @@ fn multicol_properties_accept_spec_keywords_and_reject_invalid_counts() {
         }
     ));
 }
+
+#[test]
+fn font_size_evidence_and_expansion_environment_validate_and_negotiate() {
+    let mut document = reference();
+    let location = document["components"][0]["root"]["location"].clone();
+    document["components"][0]["root"]["style"]
+        .as_array_mut()
+        .expect("style")
+        .push(json!({
+            "property":"fontSize",
+            "value":{"kind":"length","value":0.25,"unit":"em"},
+            "fontSizeEvidence":{"specifiedPx":4.0,"computedPx":6.0,"absolutelySized":false},
+            "from":{"syntax":"stylesheet","text":"font-size:.25em","location":location}
+        }));
+    document["environment"] = json!({
+        "language":"en-US",
+        "languageSource":"cli",
+        "fontMinimums":{"hardPx":0,"logicalPx":6}
+    });
+    let text = document.to_string();
+    let model = SourceModel::from_json(&text).expect("font evidence model is valid");
+    let required = model.required_features();
+    assert!(required.contains(&ReaderFeature::FontSizeEvidence));
+    assert!(required.contains(&ReaderFeature::ExpansionEnvironment));
+    assert!(
+        SourceModel::from_json_with_capabilities(&text, &ReaderCapabilities::base()).is_err(),
+        "base readers must reject the additive evidence and environment"
+    );
+    let roundtrip =
+        SourceModel::from_json(&model.to_json().expect("serialize")).expect("roundtrip");
+    assert_eq!(roundtrip, model);
+
+    let mut wrong_property = document.clone();
+    wrong_property["components"][0]["root"]["style"]
+        .as_array_mut()
+        .expect("style")
+        .last_mut()
+        .expect("font declaration")["property"] = json!("lineHeight");
+    assert!(
+        rust_errors(&wrong_property)
+            .iter()
+            .any(|error| error.contains("only valid on a fontSize declaration")),
+        "wrong-property evidence must be rejected"
+    );
+
+    for evidence in [
+        json!({"specifiedPx":0.0,"computedPx":6.0,"absolutelySized":false}),
+        json!({"specifiedPx":7.0,"computedPx":6.0,"absolutelySized":false}),
+    ] {
+        let mut invalid = document.clone();
+        invalid["components"][0]["root"]["style"]
+            .as_array_mut()
+            .expect("style")
+            .last_mut()
+            .expect("font declaration")["fontSizeEvidence"] = evidence;
+        assert!(
+            !rust_errors(&invalid).is_empty(),
+            "inconsistent evidence must be rejected"
+        );
+    }
+}

@@ -201,9 +201,8 @@
               {
                 "property": "fontSize",
                 "value": {
-                  "kind": "length",
-                  "value": 24,
-                  "unit": "px"
+                  "kind": "keyword",
+                  "value": "xx-small"
                 },
                 "from": {
                   "syntax": "inline",

@@ -2233,6 +2233,7 @@ impl<'a> Sheet<'a> {
                 when,
                 provenance: None,
                 cascade: None,
+                font_size_evidence: None,
                 from: rule.source.clone(),
             });
         }
@@ -2349,6 +2350,7 @@ impl<'a> Sheet<'a> {
             }),
             provenance: None,
             cascade: None,
+            font_size_evidence: None,
             from: rule.source.clone(),
         })
     }
@@ -3415,6 +3417,7 @@ impl<'a> Sheet<'a> {
                     when,
                     provenance: None,
                     cascade: None,
+                    font_size_evidence: None,
                     from: rule.source.clone(),
                 }
             };
@@ -3439,6 +3442,7 @@ impl<'a> Sheet<'a> {
                     when: None,
                     provenance: None,
                     cascade: None,
+                    font_size_evidence: None,
                     from: first.source.clone(),
                 });
             }
@@ -3478,6 +3482,7 @@ impl<'a> Sheet<'a> {
                 when: None,
                 provenance: None,
                 cascade: None,
+                font_size_evidence: None,
                 from: first.source.clone(),
             });
             let opaque_inline = el
@@ -3510,6 +3515,7 @@ impl<'a> Sheet<'a> {
                     when: rule.when.clone(),
                     provenance: None,
                     cascade: None,
+                    font_size_evidence: None,
                     from: rule.source.clone(),
                 });
             }
@@ -3617,6 +3623,7 @@ impl<'a> Sheet<'a> {
             when: base_when.clone(),
             provenance: None,
             cascade,
+            font_size_evidence: None,
             from: rule.source.clone(),
         });
         for scheme in [m::ColorScheme::Light, m::ColorScheme::Dark] {
@@ -3665,6 +3672,7 @@ impl<'a> Sheet<'a> {
                         when: Some(when),
                         provenance: None,
                         cascade: None,
+                        font_size_evidence: None,
                         from: themed_rule.source.clone(),
                     });
                 }
@@ -3685,6 +3693,7 @@ impl<'a> Sheet<'a> {
                 when: Some(when),
                 provenance: None,
                 cascade: None,
+                font_size_evidence: None,
                 from: themed_rule.source.clone(),
             });
         }

@@ -57,6 +57,10 @@ pub fn font_relative_unit(unit: sm::LengthUnit) -> bool {
 #[derive(Clone, Debug, Default)]
 pub struct ComputedStyle {
     pub values: BTreeMap<sm::StyleProperty, sm::StyleValue>,
+    /// Expansion-recorded dual font-size state for the winning font-size declaration.
+    /// Layout keeps this beside `values` because `em` resolution uses `specifiedPx`
+    /// while text metrics and unitless line-height use `computedPx`.
+    pub font_size_evidence: Option<sm::FontSizeEvidence>,
     pub unresolved: Vec<String>,
     /// Winning declarations that stayed unresolved. They are evidence for later layout-time
     /// resolution only; they are not part of `values`, so the cascade fallback is unchanged.
@@ -241,6 +245,7 @@ pub fn compute_style(
             values.insert(*property, value.clone());
         }
     }
+    let mut font_size_evidence = parent.font_size_evidence;
     let mut unresolved = Vec::new();
     let mut unresolved_values = BTreeMap::new();
     for declaration in declarations {
@@ -250,15 +255,24 @@ pub fn compute_style(
         match resolve_value(&declaration.value, parent, declaration.property, 0) {
             Ok(Some(value)) => {
                 unresolved_values.remove(&declaration.property);
+                if declaration.property == sm::StyleProperty::FontSize {
+                    font_size_evidence = declaration.font_size_evidence;
+                }
                 values.insert(declaration.property, value);
             }
             Ok(None) => {
+                if declaration.property == sm::StyleProperty::FontSize {
+                    font_size_evidence = None;
+                }
                 unresolved.push(format!(
                     "{}: no proven inherited value",
                     declaration.property_name()
                 ));
             }
             Err(reason) => {
+                if declaration.property == sm::StyleProperty::FontSize {
+                    font_size_evidence = None;
+                }
                 unresolved_values.insert(declaration.property, declaration.value.clone());
                 unresolved.push(format!("{}: {reason}", declaration.property_name()));
             }
@@ -266,6 +280,7 @@ pub fn compute_style(
     }
     ComputedStyle {
         values,
+        font_size_evidence,
         unresolved,
         unresolved_values,
     }
@@ -549,6 +564,7 @@ mod geometry_tests {
             when: None,
             provenance: None,
             cascade: None,
+            font_size_evidence: None,
             from: sm::StyleSource {
                 syntax: sm::StyleSyntax::Inline,
                 text: "border-top-color: red".to_owned(),

@@ -966,13 +966,29 @@ fn justify_content_value(value: Option<&str>) -> Option<JustifyContent> {
     align_content_value(value)
 }
 
-fn font_size_of(style: &ComputedStyle, env: LayoutEnvironment, inherited_size: f64) -> f64 {
-    style
+fn font_size_state_of(
+    style: &ComputedStyle,
+    env: LayoutEnvironment,
+    inherited_size: f64,
+) -> (f64, f64) {
+    if let Some(evidence) = style.font_size_evidence {
+        return (evidence.specified_px, evidence.computed_px);
+    }
+    let px = style
         .values
         .get(&sm::StyleProperty::FontSize)
         .and_then(|value| value_length_px(value, env, inherited_size, 0.0))
         .unwrap_or(inherited_size)
-        .max(0.1)
+        .max(0.1);
+    (px, px)
+}
+
+fn specified_font_size_of(
+    style: &ComputedStyle,
+    env: LayoutEnvironment,
+    inherited_size: f64,
+) -> f64 {
+    font_size_state_of(style, env, inherited_size).0
 }
 
 fn collapse_white_space(text: &str, white_space: &str) -> String {
@@ -1019,10 +1035,10 @@ fn collapse_leaf_white_space(text: &str, white_space: &str, preserve_boundary: b
 
 fn text_style(style: &ComputedStyle, env: LayoutEnvironment) -> TextStyle {
     let inherited = env.root_font_size;
-    let size = font_size_of(style, env, inherited);
+    let (specified_size, size) = font_size_state_of(style, env, inherited);
     let line_height = match style.values.get(&sm::StyleProperty::LineHeight) {
         Some(sm::StyleValue::Number { value }) => Some(value * size),
-        other => other.and_then(|value| value_length_px(value, env, size, 0.0)),
+        other => other.and_then(|value| value_length_px(value, env, specified_size, size)),
     };
     let family = match style.values.get(&sm::StyleProperty::FontFamily) {
         Some(sm::StyleValue::Keyword { value }) => value.clone(),
@@ -1033,7 +1049,7 @@ fn text_style(style: &ComputedStyle, env: LayoutEnvironment) -> TextStyle {
     let letter_spacing = style
         .values
         .get(&sm::StyleProperty::LetterSpacing)
-        .and_then(|value| value_length_px(value, env, size, 0.0))
+        .and_then(|value| value_length_px(value, env, specified_size, 0.0))
         .unwrap_or(0.0);
     let white_space = keyword(&style.values, sm::StyleProperty::WhiteSpace)
         .unwrap_or("normal")
@@ -1074,24 +1090,44 @@ fn font_environment(
     parent_env.font =
         FontUnitMetrics::from_font_metrics(parent_metrics, parent_line_height, root_line_height);
 
-    if let Some(value) = style.values.get(&sm::StyleProperty::FontSize).cloned()
-        && let Some(px) = value_length_px(
-            &value,
-            parent_env,
-            parent_text.font.size,
-            parent_text.font.size,
-        )
-    {
+    let parent_specified_size = specified_font_size_of(inherited, env, env.root_font_size);
+    let own_font_state = if let Some(evidence) = style.font_size_evidence {
+        Some((evidence.specified_px, evidence.computed_px))
+    } else {
+        style
+            .values
+            .get(&sm::StyleProperty::FontSize)
+            .cloned()
+            .and_then(|value| {
+                value_length_px(
+                    &value,
+                    parent_env,
+                    parent_specified_size,
+                    parent_specified_size,
+                )
+            })
+            .map(|px| (px, px))
+    };
+    if let Some((specified, computed)) = own_font_state {
         // Computed font sizes are absolute lengths. Freezing the winning value here both
         // prevents font-relative units from being reinterpreted against the element's own
-        // metrics later and keeps inheritance from applying `em` a second time.
+        // metrics later and keeps inheritance from applying `em` a second time. The dual
+        // state remains beside the value: descendants use `specified` for font-relative
+        // resolution even when the environment raises `computed`.
         style.values.insert(
             sm::StyleProperty::FontSize,
             sm::StyleValue::Length {
-                value: px,
+                value: computed,
                 unit: sm::LengthUnit::Px,
             },
         );
+        if style.font_size_evidence.is_none() {
+            style.font_size_evidence = Some(sm::FontSizeEvidence {
+                specified_px: specified,
+                computed_px: computed,
+                absolutely_sized: false,
+            });
+        }
     }
     let size_probe = text_style(style, parent_env);
     let mut metrics_style = size_probe.clone();
@@ -1105,8 +1141,12 @@ fn font_environment(
     if let Some(value) = style.values.get(&sm::StyleProperty::LineHeight).cloned()
         && !matches!(value, sm::StyleValue::Number { .. })
         && !matches!(value, sm::StyleValue::Keyword { .. })
-        && let Some(px) =
-            value_length_px(&value, line_env, size_probe.font.size, size_probe.font.size)
+        && let Some(px) = value_length_px(
+            &value,
+            line_env,
+            specified_font_size_of(style, line_env, size_probe.font.size),
+            size_probe.font.size,
+        )
     {
         // Length line-heights compute to absolute lengths; number line-heights stay
         // numbers so descendants inherit the factor rather than the parent's pixels.
@@ -1322,6 +1362,7 @@ fn inherited_only(style: &ComputedStyle) -> ComputedStyle {
             })
             .map(|(property, value)| (*property, value.clone()))
             .collect(),
+        font_size_evidence: style.font_size_evidence,
         unresolved: style.unresolved.clone(),
         unresolved_values: BTreeMap::new(),
     }
@@ -1679,7 +1720,7 @@ fn taffy_style(style: &ComputedStyle, env: LayoutEnvironment, tag: &str, leaf: b
         Some("-webkit-right") => taffy::TextAlign::LegacyRight,
         _ => taffy::TextAlign::Auto,
     };
-    let font_size = text_style(style, env).font.size;
+    let font_size = specified_font_size_of(style, env, env.root_font_size);
     let explicit_display = keyword(&style.values, sm::StyleProperty::Display);
     let display = explicit_display.unwrap_or_else(|| default_display(tag));
     let direction = keyword(&style.values, sm::StyleProperty::Direction);
@@ -3340,7 +3381,7 @@ fn append_replaced(
         return;
     }
     let item_text_style = text_style(style, env);
-    let font_size = item_text_style.font.size;
+    let font_size = specified_font_size_of(style, env, env.root_font_size);
     let (horizontal_start, horizontal_end, vertical_start, vertical_end) =
         inline_box_extras(style, env, font_size);
     let mut unresolved = style.unresolved.clone();
@@ -3767,7 +3808,7 @@ fn inline_content_for_parts(
                         && !inline_replaced_tag(&element.tag)
                         && let Some(container) = containing_item
                     {
-                        let font_size = text_style(&style, env).font.size;
+                        let font_size = specified_font_size_of(&style, env, env.root_font_size);
                         if can_extract_atomic_sized_float(
                             &style,
                             env,
@@ -3807,7 +3848,7 @@ fn inline_content_for_parts(
                     let item = containing_item.filter(|_| !creates_item).or_else(|| {
                         let display = element_display;
                         let item_text_style = text_style(&style, env);
-                        let font_size = item_text_style.font.size;
+                        let font_size = specified_font_size_of(&style, env, env.root_font_size);
                         let horizontal_start: f64 = [
                             sm::StyleProperty::PaddingStart,
                             sm::StyleProperty::BorderLeftWidth,
@@ -4536,7 +4577,7 @@ fn horizontal_style_px(
 }
 
 fn cell_horizontal_extras(style: &ComputedStyle, env: LayoutEnvironment) -> f64 {
-    let font_size = text_style(style, env).font.size;
+    let font_size = specified_font_size_of(style, env, env.root_font_size);
     [
         sm::StyleProperty::PaddingStart,
         sm::StyleProperty::PaddingEnd,
@@ -4982,7 +5023,7 @@ impl<'a> Builder<'a> {
             None
         };
         let inline_align = flex_horizontal_align.or(inline_align);
-        let font_size = text_style.font.size;
+        let font_size = specified_font_size_of(style, self.env, self.env.root_font_size);
         let context = LeafContext {
             text,
             style: text_style,
@@ -5223,6 +5264,7 @@ impl<'a> Builder<'a> {
         }
         let anonymous_style = ComputedStyle {
             values,
+            font_size_evidence: inherited.font_size_evidence,
             unresolved: Vec::new(),
             unresolved_values: BTreeMap::new(),
         };
@@ -5561,7 +5603,7 @@ impl<'a> Builder<'a> {
         }
         self.env = element_env;
         mark_unknown_font_metrics(&mut style, self.env.font);
-        let font_size = text_style(&style, self.env).font.size;
+        let font_size = specified_font_size_of(&style, self.env, self.env.root_font_size);
         let replaced_size_unknown = replaced_element_tag(&element.tag)
             .then(|| unproven_replaced_size_reason(element, &style, self.env, font_size))
             .flatten();
@@ -5853,7 +5895,7 @@ impl<'a> Builder<'a> {
                 .unwrap_or(0.0)
                 .round() as i64,
             unresolved_values: style.unresolved_values.clone(),
-            font_size: text_style(&style, self.env).font.size,
+            font_size,
             font: self.env.font,
             positioned: !matches!(
                 keyword(&style.values, sm::StyleProperty::Position),
@@ -7515,6 +7557,7 @@ fn inline_layout_declaration(
         when: None,
         provenance: None,
         cascade: None,
+        font_size_evidence: None,
         from: sm::StyleSource {
             syntax: sm::StyleSyntax::Inline,
             text: String::new(),
@@ -8573,12 +8616,27 @@ mod tests {
             when: None,
             provenance: None,
             cascade: None,
+            font_size_evidence: None,
             from: sm::StyleSource {
                 syntax: sm::StyleSyntax::Inline,
                 text: String::new(),
                 location: location(),
             },
         }
+    }
+
+    fn font_declaration(
+        value: sm::StyleValue,
+        specified_px: f64,
+        computed_px: f64,
+    ) -> sm::StyleDeclaration {
+        let mut declaration = declaration(sm::StyleProperty::FontSize, value);
+        declaration.font_size_evidence = Some(sm::FontSizeEvidence {
+            specified_px,
+            computed_px,
+            absolutely_sized: false,
+        });
+        declaration
     }
 
     fn keyword(value: &str) -> sm::StyleValue {
@@ -9078,6 +9136,126 @@ mod tests {
     }
 
     #[test]
+    fn font_size_evidence_separates_text_metrics_from_em_resolution() {
+        let mut badge = element(
+            "badge",
+            "div",
+            vec![
+                sm::Node::Element(element("badge-child", "div", vec![text("badge-text", "x")])),
+                sm::Node::Element(element(
+                    "unitless-child",
+                    "div",
+                    vec![text("unitless-text", "x")],
+                )),
+            ],
+        );
+        badge.style.push(font_declaration(
+            length(0.65, sm::LengthUnit::Em),
+            4.875,
+            6.0,
+        ));
+        badge.style.push(declaration(
+            sm::StyleProperty::LineHeight,
+            sm::StyleValue::Number { value: 1.0 },
+        ));
+        let child = match &mut badge.children[0] {
+            sm::Node::Element(child) => child,
+            _ => panic!("child element"),
+        };
+        child.style.push(declaration(
+            sm::StyleProperty::Width,
+            length(2.0, sm::LengthUnit::Em),
+        ));
+        child.style.push(declaration(
+            sm::StyleProperty::LineHeight,
+            length(0.5, sm::LengthUnit::Em),
+        ));
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(badge)]));
+        let child_box = box_by_id(&tree, "badge-child");
+        assert!(
+            (child_box.width - 9.75).abs() < 0.001,
+            "width: 2em uses the unclamped specified 4.875px: {child_box:?}"
+        );
+        let line = child_box
+            .text_lines
+            .first()
+            .unwrap_or_else(|| panic!("badge child text line: {child_box:?}"));
+        assert!(
+            (line.style.font.size - 6.0).abs() < 0.001,
+            "text metrics use the clamped computed size: {line:?}"
+        );
+        assert!(
+            (line.style.line_height.unwrap_or_default() - 2.4375).abs() < 0.001,
+            "length line-height uses the unclamped specified size: {line:?}"
+        );
+        let unitless_box = box_by_id(&tree, "unitless-child");
+        let unitless_line = unitless_box
+            .text_lines
+            .first()
+            .unwrap_or_else(|| panic!("unitless child text line: {unitless_box:?}"));
+        assert!(
+            (unitless_line.style.font.size - 6.0).abs() < 0.001,
+            "inherited text metrics keep the clamped computed size: {unitless_line:?}"
+        );
+        assert!(
+            (unitless_line.style.line_height.unwrap_or_default() - 6.0).abs() < 0.001,
+            "unitless line-height uses the clamped computed size: {unitless_line:?}"
+        );
+    }
+
+    #[test]
+    fn normal_line_height_under_font_size_evidence_uses_the_clamped_computed_size() {
+        let mut clamped = element("clamped", "div", vec![text("clamped-text", "Ag")]);
+        clamped.style.push(font_declaration(
+            length(0.65, sm::LengthUnit::Em),
+            4.875,
+            6.0,
+        ));
+        clamped.style.push(declaration(
+            sm::StyleProperty::LineHeight,
+            keyword("normal"),
+        ));
+        let mut reference = element("reference", "div", vec![text("reference-text", "Ag")]);
+        reference.style.push(declaration(
+            sm::StyleProperty::FontSize,
+            length(6.0, sm::LengthUnit::Px),
+        ));
+        reference.style.push(declaration(
+            sm::StyleProperty::LineHeight,
+            keyword("normal"),
+        ));
+        let mut unclamped = element("unclamped", "div", vec![text("unclamped-text", "Ag")]);
+        unclamped.style.push(declaration(
+            sm::StyleProperty::FontSize,
+            length(4.875, sm::LengthUnit::Px),
+        ));
+        unclamped.style.push(declaration(
+            sm::StyleProperty::LineHeight,
+            keyword("normal"),
+        ));
+        let tree = layout_test_tree(element(
+            "root",
+            "div",
+            vec![
+                sm::Node::Element(clamped),
+                sm::Node::Element(reference),
+                sm::Node::Element(unclamped),
+            ],
+        ));
+        let clamped_box = box_by_id(&tree, "clamped");
+        let reference_box = box_by_id(&tree, "reference");
+        let unclamped_box = box_by_id(&tree, "unclamped");
+        assert!(
+            (clamped_box.height - reference_box.height).abs() < 0.001,
+            "normal line-height follows the clamped 6px font: {clamped_box:?} vs {reference_box:?}"
+        );
+        assert!(
+            (clamped_box.height - unclamped_box.height).abs() > 0.001,
+            "the clamped box must not use the unclamped 4.875px metrics: {clamped_box:?} vs {unclamped_box:?}"
+        );
+    }
+
+    #[test]
     fn calc_parser_resolves_font_relative_units_with_element_metrics() {
         let env = LayoutEnvironment {
             width: 500.0,
@@ -9518,6 +9696,7 @@ mod tests {
     fn inline_normal_line_height_comes_from_the_measurer() {
         let inherited = ComputedStyle {
             values: BTreeMap::new(),
+            font_size_evidence: None,
             unresolved: Vec::new(),
             unresolved_values: BTreeMap::new(),
         };
@@ -9541,6 +9720,7 @@ mod tests {
     fn hyphenated_words_expose_soft_wrap_opportunities() {
         let inherited = ComputedStyle {
             values: BTreeMap::new(),
+            font_size_evidence: None,
             unresolved: Vec::new(),
             unresolved_values: BTreeMap::new(),
         };
@@ -9583,6 +9763,7 @@ mod tests {
         ];
         let inherited = ComputedStyle {
             values: BTreeMap::new(),
+            font_size_evidence: None,
             unresolved: Vec::new(),
             unresolved_values: BTreeMap::new(),
         };
@@ -9655,6 +9836,7 @@ mod tests {
         };
         let empty = ComputedStyle {
             values: BTreeMap::new(),
+            font_size_evidence: None,
             unresolved: Vec::new(),
             unresolved_values: BTreeMap::new(),
         };
@@ -9737,6 +9919,7 @@ mod tests {
         };
         let empty = ComputedStyle {
             values: BTreeMap::new(),
+            font_size_evidence: None,
             unresolved: Vec::new(),
             unresolved_values: BTreeMap::new(),
         };
@@ -9771,6 +9954,7 @@ mod tests {
         };
         let empty = ComputedStyle {
             values: BTreeMap::new(),
+            font_size_evidence: None,
             unresolved: Vec::new(),
             unresolved_values: BTreeMap::new(),
         };
@@ -9828,6 +10012,7 @@ mod tests {
         );
         let inherited = ComputedStyle {
             values: BTreeMap::new(),
+            font_size_evidence: None,
             unresolved: Vec::new(),
             unresolved_values: BTreeMap::new(),
         };
@@ -10108,6 +10293,7 @@ mod tests {
         let circle = sm::Node::Element(element("c", "circle", Vec::new()));
         let inherited = ComputedStyle {
             values: BTreeMap::new(),
+            font_size_evidence: None,
             unresolved: Vec::new(),
             unresolved_values: BTreeMap::new(),
         };
@@ -10173,6 +10359,7 @@ mod tests {
         );
         let inherited = ComputedStyle {
             values: BTreeMap::new(),
+            font_size_evidence: None,
             unresolved: Vec::new(),
             unresolved_values: BTreeMap::new(),
         };

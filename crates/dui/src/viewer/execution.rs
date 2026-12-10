@@ -312,6 +312,12 @@ fn execute_work(work: &ExecutionWork, cancel: &Arc<AtomicBool>) -> Value {
             values.environment.language_source = dui_core::source_model::LanguageSource::Unknown;
         }
     }
+    if values.environment.font_minimums.is_none() {
+        values.environment.font_minimums = dui_expand::chromium_font_size_minimums(
+            std::env::consts::OS,
+            values.environment.language.as_deref(),
+        );
+    }
     let expand_options = dui_expand::ExpandOptions {
         component: work.component.clone(),
         values,

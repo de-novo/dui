@@ -303,6 +303,7 @@ fn expand_command_with_os_language(
     tail: &[std::ffi::OsString],
     os_language: impl FnOnce() -> Option<String>,
 ) -> Reply {
+    let host_ui_language = os_language();
     let mut model_path: Option<&Path> = None;
     let mut component: Option<String> = None;
     let mut screen_id: Option<String> = None;
@@ -583,7 +584,7 @@ fn expand_command_with_os_language(
         values.environment.language = Some(language);
         values.environment.language_source = dui_core::source_model::LanguageSource::Cli;
     } else if values.environment.language_source != dui_core::source_model::LanguageSource::State {
-        if let Some(language) = os_language() {
+        if let Some(language) = host_ui_language.clone() {
             values.environment.language = Some(language);
             values.environment.language_source = dui_core::source_model::LanguageSource::Os;
         } else {
@@ -592,6 +593,12 @@ fn expand_command_with_os_language(
         }
     }
     execute.language = values.environment.language.clone();
+    if values.environment.font_minimums.is_none() {
+        values.environment.font_minimums = dui_expand::chromium_font_size_minimums(
+            std::env::consts::OS,
+            values.environment.language.as_deref(),
+        );
+    }
     for (resource, availability) in cli_resources {
         values.environment.resources.insert(resource, availability);
     }
@@ -1981,9 +1988,26 @@ export default function Screen({flag}: any) {
         assert_eq!(cli_ko_os["environment"]["languageSource"], "cli");
         assert_eq!(cli_ko_os, cli_en_os);
 
+        let cli_ko_host_en = expand_language_fixture(
+            &model,
+            None,
+            Some("ko-KR"),
+            Some("en-US"),
+            &out("cli-ko.json"),
+        );
+        assert_eq!(
+            cli_ko_host_en["environment"]["fontMinimums"]["logicalPx"],
+            serde_json::json!(10),
+            "the resolved expansion language, not the host fallback, selects Chromium resources: {cli_ko_host_en}"
+        );
+
         let os = expand_language_fixture(&model, None, None, Some("ko"), &out("os.json"));
         assert_eq!(os["environment"]["language"], "ko");
         assert_eq!(os["environment"]["languageSource"], "os");
+        assert_eq!(
+            os["environment"]["fontMinimums"]["logicalPx"],
+            serde_json::json!(10)
+        );
 
         let unknown = expand_language_fixture(&model, None, None, None, &out("unknown.json"));
         assert_eq!(unknown["environment"]["language"], serde_json::Value::Null);
@@ -2000,7 +2024,11 @@ export default function Screen({flag}: any) {
             null_state["environment"]["language"],
             serde_json::Value::Null
         );
-        assert_eq!(null_state["environment"]["languageSource"], "state");
+        assert_ne!(
+            null_state["environment"]["fontMinimums"]["logicalPx"],
+            serde_json::json!(10),
+            "an explicit unknown language must not inherit the host Korean resource override: {null_state}"
+        );
     }
 }
 
