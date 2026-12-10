@@ -923,6 +923,14 @@ Promise.resolve().then(() => mark('promise'));"#,
     }
 
     #[test]
+    fn idle_callback_timeout_caps_the_deadline_without_forcing_timeout() {
+        let output = run_timer_fixture(&order_recorder(
+            r#"requestIdleCallback((deadline) => mark(`idle:${deadline.didTimeout}:${deadline.timeRemaining()}`), { timeout: 20 });"#,
+        ));
+        assert_eq!(order_attribute(&output), "idle:false:20;", "{output}");
+    }
+
+    #[test]
     fn idle_callback_timeout_fires_when_virtual_work_keeps_the_loop_busy() {
         let output = run_timer_fixture(&order_recorder(
             r#"let step = 0;

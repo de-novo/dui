@@ -908,7 +908,8 @@ define('postMessage', sandboxWindowPostMessage);
 
 // Idle callbacks use the same virtual clock. The deterministic idle-period
 // policy above is deliberately conservative: short gaps before already queued
-// work stay busy, while a timeout remains a hard virtual-time bound.
+// work stay busy. A timeout does not by itself prevent a normal idle period,
+// but it caps that period's deadline and remains a hard virtual-time bound.
 const idleCallbackHandles = new Map();
 class SandboxIdleDeadline {
   constructor(deadline, didTimeout) {
@@ -950,8 +951,8 @@ function sandboxRequestIdleCallback(callback, options = {}) {
   };
   handle.idleId = enqueueVirtualTask(() => {
     if (handle.cancelled || handle.finished) return;
-    const nextBlockingTime = earliestIdleBlockingTaskTime();
-    const deadline = Math.min(virtualNow + IDLE_PERIOD_CAP_MS, nextBlockingTime);
+    const nextDeadlineTime = earliestIdleDeadlineTaskTime();
+    const deadline = Math.min(virtualNow + IDLE_PERIOD_CAP_MS, nextDeadlineTime);
     runIdleCallback(handle, new SandboxIdleDeadline(deadline, false));
   }, {
     kind: TASK_KIND_IDLE,
@@ -984,10 +985,10 @@ function sandboxCancelIdleCallback(id) {
 define('requestIdleCallback', sandboxRequestIdleCallback);
 define('cancelIdleCallback', sandboxCancelIdleCallback);
 define('IdleDeadline', SandboxIdleDeadline);
-function earliestIdleBlockingTaskTime() {
+function earliestIdleDeadlineTaskTime() {
   let earliest = Infinity;
   for (const task of virtualTimers.values()) {
-    if (task.idleBlocks === false) continue;
+    if (task.kind === TASK_KIND_IDLE) continue;
     earliest = Math.min(earliest, task.time);
   }
   return earliest;
