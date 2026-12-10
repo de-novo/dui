@@ -1,4 +1,8 @@
 # dui 源码模型
+> 也未同步 Chromium 双重 font-size 状态、`fontSizeEvidence`、输入状态 `environment.fontMinimums` 及对应读取器功能协商规则（#957）。
+> 也未同步 element-attached（inline）样式的层叠优先级的说明（#957）。
+> 也未同步 `captionSide`、`verticalAlign`、`overflowWrap` 词汇，以及 `display: contents` 子盒提升、原子 inline 内窄范围 float 提取和 emergency wrapping 边界说明（#957）。
+> 也未同步在派发视口 scroll 事件期间请求的 animation-frame 回调属于同一次渲染更新、不计为时间状态的规则（#957）。
 > 也未同步把声明的路由重定向记录为顶层 `redirectEdges`（`RedirectEdge` reader feature）而非屏幕、`stacks.toml` `[stack.route_records]` 数据、纯链解析（`resolve_redirect`）以及只接受在目标路由稳定的执行证明的规则（#915）。
 > 也未同步 `@container` 尺寸查询的结构化证据与逐元素求值、`scale`/`rotate` 独立属性合成、SVG transform 呈现属性的无单位语法、document-root 已证明继承种子，以及 `listStyleType` 模型属性。
 > 也未同步 CSS multi-column（`columns`、`column-count`、`column-width`、`column-fill`、`column-span`、`break-inside`）模型以及已证明 whole-box 平衡布局规则。

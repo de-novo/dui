@@ -5163,6 +5163,76 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.fontSize=clamp"
     },
     {
+      "cell": "style.fontSize=xx-small",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for fontSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.fontSize--xx-small.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontSize=xx-small"
+    },
+    {
+      "cell": "style.fontSize=x-small",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for fontSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.fontSize--x-small.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontSize=x-small"
+    },
+    {
+      "cell": "style.fontSize=small",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for fontSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.fontSize--small.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontSize=small"
+    },
+    {
+      "cell": "style.fontSize=medium",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for fontSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.fontSize--medium.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontSize=medium"
+    },
+    {
+      "cell": "style.fontSize=large",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for fontSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.fontSize--large.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontSize=large"
+    },
+    {
+      "cell": "style.fontSize=x-large",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for fontSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.fontSize--x-large.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontSize=x-large"
+    },
+    {
+      "cell": "style.fontSize=xx-large",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for fontSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.fontSize--xx-large.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontSize=xx-large"
+    },
+    {
+      "cell": "style.fontSize=xxx-large",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for fontSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.fontSize--xxx-large.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontSize=xxx-large"
+    },
+    {
+      "cell": "style.fontSize=smaller",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for fontSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.fontSize--smaller.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontSize=smaller"
+    },
+    {
+      "cell": "style.fontSize=larger",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for fontSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.fontSize--larger.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontSize=larger"
+    },
+    {
       "cell": "style.fontSize=inherit",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for fontSize",
@@ -5801,6 +5871,210 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderCollapse=unresolved"
     },
     {
+      "cell": "style.captionSide=top",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for captionSide",
+      "fixture": "adapters/render-web/fixtures/cells/style.captionSide--top.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.captionSide=top"
+    },
+    {
+      "cell": "style.captionSide=bottom",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for captionSide",
+      "fixture": "adapters/render-web/fixtures/cells/style.captionSide--bottom.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.captionSide=bottom"
+    },
+    {
+      "cell": "style.captionSide=inherit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for captionSide",
+      "fixture": "adapters/render-web/fixtures/cells/style.captionSide--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.captionSide=inherit"
+    },
+    {
+      "cell": "style.captionSide=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for captionSide",
+      "fixture": "adapters/render-web/fixtures/cells/style.captionSide--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.captionSide=token"
+    },
+    {
+      "cell": "style.captionSide=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.captionSide--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.captionSide=unresolved"
+    },
+    {
+      "cell": "style.verticalAlign=length:px",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for verticalAlign",
+      "fixture": "adapters/render-web/fixtures/cells/style.verticalAlign--length@px.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.verticalAlign=length:px"
+    },
+    {
+      "cell": "style.verticalAlign=length:rem",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for verticalAlign",
+      "fixture": "adapters/render-web/fixtures/cells/style.verticalAlign--length@rem.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.verticalAlign=length:rem"
+    },
+    {
+      "cell": "style.verticalAlign=length:em",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for verticalAlign",
+      "fixture": "adapters/render-web/fixtures/cells/style.verticalAlign--length@em.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.verticalAlign=length:em"
+    },
+    {
+      "cell": "style.verticalAlign=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for verticalAlign",
+      "fixture": "adapters/render-web/fixtures/cells/style.verticalAlign--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.verticalAlign=length:ch"
+    },
+    {
+      "cell": "style.verticalAlign=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for verticalAlign",
+      "fixture": "adapters/render-web/fixtures/cells/style.verticalAlign--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.verticalAlign=length:ex"
+    },
+    {
+      "cell": "style.verticalAlign=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for verticalAlign",
+      "fixture": "adapters/render-web/fixtures/cells/style.verticalAlign--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.verticalAlign=length:cap"
+    },
+    {
+      "cell": "style.verticalAlign=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for verticalAlign",
+      "fixture": "adapters/render-web/fixtures/cells/style.verticalAlign--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.verticalAlign=length:ic"
+    },
+    {
+      "cell": "style.verticalAlign=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for verticalAlign",
+      "fixture": "adapters/render-web/fixtures/cells/style.verticalAlign--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.verticalAlign=length:lh"
+    },
+    {
+      "cell": "style.verticalAlign=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for verticalAlign",
+      "fixture": "adapters/render-web/fixtures/cells/style.verticalAlign--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.verticalAlign=length:rlh"
+    },
+    {
+      "cell": "style.verticalAlign=length:percent",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for verticalAlign",
+      "fixture": "adapters/render-web/fixtures/cells/style.verticalAlign--length@percent.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.verticalAlign=length:percent"
+    },
+    {
+      "cell": "style.verticalAlign=length:pt",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for verticalAlign",
+      "fixture": "adapters/render-web/fixtures/cells/style.verticalAlign--length@pt.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.verticalAlign=length:pt"
+    },
+    {
+      "cell": "style.verticalAlign=length:dp",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for verticalAlign",
+      "fixture": "adapters/render-web/fixtures/cells/style.verticalAlign--length@dp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.verticalAlign=length:dp"
+    },
+    {
+      "cell": "style.verticalAlign=length:vw",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for verticalAlign",
+      "fixture": "adapters/render-web/fixtures/cells/style.verticalAlign--length@vw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.verticalAlign=length:vw"
+    },
+    {
+      "cell": "style.verticalAlign=length:vh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for verticalAlign",
+      "fixture": "adapters/render-web/fixtures/cells/style.verticalAlign--length@vh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.verticalAlign=length:vh"
+    },
+    {
+      "cell": "style.verticalAlign=length:svw",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for verticalAlign",
+      "fixture": "adapters/render-web/fixtures/cells/style.verticalAlign--length@svw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.verticalAlign=length:svw"
+    },
+    {
+      "cell": "style.verticalAlign=length:svh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for verticalAlign",
+      "fixture": "adapters/render-web/fixtures/cells/style.verticalAlign--length@svh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.verticalAlign=length:svh"
+    },
+    {
+      "cell": "style.verticalAlign=length:lvw",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for verticalAlign",
+      "fixture": "adapters/render-web/fixtures/cells/style.verticalAlign--length@lvw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.verticalAlign=length:lvw"
+    },
+    {
+      "cell": "style.verticalAlign=length:lvh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for verticalAlign",
+      "fixture": "adapters/render-web/fixtures/cells/style.verticalAlign--length@lvh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.verticalAlign=length:lvh"
+    },
+    {
+      "cell": "style.verticalAlign=length:dvw",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for verticalAlign",
+      "fixture": "adapters/render-web/fixtures/cells/style.verticalAlign--length@dvw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.verticalAlign=length:dvw"
+    },
+    {
+      "cell": "style.verticalAlign=length:dvh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for verticalAlign",
+      "fixture": "adapters/render-web/fixtures/cells/style.verticalAlign--length@dvh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.verticalAlign=length:dvh"
+    },
+    {
+      "cell": "style.verticalAlign=length:vmin",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for verticalAlign",
+      "fixture": "adapters/render-web/fixtures/cells/style.verticalAlign--length@vmin.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.verticalAlign=length:vmin"
+    },
+    {
+      "cell": "style.verticalAlign=length:vmax",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for verticalAlign",
+      "fixture": "adapters/render-web/fixtures/cells/style.verticalAlign--length@vmax.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.verticalAlign=length:vmax"
+    },
+    {
+      "cell": "style.verticalAlign=length:sp",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for verticalAlign",
+      "fixture": "adapters/render-web/fixtures/cells/style.verticalAlign--length@sp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.verticalAlign=length:sp"
+    },
+    {
+      "cell": "style.verticalAlign=clamp",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for verticalAlign",
+      "fixture": "adapters/render-web/fixtures/cells/style.verticalAlign--clamp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.verticalAlign=clamp"
+    },
+    {
       "cell": "style.verticalAlign=baseline",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for verticalAlign",
@@ -5815,18 +6089,18 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.verticalAlign=top"
     },
     {
-      "cell": "style.verticalAlign=middle",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for verticalAlign",
-      "fixture": "adapters/render-web/fixtures/cells/style.verticalAlign--middle.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.verticalAlign=middle"
-    },
-    {
       "cell": "style.verticalAlign=bottom",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for verticalAlign",
       "fixture": "adapters/render-web/fixtures/cells/style.verticalAlign--bottom.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.verticalAlign=bottom"
+    },
+    {
+      "cell": "style.verticalAlign=middle",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for verticalAlign",
+      "fixture": "adapters/render-web/fixtures/cells/style.verticalAlign--middle.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.verticalAlign=middle"
     },
     {
       "cell": "style.verticalAlign=text-top",
@@ -5991,6 +6265,49 @@
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.whiteSpace--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.whiteSpace=unresolved"
+    },
+    {
+      "cell": "style.overflowWrap=normal",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for overflowWrap",
+      "fixture": "adapters/render-web/fixtures/cells/style.overflowWrap--normal.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.overflowWrap=normal"
+    },
+    {
+      "cell": "style.overflowWrap=break-word",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for overflowWrap",
+      "fixture": "adapters/render-web/fixtures/cells/style.overflowWrap--break-word.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.overflowWrap=break-word"
+    },
+    {
+      "cell": "style.overflowWrap=anywhere",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for overflowWrap",
+      "fixture": "adapters/render-web/fixtures/cells/style.overflowWrap--anywhere.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.overflowWrap=anywhere"
+    },
+    {
+      "cell": "style.overflowWrap=inherit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for overflowWrap",
+      "fixture": "adapters/render-web/fixtures/cells/style.overflowWrap--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.overflowWrap=inherit"
+    },
+    {
+      "cell": "style.overflowWrap=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for overflowWrap",
+      "fixture": "adapters/render-web/fixtures/cells/style.overflowWrap--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.overflowWrap=token"
+    },
+    {
+      "cell": "style.overflowWrap=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.overflowWrap--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.overflowWrap=unresolved"
     },
     {
       "cell": "style.backdropBlur=length:px",

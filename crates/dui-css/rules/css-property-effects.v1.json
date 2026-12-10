@@ -446,6 +446,24 @@
       "category": "scroll",
       "spec": "CSS Scroll Snap Module Level 1 §5.2 (scroll-snap-stop): controls whether scroll gestures may skip snap positions; does not alter layout boxes or static paint."
     },
+    "scroll-timeline": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "animation-timing",
+      "spec": "Scroll-driven Animations Module Level 1 §2.3.3 (scroll-timeline): shorthand that only declares a named scroll progress timeline; active keyframed properties are governed separately by animation-name."
+    },
+    "scroll-timeline-name": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "animation-timing",
+      "spec": "Scroll-driven Animations Module Level 1 §2.3.1 (scroll-timeline-name): names a scroll progress timeline only; active keyframed properties are governed separately by animation-name."
+    },
+    "scroll-timeline-axis": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "animation-timing",
+      "spec": "Scroll-driven Animations Module Level 1 §2.3.2 (scroll-timeline-axis): selects the axis of a scroll progress timeline only; active keyframed properties are governed separately by animation-name."
+    },
     "will-change": {
       "affectsPaint": false,
       "affectsLayout": false,
@@ -724,6 +742,12 @@
       "layoutDependsOn": "font-shaping",
       "category": "font-shaping",
       "spec": "CSS Fonts Module Level 4 (font-kerning): controls the use of the font's kerning information, which adjusts the spacing between glyphs; its layout effect is limited to the advances of the element's text."
+    },
+    "clip": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS 2.1 §11.1.2 (clip): specifies the visible portion of an absolutely positioned element; clipping changes painting and overflow visibility, not the element's CSS boxes or layout."
     },
     "clip-path": {
       "affectsPaint": true,

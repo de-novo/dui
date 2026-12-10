@@ -513,6 +513,12 @@ let runningTimeDependentCallback = false;
 // The callback function a virtual timer is running, through its microtask checkpoint.
 let runningTimerCallback = null;
 let runningAnimationFrame = false;
+// HTML "update the rendering" runs the scroll steps (which fire `scroll`) before it runs
+// the animation frame callbacks, and the callback map is read at that later step. A frame
+// requested while a viewport `scroll` event is dispatched therefore runs in the same
+// rendering update, before that frame is painted: it is part of the scroll's own frame,
+// not a later time state a reader may or may not reach.
+let dispatchingViewportScroll = false;
 let runningCallbackStateTime = null;
 let lastMutationTime = 0;
 let settleTime = null;
@@ -595,6 +601,7 @@ function scheduleVirtual(callback, delay, args, repeat, animationFrame = false) 
   // A frame requested from a frame callback continues an animation loop, and a
   // timer that schedules its own callback again continues a timer loop: both are
   // recurring work, the same as an interval.
+  const scrollFrame = animationFrame && dispatchingViewportScroll && !runningAnimationFrame;
   const recurring = repeat
     || (animationFrame && runningAnimationFrame)
     || (!animationFrame && runningTimerCallback !== null && runningTimerCallback === callback);
@@ -602,7 +609,7 @@ function scheduleVirtual(callback, delay, args, repeat, animationFrame = false) 
   // A zero-delay task continues the callback that scheduled it. Its state time is the
   // originating callback's time, recursively; a positive delay starts a time of its own.
   const stateTime = ms === 0 && runningCallbackStateTime !== null ? runningCallbackStateTime : time;
-  virtualTimers.set(id, { callback, args, time, stateTime, repeat, interval: ms, animationFrame, recurring });
+  virtualTimers.set(id, { callback, args, time, stateTime, repeat, interval: ms, animationFrame, recurring, scrollFrame });
   return id;
 }
 define('setTimeout', (callback, delay, ...args) => scheduleVirtual(callback, delay, args, false));
@@ -842,7 +849,7 @@ async function drainVirtualTimers(maxRecurringCallbacks = 512, maxCallbacks = 81
     }
     fired += 1;
     if (chosen.timer.recurring) recurringFired += 1;
-    runningTimeDependentCallback = settleTime !== null && virtualNow >= settleTime;
+    runningTimeDependentCallback = !chosen.timer.scrollFrame && settleTime !== null && virtualNow >= settleTime;
     runningAnimationFrame = Boolean(chosen.timer.animationFrame);
     runningCallbackStateTime = typeof chosen.timer.stateTime === 'number' ? chosen.timer.stateTime : virtualNow;
     runningTimerCallback = chosen.timer.callback;
@@ -856,7 +863,7 @@ async function drainVirtualTimers(maxRecurringCallbacks = 512, maxCallbacks = 81
     await hostTaskBoundary();
     attributeTimeMutations(timeObserver.takeRecords());
     timeObserver.disconnect();
-    if (settleTime !== null && runningCallbackStateTime > settleTime) {
+    if (!chosen.timer.scrollFrame && settleTime !== null && runningCallbackStateTime > settleTime) {
       notePostSettleTime(runningCallbackStateTime);
       await captureRequestedTimeSnapshot('time', runningCallbackStateTime);
     }
@@ -1169,14 +1176,19 @@ function measuredRectFrom(element, api, found) {
 function measuredNumber(element, api) {
   const found = measurementBoxFor(element);
   let value = found.box ? found.box[api] : undefined;
-  // The root element's client area is the viewport in standards mode; the reference
-  // engine runs without scrollbars, so it equals the window's inner size.
+  let proofBox = found.box;
+  // CSSOM View §7.1: in standards mode the root element's client width and height are
+  // the viewport dimensions excluding scrollbars, independent of the root element's own
+  // CSS box. The reference engine runs without scrollbars, so they equal the inner size.
   if (element === window.document.documentElement && window.document.compatMode === 'CSS1Compat') {
     if (api === 'clientWidth') value = width;
     if (api === 'clientHeight') value = height;
+    if (api === 'clientWidth' || api === 'clientHeight') {
+      proofBox ??= { viewportRootClientArea: true };
+    }
   }
   if (typeof value !== 'number' || !Number.isFinite(value)) value = NaN;
-  const known = Number.isFinite(value) ? found : { ...found, box: null };
+  const known = Number.isFinite(value) ? { ...found, box: proofBox } : { ...found, box: null };
   recordMeasurementRead(element, api, known, roundedMeasurement(value));
   if (!Number.isFinite(value)) noteNonFiniteLayoutAnswer(element, api);
   return value;
@@ -1285,8 +1297,12 @@ installMeasurementBridge();
 function intersectionRectFor(element, api) {
   const found = measurementBoxFor(element);
   if (found.box?.hidden) {
-    recordMeasurementRead(element, api, { ...found, box: null });
-    return null;
+    // A proven display:none subtree has no layout box, so it cannot intersect any root.
+    // Keep the read proven instead of conflating it with an unknown layout box.
+    const rect = rectObject(0, 0, 0, 0);
+    rect.displayNone = true;
+    recordMeasurementRead(element, api, found, rectMeasurementAnswer(rect));
+    return rect;
   }
   const useVisual = found.box && transformNeedsVisualRect(element);
   const box = useVisual && found.box.visualStatus === 'unresolved' ? null : found.box;
@@ -1355,6 +1371,16 @@ function computeIntersection(element, root, rootMargin, api) {
     rootRect.width + margin.left + margin.right,
     rootRect.height + margin.top + margin.bottom,
   );
+  if (targetRect.displayNone) {
+    return {
+      status: 'not-intersecting',
+      targetRect,
+      rootRect: expandedRoot,
+      intersectionRect: rectObject(0, 0, 0, 0),
+      intersectionRatio: 0,
+      isIntersecting: false,
+    };
+  }
   const intersectionRect = rectangleIntersection(targetRect, expandedRoot);
   const targetArea = targetRect.width * targetRect.height;
   const intersectionArea = intersectionRect.width * intersectionRect.height;
@@ -3068,7 +3094,8 @@ function setViewportScroll(x, y) {
   viewportScroll.y = Math.max(0, Number(y) || 0);
   // CSSOM View: a viewport scroll fires `scroll` at the Document, bubbling to the Window,
   // so listeners on either observe the document as the event target.
-  try { window.document.dispatchEvent(new window.Event('scroll', { bubbles: true })); } catch { /* listener errors are reported by jsdom */ }
+  dispatchingViewportScroll = true;
+  try { window.document.dispatchEvent(new window.Event('scroll', { bubbles: true })); } catch { /* listener errors are reported by jsdom */ } finally { dispatchingViewportScroll = false; }
   notifyViewportScroll();
 }
 define('scrollTo', (xOrOptions, yValue) => {
@@ -5742,7 +5769,6 @@ const result = {
   missingBrowserApis,
   network,
   clipboard,
-  debugY: window.__debugY,
   modules: [...moduleCache.keys()],
   probe: probeOutput(),
   mount: mountEvidence(),

@@ -253,6 +253,10 @@ pub struct InputEnvironment {
     pub language: Option<String>,
     pub language_source: sm::LanguageSource,
     pub resources: BTreeMap<String, ResourceAvailability>,
+    /// Effective Chromium font-size minimums for the expansion environment. The pure
+    /// expander never reads the host profile; the shell supplies either the measured
+    /// browser default for the host or an explicit state override.
+    pub font_minimums: Option<sm::FontSizeMinimums>,
 }
 
 impl Default for InputEnvironment {
@@ -261,8 +265,46 @@ impl Default for InputEnvironment {
             language: None,
             language_source: sm::LanguageSource::Unknown,
             resources: BTreeMap::new(),
+            font_minimums: None,
         }
     }
+}
+
+/// Select Chromium's measured default font-size minimums for one host platform and
+/// browser UI language. The values and their applicability live in the versioned
+/// Chromium UA baseline rather than in expansion code. This is only the default
+/// resource selection: an explicit state `fontMinimums` input is the profile override
+/// and wins over this value.
+pub fn chromium_font_size_minimums(
+    platform: &str,
+    ui_language: Option<&str>,
+) -> Option<sm::FontSizeMinimums> {
+    let baseline: Value = serde_json::from_str(dui_css::ua::CHROMIUM_UA_BASELINE).ok()?;
+    let data = baseline.get("fontSizeMinimums")?;
+    let platform_data = data.get("platformDefaults")?.get(platform)?;
+    let integer = |object: &Value, key: &str| -> Option<u32> {
+        let value = object.get(key)?.as_u64()?;
+        u32::try_from(value).ok()
+    };
+    let mut minimums = sm::FontSizeMinimums {
+        hard_px: integer(platform_data, "hardPx")?,
+        logical_px: integer(platform_data, "logicalPx")?,
+    };
+    if let Some(language) = ui_language
+        && let Some(primary) = language.split('-').next()
+        && let Some(overrides) = data
+            .get("uiLanguageLogicalOverridesPx")
+            .and_then(Value::as_object)
+    {
+        for (language_override, logical) in overrides {
+            if primary.eq_ignore_ascii_case(language_override)
+                && let Some(logical) = logical.as_u64().and_then(|value| u32::try_from(value).ok())
+            {
+                minimums.logical_px = logical;
+            }
+        }
+    }
+    Some(minimums)
 }
 
 pub fn valid_bcp47_language_tag(tag: &str) -> bool {
@@ -670,7 +712,7 @@ fn layer_environment(
         ))
     })?;
     for key in object.keys() {
-        if key != "language" && key != "resources" {
+        if key != "language" && key != "resources" && key != "fontMinimums" {
             return Err(error(format!(
                 "sourceInputs state {selected:?}.environment has unknown field {key:?}"
             )));
@@ -692,6 +734,35 @@ fn layer_environment(
                 )));
             }
         }
+    }
+    if let Some(raw_minimums) = object.get("fontMinimums") {
+        let minimums = raw_minimums.as_object().ok_or_else(|| {
+            error(format!(
+                "sourceInputs state {selected:?}.environment.fontMinimums must be an object"
+            ))
+        })?;
+        for key in minimums.keys() {
+            if key != "hardPx" && key != "logicalPx" {
+                return Err(error(format!(
+                    "sourceInputs state {selected:?}.environment.fontMinimums has unknown field {key:?}"
+                )));
+            }
+        }
+        let integer = |key: &str| -> Result<u32, ExpandError> {
+            minimums
+                .get(key)
+                .and_then(Value::as_u64)
+                .and_then(|value| u32::try_from(value).ok())
+                .ok_or_else(|| {
+                    error(format!(
+                        "sourceInputs state {selected:?}.environment.fontMinimums.{key} must be a non-negative integer"
+                    ))
+                })
+        };
+        environment.font_minimums = Some(sm::FontSizeMinimums {
+            hard_px: integer("hardPx")?,
+            logical_px: integer("logicalPx")?,
+        });
     }
     if let Some(resources) = object.get("resources") {
         let resources = resources.as_object().ok_or_else(|| {
@@ -5741,6 +5812,7 @@ impl<'a> Expander<'a> {
                     when: None,
                     provenance: None,
                     cascade: None,
+                    font_size_evidence: None,
                     from,
                 });
             }
@@ -8388,6 +8460,7 @@ pub fn expand_model(
         proven_color_scheme,
         &dom_attrs_closed,
         options.settled_execution,
+        options.values.environment.font_minimums,
     );
     simplify_proven_equality_conditions(&mut component.root);
     drop_empty_unresolved_values(&mut component.root);
@@ -8533,6 +8606,7 @@ pub fn expand_model(
     output.environment = Some(sm::ExpansionEnvironment {
         language: options.values.environment.language.clone(),
         language_source: options.values.environment.language_source,
+        font_minimums: options.values.environment.font_minimums,
     });
     expander.report.environment = output
         .environment
@@ -9833,6 +9907,7 @@ mod tests {
             when,
             provenance: None,
             cascade: None,
+            font_size_evidence: None,
             from: sm::StyleSource {
                 syntax: sm::StyleSyntax::Stylesheet,
                 text: format!("font-size:{value}px"),
@@ -9857,6 +9932,7 @@ mod tests {
             when,
             provenance: None,
             cascade: None,
+            font_size_evidence: None,
             from: sm::StyleSource {
                 syntax: sm::StyleSyntax::Stylesheet,
                 text: format!("color-scheme:{value}"),
@@ -11298,6 +11374,11 @@ mod tests {
         assert!(
             matches!(style_value(find_element(root, "textarea").expect("textarea"), sm::StyleProperty::FontFamily), sm::StyleValue::Keyword { value } if value == "monospace")
         );
+        // Measured Chrome 158: a textarea computes `overflow-wrap: break-word` even under an
+        // inherited `anywhere`; button, input and select keep the inherited `normal`.
+        assert!(
+            matches!(style_value(find_element(root, "textarea").expect("textarea"), sm::StyleProperty::OverflowWrap), sm::StyleValue::Keyword { value } if value == "break-word")
+        );
         let option = find_element(root, "option").expect("option");
         assert!(
             matches!(style_value(option, sm::StyleProperty::Display), sm::StyleValue::Keyword { value } if value == "block")
@@ -11464,6 +11545,97 @@ mod tests {
             )
         };
         assert_eq!(root.tag, "strong");
+    }
+
+    #[test]
+    fn chromium_font_minimums_come_from_ua_baseline_resources() {
+        assert_eq!(
+            chromium_font_size_minimums("linux", None),
+            Some(sm::FontSizeMinimums {
+                hard_px: 0,
+                logical_px: 6,
+            })
+        );
+        assert_eq!(
+            chromium_font_size_minimums("windows", Some("en-US")),
+            Some(sm::FontSizeMinimums {
+                hard_px: 0,
+                logical_px: 6,
+            })
+        );
+        assert_eq!(
+            chromium_font_size_minimums("macos", Some("en-US")),
+            Some(sm::FontSizeMinimums {
+                hard_px: 0,
+                logical_px: 9,
+            })
+        );
+        assert_eq!(
+            chromium_font_size_minimums("macos", Some("ko-KR")),
+            Some(sm::FontSizeMinimums {
+                hard_px: 0,
+                logical_px: 10,
+            })
+        );
+        assert_eq!(chromium_font_size_minimums("plan9", Some("en-US")), None);
+    }
+
+    #[test]
+    fn font_minimum_state_override_is_exact_and_recorded_in_expansion_environment() {
+        let inputs = json!({
+            "defaultState":"default",
+            "states":{"default":{
+                "environment":{
+                    "fontMinimums":{"hardPx":2,"logicalPx":6}
+                }
+            }}
+        });
+        let values = input_values(&inputs, Some("default")).expect("inputs");
+        assert_eq!(
+            values.environment.font_minimums,
+            Some(sm::FontSizeMinimums {
+                hard_px: 2,
+                logical_px: 6,
+            })
+        );
+        let root = component("root", element("root@0", "div", vec![]), vec![]);
+        let source = model(vec![root]);
+        let expanded = expand_model(
+            &source,
+            &ExpandOptions {
+                component: "root".into(),
+                values,
+                viewport: None,
+                root_font_size: None,
+                settled_execution: false,
+            },
+        )
+        .expect("font minimum expansion");
+        assert_eq!(
+            expanded.model.environment.and_then(|env| env.font_minimums),
+            Some(sm::FontSizeMinimums {
+                hard_px: 2,
+                logical_px: 6,
+            })
+        );
+
+        for missing_key in ["hardPx", "logicalPx"] {
+            let mut minimums = json!({"hardPx":2,"logicalPx":6});
+            minimums
+                .as_object_mut()
+                .expect("object")
+                .remove(missing_key);
+            let invalid = json!({
+                "defaultState":"default",
+                "states":{"default":{
+                    "environment":{"fontMinimums":minimums}
+                }}
+            });
+            assert!(
+                input_values(&invalid, Some("default")).is_err(),
+                "{missing_key} must be required"
+            );
+        }
     }
 
     #[test]

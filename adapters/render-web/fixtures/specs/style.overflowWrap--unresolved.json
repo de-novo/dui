@@ -1,0 +1,84 @@
+{
+  "cell": "style.overflowWrap=unresolved",
+  "input": {
+    "fontScale": 1.5
+  },
+  "views": [
+    {
+      "width": 390,
+      "height": 844,
+      "targetStage": {
+        "x": 0,
+        "y": 0,
+        "width": 180,
+        "height": 120
+      },
+      "referenceStage": {
+        "x": 0,
+        "y": 128,
+        "width": 180,
+        "height": 120
+      },
+      "baselineStage": {
+        "x": 0,
+        "y": 256,
+        "width": 180,
+        "height": 120
+      },
+      "input": {
+        "fontScale": 1.5
+      },
+      "referenceHtml": "",
+      "baselineHtml": "",
+      "actions": [],
+      "assertions": [
+        {
+          "type": "rectColor",
+          "color": "#d97706"
+        },
+        {
+          "type": "rectColor",
+          "color": "#fff7ed"
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "height": 920,
+      "targetStage": {
+        "x": 0,
+        "y": 0,
+        "width": 180,
+        "height": 120
+      },
+      "referenceStage": {
+        "x": 0,
+        "y": 128,
+        "width": 180,
+        "height": 120
+      },
+      "baselineStage": {
+        "x": 0,
+        "y": 256,
+        "width": 180,
+        "height": 120
+      },
+      "input": {
+        "fontScale": 1.5
+      },
+      "referenceHtml": "",
+      "baselineHtml": "",
+      "actions": [],
+      "assertions": [
+        {
+          "type": "rectColor",
+          "color": "#d97706"
+        },
+        {
+          "type": "rectColor",
+          "color": "#fff7ed"
+        }
+      ]
+    }
+  ]
+}

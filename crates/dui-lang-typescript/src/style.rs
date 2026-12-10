@@ -389,6 +389,7 @@ pub(crate) fn value_attribute(
                     when: None,
                     provenance: None,
                     cascade: None,
+                    font_size_evidence: None,
                     from: m::StyleSource {
                         syntax,
                         text: text.into(),

@@ -3599,6 +3599,7 @@ fn proven_root_font(source: &mut sm::SourceModel, value: f64) {
                 when: None,
                 provenance: None,
                 cascade: None,
+                font_size_evidence: None,
                 from: sm::StyleSource {
                     syntax: sm::StyleSyntax::Stylesheet,
                     text: format!("font-size:{value}px"),
@@ -7186,7 +7187,7 @@ fn unmodeled_winning_property_records_and_degrades_while_interaction_only_does_n
 fn display_of(el: &sm::Element) -> Option<sm::StyleValue> {
     el.style
         .iter()
-        .find(|d| d.property == sm::StyleProperty::Display)
+        .rfind(|d| d.property == sm::StyleProperty::Display)
         .map(|d| d.value.clone())
 }
 
@@ -7588,6 +7589,63 @@ fn element_attached_declarations_follow_the_unreadable_sheet_bound() {
     );
 }
 
+fn display_rule(id: &str, order: u32, important: bool, value: &str) -> Value {
+    rule(
+        id,
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        order,
+        important,
+        "display",
+        vec![json!({"cssProperty":"display","value":{"kind":"keyword","value":value}})],
+        json!(null),
+    )
+}
+
+fn inline_display_case(inline_important: bool, display_rule_value: Value) -> sm::Element {
+    let inline_display = json!({
+        "property":"display","value":{"kind":"keyword","value":"contents"},
+        "important":inline_important,
+        "from":{"syntax":"inline","text":"display: contents","location":location()},
+    });
+    let target_node = element("target@0", "div", "card", vec![], vec![inline_display]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(root, vec![display_rule_value], vec![]);
+    target(&expand(&source, Some(390.0)).model)
+}
+
+#[test]
+fn author_important_outranks_inline_normal_but_not_inline_important() {
+    let normal_target = inline_display_case(false, display_rule("r1", 1, false, "none"));
+    assert!(
+        matches!(
+            display_of(&normal_target),
+            Some(sm::StyleValue::Keyword { value }) if value == "contents"
+        ),
+        "author normal rules lose to inline normal declarations: {normal_target:#?}"
+    );
+
+    let important_target = inline_display_case(false, display_rule("r1", 1, true, "none"));
+    assert!(
+        matches!(
+            display_of(&important_target),
+            Some(sm::StyleValue::Keyword { value }) if value == "none"
+        ),
+        "author important rules outrank inline normal declarations: {important_target:#?}"
+    );
+
+    let inline_important_target = inline_display_case(true, display_rule("r1", 1, true, "none"));
+    assert!(
+        matches!(
+            display_of(&inline_important_target),
+            Some(sm::StyleValue::Keyword { value }) if value == "contents"
+        ),
+        "inline important declarations outrank author important rules: {inline_important_target:#?}"
+    );
+}
+
 #[test]
 fn inline_important_is_proven_beside_an_unreadable_sheet_while_inline_normal_is_not() {
     let inline_color = json!({
@@ -7629,7 +7687,7 @@ fn inline_important_is_proven_beside_an_unreadable_sheet_while_inline_normal_is_
 }
 
 #[test]
-fn inline_important_stays_unresolved_when_a_user_agent_important_candidate_can_apply() {
+fn user_agent_important_outranks_inline_important_even_beside_an_unreadable_sheet() {
     let inline_display = json!({
         "property":"display","value":{"kind":"keyword","value":"block"},"important":true,
         "from":{"syntax":"inline","text":"display: block","location":location()},
@@ -7644,10 +7702,12 @@ fn inline_important_stays_unresolved_when_a_user_agent_important_candidate_can_a
     );
     source.extractor.name = "dui-lang-html".into();
     let target = target(&expand(&source, Some(800.0)).model);
-    assert_eq!(
-        unreadable_reason(display_of(&target).as_ref()),
-        Some(UNREADABLE_STYLESHEET),
-        "the hidden-input user-agent !important rule cannot be ruled out: {target:#?}"
+    assert!(
+        matches!(
+            display_of(&target),
+            Some(sm::StyleValue::Keyword { value }) if value == "none"
+        ),
+        "the hidden-input user-agent !important rule wins regardless of unknown author sheets: {target:#?}"
     );
 }
 

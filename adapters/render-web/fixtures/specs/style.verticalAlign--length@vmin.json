@@ -1,0 +1,100 @@
+{
+  "cell": "style.verticalAlign=length:vmin",
+  "input": {
+    "fontScale": 1.5
+  },
+  "views": [
+    {
+      "width": 390,
+      "height": 844,
+      "targetStage": {
+        "x": 0,
+        "y": 0,
+        "width": 180,
+        "height": 120
+      },
+      "referenceStage": {
+        "x": 0,
+        "y": 128,
+        "width": 180,
+        "height": 120
+      },
+      "baselineStage": {
+        "x": 0,
+        "y": 256,
+        "width": 180,
+        "height": 120
+      },
+      "input": {
+        "fontScale": 1.5
+      },
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px\"><table style=\"font-size: 20px\"><tr style=\"font-size: 20px\"><td style=\"border-width: 2px; border-style: solid; border-color: #0000ff; width: 50px; height: 30px; background-color: #eeeeee; font-size: 20px\">Ag</td><td style=\"border-width: 2px; border-style: solid; border-color: #0000ff; width: 50px; height: 30px; background-color: #eeeeee; font-size: 20px\">zz</td></tr></table></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px\"><table style=\"font-size: 20px\"><tr style=\"font-size: 20px\"><td style=\"border-width: 2px; border-style: solid; border-color: #0000ff; width: 50px; height: 30px; background-color: #eeeeee; font-size: 20px\">Ag</td><td style=\"border-width: 2px; border-style: solid; border-color: #0000ff; width: 50px; height: 30px; background-color: #eeeeee; font-size: 20px\">zz</td></tr></table></div>",
+      "actions": [],
+      "assertions": [
+        {
+          "type": "regionEqual",
+          "target": {
+            "x": 0,
+            "y": 0,
+            "width": 180,
+            "height": 120
+          },
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "tolerance": 2
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "height": 920,
+      "targetStage": {
+        "x": 0,
+        "y": 0,
+        "width": 180,
+        "height": 120
+      },
+      "referenceStage": {
+        "x": 0,
+        "y": 128,
+        "width": 180,
+        "height": 120
+      },
+      "baselineStage": {
+        "x": 0,
+        "y": 256,
+        "width": 180,
+        "height": 120
+      },
+      "input": {
+        "fontScale": 1.5
+      },
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px\"><table style=\"font-size: 20px\"><tr style=\"font-size: 20px\"><td style=\"border-width: 2px; border-style: solid; border-color: #0000ff; width: 50px; height: 30px; background-color: #eeeeee; font-size: 20px\">Ag</td><td style=\"border-width: 2px; border-style: solid; border-color: #0000ff; width: 50px; height: 30px; background-color: #eeeeee; font-size: 20px\">zz</td></tr></table></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px\"><table style=\"font-size: 20px\"><tr style=\"font-size: 20px\"><td style=\"border-width: 2px; border-style: solid; border-color: #0000ff; width: 50px; height: 30px; background-color: #eeeeee; font-size: 20px\">Ag</td><td style=\"border-width: 2px; border-style: solid; border-color: #0000ff; width: 50px; height: 30px; background-color: #eeeeee; font-size: 20px\">zz</td></tr></table></div>",
+      "actions": [],
+      "assertions": [
+        {
+          "type": "regionEqual",
+          "target": {
+            "x": 0,
+            "y": 0,
+            "width": 180,
+            "height": 120
+          },
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "tolerance": 2
+        }
+      ]
+    }
+  ]
+}
