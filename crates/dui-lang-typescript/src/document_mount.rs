@@ -154,7 +154,12 @@ fn parse_html_elements(path: &str, src: &str) -> Vec<ParsedElement> {
             }
             let attributes: BTreeMap<String, String> = attrs
                 .iter()
-                .map(|attr| (attr.name.clone(), attr.value.clone().unwrap_or_default()))
+                .map(|attr| {
+                    (
+                        attr.qualified_name(),
+                        attr.value.clone().unwrap_or_default(),
+                    )
+                })
                 .collect();
             let classes = attributes
                 .get("class")

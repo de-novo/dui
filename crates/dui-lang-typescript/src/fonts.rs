@@ -265,7 +265,7 @@ pub(crate) fn document_resources(
             let attr = |name: &str| {
                 attrs
                     .iter()
-                    .find(|attr| attr.name == name)
+                    .find(|attr| attr.qualified_name().eq_ignore_ascii_case(name))
                     .and_then(|attr| attr.value.as_deref())
             };
             let rel = attr("rel").unwrap_or_default();
@@ -291,7 +291,9 @@ pub(crate) fn document_resources(
             let location = html_location(&html_path, &src, *start_tag_start, *start_tag_end);
             let evidence = m::static_font_sheet_screen_evidence(
                 attr("media"),
-                attrs.iter().any(|attr| attr.name.starts_with("on")),
+                attrs
+                    .iter()
+                    .any(|attr| attr.qualified_name().starts_with("on")),
             );
             if href.starts_with("https://") || href.starts_with("http://") || href.starts_with("//")
             {
