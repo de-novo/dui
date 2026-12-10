@@ -1,4 +1,5 @@
 # dui 源码模型
+> 也未同步 element-attached（inline）样式的层叠优先级以及 `font-size`/`line-height` 绝对计算值解析（包括 Chromium `minimum_logical_font_size` 钳制）的说明（#957）。
 > 也未同步 `captionSide`、`verticalAlign`、`overflowWrap` 词汇，以及 `display: contents` 子盒提升、原子 inline 内窄范围 float 提取和 emergency wrapping 边界说明（#957）。
 > 也未同步 CSS multi-column（`columns`、`column-count`、`column-width`、`column-fill`、`column-span`、`break-inside`）模型以及已证明 whole-box 平衡布局规则。
 > 也未同步 `--screen` 屏幕寻址展开以及 viewer/card 执行传递共享路由屏幕 concrete route 的规则。
