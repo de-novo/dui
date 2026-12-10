@@ -623,6 +623,22 @@ function conditionActive(
   return true;
 }
 
+const LOCAL_EVALUATION_UNKNOWN_REASON =
+  "CSS value after custom-property substitution requires unsupported evaluation";
+
+// The renderer itself runs in the reference browser. A declaration can be a proven cascade
+// winner while dui's local evaluator lacks part of the CSS Values grammar (for example a
+// mixed-unit calc). When the browser accepts that exact substituted longhand text as a width,
+// using it here is not a guess: the browser evaluates the same grammar it uses for the oracle.
+// The declaration remains in the unresolved evidence; this only prevents the visual fallback
+// from inventing a different size. Values whose cascade winner is unproven never reach this path.
+function browserSupportedLengthText(text: unknown): string | undefined {
+  if (typeof text !== "string") return undefined;
+  const trimmed = text.trim();
+  if (!trimmed || trimmed.length > 1000 || /[:;{}<>]/.test(trimmed)) return undefined;
+  return CSS.supports("width", trimmed) ? trimmed : undefined;
+}
+
 function cssCustomPropertyText(text: unknown, customProperties: Set<string>): string | undefined {
   if (typeof text !== "string" || !text.includes("var(") || text.length > 1000) return undefined;
   if (/[:;{}<>]/.test(text)) return undefined;
@@ -711,6 +727,11 @@ function resolveStyleValue(
     let text = cssCustomPropertyText(value.text, customProperties);
     if (!text && typeof value.text === "string" && !sourceCssPropertyName(value.text)) {
       text = cssCustomPropertyText(sourceCssValueText(sourceText), customProperties);
+    }
+    if (!text && value.reason === LOCAL_EVALUATION_UNKNOWN_REASON) {
+      text = browserSupportedLengthText(
+        shorthandCssTextForProperty(property, String(value.text ?? ""), sourceText),
+      );
     }
     if (text && LENGTH_PROPERTIES.has(property))
       return {
@@ -1291,7 +1312,8 @@ function unprovenReplacedSizeReason(
   if (!REPLACED_ELEMENT_TAGS.has(tag)) return undefined;
   const properties = new Set(unresolved.map((issue) => issue.property));
   for (const property of REPLACED_SIZE_PROPERTIES) {
-    if (properties.has(property)) return `${property} is not a proven length`;
+    if (properties.has(property) && values[property]?.kind !== "cssText")
+      return `${property} is not a proven length`;
   }
   if (
     properties.has("aspectRatio") &&
