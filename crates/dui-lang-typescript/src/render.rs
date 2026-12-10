@@ -1,7 +1,9 @@
 //! Lower syntax into the model's node tree without running expressions or handlers.
 use crate::{
     Files, literal,
-    registry_package::{ClassHelperRule, ComponentStateRule, RegistryPackages, component_state_rules},
+    registry_package::{
+        ClassHelperRule, ComponentStateRule, RegistryPackages, component_state_rules,
+    },
     style, symbol,
     syntax::{File, children, field, first, unwrap_expr},
     unknown,
@@ -9,7 +11,6 @@ use crate::{
 use dui_core::source_model as m;
 use std::collections::BTreeMap;
 use tree_sitter::Node as Ast;
-
 
 /// The presence role a component-state rule assigns to an export of its module. A namespace
 /// prefix (`{symbol}.`) is part of the import spelling rather than the part identity, so it is

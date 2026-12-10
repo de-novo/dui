@@ -71,9 +71,7 @@ fn parse_component_state_rules() -> Vec<ComponentStateRule> {
                 .get("parts")?
                 .as_object()?
                 .iter()
-                .filter_map(|(role, export)| {
-                    Some((role.clone(), export.as_str()?.to_owned()))
-                })
+                .filter_map(|(role, export)| Some((role.clone(), export.as_str()?.to_owned())))
                 .collect::<BTreeMap<_, _>>();
             if parts.is_empty() {
                 return None;
@@ -369,7 +367,11 @@ impl RegistryPackages {
         })
     }
 
-    pub(crate) fn component_state_rule_applies(&self, path: &str, rule: &ComponentStateRule) -> bool {
+    pub(crate) fn component_state_rule_applies(
+        &self,
+        path: &str,
+        rule: &ComponentStateRule,
+    ) -> bool {
         self.consistent_installed_version(path, &rule.package)
             .and_then(semver)
             .is_some_and(|version| in_component_state_range(version, rule))
