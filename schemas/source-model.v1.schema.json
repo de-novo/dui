@@ -1959,7 +1959,8 @@
         "fillLayers",
         "appearance",
         "visibility",
-        "tabSize"
+        "tabSize",
+        "listStyleType"
       ]
     },
     "length": {
@@ -3872,6 +3873,36 @@
         }
       }
     },
+    "builtCssContainerCondition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "query"
+      ],
+      "properties": {
+        "query": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "minWidth": {
+          "$ref": "#/$defs/length"
+        },
+        "maxWidth": {
+          "$ref": "#/$defs/length"
+        },
+        "inlineSize": {
+          "type": "boolean"
+        },
+        "unsupported": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "builtCssLayer": {
       "type": "object",
       "additionalProperties": false,
@@ -3994,6 +4025,12 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/builtCssMediaCondition"
+          }
+        },
+        "containers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/builtCssContainerCondition"
           }
         },
         "matchLimits": {

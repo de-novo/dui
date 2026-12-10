@@ -738,6 +738,12 @@ impl<'a> Context<'a> {
                         "list-style" | "list-style-type" | "list-style-image"
                     )
                 })
+                .filter(|unmodeled| {
+                    // Once list-style-type is a modeled cascade property its winners no
+                    // longer arrive as unmodeled evidence; a legacy model can still carry
+                    // them, but only when the element has no modeled type at all.
+                    unmodeled.css_property != "list-style-type" || !self.has_list_style_type(id)
+                })
                 .collect();
             if relevant.len() > 1
                 && relevant
@@ -769,7 +775,29 @@ impl<'a> Context<'a> {
                 }
             }
         }
+        // The modeled cascade winner is the computed value for the element itself:
+        // expansion already applied the winning declaration, css-wide keywords and
+        // inheritance, so it supersedes anything reconstructable from unmodeled winners.
+        if self.has_list_style_type(id) {
+            match self.style_keyword(id, sm::StyleProperty::ListStyleType) {
+                Some(keyword) => values.type_ = Some(keyword.to_owned()),
+                None => return None,
+            }
+        }
         values.proven().then_some(values)
+    }
+
+    /// Whether the expanded model carries list-style-type as a modeled style declaration
+    /// for this element, unresolved or not. Its absence means extraction predates the
+    /// property and the unmodeled reconstruction remains the only evidence.
+    fn has_list_style_type(&self, id: &str) -> bool {
+        self.elements.get(id).is_some_and(|entry| {
+            entry
+                .element
+                .style
+                .iter()
+                .any(|declaration| declaration.property == sm::StyleProperty::ListStyleType)
+        })
     }
 
     fn list_item(&self, id: &str) -> bool {

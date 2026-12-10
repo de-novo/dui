@@ -12891,6 +12891,35 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.tabSize=unresolved"
     },
     {
+      "cell": "style.listStyleType=text",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for listStyleType",
+      "fixture": "adapters/render-web/fixtures/cells/style.listStyleType--text.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.listStyleType=text"
+    },
+    {
+      "cell": "style.listStyleType=inherit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for listStyleType",
+      "fixture": "adapters/render-web/fixtures/cells/style.listStyleType--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.listStyleType=inherit"
+    },
+    {
+      "cell": "style.listStyleType=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for listStyleType",
+      "fixture": "adapters/render-web/fixtures/cells/style.listStyleType--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.listStyleType=token"
+    },
+    {
+      "cell": "style.listStyleType=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.listStyleType--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.listStyleType=unresolved"
+    },
+    {
       "cell": "when.minWidth",
       "status": "supported",
       "mapping": "adapter evaluates the source-model condition and applies the declaration only when it holds",

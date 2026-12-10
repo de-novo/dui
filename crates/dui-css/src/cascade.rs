@@ -21,6 +21,7 @@ struct Context {
     layer: Option<String>,
     parent_selector: Option<String>,
     when: Vec<m::BuiltCssMediaCondition>,
+    containers: Vec<m::BuiltCssContainerCondition>,
     limits: BTreeSet<String>,
 }
 
@@ -404,13 +405,28 @@ fn walk<S: Stylesheet + ?Sized>(
             }
         }
         "scope_statement" | "container_statement" => {
-            let name = if node.kind() == "scope_statement" {
-                "@scope"
-            } else {
-                "@container"
-            };
             let mut nested = context.clone();
-            nested.limits.insert(name.into());
+            if node.kind() == "container_statement" {
+                let text = file.text(node);
+                let prelude = text
+                    .trim_start()
+                    .trim_start_matches("@container")
+                    .split('{')
+                    .next()
+                    .unwrap_or("")
+                    .trim()
+                    .trim_end_matches(';')
+                    .trim();
+                if prelude.is_empty() {
+                    // A container query without a condition queries size unconditionally;
+                    // that grammar is invalid, so keep the explicit uncertainty.
+                    nested.limits.insert("@container".into());
+                } else {
+                    nested.containers.push(container_condition(prelude));
+                }
+            } else {
+                nested.limits.insert("@scope".into());
+            }
             let kids = children(node);
             walk_children(file, &kids, &nested, state, false);
         }
@@ -465,6 +481,29 @@ fn walk<S: Stylesheet + ?Sized>(
                 "@font-face" | "@keyframes" | "@property" | "@charset" | "@import"
             ) {
                 // Resource or registration blocks do not participate in element style rules.
+            } else if keyword.eq_ignore_ascii_case("@container") {
+                // tree-sitter-css has no dedicated container node, so the rule arrives here.
+                let mut nested = context.clone();
+                let stripped = strip_css_comments(text);
+                let prelude = stripped
+                    .trim_start()
+                    .get(keyword.len()..)
+                    .unwrap_or("")
+                    .split('{')
+                    .next()
+                    .unwrap_or("")
+                    .trim()
+                    .trim_end_matches(';')
+                    .trim();
+                if prelude.is_empty() {
+                    // The condition is mandatory, so an empty one is invalid syntax whose
+                    // matching stays explicitly unproven rather than silently applying.
+                    nested.limits.insert("@container".into());
+                } else {
+                    nested.containers.push(container_condition(prelude));
+                }
+                let kids = children(node);
+                walk_children(file, &kids, &nested, state, false);
             } else {
                 let mut nested = context.clone();
                 if !keyword.is_empty() {
@@ -663,6 +702,7 @@ fn emit_block_declarations<S: Stylesheet + ?Sized>(
                 source_order,
                 important,
                 when: context.when.clone(),
+                containers: context.containers.clone(),
                 match_limits: limits.into_iter().collect(),
                 declarations: selected
                     .into_iter()
@@ -1192,6 +1232,277 @@ pub fn media_condition(query: &str) -> m::BuiltCssMediaCondition {
     }
     out.boolean_features.sort();
     out.boolean_features.dedup();
+    out
+}
+
+fn container_length(raw: &str) -> Option<m::Length> {
+    crate::value::length(raw).into_length()
+}
+
+fn tightest_min(existing: &mut Option<m::Length>, next: m::Length) {
+    *existing = match existing.take() {
+        Some(current) if current.value >= next.value => Some(current),
+        _ => Some(next),
+    };
+}
+
+fn tightest_max(existing: &mut Option<m::Length>, next: m::Length) {
+    *existing = match existing.take() {
+        Some(current) if current.value <= next.value => Some(current),
+        _ => Some(next),
+    };
+}
+
+/// Apply one `width <op> length` or `length <op> width` comparison, where `length_left`
+/// records which side of the operator the length token was on.
+fn container_range_bound(
+    min_width: &mut Option<m::Length>,
+    max_width: &mut Option<m::Length>,
+    op: &str,
+    length: m::Length,
+    length_left: bool,
+) {
+    // Flip the operator direction when the length is the left operand.
+    let op = if length_left {
+        match op {
+            "<" => ">",
+            ">" => "<",
+            "<=" => ">=",
+            ">=" => "<=",
+            other => other,
+        }
+    } else {
+        op
+    };
+    match op {
+        ">=" => tightest_min(min_width, length),
+        "<=" => tightest_max(max_width, length),
+        ">" => tightest_min(
+            min_width,
+            m::Length {
+                value: length.value.next_up(),
+                unit: length.unit,
+            },
+        ),
+        "<" => tightest_max(
+            max_width,
+            m::Length {
+                value: length.value.next_down(),
+                unit: length.unit,
+            },
+        ),
+        _ => {
+            tightest_min(min_width, length.clone());
+            tightest_max(max_width, length);
+        }
+    }
+}
+
+/// Parse one parenthesized size feature of a container query. Width and inline-size share
+/// the width measurement in a horizontal writing mode; the distinction stays recorded on
+/// the condition because the logical feature requires that proof.
+fn container_size_feature(
+    inner: &str,
+    min_width: &mut Option<m::Length>,
+    max_width: &mut Option<m::Length>,
+    inline_size: &mut bool,
+) -> bool {
+    let lower = inner.trim().to_ascii_lowercase();
+    let width_feature = |name: &str| matches!(name, "width" | "min-width" | "max-width");
+    let inline_feature =
+        |name: &str| matches!(name, "inline-size" | "min-inline-size" | "max-inline-size");
+    if let Some((name, value)) = lower.split_once(':') {
+        let name = name.trim();
+        let value = value.trim();
+        let inline = name.starts_with("min-inline")
+            || name.starts_with("max-inline")
+            || name == "inline-size";
+        if !(width_feature(name) || inline_feature(name)) {
+            return false;
+        }
+        let Some(length) = container_length(value) else {
+            return false;
+        };
+        if inline {
+            *inline_size = true;
+        }
+        match name {
+            "min-width" | "min-inline-size" => tightest_min(min_width, length),
+            "max-width" | "max-inline-size" => tightest_max(max_width, length),
+            _ => {
+                tightest_min(min_width, length.clone());
+                tightest_max(max_width, length);
+            }
+        }
+        return true;
+    }
+    // Range syntax: `width <op> length`, `length <op> width` or a two-sided range.
+    // Pad comparison operators with spaces for tokenization, keeping two-character
+    // operators together. Container range values are lengths, so `<=`/`>=` are the only
+    // multi-character operators and signs inside numbers are unaffected.
+    let mut spaced = String::with_capacity(lower.len() + 16);
+    let chars: Vec<char> = lower.chars().collect();
+    let mut index = 0usize;
+    while index < chars.len() {
+        let c = chars[index];
+        if matches!(c, '<' | '>' | '=') {
+            spaced.push(' ');
+            spaced.push(c);
+            if matches!(c, '<' | '>') && chars.get(index + 1) == Some(&'=') {
+                spaced.push('=');
+                index += 1;
+            }
+            spaced.push(' ');
+        } else {
+            spaced.push(c);
+        }
+        index += 1;
+    }
+    let tokens: Vec<&str> = spaced.split_ascii_whitespace().collect();
+    let feature_index = tokens
+        .iter()
+        .position(|token| width_feature(token) || inline_feature(token));
+    let Some(feature_index) = feature_index else {
+        return false;
+    };
+    let inline = inline_feature(tokens[feature_index]);
+    if inline {
+        *inline_size = true;
+    }
+    match (feature_index, tokens.len()) {
+        (0, 3) => {
+            // width <op> length
+            let Some(length) = container_length(tokens[2]) else {
+                return false;
+            };
+            container_range_bound(min_width, max_width, tokens[1], length, false);
+            true
+        }
+        (2, 3) => {
+            // length <op> width
+            let Some(length) = container_length(tokens[0]) else {
+                return false;
+            };
+            container_range_bound(min_width, max_width, tokens[1], length, true);
+            true
+        }
+        (2, 5) => {
+            // length <op> width <op> length; both comparisons must point the same way
+            // for a contiguous range.
+            let (Some(left), Some(right)) =
+                (container_length(tokens[0]), container_length(tokens[4]))
+            else {
+                return false;
+            };
+            container_range_bound(min_width, max_width, tokens[1], left, true);
+            container_range_bound(min_width, max_width, tokens[3], right, false);
+            true
+        }
+        _ => false,
+    }
+}
+
+/// Container facts for one `@container` prelude (CSS Containment 3 §4.4). Only the
+/// conjunctive width/inline-size subset is structured. A leading custom ident is the
+/// container-name filter; `not`, `or`, style queries and non-width features stay listed
+/// in `unsupported`, so the condition can never be proven false through them.
+pub fn container_condition(prelude: &str) -> m::BuiltCssContainerCondition {
+    let compact = prelude.trim();
+    let mut out = m::BuiltCssContainerCondition {
+        query: compact.into(),
+        name: None,
+        min_width: None,
+        max_width: None,
+        inline_size: false,
+        unsupported: vec![],
+    };
+    let lower = compact.to_ascii_lowercase();
+    let mut rest = lower.as_str().trim_start();
+    if !rest.starts_with('(') {
+        let token_end = rest
+            .find(|c: char| c.is_ascii_whitespace() || c == '(')
+            .unwrap_or(rest.len());
+        let token = &rest[..token_end];
+        let valid_ident = !token.is_empty()
+            && token
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
+            && !matches!(token, "none" | "and" | "not" | "or")
+            && !token.bytes().next().is_some_and(|b| b.is_ascii_digit());
+        if valid_ident {
+            out.name = Some(token.to_owned());
+            rest = rest[token_end..].trim_start();
+        }
+    }
+    if rest.is_empty() {
+        out.unsupported.push(format!("container-logic:{compact}"));
+        return out;
+    }
+    if rest.starts_with("not ") || rest.contains(" or ") {
+        out.unsupported.push(format!("container-logic:{compact}"));
+        return out;
+    }
+    let mut parts = Vec::new();
+    let mut depth = 0usize;
+    let mut start = 0usize;
+    let bytes = rest.as_bytes();
+    let mut index = 0usize;
+    let mut split_ok = true;
+    while index < rest.len() {
+        match bytes[index] {
+            b'(' => depth += 1,
+            b')' => depth = depth.saturating_sub(1),
+            b'a' if depth == 0 && rest[index..].starts_with("and ") => {
+                let before = rest[start..index].trim();
+                if !before.is_empty() {
+                    parts.push(before);
+                }
+                start = index + 4;
+                index += 4;
+                continue;
+            }
+            _ => {}
+        }
+        index += 1;
+    }
+    let tail = rest[start..].trim();
+    if !tail.is_empty() {
+        parts.push(tail);
+    }
+    for part in parts {
+        let inner = part
+            .strip_prefix('(')
+            .and_then(|inner| inner.strip_suffix(')'))
+            .map(str::trim);
+        let Some(inner) = inner else {
+            split_ok = false;
+            break;
+        };
+        if inner.starts_with("style(") || inner.starts_with("style (") {
+            out.unsupported
+                .push(format!("container-feature:style:{part}"));
+            continue;
+        }
+        let mut min = None;
+        let mut max = None;
+        let mut inline = out.inline_size;
+        if container_size_feature(inner, &mut min, &mut max, &mut inline) {
+            out.inline_size = inline;
+            if let Some(min) = min {
+                tightest_min(&mut out.min_width, min);
+            }
+            if let Some(max) = max {
+                tightest_max(&mut out.max_width, max);
+            }
+        } else {
+            out.unsupported.push(format!("container-feature:{inner}"));
+        }
+    }
+    if !split_ok {
+        out.unsupported.push(format!("container-logic:{compact}"));
+    }
+    out.unsupported.sort();
+    out.unsupported.dedup();
     out
 }
 
@@ -1968,6 +2279,7 @@ fn shorthand_targets(name: &str) -> Option<Vec<&'static str>> {
             "list-style-position",
             "list-style-image",
         ]),
+        "container" => Some(vec!["container-name", "container-type"]),
         "overflow" => Some(vec!["overflow-x", "overflow-y"]),
         "border-radius" => Some(vec![
             "border-top-left-radius",
@@ -2980,6 +3292,54 @@ pub fn expand_declaration(
                 );
             }
         }
+        // CSS Containment 3 §4.3: `<'container-name'> [ / <'container-type'> ]?` where the
+        // omitted longhand resets to its initial value like every shorthand expansion.
+        "container" => {
+            let decompose = || {
+                let (names, type_) = match value.split_once('/') {
+                    Some((left, right)) => (left.trim(), Some(right.trim())),
+                    None => (value.trim(), None),
+                };
+                let type_value = match type_ {
+                    None => "normal",
+                    Some(keyword) if matches!(keyword, "normal" | "size" | "inline-size") => {
+                        keyword
+                    }
+                    Some(_) => return None,
+                };
+                let names_value = if names.eq_ignore_ascii_case("none") || names.is_empty() {
+                    if names.is_empty() {
+                        return None;
+                    }
+                    "none".to_owned()
+                } else {
+                    let idents: Vec<&str> = names.split_ascii_whitespace().collect();
+                    if idents.is_empty()
+                        || idents.iter().any(|ident| {
+                            ident.is_empty()
+                                || !ident
+                                    .bytes()
+                                    .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
+                                || ident.bytes().next().is_some_and(|b| b.is_ascii_digit())
+                                || matches!(*ident, "none" | "and" | "not" | "or")
+                        })
+                    {
+                        return None;
+                    }
+                    idents.join(" ")
+                };
+                Some((names_value, type_value.to_owned()))
+            };
+            if let Some((names, type_)) = decompose() {
+                longhands.push(longhand("container-name", &names));
+                longhands.push(longhand("container-type", &type_));
+            } else {
+                push_shorthand_failure(
+                    &mut longhands,
+                    &["container-name".into(), "container-type".into()],
+                );
+            }
+        }
         "list-style" => {
             if let Some(parts) = parse_list_style(value) {
                 for (property, token) in parts {
@@ -3190,6 +3550,7 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::Appearance => "appearance",
         P::Visibility => "visibility",
         P::TabSize => "tab-size",
+        P::ListStyleType => "list-style-type",
         P::WritingDirection => "direction",
         P::Isolation => "isolation",
         P::Transform => "transform",
@@ -4401,13 +4762,32 @@ mod tests {
             file.tree.root_node()
         ));
         let table = parse_file(&file).model;
-        for expected in ["css-nesting", "@scope", "@starting-style", "@container"] {
+        for expected in ["css-nesting", "@scope", "@starting-style"] {
             assert!(
                 table.match_limits.iter().any(|l| l == expected),
                 "missing expected limit {expected:?} in {:?}",
                 table.match_limits
             );
         }
+        // The container query is structured evidence instead of a blanket limit.
+        assert!(!table.match_limits.iter().any(|l| l == "@container"));
+        let note = table
+            .rules
+            .iter()
+            .find(|r| r.selector == ".note")
+            .expect(".note rule");
+        assert_eq!(note.containers.len(), 1, "{note:#?}");
+        let condition = &note.containers[0];
+        assert_eq!(condition.name.as_deref(), Some("card"));
+        assert_eq!(
+            condition.min_width,
+            Some(m::Length {
+                value: 400.0,
+                unit: m::LengthUnit::Px
+            })
+        );
+        assert!(!condition.inline_size);
+        assert!(condition.unsupported.is_empty(), "{condition:#?}");
         let modern = table
             .rules
             .iter()
