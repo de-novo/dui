@@ -1,14 +1,79 @@
-//! Clean-room HTML Standard (§13.2) tokenizer and tree builder with exact UTF-8 byte offsets.
+//! Clean-room HTML Standard (§13.2) tokenizer-driven tree builder with exact UTF-8 byte
+//! offsets.
 //!
-//! Keeps every element, start tag, raw-text body and text span tied to exact source byte offsets
-//! and records genuine syntax/truncation errors without rejecting valid HTML constructs such as
-//! bare `>` or unambiguous `&` in text/RCDATA, foreign-content self-closing tags, or optional end
-//! tags.
+//! ## Supported subset
+//!
+//! The tokenizer implements the HTML Standard §13.2.5 states, including character references,
+//! comments, doctypes, processing instructions, raw text/RCDATA/script escape states, CDATA in
+//! foreign content, and CR/CRLF input normalization. It is validated in CI against the vendored
+//! html5lib-tests tokenizer data.
+//!
+//! Tree construction is deliberately narrower than a browser. This module keeps elements in
+//! source order; it does not implement the full insertion-mode machine, implicit
+//! `html`/`head`/`body` synthesis, the adoption agency algorithm, or foster parenting. It does
+//! support explicit document structure, void elements, common optional end-tag closure, raw-text
+//! and RCDATA element contents, doctype document modes, simple HTML/SVG/MathML namespace tracking,
+//! HTML integration points, and the standard's MathML/SVG tag and attribute adjustment tables.
+//!
+//! Inputs that need unsupported relocation or reconstruction are not presented as
+//! browser-equivalent trees. Structural evidence such as implicit `html`/`head`/`body` insertion,
+//! misnested formatting elements, stray or non-whitespace content in table contexts, and
+//! foreign-content breakout is recorded in `parse_errors`; tokenizer-level parse errors and
+//! malformed/truncated markup are recorded there too. Downstream extraction turns that evidence
+//! into `incomplete-document`, so affected style values stay unresolved instead of following a
+//! wrong tree. Valid bare `>` and unambiguous `&` remain accepted, and well-formed tables do not
+//! produce recovery evidence.
+
+use crate::html_tokenizer::{
+    HtmlTokenizer, HtmlTokenizerAttribute, HtmlTokenizerState, HtmlTokenizerToken,
+    HtmlTokenizerTokenKind,
+};
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum HtmlAttributeNamespace {
+    XLink,
+    Xml,
+    Xmlns,
+}
+
+impl HtmlAttributeNamespace {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::XLink => "http://www.w3.org/1999/xlink",
+            Self::Xml => "http://www.w3.org/XML/1998/namespace",
+            Self::Xmlns => "http://www.w3.org/2000/xmlns/",
+        }
+    }
+}
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct HtmlAttribute {
+    /// The attribute local name after the HTML Standard's foreign-content adjustment.
+    /// Use `qualified_name` when serializing or transferring source facts.
     pub name: String,
     pub value: Option<String>,
+    pub namespace: Option<HtmlAttributeNamespace>,
+    pub prefix: Option<&'static str>,
+}
+
+impl HtmlAttribute {
+    pub fn qualified_name(&self) -> String {
+        self.prefix.map_or_else(
+            || self.name.clone(),
+            |prefix| format!("{prefix}:{}", self.name),
+        )
+    }
+
+    fn qualified_name_eq(&self, other: &str) -> bool {
+        if let Some(prefix) = self.prefix {
+            let Some((prefix_other, local_other)) = other.split_once(':') else {
+                return false;
+            };
+            prefix.eq_ignore_ascii_case(prefix_other) && self.name.eq_ignore_ascii_case(local_other)
+        } else {
+            !other.contains(':') && self.name.eq_ignore_ascii_case(other)
+        }
+    }
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -22,7 +87,9 @@ pub enum HtmlNodeKind {
         raw_text_range: Option<(usize, usize)>,
         self_closing: bool,
     },
-    Text,
+    Text {
+        text: String,
+    },
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -37,28 +104,28 @@ impl HtmlNode {
     pub fn tag(&self) -> Option<&str> {
         match &self.kind {
             HtmlNodeKind::Element { tag, .. } => Some(tag.as_str()),
-            HtmlNodeKind::Document | HtmlNodeKind::Text => None,
+            HtmlNodeKind::Document | HtmlNodeKind::Text { .. } => None,
         }
     }
 
     pub fn attrs(&self) -> &[HtmlAttribute] {
         match &self.kind {
             HtmlNodeKind::Element { attrs, .. } => attrs.as_slice(),
-            HtmlNodeKind::Document | HtmlNodeKind::Text => &[],
+            HtmlNodeKind::Document | HtmlNodeKind::Text { .. } => &[],
         }
     }
 
     pub fn attr(&self, name: &str) -> Option<Option<&str>> {
         self.attrs()
             .iter()
-            .find(|attr| attr.name.eq_ignore_ascii_case(name))
+            .find(|attr| attr.qualified_name_eq(name))
             .map(|attr| attr.value.as_deref())
     }
 
     pub fn raw_text_range(&self) -> Option<(usize, usize)> {
         match &self.kind {
             HtmlNodeKind::Element { raw_text_range, .. } => *raw_text_range,
-            HtmlNodeKind::Document | HtmlNodeKind::Text => None,
+            HtmlNodeKind::Document | HtmlNodeKind::Text { .. } => None,
         }
     }
 }
@@ -101,10 +168,11 @@ struct StackEntry {
     index: usize,
     tag: String,
     namespace: Namespace,
+    html_integration_point: bool,
 }
 
-fn is_html_whitespace(byte: u8) -> bool {
-    matches!(byte, b' ' | b'\t' | b'\n' | b'\r' | 0x0c)
+fn is_html_whitespace_char(ch: char) -> bool {
+    matches!(ch, ' ' | '\t' | '\n' | '\r' | '\u{000c}')
 }
 
 fn is_void_element(tag: &str) -> bool {
@@ -162,6 +230,24 @@ fn is_rawtext_element(tag: &str) -> bool {
     )
 }
 
+// HTML Standard "in head" insertion-mode element kinds relevant to static markup.
+fn is_head_content_element(tag: &str) -> bool {
+    matches!(
+        tag,
+        "base"
+            | "basefont"
+            | "bgsound"
+            | "link"
+            | "meta"
+            | "noframes"
+            | "noscript"
+            | "script"
+            | "style"
+            | "template"
+            | "title"
+    )
+}
+
 fn is_p_closing_tag(tag: &str) -> bool {
     matches!(
         tag,
@@ -200,59 +286,880 @@ fn is_p_closing_tag(tag: &str) -> bool {
     )
 }
 
-fn is_svg_html_integration_point(tag: &str) -> bool {
-    matches!(tag, "foreignobject" | "desc" | "title")
+// HTML Standard §13.2.6.1, "adjust SVG attributes".
+const SVG_ATTRIBUTE_ADJUSTMENTS: &[(&str, &str)] = &[
+    ("attributename", "attributeName"),
+    ("attributetype", "attributeType"),
+    ("basefrequency", "baseFrequency"),
+    ("baseprofile", "baseProfile"),
+    ("calcmode", "calcMode"),
+    ("clippathunits", "clipPathUnits"),
+    ("diffuseconstant", "diffuseConstant"),
+    ("edgemode", "edgeMode"),
+    ("filterunits", "filterUnits"),
+    ("glyphref", "glyphRef"),
+    ("gradienttransform", "gradientTransform"),
+    ("gradientunits", "gradientUnits"),
+    ("kernelmatrix", "kernelMatrix"),
+    ("kernelunitlength", "kernelUnitLength"),
+    ("keypoints", "keyPoints"),
+    ("keysplines", "keySplines"),
+    ("keytimes", "keyTimes"),
+    ("lengthadjust", "lengthAdjust"),
+    ("limitingconeangle", "limitingConeAngle"),
+    ("markerheight", "markerHeight"),
+    ("markerunits", "markerUnits"),
+    ("markerwidth", "markerWidth"),
+    ("maskcontentunits", "maskContentUnits"),
+    ("maskunits", "maskUnits"),
+    ("numoctaves", "numOctaves"),
+    ("pathlength", "pathLength"),
+    ("patterncontentunits", "patternContentUnits"),
+    ("patterntransform", "patternTransform"),
+    ("patternunits", "patternUnits"),
+    ("pointsatx", "pointsAtX"),
+    ("pointsaty", "pointsAtY"),
+    ("pointsatz", "pointsAtZ"),
+    ("preservealpha", "preserveAlpha"),
+    ("preserveaspectratio", "preserveAspectRatio"),
+    ("primitiveunits", "primitiveUnits"),
+    ("refx", "refX"),
+    ("refy", "refY"),
+    ("repeatcount", "repeatCount"),
+    ("repeatdur", "repeatDur"),
+    ("requiredextensions", "requiredExtensions"),
+    ("requiredfeatures", "requiredFeatures"),
+    ("specularconstant", "specularConstant"),
+    ("specularexponent", "specularExponent"),
+    ("spreadmethod", "spreadMethod"),
+    ("startoffset", "startOffset"),
+    ("stddeviation", "stdDeviation"),
+    ("stitchtiles", "stitchTiles"),
+    ("surfacescale", "surfaceScale"),
+    ("systemlanguage", "systemLanguage"),
+    ("tablevalues", "tableValues"),
+    ("targetx", "targetX"),
+    ("targety", "targetY"),
+    ("textlength", "textLength"),
+    ("viewbox", "viewBox"),
+    ("viewtarget", "viewTarget"),
+    ("xchannelselector", "xChannelSelector"),
+    ("ychannelselector", "yChannelSelector"),
+    ("zoomandpan", "zoomAndPan"),
+];
+
+// HTML Standard §13.2.6.1, "adjust foreign attributes".
+const FOREIGN_ATTRIBUTE_ADJUSTMENTS: &[(
+    &str,
+    Option<&'static str>,
+    &str,
+    HtmlAttributeNamespace,
+)] = &[
+    (
+        "xlink:actuate",
+        Some("xlink"),
+        "actuate",
+        HtmlAttributeNamespace::XLink,
+    ),
+    (
+        "xlink:arcrole",
+        Some("xlink"),
+        "arcrole",
+        HtmlAttributeNamespace::XLink,
+    ),
+    (
+        "xlink:href",
+        Some("xlink"),
+        "href",
+        HtmlAttributeNamespace::XLink,
+    ),
+    (
+        "xlink:role",
+        Some("xlink"),
+        "role",
+        HtmlAttributeNamespace::XLink,
+    ),
+    (
+        "xlink:show",
+        Some("xlink"),
+        "show",
+        HtmlAttributeNamespace::XLink,
+    ),
+    (
+        "xlink:title",
+        Some("xlink"),
+        "title",
+        HtmlAttributeNamespace::XLink,
+    ),
+    (
+        "xlink:type",
+        Some("xlink"),
+        "type",
+        HtmlAttributeNamespace::XLink,
+    ),
+    ("xml:lang", Some("xml"), "lang", HtmlAttributeNamespace::Xml),
+    (
+        "xml:space",
+        Some("xml"),
+        "space",
+        HtmlAttributeNamespace::Xml,
+    ),
+    ("xmlns", None, "xmlns", HtmlAttributeNamespace::Xmlns),
+    (
+        "xmlns:xlink",
+        Some("xmlns"),
+        "xlink",
+        HtmlAttributeNamespace::Xmlns,
+    ),
+];
+
+fn adjust_foreign_attributes(attrs: &mut [HtmlAttribute], namespace: Namespace) {
+    for attr in attrs {
+        if namespace == Namespace::MathMl && attr.name == "definitionurl" {
+            // HTML Standard §13.2.6.1, "adjust MathML attributes".
+            attr.name = "definitionURL".into();
+        }
+        if namespace == Namespace::Svg
+            && let Some((_, adjusted)) = SVG_ATTRIBUTE_ADJUSTMENTS
+                .iter()
+                .find(|(token_name, _)| *token_name == attr.name)
+        {
+            attr.name = (*adjusted).into();
+        }
+        if let Some((_, prefix, local_name, attribute_namespace)) = FOREIGN_ATTRIBUTE_ADJUSTMENTS
+            .iter()
+            .find(|(token_name, _, _, _)| *token_name == attr.name)
+        {
+            attr.name = (*local_name).into();
+            attr.prefix = *prefix;
+            attr.namespace = Some(*attribute_namespace);
+        }
+    }
 }
 
-fn is_mathml_html_integration_point(tag: &str) -> bool {
-    matches!(tag, "annotation-xml" | "mi" | "mo" | "mn" | "ms" | "mtext")
+// HTML Standard §13.2.6.1, SVG tag-name adjustment table used when a start tag appears in
+// the SVG namespace.
+const SVG_TAG_NAME_ADJUSTMENTS: &[(&str, &str)] = &[
+    ("altglyph", "altGlyph"),
+    ("altglyphdef", "altGlyphDef"),
+    ("altglyphitem", "altGlyphItem"),
+    ("animatecolor", "animateColor"),
+    ("animatemotion", "animateMotion"),
+    ("animatetransform", "animateTransform"),
+    ("clippath", "clipPath"),
+    ("feblend", "feBlend"),
+    ("fecolormatrix", "feColorMatrix"),
+    ("fecomponenttransfer", "feComponentTransfer"),
+    ("fecomposite", "feComposite"),
+    ("feconvolvematrix", "feConvolveMatrix"),
+    ("fediffuselighting", "feDiffuseLighting"),
+    ("fedisplacementmap", "feDisplacementMap"),
+    ("fedistantlight", "feDistantLight"),
+    ("fedropshadow", "feDropShadow"),
+    ("feflood", "feFlood"),
+    ("fefunca", "feFuncA"),
+    ("fefuncb", "feFuncB"),
+    ("fefuncg", "feFuncG"),
+    ("fefuncr", "feFuncR"),
+    ("fegaussianblur", "feGaussianBlur"),
+    ("feimage", "feImage"),
+    ("femerge", "feMerge"),
+    ("femergenode", "feMergeNode"),
+    ("femorphology", "feMorphology"),
+    ("feoffset", "feOffset"),
+    ("fepointlight", "fePointLight"),
+    ("fespecularlighting", "feSpecularLighting"),
+    ("fespotlight", "feSpotLight"),
+    ("fetile", "feTile"),
+    ("feturbulence", "feTurbulence"),
+    ("foreignobject", "foreignObject"),
+    ("glyphref", "glyphRef"),
+    ("lineargradient", "linearGradient"),
+    ("radialgradient", "radialGradient"),
+    ("textpath", "textPath"),
+];
+
+fn adjust_svg_tag_name(tag: &mut String, namespace: Namespace) {
+    if namespace == Namespace::Svg
+        && let Some((_, adjusted)) = SVG_TAG_NAME_ADJUSTMENTS
+            .iter()
+            .find(|(token_name, _)| *token_name == tag)
+    {
+        *tag = (*adjusted).into();
+    }
 }
 
-fn starts_with_ignore_ascii_case(bytes: &[u8], at: usize, needle: &[u8]) -> bool {
-    bytes
-        .get(at..at + needle.len())
-        .is_some_and(|slice| slice.eq_ignore_ascii_case(needle))
+// HTML Standard §13.2.6.2, formatting elements reconstructed by the adoption agency
+// algorithm. This parser does not implement that relocation algorithm; crossings involving
+// these elements are therefore structural recovery evidence.
+fn is_formatting_element(tag: &str) -> bool {
+    matches!(
+        tag,
+        "a" | "b"
+            | "big"
+            | "code"
+            | "em"
+            | "font"
+            | "i"
+            | "nobr"
+            | "s"
+            | "small"
+            | "strike"
+            | "strong"
+            | "tt"
+            | "u"
+    )
 }
 
-fn matches_close_tag(bytes: &[u8], at: usize, tag: &[u8]) -> Option<usize> {
-    if bytes.get(at) != Some(&b'<') || bytes.get(at + 1) != Some(&b'/') {
-        return None;
+// HTML Standard §13.2.6.2, start tags that break out of foreign content. `font` is a
+// breakout only with one of the three attributes listed in the standard.
+fn is_foreign_content_breakout(tag: &str, attrs: &[HtmlTokenizerAttribute]) -> bool {
+    if matches!(
+        tag,
+        "b" | "big"
+            | "blockquote"
+            | "body"
+            | "br"
+            | "center"
+            | "code"
+            | "dd"
+            | "div"
+            | "dl"
+            | "dt"
+            | "em"
+            | "embed"
+            | "h1"
+            | "h2"
+            | "h3"
+            | "h4"
+            | "h5"
+            | "h6"
+            | "head"
+            | "hr"
+            | "i"
+            | "img"
+            | "li"
+            | "listing"
+            | "menu"
+            | "meta"
+            | "nobr"
+            | "ol"
+            | "p"
+            | "pre"
+            | "ruby"
+            | "s"
+            | "small"
+            | "span"
+            | "strong"
+            | "strike"
+            | "sub"
+            | "sup"
+            | "table"
+            | "tt"
+            | "u"
+            | "ul"
+            | "var"
+    ) {
+        return true;
     }
-    let name_start = at + 2;
-    let name_end = name_start + tag.len();
-    if !starts_with_ignore_ascii_case(bytes, name_start, tag) {
-        return None;
-    }
-    let next = *bytes.get(name_end)?;
-    if is_html_whitespace(next) || next == b'/' || next == b'>' {
-        Some(name_end)
-    } else {
-        None
-    }
+    tag == "font"
+        && attrs
+            .iter()
+            .any(|attr| matches!(attr.name.as_str(), "color" | "face" | "size"))
 }
 
-fn matches_open_tag_prefix(bytes: &[u8], at: usize, tag: &[u8]) -> bool {
-    if bytes.get(at) != Some(&b'<') {
-        return false;
-    }
-    let name_start = at + 1;
-    let name_end = name_start + tag.len();
-    if !starts_with_ignore_ascii_case(bytes, name_start, tag) {
-        return false;
-    }
-    bytes
-        .get(name_end)
-        .is_some_and(|next| is_html_whitespace(*next) || *next == b'/' || *next == b'>')
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum RawCaptureKind {
+    RawText,
+    Rcdata,
 }
 
-struct Parser<'a> {
-    src: &'a str,
-    bytes: &'a [u8],
-    pos: usize,
+#[derive(Clone, Debug)]
+struct RawCapture {
+    element: usize,
+    kind: RawCaptureKind,
+    start: usize,
+}
+
+#[derive(Clone, Debug)]
+struct PendingText {
+    parent: usize,
+    start: usize,
+    end: usize,
+    text: String,
+}
+
+struct Parser {
+    tokenizer: HtmlTokenizer,
+    input_len: usize,
     nodes: Vec<HtmlNode>,
     stack: Vec<StackEntry>,
     parse_errors: bool,
     first_error_byte: Option<usize>,
+    pending_text: Option<PendingText>,
+    raw_capture: Option<RawCapture>,
+    document_mode: Option<HtmlDocumentMode>,
+    saw_html_start: bool,
+    structural_recovery_noted: bool,
+}
+
+impl Parser {
+    fn new(src: &str) -> Self {
+        Self {
+            tokenizer: HtmlTokenizer::new(src),
+            input_len: src.len(),
+            nodes: vec![HtmlNode {
+                kind: HtmlNodeKind::Document,
+                start: 0,
+                end: src.len(),
+                children: Vec::new(),
+            }],
+            stack: Vec::new(),
+            parse_errors: false,
+            first_error_byte: None,
+            pending_text: None,
+            raw_capture: None,
+            document_mode: None,
+            saw_html_start: false,
+            structural_recovery_noted: false,
+        }
+    }
+
+    fn note_error(&mut self, at: usize) {
+        self.parse_errors = true;
+        if self
+            .first_error_byte
+            .is_none_or(|first_error| at < first_error)
+        {
+            self.first_error_byte = Some(at);
+        }
+    }
+
+    fn current_parent(&self) -> usize {
+        self.stack.last().map_or(0, |entry| entry.index)
+    }
+
+    fn current_namespace(&self) -> Namespace {
+        let Some(top) = self.stack.last() else {
+            return Namespace::Html;
+        };
+        if top.namespace == Namespace::Html || top.html_integration_point {
+            Namespace::Html
+        } else {
+            top.namespace
+        }
+    }
+
+    fn close_top(&mut self, end: usize) {
+        if let Some(entry) = self.stack.pop() {
+            self.nodes[entry.index].end = end;
+        }
+    }
+
+    fn flush_text(&mut self) {
+        let Some(pending) = self.pending_text.take() else {
+            return;
+        };
+        if pending.text.is_empty() {
+            return;
+        }
+        let index = self.nodes.len();
+        self.nodes.push(HtmlNode {
+            kind: HtmlNodeKind::Text { text: pending.text },
+            start: pending.start,
+            end: pending.end,
+            children: Vec::new(),
+        });
+        self.nodes[pending.parent].children.push(index);
+    }
+
+    fn push_text(&mut self, text: String, start: usize, end: usize, parent: usize) {
+        if text.is_empty() {
+            return;
+        }
+        if let Some(pending) = &mut self.pending_text
+            && pending.parent == parent
+        {
+            pending.text.push_str(&text);
+            pending.end = pending.end.max(end);
+            return;
+        }
+        self.flush_text();
+        self.pending_text = Some(PendingText {
+            parent,
+            start,
+            end,
+            text,
+        });
+    }
+
+    fn note_unsupported_structure(&mut self, at: usize) {
+        if !self.structural_recovery_noted {
+            self.note_error(at);
+            self.structural_recovery_noted = true;
+        }
+    }
+
+    fn detect_insertion_mode_relocation_for_start(&mut self, tag: &str, at: usize) {
+        if !self.saw_html_start {
+            if tag == "html" {
+                self.saw_html_start = true;
+            } else {
+                // The standard synthesizes `html` (and usually `head`/`body`) here. Those
+                // insertion modes are outside the supported subset, so mark the tree recovered.
+                self.note_unsupported_structure(at);
+            }
+            return;
+        }
+        let Some(top) = self.stack.last() else {
+            return;
+        };
+        if top.tag == "html" && !matches!(tag, "head" | "body" | "frameset") {
+            // Flow or metadata content directly under `html` requires implicit head/body
+            // insertion rather than source-order nesting.
+            self.note_unsupported_structure(at);
+        } else if top.tag == "head" && !is_head_content_element(tag) && tag != "body" {
+            // Non-head content closes `head` in the standard and is then inserted in `body`.
+            self.note_unsupported_structure(at);
+        }
+    }
+
+    fn detect_insertion_mode_relocation_for_text(&mut self, text: &str, at: usize) {
+        if text.chars().all(is_html_whitespace_char) {
+            return;
+        }
+        if !self.saw_html_start {
+            self.note_unsupported_structure(at);
+            return;
+        }
+        let Some(top) = self.stack.last() else {
+            self.note_unsupported_structure(at);
+            return;
+        };
+        if top.tag == "html"
+            || (top.tag == "head" && !self.stack.iter().any(|entry| entry.tag == "body"))
+        {
+            self.note_unsupported_structure(at);
+        }
+    }
+
+    fn apply_implicit_closures(&mut self, incoming: &str, tag_start: usize) {
+        if self.current_namespace() != Namespace::Html {
+            return;
+        }
+        if is_p_closing_tag(incoming) && self.formatting_element_crosses_p_scope() {
+            // Reconstructing active formatting elements after closing `p` requires the
+            // adoption-agency/list-of-active-formatting-elements machinery. Mark the input
+            // as recovered rather than treating the simple nesting as a browser-equivalent tree.
+            self.note_error(tag_start);
+        }
+        if incoming == "body" || incoming == "frameset" {
+            if let Some(entry) = self.stack.last()
+                && entry.tag == "head"
+            {
+                self.close_top(tag_start);
+            }
+            return;
+        }
+        if let Some(entry) = self.stack.last()
+            && entry.tag == "colgroup"
+            && incoming != "col"
+            && incoming != "template"
+        {
+            self.close_top(tag_start);
+        }
+        if is_p_closing_tag(incoming) {
+            if let Some(entry) = self.stack.last()
+                && entry.tag == "p"
+            {
+                self.close_top(tag_start);
+            }
+        }
+        match incoming {
+            "li" => self.close_same_scope(&["li"], &["ul", "ol", "menu", "template"], tag_start),
+            "dt" | "dd" => {
+                self.close_same_scope(&["dt", "dd"], &["dl", "template"], tag_start);
+            }
+            "option" => self.close_same_scope(&["option"], &["select", "template"], tag_start),
+            "optgroup" => {
+                self.close_same_scope(&["option", "optgroup"], &["select", "template"], tag_start);
+            }
+            "rp" | "rt" => self.close_same_scope(&["rp", "rt"], &["ruby", "template"], tag_start),
+            "thead" | "tbody" | "tfoot" => self.close_same_scope(
+                &["td", "th", "tr", "thead", "tbody", "tfoot", "colgroup"],
+                &["table", "template"],
+                tag_start,
+            ),
+            "tr" => self.close_same_scope(
+                &["td", "th", "tr", "colgroup"],
+                &["table", "thead", "tbody", "tfoot", "template"],
+                tag_start,
+            ),
+            "td" | "th" => self.close_same_scope(
+                &["td", "th"],
+                &["tr", "table", "thead", "tbody", "tfoot", "template"],
+                tag_start,
+            ),
+            _ => {}
+        }
+    }
+
+    fn formatting_element_crosses_p_scope(&self) -> bool {
+        let mut formatting_seen = false;
+        for entry in self.stack.iter().rev() {
+            if formatting_seen && entry.tag == "p" {
+                return true;
+            }
+            if is_formatting_element(&entry.tag) {
+                formatting_seen = true;
+            }
+            if matches!(
+                entry.tag.as_str(),
+                "applet"
+                    | "button"
+                    | "caption"
+                    | "html"
+                    | "marquee"
+                    | "object"
+                    | "table"
+                    | "td"
+                    | "template"
+                    | "th"
+            ) {
+                break;
+            }
+        }
+        false
+    }
+
+    fn close_same_scope(&mut self, closable: &[&str], barriers: &[&str], end: usize) {
+        while let Some(top) = self.stack.last() {
+            if barriers.contains(&top.tag.as_str()) {
+                break;
+            }
+            if closable.contains(&top.tag.as_str()) {
+                self.close_top(end);
+            } else {
+                break;
+            }
+        }
+    }
+
+    fn in_table_text_position(&self) -> bool {
+        self.stack.last().is_some_and(|entry| {
+            matches!(
+                entry.tag.as_str(),
+                "table" | "tbody" | "thead" | "tfoot" | "tr"
+            )
+        })
+    }
+
+    fn detect_table_start_tag(&mut self, tag: &str, at: usize) {
+        let Some(top) = self.stack.last() else {
+            return;
+        };
+        let allowed = match top.tag.as_str() {
+            "table" => matches!(
+                tag,
+                "caption"
+                    | "colgroup"
+                    | "col"
+                    | "tbody"
+                    | "tfoot"
+                    | "thead"
+                    | "tr"
+                    | "script"
+                    | "style"
+                    | "template"
+            ),
+            "tbody" | "thead" | "tfoot" => matches!(tag, "tr" | "script" | "template"),
+            "tr" => matches!(tag, "td" | "th" | "script" | "template"),
+            _ => return,
+        };
+        if !allowed {
+            // Foster parenting would relocate this node outside the table. The supported
+            // subset keeps the source order but marks the document incomplete instead of
+            // claiming browser-equivalent structure.
+            self.note_error(at);
+        }
+    }
+
+    fn process_character(&mut self, text: String, start: usize, end: usize) {
+        if let Some(capture) = &mut self.raw_capture
+            && capture.kind == RawCaptureKind::RawText
+        {
+            return;
+        }
+        let mut text = text;
+        self.detect_insertion_mode_relocation_for_text(&text, start);
+        if self.current_namespace() != Namespace::Html && text.contains('\0') {
+            self.note_error(start);
+            text = text.replace('\0', "\u{fffd}");
+        }
+        if self.in_table_text_position() && text.chars().any(|ch| !is_html_whitespace_char(ch)) {
+            // Non-whitespace table text is foster-parented by the standard. That relocation is
+            // outside the supported subset, so retain it in source order but mark recovery.
+            self.note_error(start);
+        }
+        let parent = self.current_parent();
+        self.push_text(text, start, end, parent);
+    }
+
+    fn finish_raw_capture(&mut self, body_end: usize) {
+        let Some(capture) = self.raw_capture.take() else {
+            return;
+        };
+        if capture.kind == RawCaptureKind::RawText
+            && body_end > capture.start
+            && let HtmlNodeKind::Element { raw_text_range, .. } =
+                &mut self.nodes[capture.element].kind
+        {
+            *raw_text_range = Some((capture.start, body_end));
+        }
+    }
+
+    fn process_start_tag(
+        &mut self,
+        token_name: String,
+        token_attrs: Vec<HtmlTokenizerAttribute>,
+        self_closing: bool,
+        token_start: usize,
+        token_end: usize,
+    ) {
+        self.flush_text();
+        self.detect_insertion_mode_relocation_for_start(&token_name, token_start);
+        self.apply_implicit_closures(&token_name, token_start);
+        if self.current_namespace() != Namespace::Html
+            && is_foreign_content_breakout(&token_name, &token_attrs)
+        {
+            // The standard pops out of foreign content for these tags. That insertion-mode
+            // transition is outside the implemented subset; mark the tree as recovered.
+            self.note_error(token_start);
+        }
+        self.detect_table_start_tag(&token_name, token_start);
+
+        let parent_namespace = self.current_namespace();
+        let element_namespace = match parent_namespace {
+            Namespace::Html => match token_name.as_str() {
+                "svg" => Namespace::Svg,
+                "math" => Namespace::MathMl,
+                _ => Namespace::Html,
+            },
+            Namespace::Svg => Namespace::Svg,
+            Namespace::MathMl => Namespace::MathMl,
+        };
+        let mut tag = token_name;
+        adjust_svg_tag_name(&mut tag, parent_namespace);
+        let mut attrs: Vec<HtmlAttribute> = token_attrs
+            .into_iter()
+            .map(|attr| HtmlAttribute {
+                name: attr.name,
+                value: attr.has_value.then_some(attr.value),
+                namespace: None,
+                prefix: None,
+            })
+            .collect();
+        if element_namespace != Namespace::Html {
+            adjust_foreign_attributes(&mut attrs, element_namespace);
+        }
+
+        let html_integration_point = match element_namespace {
+            Namespace::Html => false,
+            Namespace::Svg => matches!(tag.as_str(), "foreignObject" | "desc" | "title"),
+            Namespace::MathMl => {
+                matches!(tag.as_str(), "mi" | "mo" | "mn" | "ms" | "mtext")
+                    || (tag == "annotation-xml"
+                        && attrs.iter().any(|attr| {
+                            attr.name == "encoding"
+                                && attr.value.as_deref().is_some_and(|value| {
+                                    ascii_eq(value, "text/html")
+                                        || ascii_eq(value, "application/xhtml+xml")
+                                })
+                        }))
+            }
+        };
+
+        let parent = self.current_parent();
+        let index = self.nodes.len();
+        self.nodes.push(HtmlNode {
+            kind: HtmlNodeKind::Element {
+                tag: tag.clone(),
+                attrs,
+                start_tag_start: token_start,
+                start_tag_end: token_end,
+                raw_text_range: None,
+                self_closing,
+            },
+            start: token_start,
+            end: token_end,
+            children: Vec::new(),
+        });
+        self.nodes[parent].children.push(index);
+
+        let html_void = element_namespace == Namespace::Html && is_void_element(&tag);
+        if element_namespace == Namespace::Html && self_closing && !html_void {
+            // Self-closing syntax on a non-void HTML element is a tree-construction parse
+            // error; the element remains open, matching the standard's recovery.
+            self.note_error(token_start);
+        }
+        if html_void || (element_namespace != Namespace::Html && self_closing) {
+            return;
+        }
+
+        self.stack.push(StackEntry {
+            index,
+            tag: tag.clone(),
+            namespace: element_namespace,
+            html_integration_point,
+        });
+        if element_namespace == Namespace::Html {
+            if tag == "script" {
+                self.raw_capture = Some(RawCapture {
+                    element: index,
+                    kind: RawCaptureKind::RawText,
+                    start: token_end,
+                });
+                self.tokenizer.set_state(HtmlTokenizerState::ScriptData);
+            } else if is_rawtext_element(&tag) {
+                self.raw_capture = Some(RawCapture {
+                    element: index,
+                    kind: RawCaptureKind::RawText,
+                    start: token_end,
+                });
+                self.tokenizer.set_state(HtmlTokenizerState::Rawtext);
+            } else if is_rcdata_element(&tag) {
+                self.raw_capture = Some(RawCapture {
+                    element: index,
+                    kind: RawCaptureKind::Rcdata,
+                    start: token_end,
+                });
+                self.tokenizer.set_state(HtmlTokenizerState::Rcdata);
+            } else if tag == "plaintext" {
+                self.tokenizer.set_state(HtmlTokenizerState::Plaintext);
+            }
+        }
+    }
+
+    fn process_end_tag(&mut self, tag: String, token_start: usize, token_end: usize) {
+        self.flush_text();
+        let ends_raw_capture = self.raw_capture.as_ref().is_some_and(|capture| {
+            self.nodes[capture.element]
+                .tag()
+                .is_some_and(|capture_tag| capture_tag.to_ascii_lowercase() == tag)
+        });
+        if ends_raw_capture {
+            self.finish_raw_capture(token_start);
+        }
+
+        let mut match_pos = None;
+        for index in (0..self.stack.len()).rev() {
+            if self.stack[index].tag.to_ascii_lowercase() == tag {
+                match_pos = Some(index);
+                break;
+            }
+            if self.stack[index].tag == "template" {
+                break;
+            }
+        }
+        let Some(match_pos) = match_pos else {
+            self.note_error(token_start);
+            return;
+        };
+        if is_formatting_element(&tag) && match_pos + 1 != self.stack.len() {
+            // Crossing a formatting element requires the adoption agency algorithm.
+            self.note_error(token_start);
+        }
+        for index in (match_pos + 1..self.stack.len()).rev() {
+            if !is_optional_end_tag(&self.stack[index].tag) {
+                self.note_error(token_start);
+            }
+            self.close_top(token_start);
+        }
+        self.close_top(token_end);
+    }
+
+    fn note_document_mode_token(&mut self, token: &HtmlTokenizerToken) {
+        if self.document_mode.is_some() {
+            return;
+        }
+        match &token.kind {
+            HtmlTokenizerTokenKind::Character(text)
+                if text.chars().all(is_html_whitespace_char) => {}
+            HtmlTokenizerTokenKind::Comment(_) => {}
+            HtmlTokenizerTokenKind::Doctype {
+                name,
+                public_id,
+                system_id,
+                force_quirks,
+            } => {
+                self.document_mode = Some(doctype_mode(&DoctypeToken {
+                    name: name.clone(),
+                    public_id: public_id.clone(),
+                    system_id: system_id.clone(),
+                    force_quirks: *force_quirks,
+                }));
+            }
+            HtmlTokenizerTokenKind::StartTag { .. }
+            | HtmlTokenizerTokenKind::EndTag { .. }
+            | HtmlTokenizerTokenKind::ProcessingInstruction { .. }
+            | HtmlTokenizerTokenKind::Character(_) => {
+                self.document_mode = Some(HtmlDocumentMode::Quirks);
+            }
+        }
+    }
+
+    fn process_token(&mut self, token: HtmlTokenizerToken) {
+        self.note_document_mode_token(&token);
+        match token.kind {
+            HtmlTokenizerTokenKind::Character(text) => {
+                self.process_character(text, token.start, token.end);
+            }
+            HtmlTokenizerTokenKind::StartTag {
+                name,
+                attrs,
+                self_closing,
+            } => {
+                self.process_start_tag(name, attrs, self_closing, token.start, token.end);
+            }
+            HtmlTokenizerTokenKind::EndTag { name } => {
+                self.process_end_tag(name, token.start, token.end);
+            }
+            HtmlTokenizerTokenKind::Comment(_)
+            | HtmlTokenizerTokenKind::Doctype { .. }
+            | HtmlTokenizerTokenKind::ProcessingInstruction { .. } => {
+                self.flush_text();
+            }
+        }
+    }
+
+    fn run(mut self) -> HtmlDocument {
+        loop {
+            let foreign = self.current_namespace() != Namespace::Html;
+            self.tokenizer.set_foreign_content(foreign);
+            let Some(token) = self.tokenizer.next_token() else {
+                break;
+            };
+            self.process_token(token);
+        }
+        self.flush_text();
+        self.finish_raw_capture(self.input_len);
+        let tokenizer_errors = self.tokenizer.errors().to_vec();
+        for error in tokenizer_errors {
+            self.note_error(error.byte);
+        }
+        while let Some(entry) = self.stack.pop() {
+            if !is_optional_end_tag(&entry.tag) {
+                self.note_error(self.nodes[entry.index].start);
+            }
+            self.nodes[entry.index].end = self.input_len;
+        }
+        HtmlDocument {
+            nodes: self.nodes,
+            parse_errors: self.parse_errors,
+            first_error_byte: self.first_error_byte,
+            document_mode: self.document_mode.unwrap_or(HtmlDocumentMode::Quirks),
+        }
+    }
 }
 
 #[derive(Clone, Debug, Default)]
@@ -381,773 +1288,9 @@ fn doctype_mode(token: &DoctypeToken) -> HtmlDocumentMode {
     }
 }
 
-fn skip_ascii_whitespace(bytes: &[u8], mut pos: usize) -> usize {
-    while pos < bytes.len() && is_html_whitespace(bytes[pos]) {
-        pos += 1;
-    }
-    pos
-}
-
-fn consume_ascii_case_insensitive(bytes: &[u8], pos: usize, text: &[u8]) -> Option<usize> {
-    bytes
-        .get(pos..pos + text.len())
-        .filter(|part| part.eq_ignore_ascii_case(text))
-        .map(|_| pos + text.len())
-}
-
-fn consume_quoted(bytes: &[u8], mut pos: usize) -> Option<(String, usize)> {
-    pos = skip_ascii_whitespace(bytes, pos);
-    let quote = *bytes.get(pos)?;
-    if !matches!(quote, b'"' | b'\'') {
-        return None;
-    }
-    pos += 1;
-    let start = pos;
-    while pos < bytes.len() && bytes[pos] != quote {
-        pos += 1;
-    }
-    if pos >= bytes.len() {
-        return None;
-    }
-    let value = String::from_utf8_lossy(&bytes[start..pos]).into_owned();
-    Some((value, pos + 1))
-}
-
-/// Lex the parts of a DOCTYPE token needed by the initial insertion mode. Malformed or
-/// truncated tokens force quirks; the exact parse-error recovery details that do not affect
-/// the mode stay with the tree builder's ordinary recovery evidence.
-fn lex_doctype(bytes: &[u8], start: usize) -> DoctypeToken {
-    let mut token = DoctypeToken::default();
-    let mut pos = start + "<!doctype".len();
-    if pos >= bytes.len() {
-        token.force_quirks = true;
-        return token;
-    }
-    pos = skip_ascii_whitespace(bytes, pos);
-    if bytes.get(pos) == Some(&b'>') {
-        token.force_quirks = true;
-        return token;
-    }
-    let name_start = pos;
-    while pos < bytes.len() && !is_html_whitespace(bytes[pos]) && bytes[pos] != b'>' {
-        pos += 1;
-    }
-    if pos == name_start {
-        token.force_quirks = true;
-        return token;
-    }
-    token.name = Some(String::from_utf8_lossy(&bytes[name_start..pos]).to_ascii_lowercase());
-    pos = skip_ascii_whitespace(bytes, pos);
-    if pos >= bytes.len() {
-        token.force_quirks = true;
-        return token;
-    }
-    if bytes[pos] == b'>' {
-        return token;
-    }
-    if let Some(next) = consume_ascii_case_insensitive(bytes, pos, b"public") {
-        pos = skip_ascii_whitespace(bytes, next);
-        let Some((public, after_public)) = consume_quoted(bytes, pos) else {
-            token.force_quirks = true;
-            return token;
-        };
-        token.public_id = Some(public);
-        pos = skip_ascii_whitespace(bytes, after_public);
-        if pos < bytes.len() && bytes[pos] != b'>' {
-            if let Some((system, after_system)) = consume_quoted(bytes, pos) {
-                token.system_id = Some(system);
-                pos = after_system;
-            } else {
-                token.force_quirks = true;
-                return token;
-            }
-        }
-    } else if let Some(next) = consume_ascii_case_insensitive(bytes, pos, b"system") {
-        pos = skip_ascii_whitespace(bytes, next);
-        let Some((system, after_system)) = consume_quoted(bytes, pos) else {
-            token.force_quirks = true;
-            return token;
-        };
-        token.system_id = Some(system);
-        pos = after_system;
-    } else {
-        token.force_quirks = true;
-        return token;
-    }
-    pos = skip_ascii_whitespace(bytes, pos);
-    if pos >= bytes.len() {
-        token.force_quirks = true;
-    }
-    token
-}
-
-fn skip_comment_prefix(bytes: &[u8], mut pos: usize) -> Option<usize> {
-    if bytes.get(pos..pos + 4) != Some(b"<!--") {
-        return None;
-    }
-    pos += 4;
-    while pos + 2 < bytes.len() {
-        if bytes.get(pos..pos + 3) == Some(b"-->") {
-            return Some(pos + 3);
-        }
-        pos += 1;
-    }
-    None
-}
-
-/// The document mode chosen before the first element. Whitespace and comments may precede
-/// the DOCTYPE; any other initial token selects quirks when no conforming DOCTYPE came first.
-fn document_mode_for_source(src: &str) -> HtmlDocumentMode {
-    let bytes = src.as_bytes();
-    let mut pos = 0usize;
-    loop {
-        pos = skip_ascii_whitespace(bytes, pos);
-        if pos >= bytes.len() {
-            return HtmlDocumentMode::Quirks;
-        }
-        if let Some(next) = skip_comment_prefix(bytes, pos) {
-            pos = next;
-            continue;
-        }
-        if starts_with_ignore_ascii_case(bytes, pos, b"<!doctype") {
-            return doctype_mode(&lex_doctype(bytes, pos));
-        }
-        return HtmlDocumentMode::Quirks;
-    }
-}
-
-impl<'a> Parser<'a> {
-    fn new(src: &'a str) -> Self {
-        Self {
-            src,
-            bytes: src.as_bytes(),
-            pos: 0,
-            nodes: vec![HtmlNode {
-                kind: HtmlNodeKind::Document,
-                start: 0,
-                end: src.len(),
-                children: Vec::new(),
-            }],
-            stack: Vec::new(),
-            parse_errors: false,
-            first_error_byte: None,
-        }
-    }
-
-    fn note_error(&mut self, at: usize) {
-        self.parse_errors = true;
-        if self.first_error_byte.is_none() {
-            self.first_error_byte = Some(at);
-        }
-    }
-
-    fn current_parent(&self) -> usize {
-        self.stack.last().map_or(0, |entry| entry.index)
-    }
-
-    fn current_namespace(&self) -> Namespace {
-        let Some(top) = self.stack.last() else {
-            return Namespace::Html;
-        };
-        match top.namespace {
-            Namespace::Html => Namespace::Html,
-            Namespace::Svg => {
-                if is_svg_html_integration_point(&top.tag) {
-                    Namespace::Html
-                } else {
-                    Namespace::Svg
-                }
-            }
-            Namespace::MathMl => {
-                if is_mathml_html_integration_point(&top.tag) {
-                    Namespace::Html
-                } else {
-                    Namespace::MathMl
-                }
-            }
-        }
-    }
-
-    fn push_text(&mut self, start: usize, end: usize) {
-        if start >= end {
-            return;
-        }
-        let parent = self.current_parent();
-        let index = self.nodes.len();
-        self.nodes.push(HtmlNode {
-            kind: HtmlNodeKind::Text,
-            start,
-            end,
-            children: Vec::new(),
-        });
-        self.nodes[parent].children.push(index);
-    }
-
-    fn close_top(&mut self, end: usize) {
-        if let Some(entry) = self.stack.pop() {
-            self.nodes[entry.index].end = end;
-        }
-    }
-
-    fn apply_implicit_closures(&mut self, incoming: &str, tag_start: usize) {
-        if self.current_namespace() != Namespace::Html {
-            return;
-        }
-        if incoming == "body" || incoming == "frameset" {
-            if let Some(entry) = self.stack.last()
-                && entry.tag == "head"
-            {
-                self.close_top(tag_start);
-            }
-            return;
-        }
-        if let Some(entry) = self.stack.last()
-            && entry.tag == "colgroup"
-            && incoming != "col"
-            && incoming != "template"
-        {
-            self.close_top(tag_start);
-        }
-        if is_p_closing_tag(incoming) {
-            if let Some(entry) = self.stack.last()
-                && entry.tag == "p"
-            {
-                self.close_top(tag_start);
-            }
-        }
-        match incoming {
-            "li" => self.close_same_scope(&["li"], &["ul", "ol", "menu", "template"], tag_start),
-            "dt" | "dd" => self.close_same_scope(&["dt", "dd"], &["dl", "template"], tag_start),
-            "option" => self.close_same_scope(&["option"], &["select", "template"], tag_start),
-            "optgroup" => {
-                self.close_same_scope(&["option", "optgroup"], &["select", "template"], tag_start);
-            }
-            "rp" | "rt" => self.close_same_scope(&["rp", "rt"], &["ruby", "template"], tag_start),
-            "thead" | "tbody" | "tfoot" => self.close_same_scope(
-                &["td", "th", "tr", "thead", "tbody", "tfoot", "colgroup"],
-                &["table", "template"],
-                tag_start,
-            ),
-            "tr" => self.close_same_scope(
-                &["td", "th", "tr", "colgroup"],
-                &["table", "thead", "tbody", "tfoot", "template"],
-                tag_start,
-            ),
-            "td" | "th" => self.close_same_scope(
-                &["td", "th"],
-                &["tr", "table", "thead", "tbody", "tfoot", "template"],
-                tag_start,
-            ),
-            _ => {}
-        }
-    }
-
-    fn close_same_scope(&mut self, closable: &[&str], barriers: &[&str], end: usize) {
-        while let Some(top) = self.stack.last() {
-            if barriers.contains(&top.tag.as_str()) {
-                break;
-            }
-            if closable.contains(&top.tag.as_str()) {
-                self.close_top(end);
-            } else {
-                break;
-            }
-        }
-    }
-
-    fn skip_whitespace(&mut self) {
-        while self.pos < self.bytes.len() && is_html_whitespace(self.bytes[self.pos]) {
-            self.pos += 1;
-        }
-    }
-
-    fn parse_comment(&mut self, start: usize) {
-        // Starts right after `<!--`.
-        self.pos = start + 4;
-        if self.bytes.get(self.pos) == Some(&b'>') {
-            self.pos += 1;
-            return;
-        }
-        if self.bytes.get(self.pos..self.pos + 2) == Some(b"->") {
-            self.pos += 2;
-            return;
-        }
-        while self.pos < self.bytes.len() {
-            if self.bytes[self.pos] == b'-' {
-                if self.bytes.get(self.pos..self.pos + 3) == Some(b"-->") {
-                    self.pos += 3;
-                    return;
-                }
-                if self.bytes.get(self.pos..self.pos + 4) == Some(b"--!>") {
-                    self.pos += 4;
-                    return;
-                }
-            }
-            self.pos += 1;
-        }
-        self.note_error(start);
-    }
-
-    fn parse_doctype(&mut self, start: usize) {
-        self.pos = start + 9;
-        while self.pos < self.bytes.len() {
-            if self.bytes[self.pos] == b'>' {
-                self.pos += 1;
-                return;
-            }
-            self.pos += 1;
-        }
-        self.note_error(start);
-    }
-
-    fn parse_cdata(&mut self, start: usize) {
-        self.pos = start + 9;
-        while self.pos < self.bytes.len() {
-            if self.bytes.get(self.pos..self.pos + 3) == Some(b"]]>") {
-                self.push_text(start + 9, self.pos);
-                self.pos += 3;
-                return;
-            }
-            self.pos += 1;
-        }
-        self.note_error(start);
-        self.push_text(start + 9, self.pos);
-    }
-
-    fn parse_bogus_comment(&mut self, start: usize) {
-        self.note_error(start);
-        while self.pos < self.bytes.len() {
-            if self.bytes[self.pos] == b'>' {
-                self.pos += 1;
-                return;
-            }
-            self.pos += 1;
-        }
-    }
-
-    fn consume_close_tag_tail(&mut self, after_name: usize) -> usize {
-        self.pos = after_name;
-        let mut bad_tail = false;
-        while self.pos < self.bytes.len() {
-            let b = self.bytes[self.pos];
-            if b == b'>' {
-                self.pos += 1;
-                if bad_tail {
-                    self.note_error(after_name);
-                }
-                return self.pos;
-            }
-            if !is_html_whitespace(b) && b != b'/' {
-                bad_tail = true;
-            }
-            self.pos += 1;
-        }
-        self.note_error(after_name);
-        self.pos
-    }
-
-    fn parse_raw_or_rcdata(&mut self, elem_index: usize, tag: &str, rcdata: bool) {
-        let body_start = self.pos;
-        let tag_bytes = tag.as_bytes();
-        while self.pos < self.bytes.len() {
-            if self.bytes[self.pos] == b'<'
-                && let Some(after_name) = matches_close_tag(self.bytes, self.pos, tag_bytes)
-            {
-                let body_end = self.pos;
-                let close_end = self.consume_close_tag_tail(after_name);
-                if rcdata {
-                    self.push_text(body_start, body_end);
-                } else if body_end > body_start
-                    && let HtmlNodeKind::Element { raw_text_range, .. } =
-                        &mut self.nodes[elem_index].kind
-                {
-                    *raw_text_range = Some((body_start, body_end));
-                }
-                self.close_top(close_end);
-                return;
-            }
-            self.pos += 1;
-        }
-        self.note_error(body_start);
-        if rcdata {
-            self.push_text(body_start, self.pos);
-        } else if self.pos > body_start
-            && let HtmlNodeKind::Element { raw_text_range, .. } = &mut self.nodes[elem_index].kind
-        {
-            *raw_text_range = Some((body_start, self.pos));
-        }
-        self.close_top(self.pos);
-    }
-
-    fn parse_script_data(&mut self, elem_index: usize) {
-        #[derive(Clone, Copy, Eq, PartialEq)]
-        enum ScriptState {
-            Normal,
-            Escaped,
-            DoubleEscaped,
-        }
-        let body_start = self.pos;
-        let mut state = ScriptState::Normal;
-        while self.pos < self.bytes.len() {
-            match state {
-                ScriptState::Normal => {
-                    if self.bytes[self.pos] == b'<' {
-                        if let Some(after_name) = matches_close_tag(self.bytes, self.pos, b"script")
-                        {
-                            let body_end = self.pos;
-                            let close_end = self.consume_close_tag_tail(after_name);
-                            if body_end > body_start
-                                && let HtmlNodeKind::Element { raw_text_range, .. } =
-                                    &mut self.nodes[elem_index].kind
-                            {
-                                *raw_text_range = Some((body_start, body_end));
-                            }
-                            self.close_top(close_end);
-                            return;
-                        }
-                        if self.bytes.get(self.pos..self.pos + 4) == Some(b"<!--") {
-                            state = ScriptState::Escaped;
-                            self.pos += 4;
-                            continue;
-                        }
-                    }
-                    self.pos += 1;
-                }
-                ScriptState::Escaped => {
-                    if self.bytes[self.pos] == b'-'
-                        && self.bytes.get(self.pos..self.pos + 3) == Some(b"-->")
-                    {
-                        state = ScriptState::Normal;
-                        self.pos += 3;
-                        continue;
-                    }
-                    if self.bytes[self.pos] == b'<' {
-                        if let Some(after_name) = matches_close_tag(self.bytes, self.pos, b"script")
-                        {
-                            let body_end = self.pos;
-                            let close_end = self.consume_close_tag_tail(after_name);
-                            if body_end > body_start
-                                && let HtmlNodeKind::Element { raw_text_range, .. } =
-                                    &mut self.nodes[elem_index].kind
-                            {
-                                *raw_text_range = Some((body_start, body_end));
-                            }
-                            self.close_top(close_end);
-                            return;
-                        }
-                        if matches_open_tag_prefix(self.bytes, self.pos, b"script") {
-                            state = ScriptState::DoubleEscaped;
-                            self.pos += 7;
-                            continue;
-                        }
-                    }
-                    self.pos += 1;
-                }
-                ScriptState::DoubleEscaped => {
-                    if self.bytes[self.pos] == b'-'
-                        && self.bytes.get(self.pos..self.pos + 3) == Some(b"-->")
-                    {
-                        state = ScriptState::Normal;
-                        self.pos += 3;
-                        continue;
-                    }
-                    if self.bytes[self.pos] == b'<'
-                        && matches_close_tag(self.bytes, self.pos, b"script").is_some()
-                    {
-                        state = ScriptState::Escaped;
-                        self.pos += 8;
-                        continue;
-                    }
-                    self.pos += 1;
-                }
-            }
-        }
-        self.note_error(body_start);
-        if self.pos > body_start
-            && let HtmlNodeKind::Element { raw_text_range, .. } = &mut self.nodes[elem_index].kind
-        {
-            *raw_text_range = Some((body_start, self.pos));
-        }
-        self.close_top(self.pos);
-    }
-
-    fn parse_start_tag(&mut self, tag_start: usize) {
-        self.pos = tag_start + 1;
-        let name_start = self.pos;
-        while self.pos < self.bytes.len() {
-            let b = self.bytes[self.pos];
-            if is_html_whitespace(b) || b == b'/' || b == b'>' || b == b'<' {
-                break;
-            }
-            self.pos += 1;
-        }
-        let tag = self.src[name_start..self.pos].to_ascii_lowercase();
-        let mut attrs: Vec<HtmlAttribute> = Vec::new();
-        let mut self_closing = false;
-
-        loop {
-            self.skip_whitespace();
-            if self.pos >= self.bytes.len() {
-                self.note_error(tag_start);
-                break;
-            }
-            let b = self.bytes[self.pos];
-            if b == b'>' {
-                self.pos += 1;
-                break;
-            }
-            if b == b'/' {
-                if self.bytes.get(self.pos + 1) == Some(&b'>') {
-                    self_closing = true;
-                    self.pos += 2;
-                    break;
-                }
-                self.note_error(self.pos);
-                self.pos += 1;
-                continue;
-            }
-            let attr_start = self.pos;
-            while self.pos < self.bytes.len() {
-                let c = self.bytes[self.pos];
-                if is_html_whitespace(c) || c == b'=' || c == b'/' || c == b'>' {
-                    break;
-                }
-                if matches!(c, b'<' | b'"' | b'\'') {
-                    self.note_error(self.pos);
-                }
-                self.pos += 1;
-            }
-            let attr_name = self.src[attr_start..self.pos].to_ascii_lowercase();
-            self.skip_whitespace();
-            let value = if self.bytes.get(self.pos) == Some(&b'=') {
-                self.pos += 1;
-                self.skip_whitespace();
-                if self.pos >= self.bytes.len() {
-                    self.note_error(tag_start);
-                    Some(String::new())
-                } else if self.bytes[self.pos] == b'>' {
-                    self.note_error(self.pos);
-                    self.pos += 1;
-                    if !attr_name.is_empty() && !attrs.iter().any(|a| a.name == attr_name) {
-                        attrs.push(HtmlAttribute {
-                            name: attr_name,
-                            value: Some(String::new()),
-                        });
-                    }
-                    break;
-                } else if matches!(self.bytes[self.pos], b'"' | b'\'') {
-                    let quote = self.bytes[self.pos];
-                    self.pos += 1;
-                    let val_start = self.pos;
-                    while self.pos < self.bytes.len() && self.bytes[self.pos] != quote {
-                        self.pos += 1;
-                    }
-                    let val = self.src[val_start..self.pos].to_owned();
-                    if self.pos >= self.bytes.len() {
-                        self.note_error(tag_start);
-                    } else {
-                        self.pos += 1;
-                    }
-                    Some(val)
-                } else {
-                    let val_start = self.pos;
-                    while self.pos < self.bytes.len() {
-                        let c = self.bytes[self.pos];
-                        if is_html_whitespace(c) || c == b'>' {
-                            break;
-                        }
-                        if matches!(c, b'<' | b'"' | b'\'' | b'`') {
-                            self.note_error(self.pos);
-                        }
-                        self.pos += 1;
-                    }
-                    Some(self.src[val_start..self.pos].to_owned())
-                }
-            } else {
-                None
-            };
-            if !attr_name.is_empty() && !attrs.iter().any(|a| a.name == attr_name) {
-                attrs.push(HtmlAttribute {
-                    name: attr_name,
-                    value,
-                });
-            }
-        }
-
-        let start_tag_end = self.pos;
-        self.apply_implicit_closures(&tag, tag_start);
-
-        let parent_ns = self.current_namespace();
-        let elem_ns = match parent_ns {
-            Namespace::Html => match tag.as_str() {
-                "svg" => Namespace::Svg,
-                "math" => Namespace::MathMl,
-                _ => Namespace::Html,
-            },
-            Namespace::Svg => Namespace::Svg,
-            Namespace::MathMl => Namespace::MathMl,
-        };
-
-        let parent = self.current_parent();
-        let index = self.nodes.len();
-        self.nodes.push(HtmlNode {
-            kind: HtmlNodeKind::Element {
-                tag: tag.clone(),
-                attrs,
-                start_tag_start: tag_start,
-                start_tag_end,
-                raw_text_range: None,
-                self_closing,
-            },
-            start: tag_start,
-            end: start_tag_end,
-            children: Vec::new(),
-        });
-        self.nodes[parent].children.push(index);
-
-        let closes_immediately = match elem_ns {
-            Namespace::Html => is_void_element(&tag),
-            Namespace::Svg | Namespace::MathMl => self_closing,
-        };
-        if closes_immediately {
-            return;
-        }
-
-        self.stack.push(StackEntry {
-            index,
-            tag: tag.clone(),
-            namespace: elem_ns,
-        });
-
-        if elem_ns == Namespace::Html {
-            if tag == "script" {
-                self.parse_script_data(index);
-            } else if is_rawtext_element(&tag) {
-                self.parse_raw_or_rcdata(index, &tag, false);
-            } else if is_rcdata_element(&tag) {
-                self.parse_raw_or_rcdata(index, &tag, true);
-            }
-        }
-    }
-
-    fn parse_end_tag(&mut self, tag_start: usize) {
-        self.pos = tag_start + 2;
-        if self.pos >= self.bytes.len() {
-            self.note_error(tag_start);
-            return;
-        }
-        if self.bytes[self.pos] == b'>' {
-            self.note_error(tag_start);
-            self.pos += 1;
-            return;
-        }
-        if !self.bytes[self.pos].is_ascii_alphabetic() {
-            self.parse_bogus_comment(tag_start);
-            return;
-        }
-        let name_start = self.pos;
-        while self.pos < self.bytes.len() {
-            let b = self.bytes[self.pos];
-            if is_html_whitespace(b) || b == b'/' || b == b'>' || b == b'<' {
-                break;
-            }
-            self.pos += 1;
-        }
-        let tag = self.src[name_start..self.pos].to_ascii_lowercase();
-        let end_tag_end = self.consume_close_tag_tail(self.pos);
-
-        // Find the matching open element, stopping at `<template>` unless closing `<template>`.
-        let mut match_pos = None;
-        for idx in (0..self.stack.len()).rev() {
-            if self.stack[idx].tag == tag {
-                match_pos = Some(idx);
-                break;
-            }
-            if self.stack[idx].tag == "template" {
-                break;
-            }
-        }
-        let Some(match_pos) = match_pos else {
-            self.note_error(tag_start);
-            return;
-        };
-        for idx in (match_pos + 1..self.stack.len()).rev() {
-            if !is_optional_end_tag(&self.stack[idx].tag) {
-                self.note_error(tag_start);
-            }
-            self.close_top(tag_start);
-        }
-        self.close_top(end_tag_end);
-    }
-
-    fn run(mut self) -> HtmlDocument {
-        let mut text_start = 0usize;
-        while self.pos < self.bytes.len() {
-            if self.bytes[self.pos] != b'<' {
-                self.pos += 1;
-                continue;
-            }
-            let lt = self.pos;
-            let Some(&next) = self.bytes.get(lt + 1) else {
-                // Bare `<` at EOF.
-                self.note_error(lt);
-                self.pos += 1;
-                continue;
-            };
-            if next == b'!' {
-                self.push_text(text_start, lt);
-                if self.bytes.get(lt..lt + 4) == Some(b"<!--") {
-                    self.parse_comment(lt);
-                } else if starts_with_ignore_ascii_case(self.bytes, lt, b"<!doctype") {
-                    self.parse_doctype(lt);
-                } else if self.current_namespace() != Namespace::Html
-                    && self.bytes.get(lt..lt + 9) == Some(b"<![CDATA[")
-                {
-                    self.parse_cdata(lt);
-                } else {
-                    self.parse_bogus_comment(lt);
-                }
-                text_start = self.pos;
-            } else if next == b'/' {
-                self.push_text(text_start, lt);
-                self.parse_end_tag(lt);
-                text_start = self.pos;
-            } else if next.is_ascii_alphabetic() {
-                self.push_text(text_start, lt);
-                self.parse_start_tag(lt);
-                text_start = self.pos;
-            } else if next == b'?' {
-                self.push_text(text_start, lt);
-                self.parse_bogus_comment(lt);
-                text_start = self.pos;
-            } else {
-                // Bare `<` not starting markup (e.g. `a < b`).
-                self.note_error(lt);
-                self.pos += 1;
-            }
-        }
-        self.push_text(text_start, self.pos);
-        let eof = self.bytes.len();
-        while let Some(entry) = self.stack.pop() {
-            if !is_optional_end_tag(&entry.tag) {
-                self.note_error(self.nodes[entry.index].start);
-            }
-            self.nodes[entry.index].end = eof;
-        }
-        HtmlDocument {
-            nodes: self.nodes,
-            parse_errors: self.parse_errors,
-            first_error_byte: self.first_error_byte,
-            document_mode: HtmlDocumentMode::NoQuirks,
-        }
-    }
-}
-
 /// Parse an HTML document according to the HTML Standard tokenization and tree rules.
 pub fn parse(src: &str) -> HtmlDocument {
-    let mut document = Parser::new(src).run();
-    document.document_mode = document_mode_for_source(src);
-    document
+    Parser::new(src).run()
 }
 
 #[cfg(test)]
@@ -1205,6 +1348,67 @@ mod tests {
     }
 
     #[test]
+    fn adjusts_foreign_content_attribute_names_and_namespaces() {
+        let html = concat!(
+            "<!doctype html><html><body>",
+            "<svg viewBox=\"0 0 24 24\" preserveAspectRatio=\"xMidYMid meet\" ",
+            "xmlns:xlink=\"http://www.w3.org/1999/xlink\">",
+            "<linearGradient gradientUnits=\"userSpaceOnUse\" xlink:href=\"#base\" xml:space=\"preserve\">",
+            "</linearGradient></svg><math definitionURL=\"#definition\"></math></body></html>"
+        );
+        let doc = parse(html);
+        assert!(!doc.parse_errors, "unexpected parse error: {doc:?}");
+        let svg = doc
+            .nodes
+            .iter()
+            .find(|node| node.tag() == Some("svg"))
+            .expect("svg");
+        let svg_names: Vec<_> = svg
+            .attrs()
+            .iter()
+            .map(HtmlAttribute::qualified_name)
+            .collect();
+        assert!(svg_names.contains(&"viewBox".to_owned()));
+        assert!(svg_names.contains(&"preserveAspectRatio".to_owned()));
+        assert!(!svg_names.contains(&"viewbox".to_owned()));
+        let gradient = doc
+            .nodes
+            .iter()
+            .find(|node| node.tag() == Some("linearGradient"))
+            .expect("gradient");
+        assert!(
+            gradient
+                .attrs()
+                .iter()
+                .any(|attr| attr.qualified_name() == "gradientUnits")
+        );
+        let xlink_href = gradient
+            .attrs()
+            .iter()
+            .find(|attr| attr.qualified_name() == "xlink:href")
+            .expect("xlink href");
+        assert_eq!(xlink_href.name, "href");
+        assert_eq!(xlink_href.prefix, Some("xlink"));
+        assert_eq!(xlink_href.namespace, Some(HtmlAttributeNamespace::XLink));
+        let xml_space = gradient
+            .attrs()
+            .iter()
+            .find(|attr| attr.qualified_name() == "xml:space")
+            .expect("xml space");
+        assert_eq!(xml_space.namespace, Some(HtmlAttributeNamespace::Xml));
+        let math = doc
+            .nodes
+            .iter()
+            .find(|node| node.tag() == Some("math"))
+            .expect("math");
+        assert!(
+            math.attrs()
+                .iter()
+                .any(|attr| attr.qualified_name() == "definitionURL")
+        );
+    }
+
+    #[test]
     fn parses_script_data_escaped_and_json_and_template() {
         let html = concat!(
             "<!doctype html><html><body>",
@@ -1255,6 +1459,77 @@ mod tests {
     }
 
     #[test]
+    fn decodes_character_references_once_in_text_and_attributes() {
+        let html = concat!(
+            "<!doctype html><html><body>",
+            "<p title=\"&amp;lt; &NotEqualTilde;\">A &amp;lt; &NotEqualTilde;</p>",
+            "</body></html>"
+        );
+        let doc = parse(html);
+        assert!(!doc.parse_errors, "unexpected parse error: {doc:?}");
+        let p = doc
+            .nodes
+            .iter()
+            .find(|node| node.tag() == Some("p"))
+            .expect("p");
+        assert_eq!(
+            p.attr("title"),
+            Some(Some("&lt; ≂\u{338}")),
+            "attribute references are decoded exactly once"
+        );
+        let text_index = p.children[0];
+        let HtmlNodeKind::Text { text } = &doc.nodes[text_index].kind else {
+            panic!("expected text child");
+        };
+        assert_eq!(text, "A &lt; ≂\u{338}");
+    }
+
+    #[test]
+    fn marks_misnested_formatting_as_recovery_without_reordering() {
+        let doc = parse("<!doctype html><html><body><b><i>text</b></i></body></html>");
+        assert!(doc.parse_errors);
+        assert_eq!(
+            doc.first_error_byte,
+            html_byte(
+                "<!doctype html><html><body><b><i>text</b></i></body></html>",
+                "</b>"
+            )
+        );
+    }
+
+    #[test]
+    fn marks_non_whitespace_table_text_and_stray_table_elements_as_recovery() {
+        let doc = parse(
+            "<!doctype html><html><body><table>text<tr><td>x</td></tr></table></body></html>",
+        );
+        assert!(doc.parse_errors);
+        let doc = parse("<!doctype html><html><body><table><div>x</div></table></body></html>");
+        assert!(doc.parse_errors);
+    }
+
+    #[test]
+    fn well_formed_tables_do_not_get_false_recovery_markers() {
+        let doc = parse(
+            "<!doctype html><html><body><table>\n  <thead><tr><th>H</th></tr></thead>\n  <tbody><tr><td>x</td></tr></tbody>\n</table></body></html>",
+        );
+        assert!(!doc.parse_errors, "unexpected parse error: {doc:?}");
+    }
+
+    fn html_byte(haystack: &str, needle: &str) -> Option<usize> {
+        haystack.find(needle)
+    }
+
+    #[test]
+    fn marks_implicit_html_head_body_relocation_as_unsupported_recovery() {
+        let doc = parse("<!doctype html><title>Hi</title><p>text</p>");
+        assert!(doc.parse_errors);
+        let doc = parse("<!doctype html><html><div>text</div></html>");
+        assert!(doc.parse_errors);
+        let doc = parse("<!doctype html><html><head><div>text</div></head></html>");
+        assert!(doc.parse_errors);
+    }
+
+    #[test]
     fn doctype_selects_the_document_mode() {
         assert_eq!(
             parse("<!doctype html><p>x</p>").document_mode,
@@ -1281,7 +1556,7 @@ mod tests {
 
     #[test]
     fn allows_optional_end_tags_and_unquoted_slash_values() {
-        let html = "<!doctype html><title>Hi</title><body><a href=/docs/intro>Intro</a><p>One<p>Two<ul><li>A<li>B</ul></body>";
+        let html = "<!doctype html><html><head><title>Hi</title></head><body><a href=/docs/intro>Intro</a><p>One<p>Two<ul><li>A<li>B</ul></body></html>";
         let doc = parse(html);
         assert!(!doc.parse_errors, "unexpected parse error: {doc:?}");
         assert!(

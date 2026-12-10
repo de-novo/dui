@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-10：英文版新增 HTML tokenizer html5lib 校验、SVG/MathML 属性大小写调整以及 HTML tree-construction 支持子集与 `incomplete-document` 规则的说明（#879/#1013）。本译文尚未同步。
 > 也未同步 `@container` 尺寸查询的结构化证据与逐元素求值、`scale`/`rotate` 独立属性合成、SVG transform 呈现属性的无单位语法、document-root 已证明继承种子，以及 `listStyleType` 模型属性。
 > 也未同步 CSS multi-column（`columns`、`column-count`、`column-width`、`column-fill`、`column-span`、`break-inside`）模型以及已证明 whole-box 平衡布局规则。
 > 也未同步 `--screen` 屏幕寻址展开以及 viewer/card 执行传递共享路由屏幕 concrete route 的规则。

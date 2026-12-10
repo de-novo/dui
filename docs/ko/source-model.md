@@ -1,4 +1,5 @@
 # dui 소스 모델
+> 2026-12-10: 영어판에 HTML tokenizer html5lib 검증, SVG/MathML 속성 대소문자 조정, HTML tree-construction 지원 하위 집합과 `incomplete-document` 규칙 설명이 추가되었다(#879/#1013). 이 번역은 아직 반영하지 않았다.
 > 또한 `@container` 크기 쿼리의 구조화된 증거와 per-element 평가, `scale`/`rotate` 독립 속성 합성, SVG transform 프레젠테이션 속성의 단위 없는 문법, document-root 증명 상속 시드, `listStyleType` 모델 속성은 아직 동기화되지 않았습니다.
 > 또한 CSS multi-column (`columns`, `column-count`, `column-width`, `column-fill`, `column-span`, `break-inside`) 모델과 증명된 whole-box 균형 배치 규칙은 아직 동기화되지 않았습니다.
 > 또한 `--screen` 화면 주소 확장과 viewer/card 실행이 공유 라우트 화면의 concrete route를 전달하는 규칙은 아직 동기화되지 않았습니다.

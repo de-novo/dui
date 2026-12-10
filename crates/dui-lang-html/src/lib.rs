@@ -62,10 +62,6 @@ struct Dom {
     nodes: Vec<DomNode>,
 }
 
-fn decode_entities(raw: &str) -> String {
-    html_escape::decode_html_entities(raw).into_owned()
-}
-
 struct LineIndex {
     starts: Vec<usize>,
 }
@@ -136,11 +132,12 @@ fn parse_html_in_site(path: &str, site_path: &str, src: String) -> Result<Dom, S
             } => {
                 let mut attr_map = BTreeMap::new();
                 for attr in attrs {
+                    let qualified_name = attr.qualified_name();
                     let value = match attr.value {
-                        Some(raw) => Value::String(decode_entities(&raw)),
+                        Some(decoded) => Value::String(decoded),
                         None => Value::Bool(true),
                     };
-                    attr_map.insert(attr.name, value);
+                    attr_map.insert(qualified_name, value);
                 }
                 nodes.push(DomNode {
                     children: node.children,
@@ -151,8 +148,7 @@ fn parse_html_in_site(path: &str, site_path: &str, src: String) -> Result<Dom, S
                     location: lines.location(path, &src, node.start, node.end),
                 });
             }
-            html_parser::HtmlNodeKind::Text => {
-                let text = decode_entities(&src[node.start..node.end]);
+            html_parser::HtmlNodeKind::Text { text } => {
                 nodes.push(DomNode {
                     children: Vec::new(),
                     tag: None,
@@ -1930,7 +1926,9 @@ pub fn extract_with_assets_in_root_entries<P: AsRef<Path>>(
         if dom.recovered_errors {
             diagnostics.push(m::Diagnostic {
                 code: "html-parse-recovered".into(),
-                message: format!("{project_path}: HTML parse errors were recovered using the tree-sitter error-recovery tree"),
+                message: format!(
+                    "{project_path}: HTML parse errors were recovered by the clean-room HTML parser"
+                ),
                 location: None,
             });
         }
@@ -3601,6 +3599,61 @@ if ({"##,
                 .observed
                 .contains(&m::StyleEvidenceKind::IncompleteDocument)),
             "clean parse must not mark document incomplete: {evidence:#?}"
+        );
+    }
+
+    #[test]
+    fn static_model_preserves_svg_foreign_attribute_case() {
+        let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/html-svg-attrs")
+            .canonicalize()
+            .expect("fixture directory");
+        let extraction = extract_with_assets(&fixture, Path::new("index.html")).expect("extract");
+        assert!(
+            !extraction
+                .model
+                .diagnostics
+                .iter()
+                .any(|diagnostic| diagnostic.code == "html-parse-recovered"),
+            "neutral SVG fixture must parse cleanly: {:#?}",
+            extraction.model.diagnostics
+        );
+        let component = extraction
+            .model
+            .components
+            .iter()
+            .find(|component| component.id == "index.html#document")
+            .expect("document");
+        let svg = find_tag(&component.root, "svg").expect("svg");
+        assert_eq!(
+            svg.props.get("viewBox").and_then(literal_str),
+            Some("0 0 24 24")
+        );
+        assert_eq!(
+            svg.props.get("preserveAspectRatio").and_then(literal_str),
+            Some("xMidYMid meet")
+        );
+        assert!(!svg.props.contains_key("viewbox"));
+        assert_eq!(
+            svg.props.get("xmlns").and_then(literal_str),
+            Some("http://www.w3.org/2000/svg")
+        );
+        assert_eq!(
+            svg.props.get("xmlns:xlink").and_then(literal_str),
+            Some("http://www.w3.org/1999/xlink")
+        );
+        let gradient = find_tag(&component.root, "linearGradient").expect("linear gradient");
+        assert_eq!(
+            gradient.props.get("gradientUnits").and_then(literal_str),
+            Some("userSpaceOnUse")
+        );
+        assert_eq!(
+            gradient.props.get("xlink:href").and_then(literal_str),
+            Some("#base")
+        );
+        assert_eq!(
+            gradient.props.get("xml:space").and_then(literal_str),
+            Some("preserve")
         );
     }
 
