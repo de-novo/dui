@@ -306,6 +306,36 @@ fn inline(f: &File, pair: Ast<'_>, value_text: Option<&str>) -> Option<(Vec<P>, 
         "visibility" => {
             return dui_css::declaration("visibility", value_text?);
         }
+        "columnCount" => {
+            if let Some(n) = val
+                .as_f64()
+                .filter(|n| n.is_finite() && *n >= 1.0 && n.fract() == 0.0)
+            {
+                return Some((vec![P::ColumnCount], V::Number { value: n }));
+            }
+            return dui_css::declaration("column-count", value_text?);
+        }
+        "columnWidth" => {
+            if let Some(n) = val.as_f64().filter(|n| n.is_finite() && *n >= 0.0) {
+                return Some((
+                    vec![P::ColumnWidth],
+                    V::Length {
+                        value: n,
+                        unit: m::LengthUnit::Px,
+                    },
+                ));
+            }
+            return dui_css::declaration("column-width", value_text?);
+        }
+        "columnFill" => {
+            return dui_css::declaration("column-fill", value_text?);
+        }
+        "columnSpan" => {
+            return dui_css::declaration("column-span", value_text?);
+        }
+        "breakInside" => {
+            return dui_css::declaration("break-inside", value_text?);
+        }
         "tabSize" => {
             if let Some(n) = val.as_f64().filter(|n| n.is_finite() && *n >= 0.0) {
                 return Some((vec![P::TabSize], V::Number { value: n }));

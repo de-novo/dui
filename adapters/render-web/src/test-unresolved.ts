@@ -1218,6 +1218,194 @@ async function main(): Promise<void> {
     assert.equal(clipValue, "padding-box");
     await cdp.closePage(clipPage.page);
 
+    const multicolCard = (id: string, height: number): Json => ({
+      kind: "element",
+      id,
+      tag: "div",
+      style: [
+        declaration("height", { kind: "length", value: height, unit: "px" }),
+        declaration("marginBottom", { kind: "length", value: 12, unit: "px" }),
+        declaration("breakInside", { kind: "keyword", value: "avoid" }),
+      ],
+      children: [],
+      location,
+    });
+    const multicolUnitCard = (id: string, height: number): Json => ({
+      kind: "element",
+      id,
+      tag: "div",
+      style: [
+        declaration("height", { kind: "length", value: height, unit: "px" }),
+        declaration("breakInside", { kind: "keyword", value: "avoid" }),
+      ],
+      children: [],
+      location,
+    });
+    const multicolModel: Json = {
+      schemaVersion: 1,
+      extractor: { name: "render-web-test", version: "0" },
+      files: [{ path: "src/Test.tsx", language: "typescript", sha256: "0".repeat(64) }],
+      components: [
+        {
+          id: "root",
+          name: "root",
+          location,
+          root: {
+            kind: "element",
+            id: "multicol-root",
+            tag: "main",
+            children: [
+              {
+                kind: "element",
+                id: "multicol-balanced",
+                tag: "div",
+                style: [
+                  declaration("width", { kind: "length", value: 500, unit: "px" }),
+                  declaration("columnCount", { kind: "number", value: 3 }),
+                  declaration("columnGap", { kind: "length", value: 10, unit: "px" }),
+                ],
+                children: [100, 120, 80, 60, 40].map((height, index) =>
+                  multicolCard(`multicol-card-${index + 1}`, height),
+                ),
+                location,
+              },
+              {
+                kind: "element",
+                id: "multicol-font-unit",
+                tag: "div",
+                style: [
+                  declaration("width", { kind: "length", value: 170, unit: "px" }),
+                  declaration("fontSize", { kind: "length", value: 20, unit: "px" }),
+                  declaration("columnWidth", { kind: "length", value: 4, unit: "ch" }),
+                  declaration("columnGap", { kind: "length", value: 10, unit: "px" }),
+                ],
+                children: [28, 24, 20, 16].map((height, index) =>
+                  multicolUnitCard(`multicol-font-unit-card-${index + 1}`, height),
+                ),
+                location,
+              },
+              {
+                kind: "element",
+                id: "multicol-clamp",
+                tag: "div",
+                style: [
+                  declaration("width", { kind: "length", value: 170, unit: "px" }),
+                  declaration("columnWidth", {
+                    kind: "clamp",
+                    min: { value: 12, unit: "px" },
+                    preferred: { value: 24, unit: "px" },
+                    max: { value: 40, unit: "px" },
+                  }),
+                  declaration("columnGap", { kind: "length", value: 10, unit: "px" }),
+                ],
+                children: [28, 24, 20, 16].map((height, index) =>
+                  multicolUnitCard(`multicol-clamp-card-${index + 1}`, height),
+                ),
+                location,
+              },
+              {
+                kind: "element",
+                id: "multicol-breakable",
+                tag: "div",
+                style: [declaration("columnCount", { kind: "number", value: 2 })],
+                children: [
+                  {
+                    kind: "element",
+                    id: "multicol-breakable-child",
+                    tag: "div",
+                    children: [text("multicol-breakable-text", "breakable text")],
+                    location,
+                  },
+                ],
+                location,
+              },
+            ],
+            location,
+          },
+        },
+      ],
+    };
+    const multicolPage = await openModel(cdp, scratch, "multicol", multicolModel, {
+      component: "root",
+      unresolvedLabels: true,
+    });
+    const multicolGeometry = (await cdp.evaluate(
+      multicolPage.page,
+      `(() => {
+        const box = (id) => {
+          const element = document.querySelector('[data-dui-node="' + id + '"]');
+          const rect = element.getBoundingClientRect();
+          return { x: rect.x, y: rect.y, width: rect.width, height: rect.height, unresolved: element.dataset.duiUnresolved ?? '' };
+        };
+        const container = box('multicol-balanced');
+        const cards = [1, 2, 3, 4, 5].map((index) => {
+          const row = box('multicol-card-' + index);
+          return { x: row.x - container.x, y: row.y - container.y, width: row.width, height: row.height };
+        });
+        return {
+          containerHeight: container.height,
+          cards,
+          fontUnit: {
+            container: box('multicol-font-unit'),
+            cards: [1, 2, 3, 4].map((index) => box('multicol-font-unit-card-' + index)),
+          },
+          clamp: {
+            container: box('multicol-clamp'),
+            cards: [1, 2, 3, 4].map((index) => box('multicol-clamp-card-' + index)),
+          },
+          breakable: box('multicol-breakable'),
+          breakableChild: box('multicol-breakable-child'),
+        };
+      })()`,
+    )) as Json;
+    assert.equal(multicolGeometry.containerHeight, 204, JSON.stringify(multicolGeometry));
+    assert.deepEqual(
+      multicolGeometry.cards.map((row: Json) => [row.x, row.y, row.width]),
+      [
+        [0, 0, 160],
+        [170, 0, 160],
+        [340, 0, 160],
+        [340, 92, 160],
+        [340, 164, 160],
+      ],
+      JSON.stringify(multicolGeometry),
+    );
+    assert.deepEqual(
+      multicolGeometry.fontUnit.cards
+        .slice(0, 3)
+        .map((row: Json) => [row.x - multicolGeometry.fontUnit.container.x, row.width]),
+      [
+        [0, 50],
+        [60, 50],
+        [120, 50],
+      ],
+      JSON.stringify(multicolGeometry.fontUnit),
+    );
+    assert.equal(
+      multicolGeometry.fontUnit.container.unresolved ?? "",
+      "",
+      JSON.stringify(multicolGeometry.fontUnit),
+    );
+    assert.deepEqual(
+      multicolGeometry.clamp.cards
+        .slice(0, 3)
+        .map((row: Json) => [row.x - multicolGeometry.clamp.container.x, row.width]),
+      [
+        [0, 26],
+        [36, 26],
+        [72, 26],
+      ],
+      JSON.stringify(multicolGeometry.clamp),
+    );
+    assert.equal(
+      multicolGeometry.clamp.container.unresolved ?? "",
+      "",
+      JSON.stringify(multicolGeometry.clamp),
+    );
+    assert.match(String(multicolGeometry.breakable.unresolved), /breakable block content/);
+    assert.match(String(multicolGeometry.breakableChild.unresolved), /breakable block content/);
+    await cdp.closePage(multicolPage.page);
+
     const model = fixtureModel(resolvedBackground);
     const input = { component: "root", colorScheme: "dark", unresolvedLabels: true };
     const on = await openModel(cdp, scratch, "labels-on", model, input);
@@ -2884,12 +3072,21 @@ async function main(): Promise<void> {
     mkdirSync(join(served, "assets"), { recursive: true });
     writeFileSync(
       join(served, "assets/app.css"),
-      '@import "/assets/size.css";\n.executed-target{display:block;background-color:rgb(1, 2, 3)}',
+      '@import "/assets/size.css";\n.executed-target{display:block;background-color:rgb(1, 2, 3)}\n.executed-multicol{column-count:3;column-gap:10px}\n.executed-card{break-inside:avoid}',
     );
     writeFileSync(join(served, "assets/size.css"), ".executed-target{width:123px;height:45px}");
     writeFileSync(
       join(served, "assets/app.js"),
       "document.documentElement.dataset.appCodeRan = 'yes'; document.body.textContent = '';",
+    );
+    const multicolImageAsset = `asset-${"0".repeat(63)}4.png`;
+    writeFileSync(
+      join(scratch, multicolImageAsset),
+      Buffer.from(
+        "89504e470d0a1a0a0000000d49484452000000010000000c0806000000a38bd757" +
+          "0000001049444154789c63f8cfc0f09f813c0200cd8a17e9d6c617e10000000049454e44ae426082",
+        "hex",
+      ),
     );
     const link = (id: string, href: string) => ({
       kind: "element",
@@ -2900,6 +3097,33 @@ async function main(): Promise<void> {
         href: { kind: "literal", value: href },
       },
       children: [],
+      location,
+    });
+    const executedMulticolCard = (id: string): Json => ({
+      kind: "element",
+      id,
+      tag: "div",
+      props: { class: { kind: "literal", value: "executed-card" } },
+      style: [
+        declaration("fontSize", { kind: "length", value: 16, unit: "px" }),
+        declaration("lineHeight", { kind: "number", value: 1.25 }),
+        declaration("breakInside", { kind: "keyword", value: "avoid" }),
+      ],
+      children: [
+        {
+          kind: "element",
+          id: `${id}-image`,
+          tag: "img",
+          props: {
+            assetSrc: { kind: "literal", value: multicolImageAsset },
+            alt: { kind: "literal", value: "" },
+          },
+          style: [declaration("display", { kind: "keyword", value: "block" })],
+          children: [],
+          location,
+        },
+        text(`${id}-text`, "x"),
+      ],
       location,
     });
     const executedModel = (executedDocument: Json): Json => ({
@@ -2938,6 +3162,21 @@ async function main(): Promise<void> {
                 tag: "div",
                 props: { class: { kind: "literal", value: "executed-target" } },
                 children: [],
+                location,
+              },
+              {
+                kind: "element",
+                id: "executed-multicol",
+                tag: "div",
+                props: { class: { kind: "literal", value: "executed-multicol" } },
+                style: [
+                  declaration("width", { kind: "length", value: 290, unit: "px" }),
+                  declaration("columnCount", { kind: "number", value: 3 }),
+                  declaration("columnGap", { kind: "length", value: 10, unit: "px" }),
+                ],
+                children: [1, 2, 3, 4, 5, 6].map((index) =>
+                  executedMulticolCard(`executed-card-${index}`),
+                ),
                 location,
               },
             ],
@@ -2981,6 +3220,29 @@ async function main(): Promise<void> {
               reason: element.dataset.duiResourceReason ?? null,
             };
           };
+          const round = (value) => Math.round(value * 1000) / 1000;
+          const multicolBox = () => {
+            const container = document.querySelector('[data-dui-node="executed-multicol"]');
+            const containerRect = container.getBoundingClientRect();
+            return {
+              height: round(containerRect.height),
+              cards: [1, 2, 3, 4, 5, 6].map((index) => {
+                const rect = document
+                  .querySelector('[data-dui-node="executed-card-' + index + '"]')
+                  .getBoundingClientRect();
+                return [
+                  round(rect.x - containerRect.x),
+                  round(rect.y - containerRect.y),
+                  round(rect.width),
+                ];
+              }),
+            };
+          };
+          const multicolBeforeReapply = multicolBox();
+          window.__duiRenderWeb.reapply();
+          const multicolAfterReapply = multicolBox();
+          window.__duiRenderWeb.reapply();
+          const multicolAfterSecondReapply = multicolBox();
           return {
             location: location.href,
             width: box.width,
@@ -2995,6 +3257,9 @@ async function main(): Promise<void> {
             documentUnresolved: document.documentElement.dataset.duiUnresolved ?? '',
             documentMarked: document.documentElement.classList.contains('dui-unresolved'),
             appCodeRan: document.documentElement.dataset.appCodeRan ?? 'no',
+            multicolBeforeReapply,
+            multicolAfterReapply,
+            multicolAfterSecondReapply,
           };
         })()`,
       )) as Json;
@@ -3027,6 +3292,32 @@ async function main(): Promise<void> {
     assert.equal(executed.width, 123, JSON.stringify(executed));
     assert.equal(executed.height, 45, JSON.stringify(executed));
     assert.equal(executed.background, "rgb(1, 2, 3)", JSON.stringify(executed));
+    const expectedExecutedMulticol = {
+      height: 64,
+      cards: [
+        [0, 0, 90],
+        [0, 32, 90],
+        [100, 0, 90],
+        [100, 32, 90],
+        [200, 0, 90],
+        [200, 32, 90],
+      ],
+    };
+    assert.deepEqual(
+      executed.multicolBeforeReapply,
+      expectedExecutedMulticol,
+      JSON.stringify(executed),
+    );
+    assert.deepEqual(
+      executed.multicolAfterReapply,
+      executed.multicolBeforeReapply,
+      JSON.stringify(executed),
+    );
+    assert.deepEqual(
+      executed.multicolAfterSecondReapply,
+      executed.multicolBeforeReapply,
+      JSON.stringify(executed),
+    );
     assert.equal(executed.served.href, "/assets/app.css", "the document's href stays as written");
     assert.equal(executed.served.resource, null);
     assert.equal(executed.missing.resource, "unresolved", JSON.stringify(executed));

@@ -764,7 +764,6 @@ fn shorthand_without_local_longhand_expansion(name: &str) -> bool {
             | "border-inline-end"
             | "border-inline-start"
             | "column-rule"
-            | "columns"
             | "contain-intrinsic-size"
             | "container"
             | "font-synthesis"
@@ -1962,6 +1961,8 @@ fn shorthand_targets(name: &str) -> Option<Vec<&'static str>> {
         "inset-inline" => Some(vec!["inset-inline-start", "inset-inline-end"]),
         "inset-block" => Some(vec!["inset-block-start", "inset-block-end"]),
         "gap" | "grid-gap" => Some(vec!["row-gap", "column-gap"]),
+        "columns" => Some(vec!["column-width", "column-count"]),
+        "page-break-inside" | "-webkit-column-break-inside" => Some(vec!["break-inside"]),
         "list-style" => Some(vec![
             "list-style-type",
             "list-style-position",
@@ -2774,6 +2775,40 @@ pub fn expand_declaration(
                 );
             }
         }
+        "columns" => {
+            if let Some(parts) = crate::value::columns_shorthand(name, value) {
+                for (property, typed) in parts {
+                    let css = css_property(property).unwrap_or("column-width");
+                    longhands.push(m::BuiltCssLonghand {
+                        css_property: css.into(),
+                        value: typed,
+                    });
+                }
+            } else {
+                push_shorthand_failure(
+                    &mut longhands,
+                    &["column-width".into(), "column-count".into()],
+                );
+            }
+        }
+        // CSS Fragmentation 3 §3.4: `page-break-inside` is a legacy shorthand of
+        // `break-inside` that accepts only `auto | avoid`; engines parse
+        // `-webkit-column-break-inside` with the same grammar. Any other value is not a
+        // `break-inside` value of this declaration, so it never becomes one.
+        "page-break-inside" | "-webkit-column-break-inside" => {
+            let keyword = value.trim().to_ascii_lowercase();
+            if matches!(keyword.as_str(), "auto" | "avoid") {
+                longhands.push(longhand("break-inside", &keyword));
+            } else {
+                longhands.push(m::BuiltCssLonghand {
+                    css_property: "break-inside".into(),
+                    value: raw_unresolved(
+                        value,
+                        "A legacy break-inside shorthand accepts only auto | avoid",
+                    ),
+                });
+            }
+        }
         "gap" | "grid-gap" => {
             let words = css_words(value);
             if (1..=2).contains(&words.len()) {
@@ -3236,6 +3271,11 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::Gap => "gap",
         P::RowGap => "row-gap",
         P::ColumnGap => "column-gap",
+        P::ColumnCount => "column-count",
+        P::ColumnWidth => "column-width",
+        P::ColumnFill => "column-fill",
+        P::ColumnSpan => "column-span",
+        P::BreakInside => "break-inside",
         P::Shrink => "flex-shrink",
         P::FlexBasis => "flex-basis",
         P::Grow => "flex-grow",
@@ -4855,5 +4895,75 @@ mod tests {
             vec!["hover".to_owned(), "width".to_owned()]
         );
         assert!(b.when[0].unsupported.is_empty(), "{:#?}", b.when[0]);
+    }
+    #[test]
+    fn columns_shorthand_expands_width_count_and_omitted_auto() {
+        let declaration =
+            expand_declaration("columns", "12em 3", false, source("columns: 12em 3;"));
+        let longhands: Vec<(&str, &m::StyleValue)> = declaration
+            .longhands
+            .iter()
+            .map(|longhand| (longhand.css_property.as_str(), &longhand.value))
+            .collect();
+        assert_eq!(longhands.len(), 2, "{longhands:?}");
+        assert_eq!(longhands[0].0, "column-width");
+        assert!(matches!(
+            longhands[0].1,
+            m::StyleValue::Length { value, unit: m::LengthUnit::Em } if (*value - 12.0).abs() < 0.0001
+        ));
+        assert_eq!(longhands[1].0, "column-count");
+        assert!(matches!(
+            longhands[1].1,
+            m::StyleValue::Number { value } if (*value - 3.0).abs() < 0.0001
+        ));
+
+        let count_only = expand_declaration("columns", "3", false, source("columns: 3;"));
+        assert!(count_only.longhands.iter().any(|longhand| {
+            longhand.css_property == "column-width"
+                && matches!(&longhand.value, m::StyleValue::Keyword { value } if value == "auto")
+        }));
+        let invalid = expand_declaration("columns", "3 4 5", false, source("columns: 3 4 5;"));
+        assert!(
+            invalid
+                .longhands
+                .iter()
+                .all(|longhand| { matches!(&longhand.value, m::StyleValue::Unresolved { .. }) })
+        );
+    }
+    #[test]
+    fn legacy_break_inside_shorthands_accept_only_auto_and_avoid() {
+        for name in ["page-break-inside", "-webkit-column-break-inside"] {
+            let avoid = expand_declaration(name, "AVOID", false, source("x: AVOID;"));
+            assert_eq!(avoid.css_property, name);
+            assert_eq!(avoid.longhands.len(), 1, "{avoid:#?}");
+            assert_eq!(avoid.longhands[0].css_property, "break-inside");
+            assert!(matches!(
+                &avoid.longhands[0].value,
+                m::StyleValue::Keyword { value } if value == "avoid"
+            ));
+            for outside in ["avoid-column", "avoid-page", "avoid-region"] {
+                let declaration = expand_declaration(name, outside, false, source("x: y;"));
+                assert_eq!(declaration.longhands.len(), 1, "{declaration:#?}");
+                assert_eq!(declaration.longhands[0].css_property, "break-inside");
+                assert!(
+                    matches!(
+                        &declaration.longhands[0].value,
+                        m::StyleValue::Unresolved { .. }
+                    ),
+                    "{name}: {outside} must not become a break-inside value: {declaration:#?}"
+                );
+            }
+            let substituted = expand_declaration(name, "var(--b)", false, source("x: var(--b);"));
+            assert!(matches!(
+                &substituted.longhands[0].value,
+                m::StyleValue::Unresolved { reason, .. }
+                    if reason == "CSS custom property substitution is required before shorthand decomposition"
+            ));
+        }
+        let standard = expand_declaration("break-inside", "avoid-column", false, source("x: y;"));
+        assert!(matches!(
+            &standard.longhands[0].value,
+            m::StyleValue::Keyword { value } if value == "avoid-column"
+        ));
     }
 }

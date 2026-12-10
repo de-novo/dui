@@ -75,6 +75,11 @@ pub const DIRECT: &[(&str, P)] = &[
     ("gap", P::Gap),
     ("row-gap", P::RowGap),
     ("column-gap", P::ColumnGap),
+    ("column-count", P::ColumnCount),
+    ("column-width", P::ColumnWidth),
+    ("column-fill", P::ColumnFill),
+    ("column-span", P::ColumnSpan),
+    ("break-inside", P::BreakInside),
     ("flex-shrink", P::Shrink),
     ("flex-basis", P::FlexBasis),
     ("color", P::Color),
@@ -269,6 +274,8 @@ pub fn affected(name: &str) -> Vec<P> {
         "gap" | "grid-gap" => return vec![P::Gap, P::RowGap, P::ColumnGap],
         "row-gap" | "grid-row-gap" => return vec![P::RowGap],
         "column-gap" | "grid-column-gap" => return vec![P::ColumnGap],
+        "columns" => return vec![P::ColumnWidth, P::ColumnCount],
+        "page-break-inside" | "-webkit-column-break-inside" => return vec![P::BreakInside],
         _ => {}
     }
     match name {

@@ -293,6 +293,11 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::FlexBasis => "flexBasis",
             sm::StyleProperty::RowGap => "rowGap",
             sm::StyleProperty::ColumnGap => "columnGap",
+            sm::StyleProperty::ColumnCount => "columnCount",
+            sm::StyleProperty::ColumnWidth => "columnWidth",
+            sm::StyleProperty::ColumnFill => "columnFill",
+            sm::StyleProperty::ColumnSpan => "columnSpan",
+            sm::StyleProperty::BreakInside => "breakInside",
             sm::StyleProperty::Gap => "gap",
             sm::StyleProperty::PaddingTop => "paddingTop",
             sm::StyleProperty::PaddingBottom => "paddingBottom",
@@ -456,6 +461,11 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::FlexBasis
         | sm::StyleProperty::RowGap
         | sm::StyleProperty::ColumnGap
+        | sm::StyleProperty::ColumnCount
+        | sm::StyleProperty::ColumnWidth
+        | sm::StyleProperty::ColumnFill
+        | sm::StyleProperty::ColumnSpan
+        | sm::StyleProperty::BreakInside
         | sm::StyleProperty::Gap
         | sm::StyleProperty::PaddingTop
         | sm::StyleProperty::PaddingBottom

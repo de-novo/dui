@@ -379,6 +379,21 @@ export function referenceCssFor(
     case "gap":
       pushLength(css, "gap", property, value, view);
       break;
+    case "columnCount":
+      push(css, "column-count", scalar);
+      break;
+    case "columnWidth":
+      push(css, "column-width", scalar);
+      break;
+    case "columnFill":
+      pushKeyword(css, "column-fill", value);
+      break;
+    case "columnSpan":
+      pushKeyword(css, "column-span", value);
+      break;
+    case "breakInside":
+      pushKeyword(css, "break-inside", value);
+      break;
     case "paddingTop":
       pushLength(css, "padding-top", property, value, view);
       break;
@@ -972,6 +987,70 @@ export function boxScene(
               },
             ]
           : [],
+      },
+    ],
+  };
+}
+
+export function multicolScene(
+  targetIsChild = false,
+  targetStyle: SceneDecl[] = [],
+  breakableTarget = false,
+): SceneNode {
+  const child = (id: string, height: number, background: string, target = false): SceneNode => ({
+    id,
+    tag: "div",
+    target,
+    style: [
+      decl("height", length(height)),
+      decl("background", color(background)),
+      decl("breakInside", keyword("avoid")),
+    ],
+    children: [],
+  });
+  const fragmentingTarget: SceneNode = {
+    id: "target",
+    tag: "div",
+    target: true,
+    style: [decl("background", color("#0000ff"))],
+    children: [
+      child("target-part-a", 10, "#0000ff"),
+      child("target-part-b", 12, "#0000cc"),
+      child("target-part-c", 8, "#000099"),
+    ],
+  };
+  return {
+    id: "root",
+    tag: "div",
+    style: [decl("width", length(176)), decl("height", length(100)), decl("fontSize", length(20))],
+    children: [
+      {
+        id: "inheritance-parent",
+        tag: "div",
+        style: [decl("display", keyword("contents"))],
+        children: [
+          {
+            id: targetIsChild ? "multicol" : "target",
+            tag: "div",
+            target: !targetIsChild,
+            style: [
+              decl("width", length(170)),
+              decl("background", color("#eeeeee")),
+              decl("columnGap", length(10)),
+              ...(targetIsChild ? [decl("columnCount", number(2))] : []),
+              ...targetStyle,
+            ],
+            children: [
+              child("a", 28, "#ff0000"),
+              ...(breakableTarget && targetIsChild
+                ? [fragmentingTarget]
+                : [child(targetIsChild ? "target" : "b", 22, "#0000ff", targetIsChild)]),
+              child("c", 18, "#008000"),
+              child("d", 14, "#ff00ff"),
+              child("e", 10, "#000000"),
+            ],
+          },
+        ],
       },
     ],
   };

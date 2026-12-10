@@ -6358,6 +6358,11 @@ fn style_css_property(property: sm::StyleProperty) -> Option<&'static str> {
         P::Gap => "gap",
         P::RowGap => "row-gap",
         P::ColumnGap => "column-gap",
+        P::ColumnCount => "column-count",
+        P::ColumnWidth => "column-width",
+        P::ColumnFill => "column-fill",
+        P::ColumnSpan => "column-span",
+        P::BreakInside => "break-inside",
         P::Shrink => "flex-shrink",
         P::FlexBasis => "flex-basis",
         P::Grow => "flex-grow",
@@ -6468,6 +6473,11 @@ fn model_property_for_css_property(css_property: &str) -> Option<sm::StyleProper
         "overflow-y" => P::OverflowY,
         "row-gap" => P::RowGap,
         "column-gap" => P::ColumnGap,
+        "column-count" => P::ColumnCount,
+        "column-width" => P::ColumnWidth,
+        "column-fill" => P::ColumnFill,
+        "column-span" => P::ColumnSpan,
+        "break-inside" | "page-break-inside" | "-webkit-column-break-inside" => P::BreakInside,
         "flex-shrink" => P::Shrink,
         "flex-basis" => P::FlexBasis,
         "flex-grow" => P::Grow,
@@ -7625,6 +7635,10 @@ fn initial_model_value(
         P::OverflowX | P::OverflowY => keyword("visible"),
         P::Float | P::Clear => keyword("none"),
         P::Direction => keyword("row"),
+        P::ColumnCount | P::ColumnWidth => keyword("auto"),
+        P::ColumnFill => keyword("balance"),
+        P::ColumnSpan => keyword("none"),
+        P::BreakInside => keyword("auto"),
         P::Wrap => keyword("nowrap"),
         P::AspectRatio => keyword("auto"),
         P::BorderCollapse => keyword("separate"),
@@ -12454,6 +12468,59 @@ mod cascade_determinism_tests {
                 root.style
             );
         }
+    }
+
+    #[test]
+    fn built_css_multicol_longhands_reach_the_expanded_style() {
+        let mut value = serde_json::to_value(expansion_model(0)).expect("model json");
+        let declarations = value["builtCssCascade"]["rules"][0]["declarations"]
+            .as_array_mut()
+            .expect("rule declarations");
+        declarations.push(json!({
+            "cssProperty": "columns",
+            "important": false,
+            "longhands": [
+                {"cssProperty":"column-width","value":{"kind":"length","value":12,"unit":"px"}},
+                {"cssProperty":"column-count","value":{"kind":"number","value":3}}
+            ],
+            "from": {"syntax":"stylesheet","text":"columns:12px 3","location":location()}
+        }));
+        declarations.push(json!({
+            "cssProperty": "break-inside",
+            "important": false,
+            "longhands": [{
+                "cssProperty":"break-inside",
+                "value":{"kind":"keyword","value":"avoid"}
+            }],
+            "from": {"syntax":"stylesheet","text":"break-inside:avoid","location":location()}
+        }));
+        let model: sm::SourceModel = serde_json::from_value(value).expect("multicol source model");
+        let expanded = crate::expand_model(
+            &model,
+            &crate::ExpandOptions {
+                component: "root".into(),
+                values: crate::InputValues::default(),
+                viewport: None,
+                root_font_size: None,
+                settled_execution: false,
+            },
+        )
+        .expect("expansion");
+        let sm::Node::Element(root) = &expanded.model.components[0].root else {
+            panic!("element root");
+        };
+        assert!(root.style.iter().any(|declaration| {
+            declaration.property == sm::StyleProperty::ColumnCount
+                && matches!(&declaration.value, sm::StyleValue::Number { value } if *value == 3.0)
+        }), "missing columnCount: {:?}", root.style);
+        assert!(root.style.iter().any(|declaration| {
+            declaration.property == sm::StyleProperty::ColumnWidth
+                && matches!(&declaration.value, sm::StyleValue::Length { value, unit: sm::LengthUnit::Px } if *value == 12.0)
+        }), "missing columnWidth: {:?}", root.style);
+        assert!(root.style.iter().any(|declaration| {
+            declaration.property == sm::StyleProperty::BreakInside
+                && matches!(&declaration.value, sm::StyleValue::Keyword { value } if value == "avoid")
+        }), "missing breakInside: {:?}", root.style);
     }
 
     #[test]

@@ -922,3 +922,48 @@ fn only_maximum_sizes_accept_the_none_keyword() {
         assert!(!validate::accepts(property, &none), "{property:?}");
     }
 }
+
+#[test]
+fn multicol_properties_accept_spec_keywords_and_reject_invalid_counts() {
+    let auto = StyleValue::Keyword {
+        value: "auto".into(),
+    };
+    assert!(validate::accepts(StyleProperty::ColumnCount, &auto));
+    assert!(validate::accepts(
+        StyleProperty::ColumnCount,
+        &StyleValue::Number { value: 3.0 }
+    ));
+    for invalid in [0.0, 0.5, 2.5] {
+        assert!(!validate::accepts(
+            StyleProperty::ColumnCount,
+            &StyleValue::Number { value: invalid }
+        ));
+    }
+    assert!(validate::accepts(StyleProperty::ColumnWidth, &auto));
+    assert!(validate::accepts(
+        StyleProperty::ColumnWidth,
+        &StyleValue::Length {
+            value: 12.0,
+            unit: LengthUnit::Em,
+        }
+    ));
+    for (property, keyword) in [
+        (StyleProperty::ColumnFill, "balance"),
+        (StyleProperty::ColumnFill, "auto"),
+        (StyleProperty::ColumnSpan, "all"),
+        (StyleProperty::BreakInside, "avoid-column"),
+    ] {
+        assert!(validate::accepts(
+            property,
+            &StyleValue::Keyword {
+                value: keyword.into()
+            }
+        ));
+    }
+    assert!(!validate::accepts(
+        StyleProperty::BreakInside,
+        &StyleValue::Keyword {
+            value: "sometimes".into()
+        }
+    ));
+}
