@@ -948,7 +948,7 @@ fn redirect_expectation(
                     model
                         .redirect_edges
                         .iter()
-                        .find(|edge| sm::normalize_route(&edge.from) == route)
+                        .find(|edge| sm::normalize_route(&edge.from) == route.as_str())
                 })
                 .map(|edge| edge.evidence.clone())
                 .collect();
@@ -4399,6 +4399,11 @@ fn execute_probe_detailed(
     };
     if let Some(redirect) = &context.redirect {
         // Proven: the request for the declared source settled at the declared target.
+        let settled_url = execution
+            .output
+            .get("settledUrl")
+            .cloned()
+            .unwrap_or(Value::Null);
         execution.output["routeRedirect"] = json!({
             "kind": "declared-redirect",
             "requestedRoute": redirect.from,
@@ -4406,7 +4411,7 @@ fn execute_probe_detailed(
             "chain": redirect.chain,
             "evidence": redirect.evidence,
             "requestedUrl": context.base_url,
-            "settledUrl": execution.output.get("settledUrl").cloned().unwrap_or(Value::Null),
+            "settledUrl": settled_url,
         });
         let redirect = execution.output["routeRedirect"].clone();
         if let Some(metrics) = execution
@@ -6652,17 +6657,16 @@ pub fn prepare_model(
         }
     };
     // A declared redirect source is executed as requested and proven at its target (#915).
-    let redirect = match (
-        state_url,
-        options.route.as_deref(),
-        selected_route.as_deref(),
-    ) {
-        (false, Some(_), Some(route)) => match redirect_expectation(model, component, route) {
-            Ok(redirect) => redirect,
+    let mut redirect = None;
+    if !state_url
+        && options.route.is_some()
+        && let Some(route) = selected_route.as_deref()
+    {
+        match redirect_expectation(model, component, route) {
+            Ok(found) => redirect = found,
             Err(reason) => return Ok(fallback(reason)),
-        },
-        _ => None,
-    };
+        }
+    }
     let options = &ExecuteOptions {
         route: if state_url {
             None

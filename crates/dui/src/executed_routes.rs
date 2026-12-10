@@ -1109,7 +1109,7 @@ fn merge_executed_routes(
                         "declared target {route} is a route template; parameter values are not invented"
                     ),
                 },
-                _ => sm::RedirectTarget::Unresolved {
+                Some(_) | None => sm::RedirectTarget::Unresolved {
                     reason: "the declared redirect target is computed at run time".into(),
                 },
             };

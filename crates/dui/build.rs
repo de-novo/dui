@@ -325,10 +325,10 @@ fn compile_stacks_route_records(root: &Path, out_dir: &Path) {
             let text = unquote_toml_string(value)
                 .unwrap_or_else(|| panic!("invalid string value for {key} in stacks.toml"));
             entries.push((key.to_owned(), json_escape(&text)));
-        } else if key == "id" {
-            if let Some(parsed) = unquote_toml_string(value) {
-                stack_id = parsed;
-            }
+        } else if key == "id"
+            && let Some(parsed) = unquote_toml_string(value)
+        {
+            stack_id = parsed;
         } else if key == "packages" {
             packages = parse_toml_string_array(value).unwrap_or_default();
         }
