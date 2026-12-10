@@ -1,4 +1,6 @@
 # dui 소스 모델
+> 2026-12-10: 영어판에 HTML tokenizer html5lib 검증, SVG/MathML 속성 대소문자 조정, HTML tree-construction 지원 하위 집합과 `incomplete-document` 규칙 설명이 추가되었다(#879/#1013). 이 번역은 아직 반영하지 않았다.
+> 또한 정의된 inset이 각 축에 있는 absolute/fixed 박스는 containing block과 자기 하위 트리에만 의존한다는 레이아웃 읽기 증명 규칙은 아직 동기화되지 않았습니다 (#958).
 > 또한 Chromium 이중 font-size 상태, `fontSizeEvidence`, 입력 상태 `environment.fontMinimums` 및 해당 reader 기능 협상 규칙은 아직 동기화되지 않았습니다 (#957).
 > 또한 element-attached(inline) 스타일의 캐스케이드 우선순위에 대한 설명은 아직 동기화되지 않았습니다 (#957).
 > 또한 `captionSide`, `verticalAlign`, `overflowWrap` 어휘와 `display: contents` 자식 박스 끌어올림, 원자 inline 안의 좁은 float 추출, emergency wrapping 경계 설명은 아직 동기화되지 않았습니다 (#957).

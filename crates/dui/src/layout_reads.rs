@@ -131,6 +131,15 @@ enum Taint {
     Subtree,
 }
 
+/// The containing block of an out-of-flow box (CSS 2.1 §10.1).
+#[derive(Clone, Debug, PartialEq)]
+enum ContainingBlock {
+    /// The viewport (fixed) or the initial containing block (absolute), whose size is the
+    /// layout viewport and does not depend on document content.
+    Viewport,
+    Element(String),
+}
+
 fn literal_text(parts: &[sm::Expr]) -> Option<String> {
     let mut out = String::new();
     for part in parts {
@@ -1420,6 +1429,70 @@ impl<'a> Context<'a> {
             .find(|candidate| matches!(self.position(candidate), "absolute" | "fixed"))
     }
 
+    /// Whether a declaration that decides if this element contains positioned descendants
+    /// (its `position`, or a property that makes it a containing block) is not known.
+    fn containing_block_role_unknown(&self, id: &str) -> bool {
+        let Some(entry) = self.elements.get(id) else {
+            return true;
+        };
+        entry.element.style.iter().any(|declaration| {
+            matches!(
+                declaration.property,
+                sm::StyleProperty::Position
+                    | sm::StyleProperty::Transform
+                    | sm::StyleProperty::BackdropBlur
+            ) && value_unresolved(&declaration.value)
+        }) || entry.element.unresolved_style.iter().any(|unresolved| {
+            let property = unresolved
+                .text
+                .split_once(':')
+                .map_or("", |(property, _)| property.trim());
+            property.is_empty()
+                || property.eq_ignore_ascii_case("position")
+                || dui_css::property_effects::classify(property).contains_positioned
+        })
+    }
+
+    /// The containing block an absolutely or fixed positioned box is placed and sized
+    /// against when no static position is involved: CSS 2.1 §10.3.7/§10.6.4 use the static
+    /// position only for an axis whose two insets are both `auto`. With a definite inset on
+    /// each axis, the box depends on its containing block and its own subtree alone.
+    /// `None` when the box is not out of flow, an axis uses its static position, or an
+    /// ancestor may be a containing block for a reason the model does not prove.
+    fn out_of_flow_containing_block(&self, id: &str) -> Option<ContainingBlock> {
+        let position = self.position(id);
+        if !matches!(position, "absolute" | "fixed") {
+            return None;
+        }
+        let entry = self.elements.get(id)?;
+        let inset = |property| definite_independent_length(style_value(entry.element, property));
+        let horizontal = inset(sm::StyleProperty::Left) || inset(sm::StyleProperty::Right);
+        let vertical = inset(sm::StyleProperty::Top) || inset(sm::StyleProperty::Bottom);
+        if !horizontal || !vertical {
+            return None;
+        }
+        let mut ancestor = entry.parent.clone();
+        while let Some(current) = ancestor {
+            if self.containing_block_role_unknown(&current) {
+                return None;
+            }
+            // CSS 2.1 §10.1: an absolutely positioned box is contained by its nearest
+            // positioned ancestor; a fixed one only by the viewport, unless an ancestor
+            // contains positioned descendants by other means (a transform, a filter, ...).
+            if position == "absolute" && self.position(&current) != "static" {
+                return Some(ContainingBlock::Element(current));
+            }
+            if self.may_contain_positioned(&current) {
+                return None;
+            }
+            ancestor = self
+                .elements
+                .get(&current)
+                .and_then(|entry| entry.parent.clone());
+        }
+        Some(ContainingBlock::Viewport)
+    }
+
     /// Layout dependency test. Ancestors and descendants always stay dependent: the
     /// containing-block chain sizes and positions descendants, and content can size an
     /// auto-sized ancestor. Outside that chain, block-flow dependencies follow sibling
@@ -1445,6 +1518,18 @@ impl<'a> Context<'a> {
         let read_chain = self.chain(read);
         let unknown_chain = self.chain(unknown);
         for read_item in &read_chain {
+            // Lower levels found no dependency inside this box. When it is out of flow
+            // with a definite inset on each axis and the unknown lies outside it, nothing
+            // but its containing block can move or size it.
+            if !self.ancestor_or_self(read_item, unknown) {
+                match self.out_of_flow_containing_block(read_item) {
+                    Some(ContainingBlock::Viewport) => return false,
+                    Some(ContainingBlock::Element(block)) => {
+                        return self.unknown_affects_read(unknown, &block, taint);
+                    }
+                    None => {}
+                }
+            }
             let Some(parent) = self
                 .elements
                 .get(read_item)
@@ -3974,6 +4059,197 @@ mod tests {
         let root = sm::Node::Element(element("root", "main", vec![sm::Node::Element(flex)]));
         let context = dependency_context(&root, &facts);
         assert!(context.unknown_affects_read("second", "first", Taint::LayoutScope));
+    }
+
+    fn px_style(element: &mut sm::Element, property: sm::StyleProperty, value: f64) {
+        element.style.push(sm::StyleDeclaration {
+            important: None,
+            property,
+            value: sm::StyleValue::Length {
+                value,
+                unit: sm::LengthUnit::Px,
+            },
+            when: None,
+            provenance: None,
+            cascade: None,
+            font_size_evidence: None,
+            from: sm::StyleSource {
+                syntax: sm::StyleSyntax::Inline,
+                text: format!("{property:?}:{value}px"),
+                location: location(),
+            },
+        });
+    }
+
+    fn positioned_fact(display: &str, position: &str) -> NodeLayoutFacts {
+        NodeLayoutFacts {
+            display: Some(display.to_owned()),
+            position: Some(position.to_owned()),
+            ..Default::default()
+        }
+    }
+
+    /// `<shell flex>` holding a fixed `<panel>` (with a `<list>` inside) and a later
+    /// `<content>` whose geometry is unknown, as in an app shell with a fixed side panel.
+    fn fixed_panel_document(
+        insets: &[sm::StyleProperty],
+        shell_transform: bool,
+    ) -> (sm::Node, LayoutFacts) {
+        let mut panel = element(
+            "panel",
+            "aside",
+            vec![sm::Node::Element(element("list", "div", Vec::new()))],
+        );
+        for inset in insets {
+            px_style(&mut panel, *inset, 0.0);
+        }
+        let mut shell = element(
+            "shell",
+            "div",
+            vec![
+                sm::Node::Element(panel),
+                sm::Node::Element(element("content", "div", Vec::new())),
+            ],
+        );
+        display(&mut shell, "flex");
+        if shell_transform {
+            keyword_style(
+                &mut shell,
+                sm::StyleProperty::Transform,
+                "transform",
+                "scale(1)",
+            );
+        }
+        let root = sm::Node::Element(element("root", "body", vec![sm::Node::Element(shell)]));
+        let mut facts = LayoutFacts::new();
+        for (id, display) in [
+            ("root", "block"),
+            ("shell", "flex"),
+            ("list", "block"),
+            ("content", "block"),
+        ] {
+            facts.insert(id.to_owned(), fact(display));
+        }
+        facts.insert("panel".to_owned(), positioned_fact("flex", "fixed"));
+        (root, facts)
+    }
+
+    #[test]
+    fn fixed_box_with_definite_insets_depends_only_on_the_viewport() {
+        use sm::StyleProperty::{Bottom, Left, Top};
+        let (root, facts) = fixed_panel_document(&[Top, Bottom, Left], false);
+        let context = dependency_context(&root, &facts);
+        assert!(!context.unknown_affects_read("content", "panel", Taint::LayoutScope));
+        assert!(!context.unknown_affects_read("content", "list", Taint::LayoutScope));
+        // The panel still sizes its own content; being out of flow, it moves nothing else.
+        assert!(context.unknown_affects_read("panel", "list", Taint::LayoutScope));
+        assert!(!context.unknown_affects_read("panel", "content", Taint::LayoutScope));
+
+        // An axis without a definite inset uses the static position, which in-flow
+        // siblings can move.
+        let (root, facts) = fixed_panel_document(&[Top, Bottom], false);
+        let context = dependency_context(&root, &facts);
+        assert!(context.unknown_affects_read("content", "list", Taint::LayoutScope));
+
+        // A transformed ancestor is the containing block of fixed descendants, and the
+        // unknown content can size it.
+        let (root, facts) = fixed_panel_document(&[Top, Bottom, Left], true);
+        let context = dependency_context(&root, &facts);
+        assert!(context.unknown_affects_read("content", "list", Taint::LayoutScope));
+    }
+
+    #[test]
+    fn absolute_box_with_definite_insets_follows_its_containing_block() {
+        // <root block><frame relative flex><badge absolute top/right/> <late unknown/></frame>
+        // <after unknown/></root>: the badge is placed against the frame, which the late
+        // unknown can size; content after the frame cannot move or size the frame.
+        let mut badge = element("badge", "span", Vec::new());
+        px_style(&mut badge, sm::StyleProperty::Top, 0.0);
+        px_style(&mut badge, sm::StyleProperty::Right, 0.0);
+        let mut frame = element(
+            "frame",
+            "div",
+            vec![
+                sm::Node::Element(badge),
+                sm::Node::Element(element("late", "div", Vec::new())),
+            ],
+        );
+        display(&mut frame, "flex");
+        let root = sm::Node::Element(element(
+            "root",
+            "main",
+            vec![
+                sm::Node::Element(frame),
+                sm::Node::Element(element("after", "div", Vec::new())),
+            ],
+        ));
+        let mut facts = LayoutFacts::new();
+        facts.insert("root".to_owned(), fact("block"));
+        facts.insert("frame".to_owned(), positioned_fact("flex", "relative"));
+        facts.insert("badge".to_owned(), positioned_fact("block", "absolute"));
+        facts.insert("late".to_owned(), fact("block"));
+        facts.insert("after".to_owned(), fact("block"));
+        let context = dependency_context(&root, &facts);
+        assert!(context.unknown_affects_read("late", "badge", Taint::LayoutScope));
+        assert!(!context.unknown_affects_read("after", "badge", Taint::LayoutScope));
+
+        // Without a positioned ancestor the initial containing block (viewport-sized)
+        // contains it, so no other box can move or size it.
+        let mut badge = element("badge", "span", Vec::new());
+        px_style(&mut badge, sm::StyleProperty::Top, 0.0);
+        px_style(&mut badge, sm::StyleProperty::Left, 0.0);
+        let mut frame = element(
+            "frame",
+            "div",
+            vec![
+                sm::Node::Element(element("late", "div", Vec::new())),
+                sm::Node::Element(badge),
+            ],
+        );
+        display(&mut frame, "flex");
+        let root = sm::Node::Element(element("root", "main", vec![sm::Node::Element(frame)]));
+        let mut facts = LayoutFacts::new();
+        facts.insert("root".to_owned(), fact("block"));
+        facts.insert("frame".to_owned(), fact("flex"));
+        facts.insert("badge".to_owned(), positioned_fact("block", "absolute"));
+        facts.insert("late".to_owned(), fact("block"));
+        let context = dependency_context(&root, &facts);
+        assert!(!context.unknown_affects_read("late", "badge", Taint::LayoutScope));
+
+        // An unresolved position on an ancestor leaves the containing block unproven.
+        let mut badge = element("badge", "span", Vec::new());
+        px_style(&mut badge, sm::StyleProperty::Top, 0.0);
+        px_style(&mut badge, sm::StyleProperty::Left, 0.0);
+        let mut frame = element(
+            "frame",
+            "div",
+            vec![
+                sm::Node::Element(element("late", "div", Vec::new())),
+                sm::Node::Element(badge),
+            ],
+        );
+        display(&mut frame, "flex");
+        frame.style.push(sm::StyleDeclaration {
+            important: None,
+            property: sm::StyleProperty::Position,
+            value: sm::StyleValue::Unresolved {
+                reason: "test".to_owned(),
+                text: "position:var(--p)".to_owned(),
+                refinement: None,
+            },
+            when: None,
+            provenance: None,
+            cascade: None,
+            font_size_evidence: None,
+            from: sm::StyleSource {
+                syntax: sm::StyleSyntax::Inline,
+                text: "position:var(--p)".to_owned(),
+                location: location(),
+            },
+        });
+        let root = sm::Node::Element(element("root", "main", vec![sm::Node::Element(frame)]));
+        let context = dependency_context(&root, &facts);
+        assert!(context.unknown_affects_read("late", "badge", Taint::LayoutScope));
     }
 
     #[test]

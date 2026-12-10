@@ -249,7 +249,6 @@ dependencies = [
  "signal-hook",
  "tempfile",
  "tree-sitter",
- "tree-sitter-html",
  "tree-sitter-typescript",
  "url",
 ]
@@ -276,7 +275,6 @@ dependencies = [
  "sha2",
  "tempfile",
  "tree-sitter",
- "tree-sitter-html",
  "ureq",
  "url",
 ]
@@ -322,12 +320,10 @@ dependencies = [
  "dui-built-css",
  "dui-core",
  "dui-css",
- "html-escape",
  "serde_json",
  "sha2",
  "tempfile",
  "tree-sitter",
- "tree-sitter-html",
  "tree-sitter-javascript",
  "url",
 ]
@@ -349,7 +345,6 @@ dependencies = [
  "tempfile",
  "tree-sitter",
  "tree-sitter-css",
- "tree-sitter-html",
  "tree-sitter-typescript",
  "ureq",
 ]
@@ -559,12 +554,6 @@ name = "heck"
 version = "0.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "95505c38b4572b2d910cecb0281560f54b440a19336cbbcb27bf6ce6adc6f5a8"
-
-[[package]]
-name = "html-escape"
-version = "0.2.15"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c9356095b4b41197bba32173600e1582792cda618f65d12f68e2e77d273413c5"
 
 [[package]]
 name = "http"
@@ -1354,16 +1343,6 @@ name = "tree-sitter-css"
 version = "0.25.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a5cbc5e18f29a2c6d6435891f42569525cf95435a3e01c2f1947abcde178686f"
-dependencies = [
- "cc",
- "tree-sitter-language",
-]
-
-[[package]]
-name = "tree-sitter-html"
-version = "0.23.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "261b708e5d92061ede329babaaa427b819329a9d427a1d710abb0f67bbef63ee"
 dependencies = [
  "cc",
  "tree-sitter-language",

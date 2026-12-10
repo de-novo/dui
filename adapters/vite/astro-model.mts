@@ -11,11 +11,14 @@ function cmp(a: string, b: string) {
 let root = "";
 let dist = "";
 
+type HtmlNamespace = "html" | "svg" | "mathml";
+
 type HtmlNode =
   | { type: "text"; text: string; start: number; end: number }
   | {
       type: "element";
       tag: string;
+      namespace: HtmlNamespace;
       attrs: Record<string, string | boolean>;
       children: HtmlNode[];
       start: number;
@@ -35,6 +38,108 @@ const entities: Record<string, string> = {
   apos: "'",
   nbsp: "\u00a0",
 };
+
+// HTML Standard §13.2.6.1 adjustment tables. Attribute names are tokenized in
+// lowercase; elements in a foreign namespace use these canonical names instead.
+const svgAttributeAdjustments = new Map<string, string>([
+  ["attributename", "attributeName"],
+  ["attributetype", "attributeType"],
+  ["basefrequency", "baseFrequency"],
+  ["baseprofile", "baseProfile"],
+  ["calcmode", "calcMode"],
+  ["clippathunits", "clipPathUnits"],
+  ["diffuseconstant", "diffuseConstant"],
+  ["edgemode", "edgeMode"],
+  ["filterunits", "filterUnits"],
+  ["glyphref", "glyphRef"],
+  ["gradienttransform", "gradientTransform"],
+  ["gradientunits", "gradientUnits"],
+  ["kernelmatrix", "kernelMatrix"],
+  ["kernelunitlength", "kernelUnitLength"],
+  ["keypoints", "keyPoints"],
+  ["keysplines", "keySplines"],
+  ["keytimes", "keyTimes"],
+  ["lengthadjust", "lengthAdjust"],
+  ["limitingconeangle", "limitingConeAngle"],
+  ["markerheight", "markerHeight"],
+  ["markerunits", "markerUnits"],
+  ["markerwidth", "markerWidth"],
+  ["maskcontentunits", "maskContentUnits"],
+  ["maskunits", "maskUnits"],
+  ["numoctaves", "numOctaves"],
+  ["pathlength", "pathLength"],
+  ["patterncontentunits", "patternContentUnits"],
+  ["patterntransform", "patternTransform"],
+  ["patternunits", "patternUnits"],
+  ["pointsatx", "pointsAtX"],
+  ["pointsaty", "pointsAtY"],
+  ["pointsatz", "pointsAtZ"],
+  ["preservealpha", "preserveAlpha"],
+  ["preserveaspectratio", "preserveAspectRatio"],
+  ["primitiveunits", "primitiveUnits"],
+  ["refx", "refX"],
+  ["refy", "refY"],
+  ["repeatcount", "repeatCount"],
+  ["repeatdur", "repeatDur"],
+  ["requiredextensions", "requiredExtensions"],
+  ["requiredfeatures", "requiredFeatures"],
+  ["specularconstant", "specularConstant"],
+  ["specularexponent", "specularExponent"],
+  ["spreadmethod", "spreadMethod"],
+  ["startoffset", "startOffset"],
+  ["stddeviation", "stdDeviation"],
+  ["stitchtiles", "stitchTiles"],
+  ["surfacescale", "surfaceScale"],
+  ["systemlanguage", "systemLanguage"],
+  ["tablevalues", "tableValues"],
+  ["targetx", "targetX"],
+  ["targety", "targetY"],
+  ["textlength", "textLength"],
+  ["viewbox", "viewBox"],
+  ["viewtarget", "viewTarget"],
+  ["xchannelselector", "xChannelSelector"],
+  ["ychannelselector", "yChannelSelector"],
+  ["zoomandpan", "zoomAndPan"],
+]);
+const svgTagAdjustments = new Map<string, string>([
+  ["altglyph", "altGlyph"],
+  ["altglyphdef", "altGlyphDef"],
+  ["altglyphitem", "altGlyphItem"],
+  ["animatecolor", "animateColor"],
+  ["animatemotion", "animateMotion"],
+  ["animatetransform", "animateTransform"],
+  ["clippath", "clipPath"],
+  ["feblend", "feBlend"],
+  ["fecolormatrix", "feColorMatrix"],
+  ["fecomponenttransfer", "feComponentTransfer"],
+  ["fecomposite", "feComposite"],
+  ["feconvolvematrix", "feConvolveMatrix"],
+  ["fediffuselighting", "feDiffuseLighting"],
+  ["fedisplacementmap", "feDisplacementMap"],
+  ["fedistantlight", "feDistantLight"],
+  ["fedropshadow", "feDropShadow"],
+  ["feflood", "feFlood"],
+  ["fefunca", "feFuncA"],
+  ["fefuncb", "feFuncB"],
+  ["fefuncg", "feFuncG"],
+  ["fefuncr", "feFuncR"],
+  ["fegaussianblur", "feGaussianBlur"],
+  ["feimage", "feImage"],
+  ["femerge", "feMerge"],
+  ["femergenode", "feMergeNode"],
+  ["femorphology", "feMorphology"],
+  ["feoffset", "feOffset"],
+  ["fepointlight", "fePointLight"],
+  ["fespecularlighting", "feSpecularLighting"],
+  ["fespotlight", "feSpotLight"],
+  ["fetile", "feTile"],
+  ["feturbulence", "feTurbulence"],
+  ["foreignobject", "foreignObject"],
+  ["glyphref", "glyphRef"],
+  ["lineargradient", "linearGradient"],
+  ["radialgradient", "radialGradient"],
+  ["textpath", "textPath"],
+]);
 function decodeEntities(text: string): string {
   return text.replace(/&(#x?[0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]*);/g, (all, body) => {
     if (body[0] === "#") {
@@ -45,12 +150,19 @@ function decodeEntities(text: string): string {
     return entities[body] ?? all;
   });
 }
-function parseAttrs(raw: string): Record<string, string | boolean> {
+function parseAttrs(raw: string, namespace: HtmlNamespace): Record<string, string | boolean> {
   const attrs: Record<string, string | boolean> = {};
   const pattern = /([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g;
   for (let match; (match = pattern.exec(raw));) {
     const value = match[2] ?? match[3] ?? match[4];
-    attrs[match[1].toLowerCase()] = value === undefined ? true : decodeEntities(value);
+    let name = match[1].toLowerCase();
+    if (namespace === "svg") {
+      name = svgAttributeAdjustments.get(name) ?? name;
+    } else if (namespace === "mathml" && name === "definitionurl") {
+      // HTML Standard §13.2.6.1, "adjust MathML attributes".
+      name = "definitionURL";
+    }
+    attrs[name] = value === undefined ? true : decodeEntities(value);
   }
   return attrs;
 }
@@ -86,7 +198,7 @@ function parseHtml(html: string): HtmlNode[] {
       const tag = close[1].toLowerCase();
       const end = pos + close[0].length;
       for (let i = stack.length - 1; i >= 0; i -= 1) {
-        if (stack[i].tag === tag) {
+        if (stack[i].tag.toLowerCase() === tag) {
           stack[i].node.end = end;
           stack.length = i;
           break;
@@ -103,14 +215,28 @@ function parseHtml(html: string): HtmlNode[] {
       pos += 1;
       continue;
     }
-    const tag = open[1].toLowerCase();
+    let tag = open[1].toLowerCase();
     const start = pos;
+    const parent = stack.length ? stack[stack.length - 1].node : undefined;
+    const parentIsSvgIntegrationPoint =
+      parent?.namespace === "svg" && ["foreignObject", "desc", "title"].includes(parent.tag);
+    let namespace: HtmlNamespace = parentIsSvgIntegrationPoint
+      ? "html"
+      : (parent?.namespace ?? "html");
+    if (namespace === "html") {
+      if (tag === "svg") namespace = "svg";
+      else if (tag === "math") namespace = "mathml";
+    }
+    if (namespace === "svg") {
+      tag = svgTagAdjustments.get(tag) ?? tag;
+    }
     const selfClose = open[3] === "/" || voidTags.has(tag);
     pos += open[0].length;
     const node: Extract<HtmlNode, { type: "element" }> = {
       type: "element",
       tag,
-      attrs: parseAttrs(open[2] ?? ""),
+      namespace,
+      attrs: parseAttrs(open[2] ?? "", namespace),
       children: [],
       start,
       end: pos,

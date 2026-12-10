@@ -44,6 +44,8 @@ jobs:
       - run: npm run check:style
       - name: Validate the versioned source model
         run: npm run check:source-model
+      - name: Run html5lib tokenizer conformance tests
+        run: cargo test --locked -p dui-core --test html5lib_tokenizer
       - name: Keep source model v1 changes additive
         if: github.event_name == 'pull_request'
         env:
