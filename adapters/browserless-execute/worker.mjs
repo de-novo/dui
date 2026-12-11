@@ -932,7 +932,15 @@ function finishIdleHandle(handle) {
 function runIdleCallback(handle, deadline) {
   if (handle.finished || handle.cancelled) return;
   finishIdleHandle(handle);
-  handle.callback(deadline);
+  // Idle callbacks run with background scheduling state, so a scheduler.yield()
+  // continuation posted directly by one is a background continuation.
+  const previousSchedulerState = runningSchedulerState;
+  runningSchedulerState = { prioritySource: 'background', abortSource: null };
+  try {
+    handle.callback(deadline);
+  } finally {
+    runningSchedulerState = previousSchedulerState;
+  }
 }
 function sandboxRequestIdleCallback(callback, options = {}) {
   if (typeof callback !== 'function') {
@@ -1072,8 +1080,8 @@ function signalPriorityChange(signal, priority) {
   state.priorityChanging = true;
   try {
     state.priority = priority;
-    for (const dependent of state.dependents) propagateTaskSignalPriority(dependent, priority);
     signal.dispatchEvent(new SandboxTaskPriorityChangeEvent('prioritychange', { previousPriority }));
+    for (const dependent of state.dependents) propagateTaskSignalPriority(dependent, priority);
   } finally {
     state.priorityChanging = false;
   }

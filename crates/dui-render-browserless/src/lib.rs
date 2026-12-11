@@ -950,6 +950,24 @@ requestIdleCallback((deadline) => mark(`idle:${deadline.didTimeout}:${deadline.t
     }
 
     #[test]
+    fn scheduler_yield_inside_an_idle_callback_is_a_background_continuation() {
+        let output = run_timer_fixture(&order_recorder(
+            r#"setTimeout(() => mark('outer-timeout'), 0);
+requestIdleCallback(async () => {
+  mark('idle');
+  setTimeout(() => mark('inner-timeout'), 0);
+  await scheduler.yield();
+  mark('idle-continuation');
+});"#,
+        ));
+        assert_eq!(
+            order_attribute(&output),
+            "outer-timeout;idle;inner-timeout;idle-continuation;",
+            "{output}"
+        );
+    }
+
+    #[test]
     fn scheduler_tasks_order_by_priority_against_timers_and_microtasks() {
         let output = run_timer_fixture(&order_recorder(
             r#"scheduler.postTask(() => mark('background'), { priority: 'background' }).then(() => mark('background-then'));
