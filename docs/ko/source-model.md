@@ -1,5 +1,6 @@
 # dui 소스 모델
 > 2026-12-11: 영어판이 browserless 실행 메모리 상한을 고정 checkpoint에서 강제 GC 후 측정한 V8 heap+external 바이트로 바꾸고 더 큰 RSS 안전 상한을 유지하는 규칙을 추가했다(#1023). 이 번역은 아직 반영하지 않았다.
+> 2026-12-11: 영어판에 unresolved position/inset을 초기값 `static`/`auto`로 간주하지 않고, scheme이 증명되지 않으면 normal-flow 근사치로, scheme은 증명됐지만 inset이 unresolved이면 proven-scheme 근사치로 표시하며 geometry exclusion reason을 남기는 규칙 설명이 추가되었다(#1017). 이 번역은 아직 반영하지 않았다.
 > 또한 가상 MessageChannel/window postMessage 작업, 결정적 requestIdleCallback, scheduler.postTask/TaskController 우선순위·abort, 그리고 누락된 참조 브라우저 전역 API의 missingBrowserApis 실행 증거 규칙(#1002)은 아직 동기화되지 않았습니다.
 > 2026-12-11: 영어판에 component-state 규칙의 일반화(역할·상태·mounted-always override·modal 게이트를 rule-pack 데이터로 기술), radix dialog 규칙 두 개, 그리고 presence가 증명되지 않은 package boundary를 실선 콘텐츠로 칠하지 않는 규칙 설명이 추가되었다(#994). 이 번역은 아직 반영하지 않았다.
 > 2026-12-10: 영어판에 HTML tokenizer html5lib 검증, SVG/MathML 속성 대소문자 조정, HTML tree-construction 지원 하위 집합과 `incomplete-document` 규칙 설명이 추가되었다(#879/#1013). 이 번역은 아직 반영하지 않았다.

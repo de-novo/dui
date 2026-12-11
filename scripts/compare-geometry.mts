@@ -76,6 +76,36 @@ function visibleRect(rect: Rect): boolean {
   return rect.width > 0 && rect.height > 0;
 }
 
+const UNRESOLVED_POSITION_ROW_REASON = "unresolved position geometry";
+
+function positioningEvidence(box: Json | undefined): Json | undefined {
+  const positioning = box?.positioning;
+  if (positioning?.status !== "unverified") return undefined;
+  return {
+    reason: String(positioning.reason ?? "unresolved position"),
+    approximation: String(positioning.approximation ?? "normal-flow"),
+    properties: Array.isArray(positioning.properties) ? positioning.properties.map(String) : [],
+  };
+}
+
+function positionUncertaintyFor(element: Json, roots: Map<string, Json>): Json | undefined {
+  let current: Json | undefined = element;
+  let inherited = false;
+  while (current) {
+    const evidence = roots.get(String(current.id));
+    if (evidence) {
+      return {
+        ...evidence,
+        sourceNodeId: String(current.id),
+        inherited,
+      };
+    }
+    inherited = true;
+    current = current.__parent;
+  }
+  return undefined;
+}
+
 function isModelElement(node: Json): boolean {
   return node.kind === "element" || (typeof node.tag === "string" && Array.isArray(node.style));
 }
@@ -371,6 +401,11 @@ function main(): void {
     );
 
     const modelElements = collectModelElements(component.root);
+    const positioningRoots = new Map<string, Json>();
+    for (const element of modelElements) {
+      const evidence = positioningEvidence(boxById.get(String(element.id)));
+      if (evidence) positioningRoots.set(String(element.id), evidence);
+    }
     const chromeElements = bodySubtreeElements(
       chrome,
       (options.alignment ?? "identity") === "identity",
@@ -415,6 +450,22 @@ function main(): void {
         continue;
       }
       const actual = boxById.get(String(element.id));
+      const positionUncertainty = positionUncertaintyFor(element, positioningRoots);
+      if (positionUncertainty) {
+        rows.push({
+          nodeId: element.id,
+          tag: element.tag,
+          unverified: UNRESOLVED_POSITION_ROW_REASON,
+          positionUncertainty: {
+            status: "approximated",
+            ...positionUncertainty,
+          },
+          ...(actual ? { approximateRenderer: rectFrom(actual) } : {}),
+          oracle: oracleRect,
+          alignmentConfidence: pair.confidence,
+        });
+        continue;
+      }
       if (actual?.fontEvidence === "unknown") {
         rows.push({
           nodeId: element.id,
@@ -516,6 +567,12 @@ function main(): void {
       (row) => row.unverified === NEVER_SETTLED_TIME_DEPENDENT_REASON,
     ).length;
     const unverifiedFontEvidence = rows.filter((row) => row.fontEvidence === "unknown").length;
+    const unverifiedPositionRows = rows.filter((row) => row.positionUncertainty);
+    const unverifiedPositionCount = unverifiedPositionRows.length;
+    const unverifiedPositionRootCount = unverifiedPositionRows.filter(
+      (row) => row.positionUncertainty.inherited !== true,
+    ).length;
+    const unverifiedPositionDescendantCount = unverifiedPositionCount - unverifiedPositionRootCount;
     const geometryAnalyses = analyzeGeometry(
       compared
         .map((row) => geometryInputs.get(String(row.nodeId)))
@@ -615,6 +672,9 @@ function main(): void {
         unverifiedLayoutReadUnknown: unverifiedLayoutReadUnknownCount,
         unverifiedNeverSettledTimeDependent: unverifiedNeverSettledTimeDependentCount,
         unverifiedFontEvidence,
+        unverifiedPosition: unverifiedPositionCount,
+        unverifiedPositionRoots: unverifiedPositionRootCount,
+        unverifiedPositionDescendants: unverifiedPositionDescendantCount,
         within2px: axisShare(2),
         within4px: axisShare(4),
         rootCauseCount: rootCauseRows.length,
@@ -628,6 +688,15 @@ function main(): void {
           properties: backgroundPropertyCounts,
         },
       },
+      positioningExclusions: unverifiedPositionRows.map((row) => ({
+        nodeId: row.nodeId,
+        tag: row.tag,
+        reason: row.positionUncertainty.reason,
+        approximation: row.positionUncertainty.approximation,
+        properties: row.positionUncertainty.properties,
+        sourceNodeId: row.positionUncertainty.sourceNodeId,
+        inherited: row.positionUncertainty.inherited === true,
+      })),
       topRootCauses,
       worst,
       rows,
@@ -636,7 +705,7 @@ function main(): void {
     if (options.out) writeFileSync(options.out, `${output}\n`);
     const pct = (share: number) => `${(share * 100).toFixed(1)}%`;
     console.log(
-      `geometry compared ${compared.length}/${rows.length}; unverified (layout read unknown) ${unverifiedLayoutReadUnknownCount}; unverified (never-settled time-dependent) ${unverifiedNeverSettledTimeDependentCount}; within 2px all ${pct(report.summary.within2px.all.share)} (x ${pct(report.summary.within2px.x.share)}, y ${pct(report.summary.within2px.y.share)}, width ${pct(report.summary.within2px.width.share)}, height ${pct(report.summary.within2px.height.share)}); within 4px all ${pct(report.summary.within4px.all.share)}; root causes ${rootCauseRows.length}; inherited drift ${inheritedDriftRows.length}; backgrounds matching ${backgroundRows.length - backgroundMismatches.length}/${backgroundRows.length}; backgrounds not comparable ${backgroundNotComparableRows.length}; color scheme ${referenceColorScheme.scheme} (${referenceColorScheme.detail}); paired ${alignment.paired}/${alignment.modelElements}; tag mismatches ${alignment.tagMismatches.length}; low confidence ${alignment.lowConfidence.length}`,
+      `geometry compared ${compared.length}/${rows.length}; unverified (layout read unknown) ${unverifiedLayoutReadUnknownCount}; unverified (never-settled time-dependent) ${unverifiedNeverSettledTimeDependentCount}; unverified (unresolved position) ${unverifiedPositionCount}; within 2px all ${pct(report.summary.within2px.all.share)} (x ${pct(report.summary.within2px.x.share)}, y ${pct(report.summary.within2px.y.share)}, width ${pct(report.summary.within2px.width.share)}, height ${pct(report.summary.within2px.height.share)}); within 4px all ${pct(report.summary.within4px.all.share)}; root causes ${rootCauseRows.length}; inherited drift ${inheritedDriftRows.length}; backgrounds matching ${backgroundRows.length - backgroundMismatches.length}/${backgroundRows.length}; backgrounds not comparable ${backgroundNotComparableRows.length}; color scheme ${referenceColorScheme.scheme} (${referenceColorScheme.detail}); paired ${alignment.paired}/${alignment.modelElements}; tag mismatches ${alignment.tagMismatches.length}; low confidence ${alignment.lowConfidence.length}`,
     );
     for (const row of topRootCauses.slice(0, 10)) {
       console.log(
