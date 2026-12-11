@@ -1,4 +1,6 @@
 # 웹 뷰어 아키텍처
+> 2026-12-11: 영어판에 position-uncertain subtree 내부 layout을 nearest uncertain root 기준 상대 좌표의 별도 relative geometry row로 측정한다는 설명이 추가되었다(#1030). 이 번역은 아직 반영하지 않았다.
+
 > 2026-12-11: 영어판에 unresolved position/inset을 초기값 `static`/`auto`로 간주하지 않고, scheme이 증명되지 않으면 normal-flow 근사치로, scheme은 증명됐지만 inset이 unresolved이면 proven-scheme 근사치로 표시하며 geometry exclusion reason을 남기는 규칙 설명이 추가되었다(#1017). 이 번역은 아직 반영하지 않았다.
 
 > ⚠️ 이 번역은 최신이 아닐 수 있다. [영어 원문](../en/web-viewer.md)을 기준으로 본다.

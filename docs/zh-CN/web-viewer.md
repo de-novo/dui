@@ -1,4 +1,6 @@
 # Web 查看器架构
+> 2026-12-11：英文版新增说明：position-uncertain subtree 内部布局会相对于最近的 uncertain root 以单独的 relative geometry row 测量（#1030）。本译文尚未同步。
+
 > 2026-12-11：英文版新增规则说明：unresolved position/inset 不得当作初始值 `static`/`auto` 已证明；scheme 未证明时以 normal-flow 近似标明，scheme 已证明但 inset unresolved 时以 proven-scheme 近似标明，并记录 geometry exclusion reason（#1017）。本译文尚未同步。
 
 > ⚠️ 本译文可能已过时，请以[英文原文](../en/web-viewer.md)为准。

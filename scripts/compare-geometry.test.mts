@@ -1,10 +1,67 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
 import { analyzeGeometry, type GeometryInput, type Rect } from "./geometry-root-causes.mts";
+
+type GeometryCaseResult = {
+  status: number | null;
+  stdout: string;
+  stderr: string;
+  report: Record<string, any>;
+};
+
+function runGeometryCase(
+  stage: string,
+  model: Record<string, unknown>,
+  chrome: Record<string, unknown>,
+  boxes: Record<string, unknown>[],
+): GeometryCaseResult {
+  const modelPath = join(stage, "model.json");
+  const chromePath = join(stage, "chrome.json");
+  const boxesPath = join(stage, "boxes.json");
+  const outPath = join(stage, "geometry.json");
+  writeFileSync(modelPath, JSON.stringify(model));
+  writeFileSync(chromePath, JSON.stringify(chrome));
+  writeFileSync(boxesPath, JSON.stringify(boxes));
+  const result = spawnSync(
+    process.execPath,
+    [
+      resolve(import.meta.dirname, "compare-geometry.mts"),
+      "--model",
+      modelPath,
+      "--component",
+      "test#Root",
+      "--chrome",
+      chromePath,
+      "--boxes",
+      boxesPath,
+      "--out",
+      outPath,
+    ],
+    { encoding: "utf8" },
+  );
+  return {
+    status: result.status,
+    stdout: result.stdout,
+    stderr: result.stderr,
+    report: existsSync(outPath) ? JSON.parse(readFileSync(outPath, "utf8")) : {},
+  };
+}
+
+function textChildren(value: string): Record<string, unknown>[] {
+  return [{ kind: "text", parts: [{ kind: "literal", value }] }];
+}
+
+function element(
+  id: string,
+  tag: string,
+  children: Record<string, unknown>[],
+): Record<string, unknown> {
+  return { kind: "element", id, tag, style: [], props: {}, children };
+}
 
 function rect(x: number, y: number, width = 100, height = 20): Rect {
   return { x, y, width, height };
@@ -526,7 +583,7 @@ test("renderer placeholders are background-not-comparable, never mismatches", ()
   }
 });
 
-test("unresolved position geometry excludes the box and its descendants without measuring them", () => {
+test("unresolved position geometry excludes the box and its descendants from page measurement", () => {
   const stage = mkdtempSync(join(tmpdir(), "dui-geometry-position-unresolved-"));
   try {
     const modelPath = join(stage, "model.json");
@@ -711,6 +768,264 @@ test("unresolved position geometry excludes the box and its descendants without 
     assert.deepEqual(parent.approximateRenderer, { x: 0, y: -140, width: 300, height: 100 });
     assert.equal(independent.unverified, undefined, JSON.stringify(independent));
     assert.ok(independent.renderer, JSON.stringify(independent));
+  } finally {
+    rmSync(stage, { recursive: true, force: true });
+  }
+});
+
+test("position-uncertain descendants are compared relative to their nearest uncertain root", () => {
+  const stage = mkdtempSync(join(tmpdir(), "dui-geometry-relative-nested-"));
+  try {
+    const model = {
+      components: [
+        {
+          id: "test#Root",
+          root: element("html", "html", [
+            element("body", "body", [
+              element("outer-root", "section", [
+                element("outer-child", "div", [
+                  element("nested-root", "span", [
+                    element("nested-child", "p", [
+                      element("nested-grandchild", "em", textChildren("grandchild")),
+                    ]),
+                  ]),
+                ]),
+              ]),
+              element("independent", "aside", textChildren("independent")),
+            ]),
+          ]),
+        },
+      ],
+    };
+    const chromeElement = (
+      index: number,
+      tag: string,
+      xpath: string,
+      rectValue: Record<string, number>,
+      text: Record<string, string> = {},
+    ) => ({ index, tag, xpath, rendered: true, text, rect: rectValue });
+    const chrome = {
+      viewport: { width: 400, height: 500 },
+      elements: [
+        chromeElement(0, "html", "/html[1]", { x: 0, y: 0, width: 400, height: 500 }),
+        chromeElement(1, "body", "/html[1]/body[1]", { x: 0, y: 0, width: 400, height: 500 }),
+        chromeElement(2, "section", "/html[1]/body[1]/section[1]", {
+          x: 10,
+          y: 20,
+          width: 300,
+          height: 300,
+        }),
+        chromeElement(3, "div", "/html[1]/body[1]/section[1]/div[1]", {
+          x: 20,
+          y: 30,
+          width: 200,
+          height: 200,
+        }),
+        chromeElement(4, "span", "/html[1]/body[1]/section[1]/div[1]/span[1]", {
+          x: 30,
+          y: 50,
+          width: 100,
+          height: 100,
+        }),
+        chromeElement(5, "p", "/html[1]/body[1]/section[1]/div[1]/span[1]/p[1]", {
+          x: 40,
+          y: 65,
+          width: 50,
+          height: 50,
+        }),
+        chromeElement(
+          6,
+          "em",
+          "/html[1]/body[1]/section[1]/div[1]/span[1]/p[1]/em[1]",
+          {
+            x: 45,
+            y: 75,
+            width: 20,
+            height: 10,
+          },
+          { own: "grandchild", inner: "grandchild" },
+        ),
+        chromeElement(
+          7,
+          "aside",
+          "/html[1]/body[1]/aside[1]",
+          {
+            x: 10,
+            y: 330,
+            width: 100,
+            height: 20,
+          },
+          { own: "independent", inner: "independent" },
+        ),
+      ],
+    };
+    const uncertainty = (properties: string[], detail: string) => ({
+      status: "unverified",
+      reason: `box position is unknown because ${detail}; normal-flow layout is only an unverified approximation`,
+      approximation: "normal-flow",
+      properties,
+    });
+    const boxes = [
+      { id: "html", x: 0, y: 0, width: 400, height: 500 },
+      { id: "body", x: 0, y: 0, width: 400, height: 500 },
+      {
+        id: "outer-root",
+        x: 17,
+        y: 31,
+        width: 300,
+        height: 300,
+        positioning: uncertainty(["position"], "position is unresolved (outer fixture)"),
+      },
+      { id: "outer-child", x: 29, y: 47, width: 200, height: 200 },
+      {
+        id: "nested-root",
+        x: 42,
+        y: 69,
+        width: 100,
+        height: 100,
+        positioning: uncertainty(["top"], "inset top is unresolved (nested fixture)"),
+      },
+      { id: "nested-child", x: 53, y: 86, width: 50, height: 50 },
+      { id: "nested-grandchild", x: 57, y: 94, width: 20, height: 10 },
+      { id: "independent", x: 10, y: 330, width: 100, height: 20 },
+    ];
+    const result = runGeometryCase(stage, model, chrome, boxes);
+    assert.equal(result.status, 0, result.stderr);
+    const report = result.report;
+    assert.equal(report.summary.compared, 2, JSON.stringify(report.rows));
+    assert.equal(report.summary.within4px.all.count, 2);
+    assert.equal(report.summary.relative.compared, 3);
+    assert.equal(report.summary.relative.within4px.all.count, 2);
+    assert.equal(report.relativeRows.length, 3);
+    const byId = new Map<string, Record<string, any>>(
+      report.relativeRows.map((row: Record<string, any>) => [row.nodeId, row]),
+    );
+    const outerChild = byId.get("outer-child");
+    assert.equal(outerChild?.rootNodeId, "outer-root", JSON.stringify(outerChild));
+    assert.match(String(outerChild?.rootReason), /outer fixture/);
+    assert.deepEqual(outerChild?.renderer, { x: 12, y: 16, width: 200, height: 200 });
+    assert.deepEqual(outerChild?.oracle, { x: 10, y: 10, width: 200, height: 200 });
+    assert.equal(outerChild?.within4px, false);
+    assert.equal(outerChild?.maxAbsDelta, 6);
+    const nestedChild = byId.get("nested-child");
+    assert.equal(nestedChild?.rootNodeId, "nested-root", JSON.stringify(nestedChild));
+    assert.match(String(nestedChild?.rootReason), /nested fixture/);
+    assert.deepEqual(nestedChild?.renderer, { x: 11, y: 17, width: 50, height: 50 });
+    assert.deepEqual(nestedChild?.oracle, { x: 10, y: 15, width: 50, height: 50 });
+    assert.equal(nestedChild?.within4px, true);
+    const nestedGrandchild = byId.get("nested-grandchild");
+    assert.equal(nestedGrandchild?.rootNodeId, "nested-root", JSON.stringify(nestedGrandchild));
+    assert.equal(nestedGrandchild?.within4px, true);
+    for (const id of ["outer-root", "nested-root"]) {
+      assert.equal(byId.has(id), false, `${id} is itself position-uncertain`);
+    }
+  } finally {
+    rmSync(stage, { recursive: true, force: true });
+  }
+});
+
+test("an unpaired position-uncertain root keeps its subtree excluded with that reason", () => {
+  const stage = mkdtempSync(join(tmpdir(), "dui-geometry-relative-unpaired-"));
+  try {
+    const model = {
+      components: [
+        {
+          id: "test#Root",
+          root: element("html", "html", [
+            element("body", "body", [element("child", "section", textChildren("child text"))]),
+          ]),
+        },
+      ],
+    };
+    const bodyAndChild = [
+      {
+        index: 1,
+        tag: "body",
+        xpath: "/html[1]/body[1]",
+        rendered: true,
+        text: { inner: "child text" },
+        rect: { x: 0, y: 0, width: 400, height: 300 },
+      },
+      {
+        index: 2,
+        tag: "section",
+        xpath: "/html[1]/body[1]/section[1]",
+        rendered: true,
+        text: { own: "child text", inner: "child text" },
+        rect: { x: 20, y: 30, width: 100, height: 50 },
+      },
+    ];
+    const boxes = [
+      {
+        id: "html",
+        x: 100,
+        y: 100,
+        width: 400,
+        height: 300,
+        positioning: {
+          status: "unverified",
+          reason:
+            "box position is unknown because position is unresolved (html fixture); normal-flow layout is only an unverified approximation",
+          approximation: "normal-flow",
+          properties: ["position"],
+        },
+      },
+      { id: "body", x: 100, y: 100, width: 400, height: 300 },
+      { id: "child", x: 120, y: 130, width: 100, height: 50 },
+    ];
+    const unpaired = runGeometryCase(
+      stage,
+      model,
+      { viewport: { width: 400, height: 300 }, elements: bodyAndChild },
+      boxes,
+    );
+    assert.equal(unpaired.status, 0, unpaired.stderr);
+    assert.equal(unpaired.report.summary.relative.compared, 0);
+    assert.equal(unpaired.report.relativeRows.length, 0);
+    assert.equal(unpaired.report.relativeExclusions.length, 2);
+    for (const row of unpaired.report.relativeExclusions) {
+      assert.equal(row.rootNodeId, "html", JSON.stringify(row));
+      assert.match(String(row.excluded), /no paired Chrome box/);
+    }
+    const child = unpaired.report.rows.find((row: Record<string, any>) => row.nodeId === "child");
+    assert.equal(child.unverified, "unresolved position geometry", JSON.stringify(child));
+    assert.match(
+      String(child.positionUncertainty.relativeExclusion),
+      /no paired Chrome box/,
+      JSON.stringify(child),
+    );
+
+    const pairedStage = join(stage, "paired");
+    mkdirSync(pairedStage);
+    const paired = runGeometryCase(
+      pairedStage,
+      model,
+      {
+        viewport: { width: 400, height: 300 },
+        elements: [
+          {
+            index: 0,
+            tag: "html",
+            xpath: "/html[1]",
+            rendered: true,
+            text: { inner: "child text" },
+            rect: { x: 0, y: 0, width: 400, height: 300 },
+          },
+          ...bodyAndChild,
+        ],
+      },
+      boxes,
+    );
+    assert.equal(paired.status, 0, paired.stderr);
+    assert.equal(paired.report.summary.relative.compared, 2);
+    assert.equal(paired.report.summary.relative.within4px.all.count, 2);
+    assert.equal(paired.report.relativeRows.length, 2);
+    const pairedChild = paired.report.relativeRows.find(
+      (row: Record<string, any>) => row.nodeId === "child",
+    );
+    assert.equal(pairedChild.rootNodeId, "html", JSON.stringify(pairedChild));
+    assert.deepEqual(pairedChild.renderer, { x: 20, y: 30, width: 100, height: 50 });
+    assert.deepEqual(pairedChild.oracle, { x: 20, y: 30, width: 100, height: 50 });
   } finally {
     rmSync(stage, { recursive: true, force: true });
   }
