@@ -348,6 +348,8 @@ impl Renderer for BrowserlessRenderer {
             .arg(&job.request_url)
             .arg("--state-json")
             .arg(permission_path(&state))
+            .arg("--heap-cap-bytes")
+            .arg(job.memory_cap_bytes.to_string())
             .arg("--out")
             .arg(permission_path(&output_path))
             .current_dir(permission_path(&job.build_output_root))
@@ -1295,6 +1297,43 @@ if (typeof window.MessageChannel === 'undefined') {
                 cancellation: None,
             },
         )
+    }
+
+    #[test]
+    fn server_worker_memory_cap_reports_the_measured_heap_and_checkpoint() {
+        let (_directory, mut job) = server_fixture(
+            r#"exports.handler = (req, res) => {
+  res.statusCode = 200;
+  res.end('<!doctype html><html><body>memory</body></html>');
+};
+"#,
+        );
+        job.memory_cap_bytes = 1024 * 1024;
+        let mut renderer = BrowserlessRenderer::new();
+        let output = renderer
+            .render_browserless_server(&job)
+            .expect("structured memory failure");
+        let error = output.output["error"].as_object().expect("memory error");
+        assert_eq!(error["code"], "memory-cap-exceeded", "{error:?}");
+        assert_eq!(error["capBytes"], 1024 * 1024, "{error:?}");
+        assert!(
+            error["measuredBytes"].as_u64().unwrap_or_default() > 1024 * 1024,
+            "{error:?}"
+        );
+        assert!(
+            error["message"]
+                .as_str()
+                .is_some_and(|message| message.contains("heap+external")
+                    && message.contains("bytes exceeds 1048576 bytes at checkpoint")),
+            "{error:?}"
+        );
+        assert!(
+            output.output["memory"]["checkpoints"]
+                .as_array()
+                .is_some_and(|checkpoints| !checkpoints.is_empty()),
+            "{}",
+            output.output
+        );
     }
 
     #[test]

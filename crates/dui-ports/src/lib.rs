@@ -239,8 +239,9 @@ pub struct BrowserlessServerRenderJob {
     pub state: Value,
     /// CPU-time work budget, as for [`BrowserlessExecutionJob::timeout`].
     pub timeout: Duration,
-    /// Memory budget input from which the adapter derives the server worker's V8
-    /// old-generation ceiling and outer RSS safety bound.
+    /// Deterministic memory contract enforced inside the server worker: V8 heap bytes plus
+    /// external bytes live after forced garbage collection at fixed checkpoints. The host
+    /// also applies a larger RSS safety cap.
     pub memory_cap_bytes: u64,
     pub output_size_cap_bytes: u64,
     pub cancellation: Option<Arc<AtomicBool>>,

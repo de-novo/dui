@@ -4095,8 +4095,17 @@ fn server_document_html(
             .and_then(Value::as_str)
             .map(|resource| format!(" ({resource})"))
             .unwrap_or_default();
+        let code = output
+            .get("error")
+            .and_then(|error| error.get("code"))
+            .and_then(Value::as_str);
+        let failure_code = if code == Some("memory-cap-exceeded") {
+            "memory-cap-exceeded"
+        } else {
+            "execution-failed"
+        };
         return Err(format!(
-            "execution-failed: route {route}: {message}{resource}"
+            "{failure_code}: route {route}: {message}{resource}"
         ));
     }
     if let Some(unresolved) = output
