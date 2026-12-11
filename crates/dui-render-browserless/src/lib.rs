@@ -88,6 +88,14 @@ fn old_space_mebibytes(memory_cap_bytes: u64) -> u64 {
     (mib.saturating_mul(3) / 4).clamp(64, 384)
 }
 
+/// RSS remains a host-protection backstop rather than the deterministic contract. It must
+/// leave room for Node, native pages, allocator retention, and the garbage that can exist
+/// between two fixed worker checkpoints; small explicit heap caps still need the absolute
+/// floor because an empty confined Node plus jsdom process is already tens of MiB.
+fn rss_safety_cap_bytes(heap_cap_bytes: u64) -> u64 {
+    heap_cap_bytes.saturating_mul(2).max(512 * 1024 * 1024)
+}
+
 fn posix_locale(language: &str) -> String {
     let mut locale = language.replace('-', "_");
     if !locale.contains('.') {
@@ -96,13 +104,13 @@ fn posix_locale(language: &str) -> String {
     locale
 }
 
-/// Wait for `child` inside its CPU work budget and memory cap, draining its pipes while it
-/// runs so a chatty worker never blocks on a full pipe. Returns the output and the CPU time
-/// the process tree used.
+/// Wait for `child` inside its CPU work budget and RSS safety cap, draining its pipes while
+/// it runs so a chatty worker never blocks on a full pipe. Returns the output and the CPU
+/// time the process tree used.
 fn run_bounded_process(
     mut child: Child,
     timeout: Duration,
-    memory_cap_bytes: u64,
+    rss_cap_bytes: u64,
     cancellation: Option<&Arc<std::sync::atomic::AtomicBool>>,
 ) -> Result<(Output, Duration), Box<dyn Error>> {
     let drain = |pipe: Option<Box<dyn std::io::Read + Send>>| {
@@ -126,7 +134,7 @@ fn run_bounded_process(
             .take()
             .map(|pipe| Box::new(pipe) as Box<dyn std::io::Read + Send>),
     );
-    let budget = budget::ProcessBudget::cpu(timeout).with_memory_cap(memory_cap_bytes);
+    let budget = budget::ProcessBudget::cpu(timeout).with_memory_cap(rss_cap_bytes);
     let waited = budget::wait_within(&mut child, budget, cancellation)?;
     let status = child.wait()?;
     let output = Output {
@@ -214,7 +222,9 @@ impl Renderer for BrowserlessRenderer {
             .arg("--height")
             .arg(job.height.to_string())
             .arg("--state-json")
-            .arg(&state);
+            .arg(&state)
+            .arg("--heap-cap-bytes")
+            .arg(job.memory_cap_bytes.to_string());
         if let Some(project_root) = &job.project_root {
             command.arg("--project-root").arg(project_root);
         }
@@ -258,7 +268,7 @@ impl Renderer for BrowserlessRenderer {
         let (output, cpu) = run_bounded_process(
             child,
             job.timeout,
-            job.memory_cap_bytes,
+            rss_safety_cap_bytes(job.memory_cap_bytes),
             job.cancellation.as_ref(),
         )?;
         let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
@@ -352,7 +362,7 @@ impl Renderer for BrowserlessRenderer {
         let (output, _cpu) = run_bounded_process(
             child,
             job.timeout,
-            job.memory_cap_bytes,
+            rss_safety_cap_bytes(job.memory_cap_bytes),
             job.cancellation.as_ref(),
         )?;
         let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
@@ -389,9 +399,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn old_space_leaves_headroom_inside_the_rss_cap() {
+    fn old_space_leaves_headroom_inside_the_heap_cap() {
         assert_eq!(old_space_mebibytes(512 * 1024 * 1024), 384);
+        assert_eq!(old_space_mebibytes(384 * 1024 * 1024), 288);
         assert_eq!(old_space_mebibytes(64 * 1024 * 1024), 64);
+    }
+
+    #[test]
+    fn rss_safety_cap_stays_above_the_deterministic_heap_cap() {
+        assert_eq!(rss_safety_cap_bytes(384 * 1024 * 1024), 768 * 1024 * 1024);
+        assert_eq!(rss_safety_cap_bytes(64 * 1024 * 1024), 512 * 1024 * 1024);
     }
 
     #[test]
@@ -577,6 +594,70 @@ setTimeout(() => {
             }
         }
         None
+    }
+
+    #[test]
+    fn memory_checkpoints_are_reported_without_exposing_gc_to_the_guest() {
+        let directory = tempfile::tempdir().expect("fixture");
+        let build = directory.path().join("build");
+        fs::create_dir_all(&build).expect("build");
+        let html = build.join("index.html");
+        fs::write(
+            &html,
+            r#"<!doctype html><html><head><script type="module">
+const probe = document.createElement('div');
+probe.id = 'gc-probe';
+probe.setAttribute('data-gc', typeof gc);
+document.body.appendChild(probe);
+</script></head><body></body></html>"#,
+        )
+        .expect("html");
+        let job = BrowserlessExecutionJob {
+            artifact_root: build.clone(),
+            html,
+            module: None,
+            project_root: None,
+            base_url: "https://dui.local/".into(),
+            width: 800,
+            height: 600,
+            state: serde_json::json!({"environment":{"resources":{}}}),
+            bootstrap_js: None,
+            measurement_feedback: None,
+            probe_global: None,
+            document_scripts: false,
+            shell_classic_scripts: false,
+            timeout: Duration::from_secs(10),
+            memory_cap_bytes: 512 * 1024 * 1024,
+            output_size_cap_bytes: 64 * 1024 * 1024,
+            cancellation: None,
+        };
+        let mut renderer = BrowserlessRenderer::new();
+        let output = renderer.execute_browserless(&job).expect("execution");
+        assert_eq!(output.output["settled"], true, "{}", output.output);
+        let probe = tree_node_with_id(&output.output["tree"], "gc-probe").expect("probe");
+        assert_eq!(probe["attributes"]["data-gc"], "undefined", "{probe}");
+        let memory = output.output["memory"]
+            .as_object()
+            .expect("memory evidence");
+        assert_eq!(memory["capBytes"], 512 * 1024 * 1024, "{memory:?}");
+        assert_eq!(
+            memory["measured"], "v8-heap-used-plus-external-after-forced-gc",
+            "{memory:?}"
+        );
+        let checkpoints = memory["checkpoints"].as_array().expect("checkpoints");
+        assert!(
+            checkpoints
+                .iter()
+                .any(|entry| entry["checkpoint"] == "output"),
+            "{checkpoints:?}"
+        );
+        assert!(
+            checkpoints
+                .iter()
+                .all(|entry| entry["measuredBytes"].as_u64().unwrap_or(u64::MAX)
+                    <= 512 * 1024 * 1024),
+            "{checkpoints:?}"
+        );
     }
 
     #[test]

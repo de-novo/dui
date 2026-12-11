@@ -113,7 +113,7 @@ pub(crate) fn execute_browserless_probe_with_state(
         document_scripts: false,
         shell_classic_scripts: false,
         timeout,
-        memory_cap_bytes: 768 * 1024 * 1024,
+        memory_cap_bytes: 384 * 1024 * 1024,
         output_size_cap_bytes: 64 * 1024 * 1024,
         cancellation: None,
     };

@@ -4288,7 +4288,10 @@ fn structured_runtime_failure(output: &Value) -> Option<(String, Value)> {
         "uncaughtErrors": output.get("uncaughtErrors").cloned().unwrap_or_else(|| json!([])),
         "missingBrowserApis": output.get("missingBrowserApis").cloned().unwrap_or_else(|| json!([])),
         "partialDom": {
-            "elementCount": output.get("elements").and_then(Value::as_array).map_or(0, Vec::len),
+            "elementCount": output
+                .pointer("/metrics/elementCount")
+                .and_then(Value::as_u64)
+                .unwrap_or(0),
             "settled": output.get("settled").and_then(Value::as_bool).unwrap_or(false),
             "completedWithoutFatalError": output
                 .get("completedWithoutFatalError")
@@ -6716,7 +6719,7 @@ pub fn prepare_model(
     let timeout = Duration::from_millis(options.timeout_ms.unwrap_or(10_000).max(1));
     let memory = options
         .memory_mebibytes
-        .unwrap_or(512)
+        .unwrap_or(384)
         .clamp(64, 512)
         .saturating_mul(1024 * 1024);
     let mut server_html_tempdir = None;
