@@ -1772,6 +1772,7 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
             entry[1] !== undefined,
         );
       let positioningReason: string | undefined;
+      let positioningApproximation = "normal-flow";
       if (positionIssue) {
         const insetDetail = insetIssues.length
           ? `; inset input${insetIssues.length === 1 ? "" : "s"} ${insetIssues
@@ -1791,34 +1792,49 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
           scheme === "fixed" ||
           scheme === "sticky"
         ) {
-          positioningReason = `box position is unknown because position ${scheme} depends on unresolved inset input${insetIssues.length === 1 ? "" : "s"} ${detail}; normal-flow layout is only an unverified approximation`;
+          positioningReason = `box position is unknown because position ${scheme} depends on unresolved inset input${insetIssues.length === 1 ? "" : "s"} ${detail}; the proven scheme is preserved and unresolved inset inputs are left unset; the painted position is only an unverified approximation`;
+          positioningApproximation = "proven-scheme";
         } else if (scheme !== "static") {
           positioningReason = `box position is unknown because positioning scheme ${scheme} is not a recognized positioned scheme while inset input${insetIssues.length === 1 ? "" : "s"} ${inputs} is unresolved (${detail}); normal-flow layout is only an unverified approximation`;
         }
       }
       if (positioningReason) {
-        for (const cssProperty of [
-          "position",
-          "top",
-          "right",
-          "bottom",
-          "left",
-          "inset",
-          "inset-block",
-          "inset-block-start",
-          "inset-block-end",
-          "inset-inline",
-          "inset-inline-start",
-          "inset-inline-end",
-        ])
-          el.style.removeProperty(cssProperty);
+        if (positioningApproximation === "normal-flow") {
+          for (const cssProperty of [
+            "position",
+            "top",
+            "right",
+            "bottom",
+            "left",
+            "inset",
+            "inset-block",
+            "inset-block-start",
+            "inset-block-end",
+            "inset-inline",
+            "inset-inline-start",
+            "inset-inline-end",
+          ])
+            el.style.removeProperty(cssProperty);
+        } else {
+          for (const [property] of insetIssues) el.style.removeProperty(property);
+          for (const cssProperty of [
+            "inset",
+            "inset-block",
+            "inset-block-start",
+            "inset-block-end",
+            "inset-inline",
+            "inset-inline-start",
+            "inset-inline-end",
+          ])
+            el.style.removeProperty(cssProperty);
+        }
         const inputs = [
           ...(positionIssue ? ["position"] : []),
           ...insetIssues.map(([property]) => property),
         ];
         el.dataset.duiPositioning = "unverified";
         el.dataset.duiPositioningReason = positioningReason;
-        el.dataset.duiPositioningApproximation = "normal-flow";
+        el.dataset.duiPositioningApproximation = positioningApproximation;
         el.dataset.duiPositioningProperties = inputs.join(" ");
         note(n, positioningReason);
       }

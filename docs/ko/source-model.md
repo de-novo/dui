@@ -1,5 +1,5 @@
 # dui 소스 모델
-> 2026-12-11: 영어판에 unresolved position/inset을 초기값 `static`/`auto`로 간주하지 않고 normal-flow 근사치와 geometry exclusion reason으로 표시하는 규칙 설명이 추가되었다(#1017). 이 번역은 아직 반영하지 않았다.
+> 2026-12-11: 영어판에 unresolved position/inset을 초기값 `static`/`auto`로 간주하지 않고, scheme이 증명되지 않으면 normal-flow 근사치로, scheme은 증명됐지만 inset이 unresolved이면 proven-scheme 근사치로 표시하며 geometry exclusion reason을 남기는 규칙 설명이 추가되었다(#1017). 이 번역은 아직 반영하지 않았다.
 > 2026-12-11: 영어판에 component-state 규칙의 일반화(역할·상태·mounted-always override·modal 게이트를 rule-pack 데이터로 기술), radix dialog 규칙 두 개, 그리고 presence가 증명되지 않은 package boundary를 실선 콘텐츠로 칠하지 않는 규칙 설명이 추가되었다(#994). 이 번역은 아직 반영하지 않았다.
 > 2026-12-10: 영어판에 HTML tokenizer html5lib 검증, SVG/MathML 속성 대소문자 조정, HTML tree-construction 지원 하위 집합과 `incomplete-document` 규칙 설명이 추가되었다(#879/#1013). 이 번역은 아직 반영하지 않았다.
 > 또한 정의된 inset이 각 축에 있는 absolute/fixed 박스는 containing block과 자기 하위 트리에만 의존한다는 레이아웃 읽기 증명 규칙은 아직 동기화되지 않았습니다 (#958).

@@ -1076,7 +1076,8 @@ async function main(): Promise<void> {
     // Regression fixture for #1017: two oracle scenarios (sticky and fixed) whose position
     // value is unresolved, plus proven sticky/fixed boxes with an unresolved inset, all at a
     // scrolled reference position. The renderer may use normal flow only as a labelled
-    // approximation; it must never apply the initial static/auto values as though proven.
+    // approximation when the scheme itself is unknown; with a proven scheme it must preserve
+    // that layout participation while leaving the unknown inset unproven and unmeasured.
     const positionFixturePath = resolve(adapterRoot, "fixtures/unresolved-position-scroll.json");
     const positionFixture = JSON.parse(readFileSync(positionFixturePath, "utf8")) as Json;
     const positionPage = await openModel(
@@ -1126,7 +1127,7 @@ async function main(): Promise<void> {
       })()`,
     )) as Json;
     assert.equal(positionProbe.scrollY, 500, JSON.stringify(positionProbe));
-    for (const key of ["stickyPosition", "fixedPosition", "stickyInset", "fixedInset"]) {
+    for (const key of ["stickyPosition", "fixedPosition"]) {
       const probe = positionProbe[key] as Json;
       assert.equal(probe.inlinePosition, "", `${key}: ${JSON.stringify(positionProbe)}`);
       assert.equal(probe.inlineTop, "", `${key}: ${JSON.stringify(positionProbe)}`);
@@ -1135,6 +1136,26 @@ async function main(): Promise<void> {
       assert.match(
         String(probe.reason),
         /normal-flow layout is only an unverified approximation/,
+        `${key}: ${JSON.stringify(positionProbe)}`,
+      );
+    }
+    for (const [key, scheme] of [
+      ["stickyInset", "sticky"],
+      ["fixedInset", "fixed"],
+    ] as const) {
+      const probe = positionProbe[key] as Json;
+      assert.equal(probe.inlinePosition, scheme, `${key}: ${JSON.stringify(positionProbe)}`);
+      assert.equal(probe.inlineTop, "", `${key}: ${JSON.stringify(positionProbe)}`);
+      assert.equal(probe.computedPosition, scheme, `${key}: ${JSON.stringify(positionProbe)}`);
+      assert.equal(probe.positioning, "unverified", `${key}: ${JSON.stringify(positionProbe)}`);
+      assert.equal(
+        probe.approximation,
+        "proven-scheme",
+        `${key}: ${JSON.stringify(positionProbe)}`,
+      );
+      assert.match(
+        String(probe.reason),
+        /painted position is only an unverified approximation/,
         `${key}: ${JSON.stringify(positionProbe)}`,
       );
     }
@@ -1167,7 +1188,14 @@ async function main(): Promise<void> {
       (positionProbe.labels as string[]).filter(
         (label) => label === "!position unknown (normal-flow approximation)",
       ).length,
-      4,
+      2,
+      JSON.stringify(positionProbe.labels),
+    );
+    assert.equal(
+      (positionProbe.labels as string[]).filter(
+        (label) => label === "!position unknown (proven-scheme approximation)",
+      ).length,
+      2,
       JSON.stringify(positionProbe.labels),
     );
     await cdp.closePage(positionPage.page);
@@ -1215,7 +1243,13 @@ async function main(): Promise<void> {
     }
     for (const id of ["sticky-inset-unresolved", "fixed-inset-unresolved"]) {
       assert.equal(positionBoxes.get(id)?.positioning?.status, "unverified", id);
+      assert.equal(positionBoxes.get(id)?.positioning?.approximation, "proven-scheme", id);
       assert.deepEqual(positionBoxes.get(id)?.positioning?.properties, ["top"], id);
+      assert.match(
+        String(positionBoxes.get(id)?.positioning?.reason),
+        /the proven scheme is preserved/,
+        id,
+      );
     }
     assert.equal(positionBoxes.get("static-inset-unresolved")?.positioning, undefined);
     assert.equal(positionBoxes.get("inline-override-control")?.positioning, undefined);
@@ -1223,8 +1257,13 @@ async function main(): Promise<void> {
     assert.equal(positionBoxes.get("independent-control")?.positioning, undefined);
     assert.equal(
       positionBoxes.get("fixed-inset-unresolved")?.y,
-      532,
-      "the scrolled normal-flow approximation is exported as approximation metadata, not measured fact",
+      1032,
+      "the proven fixed scheme stays out of flow; only its exact position is unverified metadata",
+    );
+    assert.equal(
+      positionBoxes.get("independent-control")?.y,
+      576,
+      "a position-dependent inset approximation must not push independent normal-flow siblings",
     );
 
     const packageBoundaryNames = ["Link", "Meta", "Title", "Style"];

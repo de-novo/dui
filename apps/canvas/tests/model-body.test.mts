@@ -769,15 +769,32 @@ test("unresolved position and position-dependent insets are neutralized and labe
   const result = withMockDom(() => drawModel(model, "src/Page.tsx#Page", { width: 390 }));
   const elementMarkup = (id: string) =>
     result.markup.match(new RegExp(`<[^>]+data-model-node="${id}"[^>]*>`))?.[0] ?? "";
-  for (const id of ["uncertain-position", "fixed-inset"]) {
-    const markup = elementMarkup(id);
-    assert.ok(markup, id);
-    assert.doesNotMatch(markup, /position:/, markup);
-    assert.doesNotMatch(markup, /(^|;")?top:/, markup);
-    assert.match(markup, /data-dui-positioning="unverified"/, markup);
-    assert.match(markup, /data-dui-positioning-approximation="normal-flow"/, markup);
-    assert.match(markup, /data-dui-positioning-reason="[^"]*unverified approximation/, markup);
-  }
+  const uncertainMarkup = elementMarkup("uncertain-position");
+  assert.ok(uncertainMarkup, "uncertain-position");
+  assert.doesNotMatch(uncertainMarkup, /position:/, uncertainMarkup);
+  assert.doesNotMatch(uncertainMarkup, /(^|;")?top:/, uncertainMarkup);
+  assert.match(uncertainMarkup, /data-dui-positioning="unverified"/, uncertainMarkup);
+  assert.match(
+    uncertainMarkup,
+    /data-dui-positioning-approximation="normal-flow"/,
+    uncertainMarkup,
+  );
+  assert.match(
+    uncertainMarkup,
+    /data-dui-positioning-reason="[^"]*normal-flow layout is only an unverified approximation/,
+    uncertainMarkup,
+  );
+  const fixedMarkup = elementMarkup("fixed-inset");
+  assert.ok(fixedMarkup, "fixed-inset");
+  assert.match(fixedMarkup, /position:fixed/, fixedMarkup);
+  assert.doesNotMatch(fixedMarkup, /(^|;")?top:/, fixedMarkup);
+  assert.match(fixedMarkup, /data-dui-positioning="unverified"/, fixedMarkup);
+  assert.match(fixedMarkup, /data-dui-positioning-approximation="proven-scheme"/, fixedMarkup);
+  assert.match(
+    fixedMarkup,
+    /data-dui-positioning-reason="[^"]*painted position is only an unverified approximation/,
+    fixedMarkup,
+  );
   assert.match(elementMarkup("static-inset"), /position:static/);
   assert.doesNotMatch(elementMarkup("static-inset"), /data-dui-positioning=/);
   assert.match(elementMarkup("refined-position"), /position:sticky/);
@@ -795,7 +812,7 @@ test("unresolved position and position-dependent insets are neutralized and labe
     result.unresolved.some(
       (entry) =>
         entry.startsWith("fixed-inset · box position is unknown because position fixed depends") &&
-        entry.includes("normal-flow layout is only an unverified approximation"),
+        entry.includes("painted position is only an unverified approximation"),
     ),
     JSON.stringify(result.unresolved),
   );

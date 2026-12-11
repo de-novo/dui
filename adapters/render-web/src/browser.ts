@@ -19,6 +19,7 @@ type UnresolvedIssue = {
   reason: string;
   fontEvidence?: "unknown";
   positioningProperties?: string[];
+  positioningApproximation?: "normal-flow" | "proven-scheme";
 };
 
 type ExpressionProblem = {
@@ -1032,7 +1033,13 @@ function positioningUncertainty(
   values: StyleValues,
   unknownInputs: Map<string, UnresolvedIssue>,
   inlineOverrides: { values: Map<string, string>; unknown: Map<string, UnresolvedIssue> },
-): { inputs: string[]; reason: string } | undefined {
+):
+  | {
+      inputs: string[];
+      reason: string;
+      approximation: "normal-flow" | "proven-scheme";
+    }
+  | undefined {
   const effectiveUnknown = new Map(unknownInputs);
   for (const property of inlineOverrides.values.keys()) effectiveUnknown.delete(property);
   for (const [property, issue] of inlineOverrides.unknown) effectiveUnknown.set(property, issue);
@@ -1053,6 +1060,7 @@ function positioningUncertainty(
     return {
       inputs: [...new Set(inputs)],
       reason: `box position is unknown because position is unresolved (${positionIssue.reason})${insetDetail}; normal-flow layout is only an unverified approximation`,
+      approximation: "normal-flow",
     };
   }
   if (!insetIssues.length) return undefined;
@@ -1069,19 +1077,22 @@ function positioningUncertainty(
     return {
       inputs,
       reason: `box position is unknown because position ${scheme} is not a proven positioning scheme and inset input${insetIssues.length === 1 ? "" : "s"} ${detail} are unresolved; normal-flow layout is only an unverified approximation`,
+      approximation: "normal-flow",
     };
   }
   return {
     inputs,
-    reason: `box position is unknown because position ${scheme} depends on unresolved inset input${insetIssues.length === 1 ? "" : "s"} ${detail}; normal-flow layout is only an unverified approximation`,
+    reason: `box position is unknown because position ${scheme} depends on unresolved inset input${insetIssues.length === 1 ? "" : "s"} ${detail}; the proven scheme is preserved and unresolved inset inputs are left unset; the painted position is only an unverified approximation`,
+    approximation: "proven-scheme",
   };
 }
 
 // CSS Positioned Layout gives no fallback positioning scheme for an unknown position: static
 // is merely the property's initial value, and auto is merely an inset's initial value. Never
-// apply either as though it were proven. Keep the box in normal flow only as a labelled,
-// geometry-excluded approximation; relative/sticky start from that flow position, and the
-// absolute/fixed static position is also defined from the same hypothetical participation.
+// apply either as though it were proven. When the scheme itself is unknown, keep the box in
+// normal flow only as a labelled, geometry-excluded approximation. When the scheme is proven
+// but an inset is unknown, preserve that proven layout participation and remove only the
+// unknown inset inputs; the resulting painted position is still only a labelled approximation.
 function neutralizeUncertainPosition(
   values: StyleValues,
   unresolved: UnresolvedIssue[],
@@ -1090,14 +1101,19 @@ function neutralizeUncertainPosition(
 ): void {
   const uncertainty = positioningUncertainty(values, unknownInputs, inlineOverrides);
   if (!uncertainty) return;
-  delete values.position;
-  for (const property of POSITION_INSET_PROPERTIES) delete values[property];
+  if (uncertainty.approximation === "normal-flow") {
+    delete values.position;
+    for (const property of POSITION_INSET_PROPERTIES) delete values[property];
+  } else {
+    for (const property of uncertainty.inputs) delete values[property];
+  }
   if (!unresolved.some((issue) => issue.property === POSITIONING_UNRESOLVED_PROPERTY)) {
     unresolved.push({
       property: POSITIONING_UNRESOLVED_PROPERTY,
       text: uncertainty.inputs.join(" "),
       reason: uncertainty.reason,
       positioningProperties: uncertainty.inputs,
+      positioningApproximation: uncertainty.approximation,
     });
   }
 }
@@ -1107,8 +1123,20 @@ function uncertainPositioningIssue(unresolved: UnresolvedIssue[]): UnresolvedIss
 }
 
 function clearUncertainPositionStyles(element: HTMLElement, unresolved: UnresolvedIssue[]): void {
-  if (!uncertainPositioningIssue(unresolved)) return;
-  for (const property of POSITIONING_CSS_PROPERTIES) element.style.removeProperty(property);
+  const issue = uncertainPositioningIssue(unresolved);
+  if (!issue) return;
+  if (issue.positioningApproximation !== "proven-scheme") {
+    for (const property of POSITIONING_CSS_PROPERTIES) element.style.removeProperty(property);
+    return;
+  }
+  // Keep the proven scheme and proven physical insets. Remove the unknown physical inputs,
+  // plus shorthand/logical inset spellings because one of those spellings may have been the
+  // source of the unresolved physical input in an inline style object.
+  for (const property of issue.positioningProperties ?? []) element.style.removeProperty(property);
+  for (const property of POSITIONING_CSS_PROPERTIES) {
+    if (property !== "position" && !POSITION_INSET_PROPERTIES.has(property))
+      element.style.removeProperty(property);
+  }
 }
 
 function setPositioningDataset(element: HTMLElement, unresolved: UnresolvedIssue[]): void {
@@ -1122,7 +1150,7 @@ function setPositioningDataset(element: HTMLElement, unresolved: UnresolvedIssue
   }
   element.dataset.duiPositioning = "unverified";
   element.dataset.duiPositioningReason = issue.reason;
-  element.dataset.duiPositioningApproximation = "normal-flow";
+  element.dataset.duiPositioningApproximation = issue.positioningApproximation ?? "normal-flow";
   element.dataset.duiPositioningProperties = (issue.positioningProperties ?? []).join(" ");
 }
 
@@ -1139,8 +1167,9 @@ function updateUnresolvedLabel(
     return;
   }
   label.hidden = false;
-  label.textContent = uncertainPositioningIssue(unresolved)
-    ? "!position unknown (normal-flow approximation)"
+  const positioningIssue = uncertainPositioningIssue(unresolved);
+  label.textContent = positioningIssue
+    ? `!position unknown (${positioningIssue.positioningApproximation ?? "normal-flow"} approximation)`
     : `!${unresolved.length}`;
   label.dataset.duiUnresolved = unresolvedDataset(unresolved);
   label.title = unresolved
