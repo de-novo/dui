@@ -1,4 +1,5 @@
 # Web 查看器架构
+> 2026-12-11：英文版新增规则说明：unresolved position/inset 不得当作初始值 `static`/`auto` 已证明；scheme 未证明时以 normal-flow 近似标明，scheme 已证明但 inset unresolved 时以 proven-scheme 近似标明，并记录 geometry exclusion reason（#1017）。本译文尚未同步。
 
 > ⚠️ 本译文可能已过时，请以[英文原文](../en/web-viewer.md)为准。
 > 2026-12-10：英文版新增声明的重定向不再显示为空卡片、而在目标屏幕卡片上显示“声明的重定向来源”的说明（#915）。
