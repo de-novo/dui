@@ -106,6 +106,57 @@ function positionUncertaintyFor(element: Json, roots: Map<string, Json>): Json |
   return undefined;
 }
 
+function rectDeltas(actual: Rect, expected: Rect): Rect {
+  return {
+    x: actual.x - expected.x,
+    y: actual.y - expected.y,
+    width: actual.width - expected.width,
+    height: actual.height - expected.height,
+  };
+}
+
+function maxAbsRectDelta(deltas: Rect): number {
+  return Math.max(
+    Math.abs(deltas.x),
+    Math.abs(deltas.y),
+    Math.abs(deltas.width),
+    Math.abs(deltas.height),
+  );
+}
+
+function hasBoxOrigin(box: Json | undefined): boolean {
+  return Number.isFinite(box?.x) && Number.isFinite(box?.y);
+}
+
+function hasRectOrigin(rect: Json | undefined): boolean {
+  return Number.isFinite(rect?.x) && Number.isFinite(rect?.y);
+}
+
+function relativeToOrigin(rect: Rect, origin: { x: number; y: number }): Rect {
+  return {
+    x: rect.x - origin.x,
+    y: rect.y - origin.y,
+    width: rect.width,
+    height: rect.height,
+  };
+}
+
+function chromePairForPositioningRoot(
+  element: Json,
+  oracleByModelId: Map<string, Json>,
+  chrome: Json,
+): Json | undefined {
+  const paired = oracleByModelId.get(String(element.id));
+  if (paired) return paired;
+  const xpath = String(element.__xpath ?? "");
+  if (!xpath) return undefined;
+  const tag = String(element.tag ?? "").toLowerCase();
+  return (chrome.elements ?? []).find(
+    (candidate: Json) =>
+      String(candidate.xpath ?? "") === xpath && String(candidate.tag ?? "").toLowerCase() === tag,
+  );
+}
+
 function isModelElement(node: Json): boolean {
   return node.kind === "element" || (typeof node.tag === "string" && Array.isArray(node.style));
 }
@@ -420,8 +471,13 @@ function main(): void {
       options.alignment ?? "identity",
     );
     const rows: Json[] = [];
+    const relativeRows: Json[] = [];
+    const relativeExclusions: Json[] = [];
     const geometryInputs = new Map<string, GeometryInput>();
     const oracleByModelId = new Map<string, Json>();
+    const modelElementById = new Map<string, Json>(
+      modelElements.map((element) => [String(element.id), element]),
+    );
     for (const pair of alignment.pairs) {
       if (!pair.tagMatch) continue;
       const element = modelElements[pair.modelIndex];
@@ -452,6 +508,80 @@ function main(): void {
       const actual = boxById.get(String(element.id));
       const positionUncertainty = positionUncertaintyFor(element, positioningRoots);
       if (positionUncertainty) {
+        let relativeExcluded: string | undefined;
+        if (positionUncertainty.inherited === true) {
+          const rootNodeId = String(positionUncertainty.sourceNodeId);
+          const rootElement = modelElementById.get(rootNodeId);
+          const rootBox = rootElement ? boxById.get(rootNodeId) : undefined;
+          let excluded: string | undefined;
+          let rootOracle: Json | undefined;
+          let rootOracleRect: Json | undefined;
+          if (!rootElement) {
+            excluded = "position-uncertain root is not in the model tree";
+          } else if (!hasBoxOrigin(rootBox)) {
+            excluded = "position-uncertain root has no renderer box origin";
+          } else {
+            rootOracle = chromePairForPositioningRoot(rootElement, oracleByModelId, chrome);
+            if (!rootOracle) {
+              excluded = "position-uncertain root has no paired Chrome box";
+            } else {
+              rootOracleRect = rootOracle.rect ?? {};
+              if (!hasRectOrigin(rootOracleRect)) {
+                excluded = "position-uncertain root has no Chrome box origin";
+              }
+            }
+          }
+          if (!excluded && !actual) excluded = "descendant has no renderer box";
+          if (!excluded && actual?.fontEvidence === "unknown") {
+            excluded = "descendant text geometry depends on unknown font evidence";
+          }
+          if (excluded) {
+            relativeExclusions.push({
+              nodeId: element.id,
+              tag: element.tag,
+              rootNodeId,
+              rootReason: positionUncertainty.reason,
+              excluded,
+            });
+          } else if (rootBox && rootOracleRect && actual) {
+            const pageRenderer = rectFrom(actual);
+            const pageOracle = rectFrom(oracleRect);
+            const renderer = relativeToOrigin(pageRenderer, {
+              x: numeric(rootBox.x),
+              y: numeric(rootBox.y),
+            });
+            const oracleRelative = relativeToOrigin(pageOracle, {
+              x: numeric(rootOracleRect.x),
+              y: numeric(rootOracleRect.y),
+            });
+            const relativeDelta = rectDeltas(renderer, oracleRelative);
+            const relativeMaxAbsDelta = maxAbsRectDelta(relativeDelta);
+            relativeRows.push({
+              measurement: "relative-to-position-uncertain-root",
+              nodeId: element.id,
+              tag: element.tag,
+              modelIndex: pair.modelIndex,
+              chromeIndex: oracle.index,
+              parentNodeId: element.__parent?.id,
+              rootNodeId,
+              rootReason: positionUncertainty.reason,
+              rootApproximation: positionUncertainty.approximation,
+              rootProperties: positionUncertainty.properties,
+              renderer,
+              oracle: oracleRelative,
+              pageRenderer,
+              pageOracle,
+              rootRenderer: rectFrom(rootBox),
+              rootOracle: rectFrom(rootOracleRect),
+              deltas: relativeDelta,
+              maxAbsDelta: relativeMaxAbsDelta,
+              within2px: relativeMaxAbsDelta <= 2,
+              within4px: relativeMaxAbsDelta <= 4,
+              alignmentConfidence: pair.confidence,
+            });
+          }
+          relativeExcluded = excluded;
+        }
         rows.push({
           nodeId: element.id,
           tag: element.tag,
@@ -459,6 +589,7 @@ function main(): void {
           positionUncertainty: {
             status: "approximated",
             ...positionUncertainty,
+            ...(relativeExcluded ? { relativeExclusion: relativeExcluded } : {}),
           },
           ...(actual ? { approximateRenderer: rectFrom(actual) } : {}),
           oracle: oracleRect,
@@ -601,6 +732,22 @@ function main(): void {
       out.all = { count: all, share: compared.length ? all / compared.length : 0 };
       return out;
     };
+    const relativeAxisShare = (threshold: number) => {
+      const out: Json = {};
+      for (const axis of ["x", "y", "width", "height"]) {
+        const count = relativeRows.filter((row) => Math.abs(row.deltas[axis]) <= threshold).length;
+        out[axis] = { count, share: relativeRows.length ? count / relativeRows.length : 0 };
+      }
+      const all = relativeRows.filter((row) => row.maxAbsDelta <= threshold).length;
+      out.all = { count: all, share: relativeRows.length ? all / relativeRows.length : 0 };
+      return out;
+    };
+    const relativeRootCount = new Set(relativeRows.map((row) => String(row.rootNodeId))).size;
+    const relativeUnpairedRootCount = new Set(
+      relativeExclusions
+        .filter((row) => row.excluded === "position-uncertain root has no paired Chrome box")
+        .map((row) => String(row.rootNodeId)),
+    ).size;
     const worst = [...compared]
       .sort((a, b) => b.maxAbsDelta - a.maxAbsDelta)
       .slice(0, 20)
@@ -675,6 +822,14 @@ function main(): void {
         unverifiedPosition: unverifiedPositionCount,
         unverifiedPositionRoots: unverifiedPositionRootCount,
         unverifiedPositionDescendants: unverifiedPositionDescendantCount,
+        relative: {
+          compared: relativeRows.length,
+          within2px: relativeAxisShare(2),
+          within4px: relativeAxisShare(4),
+          roots: relativeRootCount,
+          exclusions: relativeExclusions.length,
+          unpairedRoots: relativeUnpairedRootCount,
+        },
         within2px: axisShare(2),
         within4px: axisShare(4),
         rootCauseCount: rootCauseRows.length,
@@ -696,7 +851,12 @@ function main(): void {
         properties: row.positionUncertainty.properties,
         sourceNodeId: row.positionUncertainty.sourceNodeId,
         inherited: row.positionUncertainty.inherited === true,
+        ...(row.positionUncertainty.relativeExclusion
+          ? { relativeExclusion: row.positionUncertainty.relativeExclusion }
+          : {}),
       })),
+      relativeRows,
+      relativeExclusions,
       topRootCauses,
       worst,
       rows,
@@ -705,7 +865,7 @@ function main(): void {
     if (options.out) writeFileSync(options.out, `${output}\n`);
     const pct = (share: number) => `${(share * 100).toFixed(1)}%`;
     console.log(
-      `geometry compared ${compared.length}/${rows.length}; unverified (layout read unknown) ${unverifiedLayoutReadUnknownCount}; unverified (never-settled time-dependent) ${unverifiedNeverSettledTimeDependentCount}; unverified (unresolved position) ${unverifiedPositionCount}; within 2px all ${pct(report.summary.within2px.all.share)} (x ${pct(report.summary.within2px.x.share)}, y ${pct(report.summary.within2px.y.share)}, width ${pct(report.summary.within2px.width.share)}, height ${pct(report.summary.within2px.height.share)}); within 4px all ${pct(report.summary.within4px.all.share)}; root causes ${rootCauseRows.length}; inherited drift ${inheritedDriftRows.length}; backgrounds matching ${backgroundRows.length - backgroundMismatches.length}/${backgroundRows.length}; backgrounds not comparable ${backgroundNotComparableRows.length}; color scheme ${referenceColorScheme.scheme} (${referenceColorScheme.detail}); paired ${alignment.paired}/${alignment.modelElements}; tag mismatches ${alignment.tagMismatches.length}; low confidence ${alignment.lowConfidence.length}`,
+      `geometry compared ${compared.length}/${rows.length}; unverified (layout read unknown) ${unverifiedLayoutReadUnknownCount}; unverified (never-settled time-dependent) ${unverifiedNeverSettledTimeDependentCount}; unverified (unresolved position) ${unverifiedPositionCount}; within 2px all ${pct(report.summary.within2px.all.share)} (x ${pct(report.summary.within2px.x.share)}, y ${pct(report.summary.within2px.y.share)}, width ${pct(report.summary.within2px.width.share)}, height ${pct(report.summary.within2px.height.share)}); within 4px all ${pct(report.summary.within4px.all.share)}; relative compared ${relativeRows.length}; relative within 4px all ${pct(report.summary.relative.within4px.all.share)}; relative exclusions ${relativeExclusions.length}; root causes ${rootCauseRows.length}; inherited drift ${inheritedDriftRows.length}; backgrounds matching ${backgroundRows.length - backgroundMismatches.length}/${backgroundRows.length}; backgrounds not comparable ${backgroundNotComparableRows.length}; color scheme ${referenceColorScheme.scheme} (${referenceColorScheme.detail}); paired ${alignment.paired}/${alignment.modelElements}; tag mismatches ${alignment.tagMismatches.length}; low confidence ${alignment.lowConfidence.length}`,
     );
     for (const row of topRootCauses.slice(0, 10)) {
       console.log(
