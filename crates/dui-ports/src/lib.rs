@@ -211,6 +211,9 @@ pub struct BrowserlessExecutionJob {
     /// that stops progressing, at a fixed multiple of this budget, so machine load does not
     /// change whether an execution completes.
     pub timeout: Duration,
+    /// Deterministic memory contract enforced inside the worker: V8 heap bytes plus external
+    /// bytes live after forced garbage collection at fixed checkpoints. The host also applies
+    /// a larger RSS safety cap; RSS is not part of the deterministic execution verdict.
     pub memory_cap_bytes: u64,
     pub output_size_cap_bytes: u64,
     /// Set by a caller that needs stale work stopped rather than merely ignored.
@@ -236,6 +239,9 @@ pub struct BrowserlessServerRenderJob {
     pub state: Value,
     /// CPU-time work budget, as for [`BrowserlessExecutionJob::timeout`].
     pub timeout: Duration,
+    /// Deterministic memory contract enforced inside the server worker: V8 heap bytes plus
+    /// external bytes live after forced garbage collection at fixed checkpoints. The host
+    /// also applies a larger RSS safety cap.
     pub memory_cap_bytes: u64,
     pub output_size_cap_bytes: u64,
     pub cancellation: Option<Arc<AtomicBool>>,
@@ -266,7 +272,7 @@ impl Default for BrowserlessExecutionJob {
             document_scripts: false,
             shell_classic_scripts: false,
             timeout: Duration::from_secs(10),
-            memory_cap_bytes: 512 * 1024 * 1024,
+            memory_cap_bytes: 384 * 1024 * 1024,
             output_size_cap_bytes: 64 * 1024 * 1024,
             cancellation: None,
         }

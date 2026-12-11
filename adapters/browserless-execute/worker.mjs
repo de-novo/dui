@@ -3,7 +3,7 @@
 import { JSDOM, requestInterceptor } from 'jsdom';
 import { corsDecision, imageResponseDecision, mimeEssence, remoteBodyBytes } from './remote-rules.mjs';
 import vm from 'node:vm';
-import { promiseHooks } from 'node:v8';
+import { getHeapStatistics, promiseHooks, setFlagsFromString } from 'node:v8';
 import { readFileSync, writeFileSync, mkdirSync, existsSync, realpathSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
@@ -36,6 +36,7 @@ const entryOverride = opt('--module');
 const bootstrapPath = opt('--bootstrap-js');
 const measurementsPath = opt('--measurements');
 const probeGlobalName = opt('--probe-global');
+const heapCapBytes = num('--heap-cap-bytes', 0);
 const documentScriptsMode = process.argv.includes('--document-scripts');
 const shellClassicScriptsMode = process.argv.includes('--shell-classic-scripts');
 const projectRoot = opt('--project-root') ? path.resolve(opt('--project-root')) : null;
@@ -101,6 +102,13 @@ const localResourceInterceptor = requestInterceptor(async (request, { element } 
   return new Response(null, { status: 404 });
 });
 
+// V8 exposes its GC hook only to contexts created while the flag is on. Capture the hook
+// in a host-only context, then turn the flag back off before the document context exists.
+setFlagsFromString('--expose-gc');
+const gcHookContext = vm.createContext({});
+const collectGarbageNow = vm.runInContext('gc', gcHookContext);
+setFlagsFromString('--no-expose-gc');
+
 const dom = new JSDOM(html, {
   url: baseUrl,
   runScripts: 'outside-only',
@@ -111,6 +119,65 @@ const { window } = dom;
 windowForResources = window;
 const context = dom.getInternalVMContext();
 const errors = [];
+
+const memoryCheckpoints = [];
+function memoryEvidence() {
+  if (!heapCapBytes) return undefined;
+  const peak = memoryCheckpoints.reduce(
+    (largest, entry) => (entry.measuredBytes > largest.measuredBytes ? entry : largest),
+    { measuredBytes: 0, checkpoint: 'none' },
+  );
+  return {
+    measured: 'v8-heap-used-plus-external-after-forced-gc',
+    capBytes: heapCapBytes,
+    peak,
+    checkpoints: memoryCheckpoints,
+  };
+}
+function writeMemoryCapFailure(entry) {
+  mkdirSync(path.dirname(out), { recursive: true });
+  const report = {
+    completedWithoutFatalError: false,
+    failure: {
+      code: 'memory-cap-exceeded',
+      error: {
+        name: 'MemoryCapExceeded',
+        message: `heap+external ${entry.measuredBytes} bytes exceeds ${entry.capBytes} bytes at checkpoint ${entry.checkpoint}`,
+        measuredBytes: entry.measuredBytes,
+        capBytes: entry.capBytes,
+        checkpoint: entry.checkpoint,
+      },
+    },
+    memory: memoryEvidence(),
+    metrics: {
+      wallMs: Math.round((performance.now() - started) * 100) / 100,
+      rssBytes: process.memoryUsage().rss,
+      maxRssBytes: process.resourceUsage().maxRSS * 1024,
+    },
+  };
+  writeFileSync(out, `${JSON.stringify(report)}\n`);
+  process.exit(0);
+}
+async function memoryCheckpoint(checkpoint) {
+  if (!heapCapBytes) return null;
+  for (let round = 0; round < 3; round += 1) {
+    collectGarbageNow();
+    await hostTaskBoundary();
+  }
+  const heap = getHeapStatistics();
+  const usage = process.memoryUsage();
+  const entry = {
+    checkpoint,
+    heapBytes: heap.used_heap_size,
+    externalBytes: heap.external_memory,
+    measuredBytes: heap.used_heap_size + heap.external_memory,
+    rssBytes: usage.rss,
+    capBytes: heapCapBytes,
+  };
+  memoryCheckpoints.push(entry);
+  if (entry.measuredBytes > heapCapBytes) writeMemoryCapFailure(entry);
+  return entry;
+}
 
 // Errors the module loader raises itself because a requested module file cannot be
 // loaded (missing, or outside the artifact root). They carry a structured phase so the
@@ -590,7 +657,7 @@ function executionTimeProvenance(kind, timeMs) {
 }
 let selectedTimeSnapshot = null;
 function captureExecutionTimeSnapshot(kind, timeMs) {
-  const elements = serializeElements();
+  const media = serializeMediaEvidence();
   const snapshot = {
     id: executionTimeStateId(kind, timeMs),
     kind,
@@ -605,10 +672,8 @@ function captureExecutionTimeSnapshot(kind, timeMs) {
       hash: window.location?.hash ?? '',
     },
     html: window.document.documentElement.outerHTML,
-    elements,
-    images: elements
-      .filter((element) => element.tag === 'img' && element.image)
-      .map((element) => ({ xpath: element.xpath, ...element.image })),
+    elementCount: countDocumentElements(),
+    images: media.images,
     canvases: collectCanvases(),
     tree: serializeDocumentTree(true),
     stylesheets: collectStylesheets(),
@@ -3880,19 +3945,40 @@ if (state.environment?.language) {
 }
 
 
-// Runtime provenance evidence. Creation stacks are captured without changing the DOM;
-// source maps and explicit component markers are evidence inputs, never value fills.
+// Runtime provenance evidence. Only the first artifact frame is retained; full creation
+// stacks are transient evidence inputs, never a per-element live copy.
 const elementProvenance = new WeakMap();
 const shellElements = new WeakSet();
 for (const element of window.document.querySelectorAll('*')) shellElements.add(element);
-function captureStack() {
-  return new Error().stack ?? '';
+function captureGeneratedFrame() {
+  const previousPrepareStackTrace = Error.prepareStackTrace;
+  const holder = {};
+  try {
+    Error.prepareStackTrace = (_error, frames) => frames;
+    Error.captureStackTrace(holder, captureGeneratedFrame);
+  } finally {
+    Error.prepareStackTrace = previousPrepareStackTrace;
+  }
+  if (Array.isArray(holder.stack)) {
+    for (const frame of holder.stack) {
+      try {
+        const fileName = frame.getFileName?.();
+        const line = frame.getLineNumber?.();
+        const column = frame.getColumnNumber?.();
+        if (typeof fileName !== 'string' || typeof line !== 'number' || typeof column !== 'number') continue;
+        const file = fileURLToPath(fileName);
+        if (insideRoot(file)) return { file, line, column };
+      } catch { /* a cross-realm or native frame is not artifact evidence */ }
+    }
+    return null;
+  }
+  return firstArtifactFrame(holder.stack);
 }
 for (const name of ['createElement', 'createElementNS']) {
   const original = window.document[name].bind(window.document);
   window.document[name] = function createWithProvenance(...args) {
     const element = original(...args);
-    elementProvenance.set(element, { mechanism: name, stack: captureStack() });
+    elementProvenance.set(element, { mechanism: name, generated: captureGeneratedFrame() });
     return element;
   };
 }
@@ -3907,7 +3993,7 @@ if (window.Node?.prototype?.cloneNode) {
         elementProvenance.set(clone, {
           mechanism: 'cloneNode',
           inheritedFrom: xpath(this),
-          stack: captureStack(),
+          generated: captureGeneratedFrame(),
         });
       }
       return clone;
@@ -4101,7 +4187,7 @@ function markerEvidence(element) {
 function provenanceFor(element) {
   const marker = markerEvidence(element);
   const created = elementProvenance.get(element);
-  const generated = created ? firstArtifactFrame(created.stack) : null;
+  const generated = created?.generated ?? null;
   const original = generated ? lookupOriginal(generated.file, generated.line, generated.column) : null;
   if (shellElements.has(element)) {
     if (marker) {
@@ -5316,13 +5402,6 @@ if (!window.indexedDB) {
   };
   define('indexedDB', sandboxIndexedDB);
 }
-function nodeText(element) {
-  let text = '';
-  for (const child of element.childNodes) {
-    if (child.nodeType === 3) text += child.nodeValue;
-  }
-  return text.trim().replace(/\s+/g, ' ');
-}
 function xpath(element) {
   const parts = [];
   let current = element;
@@ -5338,28 +5417,26 @@ function xpath(element) {
   }
   return `/${parts.join('/')}`;
 }
-function serializeElements() {
-  const result = [];
-  const visit = (element, depth) => {
-    const attrs = {};
-    for (const attr of element.attributes) attrs[attr.name] = attr.value;
-    result.push({
-      index: result.length,
-      tag: element.localName,
-      id: element.id || undefined,
-      classes: (element.getAttribute('class') ?? '').split(/\s+/).filter(Boolean),
-      attributes: attrs,
-      text: nodeText(element),
-      xpath: xpath(element),
-      image: element.localName === 'img' ? serializedImageEvidence(element) : undefined,
-      canvas: element.localName === 'canvas' ? serializedCanvasEvidence(element) : undefined,
-      provenance: provenanceFor(element),
-      depth,
-    });
-    for (const child of element.children) visit(child, depth + 1);
+function countDocumentElements() {
+  let count = 0;
+  const visit = (element) => {
+    count += 1;
+    for (const child of element.children) visit(child);
   };
-  for (const child of window.document.documentElement.children) visit(child, 0);
-  return result;
+  for (const child of window.document.documentElement.children) visit(child);
+  return count;
+}
+function serializeMediaEvidence() {
+  const images = [];
+  const visit = (element) => {
+    if (element.localName === 'img') {
+      const image = serializedImageEvidence(element);
+      if (image) images.push({ xpath: xpath(element), ...image });
+    }
+    for (const child of element.children) visit(child);
+  };
+  for (const child of window.document.documentElement.children) visit(child);
+  return { images };
 }
 
 // Form controls keep their live state in IDL properties that are not reflected to content
@@ -6098,6 +6175,7 @@ try {
       window.addEventListener('load', resolve, { once: true });
     });
   }
+  await memoryCheckpoint('document-loaded');
   // A bootstrap is explicit input, not a framework special case. Build tools that
   // emit hydration data can supply it here without changing the executor.
   if (bootstrapPath) {
@@ -6107,6 +6185,7 @@ try {
   // Execute classic document scripts in document order. External same-origin files are
   // part of the explicit static-document contract; module graphs stay on the explicit loader.
   executeInitialClassicScripts();
+  await memoryCheckpoint('document-scripts');
   let entries = [];
   if (entryOverride) {
     entries = [{ src: entryOverride, inline: null, index: -1 }];
@@ -6143,7 +6222,9 @@ try {
       });
       await linkInlineModule(mod, path.resolve(htmlPath));
     }
+    await memoryCheckpoint('module-linked');
     await evaluateModule(mod);
+    await memoryCheckpoint('module-evaluated');
   }
 } catch (error) {
   moduleError = serializeError(error, { type: 'module-error' });
@@ -6167,6 +6248,7 @@ try {
 } catch (error) {
   recordUncaughtError('settle-error', error);
 }
+await memoryCheckpoint('settled');
 
 try {
   const probeTarget = probeGlobalName ? window[probeGlobalName] : null;
@@ -6193,6 +6275,7 @@ try {
 } catch (error) {
   recordUncaughtError('route-probe-finalize-error', error);
 }
+await memoryCheckpoint('probe-complete');
 
 
 function serializeProbeValue(value, depth = 0, seen = new Set()) {
@@ -6341,9 +6424,10 @@ function probeOutput() {
 }
 
 await hostTaskBoundary();
+await memoryCheckpoint('before-serialization');
 documentScriptObserver?.disconnect();
 for (const timer of virtualTimers.values()) notePostSettleTime(timer.stateTime);
-const finalElements = serializeElements();
+const finalMedia = serializeMediaEvidence();
 const finalStylesheets = collectStylesheets();
 const finalCanvases = collectCanvases();
 const finalTree = serializeDocumentTree();
@@ -6380,11 +6464,9 @@ if (requestedSettleState) {
   else if (!selectedTimeSnapshot) timeStateSelectionError = 'time-state-not-captured';
 }
 const selectedSnapshot = timeStateSelectionError === null ? selectedTimeSnapshot : null;
-const elements = selectedSnapshot?.elements ?? finalElements;
+const outputElementCount = selectedSnapshot?.elementCount ?? countDocumentElements();
 const stylesheets = selectedSnapshot?.stylesheets ?? finalStylesheets;
-const images = selectedSnapshot?.images ?? elements
-  .filter((element) => element.tag === 'img' && element.image)
-  .map((element) => ({ xpath: element.xpath, ...element.image }));
+const images = selectedSnapshot?.images ?? finalMedia.images;
 const canvases = selectedSnapshot?.canvases ?? finalCanvases;
 const outputTree = selectedSnapshot?.tree ?? finalTree;
 const outputHtml = selectedSnapshot?.html ?? window.document.documentElement.outerHTML;
@@ -6432,7 +6514,7 @@ const result = {
         code: failureCode,
         error: fatalError,
         missingBrowserApis,
-        partialElementCount: elements.length,
+        partialElementCount: outputElementCount,
       }
     : null,
   moduleError,
@@ -6446,7 +6528,6 @@ const result = {
   mount: mountEvidence(),
   storageReads: runtimeStorageReads,
   html: outputHtml,
-  elements,
   images,
   canvases,
   tree: outputTree,
@@ -6505,10 +6586,13 @@ const result = {
     wallMs: Math.round((performance.now() - started) * 100) / 100,
     rssBytes: process.memoryUsage().rss,
     maxRssBytes: process.resourceUsage().maxRSS * 1024,
-    elementCount: elements.length,
+    elementCount: outputElementCount,
   },
+  memory: memoryEvidence(),
 };
+await memoryCheckpoint('output');
+result.memory = memoryEvidence();
 mkdirSync(path.dirname(out), { recursive: true });
-writeFileSync(out, `${JSON.stringify(result, null, 2)}\n`);
+writeFileSync(out, `${JSON.stringify(result)}\n`);
 window.close();
-console.log(JSON.stringify({ out, settled: result.settled, completedWithoutFatalError: result.completedWithoutFatalError, elements: elements.length, wallMs: result.metrics.wallMs, maxRssBytes: result.metrics.maxRssBytes, moduleError: moduleError?.message, pendingNetwork: network.pending.length }));
+console.log(JSON.stringify({ out, settled: result.settled, completedWithoutFatalError: result.completedWithoutFatalError, elements: outputElementCount, wallMs: result.metrics.wallMs, maxRssBytes: result.metrics.maxRssBytes, moduleError: moduleError?.message, pendingNetwork: network.pending.length }));

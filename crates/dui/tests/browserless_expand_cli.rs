@@ -1180,7 +1180,7 @@ fn memory_cap_marks_execution_failed_and_static_fallback_is_labelled() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_fixture(
         directory.path(),
-        "globalThis.keep=[]; for (let i=0;i<40;i+=1) { const bytes=new Uint8Array(4*1024*1024); bytes.fill(1); keep.push(bytes); } while (true) {}",
+        "globalThis.keep=[]; for (let i=0;i<24;i+=1) { const bytes=new Uint8Array(8*1024*1024); bytes.fill(1); keep.push(bytes); }",
     );
     let out = directory.path().join("memory-fallback.json");
     let (response, stderr) = run_expand(
@@ -1194,13 +1194,50 @@ fn memory_cap_marks_execution_failed_and_static_fallback_is_labelled() {
         response["execution"]["reason"]
             .as_str()
             .is_some_and(|reason| reason.contains("memory-cap-exceeded")),
-        "the RSS watchdog must report the memory cap before the worker exits: {}",
+        "the worker memory checkpoint must report the measured heap and the cap: {}",
         response["execution"]["reason"]
     );
     assert_eq!(response["execution"]["resourceLimit"], "memory");
     let bytes = fs::read(out).expect("fallback output");
     let text = String::from_utf8_lossy(&bytes);
     assert!(text.contains("execution-failed"));
+}
+
+#[test]
+fn memory_cap_decision_is_deterministic_for_the_same_input() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        "globalThis.keep=[]; for (let i=0;i<24;i+=1) { const bytes=new Uint8Array(8*1024*1024); bytes.fill(1); keep.push(bytes); }",
+    );
+    let mut decisions = Vec::new();
+    for _ in 0..2 {
+        let out = directory.path().join("memory-determinism.json");
+        let (response, stderr) = run_expand(
+            directory.path(),
+            &out,
+            &["--execute", "--execute-memory-mb", "192"],
+        );
+        assert_eq!(response["status"], "ok", "{stderr} {response}");
+        let reason = response["execution"]["reason"]
+            .as_str()
+            .expect("memory reason");
+        assert!(
+            reason.contains("heap+external ")
+                && reason.contains(" bytes exceeds 201326592 bytes")
+                && reason.contains("checkpoint module-evaluated"),
+            "memory failure must name the measured heap+external bytes, cap, and fixed checkpoint: {reason}"
+        );
+        decisions.push((
+            response["execution"]["status"].clone(),
+            response["execution"]["resourceLimit"].clone(),
+            reason.starts_with("memory-cap-exceeded:"),
+        ));
+    }
+    assert_eq!(
+        decisions[0], decisions[1],
+        "same input changed the memory-cap decision"
+    );
 }
 
 #[test]

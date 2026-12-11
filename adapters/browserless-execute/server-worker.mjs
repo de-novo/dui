@@ -6,6 +6,8 @@ import { createRequire } from 'node:module';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import Module, { registerHooks } from 'node:module';
+import vm from 'node:vm';
+import { getHeapStatistics, setFlagsFromString } from 'node:v8';
 
 function opt(name) {
   const i = process.argv.indexOf(name);
@@ -16,6 +18,7 @@ const entry = path.resolve(opt('--entry') ?? '');
 const requestUrlText = opt('--url') ?? '/';
 const statePath = opt('--state-json');
 const out = path.resolve(opt('--out') ?? 'server-render.json');
+const heapCapBytes = Number(opt('--heap-cap-bytes') ?? 0);
 if (!root || !entry || !statePath) {
   console.error('usage: server-worker.mjs --root DIR --entry FILE --url PATH --state-json state.json --out render.json');
   process.exit(2);
@@ -43,6 +46,70 @@ const originalFs = {
   writeFileSync: fs.writeFileSync,
   mkdirSync: fs.mkdirSync,
 };
+
+// The server handler runs in this worker's main context, which never receives the temporary
+// GC global. Capture the hook in a host-only context before turning the V8 flag back off.
+setFlagsFromString('--expose-gc');
+const gcHookContext = vm.createContext({});
+const collectGarbageNow = vm.runInContext('gc', gcHookContext);
+setFlagsFromString('--no-expose-gc');
+const memoryCheckpoints = [];
+function memoryEvidence() {
+  if (!heapCapBytes) return undefined;
+  const peak = memoryCheckpoints.reduce(
+    (largest, entry) => (entry.measuredBytes > largest.measuredBytes ? entry : largest),
+    { measuredBytes: 0, checkpoint: 'none' },
+  );
+  return {
+    measured: 'v8-heap-used-plus-external-after-forced-gc',
+    capBytes: heapCapBytes,
+    peak,
+    checkpoints: memoryCheckpoints,
+  };
+}
+function writeMemoryCapFailure(entry) {
+  const report = {
+    status: 0,
+    headers: {},
+    html: '',
+    diagnostics,
+    error: {
+      message: `heap+external ${entry.measuredBytes} bytes exceeds ${entry.capBytes} bytes at checkpoint ${entry.checkpoint}`,
+      code: 'memory-cap-exceeded',
+      measuredBytes: entry.measuredBytes,
+      capBytes: entry.capBytes,
+      checkpoint: entry.checkpoint,
+    },
+    memory: memoryEvidence(),
+    metrics: {
+      wallMs: Math.round(performance.now() - started),
+      rssBytes: process.memoryUsage().rss,
+    },
+  };
+  originalFs.mkdirSync(path.dirname(out), { recursive: true });
+  originalFs.writeFileSync(out, `${JSON.stringify(report)}\n`);
+  process.exit(0);
+}
+async function memoryCheckpoint(checkpoint) {
+  if (!heapCapBytes) return null;
+  for (let round = 0; round < 3; round += 1) {
+    collectGarbageNow();
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+  const heap = getHeapStatistics();
+  const usage = process.memoryUsage();
+  const entry = {
+    checkpoint,
+    heapBytes: heap.used_heap_size,
+    externalBytes: heap.external_memory,
+    measuredBytes: heap.used_heap_size + heap.external_memory,
+    rssBytes: usage.rss,
+    capBytes: heapCapBytes,
+  };
+  memoryCheckpoints.push(entry);
+  if (entry.measuredBytes > heapCapBytes) writeMemoryCapFailure(entry);
+  return entry;
+}
 const readRoots = (Array.isArray(state.serverReadRoots) ? state.serverReadRoots : [root])
   .map((value) => path.resolve(String(value)))
   .map((value) => {
@@ -420,6 +487,7 @@ async function renderWebStyle(handler, owner) {
 }
 let result;
 try {
+  await memoryCheckpoint('worker-start');
   const requestedWorkingDirectory = path.resolve(String(state.serverWorkingDirectory || root));
   process.cwd = () => requestedWorkingDirectory;
   const contract = state.serverContract;
@@ -427,6 +495,7 @@ try {
     throw new Error('built server entry has no declared construction contract');
   }
   const mod = await loadServerEntryModule(entry);
+  await memoryCheckpoint('entry-loaded');
   let manifest;
   if (contract.manifest && typeof contract.manifest === 'object') {
     try {
@@ -459,6 +528,7 @@ try {
         read: contract.assetReader ? serverAsset : undefined,
       });
     }
+    await memoryCheckpoint('server-constructed');
     if (contract.invoke === 'node') {
       const handler = typeof server === 'function' ? server : server?.handler;
       if (typeof handler !== 'function') throw new Error('declared built server object has no node request handler');
@@ -470,6 +540,7 @@ try {
       if (typeof handler !== 'function') throw new Error('declared built server object has no web request handler');
       result = await renderWebStyle(handler, owner);
     }
+    await memoryCheckpoint('render-complete');
   }
 } catch (error) {
   result = {
@@ -488,6 +559,8 @@ try {
   };
 }
 result.input = { root, entry, url: requestUrlText };
+await memoryCheckpoint('before-serialization');
+result.memory = memoryEvidence();
 originalFs.mkdirSync(path.dirname(out), { recursive: true });
-originalFs.writeFileSync(out, `${JSON.stringify(result, null, 2)}\n`);
+originalFs.writeFileSync(out, `${JSON.stringify(result)}\n`);
 console.log(JSON.stringify({ out, status: result.status, bytes: result.html?.length ?? 0, unresolved: diagnostics.unresolvedInputs.length, error: result.error?.message }));
