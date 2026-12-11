@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-11：英文版新增规则说明：unresolved position/inset 不得当作初始值 `static`/`auto` 已证明，而必须以 normal-flow 近似和 geometry exclusion reason 标明（#1017）。本译文尚未同步。
 > 2026-12-11：英文版新增 component-state 规则的通用化说明（角色·状态·mounted-always override·modal 门控以 rule-pack 数据描述）、两条 radix dialog 规则，以及 presence 未证明的 package boundary 不得绘制为实心内容的规则（#994）。本译文尚未同步。
 > 2026-12-10：英文版新增 HTML tokenizer html5lib 校验、SVG/MathML 属性大小写调整以及 HTML tree-construction 支持子集与 `incomplete-document` 规则的说明（#879/#1013）。本译文尚未同步。
 > 也未同步“每个轴都有确定 inset 的 absolute/fixed 盒只依赖其包含块和自身子树”的布局读取证明规则（#958）。

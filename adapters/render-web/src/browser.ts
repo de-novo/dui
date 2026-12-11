@@ -18,6 +18,7 @@ type UnresolvedIssue = {
   text: string;
   reason: string;
   fontEvidence?: "unknown";
+  positioningProperties?: string[];
 };
 
 type ExpressionProblem = {
@@ -784,7 +785,11 @@ function computeStyleValues(
   scope: RenderScope,
   tokens: Map<string, Json>,
   customProperties: Set<string>,
-): { values: StyleValues; unresolved: UnresolvedIssue[] } {
+): {
+  values: StyleValues;
+  unresolved: UnresolvedIssue[];
+  positioningUnknown: Map<string, UnresolvedIssue>;
+} {
   const values: StyleValues = {};
   for (const property of INHERITED_PROPERTIES) {
     const inherited = parentValues[property];
@@ -795,6 +800,7 @@ function computeStyleValues(
     values[property] = inherited;
   }
   const unresolved: UnresolvedIssue[] = [];
+  const positioningUnknown = new Map<string, UnresolvedIssue>();
   for (const declaration of node.style ?? []) {
     if (!conditionActive(declaration.when, element, scope)) continue;
     const resolved = resolveStyleValue(
@@ -806,16 +812,31 @@ function computeStyleValues(
       customProperties,
       declaration.from?.text,
     );
+    let issue: UnresolvedIssue | undefined;
     if (resolved.unresolved) {
-      unresolved.push({
+      issue = {
         property: String(declaration.property),
         text: String(resolved.unresolved.text ?? declaration.property),
         reason: String(resolved.unresolved.reason ?? "unresolved"),
-      });
+      };
+      unresolved.push(issue);
       if (!resolved.value && INHERITED_PROPERTIES.has(declaration.property))
         delete values[declaration.property];
     }
     if (resolved.value) values[declaration.property] = resolved.value;
+    if (
+      declaration.property === "position" ||
+      POSITION_INSET_PROPERTIES.has(String(declaration.property))
+    ) {
+      const exactDespiteIssue =
+        resolved.value?.kind === "cssText" &&
+        resolved.unresolved?.reason === LOCAL_EVALUATION_UNKNOWN_REASON;
+      if (resolved.value && (!issue || exactDespiteIssue)) {
+        positioningUnknown.delete(String(declaration.property));
+      } else if (issue) {
+        positioningUnknown.set(String(declaration.property), issue);
+      }
+    }
   }
   for (const entry of node.unresolvedStyle ?? []) {
     unresolved.push({
@@ -823,7 +844,7 @@ function computeStyleValues(
       reason: String(entry.reason ?? "unresolved style"),
     });
   }
-  return { values, unresolved };
+  return { values, unresolved, positioningUnknown };
 }
 
 function cssFontFamilyNames(raw: string): string[] {
@@ -989,6 +1010,122 @@ function containUncertainPercentTransform(
   });
 }
 
+const POSITION_INSET_PROPERTIES = new Set(["top", "right", "bottom", "left"]);
+const POSITIONED_SCHEMES = new Set(["relative", "absolute", "fixed", "sticky"]);
+const POSITIONING_UNRESOLVED_PROPERTY = "positioning";
+const POSITIONING_CSS_PROPERTIES = [
+  "position",
+  "top",
+  "right",
+  "bottom",
+  "left",
+  "inset",
+  "inset-inline",
+  "inset-inline-start",
+  "inset-inline-end",
+  "inset-block",
+  "inset-block-start",
+  "inset-block-end",
+];
+
+function positioningUncertainty(
+  values: StyleValues,
+  unknownInputs: Map<string, UnresolvedIssue>,
+  inlineOverrides: { values: Map<string, string>; unknown: Map<string, UnresolvedIssue> },
+): { inputs: string[]; reason: string } | undefined {
+  const effectiveUnknown = new Map(unknownInputs);
+  for (const property of inlineOverrides.values.keys()) effectiveUnknown.delete(property);
+  for (const [property, issue] of inlineOverrides.unknown) effectiveUnknown.set(property, issue);
+  const positionIssue = effectiveUnknown.get("position");
+  const insetIssues = [...POSITION_INSET_PROPERTIES]
+    .map((property) => effectiveUnknown.get(property))
+    .filter((issue): issue is UnresolvedIssue => issue !== undefined);
+  if (positionIssue) {
+    const inputs = [
+      "position",
+      ...insetIssues.map((issue) => String(issue.property)).filter((property) => property),
+    ];
+    const insetDetail = insetIssues.length
+      ? `; inset input${insetIssues.length === 1 ? "" : "s"} ${insetIssues
+          .map((issue) => `${issue.property} (${issue.reason})`)
+          .join(", ")} also unresolved`
+      : "";
+    return {
+      inputs: [...new Set(inputs)],
+      reason: `box position is unknown because position is unresolved (${positionIssue.reason})${insetDetail}; normal-flow layout is only an unverified approximation`,
+    };
+  }
+  if (!insetIssues.length) return undefined;
+  // CSS Positioned Layout §3.1: the inset properties apply only to positioned elements.
+  // For a proven static box an unresolved inset therefore changes nothing. For every other
+  // scheme the insets participate in the positioning constraint system, so an unresolved one
+  // makes the used position unknown even when the positioning scheme itself is proven.
+  const scheme =
+    inlineOverrides.values.get("position")?.trim().toLowerCase() ?? keywordCss(values.position);
+  if (!scheme || scheme === "static") return undefined;
+  const inputs = [...new Set(insetIssues.map((issue) => String(issue.property)))];
+  const detail = insetIssues.map((issue) => `${issue.property} (${issue.reason})`).join(", ");
+  if (!POSITIONED_SCHEMES.has(scheme)) {
+    return {
+      inputs,
+      reason: `box position is unknown because position ${scheme} is not a proven positioning scheme and inset input${insetIssues.length === 1 ? "" : "s"} ${detail} are unresolved; normal-flow layout is only an unverified approximation`,
+    };
+  }
+  return {
+    inputs,
+    reason: `box position is unknown because position ${scheme} depends on unresolved inset input${insetIssues.length === 1 ? "" : "s"} ${detail}; normal-flow layout is only an unverified approximation`,
+  };
+}
+
+// CSS Positioned Layout gives no fallback positioning scheme for an unknown position: static
+// is merely the property's initial value, and auto is merely an inset's initial value. Never
+// apply either as though it were proven. Keep the box in normal flow only as a labelled,
+// geometry-excluded approximation; relative/sticky start from that flow position, and the
+// absolute/fixed static position is also defined from the same hypothetical participation.
+function neutralizeUncertainPosition(
+  values: StyleValues,
+  unresolved: UnresolvedIssue[],
+  unknownInputs: Map<string, UnresolvedIssue>,
+  inlineOverrides: { values: Map<string, string>; unknown: Map<string, UnresolvedIssue> },
+): void {
+  const uncertainty = positioningUncertainty(values, unknownInputs, inlineOverrides);
+  if (!uncertainty) return;
+  delete values.position;
+  for (const property of POSITION_INSET_PROPERTIES) delete values[property];
+  if (!unresolved.some((issue) => issue.property === POSITIONING_UNRESOLVED_PROPERTY)) {
+    unresolved.push({
+      property: POSITIONING_UNRESOLVED_PROPERTY,
+      text: uncertainty.inputs.join(" "),
+      reason: uncertainty.reason,
+      positioningProperties: uncertainty.inputs,
+    });
+  }
+}
+
+function uncertainPositioningIssue(unresolved: UnresolvedIssue[]): UnresolvedIssue | undefined {
+  return unresolved.find((issue) => issue.property === POSITIONING_UNRESOLVED_PROPERTY);
+}
+
+function clearUncertainPositionStyles(element: HTMLElement, unresolved: UnresolvedIssue[]): void {
+  if (!uncertainPositioningIssue(unresolved)) return;
+  for (const property of POSITIONING_CSS_PROPERTIES) element.style.removeProperty(property);
+}
+
+function setPositioningDataset(element: HTMLElement, unresolved: UnresolvedIssue[]): void {
+  const issue = uncertainPositioningIssue(unresolved);
+  if (!issue) {
+    delete element.dataset.duiPositioning;
+    delete element.dataset.duiPositioningReason;
+    delete element.dataset.duiPositioningApproximation;
+    delete element.dataset.duiPositioningProperties;
+    return;
+  }
+  element.dataset.duiPositioning = "unverified";
+  element.dataset.duiPositioningReason = issue.reason;
+  element.dataset.duiPositioningApproximation = "normal-flow";
+  element.dataset.duiPositioningProperties = (issue.positioningProperties ?? []).join(" ");
+}
+
 function updateUnresolvedLabel(
   label: HTMLElement,
   unresolved: UnresolvedIssue[],
@@ -1002,7 +1139,9 @@ function updateUnresolvedLabel(
     return;
   }
   label.hidden = false;
-  label.textContent = `!${unresolved.length}`;
+  label.textContent = uncertainPositioningIssue(unresolved)
+    ? "!position unknown (normal-flow approximation)"
+    : `!${unresolved.length}`;
   label.dataset.duiUnresolved = unresolvedDataset(unresolved);
   label.title = unresolved
     .map((issue) => `${issue.property ?? "unmapped style"}: ${issue.text} - ${issue.reason}`)
@@ -2272,19 +2411,63 @@ function reactStylePropertyName(name: string): string {
   return name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 }
 
-function applyInlineStyleProp(element: HTMLElement, node: Json, scope: RenderScope): void {
+function evaluatedInlineStyle(node: Json, scope: RenderScope): [string, unknown][] {
   const expression = node.props?.style as Json | undefined;
-  if (!expression || expressionProblem(expression)) return;
+  if (!expression || expressionProblem(expression)) return [];
   const value = evaluateExpr(expression, scope);
-  if (!isObject(value) || Array.isArray(value)) return;
-  for (const [name, entry] of Object.entries(value)) {
-    if (entry === undefined || entry === null) continue;
-    let css: string | undefined;
-    if (typeof entry === "number" && Number.isFinite(entry)) {
-      css = REACT_UNITLESS_STYLE_PROPERTIES.has(name) ? String(entry) : `${entry}px`;
-    } else if (typeof entry === "string") {
-      css = entry;
+  if (!isObject(value) || Array.isArray(value)) return [];
+  return Object.entries(value);
+}
+
+function inlineStyleCss(name: string, entry: unknown): string | undefined {
+  if (entry === undefined || entry === null) return undefined;
+  if (typeof entry === "number" && Number.isFinite(entry)) {
+    return REACT_UNITLESS_STYLE_PROPERTIES.has(name) ? String(entry) : `${entry}px`;
+  }
+  if (typeof entry === "string") return entry;
+  return undefined;
+}
+
+function inlinePositioningOverrides(
+  node: Json,
+  scope: RenderScope,
+): { values: Map<string, string>; unknown: Map<string, UnresolvedIssue> } {
+  const values = new Map<string, string>();
+  const unknown = new Map<string, UnresolvedIssue>();
+  for (const [name, entry] of evaluatedInlineStyle(node, scope)) {
+    const css = inlineStyleCss(name, entry);
+    if (css === undefined) continue;
+    const cssProperty = reactStylePropertyName(name);
+    const targets =
+      cssProperty === "position"
+        ? ["position"]
+        : cssProperty === "inset"
+          ? ["top", "right", "bottom", "left"]
+          : POSITION_INSET_PROPERTIES.has(cssProperty)
+            ? [cssProperty]
+            : [];
+    if (!targets.length || !CSS.supports(cssProperty, css)) continue;
+    const uncertain = /\b(?:var|env)\(/.test(css);
+    for (const property of targets) {
+      if (uncertain) {
+        values.delete(property);
+        unknown.set(property, {
+          property,
+          text: `inline ${name}: ${css}`,
+          reason: "inline positioning value depends on an unresolved CSS variable input",
+        });
+      } else {
+        unknown.delete(property);
+        values.set(property, css);
+      }
     }
+  }
+  return { values, unknown };
+}
+
+function applyInlineStyleProp(element: HTMLElement, node: Json, scope: RenderScope): void {
+  for (const [name, entry] of evaluatedInlineStyle(node, scope)) {
+    const css = inlineStyleCss(name, entry);
     if (css !== undefined) element.style.setProperty(reactStylePropertyName(name), css);
   }
 }
@@ -2847,6 +3030,12 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       );
       addUnprovenFontFamilyEvidence(computed.values, computed.unresolved, unprovenFonts);
       containUncertainPercentTransform(computed.values, computed.unresolved);
+      neutralizeUncertainPosition(
+        computed.values,
+        computed.unresolved,
+        computed.positioningUnknown,
+        inlinePositioningOverrides(entry.node, entry.scope),
+      );
       applyResolvedStyle(
         entry.element,
         computed.values,
@@ -2855,6 +3044,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
         computed.unresolved,
       );
       applyInlineStyleProp(entry.element, entry.node, entry.scope);
+      clearUncertainPositionStyles(entry.element, computed.unresolved);
       if (entry.presenceUnproven) {
         clearSolidPaint(entry.element);
       }
@@ -2869,6 +3059,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       const hasUnresolvedVisibility = unresolved.some((issue) => issue.property === "visibility");
       entry.element.dataset.duiUnresolved = unresolvedDataset(unresolved);
       setFontEvidenceDataset(entry.element, unresolved);
+      setPositioningDataset(entry.element, unresolved);
       entry.element.classList.toggle(
         "dui-unresolved",
         (input.unresolvedLabels && unresolved.length > 0) || hasUnresolvedVisibility,
@@ -3104,6 +3295,12 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     );
     addUnprovenFontFamilyEvidence(computed.values, computed.unresolved, unprovenFonts);
     containUncertainPercentTransform(computed.values, computed.unresolved);
+    neutralizeUncertainPosition(
+      computed.values,
+      computed.unresolved,
+      computed.positioningUnknown,
+      inlinePositioningOverrides(node, scope),
+    );
     const childValues = computed.values;
     const label = document.createElement("small");
     label.className = "dui-unresolved-label";
@@ -3122,6 +3319,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     rendered.push(renderedEntry);
     applyResolvedStyle(element, computed.values, input, node.role, computed.unresolved);
     applyInlineStyleProp(element, node, scope);
+    clearUncertainPositionStyles(element, computed.unresolved);
     if (renderedEntry.presenceUnproven) {
       clearSolidPaint(element);
     }
@@ -3131,6 +3329,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     const hasUnresolvedVisibility = unresolved.some((issue) => issue.property === "visibility");
     element.dataset.duiUnresolved = unresolvedDataset(unresolved);
     setFontEvidenceDataset(element, unresolved);
+    setPositioningDataset(element, unresolved);
     element.classList.toggle(
       "dui-unresolved",
       (input.unresolvedLabels && unresolved.length > 0) || hasUnresolvedVisibility,

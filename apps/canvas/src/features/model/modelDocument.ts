@@ -1652,6 +1652,7 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
 
     function applyStyles(el: HTMLElement, n: Node, scope: Scope) {
       const declarations = n.style ?? [];
+      const positioningUnknown = new Map<string, string>();
       const declared = new Set(declarations.map((d) => d.property));
       const composite = new Map<string, string>();
       let fillLayers: Extract<Value, { kind: "fillLayers" }> | undefined;
@@ -1717,6 +1718,21 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
         }
         const key = directCss[d.property];
         const val = cssValue(d.value, env);
+        if (
+          d.property === "position" ||
+          d.property === "top" ||
+          d.property === "right" ||
+          d.property === "bottom" ||
+          d.property === "left"
+        ) {
+          if (key && val && CSS.supports(key, val)) positioningUnknown.delete(d.property);
+          else {
+            positioningUnknown.set(
+              d.property,
+              d.value.kind === "unresolved" ? d.value.reason : d.from.text,
+            );
+          }
+        }
         if (!key || !val || !CSS.supports(key, val)) {
           note(n, d.from.text);
           continue;
@@ -1746,6 +1762,65 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
         )
           el.style.display = "flex";
         el.style.setProperty(key, value);
+      }
+      const insetNames = ["top", "right", "bottom", "left"] as const;
+      const positionIssue = positioningUnknown.get("position");
+      const insetIssues = insetNames
+        .map((property) => [property, positioningUnknown.get(property)] as const)
+        .filter(
+          (entry): entry is readonly [(typeof insetNames)[number], string] =>
+            entry[1] !== undefined,
+        );
+      let positioningReason: string | undefined;
+      if (positionIssue) {
+        const insetDetail = insetIssues.length
+          ? `; inset input${insetIssues.length === 1 ? "" : "s"} ${insetIssues
+              .map(([property, reason]) => `${property} (${reason})`)
+              .join(", ")} also unresolved`
+          : "";
+        positioningReason = `box position is unknown because position is unresolved (${positionIssue})${insetDetail}; normal-flow layout is only an unverified approximation`;
+      } else if (insetIssues.length) {
+        const scheme = el.style.position || "static";
+        const inputs = insetIssues.map(([property]) => property).join(", ");
+        const detail = insetIssues
+          .map(([property, reason]) => `${property} (${reason})`)
+          .join(", ");
+        if (
+          scheme === "relative" ||
+          scheme === "absolute" ||
+          scheme === "fixed" ||
+          scheme === "sticky"
+        ) {
+          positioningReason = `box position is unknown because position ${scheme} depends on unresolved inset input${insetIssues.length === 1 ? "" : "s"} ${detail}; normal-flow layout is only an unverified approximation`;
+        } else if (scheme !== "static") {
+          positioningReason = `box position is unknown because positioning scheme ${scheme} is not a recognized positioned scheme while inset input${insetIssues.length === 1 ? "" : "s"} ${inputs} is unresolved (${detail}); normal-flow layout is only an unverified approximation`;
+        }
+      }
+      if (positioningReason) {
+        for (const cssProperty of [
+          "position",
+          "top",
+          "right",
+          "bottom",
+          "left",
+          "inset",
+          "inset-block",
+          "inset-block-start",
+          "inset-block-end",
+          "inset-inline",
+          "inset-inline-start",
+          "inset-inline-end",
+        ])
+          el.style.removeProperty(cssProperty);
+        const inputs = [
+          ...(positionIssue ? ["position"] : []),
+          ...insetIssues.map(([property]) => property),
+        ];
+        el.dataset.duiPositioning = "unverified";
+        el.dataset.duiPositioningReason = positioningReason;
+        el.dataset.duiPositioningApproximation = "normal-flow";
+        el.dataset.duiPositioningProperties = inputs.join(" ");
+        note(n, positioningReason);
       }
       if (transformSource) {
         if (transformText && transformOriginX !== null && transformOriginY !== null) {

@@ -91,6 +91,19 @@ async function main(): Promise<void> {
             height: rect.height,
             visible: rect.width > 0 && rect.height > 0 && computed.display !== "none" && computed.visibility !== "hidden",
             unresolved: element.getAttribute("data-dui-unresolved") || "",
+            ...(element.getAttribute("data-dui-positioning")
+              ? {
+                  positioning: {
+                    status: element.getAttribute("data-dui-positioning"),
+                    reason: element.getAttribute("data-dui-positioning-reason") || "unresolved position",
+                    approximation:
+                      element.getAttribute("data-dui-positioning-approximation") || "normal-flow",
+                    properties: (element.getAttribute("data-dui-positioning-properties") || "")
+                      .split(/\\s+/)
+                      .filter(Boolean),
+                  },
+                }
+              : {}),
             ...(element.classList.contains("dui-placeholder")
               ? {
                   rendererPlaceholder: true,

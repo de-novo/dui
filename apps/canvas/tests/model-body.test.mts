@@ -34,6 +34,11 @@ class FakeStyle {
   setProperty(key: string, value: string) {
     this.entries.set(key, value);
   }
+  removeProperty(key: string) {
+    const value = this.entries.get(key) ?? "";
+    this.entries.delete(key);
+    return value;
+  }
   getPropertyValue(key: string) {
     return this.entries.get(key) ?? "";
   }
@@ -710,4 +715,88 @@ test("a transform with an unproven origin stays unpainted", () => {
   const res = withMockDom(() => drawModel(model, "src/Page.tsx#Page", { width: 390 }));
   assert.doesNotMatch(res.markup, /transform:translate\(10px, 20px\)/);
   assert.ok(res.unresolved.some((entry) => entry.includes("transform: translate(10px, 20px);")));
+});
+
+test("unresolved position and position-dependent insets are neutralized and labelled as unverified", () => {
+  const declaration = (
+    property: string,
+    value: Record<string, unknown>,
+  ): NonNullable<ModelNode["style"]>[number] => ({
+    property,
+    value: value as NonNullable<ModelNode["style"]>[number]["value"],
+    from: { text: `${property}: fixture` },
+  });
+  const unresolvedValue = (text: string, refinement?: Record<string, unknown>) => ({
+    kind: "unresolved",
+    text,
+    reason: "Cannot prove the winning built CSS cascade",
+    ...(refinement ? { refinement } : {}),
+  });
+  const element = (id: string, style: NonNullable<ModelNode["style"]>): ModelNode => ({
+    id,
+    kind: "element",
+    tag: "div",
+    style,
+    children: [],
+  });
+  const model = modelWithRoot({
+    id: "Page@0",
+    kind: "element",
+    tag: "div",
+    children: [
+      element("uncertain-position", [
+        declaration("position", unresolvedValue("position: var(--position)")),
+        declaration("top", { kind: "length", value: 0, unit: "px" }),
+      ]),
+      element("fixed-inset", [
+        declaration("position", { kind: "keyword", value: "fixed" }),
+        declaration("top", unresolvedValue("top: var(--inset)")),
+      ]),
+      element("static-inset", [
+        declaration("position", { kind: "keyword", value: "static" }),
+        declaration("top", unresolvedValue("top: var(--inset)")),
+      ]),
+      element("refined-position", [
+        declaration(
+          "position",
+          unresolvedValue("position: var(--position)", { kind: "keyword", value: "sticky" }),
+        ),
+        declaration("top", { kind: "length", value: 0, unit: "px" }),
+      ]),
+    ],
+  });
+
+  const result = withMockDom(() => drawModel(model, "src/Page.tsx#Page", { width: 390 }));
+  const elementMarkup = (id: string) =>
+    result.markup.match(new RegExp(`<[^>]+data-model-node="${id}"[^>]*>`))?.[0] ?? "";
+  for (const id of ["uncertain-position", "fixed-inset"]) {
+    const markup = elementMarkup(id);
+    assert.ok(markup, id);
+    assert.doesNotMatch(markup, /position:/, markup);
+    assert.doesNotMatch(markup, /(^|;")?top:/, markup);
+    assert.match(markup, /data-dui-positioning="unverified"/, markup);
+    assert.match(markup, /data-dui-positioning-approximation="normal-flow"/, markup);
+    assert.match(markup, /data-dui-positioning-reason="[^"]*unverified approximation/, markup);
+  }
+  assert.match(elementMarkup("static-inset"), /position:static/);
+  assert.doesNotMatch(elementMarkup("static-inset"), /data-dui-positioning=/);
+  assert.match(elementMarkup("refined-position"), /position:sticky/);
+  assert.doesNotMatch(elementMarkup("refined-position"), /data-dui-positioning=/);
+  assert.ok(
+    result.unresolved.some(
+      (entry) =>
+        entry.startsWith(
+          "uncertain-position · box position is unknown because position is unresolved",
+        ) && entry.includes("normal-flow layout is only an unverified approximation"),
+    ),
+    JSON.stringify(result.unresolved),
+  );
+  assert.ok(
+    result.unresolved.some(
+      (entry) =>
+        entry.startsWith("fixed-inset · box position is unknown because position fixed depends") &&
+        entry.includes("normal-flow layout is only an unverified approximation"),
+    ),
+    JSON.stringify(result.unresolved),
+  );
 });

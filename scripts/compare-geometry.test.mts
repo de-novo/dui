@@ -525,3 +525,193 @@ test("renderer placeholders are background-not-comparable, never mismatches", ()
     rmSync(stage, { recursive: true, force: true });
   }
 });
+
+test("unresolved position geometry excludes the box and its descendants without measuring them", () => {
+  const stage = mkdtempSync(join(tmpdir(), "dui-geometry-position-unresolved-"));
+  try {
+    const modelPath = join(stage, "model.json");
+    const chromePath = join(stage, "chrome.json");
+    const boxesPath = join(stage, "boxes.json");
+    const outPath = join(stage, "geometry.json");
+    const text = (value: string) => [{ kind: "text", parts: [{ kind: "literal", value }] }];
+    writeFileSync(
+      modelPath,
+      JSON.stringify({
+        components: [
+          {
+            id: "test#Root",
+            root: {
+              kind: "element",
+              id: "body",
+              tag: "body",
+              style: [],
+              props: {},
+              children: [
+                {
+                  kind: "element",
+                  id: "uncertain-parent",
+                  tag: "section",
+                  style: [],
+                  props: {},
+                  children: [
+                    {
+                      kind: "element",
+                      id: "uncertain-child",
+                      tag: "div",
+                      style: [],
+                      props: {},
+                      children: [
+                        {
+                          kind: "element",
+                          id: "uncertain-grandchild",
+                          tag: "p",
+                          style: [],
+                          props: {},
+                          children: text("grandchild"),
+                        },
+                      ],
+                    },
+                  ],
+                },
+                {
+                  kind: "element",
+                  id: "independent",
+                  tag: "aside",
+                  style: [],
+                  props: {},
+                  children: text("independent"),
+                },
+              ],
+            },
+          },
+        ],
+      }),
+    );
+    writeFileSync(
+      chromePath,
+      JSON.stringify({
+        viewport: { width: 400, height: 300 },
+        scroll: { x: 0, y: 500 },
+        elements: [
+          { index: 0, tag: "html", xpath: "/html[1]", rendered: true, text: {} },
+          {
+            index: 1,
+            tag: "body",
+            xpath: "/html[1]/body[1]",
+            rendered: true,
+            text: {},
+            rect: { x: 0, y: -500, width: 400, height: 900 },
+          },
+          {
+            index: 2,
+            tag: "section",
+            xpath: "/html[1]/body[1]/section[1]",
+            rendered: true,
+            text: { inner: "grandchild" },
+            rect: { x: 0, y: 0, width: 300, height: 100 },
+          },
+          {
+            index: 3,
+            tag: "div",
+            xpath: "/html[1]/body[1]/section[1]/div[1]",
+            rendered: true,
+            text: { inner: "grandchild" },
+            rect: { x: 10, y: 10, width: 200, height: 50 },
+          },
+          {
+            index: 4,
+            tag: "p",
+            xpath: "/html[1]/body[1]/section[1]/div[1]/p[1]",
+            rendered: true,
+            text: { own: "grandchild", inner: "grandchild" },
+            rect: { x: 10, y: 10, width: 100, height: 20 },
+          },
+          {
+            index: 5,
+            tag: "aside",
+            xpath: "/html[1]/body[1]/aside[1]",
+            rendered: true,
+            text: { own: "independent", inner: "independent" },
+            rect: { x: 0, y: 100, width: 100, height: 20 },
+          },
+        ],
+      }),
+    );
+    writeFileSync(
+      boxesPath,
+      JSON.stringify([
+        { id: "body", x: 0, y: -500, width: 400, height: 900 },
+        {
+          id: "uncertain-parent",
+          x: 0,
+          y: -140,
+          width: 300,
+          height: 100,
+          positioning: {
+            status: "unverified",
+            reason:
+              "box position is unknown because position is unresolved (fixture); normal-flow layout is only an unverified approximation",
+            approximation: "normal-flow",
+            properties: ["position"],
+          },
+        },
+        { id: "uncertain-child", x: 10, y: -130, width: 200, height: 50 },
+        { id: "uncertain-grandchild", x: 10, y: -130, width: 100, height: 20 },
+        { id: "independent", x: 0, y: 100, width: 100, height: 20 },
+      ]),
+    );
+    const result = spawnSync(
+      process.execPath,
+      [
+        resolve(import.meta.dirname, "compare-geometry.mts"),
+        "--model",
+        modelPath,
+        "--component",
+        "test#Root",
+        "--chrome",
+        chromePath,
+        "--boxes",
+        boxesPath,
+        "--out",
+        outPath,
+      ],
+      { encoding: "utf8" },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /unverified \(unresolved position\) 3/);
+    const report = JSON.parse(readFileSync(outPath, "utf8"));
+    assert.equal(report.summary.compared, 2, JSON.stringify(report.rows));
+    assert.equal(report.summary.unverifiedPosition, 3);
+    assert.equal(report.summary.unverifiedPositionRoots, 1);
+    assert.equal(report.summary.unverifiedPositionDescendants, 2);
+    assert.equal(report.positioningExclusions.length, 3);
+    const parent = report.rows.find(
+      (row: Record<string, unknown>) => row.nodeId === "uncertain-parent",
+    );
+    const child = report.rows.find(
+      (row: Record<string, unknown>) => row.nodeId === "uncertain-child",
+    );
+    const grandchild = report.rows.find(
+      (row: Record<string, unknown>) => row.nodeId === "uncertain-grandchild",
+    );
+    const independent = report.rows.find(
+      (row: Record<string, unknown>) => row.nodeId === "independent",
+    );
+    for (const row of [parent, child, grandchild]) {
+      assert.equal(row.unverified, "unresolved position geometry", JSON.stringify(row));
+      assert.equal(row.renderer, undefined, JSON.stringify(row));
+      assert.match(row.positionUncertainty.reason, /position is unresolved/);
+      assert.equal(row.positionUncertainty.approximation, "normal-flow");
+      assert.equal(row.positionUncertainty.sourceNodeId, "uncertain-parent");
+    }
+    assert.equal(parent.positionUncertainty.inherited, false);
+    assert.equal(child.positionUncertainty.inherited, true);
+    assert.equal(grandchild.positionUncertainty.inherited, true);
+    assert.deepEqual(parent.positionUncertainty.properties, ["position"]);
+    assert.deepEqual(parent.approximateRenderer, { x: 0, y: -140, width: 300, height: 100 });
+    assert.equal(independent.unverified, undefined, JSON.stringify(independent));
+    assert.ok(independent.renderer, JSON.stringify(independent));
+  } finally {
+    rmSync(stage, { recursive: true, force: true });
+  }
+});
