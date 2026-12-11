@@ -1017,6 +1017,50 @@ setTimeout(() => mark('timeout'), 0);"#,
     }
 
     #[test]
+    fn scheduler_yield_state_crosses_promise_continuations() {
+        let output = run_timer_fixture(&order_recorder(
+            r#"setTimeout(() => mark('outer-timeout'), 0);
+scheduler.postTask(() => {
+  mark('task');
+  Promise.resolve().then(async () => {
+    mark('promise-continuation');
+    setTimeout(() => mark('inner-timeout'), 0);
+    await scheduler.yield();
+    mark('yield-continuation');
+  });
+}, { priority: 'background' });"#,
+        ));
+        assert_eq!(
+            order_attribute(&output),
+            "outer-timeout;task;promise-continuation;inner-timeout;yield-continuation;",
+            "{output}"
+        );
+    }
+
+    #[test]
+    fn scheduler_yield_state_does_not_enter_continuations_registered_outside_the_task() {
+        let output = run_timer_fixture(&order_recorder(
+            r#"let resolveOutside;
+new Promise((resolve) => { resolveOutside = resolve; }).then(async () => {
+  mark('promise-continuation');
+  setTimeout(() => mark('inner-timeout'), 0);
+  await scheduler.yield();
+  mark('yield-continuation');
+});
+setTimeout(() => mark('outer-timeout'), 0);
+scheduler.postTask(() => {
+  mark('task');
+  resolveOutside();
+}, { priority: 'background' });"#,
+        ));
+        assert_eq!(
+            order_attribute(&output),
+            "outer-timeout;task;promise-continuation;yield-continuation;inner-timeout;",
+            "{output}"
+        );
+    }
+
+    #[test]
     fn scheduler_delays_are_timer_tasks_before_priority_tasks() {
         let output = run_timer_fixture(&order_recorder(
             r#"scheduler.postTask(() => mark('background-0'), { priority: 'background' });

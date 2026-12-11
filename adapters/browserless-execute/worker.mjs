@@ -3,6 +3,7 @@
 import { JSDOM, requestInterceptor } from 'jsdom';
 import { corsDecision, imageResponseDecision, mimeEssence, remoteBodyBytes } from './remote-rules.mjs';
 import vm from 'node:vm';
+import asyncHooks from 'node:async_hooks';
 import { readFileSync, writeFileSync, mkdirSync, existsSync, realpathSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
@@ -943,6 +944,7 @@ function runIdleCallback(handle, deadline) {
   }
 }
 function sandboxRequestIdleCallback(callback, options = {}) {
+  ensureSchedulerContinuationTracking();
   if (typeof callback !== 'function') {
     throw new TypeError("Failed to execute 'requestIdleCallback' on 'Window': parameter 1 is not of type 'Function'.");
   }
@@ -1193,7 +1195,43 @@ function scheduleAbortableSchedulerTask({ signal, prioritySource, continuation, 
   return result;
 }
 let runningSchedulerState = null;
+// Promise jobs carry scheduler continuation state in the specification. Node's
+// async-hooks expose the promise jobs crossing this host boundary without
+// exposing any host task source to sandboxed code. The hook is installed lazily:
+// pages that never use these scheduling APIs pay no instrumentation cost.
+const promiseSchedulerStates = new Map();
+const schedulerStateAsyncFrames = [];
+let schedulerContinuationHook = null;
+function ensureSchedulerContinuationTracking() {
+  if (schedulerContinuationHook) return;
+  schedulerContinuationHook = asyncHooks.createHook({
+    init(asyncId, type) {
+      if (type === 'PROMISE' && runningSchedulerState) {
+        promiseSchedulerStates.set(asyncId, runningSchedulerState);
+      }
+    },
+    before(asyncId) {
+      const state = promiseSchedulerStates.get(asyncId);
+      if (!state) return;
+      schedulerStateAsyncFrames.push({ asyncId, previous: runningSchedulerState });
+      runningSchedulerState = state;
+    },
+    after(asyncId) {
+      for (let index = schedulerStateAsyncFrames.length - 1; index >= 0; index -= 1) {
+        if (schedulerStateAsyncFrames[index].asyncId !== asyncId) continue;
+        const [frame] = schedulerStateAsyncFrames.splice(index, 1);
+        runningSchedulerState = frame.previous;
+        break;
+      }
+    },
+    destroy(asyncId) {
+      promiseSchedulerStates.delete(asyncId);
+    },
+  });
+  schedulerContinuationHook.enable();
+}
 function sandboxPostTask(callback, options = {}) {
+  ensureSchedulerContinuationTracking();
   if (typeof callback !== 'function') {
     throw new TypeError("Failed to execute 'postTask' on 'Scheduler': parameter 1 is not of type 'Function'.");
   }
@@ -1222,6 +1260,7 @@ function sandboxPostTask(callback, options = {}) {
   });
 }
 function sandboxSchedulerYield() {
+  ensureSchedulerContinuationTracking();
   const inheritedState = runningSchedulerState;
   const signal = inheritedState?.abortSource ?? null;
   const prioritySource = inheritedState?.prioritySource ?? 'user-visible';
