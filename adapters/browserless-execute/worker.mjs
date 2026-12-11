@@ -756,9 +756,9 @@ function normalizeTransferList(value) {
 function cloneMessagePayload(message, transfer) {
   return globalThis.structuredClone(message, transfer.length ? { transfer } : undefined);
 }
-function enqueuePostedMessage(target, event) {
+function enqueuePostedMessage(target, event, isCancelled = () => false) {
   enqueueVirtualTask(() => {
-    target.dispatchEvent(event);
+    if (!isCancelled()) target.dispatchEvent(event);
   }, {
     kind: TASK_KIND_MESSAGE,
     priority: TASK_PRIORITY_USER_VISIBLE,
@@ -784,7 +784,7 @@ function messageEventForPort(packet) {
   });
 }
 function enqueuePortMessage(port, packet) {
-  enqueuePostedMessage(port, messageEventForPort(packet));
+  enqueuePostedMessage(port, messageEventForPort(packet), () => requireMessagePort(port).closed);
 }
 class SandboxMessagePort extends window.EventTarget {
   constructor(token) {

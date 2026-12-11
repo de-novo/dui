@@ -902,6 +902,18 @@ Promise.resolve().then(() => mark('promise'));"#,
     }
 
     #[test]
+    fn message_channel_close_drops_an_already_enqueued_delivery() {
+        let output = run_timer_fixture(&order_recorder(
+            r#"const channel = new MessageChannel();
+channel.port1.onmessage = () => mark('message');
+channel.port2.postMessage(null);
+channel.port1.close();
+setTimeout(() => mark('timeout'), 0);"#,
+        ));
+        assert_eq!(order_attribute(&output), "timeout;", "{output}");
+    }
+
+    #[test]
     fn idle_callbacks_run_after_ready_tasks_with_a_deterministic_deadline() {
         let output = run_timer_fixture(&order_recorder(
             r#"setTimeout(() => mark('timeout'), 0);
