@@ -1029,6 +1029,7 @@ class SandboxTaskPriorityChangeEvent extends window.Event {
 }
 class SandboxTaskSignal extends window.AbortSignal {
   constructor() {
+    super();
     throw new TypeError('Illegal constructor');
   }
   get priority() {
