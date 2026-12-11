@@ -3,7 +3,7 @@
 import { JSDOM, requestInterceptor } from 'jsdom';
 import { corsDecision, imageResponseDecision, mimeEssence, remoteBodyBytes } from './remote-rules.mjs';
 import vm from 'node:vm';
-import asyncHooks from 'node:async_hooks';
+import { promiseHooks } from 'node:v8';
 import { readFileSync, writeFileSync, mkdirSync, existsSync, realpathSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
@@ -1195,40 +1195,35 @@ function scheduleAbortableSchedulerTask({ signal, prioritySource, continuation, 
   return result;
 }
 let runningSchedulerState = null;
-// Promise jobs carry scheduler continuation state in the specification. Node's
-// async-hooks expose the promise jobs crossing this host boundary without
-// exposing any host task source to sandboxed code. The hook is installed lazily:
-// pages that never use these scheduling APIs pay no instrumentation cost.
-const promiseSchedulerStates = new Map();
+// Promise jobs carry scheduler continuation state in the specification. V8's
+// promise-only hooks expose the jobs crossing this host boundary without exposing
+// any host task source to sandboxed code. The hook is installed lazily: pages that
+// never use these scheduling APIs pay no instrumentation cost. The WeakMap does
+// not retain promise objects after the page releases them.
+const promiseSchedulerStates = new WeakMap();
 const schedulerStateAsyncFrames = [];
 let schedulerContinuationHook = null;
 function ensureSchedulerContinuationTracking() {
   if (schedulerContinuationHook) return;
-  schedulerContinuationHook = asyncHooks.createHook({
-    init(asyncId, type) {
-      if (type === 'PROMISE' && runningSchedulerState) {
-        promiseSchedulerStates.set(asyncId, runningSchedulerState);
-      }
+  schedulerContinuationHook = promiseHooks.createHook({
+    init(promise) {
+      if (runningSchedulerState) promiseSchedulerStates.set(promise, runningSchedulerState);
     },
-    before(asyncId) {
-      const state = promiseSchedulerStates.get(asyncId);
+    before(promise) {
+      const state = promiseSchedulerStates.get(promise);
       if (!state) return;
-      schedulerStateAsyncFrames.push({ asyncId, previous: runningSchedulerState });
+      schedulerStateAsyncFrames.push({ promise, previous: runningSchedulerState });
       runningSchedulerState = state;
     },
-    after(asyncId) {
+    after(promise) {
       for (let index = schedulerStateAsyncFrames.length - 1; index >= 0; index -= 1) {
-        if (schedulerStateAsyncFrames[index].asyncId !== asyncId) continue;
+        if (schedulerStateAsyncFrames[index].promise !== promise) continue;
         const [frame] = schedulerStateAsyncFrames.splice(index, 1);
         runningSchedulerState = frame.previous;
         break;
       }
     },
-    destroy(asyncId) {
-      promiseSchedulerStates.delete(asyncId);
-    },
   });
-  schedulerContinuationHook.enable();
 }
 function sandboxPostTask(callback, options = {}) {
   ensureSchedulerContinuationTracking();
