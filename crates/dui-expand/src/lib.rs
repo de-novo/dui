@@ -8307,6 +8307,88 @@ pub fn expand_model(
     model: &sm::SourceModel,
     requested_options: &ExpandOptions,
 ) -> Result<ExpandedModel, ExpandError> {
+    expand_with_initial_ancestry(model, requested_options, None)
+}
+
+/// A build-identified direct edge in the initial document. The adapter checks
+/// provenance and the authored path. Recheck the actual occurrence after
+/// composition, before the cascade sees any synthetic package hosts.
+pub struct InitialAncestry {
+    pub component: String,
+    pub source_ids: Vec<String>,
+}
+
+fn project_initial_ancestry(
+    root: &mut sm::Node,
+    proof: &InitialAncestry,
+    sources: &BTreeMap<String, String>,
+    notes: &mut Vec<String>,
+) -> Option<()> {
+    let [parent, boundaries @ .., child] = proof.source_ids.as_slice() else {
+        return None;
+    };
+    if boundaries.is_empty() {
+        return None;
+    }
+    let sm::Node::Element(html) = root else {
+        return None;
+    };
+    let [sm::Node::Element(body)] = html.children.as_mut_slice() else {
+        return None;
+    };
+    if html.tag != "html" || body.tag != "body" || sources.get(&body.id) != Some(parent) {
+        return None;
+    }
+    // Check the complete path before changing anything. A repeated source
+    // occurrence cannot be identified by its first expanded ID.
+    let path: BTreeSet<_> = proof.source_ids.iter().collect();
+    let mut seen = BTreeSet::new();
+    if path.len() != proof.source_ids.len()
+        || sources
+            .values()
+            .any(|id| path.contains(id) && !seen.insert(id))
+    {
+        return None;
+    }
+    let mut children = body.children.as_slice();
+    for id in boundaries.iter().chain([child]) {
+        let [sm::Node::Element(element)] = children else {
+            return None;
+        };
+        if sources.get(&element.id) != Some(id) || element.module.is_some() != (id != child) {
+            return None;
+        }
+        children = &element.children;
+    }
+    let mut nodes = &mut body.children;
+    for id in boundaries {
+        let node = nodes.first_mut()?;
+        let sm::Node::Element(element) = node else {
+            return None;
+        };
+        notes.push(format!(
+            "initial document direct edge {parent} -> {child}: {id} ({}) has no host box",
+            element.tag
+        ));
+        *node = sm::Node::Fragment(sm::Fragment {
+            provides: None,
+            id: std::mem::take(&mut element.id),
+            location: element.location.clone(),
+            children: std::mem::take(&mut element.children),
+        });
+        let sm::Node::Fragment(fragment) = node else {
+            return None;
+        };
+        nodes = &mut fragment.children;
+    }
+    Some(())
+}
+
+pub fn expand_with_initial_ancestry(
+    model: &sm::SourceModel,
+    requested_options: &ExpandOptions,
+    ancestry: Option<&InitialAncestry>,
+) -> Result<ExpandedModel, ExpandError> {
     let mut options = requested_options.clone();
     let base_initial_font_size = options
         .viewport
@@ -8421,6 +8503,18 @@ pub fn expand_model(
     expander.report.synthetic_root = synthetic_root;
     let mut output = model.clone();
     let mut root = root;
+    if let Some(proof) = ancestry
+        && !options.settled_execution
+        && !synthetic_root
+        && proof.component == options.component
+    {
+        project_initial_ancestry(
+            &mut root,
+            proof,
+            &expander.dom_instance_source_ids,
+            &mut expander.report.notes,
+        );
+    }
     let (id_map, dom_attrs_closed) = assign_expanded_ids(
         &mut root,
         &options.component,

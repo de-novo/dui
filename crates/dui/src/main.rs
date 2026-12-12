@@ -604,10 +604,26 @@ fn expand_command_with_os_language(
                 .join(crate::source_inputs::ARCHIVE_FILE);
             sibling.is_file().then_some(sibling)
         });
+    let mut ancestry = None;
     let inputs_json = if let Some(inputs_path) = archive_inputs {
         let bytes = fs::read(&inputs_path).map_err(|e| failure(2, &e.to_string()))?;
         let mut inputs: Value =
             serde_json::from_slice(&bytes).map_err(|e| failure(2, &e.to_string()))?;
+        if !execute.enabled
+            && state.as_deref().is_none_or(|name| name == "default")
+            && cli_resources.is_empty()
+            && inputs_path == model_path.with_file_name(source_inputs::ARCHIVE_FILE)
+        {
+            ancestry = nextjs::ancestry::load(
+                &model,
+                model_path,
+                &model_bytes,
+                &inputs,
+                &bytes,
+                &component,
+                execute.route.as_deref(),
+            );
+        }
         crate::source_inputs::hydrate_archive_assets(&inputs_path, &mut inputs)?;
         Some(inputs)
     } else {
@@ -685,8 +701,12 @@ fn expand_command_with_os_language(
             (model, report, None)
         }
         None => {
-            let expanded = dui_expand::expand_model(expansion_model, &expand_options)
-                .map_err(|e| failure(3, &e.to_string()))?;
+            let expanded = dui_expand::expand_with_initial_ancestry(
+                expansion_model,
+                &expand_options,
+                ancestry.as_ref(),
+            )
+            .map_err(|e| failure(3, &e.to_string()))?;
             let expanded_model =
                 serde_json::to_value(&expanded.model).map_err(|e| failure(3, &e.to_string()))?;
             let expanded_report =

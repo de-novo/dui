@@ -1,3 +1,5 @@
+pub(crate) mod ancestry;
+
 use crate::{
     Reply, analysis,
     chromium::Browser,
@@ -580,6 +582,9 @@ fn attach_execution_inputs(
                 json!(format!("{NEXT_EXECUTION_VIEW}/shells/{shell_name}")),
             );
             entry.insert("routeShell".into(), json!(true));
+            if let Some(proof) = ancestry::extract(project, &app, model, screen, &source, &target) {
+                entry.insert("initialAncestry".into(), proof);
+            }
             staged_routes += 1;
         }
         if !entry.contains_key("html")
@@ -634,6 +639,16 @@ fn integrate_archive_model(
         attach_execution_inputs(project, out, model, inputs)?;
         crate::source_inputs::store_archive(&out.join(crate::source_inputs::ARCHIVE_FILE), inputs)
             .map_err(|(_, error)| error.to_string())?;
+        if inputs["states"]["default"]["execution"]["routeShells"]
+            .as_object()
+            .is_some_and(|routes| {
+                routes
+                    .values()
+                    .any(|entry| entry.get("initialAncestry").is_some())
+            })
+        {
+            ancestry::bind(out);
+        }
     }
     crate::tsx_map::copy_font_assets(project, out, model)?;
     let mut graph: Value = serde_json::from_slice(
