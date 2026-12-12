@@ -22,7 +22,7 @@ pub fn accepts_style_value(property: StyleProperty, value: &StyleValue) -> bool 
 #[cfg(test)]
 mod tests;
 
-pub use validate::{ModelError, validate};
+pub use validate::{ModelError, validate, validate_and_find_node};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;

@@ -309,3 +309,38 @@ fn workspace_export_requires_current_resolution_and_the_recorded_import_edge() {
     .expect("change");
     unresolved(trace(root, &id, &options));
 }
+
+#[test]
+fn finds_a_message_inside_a_jsx_prop_in_its_declaring_component() {
+    let app = r#"import { labels } from "./labels";
+function Panel({ footer }: { footer: React.ReactNode }) { return <section>{footer}</section> }
+export default function Page() {
+    return <Panel footer={<span>{labels["retry"]()}</span>} />
+}"#;
+    let temp = fixture(app, NL);
+    let root = temp.path();
+    let model = dui_lang_typescript::extract(root, &root.join("App.tsx")).expect("map");
+    let page = model
+        .components
+        .iter()
+        .find(|c| c.name == "Page")
+        .expect("Page");
+    let m::Node::Instance(panel) = &page.root else {
+        panic!("expected panel")
+    };
+    let m::Expr::NodeValue { node } = &panel.props["footer"] else {
+        panic!("expected JSX prop")
+    };
+    let id = node.children()[0].id();
+    let path = root.join("model.json");
+    fs::write(&path, serde_json::to_vec(&model).expect("serialize")).expect("save");
+    let options = ["--locale", "nl", "--preview", "Nieuw"];
+    let report = trace(root, id, &options);
+    assert_eq!(report["status"], "resolved", "{report}");
+    assert_eq!(report["preview"]["before"], "Opnieuw");
+    assert_eq!(slice(app, &report["call"]), r#"labels["retry"]()"#);
+    let mut invalid = model.clone();
+    invalid.components.push(page.clone());
+    fs::write(path, serde_json::to_vec(&invalid).expect("serialize")).expect("save");
+    unresolved(trace(root, id, &options));
+}

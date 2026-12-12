@@ -26,8 +26,13 @@ pub fn trace_message_source(
     if locale.is_empty() {
         return Err("explicit locale required");
     }
-    m::validate(model).map_err(|_| "invalid source model")?;
-    let (text, slots) = selected_text(model, node)?;
+    let (component, selected) = m::validate_and_find_node(model, node)
+        .map_err(|_| "invalid source model")?
+        .ok_or("unknown text node")?;
+    let m::Node::Text(text) = selected else {
+        return Err("expected a mapped text node");
+    };
+    let slots = component.slots.as_slice();
     if !text.location.file.ends_with(".tsx") {
         return Err("expected a TSX text node");
     }
@@ -94,25 +99,6 @@ pub fn trace_message_source(
         report["preview"] = json!({"before":before,"after":after});
     }
     Ok(report)
-}
-
-fn selected_text<'a>(model: &'a m::SourceModel, id: &str) -> Proof<(&'a m::Text, &'a [m::Slot])> {
-    let mut found = None;
-    for component in &model.components {
-        let mut pending = vec![&component.root];
-        while let Some(node) = pending.pop() {
-            if node.id() == id {
-                let m::Node::Text(text) = node else {
-                    return Err("expected a mapped text node");
-                };
-                if found.replace((text, component.slots.as_slice())).is_some() {
-                    return Err("ambiguous text node");
-                }
-            }
-            pending.extend(node.children());
-        }
-    }
-    found.ok_or("unknown text node")
 }
 
 // Reparse only mapped authored sources. A named import needs both the

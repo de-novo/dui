@@ -29,13 +29,19 @@ impl fmt::Display for ModelError {
 }
 
 pub fn validate(model: &SourceModel) -> Result<(), Vec<ModelError>> {
+    Check::new(model).validated().map(|_| ())
+}
+
+/// Validate the entire model and locate a unique node in its declaring component.
+/// The validator also visits JSX values and templates embedded in expressions.
+/// An invalid model, including one with duplicate IDs, never yields a selection.
+pub fn validate_and_find_node<'a>(
+    model: &'a SourceModel,
+    id: &'a str,
+) -> Result<Option<(&'a Component, &'a Node)>, Vec<ModelError>> {
     let mut check = Check::new(model);
-    check.run();
-    if check.errors.is_empty() {
-        Ok(())
-    } else {
-        Err(check.errors)
-    }
+    check.requested = Some(id);
+    Ok(check.validated()?.selected)
 }
 
 /// Where a node sits: its component and the lists around it, innermost last.
@@ -66,6 +72,8 @@ struct Check<'a> {
     tokens: BTreeMap<&'a str, &'a StyleValue>,
     slot_ids: BTreeSet<&'a str>,
     nodes: HashMap<&'a str, NodeScope<'a>>,
+    requested: Option<&'a str>,
+    selected: Option<(&'a Component, &'a Node)>,
 }
 
 impl<'a> Check<'a> {
@@ -96,6 +104,17 @@ impl<'a> Check<'a> {
                 .collect(),
             slot_ids: BTreeSet::new(),
             nodes: HashMap::new(),
+            requested: None,
+            selected: None,
+        }
+    }
+
+    fn validated(mut self) -> Result<Self, Vec<ModelError>> {
+        self.run();
+        if self.errors.is_empty() {
+            Ok(self)
+        } else {
+            Err(self.errors)
         }
     }
 
@@ -1352,6 +1371,9 @@ impl<'a> Check<'a> {
 
     fn node(&mut self, pointer: &str, node: &'a Node, scope: &Scope<'a>) {
         let id = node.id();
+        if self.requested == Some(id) {
+            self.selected = Some((scope.component, node));
+        }
         self.non_empty(format!("{pointer}/id"), id);
         let retained = NodeScope {
             component: scope.component,
