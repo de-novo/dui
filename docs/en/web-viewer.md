@@ -113,6 +113,16 @@ The `scripts/compare-geometry.mts` report stores each model element with unverif
 
 A count grouped by nearest source tells how many rows point to it. If another source remains on a path, clearing the nearest one alone leaves that row excluded from page measurement. Even clearing the last source cannot establish that a box is correct. Rerun the comparison to measure it.
 
+### Reference comparison provenance
+
+Before using `scripts/audit-chrome-oracle.mts` or `scripts/compare-geometry.mts` as regression evidence, check the report’s `provenance`. Both tools accept the same optional evidence without changing scores or exclusions.
+
+1. Freeze the complete production output used for expansion and the output served during reference capture. Record each immutable archive’s SHA-256 at collection time and pass the two digests as `--model-build-sha256 HEX --chrome-build-sha256 HEX`. The tools trust these records. Leave unknown digests out. A source revision, a stylesheet hash or a shared directory name cannot identify both builds.
+2. Pass the recorded expansion size as `--model-width PX --model-height PX`. For `--boxes`, confirm the saved boxes came from that same expansion and viewport. The Chrome dump supplies `viewport` and final `url`. Check the final route against `executedDocument.url` or the component’s unique screen route. Query and fragment differences count.
+3. Compare the same phase. For a reference with `settle.settled: true`, select the offered `settle` time with `dui expand --execute --execute-time-ms N` and check `executedDocument.time.selection`. An initial HTML document precedes script effects. Combined execution does not prove an exact phase.
+
+Only `matched` establishes agreement on these fields. Check reference validity and existing verification exclusions before attributing a changed row to a regression. For `inconsistent` or `insufficient`, use the raw rows for exploration only. Review `conflicts` and `missing`, then recollect compatible evidence. Treat older reports without `provenance` as exploratory too.
+
 ### Viewer design system
 
 The preview uses Tailwind CSS 4.3.5 and the shadcn/ui Base UI preset (`base-nova`). The shared button and dialog were generated with shadcn CLI 4.23.0 and run on `@base-ui/react` 1.9.0. Tailwind reads the same theme tokens as the map.
