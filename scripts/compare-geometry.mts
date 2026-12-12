@@ -88,8 +88,8 @@ function positioningEvidence(box: Json | undefined): Json | undefined {
   };
 }
 
-function positionUncertaintyFor(element: Json, roots: Map<string, Json>): Json | undefined {
-  let current: Json | undefined = element;
+function positionUncertaintyFor(element: Json | null, roots: Map<string, Json>): Json | undefined {
+  let current = element;
   let inherited = false;
   while (current) {
     const evidence = roots.get(String(current.id));
@@ -453,9 +453,16 @@ function main(): void {
 
     const modelElements = collectModelElements(component.root);
     const positioningRoots = new Map<string, Json>();
+    // Model traversal is parent-first. Link each uncertain box once, including
+    // unpaired ancestors, so existing sourceNodeId values also head full chains.
+    const positioningSources: Record<string, Json> = Object.create(null);
     for (const element of modelElements) {
-      const evidence = positioningEvidence(boxById.get(String(element.id)));
-      if (evidence) positioningRoots.set(String(element.id), evidence);
+      const id = String(element.id);
+      const evidence = positioningEvidence(boxById.get(id));
+      if (!evidence) continue;
+      const parent = positionUncertaintyFor(element.__parent, positioningRoots);
+      positioningSources[id] = { ...evidence, parentSourceNodeId: parent?.sourceNodeId ?? null };
+      positioningRoots.set(id, evidence);
     }
     const chromeElements = bodySubtreeElements(
       chrome,
@@ -843,6 +850,7 @@ function main(): void {
           properties: backgroundPropertyCounts,
         },
       },
+      positioningSources,
       positioningExclusions: unverifiedPositionRows.map((row) => ({
         nodeId: row.nodeId,
         tag: row.tag,
