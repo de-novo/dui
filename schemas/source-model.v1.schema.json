@@ -1922,6 +1922,7 @@
         "verticalAlign",
         "textTransform",
         "whiteSpace",
+        "wordBreak",
         "overflowWrap",
         "backdropBlur",
         "position",

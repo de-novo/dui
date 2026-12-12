@@ -417,6 +417,7 @@ const directCss: Record<string, string> = {
   textTransform: "text-transform",
   overflowWrap: "overflow-wrap",
   whiteSpace: "white-space",
+  wordBreak: "word-break",
   position: "position",
   top: "top",
   right: "right",

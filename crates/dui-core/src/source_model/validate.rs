@@ -2714,6 +2714,7 @@ impl FeatureScan {
                 | P::JustifyItems
                 | P::JustifySelf
                 | P::AlignSelf
+                | P::WordBreak
                 | P::AlignContent
                 | P::Float
                 | P::Clear
@@ -3488,6 +3489,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         ),
         P::BorderCollapse => (false, false, false, Some(&["collapse", "separate"])),
         P::CaptionSide => (false, false, false, Some(&["top", "bottom"])),
+        P::WordBreak => (false, false, false, Some(&["normal", "break-all"])),
         P::OverflowWrap => (
             false,
             false,

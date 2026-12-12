@@ -24,6 +24,7 @@ pub const DIRECT: &[(&str, P)] = &[
     ("vertical-align", P::VerticalAlign),
     ("text-transform", P::TextTransform),
     ("white-space", P::WhiteSpace),
+    ("word-break", P::WordBreak),
     ("overflow-wrap", P::OverflowWrap),
     ("word-wrap", P::OverflowWrap),
     ("backdrop-filter", P::BackdropBlur),
