@@ -3913,6 +3913,46 @@ mod tests {
     }
 
     #[test]
+    fn escaped_attribute_identifiers_preserve_the_sheet_and_following_rules() {
+        for (selector, value) in [
+            (r"span[data-tone=\#abc]", "#abc"),
+            (r"[data-label^=\!notice]", "!notice"),
+            (r"span[data-name=\23 abc]", "#abc"),
+        ] {
+            let css = format!("{selector}{{color:red}}.control{{display:block}}");
+            let file = crate::StylesheetFile::parse("bundle.css", css).expect("stylesheet");
+            let root = file.tree.root_node();
+            assert!(
+                !crate::syntax::has_structural_error(&file.src, root),
+                "{selector}: {}",
+                root.to_sexp()
+            );
+            let (ast, _, _) = parse_selector(selector);
+            assert!(!ast.parse_error, "{selector}");
+            assert_eq!(ast.compounds[0].attributes[0].value.as_deref(), Some(value));
+            assert_eq!(parse_file(&file).model.rules.len(), 2);
+        }
+    }
+
+    #[test]
+    fn malformed_escaped_attribute_values_still_mark_the_sheet_incomplete() {
+        for selector in [
+            r"[data-tone==\#abc]",
+            r"[data-tone=\#abc extra]",
+            r"[data-tone=\#abc",
+            r"[data-tone=\#abc;]",
+            r"[data-tone=\#abc,]",
+        ] {
+            let css = format!("{selector}{{color:red}}");
+            let file = crate::StylesheetFile::parse("invalid.css", css).expect("stylesheet");
+            assert!(
+                crate::syntax::has_structural_error(&file.src, file.tree.root_node()),
+                "{selector}"
+            );
+        }
+    }
+
+    #[test]
     fn selector_ast_preserves_escaped_tailwind_classes_and_combinators() {
         let (ast, specificity, _) =
             parse_selector(".dark .w-\\[700px\\]:hover > input[data-state^=\"on\" i]");
