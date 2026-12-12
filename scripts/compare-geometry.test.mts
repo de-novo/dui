@@ -51,6 +51,24 @@ function runGeometryCase(
   };
 }
 
+function positioningChains({
+  positioningSources,
+  positioningExclusions,
+}: GeometryCaseResult["report"]) {
+  const chains: Record<string, string[]> = {};
+  for (const { nodeId, sourceNodeId } of positioningExclusions) {
+    const ids: string[] = [];
+    let id: string | null = sourceNodeId;
+    while (id !== null) {
+      assert.ok(!ids.includes(id), "positioning source cycle");
+      ids.push(id);
+      id = positioningSources[id].parentSourceNodeId;
+    }
+    chains[nodeId] = ids;
+  }
+  return chains;
+}
+
 function textChildren(value: string): Record<string, unknown>[] {
   return [{ kind: "text", parts: [{ kind: "literal", value }] }];
 }
@@ -742,6 +760,13 @@ test("unresolved position geometry excludes the box and its descendants from pag
     assert.equal(report.summary.unverifiedPositionRoots, 1);
     assert.equal(report.summary.unverifiedPositionDescendants, 2);
     assert.equal(report.positioningExclusions.length, 3);
+    assert.deepEqual(Object.keys(report.positioningSources), ["uncertain-parent"]);
+    assert.equal(report.positioningSources["uncertain-parent"].parentSourceNodeId, null);
+    assert.deepEqual(positioningChains(report), {
+      "uncertain-parent": ["uncertain-parent"],
+      "uncertain-child": ["uncertain-parent"],
+      "uncertain-grandchild": ["uncertain-parent"],
+    });
     const parent = report.rows.find(
       (row: Record<string, unknown>) => row.nodeId === "uncertain-parent",
     );
@@ -897,6 +922,20 @@ test("position-uncertain descendants are compared relative to their nearest unce
     assert.equal(report.summary.relative.compared, 3);
     assert.equal(report.summary.relative.within4px.all.count, 2);
     assert.equal(report.relativeRows.length, 3);
+    assert.deepEqual(report.positioningSources, {
+      "outer-root": {
+        reason: boxes[2].positioning?.reason,
+        approximation: "normal-flow",
+        properties: ["position"],
+        parentSourceNodeId: null,
+      },
+      "nested-root": {
+        reason: boxes[4].positioning?.reason,
+        approximation: "normal-flow",
+        properties: ["top"],
+        parentSourceNodeId: "outer-root",
+      },
+    });
     const byId = new Map<string, Record<string, any>>(
       report.relativeRows.map((row: Record<string, any>) => [row.nodeId, row]),
     );
@@ -918,6 +957,39 @@ test("position-uncertain descendants are compared relative to their nearest unce
     assert.equal(nestedGrandchild?.within4px, true);
     for (const id of ["outer-root", "nested-root"]) {
       assert.equal(byId.has(id), false, `${id} is itself position-uncertain`);
+    }
+
+    // Two uncertain siblings share an outer source, even when it has no alignment row.
+    const branched = boxes.map((box) =>
+      box.id === "html" || box.id === "independent"
+        ? { ...box, positioning: uncertainty(["position"], box.id) }
+        : box,
+    );
+    const before = runGeometryCase(stage, model, chrome, branched);
+    assert.equal(before.status, 0, before.stderr);
+    assert.deepEqual(positioningChains(before.report), {
+      body: ["html"],
+      "outer-root": ["outer-root", "html"],
+      "outer-child": ["outer-root", "html"],
+      "nested-root": ["nested-root", "outer-root", "html"],
+      "nested-child": ["nested-root", "outer-root", "html"],
+      "nested-grandchild": ["nested-root", "outer-root", "html"],
+      independent: ["independent", "html"],
+    });
+
+    // Removing the nearest evidence alone leaves all three affected rows excluded.
+    const after = runGeometryCase(
+      stage,
+      model,
+      chrome,
+      branched.map((box) => (box.id === "nested-root" ? { ...box, positioning: undefined } : box)),
+    );
+    assert.equal(after.status, 0, after.stderr);
+    assert.equal(after.report.summary.unverifiedPosition, before.report.summary.unverifiedPosition);
+    assert.equal(after.report.summary.compared, 0);
+    const remaining = positioningChains(after.report);
+    for (const id of ["nested-root", "nested-child", "nested-grandchild"]) {
+      assert.deepEqual(remaining[id], ["outer-root", "html"]);
     }
   } finally {
     rmSync(stage, { recursive: true, force: true });
@@ -982,6 +1054,8 @@ test("an unpaired position-uncertain root keeps its subtree excluded with that r
     assert.equal(unpaired.status, 0, unpaired.stderr);
     assert.equal(unpaired.report.summary.relative.compared, 0);
     assert.equal(unpaired.report.relativeRows.length, 0);
+    assert.equal(unpaired.report.positioningSources.html.parentSourceNodeId, null);
+    assert.equal(unpaired.report.positioningSources.html.reason, boxes[0].positioning?.reason);
     assert.equal(unpaired.report.relativeExclusions.length, 2);
     for (const row of unpaired.report.relativeExclusions) {
       assert.equal(row.rootNodeId, "html", JSON.stringify(row));

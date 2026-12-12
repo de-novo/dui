@@ -120,6 +120,10 @@ GitHub의 **Compare base and head captures** 검사는 PR이 열리거나 갱신
 
 지도는 먼저 캡처 정보로 프레임 크기를 추정한다. 렌더링 후에는 캡션을 포함한 카드의 실측 높이로 행 위치와 연결선 여백을 계산한다. 이미지가 로드되거나 카드 크기가 바뀌면 배치를 갱신한다.
 
+`scripts/compare-geometry.mts` 보고서는 렌더러가 위치를 검증하지 못한 각 모델 요소를 노드 ID를 키로 삼아 `positioningSources`에 한 번씩 저장한다. 각 기록에는 `reason`, `approximation`, `properties`, `parentSourceNodeId`가 들어 있다. `positioningExclusions` 또는 `rows[].positionUncertainty`의 `sourceNodeId`에서 시작해 `null`이 나올 때까지 `parentSourceNodeId`를 따라가면 위치가 불확실한 요소를 가까운 순서대로 확인할 수 있다. 해당 요소 자체의 위치가 불확실하면 그 요소부터 시작하며 Chrome에서 짝을 찾지 못한 조상도 포함한다. `relativeRows`와 `relativeExclusions`의 `rootNodeId`도 같은 최인접 요소를 가리킨다.
+
+가장 가까운 요소별로 행을 집계하면 각 요소를 가리키는 행 수를 알 수 있다. 경로에 위치가 불확실한 다른 요소가 남아 있으면 가장 가까운 요소의 불확실성만 해소해도 그 행은 여전히 페이지 좌표 측정에서 제외된다. 마지막 불확실성까지 해소해도 상자의 위치와 크기가 정확하다고 단정할 수 없다. 비교를 다시 실행해 측정해야 한다.
+
 ### 뷰어 디자인 시스템
 
 웹 뷰어는 Tailwind CSS 4.3.5와 shadcn/ui의 Base UI 프리셋(`base-nova`)을 쓴다. 공통 버튼과 대화상자는 shadcn CLI 4.23.0으로 생성하고 `@base-ui/react` 1.9.0으로 동작한다. Tailwind와 화면 지도는 같은 테마 토큰을 쓴다.
