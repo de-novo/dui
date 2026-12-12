@@ -211,6 +211,20 @@ The MCP tool `inspect` accepts `directory` and the same `selection` object. Each
 
 ## 4. Live edits and failure handling
 
+[2026-12-12 · #1036](https://github.com/de-novo/dui/issues/1036) Live `set` and `reset` change a session. Both `save` paths publish a run with images and reports and leave project source untouched.
+
+On Unix, `dui source-edit REQUEST_JSON` and the MCP tool `source_edit` accept the same request. Preview selects one exact, unique JSX text node in a project-relative TSX entry. It must be the sole child of its element and match a literal at the same byte range in the source model. Letters, numbers, interior spaces, common punctuation and ASCII punctuation except `<`, `>`, `&`, `{` and `}` are supported. The original and proposed source must each parse with one whole text child at the selected position. Expressions, entities, bulk edits and arbitrary patches are unsupported.
+
+For repeated text, run `dui map . --entry src/App.tsx` and select a text node in the archive’s `source-model.json`. Check that `location.file` equals `entry`. Include the optional `target` object in both requests. Copy `sha256` from the matching `files[]` record and `start` and `end` from the node’s `location` (UTF-8 bytes, end exclusive). A stale hash or imprecise range fails without searching for another occurrence. Without a target, the text must be unique in the entry. A source edit affects every rendered instance of that literal.
+
+Preview checks the source again after mapping. An owner, group or permission change invalidates the token. Apply refuses to publish a replacement that would change those attributes.
+
+Both file versions must fit within 2 MiB. Reproduce the disposable fixture check with `cargo test -p dui --test source_edit --locked -- --nocapture`. Preview and apply both reject read-only files. On macOS and Linux they also reject files with extended attributes to avoid losing metadata when replacing the file. The sole exception is system-managed macOS provenance.
+
+`{"op":"preview","project":".","entry":"src/App.tsx","before":"Ready","after":"Complete"}`
+
+Preview returns the old and new text, half-open UTF-8 byte range and `token` without writing. Review them, then repeat with `"op":"apply"` and the returned `token`. A stale file, altered request, ambiguous match or linked path fails before replacement. Apply locks the file, rechecks it and replaces it atomically. Keep other editors idle because locks are advisory. A fresh browserless source model must confirm the file hash, range and new literal. A verification failure after replacement reports `written: true`. Inspect the file before retrying. Run `dui map . --entry src/App.tsx` independently to inspect the new archive and an unchanged control.
+
 One local dui owner process holds a live session's host and renderer. CLI and MCP address that owner by session ID. The viewer reads the same session's revision and latest observed preview over loopback. A saved image is always labeled as an archive. The live inspector shows the running target’s last observed frame and edit status. Refresh on a revision change and discard superseded responses.
 
 Use the core Decider (command → event/effect) and shell-owned resource guards. The operations are `open → inspect → set/reset → save → close`; inspection, edits and saves may repeat. Inspect returns owner, instance, source, type, current value and editability. Each edit carries the session, cell, instance, expected revision and request ID. Serialize edits per session. An invalid type, ambiguous instance or stale revision fails before mutation. A retry of the same request returns its recorded outcome. A reused ID with a different payload fails.
