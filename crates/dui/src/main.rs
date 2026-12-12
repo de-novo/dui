@@ -39,6 +39,7 @@ mod server_contracts;
 mod session_state;
 mod snapshot_assets;
 mod source_assertions;
+mod source_edit;
 mod source_inputs;
 mod surface;
 mod transition;
@@ -881,6 +882,9 @@ Options:
 const CLI_HELP: &str = "\
 dui — real UI state capture, screen map, and diff
 
+SOURCE EDIT
+  dui source-edit REQUEST_JSON           Preview or explicitly apply one TSX text literal and verify it from disk
+
 CAPTURE
   dui map [PROJECT] [--entry ENTRY.tsx | --url URL | --build-dir DIR] [--capture]   Map source, a running app or built web pages without a browser (--capture captures every cell)
   dui map attach SOURCE_RUN RECORDINGS_JSON  Attach identified runtime PNGs to native source cards
@@ -1038,13 +1042,22 @@ fn run_with(mut args: Vec<std::ffi::OsString>) -> Reply {
         return live::owner();
     }
     if let [cmd, request] = args.as_slice()
-        && cmd == "live"
+        && (cmd == "live" || cmd == "source-edit")
     {
         let request = request
             .to_str()
             .and_then(|s| serde_json::from_str(s).ok())
-            .ok_or_else(|| failure(2, "expected live REQUEST_JSON"))?;
-        return live::command(&request);
+            .ok_or_else(|| {
+                failure(
+                    2,
+                    &format!("expected {} REQUEST_JSON", cmd.to_string_lossy()),
+                )
+            })?;
+        return if cmd == "live" {
+            live::command(&request)
+        } else {
+            source_edit::command(&request)
+        };
     }
     if let [cmd, rest @ ..] = args.as_slice()
         && cmd == "model"
