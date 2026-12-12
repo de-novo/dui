@@ -7,7 +7,7 @@ use std::{
     path::Path,
 };
 
-const LIMIT: u64 = 2 * 1024 * 1024;
+pub(super) const LIMIT: u64 = 2 * 1024 * 1024;
 const READ: OFlags = OFlags::RDONLY
     .union(OFlags::CLOEXEC)
     .union(OFlags::NOFOLLOW)
@@ -44,6 +44,23 @@ impl<'a> Target<'a> {
             return Err(io::Error::other(
                 "expected a single regular file up to 2 MiB",
             ));
+        }
+        if meta.permissions().readonly() {
+            return Err(io::Error::other("read-only source"));
+        }
+        // Atomic publication replaces the inode. Refuse metadata we cannot carry
+        // over, including attributes added after preview or during mapping.
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
+        {
+            let mut names = [0u8; 4096];
+            let len = rustix::fs::flistxattr(&file, &mut names[..])?;
+            // macOS assigns provenance itself when creating a new file.
+            let has_metadata = names[..len].split(|b| *b == 0).any(|name| {
+                !name.is_empty() && !(cfg!(target_os = "macos") && name == b"com.apple.provenance")
+            });
+            if has_metadata {
+                return Err(io::Error::other("source has extended attributes"));
+            }
         }
         Ok(Self {
             root,
@@ -82,9 +99,6 @@ impl<'a> Target<'a> {
     // Return the locked new inode so another cooperating writer cannot change
     // it between publication and verification. Editors may ignore advisory locks.
     pub fn replace(self, original: &str, next: &str) -> io::Result<Self> {
-        if next.len() as u64 > LIMIT || self.meta.permissions().readonly() {
-            return Err(io::Error::other("read-only or oversized source"));
-        }
         self.file.try_lock()?;
         self.recheck(original)?;
         let temp = format!(".dui-edit-{}-{}", std::process::id(), self.meta.ino());
@@ -118,5 +132,24 @@ impl<'a> Target<'a> {
             meta,
             ..self
         })
+    }
+}
+
+#[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
+mod tests {
+    use super::Target;
+    use rustix::fs::{XattrFlags, fsetxattr};
+    use std::fs;
+
+    #[test]
+    fn metadata_added_after_preview_prevents_publication() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let path = dir.path().join("App.tsx");
+        fs::write(&path, "original").expect("source");
+        let target = Target::open(dir.path(), "App.tsx").expect("open");
+        fsetxattr(&target.file, "user.dui-test", b"keep", XattrFlags::CREATE).expect("xattr");
+        assert!(target.replace("original", "updated").is_err());
+        assert!(Target::open(dir.path(), "App.tsx").is_err());
+        assert_eq!(fs::read_to_string(path).expect("unchanged"), "original");
     }
 }

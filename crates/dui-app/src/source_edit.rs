@@ -87,6 +87,9 @@ pub fn run(
     if source.get(range.clone()) != Some(before) {
         return Err(invalid("invalid literal range"));
     }
+    if after.len() as u64 > file::LIMIT - (source.len() - range.len()) as u64 {
+        return Err(invalid("replacement exceeds 2 MiB"));
+    }
     let start = range.start;
     let mut next = source.clone();
     next.replace_range(range, after);

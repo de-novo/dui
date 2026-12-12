@@ -268,3 +268,23 @@ fn distinguish_a_change_during_mapping_from_a_failed_post_write_remap() {
         }
     }
 }
+
+#[test]
+fn preview_refuses_read_only_files_and_oversized_results() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = fixture();
+    let root = dir.path();
+    let path = root.join("src/App.tsx");
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o444)).expect("read only");
+    let refused = edit(root, &preview(), false);
+    assert_eq!(refused["written"], false);
+    assert_eq!(refused["reason"], "read-only source");
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).expect("restore");
+    let mut source = ORIGINAL.to_owned();
+    source.push_str(&" ".repeat(2 * 1024 * 1024 - source.len()));
+    fs::write(&path, &source).expect("at size limit");
+    let refused = edit(root, &preview(), false);
+    assert_eq!(refused["written"], false);
+    assert_eq!(refused["reason"], "replacement exceeds 2 MiB");
+    assert_eq!(fs::read_to_string(path).expect("unchanged"), source);
+}
