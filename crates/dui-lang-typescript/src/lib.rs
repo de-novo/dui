@@ -9,6 +9,7 @@ mod compiled_display;
 mod css_source;
 mod measurement;
 mod message_namespace;
+pub use message_namespace::trace_message_source;
 mod module_exports;
 mod module_state;
 pub use compiled_display::attach as attach_next_display_styles;
