@@ -1,5 +1,4 @@
 # dui 소스 모델
-> 2026-12-12: 영어판에 상속된 `wordBreak`의 ASCII 줄바꿈 범위와 한계가 추가되었습니다. 아직 번역에 반영되지 않았습니다 (#1044).
 > 2026-12-11: 영어판이 browserless 실행 메모리 상한을 고정 checkpoint에서 강제 GC 후 측정한 V8 heap+external 바이트로 바꾸고 더 큰 RSS 안전 상한을 유지하는 규칙을 추가했다(#1023). 이 번역은 아직 반영하지 않았다.
 > 2026-12-11: 영어판에 unresolved position/inset을 초기값 `static`/`auto`로 간주하지 않고, scheme이 증명되지 않으면 normal-flow 근사치로, scheme은 증명됐지만 inset이 unresolved이면 proven-scheme 근사치로 표시하며 geometry exclusion reason을 남기는 규칙 설명이 추가되었다(#1017). 이 번역은 아직 반영하지 않았다.
 > 또한 가상 MessageChannel/window postMessage 작업, 결정적 requestIdleCallback, scheduler.postTask/TaskController 우선순위·abort, 그리고 누락된 참조 브라우저 전역 API의 missingBrowserApis 실행 증거 규칙(#1002)은 아직 동기화되지 않았습니다.
@@ -274,6 +273,8 @@ TypeScript 어댑터는 쿼리 슬롯을 결정적인 데이터 샘플로 초기
 모든 노드에는 `id`와 `location`이 있다. 분기 arm의 `when`은 `{"equals": <value>}`, `{"truthy": true|false}`, `"otherwise"` 중 하나다. `otherwise`는 마지막에 온다. 리뷰어가 `on`의 값이나 arm을 직접 고를 수 있으므로, `isOpen`이나 목록 개수를 바꾸면 코드를 실행하지 않고도 그림이 바뀐다.
 
 ## 6. 스타일
+
+공유 레이아웃은 줄바꿈이 가능한 인라인 텍스트의 인접한 ASCII 영문자와 숫자 사이에서 `word-break: break-all`(CSS Text 3 §5.1)을 적용한다. 현재 줄의 남은 공간을 채울 수 있고 최소 콘텐츠 너비가 줄어들 수 있다. 자식의 `normal`은 기본 동작을 복원한다. `white-space: pre`와 `nowrap`에서는 이 규칙으로 줄을 나누지 않는다. 문장부호는 기존 규칙을 따른다. 비ASCII 문자의 `break-all` 줄바꿈과 나머지 `word-break` 값은 미확정으로 남긴다. 글자별 측정은 커닝과 합자에 영향을 줄 수 있다. 웹 렌더러와 캔버스는 모델의 키워드를 CSS로 전달해 렌더링 엔진이 글꼴을 측정하고 줄을 나누게 한다. 이 결과는 공유 레이아웃의 추정과 구분한다.
 
 모델의 `gap`은 한 값이다. CSS와 인라인 TSX에서 `1.5rem 1.5rem`은 같은 간격으로 기록한다. 두 값이 다르거나 `row-gap` 또는 `column-gap`만 선언하면 원문을 미해결로 보존한다.
 

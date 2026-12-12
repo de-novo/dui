@@ -1,5 +1,4 @@
 # dui 源码模型
-> 2026-12-12: 英文版新增了继承的 `wordBreak` 在 ASCII 文本中的换行范围和限制，译文尚未同步 (#1044).
 > 2026-12-11：英文版将 browserless 执行内存上限改为在固定 checkpoint 强制 GC 后测量的 V8 heap+external 字节，并保留更大的 RSS 安全上限（#1023）。本译文尚未同步。
 > 2026-12-11：英文版新增规则说明：unresolved position/inset 不得当作初始值 `static`/`auto` 已证明；scheme 未证明时以 normal-flow 近似标明，scheme 已证明但 inset unresolved 时以 proven-scheme 近似标明，并记录 geometry exclusion reason（#1017）。本译文尚未同步。
 > 也未同步虚拟 MessageChannel/window postMessage 任务、确定性 requestIdleCallback、scheduler.postTask/TaskController 优先级与中止，以及缺失参考浏览器全局 API 的 missingBrowserApis 执行证据规则（#1002）。
@@ -274,6 +273,8 @@ TypeScript 适配器可以用确定性的示例数据初始化查询槽位。它
 每个节点都有 `id` 和 `location`。分支 arm 的 `when` 是 `{"equals": <value>}`、`{"truthy": true|false}` 或 `"otherwise"`。`otherwise` 放在最后。审阅者可以直接选择 `on` 的值或某个 arm，因此切换 `isOpen` 或列表数量会改变画面，而无需运行代码。
 
 ## 6. 样式
+
+共享布局在允许换行的行内文本中，对相邻的 ASCII 字母和数字应用 `word-break: break-all`（CSS Text 3 §5.1）。这些换行机会可以利用当前行的剩余空间，缩小最小内容宽度。后代元素可用 `normal` 恢复默认行为。`white-space: pre` 和 `nowrap` 不会增加此类换行机会。标点遵循原有规则。非 ASCII 字符的 `break-all` 换行和其他 `word-break` 值仍未确定。逐字测量可能影响字距调整和连字。Web 渲染器和画布将模型中的关键字传给 CSS，由渲染引擎使用自身的字体度量和换行规则。这些结果与共享布局的估算分开记录。
 
 模型只有一个 `gap` 值。CSS 和内联 TSX 中的 `1.5rem 1.5rem` 均可表示该间距。两个值不同时，以及单独声明 `row-gap` 或 `column-gap` 时，保留未解析的源码。
 

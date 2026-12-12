@@ -201,6 +201,7 @@ function representativeValue(property: string): Json {
     verticalAlign: keyword("top"),
     textTransform: keyword("uppercase"),
     whiteSpace: keyword("pre"),
+    wordBreak: keyword("break-all"),
     overflowWrap: keyword("break-word"),
     backdropBlur: length(3),
     position: keyword("absolute"),
@@ -283,6 +284,7 @@ function differentValue(
     return keyword(test.kind === "keyword" && test.value === "none" ? "flex" : "none");
   if (property === "listStyleType")
     return keyword(test.kind === "keyword" && test.value === "none" ? "square" : "none");
+  if (property === "wordBreak" && test.kind === "token") return keyword("normal");
   if (property === "gridColumnMinimum")
     return test.kind === "keyword" ? length(70) : keyword("single");
   if (test.kind === "length") return length(Number(test.value) + 13, test.unit);
@@ -407,6 +409,7 @@ function sceneFor(property: string): SceneNode {
     // Tab characters only move under preserved whitespace, so the scene needs both.
     return textScene([decl("whiteSpace", keyword("pre"))], "A\tB\nCC\tD");
   }
+  if (property === "wordBreak") return textScene([], "LongUnbrokenLabel");
   if (property === "listStyleType") return listScene();
   if (property === "writingDirection") {
     return textScene([decl("paddingStart", length(12)), decl("textAlign", keyword("start"))]);
@@ -521,6 +524,16 @@ function buildStyleCell(
       assertions: assertions(),
     };
   });
+  // The control must visibly differ, even when both renderers ignore the same property.
+  if (property === "wordBreak") {
+    for (const view of views) {
+      view.assertions.push({
+        type: "regionsDiffer",
+        reference: REFERENCE_STAGE,
+        baseline: BASELINE_STAGE,
+      });
+    }
+  }
   const first = sceneArtifacts(prepared, VIEWS[0]);
   return {
     model: first.model,
@@ -597,12 +610,11 @@ function main(): void {
     "style.breakInside=avoid-page",
     "style.breakInside=avoid-region",
   ]);
-  const lacksOfficialProof = (cell: Cell): boolean =>
-    cell.id === "style.columnFill=balance-all" || cell.property === "wordBreak";
+  const multicolWithoutOfficialProof = new Set(["style.columnFill=balance-all"]);
   const unsupportedReason = (cell: Cell): string | undefined => {
     if (cell.id === "style.borderWidth=length:percent") return "assertion-failed";
     if (multicolAssertionFailures.has(cell.id)) return "assertion-failed";
-    if (lacksOfficialProof(cell)) return "no-official-renderer-proof";
+    if (multicolWithoutOfficialProof.has(cell.id)) return "no-official-renderer-proof";
     if (isInvalidInherit(cell)) return "no-official-renderer-proof";
     if (isUnimplementedStyle(cell)) return "not-implemented";
     if (cell.value?.kind === "unresolved") return "placeholder-only";
@@ -611,7 +623,9 @@ function main(): void {
   for (const cell of derived.cells) {
     const reason = unsupportedReason(cell);
     const skipFixture =
-      isInvalidInherit(cell) || isUnimplementedStyle(cell) || lacksOfficialProof(cell);
+      isInvalidInherit(cell) ||
+      isUnimplementedStyle(cell) ||
+      multicolWithoutOfficialProof.has(cell.id);
     const styleBuilt =
       !skipFixture && cell.group === "style" ? buildStyleCell(cell, derived.acceptance) : undefined;
     const specialBuilt = styleBuilt || skipFixture ? undefined : buildSpecialCell(cell);

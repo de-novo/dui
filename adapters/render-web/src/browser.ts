@@ -224,6 +224,7 @@ const INHERITED_PROPERTIES = new Set([
   "textAlign",
   "textTransform",
   "whiteSpace",
+  "wordBreak",
   "writingDirection",
 ]);
 
@@ -2049,6 +2050,7 @@ function applyResolvedStyle(
   setKeyword("vertical-align", "verticalAlign");
   setKeyword("text-transform", "textTransform");
   setKeyword("white-space", "whiteSpace");
+  setKeyword("word-break", "wordBreak");
 
   const optical = values.fontOpticalSize;
   if (optical) {

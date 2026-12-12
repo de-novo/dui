@@ -6268,28 +6268,39 @@
     },
     {
       "cell": "style.wordBreak=normal",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for wordBreak",
+      "fixture": "adapters/render-web/fixtures/cells/style.wordBreak--normal.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wordBreak=normal"
     },
     {
       "cell": "style.wordBreak=break-all",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for wordBreak",
+      "fixture": "adapters/render-web/fixtures/cells/style.wordBreak--break-all.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wordBreak=break-all"
     },
     {
       "cell": "style.wordBreak=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for wordBreak",
+      "fixture": "adapters/render-web/fixtures/cells/style.wordBreak--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wordBreak=inherit"
     },
     {
       "cell": "style.wordBreak=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for wordBreak",
+      "fixture": "adapters/render-web/fixtures/cells/style.wordBreak--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wordBreak=token"
     },
     {
       "cell": "style.wordBreak=unresolved",
       "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.wordBreak--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wordBreak=unresolved"
     },
     {
       "cell": "style.overflowWrap=normal",
