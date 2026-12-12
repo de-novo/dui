@@ -1,0 +1,66 @@
+{
+  "name": "React Admin",
+  "project": "marmelab/react-admin",
+  "commit": "39faa4f3bcb88aa0c68a13de04aa5dbd70e30ade",
+  "stack": "React 19 · Vite 8",
+  "route": "/#/login",
+  "locale": "en-US",
+  "colorScheme": "light",
+  "reducedMotion": true,
+  "trackedChanges": 0,
+  "trackedDiffSha256": null,
+  "frames": [
+    {
+      "width": 390,
+      "height": 844,
+      "original": "original-390.png",
+      "originalSha256": "80eaa3e549f8ae4f0d66855213e9cacd58d968a96d905727d35703f8d850b438",
+      "visible": 29,
+      "nodes": 32,
+      "buildSha256": "3408cb2193deba0e3a7a50d5b239416ae12948a0006f156544b394123a8c026d",
+      "initialHtmlSha256": "4da23776d96857edaca9ddebdf74f66090a31a04e1b5a1844b6f27e716f2ed0c",
+      "reconstruction": {
+        "source": "project-map",
+        "image": "dui-390.png",
+        "imageSha256": "15b85e5fcc0950f99fadfcd392f9331d30fc4e22d2934e212a6cff4470009c49",
+        "modelSha256": "41166cc9747d62af1b0d2c4289dcfaa4c12c5830f0df28ed292e3ea624107b8b",
+        "rendererSha256": "6efacac69782fdcb52323fe44adfc9e0bfd2fcf5bb3d57c109f2743781039dc8",
+        "duiVersion": "0.2.0-dev+18bacebbf70e",
+        "mode": "execute",
+        "changedPixels": 24203,
+        "unknownLayoutReads": 0,
+        "unresolved": 248,
+        "placeholders": 0,
+        "sourceComponents": 129,
+        "sourceScreens": 19,
+        "sourceSlots": 221
+      }
+    },
+    {
+      "width": 1440,
+      "height": 920,
+      "original": "original-1440.png",
+      "originalSha256": "988103512d428b3bfcc8ac351549c94304af7b32e7c9cf888c9f6b0e1327c571",
+      "visible": 29,
+      "nodes": 32,
+      "buildSha256": "3408cb2193deba0e3a7a50d5b239416ae12948a0006f156544b394123a8c026d",
+      "initialHtmlSha256": "4da23776d96857edaca9ddebdf74f66090a31a04e1b5a1844b6f27e716f2ed0c",
+      "reconstruction": {
+        "source": "project-map",
+        "image": "dui-1440.png",
+        "imageSha256": "461029dfb01f533d8e9eca9e8bf03f5bca3d8fe8cfb1675b534e60d1cdd0c48d",
+        "modelSha256": "41166cc9747d62af1b0d2c4289dcfaa4c12c5830f0df28ed292e3ea624107b8b",
+        "rendererSha256": "6efacac69782fdcb52323fe44adfc9e0bfd2fcf5bb3d57c109f2743781039dc8",
+        "duiVersion": "0.2.0-dev+18bacebbf70e",
+        "mode": "execute",
+        "changedPixels": 24203,
+        "unknownLayoutReads": 0,
+        "unresolved": 248,
+        "placeholders": 0,
+        "sourceComponents": 129,
+        "sourceScreens": 19,
+        "sourceSlots": 221
+      }
+    }
+  ]
+}

@@ -65,6 +65,7 @@ import {
 
 const modelRenderer = createDomModelRenderer();
 
+const RenderingComparison = lazy(() => import("./features/diff/RenderingComparison"));
 const CaptureDiffView = lazy(() =>
   import("./features/diff/CaptureDiffView").then((m) => ({
     default: m.CaptureDiffView,
@@ -892,7 +893,11 @@ function Viewer({
   return (
     <main className="viewer">
       <WorkspaceRail run={run} open={() => setPickerOpen(true)} />
-      {isDiffView && diffBefore && diffAfter ? (
+      {staticDemo && run?.comparison && (run.comparisonOnly || params.get("view") === "compare") ? (
+        <Suspense fallback={<output>{t.loadingDiff}</output>}>
+          <RenderingComparison run={run} comparison={run.comparison} runs={runs} />
+        </Suspense>
+      ) : isDiffView && diffBefore && diffAfter ? (
         <Suspense fallback={<output>{t.loadingMap}</output>}>
           <CaptureDiffView
             runs={runs}
@@ -953,7 +958,12 @@ if (new URLSearchParams(location.search).get("view") === "model") {
     const key = new URLSearchParams(location.search).get("run");
     run = key === null ? runs[0] : runs.find((r) => r.key === key);
     if (key !== null && !run) throw Error("workspace-unavailable");
-    const archive = run ? decodeOverview(await json(archiveUrl("graph.json", run))) : undefined;
+    const compare =
+      isStaticArchiveMode() &&
+      run?.comparison &&
+      (run.comparisonOnly || new URLSearchParams(location.search).get("view") === "compare");
+    const archive =
+      run && !compare ? decodeOverview(await json(archiveUrl("graph.json", run))) : undefined;
     const sourceModel =
       run && archive?.sourceModel
         ? decodeTrustedModel(await json(archiveUrl(archive.sourceModel, run)))

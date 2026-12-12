@@ -12,6 +12,8 @@ on:
       - "fixtures/home-assistant-ios/**"
       - "apps/canvas/**"
       - "scripts/build-pages-demo.mts"
+      - "scripts/*showcase*"
+      - "fixtures/showcase/**"
       - "scripts/verify-pages-demo.mts"
       - "scripts/verify-viewer-themes.mts"
       - "scripts/install"
@@ -27,6 +29,8 @@ on:
       - "fixtures/home-assistant-ios/**"
       - "apps/canvas/**"
       - "scripts/build-pages-demo.mts"
+      - "scripts/*showcase*"
+      - "fixtures/showcase/**"
       - "scripts/verify-pages-demo.mts"
       - "scripts/verify-viewer-themes.mts"
       - "scripts/install"
@@ -62,7 +66,11 @@ jobs:
         run: |
           npm ci
           npm ci --prefix apps/canvas
-      - name: Build dui binary and 6-project interactive canvas demo
+      - name: Verify pinned demo inputs and gallery links
+        run: |
+          node --test scripts/*showcase*.test.mts
+          node scripts/showcase-site.mts --check
+      - name: Build dui binary and interactive canvas demo
         run: |
           unset ANDROID_HOME ANDROID_SDK_ROOT
           export DUI_CHROMIUM="$(command -v google-chrome)"

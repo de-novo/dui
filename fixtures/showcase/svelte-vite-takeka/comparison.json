@@ -1,0 +1,66 @@
+{
+  "name": "Takeka",
+  "project": "ichsanputr/takeka",
+  "commit": "e273e47059b94a187f1960175494b85a42ca069f",
+  "stack": "Svelte 5 · Vite 6",
+  "route": "/auth/login-v3",
+  "locale": "en-US",
+  "colorScheme": "light",
+  "reducedMotion": true,
+  "trackedChanges": 0,
+  "trackedDiffSha256": null,
+  "frames": [
+    {
+      "width": 390,
+      "height": 844,
+      "original": "original-390.png",
+      "originalSha256": "23ebc68119bf2a0db410a28fa60caab68c1e6dd8fff7890a06d4e54f834b603a",
+      "visible": 41,
+      "nodes": 42,
+      "buildSha256": "a54c91bfa5efdba4d65fb1096dd03d77689346c9c288017372ec77d7c97098fa",
+      "initialHtmlSha256": "98c8fb50d6512a8c4c597b78891be68e68e2c54d69db4aec920fe91a89a665d4",
+      "reconstruction": {
+        "source": "served-document",
+        "image": "dui-390.png",
+        "imageSha256": "f23bc5e2d65164124555c17f44f4de9105ba600751a1a14d7e1faa3c76b94308",
+        "modelSha256": "9bec9f137c1813185805943f51fac50d60e5a8bdb1d62e0f809245f8bfbcc111",
+        "rendererSha256": "6efacac69782fdcb52323fe44adfc9e0bfd2fcf5bb3d57c109f2743781039dc8",
+        "duiVersion": "0.2.0-dev+18bacebbf70e",
+        "mode": "execute",
+        "changedPixels": 88411,
+        "unknownLayoutReads": 0,
+        "unresolved": 52,
+        "placeholders": 0,
+        "sourceComponents": 1,
+        "sourceScreens": 1,
+        "sourceSlots": 0
+      }
+    },
+    {
+      "width": 1440,
+      "height": 920,
+      "original": "original-1440.png",
+      "originalSha256": "9a3f1977eeb5f1091cc0966b822a40c0331d445f13d28fa0e1be5673b24f7bbf",
+      "visible": 41,
+      "nodes": 42,
+      "buildSha256": "a54c91bfa5efdba4d65fb1096dd03d77689346c9c288017372ec77d7c97098fa",
+      "initialHtmlSha256": "98c8fb50d6512a8c4c597b78891be68e68e2c54d69db4aec920fe91a89a665d4",
+      "reconstruction": {
+        "source": "served-document",
+        "image": "dui-1440.png",
+        "imageSha256": "db4b44104c7344e62a8ee3a0c1fd545716d06c39283b02588c1a3e7e2698e04f",
+        "modelSha256": "9bec9f137c1813185805943f51fac50d60e5a8bdb1d62e0f809245f8bfbcc111",
+        "rendererSha256": "6efacac69782fdcb52323fe44adfc9e0bfd2fcf5bb3d57c109f2743781039dc8",
+        "duiVersion": "0.2.0-dev+18bacebbf70e",
+        "mode": "execute",
+        "changedPixels": 111894,
+        "unknownLayoutReads": 0,
+        "unresolved": 52,
+        "placeholders": 0,
+        "sourceComponents": 1,
+        "sourceScreens": 1,
+        "sourceSlots": 0
+      }
+    }
+  ]
+}

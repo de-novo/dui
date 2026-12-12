@@ -296,3 +296,25 @@ CLI 与 MCP 实时会话使用相同的测量方式。向已打开的会话发�
 实施顺序为归档和模式夹具 → 路由与可键盘操作的列表 → 地图 → 实时查询与编辑 → 打包和测量。使用 npmgraph 的两个真实界面，以及包含两个独立控件的可再分发夹具。测量 30 次热编辑，期间宿主重建和浏览器重启均为零。分别报告冷启动时间与热编辑的 p50、p95。[shadcn/ui](../../.agents/skills/shadcn/SKILL.md)
 
 在工作区配置中通过 `appRoot` 选择 Next.js 应用。无浏览器路由发现从该成员解析 URL，源文件、上层布局和热更新入口均相对于工作区记录。其他应用的路由不纳入此映射。
+
+## 已发布的画面对比
+
+打开 `demo/?run=preact-www&view=compare`，以 390×844 或 1440×920 对比一条已保存的路由。每对画面的版本、构建摘要、初始 HTML、路由、视口、语言、配色和减少动态效果设置一致。浏览器在本地运行原应用。dui 独立映射和展开源码，仅将模型输出为 PNG。项目地图中没有匹配的路由时，可使用实际提供的入口 HTML。项目整体统计单独列出。静态结果和无法重建的情况有明确的状态，缺失部分不会用浏览器像素填充。
+
+百分比统计任一 RGB 通道在 255 级中差值超过 12 的像素。即使重复捕获同一应用，时钟、动画、字体和缺失的网络响应也会改变结果，因此无法据此证明准确率或运行时等价性。通过元数据链接可查看哈希、未知布局读取、未解析节点和占位符。多路由画布单独捕获。
+
+添加项目时，先审查上游构建命令和 MIT 声明，然后在[目录](../../scripts/showcase-projects.json)中登记完整提交、许可证哈希、生产构建、本地路由和唯一端口。仅在支持多路由捕获时添加 `archive`。使用不含凭据的干净隔离检出目录。先构建发布版 CLI 和 `adapters/render-web`。安装 Node 26、Chromium 和项目包管理器后，替换下面的键即可更新单个项目。
+
+```sh
+work=$(mktemp -d)
+key=preact-www
+node scripts/prepare-showcase.mts --root "$work/projects" --build "$key"
+node scripts/showcase-reference.mts --capture --projects "$work/projects" --out "$work/reference" --only "$key"
+node scripts/showcase-reconstruct.mts --capture --projects "$work/projects" --reference "$work/reference" --out "$work/reconstructed" --only "$key"
+node scripts/showcase-pack.mts --projects "$work/projects" --input "$work" --out fixtures/showcase --only "$key"
+node scripts/showcase-site.mts
+node --test scripts/*showcase*.test.mts
+node scripts/showcase-site.mts --check
+```
+
+发布前检查两种尺寸是否存在私人数据、内容缺失和许可证限制。若受跟踪的文件发生变化，需要审查具体差异并通过 `--accept-tracked-diff` 批准其哈希才能打包。工作目录应放在仓库外。Pages 仅复制获批的对比 PNG、元数据和许可证。在干净的检出目录运行 `npm run build:pages-demo` 和 `npm run verify:pages-demo`。验证过程检查已保存的配对和两种尺寸，无需重新构建仅供对比的应用。

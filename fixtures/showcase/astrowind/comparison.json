@@ -1,0 +1,66 @@
+{
+  "name": "AstroWind",
+  "project": "onwidget/astrowind",
+  "commit": "14e1a691f80548dcc36370847b1a02c0d0b12821",
+  "stack": "Astro 7",
+  "route": "/",
+  "locale": "en-US",
+  "colorScheme": "light",
+  "reducedMotion": true,
+  "trackedChanges": 0,
+  "trackedDiffSha256": null,
+  "frames": [
+    {
+      "width": 390,
+      "height": 844,
+      "original": "original-390.png",
+      "originalSha256": "210d6d3f547207c1a820a88ef5d30bee442ff4e080515672f4c88f7a54461514",
+      "visible": 34,
+      "nodes": 873,
+      "buildSha256": "19c307405acee044291383705ef02adf68ab3de5b498749fc7dcc9e54a95a707",
+      "initialHtmlSha256": "846c51ba7ed02f9b4cb1267015883502f2fd96b247d292c583b1b7384a0b0f8d",
+      "reconstruction": {
+        "source": "project-map",
+        "image": "dui-390.png",
+        "imageSha256": "2cfe6772735020839a464353ec5407e544dec09960084a7dfe880914321d24a7",
+        "modelSha256": "daab3e1907e12e4d90b2e43e7b73266ff0168bd64e277258fbf073671d8c57f3",
+        "rendererSha256": "6efacac69782fdcb52323fe44adfc9e0bfd2fcf5bb3d57c109f2743781039dc8",
+        "duiVersion": "0.2.0-dev+18bacebbf70e",
+        "mode": "execute",
+        "changedPixels": 37033,
+        "unknownLayoutReads": 0,
+        "unresolved": 192,
+        "placeholders": 9,
+        "sourceComponents": 40,
+        "sourceScreens": 40,
+        "sourceSlots": 0
+      }
+    },
+    {
+      "width": 1440,
+      "height": 920,
+      "original": "original-1440.png",
+      "originalSha256": "7f4dc7c0f6d31713d919f735ef541f2ea55630f9c86dcc56ff9e52d7a08bcd50",
+      "visible": 66,
+      "nodes": 873,
+      "buildSha256": "19c307405acee044291383705ef02adf68ab3de5b498749fc7dcc9e54a95a707",
+      "initialHtmlSha256": "846c51ba7ed02f9b4cb1267015883502f2fd96b247d292c583b1b7384a0b0f8d",
+      "reconstruction": {
+        "source": "project-map",
+        "image": "dui-1440.png",
+        "imageSha256": "83052b16b40c2435e11ce8434b5273582c15d797b5f3b358d9faa4326cd5b821",
+        "modelSha256": "fd1b40e9986832d80899d8a5924805251a8c1edca2a9c1ccf65ebcaff27da788",
+        "rendererSha256": "6efacac69782fdcb52323fe44adfc9e0bfd2fcf5bb3d57c109f2743781039dc8",
+        "duiVersion": "0.2.0-dev+18bacebbf70e",
+        "mode": "execute",
+        "changedPixels": 158034,
+        "unknownLayoutReads": 0,
+        "unresolved": 192,
+        "placeholders": 9,
+        "sourceComponents": 40,
+        "sourceScreens": 40,
+        "sourceSlots": 0
+      }
+    }
+  ]
+}
