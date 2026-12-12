@@ -4604,7 +4604,7 @@ fn extract_in_context_impl<'a>(
     ) = syntax::load_cached_with_oracle(
         project,
         entry,
-        &built_paths,
+        built_css.map(|_| built_paths.as_slice()),
         &mut diagnostics,
         cache,
         refresh_imports,
