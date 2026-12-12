@@ -280,6 +280,7 @@ function differentValue(
   test: Json,
   accepted: PropertyAcceptance | undefined,
 ): Json {
+  if (property === "overflowWrap" && test.kind === "token") return keyword("normal");
   if (property === "display")
     return keyword(test.kind === "keyword" && test.value === "none" ? "flex" : "none");
   if (property === "listStyleType")
@@ -405,6 +406,7 @@ function sceneFor(property: string): SceneNode {
   if (property.startsWith("margin")) {
     return boxScene({ parentStyle: [decl("overflowY", keyword("hidden"))], child: true });
   }
+  if (property === "overflowWrap") return textScene([], "UnbrokenIdentifier");
   if (property === "tabSize") {
     // Tab characters only move under preserved whitespace, so the scene needs both.
     return textScene([decl("whiteSpace", keyword("pre"))], "A\tB\nCC\tD");
@@ -486,8 +488,14 @@ function mappingFor(property: string): string {
   );
 }
 
-function assertions(): Json[] {
-  return [{ type: "regionEqual", target: TARGET_STAGE, reference: REFERENCE_STAGE, tolerance: 2 }];
+function assertions(property: string): Json[] {
+  const checks: Json[] = [
+    { type: "regionEqual", target: TARGET_STAGE, reference: REFERENCE_STAGE, tolerance: 2 },
+  ];
+  if (property === "overflowWrap") {
+    checks.push({ type: "regionsDiffer", reference: REFERENCE_STAGE, baseline: BASELINE_STAGE });
+  }
+  return checks;
 }
 
 function buildStyleCell(
@@ -521,7 +529,7 @@ function buildStyleCell(
       referenceHtml: artifacts.referenceHtml,
       baselineHtml: artifacts.baselineHtml,
       actions: [],
-      assertions: assertions(),
+      assertions: assertions(property),
     };
   });
   // The control must visibly differ, even when both renderers ignore the same property.
