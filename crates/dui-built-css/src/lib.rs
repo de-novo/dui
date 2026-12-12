@@ -390,15 +390,6 @@ fn add_chain(edges: &mut BTreeSet<(usize, usize)>, chain: &[usize]) {
     }
 }
 
-fn unique_paths(paths: &[usize]) -> Vec<usize> {
-    let mut seen = BTreeSet::new();
-    paths
-        .iter()
-        .copied()
-        .filter(|index| seen.insert(*index))
-        .collect()
-}
-
 /// Remove the trailing source-map comment emitted with a built stylesheet. Concatenated build
 /// output omits the constituents' map comments and replaces them with one comment for the combined
 /// artifact, so this normalization is required before byte containment can be used as evidence.
@@ -599,7 +590,9 @@ pub fn discover(project: &Path) -> Option<BuiltCssInput> {
             html_files.push(html_path.strip_prefix(project).ok()?.to_owned());
         }
         if !group.is_empty() {
-            linked_groups.push(unique_paths(&group));
+            // Preserve repeated occurrences for order evidence. A bundle followed by
+            // one of its parts can put that part on both sides of another sheet.
+            linked_groups.push(group);
         }
         if !authoritative {
             continue;
@@ -649,7 +642,7 @@ pub fn discover(project: &Path) -> Option<BuiltCssInput> {
                 expand_artifact(index, &chains, &mut proved);
             }
         }
-        lazy_groups.push(unique_paths(&proved));
+        lazy_groups.push(proved);
     };
     for script_path in js_paths {
         let Ok(js) = fs::read_to_string(project.join(&script_path)) else {
@@ -691,7 +684,7 @@ pub fn discover(project: &Path) -> Option<BuiltCssInput> {
         || (has_containers && has_documents && linked.is_empty() && lazy.is_empty())
         || linked_groups
             .iter()
-            .any(|group| group.len() != linked.len())
+            .any(|group| group.iter().collect::<BTreeSet<_>>().len() != linked.len())
     {
         return Some(BuiltCssInput {
             output_root,

@@ -198,3 +198,23 @@ fn nested_bundle_keeps_exact_artifact_hashes_and_dependency_order() {
         format!("{:x}", Sha256::digest(first))
     );
 }
+
+#[test]
+fn relinked_constituent_does_not_give_its_sibling_a_false_win() {
+    let dir = tempfile::tempdir().expect("temp");
+    let root = dir.path();
+    bundle(root);
+    write(
+        root,
+        "index.html",
+        r#"<!doctype html><link rel="stylesheet" href="/other/combined.css"><link rel="stylesheet" href="/other/z.css"><link rel="stylesheet" href="/live/c.css">"#,
+    );
+    // The combined artifact expands to Z, Y. Linking Z again puts it on both sides
+    // of Y. No single rank per file represents that order, but C is still last.
+    let input = discover(root).expect("input");
+    assert_eq!(input.files.len(), 3);
+    assert!(input.files[..2].iter().all(|file| file.order_tied));
+    assert_eq!(input.files[2].path, Path::new("dist/live/c.css"));
+    assert!(!input.files[2].order_tied);
+    assert!(input.files[2].order_group > input.files[1].order_group);
+}
