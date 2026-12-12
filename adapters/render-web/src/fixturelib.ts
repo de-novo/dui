@@ -491,6 +491,9 @@ export function referenceCssFor(
     case "textTransform":
       pushKeyword(css, "text-transform", value);
       break;
+    case "overflowWrap":
+      pushKeyword(css, "overflow-wrap", value);
+      break;
     case "whiteSpace":
       pushKeyword(css, "white-space", value);
       break;
@@ -685,6 +688,7 @@ const INHERITED_PROPERTIES = new Set([
   "letterSpacing",
   "lineHeight",
   "listStyleType",
+  "overflowWrap",
   "textAlign",
   "textTransform",
   "tabSize",
@@ -819,6 +823,7 @@ function nodeValues(
       tokens,
     );
     if (resolved) values[declaration.property] = resolved;
+    else if (INHERITED_PROPERTIES.has(declaration.property)) delete values[declaration.property];
   }
   return values;
 }

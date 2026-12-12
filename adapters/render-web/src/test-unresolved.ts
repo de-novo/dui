@@ -8,6 +8,15 @@ import { pathToFileURL } from "node:url";
 import { adapterRoot, type Json } from "./cells.js";
 import { ChromeCdp, type ChromePage } from "./chrome.js";
 import { executedOrigin, MODEL_ASSET_ORIGIN, navigateExecuted } from "./executed-origin.js";
+import {
+  baseModel,
+  decl,
+  keyword,
+  length,
+  sceneHtml,
+  type SceneDecl,
+  type SceneNode,
+} from "./fixturelib.js";
 import { decodePng, hexColor, sample } from "./png.js";
 import { pageHtml, resolvedRenderColorScheme } from "./render-page.js";
 
@@ -1012,10 +1021,84 @@ function styleAnimationSettleTest(): void {
   }
 }
 
+async function overflowWrapTest(cdp: ChromeCdp, scratch: string): Promise<void> {
+  const wrap = (value: string) => decl("overflowWrap", keyword(value));
+  const row = (id: string, style: SceneDecl[] = [], width = 80): SceneNode => ({
+    id,
+    tag: "div",
+    text: "UnbrokenIdentifier",
+    props: { id },
+    style: [decl("width", length(width)), ...style],
+  });
+  const scene: SceneNode = {
+    id: "parent",
+    tag: "div",
+    style: [wrap("break-word")],
+    children: [
+      row("implicit"),
+      row("explicit", [wrap("inherit")]),
+      row("reset", [wrap("normal")]),
+      row("anywhere", [wrap("anywhere")]),
+      row("nowrap", [decl("whiteSpace", keyword("nowrap"))]),
+      row("wide", [], 360),
+      row("unknown", [
+        decl("overflowWrap", {
+          kind: "unresolved",
+          text: "var(--wrap)",
+          reason: "missing token",
+        }),
+      ]),
+    ],
+  };
+  const reference = sceneHtml(scene, [], { width: 390, height: 844 });
+  assert.match(reference, /overflow-wrap: anywhere/);
+  assert.match(reference, /overflow-wrap: normal/);
+  assert.match(reference, /id="implicit"[^>]*overflow-wrap: break-word/);
+  assert.doesNotMatch(reference, /id="unknown"[^>]*overflow-wrap/);
+
+  const { page } = await openModel(cdp, scratch, "overflow-wrap", baseModel(scene), {
+    unresolvedLabels: false,
+  });
+  const rows = (await cdp.evaluate(
+    page,
+    `(() => {
+        const rows = {};
+        for (const el of document.querySelector('[data-dui-node="parent"]').children) {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          const lines = range.getClientRects().length;
+          const overflows = el.scrollWidth > el.clientWidth;
+          el.style.width = "min-content";
+          rows[el.dataset.duiNode] = {
+            lines, overflows, minimum: el.offsetWidth, inline: el.style.overflowWrap,
+            unresolved: el.dataset.duiUnresolved ?? "",
+          };
+        }
+        return rows;
+      })()`,
+  )) as Json;
+  for (const id of ["implicit", "explicit", "anywhere"]) {
+    assert.ok(rows[id].lines > 1, id);
+    assert.equal(rows[id].overflows, false, id);
+  }
+  for (const id of ["reset", "nowrap"]) {
+    assert.equal(rows[id].lines, 1, id);
+    assert.equal(rows[id].overflows, true, id);
+  }
+  assert.equal(rows.wide.lines, 1);
+  assert.equal(rows.wide.overflows, false);
+  assert.equal(rows.implicit.minimum, rows.reset.minimum);
+  assert.ok(rows.anywhere.minimum < rows.implicit.minimum);
+  assert.equal(rows.unknown.inline, "");
+  assert.match(rows.unknown.unresolved, /overflowWrap/);
+  await cdp.closePage(page);
+}
+
 async function main(): Promise<void> {
   const scratch = mkdtempSync(join(tmpdir(), "dui-render-web-unresolved-"));
   const cdp = await ChromeCdp.launch();
   try {
+    await overflowWrapTest(cdp, scratch);
     const documentHeightModel: Json = {
       schemaVersion: 1,
       extractor: { name: "render-web-test", version: "0" },
