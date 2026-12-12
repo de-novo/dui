@@ -120,6 +120,7 @@ fn selected_text<'a>(model: &'a m::SourceModel, id: &str) -> Proof<(&'a m::Text,
 fn mapped_files(root: &Path, model: &m::SourceModel) -> Proof<Files> {
     let mut parser = Parser::new();
     let mut files = Files::new();
+    let mut packages = crate::workspace_package::WorkspacePackages::default();
     for meta in &model.files {
         if meta.language != m::Language::Typescript
             || !(meta.path.ends_with(".tsx") || meta.path.ends_with(".ts"))
@@ -149,7 +150,7 @@ fn mapped_files(root: &Path, model: &m::SourceModel) -> Proof<Files> {
             }
             if let Some((request, export)) = import_binding(&file, local)
                 && export != "*"
-                && let Some(target) = syntax::relative_import(root, &path, request)
+                && let Some(target) = syntax::message_import(root, &path, request, &mut packages)
                 && meta.imports.contains(&target)
             {
                 file.bindings

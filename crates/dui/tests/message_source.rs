@@ -242,3 +242,70 @@ fn changed_or_unrecorded_evidence_cannot_be_used() {
     fs::write(path, serde_json::to_vec(&model).expect("serialize")).expect("write");
     unresolved(trace(root, &id, &options));
 }
+
+#[test]
+fn workspace_export_requires_current_resolution_and_the_recorded_import_edge() {
+    let temp = fixture(&APP.replace("./labels", "@sample/words/labels"), NL);
+    let root = temp.path();
+    let package = root.join("packages/words");
+    fs::create_dir_all(&package).expect("package");
+    for file in ["messages", "project.inlang", "labels.ts"] {
+        fs::rename(root.join(file), package.join(file)).expect("move into package");
+    }
+    let mut manifest: Value =
+        serde_json::from_slice(&fs::read(root.join("package.json")).expect("read")).expect("json");
+    manifest["name"] = json!("@sample/words");
+    manifest["exports"] = json!({"./labels":"./labels.ts"});
+    fs::write(package.join("package.json"), manifest.to_string()).expect("manifest");
+    fs::write(
+        root.join("package.json"),
+        r#"{"workspaces":["packages/*"],"dependencies":{"@sample/words":"workspace:*"}}"#,
+    )
+    .expect("workspace");
+    fs::write(
+        root.join("Other.tsx"),
+        "export function Other() { return <p/> }",
+    )
+    .expect("other");
+    let id = map(root, 0);
+    let options = ["--locale", "nl", "--preview", "Nieuw"];
+    let report = trace(root, &id, &options);
+    assert_eq!(report["status"], "resolved", "{report}");
+    assert_eq!(
+        report["catalog"]["location"]["file"],
+        "packages/words/messages/nl.json"
+    );
+    assert_eq!(report["preview"]["before"], "Dicht \"nu\"");
+    let path = root.join("model.json");
+    let bytes = fs::read(&path).expect("model");
+    let mut model: m::SourceModel = serde_json::from_slice(&bytes).expect("parse");
+    let entry = model
+        .files
+        .iter_mut()
+        .find(|f| f.path == "App.tsx")
+        .expect("entry");
+    assert!(
+        entry
+            .imports
+            .iter()
+            .any(|p| p == "packages/words/labels.ts")
+    );
+    entry.imports.retain(|p| p != "packages/words/labels.ts");
+    fs::write(&path, serde_json::to_vec(&model).expect("serialize")).expect("write");
+    unresolved(trace(root, &id, &options));
+    fs::write(path, bytes).expect("restore");
+    let config = root.join("tsconfig.json");
+    fs::write(
+        &config,
+        r#"{"compilerOptions":{"paths":{"@sample/*":["./other/*"]}}}"#,
+    )
+    .expect("conflicting path alias");
+    unresolved(trace(root, &id, &options));
+    fs::remove_file(config).expect("remove alias");
+    fs::write(
+        root.join("package.json"),
+        r#"{"workspaces":["packages/*"]}"#,
+    )
+    .expect("change");
+    unresolved(trace(root, &id, &options));
+}

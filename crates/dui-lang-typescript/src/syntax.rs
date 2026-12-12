@@ -827,12 +827,24 @@ fn installed_relative_javascript(root: &Path, from: &str, request: &str) -> Opti
         .find_map(|candidate| relative(root, &candidate))
 }
 
-/// Recheck an authored relative import without starting a compiler or scanning packages.
-pub(crate) fn relative_import(root: &Path, from: &str, request: &str) -> Option<String> {
-    if !request.starts_with("./") && !request.starts_with("../") {
+/// Recheck a message namespace against the same authored source the mapper
+/// would select. A bare request must also be an explicit first-party export.
+pub(crate) fn message_import(
+    root: &Path,
+    from: &str,
+    request: &str,
+    packages: &mut crate::workspace_package::WorkspacePackages,
+) -> Option<String> {
+    if request.starts_with("./") || request.starts_with("../") {
+        return resolve(root, from, request, &[], packages);
+    }
+    let target = packages.resolve(root, from, request)?;
+    let aliases = importer_aliases(root, from, &mut BTreeMap::new());
+    if uses_alias(request, &aliases) || resolve(root, from, request, &aliases, packages)? != target
+    {
         return None;
     }
-    resolve(root, from, request, &[], &mut Default::default())
+    Some(target)
 }
 
 fn resolve(
