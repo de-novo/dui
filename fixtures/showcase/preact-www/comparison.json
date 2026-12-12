@@ -1,0 +1,66 @@
+{
+  "name": "Preact",
+  "project": "preactjs/preact-www",
+  "commit": "9bf32a4f9070875ce909139da30069700daae297",
+  "stack": "Preact 11 · Vite 7",
+  "route": "/",
+  "locale": "en-US",
+  "colorScheme": "light",
+  "reducedMotion": true,
+  "trackedChanges": 0,
+  "trackedDiffSha256": null,
+  "frames": [
+    {
+      "width": 390,
+      "height": 844,
+      "original": "original-390.png",
+      "originalSha256": "a5ec6a692be4add8b9e14dc3f8c3837b7c5b6136e074e3da317235c3483120ec",
+      "visible": 104,
+      "nodes": 861,
+      "buildSha256": "287d465cbd4a4e7a57afcbef42964f662cedba3625ff7b0cc338a9bb0fbb3c22",
+      "initialHtmlSha256": "f41ec9b2bafb3c7a9c441d551f3dc4b67c677d5562e230e6cb10361759ee48fe",
+      "reconstruction": {
+        "source": "project-map",
+        "image": "dui-390.png",
+        "imageSha256": "0fc049a6fb3a1ceabf86789786a6d162ff1980a5d1c6663895768d22447869e4",
+        "modelSha256": "e88b96554ac6c286af4a305874d56fb609535de2da7e6b7de94b59a10219ed2c",
+        "rendererSha256": "6efacac69782fdcb52323fe44adfc9e0bfd2fcf5bb3d57c109f2743781039dc8",
+        "duiVersion": "0.2.0-dev+18bacebbf70e",
+        "mode": "execute",
+        "changedPixels": 1185,
+        "unknownLayoutReads": 0,
+        "unresolved": 118,
+        "placeholders": 6,
+        "sourceComponents": 1,
+        "sourceScreens": 1,
+        "sourceSlots": 0
+      }
+    },
+    {
+      "width": 1440,
+      "height": 920,
+      "original": "original-1440.png",
+      "originalSha256": "00eb2f05bced3c22eec163e54b49303174a96cb273bc205f6db4c4ee5dacc064",
+      "visible": 153,
+      "nodes": 861,
+      "buildSha256": "287d465cbd4a4e7a57afcbef42964f662cedba3625ff7b0cc338a9bb0fbb3c22",
+      "initialHtmlSha256": "f41ec9b2bafb3c7a9c441d551f3dc4b67c677d5562e230e6cb10361759ee48fe",
+      "reconstruction": {
+        "source": "project-map",
+        "image": "dui-1440.png",
+        "imageSha256": "045df91247d9ab4b5053268554770b964f0e815a27ccbb86e8bc4cd842b8b7b5",
+        "modelSha256": "95ec07088811317d43c3957a3d9f08d88eb916d76ccec2da107886d025a1dba3",
+        "rendererSha256": "6efacac69782fdcb52323fe44adfc9e0bfd2fcf5bb3d57c109f2743781039dc8",
+        "duiVersion": "0.2.0-dev+18bacebbf70e",
+        "mode": "execute",
+        "changedPixels": 2532,
+        "unknownLayoutReads": 0,
+        "unresolved": 119,
+        "placeholders": 6,
+        "sourceComponents": 1,
+        "sourceScreens": 1,
+        "sourceSlots": 0
+      }
+    }
+  ]
+}

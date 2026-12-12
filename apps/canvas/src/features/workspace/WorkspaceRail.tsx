@@ -1,4 +1,5 @@
 import {
+  Columns2,
   ChevronDown,
   ChevronsUpDown,
   FolderClosed,
@@ -74,6 +75,20 @@ export function WorkspaceRail({ run, open }: { run?: Run; open: () => void }) {
         </span>
         <ChevronsUpDown className="rail-disclosure" aria-hidden="true" />
       </button>
+      {staticDemo &&
+        run?.comparison &&
+        !run.comparisonOnly &&
+        new URLSearchParams(location.search).get("view") !== "compare" && (
+          <a
+            className="rail-comparison"
+            href={`?run=${encodeURIComponent(run.key)}&view=compare`}
+            title={t.renderComparison}
+            aria-label={t.renderComparison}
+          >
+            <Columns2 aria-hidden="true" />
+            <span className="rail-text">{t.renderComparison}</span>
+          </a>
+        )}
       <label className="rail-theme" title={`${t.language}: ${locale}`}>
         <Globe aria-hidden="true" />
         <select

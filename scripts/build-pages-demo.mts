@@ -1,7 +1,7 @@
 /**
  * Builds the static interactive multi-project `dui` 2D canvas demo under `site/demo/`
  * so GitHub Pages (`https://de-novo.github.io/dui/demo/`) serves the exact `apps/canvas`
- * viewer pre-populated with 6 verified MIT-licensed trending open-source projects + `dui.sh`.
+ * viewer with pinned open-source comparisons, multi-route archives and `dui.sh`.
  *
  * Usage:
  *   npm run build:pages-demo
@@ -13,6 +13,14 @@ import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
+import {
+  projects,
+  checkoutProject,
+  installProject,
+  buildProject,
+  type ShowcaseProject,
+} from "./prepare-showcase.mts";
+import { installComparisons } from "./showcase-pack.mts";
 import { decodeOverview } from "../apps/canvas/src/data/overview.ts";
 
 const root = process.cwd();
@@ -109,143 +117,10 @@ async function waitForHttp(url: string, timeoutMs = 90_000): Promise<void> {
   throw new Error(`Timed out waiting for ${url}`);
 }
 
-interface OssShowcaseSpec {
-  key: string;
-  projectId: string;
-  project: string;
-  repo: string;
-  commit: string;
-  branch: string;
-  version: string;
-  license: string;
-  kind: "vite-direct" | "static-build" | "url-server";
-  installCmd: [string, string[]];
-  buildCmd?: [string, string[]];
-  serverCmd?: (port: number) => [string, string[]];
-  staticSubdir?: string;
-  maxRoutes?: number;
-  startPath?: string;
-}
-
-const showcaseProjects: OssShowcaseSpec[] = [
-  {
-    key: "shadcn-admin",
-    projectId: "oss-shadcn-admin",
-    project: "satnaing/shadcn-admin",
-    repo: "https://github.com/satnaing/shadcn-admin.git",
-    commit: "e16c87f",
-    branch: "MIT · React 19 + Vite 8",
-    version: "★ 16.9k · TanStack Router",
-    license: "MIT",
-    kind: "url-server",
-    installCmd: ["pnpm", ["install", "--frozen-lockfile", "--ignore-scripts"]],
-    buildCmd: ["pnpm", ["exec", "vite", "build"]],
-    serverCmd: (port) => [
-      "pnpm",
-      ["exec", "vite", "preview", "--host", "127.0.0.1", "--port", String(port), "--strictPort"],
-    ],
-    maxRoutes: 12,
-  },
-  {
-    key: "astrowind",
-    projectId: "oss-astrowind",
-    project: "onwidget/astrowind",
-    repo: "https://github.com/onwidget/astrowind.git",
-    commit: "14e1a69",
-    branch: "MIT · Astro 7 + Tailwind v4",
-    version: "★ 6.1k · Landing Kit",
-    license: "MIT",
-    kind: "static-build",
-    installCmd: ["npm", ["ci", "--ignore-scripts"]],
-    buildCmd: ["npm", ["run", "build"]],
-    staticSubdir: "dist",
-    maxRoutes: 10,
-  },
-  {
-    key: "astro-paper",
-    projectId: "oss-astro-paper",
-    project: "satnaing/astro-paper",
-    repo: "https://github.com/satnaing/astro-paper.git",
-    commit: "217c4e3",
-    branch: "MIT · Astro 7 + Pagefind",
-    version: "★ 5.2k · Editorial Blog",
-    license: "MIT",
-    kind: "static-build",
-    installCmd: ["pnpm", ["install", "--frozen-lockfile", "--ignore-scripts"]],
-    buildCmd: ["pnpm", ["run", "build"]],
-    staticSubdir: "dist",
-    maxRoutes: 10,
-  },
-  {
-    key: "next-shadcn-admin",
-    projectId: "oss-next-shadcn-admin",
-    project: "arhamkhnz/next-shadcn-admin-dashboard",
-    repo: "https://github.com/arhamkhnz/next-shadcn-admin-dashboard.git",
-    commit: "9a84df6",
-    branch: "MIT · Next.js 16 + Base UI",
-    version: "★ 3.3k · App Router",
-    license: "MIT",
-    kind: "url-server",
-    installCmd: ["npm", ["ci", "--ignore-scripts"]],
-    serverCmd: (port) => ["npx", ["next", "dev", "-H", "127.0.0.1", "-p", String(port)]],
-    startPath: "/dashboard/default",
-    maxRoutes: 10,
-  },
-  {
-    key: "shadcn-store",
-    projectId: "oss-shadcn-store",
-    project: "shadcnstore/shadcn-dashboard-landing-template",
-    repo: "https://github.com/shadcnstore/shadcn-dashboard-landing-template.git",
-    commit: "1482344",
-    branch: "MIT · Next.js 16 + Base UI",
-    version: "★ 1.3k · Landing + Admin",
-    license: "MIT",
-    kind: "url-server",
-    installCmd: ["pnpm", ["install", "--frozen-lockfile", "--ignore-scripts"]],
-    serverCmd: (port) => ["pnpm", ["exec", "next", "dev", "-H", "127.0.0.1", "-p", String(port)]],
-    startPath: "/",
-    maxRoutes: 10,
-  },
-  {
-    key: "shadcn-vue-admin",
-    projectId: "oss-shadcn-vue-admin",
-    project: "Whbbit1999/shadcn-vue-admin",
-    repo: "https://github.com/Whbbit1999/shadcn-vue-admin.git",
-    commit: "8979c8e",
-    branch: "MIT · Vue 3.5 + Vite 8",
-    version: "★ 501 · shadcn-vue",
-    license: "MIT",
-    kind: "url-server",
-    installCmd: ["pnpm", ["install", "--frozen-lockfile", "--ignore-scripts"]],
-    buildCmd: ["pnpm", ["exec", "vite", "build"]],
-    serverCmd: (port) => [
-      "pnpm",
-      ["exec", "vite", "preview", "--host", "127.0.0.1", "--port", String(port), "--strictPort"],
-    ],
-    maxRoutes: 10,
-  },
-];
-
-function ensureRepo(spec: OssShowcaseSpec, cacheRoot: string): string {
-  const dir = path.join(cacheRoot, path.basename(spec.repo, ".git"));
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(cacheRoot, { recursive: true });
-    execFileSync("git", ["clone", "--depth", "1", spec.repo, dir], { stdio: "inherit" });
-  }
-  if (!fs.existsSync(path.join(dir, "node_modules"))) {
-    execFileSync(spec.installCmd[0], spec.installCmd[1], { cwd: dir, stdio: "inherit" });
-  }
-  // Verify MIT license exists in upstream repo before capturing
-  const licenseFile = fs.readdirSync(dir).find((name) => /^licen[sc]e(\.|$)/i.test(name));
-  if (!licenseFile) {
-    throw new Error(`Missing LICENSE file in ${spec.project}`);
-  }
-  const licenseText = fs.readFileSync(path.join(dir, licenseFile), "utf8");
-  if (!/\bMIT License\b/i.test(licenseText)) {
-    throw new Error(`Refusing non-MIT showcase repo ${spec.project}`);
-  }
-  return dir;
-}
+// Multi-route captures are optional. Comparison-only projects use their reviewed
+// pack, so adding an example never executes its build scripts in Pages CI.
+type OssShowcaseSpec = ShowcaseProject & { archive: NonNullable<ShowcaseProject["archive"]> };
+const showcaseProjects = projects.filter((p): p is OssShowcaseSpec => p.archive !== undefined);
 
 /**
  * Attach the committed iOS simulator and Android emulator captures of the source preview
@@ -405,19 +280,19 @@ async function captureOssProject(
   tmpHome: string,
   port: number,
 ): Promise<string> {
-  if (spec.kind === "static-build") {
-    const distDir = path.join(repoDir, spec.staticSubdir || "dist");
-    if (!fs.existsSync(distDir) && spec.buildCmd) {
-      execFileSync(spec.buildCmd[0], spec.buildCmd[1], { cwd: repoDir, stdio: "inherit" });
-    }
+  const distDir = path.join(repoDir, spec.staticSubdir);
+  if (spec.archive.kind !== "next-dev" && !fs.existsSync(distDir)) {
+    buildProject(spec, repoDir);
+  }
+  if (spec.archive.kind === "static-build") {
     const manifestPath = path.join(distDir, "dui.json");
     const manifest = {
       host: "static",
-      path: spec.startPath || "/",
+      path: spec.archive.startPath || "/",
       widths: [375, 1280],
       routeSelector: "a[href]",
       discoverOverlays: true,
-      maxRoutes: spec.maxRoutes ?? 10,
+      maxRoutes: spec.archive.maxRoutes ?? 10,
     };
     fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
     try {
@@ -435,13 +310,27 @@ async function captureOssProject(
     }
   }
 
-  if (!spec.serverCmd) {
-    throw new Error(`Missing serverCmd for ${spec.key}`);
-  }
-  if (spec.buildCmd && !fs.existsSync(path.join(repoDir, spec.staticSubdir || "dist"))) {
-    execFileSync(spec.buildCmd[0], spec.buildCmd[1], { cwd: repoDir, stdio: "inherit" });
-  }
-  const [cmd, cmdArgs] = spec.serverCmd(port);
+  const [cmd, ...cmdArgs] =
+    spec.archive.kind === "vite-preview"
+      ? [
+          "pnpm",
+          "exec",
+          "vite",
+          "preview",
+          "--host",
+          "127.0.0.1",
+          "--port",
+          String(port),
+          "--strictPort",
+        ]
+      : [
+          path.join(repoDir, "node_modules/.bin/next"),
+          "dev",
+          "-H",
+          "127.0.0.1",
+          "-p",
+          String(port),
+        ];
   const child = spawn(cmd, cmdArgs, {
     cwd: repoDir,
     stdio: "ignore",
@@ -454,11 +343,11 @@ async function captureOssProject(
     const manifest = {
       host: "url",
       url: baseUrl,
-      path: spec.startPath || "/",
+      path: spec.archive.startPath || "/",
       widths: [375, 1280],
       routeSelector: "a[href]",
       discoverOverlays: true,
-      maxRoutes: spec.maxRoutes ?? 10,
+      maxRoutes: spec.archive.maxRoutes ?? 10,
     };
     fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
     const res = await runCommandAsync(binary, ["map", repoDir, "--capture"], {
@@ -490,7 +379,7 @@ async function captureOssProject(
  */
 function declareInstalledDemoState(demoDir: string, runs: Array<Record<string, unknown>>) {
   const defaultRun = runs[0]?.key;
-  if (typeof defaultRun !== "string") return;
+  if (typeof defaultRun !== "string" || runs[0]?.comparisonOnly) return;
   const manifestPath = path.join(demoDir, "dui.json");
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
   const states = ((manifest.sourceInputs ??= {}).states ??= {});
@@ -557,7 +446,8 @@ async function main() {
     const selected = showcaseProjects.filter((spec) => !filterSet || filterSet.has(spec.key));
     const prepared = selected.map((spec, idx) => {
       console.log(`[pages-demo] preparing ${spec.project} (${spec.license})...`);
-      const repoDir = ensureRepo(spec, ossCacheRoot);
+      const repoDir = checkoutProject(spec, ossCacheRoot);
+      installProject(spec, repoDir);
       const subHome = path.join(tmpHome, `home-${spec.key}`);
       fs.mkdirSync(subHome, { recursive: true });
       return { spec, repoDir, subHome, port: 4310 + idx };
@@ -580,10 +470,10 @@ async function main() {
           );
           return {
             key: spec.key,
-            projectId: spec.projectId,
+            projectId: "oss-" + spec.key,
             project: spec.project,
-            branch: spec.branch,
-            version: spec.version,
+            branch: spec.license + " · " + spec.stack,
+            version: spec.commit.slice(0, 8),
             diffWith: [],
             liveAvailable: false,
           };
@@ -591,6 +481,8 @@ async function main() {
       );
       runs.push(...results);
     }
+
+    installComparisons(archiveDir, runs, filterSet);
 
     // Also include dui.sh itself (self-dogfooded) PLUS a baseline run + precomputed
     // Render-Tree & Pixel Diff so visitors can test 2D Canvas Inline Diff right on GitHub Pages.
@@ -601,6 +493,20 @@ async function main() {
         recursive: true,
         filter: (src) => !src.endsWith(path.join("site", "demo")),
       });
+      // The standalone site capture excludes demo/ (which itself contains this
+      // capture). Only HTML pages belong to its graph, never notices or images.
+      const scenarios = fs
+        .readdirSync(currentSiteDir)
+        .filter((file) => file.endsWith(".html") && file !== "index.html")
+        .sort()
+        .map((file) => ({ path: "/" + file }));
+      const profile = JSON.stringify({
+        path: "/",
+        scenarios,
+        maxRoutes: 1 + scenarios.length,
+        discoverOverlays: true,
+      });
+      fs.writeFileSync(path.join(currentSiteDir, "dui.json"), profile);
       const siteHome = path.join(tmpHome, "home-dui-site");
       fs.mkdirSync(siteHome, { recursive: true });
       const res = await runCommandAsync(binary, ["map", currentSiteDir, "--capture"], {
@@ -618,17 +524,20 @@ async function main() {
         siteHome,
         root,
       );
+      if (stats.verified !== stats.cells || stats.cells < 2 * (1 + scenarios.length))
+        throw new Error("Incomplete site capture " + JSON.stringify(stats));
       console.log(
         `[pages-demo] exported dui-site: ${stats.cells} cells (${stats.verified} verified)`,
       );
 
-      // Build a baseline variant of site/ (pre-showcase hero + without the 6-OSS grid)
+      // Build a baseline variant of site/ (pre-showcase hero + without the project gallery)
       // so visitors can interactively toggle Before / After / Render / Pixel Overlay diff.
       const baselineSiteDir = path.join(tmpHome, "site-baseline");
       fs.cpSync(path.join(root, "site"), baselineSiteDir, {
         recursive: true,
         filter: (src) => !src.endsWith(path.join("site", "demo")),
       });
+      fs.writeFileSync(path.join(baselineSiteDir, "dui.json"), profile);
       const baseIndexPath = path.join(baselineSiteDir, "index.html");
       let baseHtml = fs.readFileSync(baseIndexPath, "utf8");
       baseHtml = baseHtml.replace(
@@ -655,6 +564,8 @@ async function main() {
           baseHome,
           root,
         );
+        if (baseStats.verified !== baseStats.cells || baseStats.cells < 2 * (1 + scenarios.length))
+          throw new Error("Incomplete baseline capture " + JSON.stringify(baseStats));
         console.log(
           `[pages-demo] exported dui-site-baseline: ${baseStats.cells} cells (${baseStats.verified} verified)`,
         );

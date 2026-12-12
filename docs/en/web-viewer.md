@@ -287,3 +287,25 @@ CLI and MCP live sessions expose the same measurements. Send `layout` with the o
 Implement in this order: archive and schema fixtures → router and accessible list → map → live inspection and editing → packaging and benchmark. Use the real two-screen npmgraph case and a redistributable two-control fixture. Measure 30 warm edits with zero host rebuilds or browser restarts. Report cold startup separately from warm p50 and p95. [shadcn/ui](../../.agents/skills/shadcn/SKILL.md)
 
 For Next.js in a workspace, set `appRoot` to the selected member in the workspace profile. Browserless route discovery resolves URL paths from that member and records source files, enclosing layouts and hot-reload entries relative to the workspace. Sibling application routes stay outside the selected map.
+
+## Published screen comparisons
+
+Open `demo/?run=preact-www&view=compare` to compare one saved route at 390×844 or 1440×920. Each pair uses the same revision, build digest, initial HTML, route, viewport, language, color scheme and motion preference. The browser runs the original locally. dui maps and expands the source independently, then prints only its model to PNG. A served document can supply the exact entry HTML when the project map has no matching route. Its project inventory is reported separately. Static results and missing reconstructions carry an explicit status. Browser pixels never fill a gap.
+
+The percentage counts pixels where any RGB channel differs by more than 12 out of 255. Clocks, animations, fonts and missing network responses can change it even across captures of the same app. It cannot establish accuracy or runtime equivalence. See the linked metadata for hashes, unknown layout reads, unresolved nodes and placeholders. The optional multi-route canvas is a separate capture.
+
+To add a project, review the upstream build commands and MIT notice, then add its full commit, license hash, production build, local route and unique port in [the catalog](../../scripts/showcase-projects.json). Only add `archive` for a supported multi-route capture. Use a clean, isolated checkout without credentials. Build the release CLI and `adapters/render-web` first. With Node 26, Chromium and the project package manager installed, replace the key below to refresh one project.
+
+```sh
+work=$(mktemp -d)
+key=preact-www
+node scripts/prepare-showcase.mts --root "$work/projects" --build "$key"
+node scripts/showcase-reference.mts --capture --projects "$work/projects" --out "$work/reference" --only "$key"
+node scripts/showcase-reconstruct.mts --capture --projects "$work/projects" --reference "$work/reference" --out "$work/reconstructed" --only "$key"
+node scripts/showcase-pack.mts --projects "$work/projects" --input "$work" --out fixtures/showcase --only "$key"
+node scripts/showcase-site.mts
+node --test scripts/*showcase*.test.mts
+node scripts/showcase-site.mts --check
+```
+
+Inspect both widths for private data, missing content and license restrictions before publishing. A tracked change blocks packaging unless its exact diff has been reviewed and approved with `--accept-tracked-diff`. Keep the work directory outside the repository. Pages copies only the approved PNGs, comparison metadata and license for each comparison. Run `npm run build:pages-demo` and `npm run verify:pages-demo` in a clean checkout. The gate verifies the stored pairs and exercises both sizes without rebuilding comparison-only applications.

@@ -1,0 +1,68 @@
+{
+  "name": "Shadcn Admin",
+  "project": "satnaing/shadcn-admin",
+  "commit": "e16c87f213a5ba5e45964e9b67c792105ec74d26",
+  "stack": "React 19 · Vite 8",
+  "route": "/",
+  "locale": "en-US",
+  "colorScheme": "light",
+  "reducedMotion": true,
+  "trackedChanges": 0,
+  "trackedDiffSha256": null,
+  "frames": [
+    {
+      "width": 390,
+      "height": 844,
+      "original": "original-390.png",
+      "originalSha256": "57a5060aca9a4bdef88596254d3d8476a41a96d6264bce2554934f36abe5b9f6",
+      "visible": 82,
+      "nodes": 272,
+      "buildSha256": "8e268e0f383dafe32883a36ba54a6cf0f685e5f4681ff5a1e03c22c9ce8d67d6",
+      "initialHtmlSha256": "aca343b5b6f3bfbfb6c8d8f5e0d27407de97e9a90121ac0755f75a76ed708184",
+      "reconstruction": {
+        "source": "project-map",
+        "image": "dui-390.png",
+        "imageSha256": "c00330c7c14f83b7bb942f0d1c122cc0efe530a09d1e36ebb4a437ae8bca3139",
+        "modelSha256": "f9fd411e2cfc36547e6d9753a6e573bdd5d9230a67cc2b1e6107287a63299785",
+        "rendererSha256": "6efacac69782fdcb52323fe44adfc9e0bfd2fcf5bb3d57c109f2743781039dc8",
+        "duiVersion": "0.2.0-dev+18bacebbf70e",
+        "mode": "execute",
+        "changedPixels": 6047,
+        "unknownLayoutReads": 2,
+        "unresolved": 251,
+        "placeholders": 0,
+        "sourceComponents": 290,
+        "sourceScreens": 29,
+        "sourceSlots": 922
+      },
+      "reason": "layout-read-unknown"
+    },
+    {
+      "width": 1440,
+      "height": 920,
+      "original": "original-1440.png",
+      "originalSha256": "c33bd23715f25bd5ff6b46175fab40e5475584b117bb2b5a1d4b457939e374d3",
+      "visible": 354,
+      "nodes": 428,
+      "buildSha256": "8e268e0f383dafe32883a36ba54a6cf0f685e5f4681ff5a1e03c22c9ce8d67d6",
+      "initialHtmlSha256": "aca343b5b6f3bfbfb6c8d8f5e0d27407de97e9a90121ac0755f75a76ed708184",
+      "reconstruction": {
+        "source": "project-map",
+        "image": "dui-1440.png",
+        "imageSha256": "fc401b1d459fac3009590667141c486bc999f2ea25aa49dd51cc8ede2e4439d6",
+        "modelSha256": "37c96f9aca39c314c1f5225880a263094ddc957d840e280c973da65153c6d1f3",
+        "rendererSha256": "6efacac69782fdcb52323fe44adfc9e0bfd2fcf5bb3d57c109f2743781039dc8",
+        "duiVersion": "0.2.0-dev+18bacebbf70e",
+        "mode": "execute",
+        "changedPixels": 101219,
+        "unknownLayoutReads": 6,
+        "unresolved": 383,
+        "placeholders": 0,
+        "sourceComponents": 290,
+        "sourceScreens": 29,
+        "sourceSlots": 922
+      },
+      "reason": "layout-read-unknown"
+    }
+  ]
+}

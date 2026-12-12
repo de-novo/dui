@@ -10,6 +10,10 @@
  *   at both mobile (390px) and desktop (1440px)
  * - Mobile `site/demo/` renders the MobileScreenDeck cards (`.mobile-deck-card`)
  */
+import assert from "node:assert/strict";
+import { projects } from "./prepare-showcase.mts";
+import { checkPack, measure, sizes } from "./showcase-pack.mts";
+import type { Comparison } from "../apps/canvas/src/data/comparison.ts";
 import { execFile } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
@@ -25,23 +29,43 @@ const siteDir = path.resolve(root, process.env.DUI_SITE_DIR || "site");
 const demoDir = path.join(siteDir, "demo");
 const archiveDir = path.join(demoDir, "archive");
 
-function verifyArchives(): Array<{
+type Entry = { key: string; comparison?: Comparison; comparisonOnly?: boolean };
+type Summary = {
   key: string;
   cells: number;
   populated: number;
   readyPreviews: number;
-}> {
+  comparison?: boolean;
+  comparisonOnly?: boolean;
+};
+function verifyArchives(): Summary[] {
   const runsPath = path.join(archiveDir, "runs.json");
   if (!fs.existsSync(runsPath)) {
     throw new Error(`Missing ${runsPath}; run npm run build:pages-demo first`);
   }
-  const runs = JSON.parse(fs.readFileSync(runsPath, "utf8")) as Array<{ key: string }>;
+  const runs = JSON.parse(fs.readFileSync(runsPath, "utf8")) as Entry[];
   if (runs.length === 0) throw new Error("runs.json is empty");
 
-  const summary: Array<{ key: string; cells: number; populated: number; readyPreviews: number }> =
-    [];
+  const summary: Summary[] = [];
+  assert.equal(new Set(runs.map((r) => r.key)).size, runs.length, "Duplicate run keys");
   for (const run of runs) {
     const dir = path.join(archiveDir, run.key);
+    const spec = projects.find((p) => p.key === run.key);
+    if (spec) {
+      assert.deepEqual(run.comparison, checkPack(spec, dir), run.key + " invalid comparison");
+      assert.equal(Boolean(run.comparisonOnly), !spec.archive);
+      if (run.comparisonOnly) {
+        summary.push({
+          key: run.key,
+          cells: 0,
+          populated: 0,
+          readyPreviews: 0,
+          comparison: true,
+          comparisonOnly: true,
+        });
+        continue;
+      }
+    } else assert(!run.comparisonOnly && !run.comparison);
     const graphPath = path.join(dir, "graph.json");
     if (!fs.existsSync(graphPath)) {
       throw new Error(`Missing graph.json for ${run.key}`);
@@ -99,7 +123,13 @@ function verifyArchives(): Array<{
         `Self-dogfood gate failed: ${run.key} has only ${populated}/${cells.length} populated cells and ${readyPreviews} ready source previews (blank capture detected)`,
       );
     }
-    summary.push({ key: run.key, cells: cells.length, populated, readyPreviews });
+    summary.push({
+      key: run.key,
+      cells: cells.length,
+      populated,
+      readyPreviews,
+      comparison: !!spec,
+    });
   }
   return summary;
 }
@@ -306,10 +336,7 @@ async function contentWidths(page: ChromiumPage, url: string) {
   return [...widths].sort((a, b) => a - b);
 }
 
-async function verifyRenderedPages(
-  port: number,
-  archives: Array<{ key: string; populated: number; readyPreviews: number }> = [],
-) {
+async function verifyRenderedPages(port: number, archives: Summary[] = []) {
   const firstRunKey = archives.find((a) => a.populated >= 2)?.key;
   const hasDuiDiff =
     archives.some((a) => a.key === "dui-site") &&
@@ -634,6 +661,99 @@ async function verifyRenderedPages(
       }
     }
 
+    for (const entry of archives.filter((item) => item.comparison)) {
+      const spec = projects.find((p) => p.key === entry.key)!;
+      const dir = path.join(archiveDir, entry.key);
+      const comparison = checkPack(spec, dir);
+      for (const [width, height] of sizes) {
+        const frame = comparison.frames.find((f) => f.width === width)!;
+        const images = [
+          frame.original,
+          ...(frame.reconstruction ? [frame.reconstruction.image] : []),
+        ];
+        const changed = await measure(
+          page,
+          images.map((file) => fs.readFileSync(path.join(dir, file))),
+        );
+        assert.equal(
+          changed,
+          frame.reconstruction?.changedPixels ?? 0,
+          entry.key + " pixel count mismatch",
+        );
+        await call("Emulation.setDeviceMetricsOverride", {
+          width,
+          height,
+          mobile: width === 390,
+          deviceScaleFactor: 1,
+        });
+        const url = "http://127.0.0.1:" + port + "/demo/?run=" + entry.key + "&view=compare";
+        await call("Page.navigate", { url });
+        await new Promise((resolve) => setTimeout(resolve, 150));
+        async function verifyPair(key: string, files: string[], size: number) {
+          for (let i = 0; i < 150; i++) {
+            const root = document.querySelector(".comparison");
+            const selected = root?.querySelector<HTMLSelectElement>("select");
+            const imgs = Array.from(
+              document.querySelectorAll<HTMLImageElement>(".comparison-pair img"),
+            );
+            if (
+              selected?.value === key &&
+              imgs.length === files.length &&
+              imgs.every((img, j) => img.src.endsWith("/" + key + "/" + files[j]))
+            ) {
+              await Promise.all(imgs.map((img) => img.decode()));
+              if (
+                document.documentElement.scrollWidth > innerWidth ||
+                root!.scrollWidth > root!.clientWidth + 1
+              )
+                throw Error("Horizontal overflow");
+              for (const el of document.querySelectorAll(
+                ".comparison a,.comparison button,.comparison select,.comparison img",
+              )) {
+                const box = el.getBoundingClientRect();
+                if (box.width < 1 || box.left < -1 || box.right > innerWidth + 1)
+                  throw Error("Clipped control or image " + el.outerHTML.slice(0, 160));
+              }
+              if (
+                !root?.querySelector('[aria-pressed="true"]')?.textContent?.includes(String(size))
+              )
+                throw Error("Wrong capture size");
+              return true;
+            }
+            await new Promise((resolve) => setTimeout(resolve, 50));
+          }
+          throw Error("Comparison did not load " + key + " " + size);
+        }
+        for (const target of [frame, ...comparison.frames.filter((other) => other !== frame)]) {
+          const files = [
+            target.original,
+            ...(target.reconstruction ? [target.reconstruction.image] : []),
+          ];
+          const click =
+            target === frame
+              ? ""
+              : `document.querySelector('.comparison-widths button[aria-pressed="false"]').click();`;
+          const reply = await call("Runtime.evaluate", {
+            expression:
+              click +
+              "(" +
+              verifyPair.toString() +
+              ")(" +
+              JSON.stringify(entry.key) +
+              "," +
+              JSON.stringify(files) +
+              "," +
+              target.width +
+              ")",
+            awaitPromise: true,
+            returnByValue: true,
+          });
+          if (reply.exceptionDetails)
+            throw Error(entry.key + " " + width + " " + JSON.stringify(reply.exceptionDetails));
+        }
+        results.push({ name: entry.key + "-comparison-" + width, changed });
+      }
+    }
     return results;
   });
 }
@@ -658,7 +778,7 @@ function dui(binary: string, args: string[], env: NodeJS.ProcessEnv) {
   });
 }
 
-async function dogfoodAudit(port: number, keys: string[]) {
+async function dogfoodAudit(port: number, archives: Summary[]) {
   const binary = [process.env.DUI_BIN, "target/release/dui", "target/debug/dui"]
     .filter((candidate): candidate is string => Boolean(candidate))
     .map((candidate) => path.resolve(root, candidate))
@@ -670,15 +790,36 @@ async function dogfoodAudit(port: number, keys: string[]) {
   const env = { ...process.env, HOME: home, DUI_KEYBOARD_EVIDENCE: "1" };
   const failures: string[] = [];
   let cells = 0;
+  const routes = new Set(
+    fs
+      .readdirSync(siteDir)
+      .filter((file) => file.endsWith(".html"))
+      .map((file) => "/" + file),
+  );
+  for (const { key, comparison, comparisonOnly } of archives) {
+    const run = "/demo/?run=" + encodeURIComponent(key);
+    if (!comparisonOnly) routes.add(run);
+    if (comparison) routes.add(run + "&view=compare");
+  }
+  if (
+    archives.some((a) => a.key === "dui-site") &&
+    archives.some((a) => a.key === "dui-site-baseline")
+  ) {
+    routes.add("/demo/?run=dui-site&compare=dui-site-baseline");
+    routes.add("/demo/?run=dui-site&view=diff&before=dui-site-baseline&after=dui-site");
+  }
   try {
-    for (const key of keys) {
-      const url = `http://127.0.0.1:${port}/demo/?run=${encodeURIComponent(key)}`;
+    // Each viewer links home and the gallery links every viewer. Enumerate all
+    // published entries once instead of re-crawling the entire gallery per URL.
+    fs.writeFileSync(path.join(project, "dui.json"), JSON.stringify({ maxRoutes: 1 }));
+    for (const key of routes) {
+      const url = "http://127.0.0.1:" + port + key;
       const mapped = await dui(binary, ["map", project, "--url", url, "--capture"], env);
       if (mapped.status !== 0 && !mapped.stdout.trim())
         throw new Error(`dui map failed for ${key}: ${mapped.stderr}`);
       const run = JSON.parse(mapped.stdout);
       cells += run.coverage.attempted;
-      if (run.coverage.verified !== run.coverage.attempted)
+      if (run.coverage.attempted < 2 || run.coverage.verified !== run.coverage.attempted)
         failures.push(`${key}: ${run.coverage.verified}/${run.coverage.attempted} cells verified`);
       const audit = await dui(
         binary,
@@ -704,7 +845,7 @@ async function dogfoodAudit(port: number, keys: string[]) {
     fs.rmSync(project, { recursive: true, force: true });
   }
   if (failures.length) throw new Error("dui self-audit:\n" + failures.slice(0, 40).join("\n"));
-  return { pages: keys.length, cells };
+  return { pages: routes.size, cells };
 }
 
 async function main() {
@@ -725,10 +866,7 @@ async function main() {
       throw new Error("The published /install must serve scripts/install byte for byte");
     }
     const rendered = await verifyRenderedPages(port, archiveSummary);
-    const dogfood = await dogfoodAudit(
-      port,
-      archiveSummary.map((archive) => archive.key),
-    );
+    const dogfood = await dogfoodAudit(port, archiveSummary);
     console.log(
       JSON.stringify({ status: "ok", archives: archiveSummary, rendered, dogfood }, null, 2),
     );

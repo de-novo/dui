@@ -32,6 +32,27 @@ export type Messages = {
   version: string;
   openWorkspace: string;
   showcaseProjects: string;
+  renderComparison: string;
+  originalScreen: string;
+  reconstructedScreen: string;
+  staticReconstruction: string;
+  comparisonWidth: string;
+  pixelDelta: string;
+  pixelNote: string;
+  enlargeCapture: string;
+  partialRender: string;
+  analysisDetails: string;
+  modelScreens: string;
+  modelComponents: string;
+  modelSlots: string;
+  unresolvedNodes: string;
+  unknownReads: string;
+  placeholderNodes: string;
+  unavailableRender: string;
+  imageFailed: string;
+  demoMap: string;
+  comparisonLimit: string;
+  comparisonBuild: string;
   homeLink: string;
   selectedScreenLabel: string;
   inspectScreen: string;
@@ -263,6 +284,29 @@ export const MESSAGES: Record<UiLocale, Messages> = {
     version: "Version",
     openWorkspace: "Open workspace",
     showcaseProjects: "Showcase projects",
+    renderComparison: "Compare rendering",
+    originalScreen: "Browser capture",
+    reconstructedScreen: "dui reconstruction",
+    staticReconstruction: "Static fallback",
+    comparisonWidth: "Viewport",
+    pixelDelta: "Different pixels",
+    pixelNote:
+      "Counts pixels where a red, green or blue channel differs by more than 12 out of 255.",
+    analysisDetails: "Analysis and sources",
+    modelScreens: "Mapped screens",
+    modelComponents: "Components",
+    modelSlots: "State slots",
+    unresolvedNodes: "Nodes with unresolved values",
+    unknownReads: "Unknown layout reads",
+    placeholderNodes: "Placeholders",
+    unavailableRender: "No proven reconstruction for this viewport.",
+    imageFailed: "Image unavailable",
+    demoMap: "Screen map",
+    comparisonLimit:
+      "This is a single observation. Clocks, animations and fonts can change the pixels. The percentage is not an accuracy score.",
+    enlargeCapture: "Full size (new tab)",
+    partialRender: "Partial reconstruction",
+    comparisonBuild: "Build",
     homeLink: "Back to dui.sh",
     selectedScreenLabel: "Selected",
     inspectScreen: "Inspect screen",
@@ -516,6 +560,27 @@ export const MESSAGES: Record<UiLocale, Messages> = {
     version: "版本",
     openWorkspace: "打开工作区",
     showcaseProjects: "演示项目",
+    renderComparison: "渲染对比",
+    originalScreen: "浏览器截图",
+    reconstructedScreen: "dui 重建",
+    staticReconstruction: "静态回退",
+    comparisonWidth: "视口",
+    pixelDelta: "差异像素",
+    pixelNote: "红、绿、蓝任一通道差值大于 12（满值 255）即计入差异。",
+    analysisDetails: "分析与来源",
+    modelScreens: "映射页面",
+    modelComponents: "组件",
+    modelSlots: "状态槽",
+    unresolvedNodes: "含未解析值的节点",
+    unknownReads: "未知布局读取",
+    placeholderNodes: "占位符",
+    unavailableRender: "此视口没有可确认的重建结果。",
+    imageFailed: "图片不可用",
+    demoMap: "页面地图",
+    comparisonLimit: "这是单次采样。时钟、动画和字体可能改变像素。该百分比不代表准确率。",
+    enlargeCapture: "查看原图（新标签页）",
+    partialRender: "部分重建",
+    comparisonBuild: "构建",
     homeLink: "返回 dui.sh",
     selectedScreenLabel: "已选择",
     inspectScreen: "检查界面",
@@ -759,6 +824,28 @@ export const MESSAGES: Record<UiLocale, Messages> = {
     version: "버전",
     openWorkspace: "워크스페이스 열기",
     showcaseProjects: "쇼케이스 프로젝트",
+    renderComparison: "렌더링 비교",
+    originalScreen: "브라우저 캡처",
+    reconstructedScreen: "dui 재구성",
+    staticReconstruction: "정적 대체 화면",
+    comparisonWidth: "화면 크기",
+    pixelDelta: "다른 픽셀",
+    pixelNote: "빨강·초록·파랑 중 한 채널이라도 255단계에서 12를 초과해 차이 나는 픽셀을 셉니다.",
+    analysisDetails: "분석 및 출처",
+    modelScreens: "매핑된 화면",
+    modelComponents: "컴포넌트",
+    modelSlots: "상태 슬롯",
+    unresolvedNodes: "미확정 값이 있는 노드",
+    unknownReads: "알 수 없는 레이아웃 조회",
+    placeholderNodes: "대체 표시",
+    unavailableRender: "이 크기에서 확인된 재구성 결과가 없습니다.",
+    imageFailed: "이미지를 불러오지 못했습니다.",
+    demoMap: "화면 지도",
+    comparisonLimit:
+      "한 번 촬영한 결과입니다. 시계, 애니메이션, 글꼴에 따라 픽셀이 달라질 수 있어 이 비율을 정확도 점수로 사용할 수 없습니다.",
+    enlargeCapture: "크게 보기(새 탭)",
+    partialRender: "일부만 재구성",
+    comparisonBuild: "빌드",
     homeLink: "dui.sh로 돌아가기",
     selectedScreenLabel: "선택됨",
     inspectScreen: "화면 검사",

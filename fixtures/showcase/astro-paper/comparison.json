@@ -1,0 +1,66 @@
+{
+  "name": "AstroPaper",
+  "project": "satnaing/astro-paper",
+  "commit": "217c4e3362aa481951a6e1cc8ebde4a468f1074c",
+  "stack": "Astro 7",
+  "route": "/",
+  "locale": "en-US",
+  "colorScheme": "light",
+  "reducedMotion": true,
+  "trackedChanges": 0,
+  "trackedDiffSha256": null,
+  "frames": [
+    {
+      "width": 390,
+      "height": 844,
+      "original": "original-390.png",
+      "originalSha256": "3c1da5d90baab0e35a9e4ac7e5eee03a30158542ceedc7a298b3de9c6b0b1d75",
+      "visible": 60,
+      "nodes": 187,
+      "buildSha256": "6cd4a0eebe23f1876999196bd3387c3b541c54eb8649ef110411bad4a5ae331c",
+      "initialHtmlSha256": "9cf6dd0e982ca39197142187df7084a2808510b665f31b0f3f617b5dac179895",
+      "reconstruction": {
+        "source": "project-map",
+        "image": "dui-390.png",
+        "imageSha256": "3c38624f6abfe21801c53dd1d1a65c7b76290ecd6a06f9e1550200e73f1a72ca",
+        "modelSha256": "1c78203db39c671bdb60f18f611a39b0961711c7b1aacbeb3751c6d26dc0c196",
+        "rendererSha256": "6efacac69782fdcb52323fe44adfc9e0bfd2fcf5bb3d57c109f2743781039dc8",
+        "duiVersion": "0.2.0-dev+18bacebbf70e",
+        "mode": "execute",
+        "changedPixels": 743,
+        "unknownLayoutReads": 0,
+        "unresolved": 185,
+        "placeholders": 0,
+        "sourceComponents": 45,
+        "sourceScreens": 45,
+        "sourceSlots": 0
+      }
+    },
+    {
+      "width": 1440,
+      "height": 920,
+      "original": "original-1440.png",
+      "originalSha256": "6da24bf7bec2cd29d2dfef5faf19bd6b985853f0fc714a6cccde9c624d8cc721",
+      "visible": 97,
+      "nodes": 187,
+      "buildSha256": "6cd4a0eebe23f1876999196bd3387c3b541c54eb8649ef110411bad4a5ae331c",
+      "initialHtmlSha256": "9cf6dd0e982ca39197142187df7084a2808510b665f31b0f3f617b5dac179895",
+      "reconstruction": {
+        "source": "project-map",
+        "image": "dui-1440.png",
+        "imageSha256": "a68877e38a5c99e130f180010197556055cf03960af37551ffaaf2db1978a4e1",
+        "modelSha256": "e7f348431408433090b891da1b82fd85d13189d12db51041ef6a90c881ec7029",
+        "rendererSha256": "6efacac69782fdcb52323fe44adfc9e0bfd2fcf5bb3d57c109f2743781039dc8",
+        "duiVersion": "0.2.0-dev+18bacebbf70e",
+        "mode": "execute",
+        "changedPixels": 1028,
+        "unknownLayoutReads": 0,
+        "unresolved": 185,
+        "placeholders": 0,
+        "sourceComponents": 45,
+        "sourceScreens": 45,
+        "sourceSlots": 0
+      }
+    }
+  ]
+}

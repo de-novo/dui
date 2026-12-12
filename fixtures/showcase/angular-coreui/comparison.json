@@ -1,0 +1,66 @@
+{
+  "name": "CoreUI",
+  "project": "coreui/coreui-free-angular-admin-template",
+  "commit": "d4a8a0365648e44f139c9cfb90969e96c1b89752",
+  "stack": "Angular 22",
+  "route": "/#/dashboard",
+  "locale": "en-US",
+  "colorScheme": "light",
+  "reducedMotion": true,
+  "trackedChanges": 0,
+  "trackedDiffSha256": null,
+  "frames": [
+    {
+      "width": 390,
+      "height": 844,
+      "original": "original-390.png",
+      "originalSha256": "d70f909d16cfc1b1673bb970b2dbf3a11003303f2311e04da2b372a118c05f18",
+      "visible": 98,
+      "nodes": 1746,
+      "buildSha256": "13325ea9fb849e53893288c96dee8ce6860b611c4b1f35d41f0b188fbc83f3bd",
+      "initialHtmlSha256": "007c206782283b6776cdc60e06495449e8dd63d6974842c1393759317edda9ca",
+      "reconstruction": {
+        "source": "project-map",
+        "image": "dui-390.png",
+        "imageSha256": "bf8e568c1f30652d48e0798dd563131d67e7f4c16aee1a5d73abd28a09d0b465",
+        "modelSha256": "b19bda229aa8ead58f23835ea81813189ec534cfa0679a9e3abf457547184294",
+        "rendererSha256": "6efacac69782fdcb52323fe44adfc9e0bfd2fcf5bb3d57c109f2743781039dc8",
+        "duiVersion": "0.2.0-dev+18bacebbf70e",
+        "mode": "execute",
+        "changedPixels": 87123,
+        "unknownLayoutReads": 0,
+        "unresolved": 718,
+        "placeholders": 5,
+        "sourceComponents": 47,
+        "sourceScreens": 48,
+        "sourceSlots": 0
+      }
+    },
+    {
+      "width": 1440,
+      "height": 920,
+      "original": "original-1440.png",
+      "originalSha256": "9fa7d89af2832a4f24198641b1b06dfc9ab468af1db020644452581adf786dba",
+      "visible": 262,
+      "nodes": 1746,
+      "buildSha256": "13325ea9fb849e53893288c96dee8ce6860b611c4b1f35d41f0b188fbc83f3bd",
+      "initialHtmlSha256": "007c206782283b6776cdc60e06495449e8dd63d6974842c1393759317edda9ca",
+      "reconstruction": {
+        "source": "project-map",
+        "image": "dui-1440.png",
+        "imageSha256": "509b8436e295f710a54aa3c376a6f4cbb91f27ade86e82e6b53c8126e146c66d",
+        "modelSha256": "0871b01b58c51646a5e06005c2f17857ac9ae811d4e007bc6de45a6304eb8cdb",
+        "rendererSha256": "6efacac69782fdcb52323fe44adfc9e0bfd2fcf5bb3d57c109f2743781039dc8",
+        "duiVersion": "0.2.0-dev+18bacebbf70e",
+        "mode": "execute",
+        "changedPixels": 140766,
+        "unknownLayoutReads": 0,
+        "unresolved": 718,
+        "placeholders": 5,
+        "sourceComponents": 47,
+        "sourceScreens": 48,
+        "sourceSlots": 0
+      }
+    }
+  ]
+}

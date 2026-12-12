@@ -296,3 +296,25 @@ CLI와 MCP 라이브 세션에서도 같은 값을 측정할 수 있다. 열린 
 구현 순서는 기록·스키마 픽스처 → 라우터와 키보드 탐색 목록 → 지도 → 라이브 조회·편집 → 패키징·측정으로 한다. 실제 npmgraph 화면 두 개와 재배포 가능한 독립 조작 요소 두 개짜리 픽스처를 사용한다. 준비된 세션에서 30번 편집하며 호스트 재빌드와 브라우저 재시작이 모두 0회인지 확인한다. 최초 시작 시간과 편집의 p50·p95를 따로 보고한다. [shadcn/ui](../../.agents/skills/shadcn/SKILL.md)
 
 워크스페이스의 Next.js 앱은 프로필의 `appRoot`로 선택합니다. 브라우저 없는 라우트 탐색은 선택한 앱에서 URL 경로를 구하며, 소스 파일과 상위 레이아웃, 핫 리로드 진입점은 워크스페이스 기준 경로로 기록합니다. 다른 앱의 라우트는 포함하지 않습니다.
+
+## 공개 데모 화면 비교
+
+`demo/?run=preact-www&view=compare`에서 저장된 경로 한 개를 390×844 또는 1440×920으로 비교합니다. 각 쌍은 리비전, 빌드 해시, 초기 HTML, 경로, 화면 크기, 언어, 색상 모드와 동작 줄이기 설정이 같습니다. 브라우저는 원본을 로컬에서 실행합니다. dui는 소스를 독립적으로 매핑하고 확장한 다음 모델만 PNG로 출력합니다. 프로젝트 지도에 일치하는 경로가 없으면 실제 제공된 문서의 진입 HTML을 사용할 수 있습니다. 프로젝트 전체 분석 수치는 별도로 표시합니다. 정적 결과와 재구성 불가 상태를 구분하며 빈 부분을 브라우저 픽셀로 채우지 않습니다.
+
+비율은 RGB 채널 중 하나라도 차이가 255 중 12를 넘는 픽셀을 셉니다. 같은 앱도 시계, 애니메이션, 글꼴, 네트워크 응답 누락에 따라 값이 달라져 정확도나 실행 동등성을 입증할 수 없습니다. 연결된 메타데이터에서 해시, 알 수 없는 레이아웃 조회, 미확정 노드, 대체 표시를 확인합니다. 여러 경로를 보여 주는 캔버스는 별도로 캡처합니다.
+
+프로젝트를 추가할 때는 먼저 원본 빌드 명령과 MIT 고지를 검토하고 [목록](../../scripts/showcase-projects.json)에 전체 커밋, 라이선스 해시, 프로덕션 빌드, 로컬 경로와 고유 포트를 등록합니다. 여러 경로를 캡처할 수 있을 때만 `archive`를 추가합니다. 인증 정보가 없는 격리된 새 체크아웃을 사용합니다. 릴리스 CLI와 `adapters/render-web`을 먼저 빌드합니다. Node 26, Chromium과 해당 패키지 관리자를 설치한 후 아래 키를 바꿔 한 프로젝트만 갱신합니다.
+
+```sh
+work=$(mktemp -d)
+key=preact-www
+node scripts/prepare-showcase.mts --root "$work/projects" --build "$key"
+node scripts/showcase-reference.mts --capture --projects "$work/projects" --out "$work/reference" --only "$key"
+node scripts/showcase-reconstruct.mts --capture --projects "$work/projects" --reference "$work/reference" --out "$work/reconstructed" --only "$key"
+node scripts/showcase-pack.mts --projects "$work/projects" --input "$work" --out fixtures/showcase --only "$key"
+node scripts/showcase-site.mts
+node --test scripts/*showcase*.test.mts
+node scripts/showcase-site.mts --check
+```
+
+공개 전 두 화면 크기에서 개인정보, 누락된 내용과 라이선스 제한을 점검합니다. 추적 파일이 바뀌면 해당 변경을 검토하고 정확한 해시를 `--accept-tracked-diff`로 승인해야 패키징할 수 있습니다. 작업 디렉터리는 저장소 밖에 둡니다. Pages는 비교용으로 승인된 PNG, 비교 메타데이터, 라이선스만 복사합니다. 깨끗한 체크아웃에서 `npm run build:pages-demo`와 `npm run verify:pages-demo`를 실행합니다. 검증 단계는 비교 전용 앱을 다시 빌드하지 않고 저장된 쌍과 두 화면 크기를 검사합니다.
