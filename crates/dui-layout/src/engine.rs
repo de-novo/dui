@@ -214,6 +214,7 @@ struct ReplacedInline {
 #[derive(Clone, Debug)]
 struct InlineChar {
     ch: char,
+    break_all: bool,
     item: Option<usize>,
     node_id: Option<String>,
     style: TextStyle,
@@ -240,6 +241,7 @@ struct InlineToken {
     line_height: f64,
     space: bool,
     preserved_space: bool,
+    unsupported_word_break: bool,
     hard_break: bool,
     replaced: Option<ReplacedInline>,
 }
@@ -3495,6 +3497,7 @@ fn append_replaced(
         style: item_text_style.clone(),
     });
     chars.push(InlineChar {
+        break_all: false,
         ch: '\u{fffc}',
         item: Some(items.len() - 1),
         node_id: None,
@@ -3648,6 +3651,7 @@ fn split_break_word_token(token: &InlineToken, width: f64) -> Option<Vec<InlineT
                 line_height: token.line_height,
                 space: false,
                 preserved_space: false,
+                unsupported_word_break: false,
                 hard_break: false,
                 replaced: None,
             }
@@ -3760,8 +3764,12 @@ fn inline_content_for_parts(
                         }
                         _ => content,
                     };
+                    let break_all = keyword(&inherited.values, sm::StyleProperty::WordBreak)
+                        == Some("break-all")
+                        && !matches!(style.white_space.as_str(), "nowrap" | "pre");
                     for ch in content.chars() {
                         chars.push(InlineChar {
+                            break_all,
                             ch,
                             item: containing_item,
                             node_id: Some(text.id.clone()),
@@ -3985,6 +3993,7 @@ fn inline_content_for_parts(
                     if element.tag.eq_ignore_ascii_case("select") {
                         if let Some(item) = item.filter(|item| items[*item].atomic) {
                             chars.push(InlineChar {
+                                break_all: false,
                                 ch: '\u{feff}',
                                 item: Some(item),
                                 node_id: None,
@@ -4140,6 +4149,9 @@ fn inline_content_for_parts(
                 .map(|part| effective_line_height(&part.style))
                 .fold(measured_normal_line_height, f64::max),
             hard_break: chars.iter().any(|part| part.ch == '\n' || part.ch == '\r'),
+            unsupported_word_break: chars
+                .iter()
+                .any(|part| part.break_all && !part.ch.is_ascii()),
             preserved_space: chars.iter().any(|part| {
                 part.ch.is_whitespace()
                     && part.ch != '\n'
@@ -4411,6 +4423,7 @@ fn inline_content_for_parts(
                                 .map(|part| part.inherited.clone())
                                 .unwrap_or_default();
                             let probe = InlineChar {
+                                break_all: false,
                                 ch: 'x',
                                 item: None,
                                 node_id: None,
@@ -4521,7 +4534,14 @@ fn inline_content_for_parts(
             }
             tokens.push(measured_token(&[part], measurer, true));
         } else {
-            if break_before.contains(&index) && !word.is_empty() {
+            // CSS Text 3 §5.1: these are ordinary soft opportunities, including for
+            // min-content sizing. Keep punctuation and non-ASCII clusters intact.
+            let break_all = part.break_all
+                && part.ch.is_ascii_alphanumeric()
+                && word
+                    .last()
+                    .is_some_and(|prev| prev.break_all && prev.ch.is_ascii_alphanumeric());
+            if (break_all || break_before.contains(&index)) && !word.is_empty() {
                 let same_atomic_item = part
                     .item
                     .filter(|item_index| items[*item_index].atomic)
@@ -5055,13 +5075,21 @@ impl<'a> Builder<'a> {
         let leaf_display = keyword(&style.values, sm::StyleProperty::Display)
             .map(str::to_owned)
             .or_else(|| tag.as_deref().map(|tag| default_display(tag).to_owned()));
+        let mut unresolved = style.unresolved.clone();
+        if inline_tokens
+            .iter()
+            .any(|token| token.unsupported_word_break)
+        {
+            unresolved
+                .push("wordBreak: non-ASCII break-all opportunities are unresolved".to_owned());
+        }
         self.records.push(Record {
             model_id: id,
             kind,
             tag,
             taffy: node,
             parent,
-            unresolved: style.unresolved.clone(),
+            unresolved,
             inline_items,
             inline_tokens,
             inline_align,
@@ -8565,6 +8593,7 @@ mod tests {
             line_height: 12.0,
             space,
             preserved_space: false,
+            unsupported_word_break: false,
             hard_break: false,
             replaced: None,
         }
@@ -9592,6 +9621,84 @@ mod tests {
         let tree = layout_test_tree(root);
         let child = box_by_id(&tree, "child");
         assert!((child.x - 0.0).abs() < 0.01, "{child:?}");
+    }
+
+    #[test]
+    fn inherited_word_break_uses_the_remaining_line_width() {
+        let layout = |width, white_space, reset| {
+            let mut root = sized_text_root("root", "ab ", width);
+            let mut child = element("child", "span", vec![text("label", "cdefg")]);
+            root.style.push(declaration(
+                sm::StyleProperty::WhiteSpace,
+                keyword(white_space),
+            ));
+            root.style.push(declaration(
+                sm::StyleProperty::WordBreak,
+                keyword("break-all"),
+            ));
+            if reset {
+                child
+                    .style
+                    .push(declaration(sm::StyleProperty::WordBreak, keyword("normal")));
+            }
+            root.children.push(sm::Node::Element(child));
+            let tree = layout_test_tree(root);
+            let lines = &box_by_id(&tree, "root").text_lines;
+            let mut output = Vec::<String>::new();
+            for fragment in lines {
+                if output.len() <= fragment.line {
+                    output.push(String::new());
+                }
+                output.last_mut().expect("line").push_str(&fragment.text);
+            }
+            output
+        };
+        // The whole word fits an empty line. Only break-all fills the first line.
+        assert_eq!(layout(30.0, "pre-wrap", false), ["ab cde", "fg"]);
+        assert_eq!(layout(60.0, "pre-wrap", false), ["ab cdefg"]);
+        assert_eq!(layout(30.0, "pre-wrap", true), ["ab ", "cdefg"]);
+        for mode in ["nowrap", "pre"] {
+            assert_eq!(layout(30.0, mode, false), ["ab cdefg"]);
+        }
+    }
+
+    #[test]
+    fn word_break_on_plain_text_is_not_emergency_wrapping() {
+        let layout = |property, value| {
+            let mut root = sized_text_root("root", "ab cdefg", 30.0);
+            root.style.push(declaration(property, keyword(value)));
+            let tree = layout_test_tree(root);
+            box_by_id(&tree, "root")
+                .text_lines
+                .iter()
+                .map(|line| line.text.clone())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            layout(sm::StyleProperty::WordBreak, "break-all"),
+            ["ab cde", "fg"]
+        );
+        assert_eq!(
+            layout(sm::StyleProperty::OverflowWrap, "break-word"),
+            ["ab", "cdefg"]
+        );
+    }
+
+    #[test]
+    fn word_break_does_not_guess_non_ascii_boundaries() {
+        let mut root = sized_text_root("root", "aébc", 12.0);
+        root.style.push(declaration(
+            sm::StyleProperty::WordBreak,
+            keyword("break-all"),
+        ));
+        let tree = layout_test_tree(root);
+        let node = box_by_id(&tree, "root");
+        assert!(
+            node.unresolved
+                .iter()
+                .any(|reason| reason.starts_with("wordBreak:"))
+        );
+        assert_eq!(node.text_lines[0].text, "aéb");
     }
 
     #[test]

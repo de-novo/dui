@@ -597,11 +597,12 @@ function main(): void {
     "style.breakInside=avoid-page",
     "style.breakInside=avoid-region",
   ]);
-  const multicolWithoutOfficialProof = new Set(["style.columnFill=balance-all"]);
+  const lacksOfficialProof = (cell: Cell): boolean =>
+    cell.id === "style.columnFill=balance-all" || cell.property === "wordBreak";
   const unsupportedReason = (cell: Cell): string | undefined => {
     if (cell.id === "style.borderWidth=length:percent") return "assertion-failed";
     if (multicolAssertionFailures.has(cell.id)) return "assertion-failed";
-    if (multicolWithoutOfficialProof.has(cell.id)) return "no-official-renderer-proof";
+    if (lacksOfficialProof(cell)) return "no-official-renderer-proof";
     if (isInvalidInherit(cell)) return "no-official-renderer-proof";
     if (isUnimplementedStyle(cell)) return "not-implemented";
     if (cell.value?.kind === "unresolved") return "placeholder-only";
@@ -610,9 +611,7 @@ function main(): void {
   for (const cell of derived.cells) {
     const reason = unsupportedReason(cell);
     const skipFixture =
-      isInvalidInherit(cell) ||
-      isUnimplementedStyle(cell) ||
-      multicolWithoutOfficialProof.has(cell.id);
+      isInvalidInherit(cell) || isUnimplementedStyle(cell) || lacksOfficialProof(cell);
     const styleBuilt =
       !skipFixture && cell.group === "style" ? buildStyleCell(cell, derived.acceptance) : undefined;
     const specialBuilt = styleBuilt || skipFixture ? undefined : buildSpecialCell(cell);

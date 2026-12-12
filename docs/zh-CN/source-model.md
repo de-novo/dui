@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-12: 英文版新增了继承的 `wordBreak` 在 ASCII 文本中的换行范围和限制，译文尚未同步 (#1044).
 > 2026-12-11：英文版将 browserless 执行内存上限改为在固定 checkpoint 强制 GC 后测量的 V8 heap+external 字节，并保留更大的 RSS 安全上限（#1023）。本译文尚未同步。
 > 2026-12-11：英文版新增规则说明：unresolved position/inset 不得当作初始值 `static`/`auto` 已证明；scheme 未证明时以 normal-flow 近似标明，scheme 已证明但 inset unresolved 时以 proven-scheme 近似标明，并记录 geometry exclusion reason（#1017）。本译文尚未同步。
 > 也未同步虚拟 MessageChannel/window postMessage 任务、确定性 requestIdleCallback、scheduler.postTask/TaskController 优先级与中止，以及缺失参考浏览器全局 API 的 missingBrowserApis 执行证据规则（#1002）。

@@ -2746,6 +2746,10 @@ impl<'a> Sheet<'a> {
         if matches!(property, P::Background | P::Color) && raw.starts_with("color-mix(") {
             return alpha_mix(raw, vars);
         }
+        if property == P::WordBreak {
+            let value = dui_css::typed_value("word-break", raw);
+            return m::accepts_style_value(property, &value).then_some(value);
+        }
         let keywords: &[&str] = match property {
             P::ColorScheme => &["normal", "light", "dark"],
             P::BorderCollapse => &["collapse", "separate"],
@@ -6050,6 +6054,22 @@ mod tests {
                 assert_eq!(value, "padding-box")
             }
             other => panic!("expected background-clip padding-box, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn built_word_break_is_independent_of_overflow_wrap() {
+        use dui_core::source_model::{StyleProperty as P, StyleValue as V};
+        let el = apply_built(
+            ".label{word-break:BREAK-ALL;overflow-wrap:normal}",
+            r#"export function A() { return <span className="label" />; }"#,
+            "span",
+            Some("label"),
+        );
+        for (property, expected) in [(P::WordBreak, "break-all"), (P::OverflowWrap, "normal")] {
+            assert!(
+                matches!(length_declaration(&el, property), Some(V::Keyword { value }) if value == expected)
+            );
         }
     }
 

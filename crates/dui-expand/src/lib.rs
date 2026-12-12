@@ -11142,6 +11142,38 @@ mod tests {
     }
 
     #[test]
+    fn built_word_break_inherits_and_unsupported_values_stay_unresolved() {
+        for value in ["break-all", "normal", "keep-all"] {
+            let mut source = model(vec![component(
+                "root",
+                element("root@0", "div", vec![element("root@1", "span", vec![])]),
+                vec![],
+            )]);
+            source.extractor.name = "dui-lang-html".into();
+            let rule = custom_property_rule("break", 1, "word-break", value);
+            source.built_css_cascade = Some(sm::BuiltCssCascade {
+                candidate_sets: vec![sm::BuiltCssCandidateSet {
+                    id: "expanded-element-candidates".into(),
+                    rule_ids: vec![rule.id.clone()],
+                }],
+                rules: vec![rule],
+                ..empty_built_css_cascade()
+            });
+            let expanded = expand(&source, BTreeMap::new()).expect("expansion");
+            let root = &root_component(&expanded.model).root;
+            let child = find_element(root, "span").expect("child");
+            let inherited = style_value(child, sm::StyleProperty::WordBreak);
+            if value == "keep-all" {
+                assert!(matches!(inherited, sm::StyleValue::Unresolved { .. }));
+            } else {
+                assert!(
+                    matches!(inherited, sm::StyleValue::Keyword { value: actual } if actual == value)
+                );
+            }
+        }
+    }
+
+    #[test]
     fn transform_origin_cascade_winner_projects_both_model_axes() {
         let expanded = expand_with_transform_origin_rules(vec![
             transform_origin_rule("r0", 0, "left top"),

@@ -231,6 +231,21 @@ fn additive_v1_properties_layer_role_sp_motion_and_capabilities_round_trip() {
 }
 
 #[test]
+fn word_break_requires_an_aware_reader_and_its_own_keywords() {
+    let mut doc = reference();
+    let style = &mut doc["components"][0]["root"]["style"][0];
+    style["property"] = json!("wordBreak");
+    style["value"] = json!({"kind":"keyword", "value":"break-all"});
+    let json = doc.to_string();
+    SourceModel::from_json(&json).expect("current reader");
+    let errors = SourceModel::from_json_with_capabilities(&json, &ReaderCapabilities::base())
+        .expect_err("old reader");
+    assert!(errors.iter().any(|e| e.message.contains("WordBreak")));
+    doc["components"][0]["root"]["style"][0]["value"]["value"] = json!("anywhere");
+    assert!(!rust_errors(&doc).is_empty());
+}
+
+#[test]
 fn strict_base_reader_rejects_additive_features_cleanly() {
     let text = additive_v1_document().to_string();
     let errors = SourceModel::from_json_with_capabilities(&text, &ReaderCapabilities::base())
