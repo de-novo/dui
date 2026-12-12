@@ -24,6 +24,7 @@ mod layout_boxes;
 mod layout_reads;
 mod live;
 mod mcp;
+mod message_source;
 mod native_capture;
 mod native_map;
 mod nextjs;
@@ -888,6 +889,7 @@ CAPTURE
       --force | --no-cache                Bypass content-addressed cache
       --changed-since REF                 Report screens affected since Git ref
   dui recheck RUN [PROJECT [MANIFEST]]    Re-render unsuccessful cells with current project conditions
+  dui message-source PROJECT MODEL NODE --locale LOCALE [--preview TEXT]  Trace a mapped JSX message without writing
   dui model PROJECT ENTRY.tsx [--built-css FILE [--viewport-width PX] [--root-attribute NAME=VALUE]]  Print the TSX source model as JSON
   dui show FILE | RUN_DIR FILE            Print a stored JSON artifact in human-readable form
   dui scan [PROJECT] [MANIFEST]           Print compiler facts, controls, and auto-mocks (no browser)
@@ -1277,6 +1279,11 @@ fn run_with(mut args: Vec<std::ffi::OsString>) -> Reply {
         && cmd == "expand"
     {
         return expand_command(tail);
+    }
+    if let [cmd, tail @ ..] = args.as_slice()
+        && cmd == "message-source"
+    {
+        return message_source::command(tail);
     }
     if let [cmd, tail @ ..] = args.as_slice()
         && cmd == "layout-boxes"

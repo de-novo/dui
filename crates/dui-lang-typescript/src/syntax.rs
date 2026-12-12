@@ -827,6 +827,14 @@ fn installed_relative_javascript(root: &Path, from: &str, request: &str) -> Opti
         .find_map(|candidate| relative(root, &candidate))
 }
 
+/// Recheck an authored relative import without starting a compiler or scanning packages.
+pub(crate) fn relative_import(root: &Path, from: &str, request: &str) -> Option<String> {
+    if !request.starts_with("./") && !request.starts_with("../") {
+        return None;
+    }
+    resolve(root, from, request, &[], &mut Default::default())
+}
+
 fn resolve(
     root: &Path,
     from: &str,
@@ -2089,7 +2097,7 @@ fn first_error_node(tree: &Tree) -> Option<Ast<'_>> {
     Some(root)
 }
 
-fn location_from_byte_range(path: &str, src: &str, start: u32, end: u32) -> Location {
+pub(crate) fn location_from_byte_range(path: &str, src: &str, start: u32, end: u32) -> Location {
     let mut start = (start as usize).min(src.len());
     while start > 0 && !src.is_char_boundary(start) {
         start -= 1;
