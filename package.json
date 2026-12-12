@@ -22,7 +22,7 @@
     "check:transitions": "tsc --project scripts && cargo build --locked && node scripts/check-transitions.mts",
     "check:comments": "tsc --project scripts && cargo build --locked && node scripts/check-comments.mts",
     "check:audit": "tsc --project scripts && cargo build --locked && node scripts/check-audit.mts",
-    "test:oracle-alignment": "node --test scripts/oracle-alignment.test.mts scripts/audit-chrome-oracle.test.mts",
+    "test:oracle-alignment": "node --test scripts/oracle-alignment.test.mts scripts/oracle-provenance.test.mts scripts/audit-chrome-oracle.test.mts",
     "check:design-audit": "tsc --project scripts && cargo build --locked && node scripts/check-design-audit.mts",
     "check:query-params": "tsc --project scripts && cargo build --locked && node scripts/check-query-params.mts",
     "check:p2-rules": "tsc --project scripts && cargo build --locked && node scripts/check-p2-rules.mts",

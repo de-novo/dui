@@ -118,6 +118,16 @@ GitHub의 **Compare base and head captures** 검사는 PR이 열리거나 갱신
 
 지도는 먼저 캡처 정보로 프레임 크기를 추정한다. 렌더링 후에는 캡션을 포함한 카드의 실측 높이로 행 위치와 연결선 여백을 계산한다. 이미지가 로드되거나 카드 크기가 바뀌면 배치를 갱신한다.
 
+### 참조 비교의 출처 근거
+
+`scripts/audit-chrome-oracle.mts` 또는 `scripts/compare-geometry.mts`의 결과를 회귀 근거로 쓰기 전에 보고서의 `provenance`를 확인한다. 두 도구는 같은 선택 입력을 받으며 점수나 제외 규칙을 바꾸지 않는다.
+
+1. 확장에 쓴 프로덕션 빌드 산출물 전체와 참조를 캡처할 때 제공한 산출물 전체를 보존한다. 수집 시점에 각 불변 아카이브의 SHA-256을 기록하고 `--model-build-sha256 HEX --chrome-build-sha256 HEX`로 두 해시를 전달한다. 도구는 이 기록을 신뢰한다. 모르는 해시는 생략한다. 소스 리비전이나 스타일시트 해시, 같은 디렉터리 이름만으로 두 빌드를 식별할 수 없다.
+2. 기록한 확장 크기를 `--model-width PX --model-height PX`로 전달한다. `--boxes`를 쓰면 저장된 박스가 같은 확장과 뷰포트에서 나왔는지 확인한다. Chrome 덤프는 `viewport`와 최종 `url`을 제공한다. 최종 경로를 `executedDocument.url` 또는 컴포넌트의 유일한 화면 경로와 대조한다. 쿼리와 프래그먼트 차이도 반영한다.
+3. 같은 단계를 비교한다. 참조가 `settle.settled: true`이면 `dui expand --execute --execute-time-ms N`으로 제공된 `settle` 시점을 선택하고 `executedDocument.time.selection`을 확인한다. 초기 HTML 문서에는 스크립트 효과가 아직 반영되지 않았다. 통합 실행 결과로는 정확한 단계를 입증할 수 없다.
+
+`matched`일 때만 이 필드들의 일치가 확인된다. 행의 변화를 회귀로 판단하기 전에 참조 유효성과 기존 검증 제외 항목을 확인한다. `inconsistent` 또는 `insufficient`이면 원본 행은 탐색에만 쓴다. `conflicts`와 `missing`을 확인하고 조건이 맞는 근거를 다시 수집한다. `provenance`가 없는 이전 보고서도 탐색에만 쓴다.
+
 ### 뷰어 디자인 시스템
 
 웹 뷰어는 Tailwind CSS 4.3.5와 shadcn/ui의 Base UI 프리셋(`base-nova`)을 쓴다. 공통 버튼과 대화상자는 shadcn CLI 4.23.0으로 생성하고 `@base-ui/react` 1.9.0으로 동작한다. Tailwind와 화면 지도는 같은 테마 토큰을 쓴다.

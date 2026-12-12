@@ -33,8 +33,14 @@ import {
   type Json,
 } from "./oracle-alignment.mts";
 import { analyzeGeometry, type GeometryInput, type Rect } from "./geometry-root-causes.mts";
+import {
+  comparisonProvenance,
+  provenanceSummary,
+  provenanceUsage,
+  type ProvenanceArgs,
+} from "./oracle-provenance.mts";
 
-type Args = Record<string, string> & { alignment?: "identity" | "order" };
+type Args = ProvenanceArgs & Record<string, string> & { alignment?: "identity" | "order" };
 
 function args(argv: string[]): Args {
   const out: Args = {};
@@ -383,7 +389,7 @@ function main(): void {
   const options = args(process.argv.slice(2));
   if (!options.model || !options.component || !options.chrome) {
     console.error(
-      "usage: node scripts/compare-geometry.mts --model expanded.json --component COMPONENT --chrome chrome.json [--out report.json] [--boxes-out boxes.json] [--boxes boxes.json] [--width PX] [--height PX] [--alignment identity|order] [--color-scheme light|dark]",
+      `usage: node scripts/compare-geometry.mts --model expanded.json --component COMPONENT --chrome chrome.json [--out report.json] [--boxes-out boxes.json] [--boxes boxes.json] [--width PX] [--height PX] [--alignment identity|order] [--color-scheme light|dark] ${provenanceUsage}`,
     );
     process.exit(2);
   }
@@ -794,6 +800,20 @@ function main(): void {
         independentParentFrame: row.independentParentFrame,
       }));
     const report = {
+      provenance: comparisonProvenance(
+        model,
+        options.component,
+        chrome,
+        options,
+        // A frozen boxes array records no viewport. Only check independently
+        // supplied dimensions in that case, never infer them from the reference.
+        precomputedBoxes
+          ? {
+              width: options.width === undefined ? undefined : width,
+              height: options.height === undefined ? undefined : height,
+            }
+          : { width, height },
+      ),
       model: options.model,
       chrome: options.chrome,
       component: options.component,
@@ -861,6 +881,7 @@ function main(): void {
       worst,
       rows,
     };
+    console.log(provenanceSummary(report.provenance));
     const output = JSON.stringify(report, null, 2);
     if (options.out) writeFileSync(options.out, `${output}\n`);
     const pct = (share: number) => `${(share * 100).toFixed(1)}%`;

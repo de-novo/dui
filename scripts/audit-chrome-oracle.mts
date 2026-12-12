@@ -26,10 +26,16 @@ import {
   isDefaultComputedValue,
   missingAuditProperties,
 } from "./oracle-missing.mts";
+import {
+  comparisonProvenance,
+  provenanceSummary,
+  provenanceUsage,
+  type ProvenanceArgs,
+} from "./oracle-provenance.mts";
 
 type Json = Record<string, any>;
 
-type Args = {
+type Args = ProvenanceArgs & {
   model?: string;
   component?: string;
   chrome?: string;
@@ -1327,7 +1333,7 @@ function main(): void {
   const options = args(process.argv.slice(2));
   if (!options.model || !options.component || !options.chrome) {
     console.error(
-      "usage: node scripts/audit-chrome-oracle.mts --model expanded.json --component COMPONENT --chrome chrome.json [--out report.json] [--alignment identity|order] [--fail-on-wrong]",
+      `usage: node scripts/audit-chrome-oracle.mts --model expanded.json --component COMPONENT --chrome chrome.json [--out report.json] [--alignment identity|order] [--fail-on-wrong] ${provenanceUsage}`,
     );
     process.exit(2);
   }
@@ -1832,6 +1838,7 @@ ${dom.computed.backgroundSize}`
     }
   }
   const report = {
+    provenance: comparisonProvenance(model, options.component, chrome, options),
     model: options.model,
     chrome: options.chrome,
     component: options.component,
@@ -1861,6 +1868,7 @@ ${dom.computed.backgroundSize}`
     droppedRows: rows.filter((row) => row.outcome === "dropped"),
     rows,
   };
+  console.log(provenanceSummary(report.provenance));
   const output = JSON.stringify(report, null, 2);
   if (options.out) writeFileSync(options.out, `${output}\n`);
   console.log(

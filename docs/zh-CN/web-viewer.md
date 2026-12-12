@@ -118,6 +118,16 @@ GitHub 的 **Compare base and head captures** 检查在 PR 打开或更新时运
 
 地图先根据捕获数据估算画框尺寸。渲染后，使用包含标题的卡片实测高度计算行位置和连线间距。图片加载或卡片尺寸变化时，地图会重新布局。
 
+### 参考比较的来源证据
+
+将 `scripts/audit-chrome-oracle.mts` 或 `scripts/compare-geometry.mts` 的结果用作回归证据前，先检查报告中的 `provenance`。两个工具接受相同的可选证据，不改变评分或排除规则。
+
+1. 冻结展开所用的完整生产构建产物和采集参考时服务器提供的完整产物。采集时记录各自不可变归档的 SHA-256，通过 `--model-build-sha256 HEX --chrome-build-sha256 HEX` 传入两个摘要。工具信任这些记录。未知的摘要请省略。源码修订号、样式表哈希或相同的目录名都无法确定两个构建的身份。
+2. 通过 `--model-width PX --model-height PX` 传入已记录的展开尺寸。使用 `--boxes` 时，确认保存的框来自同一次展开和同一视口。Chrome 转储提供 `viewport` 和最终 `url`。对照 `executedDocument.url` 或组件唯一的屏幕路由检查最终路由。查询参数和片段的差异也计入比较。
+3. 比较相同阶段。对于 `settle.settled: true` 的参考，通过 `dui expand --execute --execute-time-ms N` 选择可用的 `settle` 时间，并检查 `executedDocument.time.selection`。初始 HTML 文档尚未反映脚本效果。合并执行结果无法证明确切阶段。
+
+只有 `matched` 表示上述字段一致。将行变化归因于回归前，先检查参考的有效性及现有验证排除项。对于 `inconsistent` 或 `insufficient`，原始行仅供探索。查看 `conflicts` 和 `missing`，再重新采集兼容的证据。缺少 `provenance` 的旧报告也仅供探索。
+
 ### 查看器设计系统
 
 预览使用 Tailwind CSS 4.3.5 和 shadcn/ui 的 Base UI 预设（`base-nova`）。通用按钮与对话框由 shadcn CLI 4.23.0 生成，运行时使用 `@base-ui/react` 1.9.0。Tailwind 与屏幕地图共用主题变量。
