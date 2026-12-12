@@ -494,6 +494,9 @@ export function referenceCssFor(
     case "whiteSpace":
       pushKeyword(css, "white-space", value);
       break;
+    case "wordBreak":
+      pushKeyword(css, "word-break", value);
+      break;
     case "fontOpticalSize":
       if (keywordValue === "auto") push(css, "font-optical-sizing", "auto");
       else if (value.kind === "length" && value.unit === "px") {
@@ -690,6 +693,7 @@ const INHERITED_PROPERTIES = new Set([
   "tabSize",
   "visibility",
   "whiteSpace",
+  "wordBreak",
   "writingDirection",
 ]);
 

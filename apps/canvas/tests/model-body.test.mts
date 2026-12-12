@@ -717,6 +717,44 @@ test("a transform with an unproven origin stays unpainted", () => {
   assert.ok(res.unresolved.some((entry) => entry.includes("transform: translate(10px, 20px);")));
 });
 
+test("word-break reaches both canvas documents without inventing an unresolved value", () => {
+  const model = modelWithRoot({
+    id: "line",
+    kind: "element",
+    tag: "pre",
+    style: [
+      {
+        property: "wordBreak",
+        value: { kind: "keyword", value: "break-all" },
+        from: { text: "word-break: break-all" },
+      },
+    ],
+    children: ["normal", "inherit", "unknown"].map((value) => ({
+      id: value,
+      kind: "element",
+      tag: "span",
+      style: [
+        {
+          property: "wordBreak",
+          value:
+            value === "unknown"
+              ? { kind: "unresolved", text: "var(--break)", reason: "unknown keyword" }
+              : { kind: "keyword", value },
+          from: { text: "word-break: " + value },
+        },
+      ],
+    })),
+  });
+  const result = withMockDom(() => drawModel(model, "src/Page.tsx#Page", { width: 390 }));
+  for (const output of [result.markup, result.html]) {
+    assert.match(output, /data-model-node="line"[^>]*word-break:break-all/);
+    assert.match(output, /data-model-node="normal"[^>]*word-break:normal/);
+    assert.match(output, /data-model-node="inherit"[^>]*word-break:inherit/);
+    assert.doesNotMatch(output, /data-model-node="unknown"[^>]*word-break:/);
+  }
+  assert.equal(result.unresolved.length, 1);
+});
+
 test("unresolved position and position-dependent insets are neutralized and labelled as unverified", () => {
   const declaration = (
     property: string,

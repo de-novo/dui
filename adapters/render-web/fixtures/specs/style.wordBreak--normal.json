@@ -1,0 +1,130 @@
+{
+  "cell": "style.wordBreak=normal",
+  "input": {
+    "fontScale": 1.5
+  },
+  "views": [
+    {
+      "width": 390,
+      "height": 844,
+      "targetStage": {
+        "x": 0,
+        "y": 0,
+        "width": 180,
+        "height": 120
+      },
+      "referenceStage": {
+        "x": 0,
+        "y": 128,
+        "width": 180,
+        "height": 120
+      },
+      "baselineStage": {
+        "x": 0,
+        "y": 256,
+        "width": 180,
+        "height": 120
+      },
+      "input": {
+        "fontScale": 1.5
+      },
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; word-break: break-all; word-break: normal; color: #111111\">LongUnbrokenLabel</div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; word-break: break-all; color: #111111\">LongUnbrokenLabel</div></div>",
+      "actions": [],
+      "assertions": [
+        {
+          "type": "regionEqual",
+          "target": {
+            "x": 0,
+            "y": 0,
+            "width": 180,
+            "height": 120
+          },
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "tolerance": 2
+        },
+        {
+          "type": "regionsDiffer",
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "baseline": {
+            "x": 0,
+            "y": 256,
+            "width": 180,
+            "height": 120
+          }
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "height": 920,
+      "targetStage": {
+        "x": 0,
+        "y": 0,
+        "width": 180,
+        "height": 120
+      },
+      "referenceStage": {
+        "x": 0,
+        "y": 128,
+        "width": 180,
+        "height": 120
+      },
+      "baselineStage": {
+        "x": 0,
+        "y": 256,
+        "width": 180,
+        "height": 120
+      },
+      "input": {
+        "fontScale": 1.5
+      },
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; word-break: break-all; word-break: normal; color: #111111\">LongUnbrokenLabel</div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; word-break: break-all; color: #111111\">LongUnbrokenLabel</div></div>",
+      "actions": [],
+      "assertions": [
+        {
+          "type": "regionEqual",
+          "target": {
+            "x": 0,
+            "y": 0,
+            "width": 180,
+            "height": 120
+          },
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "tolerance": 2
+        },
+        {
+          "type": "regionsDiffer",
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "baseline": {
+            "x": 0,
+            "y": 256,
+            "width": 180,
+            "height": 120
+          }
+        }
+      ]
+    }
+  ]
+}

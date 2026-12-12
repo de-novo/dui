@@ -6971,6 +6971,7 @@ fn style_css_property(property: sm::StyleProperty) -> Option<&'static str> {
         P::VerticalAlign => "vertical-align",
         P::TextTransform => "text-transform",
         P::WhiteSpace => "white-space",
+        P::WordBreak => "word-break",
         P::OverflowWrap => "overflow-wrap",
         P::BackdropBlur => "backdrop-filter",
         P::BorderStyle => "border-style",
@@ -7088,6 +7089,7 @@ fn model_property_for_css_property(css_property: &str) -> Option<sm::StyleProper
         "vertical-align" => P::VerticalAlign,
         "text-transform" => P::TextTransform,
         "white-space" => P::WhiteSpace,
+        "word-break" => P::WordBreak,
         "overflow-wrap" | "word-wrap" => P::OverflowWrap,
         "backdrop-filter" => P::BackdropBlur,
         "border-style" => P::BorderStyle,
@@ -10426,7 +10428,7 @@ struct InheritedFontContext {
     font_minimums: Option<sm::FontSizeMinimums>,
 }
 
-const INHERITED_PROPERTIES: [sm::StyleProperty; 15] = [
+const INHERITED_PROPERTIES: [sm::StyleProperty; 16] = [
     sm::StyleProperty::FontSize,
     sm::StyleProperty::Color,
     sm::StyleProperty::FontFamily,
@@ -10437,6 +10439,7 @@ const INHERITED_PROPERTIES: [sm::StyleProperty; 15] = [
     sm::StyleProperty::TextAlign,
     sm::StyleProperty::TextTransform,
     sm::StyleProperty::WhiteSpace,
+    sm::StyleProperty::WordBreak,
     sm::StyleProperty::OverflowWrap,
     sm::StyleProperty::Visibility,
     sm::StyleProperty::TabSize,
@@ -11128,6 +11131,7 @@ fn inherited_property_css(property: sm::StyleProperty) -> Option<&'static str> {
         P::TextAlign => "text-align",
         P::TextTransform => "text-transform",
         P::WhiteSpace => "white-space",
+        P::WordBreak => "word-break",
         P::OverflowWrap => "overflow-wrap",
         P::Visibility => "visibility",
         P::TabSize => "tab-size",
@@ -11160,7 +11164,7 @@ fn initial_inherited_value(css_property: &str) -> Option<sm::StyleValue> {
             value: "visible".into(),
         }),
         "tab-size" => Some(sm::StyleValue::Number { value: 8.0 }),
-        "overflow-wrap" => Some(sm::StyleValue::Keyword {
+        "word-break" | "overflow-wrap" => Some(sm::StyleValue::Keyword {
             value: "normal".into(),
         }),
         "caption-side" => Some(sm::StyleValue::Keyword {
@@ -11254,10 +11258,9 @@ fn inherited_context(
     // ancestor, so the initial value seeded at the root is not proven while one applies.
     let unknown_sheets_apply = !applicable_unknown_sheets(table, viewport, color_scheme).is_empty();
     for property in INHERITED_PROPERTIES {
-        // Visibility and tab-size are never seeded from their initial values: only a proven
-        // ancestor declaration may supply them, so an unproven chain stays absent.
+        // Keep sparse inherited properties absent until a declaration supplies them.
         if let Some(css_property) = inherited_property_css(property)
-            && !matches!(css_property, "visibility" | "tab-size")
+            && !matches!(css_property, "visibility" | "tab-size" | "word-break")
         {
             let initial = if property == sm::StyleProperty::FontSize {
                 root_default_font_state.map(|state| sm::StyleValue::Length {
@@ -11669,6 +11672,11 @@ fn inherited_specified_value(
         sm::StyleValue::Unresolved { ref text, .. }
             if property == sm::StyleProperty::FontSize && is_css_math_expression(text) =>
         {
+            InheritedSpecified::Value(index, value)
+        }
+        // An unsupported word-break still overrides an ancestor's break-all. Carry
+        // that uncertainty through descendants until a known declaration resets it.
+        sm::StyleValue::Unresolved { .. } if property == sm::StyleProperty::WordBreak => {
             InheritedSpecified::Value(index, value)
         }
         sm::StyleValue::Unresolved { .. } => InheritedSpecified::Unknown,

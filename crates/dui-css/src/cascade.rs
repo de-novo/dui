@@ -2017,6 +2017,16 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
             "CSS custom property depends on the element cascade environment",
         );
     }
+    if css_property == "word-break" {
+        let value = raw.to_ascii_lowercase();
+        return if matches!(value.as_str(), "normal" | "break-all")
+            || css_wide_keyword(raw).is_some()
+        {
+            m::StyleValue::Keyword { value }
+        } else {
+            raw_unresolved(raw, "Unsupported word-break value")
+        };
+    }
     let grid_line_property = matches!(
         css_property,
         "grid-column-start" | "grid-column-end" | "grid-row-start" | "grid-row-end"
@@ -3602,6 +3612,7 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::VerticalAlign => "vertical-align",
         P::TextTransform => "text-transform",
         P::WhiteSpace => "white-space",
+        P::WordBreak => "word-break",
         P::OverflowWrap => "overflow-wrap",
         P::BackdropBlur => "backdrop-filter",
         P::BorderStyle => "border-style",
@@ -4902,6 +4913,23 @@ mod tests {
                 .any(|declaration| declaration.css_property == "color")
         );
         assert_eq!(table.rules[3].selector, ".after");
+    }
+
+    #[test]
+    fn word_break_preserves_css_wide_keywords_and_rejects_emergency_wrapping() {
+        for (raw, expected) in [
+            ("BREAK-ALL", "break-all"),
+            ("initial", "initial"),
+            ("unset", "unset"),
+        ] {
+            assert!(
+                matches!(typed_value("word-break", raw), m::StyleValue::Keyword { value } if value == expected)
+            );
+        }
+        assert!(matches!(
+            typed_value("word-break", "break-word"),
+            m::StyleValue::Unresolved { .. }
+        ));
     }
 
     #[test]
