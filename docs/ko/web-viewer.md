@@ -33,6 +33,8 @@ dui 빌드에서 클라이언트를 빌드하고 진입 페이지와 해시가 �
 
 `dui map . --entry src/App.tsx`는 TSX 소스 모델에서 화면과 이동 관계를 추출한다. 아카이브에는 `source-model.json`, 뷰어 그래프, 소스 위치와 미해결 이동 정보가 저장된다. 서버, 앱 빌드, 브라우저 없이 실행된다. `dui.json`이 없으면 `src/App.tsx` 또는 `App.tsx` 중 유일한 후보를 자동 선택한다. 해당 후보가 없으면 프로젝트 루트와 `src/` 바로 아래의 TSX 모듈이 하나일 때 이를 선택한다. 픽셀 증거는 실행 가능한 앱에서 `dui map . --capture`로 수집한다. `source-model.json`, `source-inputs.json`, `graph.json`, `report.json`은 compact JSON이다. `dui show RUN_DIR FILE`로 그중 아무 파일이나 사람이 읽기 쉬운 형태로 출력할 수 있다.
 
+수정 전후 파일은 각각 2 MiB 이하여야 한다. 임시 프로젝트에서 검증을 재현하는 명령은 다음과 같다. `cargo test -p dui --test source_edit --locked -- --nocapture`
+
 캡처마다 썸네일 `thumb-IMAGE`도 생긴다. 폭 200 px짜리 사본으로, 캡처가 끝난 뒤에 쓰고 없어지면 다시 쓴다. 지도 카드가 화면에서 200 기기 픽셀 이하로 그려지면 썸네일을, 그보다 넓으면 PNG를 그린다. 그래서 화면 수백 개를 축소해 본 지도도 원본 크기 캡처를 모두 불러오지 않는다. 카드는 뷰포트 가까이에 올 때만 이미지를 불러온다. 검증 근거는 계속 PNG다.
 
 실행 중인 로컬 웹 앱은 `dui map . --url http://localhost:4200/`로 지도화한다. dui는 지정한 주소에서 시작해 서버가 보내는 HTML의 같은 출처 링크를 따라간다. `--capture`를 주면 페이지마다 Chromium에서 렌더링해 렌더링된 페이지의 링크를 따라가고 레이아웃 검사를 수행한다. Angular를 포함한 웹 프레임워크가 이 경로를 공유한다. Vite 프로젝트에서는 라우터도 먼저 읽는다. 그래서 링크로 닿지 않는 라우트도 지도에 넣고, `screenDiscovery.mode`는 `router+links`가 된다. `configureServer` 미들웨어나 `server.proxy`처럼 dev 서버가 필요한 앱에 이 방법을 쓴다. 내장 호스트에서 이런 앱이 빈 화면으로 렌더링되면 리포트의 `screenDiscovery.devServerHint`가 그 사실을 알려 준다. 라우트, 가드, 컴포넌트 입력과 상태를 소스에서 찾으려면 프로젝트의 컴파일러와 라우터에 맞는 규칙이 필요하다.

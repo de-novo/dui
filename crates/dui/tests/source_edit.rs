@@ -1,0 +1,270 @@
+//! Reproduce with cargo test -p dui --test source_edit --locked -- --nocapture
+#![cfg(unix)]
+
+use serde_json::{Value, json};
+use std::{
+    fs,
+    io::Write,
+    os::unix::fs::{MetadataExt, symlink},
+    path::Path,
+    process::{Command, Stdio},
+};
+
+const ORIGINAL: &str =
+    "// Ready ☀\r\nexport function App() { return <main><h1>Ready</h1><p>Control</p></main> }\r\n";
+const UPDATED: &str = "// Ready ☀\r\nexport function App() { return <main><h1>Complete</h1><p>Control</p></main> }\r\n";
+
+fn command(root: &Path) -> Command {
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_dui"));
+    cmd.current_dir(root)
+        .env("HOME", root.join("home"))
+        .env("DUI_CHROMIUM", root.join("no-browser"))
+        .env("DUI_OFFLINE", "1");
+    cmd
+}
+
+fn preview() -> Value {
+    json!({"op":"preview","project":".","entry":"src/App.tsx","before":"Ready","after":"Complete"})
+}
+
+fn edit(root: &Path, request: &Value, success: bool) -> Value {
+    let output = command(root)
+        .args(["source-edit", &request.to_string()])
+        .output()
+        .expect("edit");
+    assert_eq!(output.status.success(), success, "{output:?}");
+    serde_json::from_slice(&output.stdout).expect("reply")
+}
+
+fn fixture() -> tempfile::TempDir {
+    let dir = tempfile::tempdir().expect("temp project");
+    fs::create_dir(dir.path().join("src")).expect("src");
+    fs::write(dir.path().join("src/App.tsx"), ORIGINAL).expect("fixture");
+    dir
+}
+
+fn map(root: &Path) -> Value {
+    let output = command(root)
+        .args(["map", ".", "--entry", "src/App.tsx"])
+        .output()
+        .expect("map");
+    assert!(output.status.success(), "{output:?}");
+    let report: Value = serde_json::from_slice(&output.stdout).expect("report");
+    assert_eq!(report.get("browser"), Some(&Value::Null));
+    let archive = Path::new(report["output"].as_str().expect("archive"));
+    let model: Value =
+        serde_json::from_slice(&fs::read(archive.join("source-model.json")).expect("read model"))
+            .expect("model");
+    let children = &model["components"][0]["root"]["children"];
+    let values = json!([
+        children[0]["children"][0]["parts"][0]["value"],
+        children[1]["children"][0]["parts"][0]["value"]
+    ]);
+    println!("fresh map browser=null {values}");
+    values
+}
+
+#[test]
+fn cli_preview_mcp_apply_and_independent_maps() {
+    let dir = fixture();
+    let root = dir.path();
+    let path = root.join("src/App.tsx");
+    let inode = fs::metadata(&path).expect("meta").ino();
+    let mut request = preview();
+    let result = edit(root, &request, true);
+    assert_eq!(result["written"], false);
+    assert_eq!(
+        result["source"]["location"]["start"],
+        ORIGINAL.find("Ready</").expect("range")
+    );
+    assert_eq!(fs::read(&path).expect("preview"), ORIGINAL.as_bytes());
+    assert_eq!(fs::metadata(&path).expect("meta").ino(), inode);
+    assert!(!root.join("home").exists());
+    assert_eq!(map(root), json!(["Ready", "Control"]));
+    request["op"] = json!("apply");
+    request["token"] = result["token"].clone();
+    let mut child = command(root)
+        .arg("mcp")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .expect("mcp");
+    let call = json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"source_edit","arguments":request}});
+    writeln!(child.stdin.take().expect("stdin"), "{call}").expect("send");
+    let output = child.wait_with_output().expect("mcp reply");
+    let reply: Value = serde_json::from_slice(&output.stdout).expect("rpc");
+    assert_eq!(reply["result"]["isError"], false, "{reply}");
+    let applied: Value = serde_json::from_str(
+        reply["result"]["content"][0]["text"]
+            .as_str()
+            .expect("content"),
+    )
+    .expect("result");
+    assert_eq!(applied["status"], "applied");
+    assert_eq!(applied["remap"]["sha256"], result["nextSha256"]);
+    assert_eq!(applied["remap"]["text"], "Complete");
+    assert_eq!(fs::read(&path).expect("apply"), UPDATED.as_bytes());
+    println!(
+        "-{}\n+{}",
+        ORIGINAL.lines().nth(1).expect("old"),
+        UPDATED.lines().nth(1).expect("new")
+    );
+    assert_eq!(map(root), json!(["Complete", "Control"]));
+    edit(root, &request, false);
+    assert_eq!(fs::read(&path).expect("retry"), UPDATED.as_bytes());
+}
+
+#[test]
+fn stale_ambiguous_dynamic_and_busy_targets_are_untouched() {
+    let dir = fixture();
+    let root = dir.path();
+    let path = root.join("src/App.tsx");
+    let mut request = preview();
+    let result = edit(root, &request, true);
+    request["op"] = json!("apply");
+    edit(root, &request, false);
+    request["token"] = result["token"].clone();
+    request["after"] = json!("Different");
+    edit(root, &request, false);
+    request["after"] = json!("Complete");
+    let guard = fs::File::open(&path).expect("lock file");
+    guard.try_lock().expect("lock");
+    edit(root, &request, false);
+    drop(guard);
+    assert_eq!(fs::read(&path).expect("busy"), ORIGINAL.as_bytes());
+    let changed = format!("{ORIGINAL}// concurrent edit\n");
+    fs::write(&path, &changed).expect("external edit");
+    let inode = fs::metadata(&path).expect("meta").ino();
+    let refused = edit(root, &request, false);
+    println!("stale apply {refused}");
+    assert_eq!(refused["written"], false);
+    assert_eq!(refused["reason"], "stale preview or changed request");
+    assert_eq!(fs::read(&path).expect("stale"), changed.as_bytes());
+    assert_eq!(fs::metadata(&path).expect("meta").ino(), inode);
+    for content in [
+        "<p>Ready</p><p>Ready</p>",
+        "<p>{'Ready'}</p>",
+        "<p>Ready{value}</p>",
+        "<p>Ready</p><",
+    ] {
+        let src = format!("export function App() {{ return <main>{content}</main> }}");
+        fs::write(&path, &src).expect("fixture");
+        edit(root, &preview(), false);
+        edit(root, &request, false);
+        assert_eq!(fs::read(&path).expect("refusal"), src.as_bytes());
+    }
+    assert_eq!(fs::read_dir(root.join("src")).expect("entries").count(), 1);
+}
+
+#[test]
+fn refuse_links_traversal_and_markup() {
+    let dir = fixture();
+    let root = dir.path();
+    let other = fixture();
+    let outside = other.path().join("src/App.tsx");
+    symlink(other.path().join("src"), root.join("alias")).expect("dir link");
+    symlink(&outside, root.join("link.tsx")).expect("file link");
+    fs::hard_link(&outside, root.join("other.tsx")).expect("hard link");
+    for entry in [
+        "alias/App.tsx",
+        "link.tsx",
+        "other.tsx",
+        "src/../src/App.tsx",
+        outside.to_str().expect("path"),
+    ] {
+        let mut request = preview();
+        request["entry"] = json!(entry);
+        edit(root, &request, false);
+    }
+    for after in ["{fn()}", "<i/>", "&amp;", "Ready", " Ready"] {
+        let mut request = preview();
+        request["after"] = json!(after);
+        edit(root, &request, false);
+    }
+    assert_eq!(fs::read(outside).expect("control"), ORIGINAL.as_bytes());
+}
+
+#[test]
+fn concurrent_cli_applies_publish_only_one_reviewed_version() {
+    let dir = fixture();
+    let root = dir.path();
+    let mut children = Vec::new();
+    for after in ["Complete", "완료"] {
+        let mut request = preview();
+        request["after"] = json!(after);
+        request["token"] = edit(root, &request, true)["token"].clone();
+        request["op"] = json!("apply");
+        children.push(request);
+    }
+    let running: Vec<_> = children
+        .iter()
+        .map(|request| {
+            command(root)
+                .args(["source-edit", &request.to_string()])
+                .stdout(Stdio::piped())
+                .spawn()
+                .expect("apply")
+        })
+        .collect();
+    let mut written = Vec::new();
+    for child in running {
+        let output = child.wait_with_output().expect("reply");
+        let result: Value = serde_json::from_slice(&output.stdout).expect("result");
+        assert_eq!(result["written"], output.status.success(), "{result}");
+        if output.status.success() {
+            written.push(
+                result["remap"]["text"]
+                    .as_str()
+                    .expect("verified")
+                    .to_string(),
+            );
+        }
+    }
+    assert_eq!(written.len(), 1);
+    assert_eq!(
+        fs::read_to_string(root.join("src/App.tsx")).expect("source"),
+        UPDATED.replace("Complete", &written[0])
+    );
+    assert_eq!(fs::read_dir(root.join("src")).expect("entries").count(), 1);
+}
+
+#[test]
+fn distinguish_a_change_during_mapping_from_a_failed_post_write_remap() {
+    use std::cell::Cell;
+    for fail_after_write in [false, true] {
+        let dir = fixture();
+        let root = dir.path();
+        let path = root.join("src/App.tsx");
+        let mut request = preview();
+        request["project"] = json!(root);
+        let token = edit(root, &request, true)["token"].clone();
+        request["op"] = json!("apply");
+        request["token"] = token;
+        let calls = Cell::new(0);
+        let (_, error) = dui_app::source_edit::run(
+            &request,
+            dui_lang_typescript::jsx_text_range,
+            |project, entry| {
+                calls.set(calls.get() + 1);
+                if calls.get() == 2 {
+                    return Err("remap unavailable".into());
+                }
+                let model = dui_lang_typescript::extract_with_css(project, entry, None)?;
+                if !fail_after_write {
+                    fs::write(&path, "concurrent change").expect("external write");
+                }
+                Ok(model)
+            },
+        )
+        .expect_err("must not report success");
+        assert_eq!(error["written"], fail_after_write);
+        if fail_after_write {
+            assert_eq!(error["status"], "unverified");
+            assert_eq!(error["reason"], "remap unavailable");
+            assert_eq!(fs::read(&path).expect("written"), UPDATED.as_bytes());
+        } else {
+            assert_eq!(calls.get(), 1);
+            assert_eq!(fs::read(&path).expect("preserved"), b"concurrent change");
+        }
+    }
+}
