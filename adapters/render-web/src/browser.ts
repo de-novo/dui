@@ -221,6 +221,7 @@ const INHERITED_PROPERTIES = new Set([
   "letterSpacing",
   "lineHeight",
   "listStyleType",
+  "overflowWrap",
   "textAlign",
   "textTransform",
   "whiteSpace",
@@ -2048,6 +2049,7 @@ function applyResolvedStyle(
   setKeyword("border-collapse", "borderCollapse");
   setKeyword("vertical-align", "verticalAlign");
   setKeyword("text-transform", "textTransform");
+  setKeyword("overflow-wrap", "overflowWrap");
   setKeyword("white-space", "whiteSpace");
 
   const optical = values.fontOpticalSize;
