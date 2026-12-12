@@ -9685,6 +9685,71 @@ mod tests {
     }
 
     #[test]
+    fn word_break_reduces_min_content_without_losing_long_identifiers() {
+        let env = LayoutEnvironment {
+            width: 500.0,
+            height: 500.0,
+            root_font_size: 16.0,
+            font_scale: 1.0,
+            dark: false,
+            font: FontUnitMetrics::default(),
+        };
+        let label = "Ab9".repeat(128);
+        let mut measurer = DeterministicTextMeasurer::default();
+        let mut inherited = ComputedStyle {
+            values: BTreeMap::new(),
+            font_size_evidence: None,
+            unresolved: Vec::new(),
+            unresolved_values: BTreeMap::new(),
+        };
+        for rule in ["normal", "break-all"] {
+            inherited
+                .values
+                .insert(sm::StyleProperty::WordBreak, keyword(rule));
+            let (_, tokens) =
+                inline_content_for(&[text("id", &label)], &inherited, env, &mut measurer);
+            let (min, _) = measure_inline_tokens(&tokens, None, true, false, 12.0, &[]);
+            let (max, _) = measure_inline_tokens(&tokens, None, false, false, 12.0, &[]);
+            assert!(max > env.width);
+            if rule == "normal" {
+                assert_eq!(min, max);
+            } else {
+                assert!((min * label.len() as f64 - max).abs() < 0.01);
+            }
+            let output: String = tokens
+                .iter()
+                .flat_map(|token| &token.segments)
+                .map(|segment| segment.text.as_str())
+                .collect();
+            assert_eq!(output, label);
+        }
+    }
+
+    #[test]
+    fn word_break_keeps_korean_text_and_marks_only_break_all_as_uncertain() {
+        let label = "가입하기";
+        for rule in ["normal", "break-all"] {
+            let mut root = sized_text_root("root", label, 12.0);
+            root.style
+                .push(declaration(sm::StyleProperty::WordBreak, keyword(rule)));
+            let tree = layout_test_tree(root);
+            let node = box_by_id(&tree, "root");
+            let output: String = node
+                .text_lines
+                .iter()
+                .map(|line| line.text.as_str())
+                .collect();
+            assert_eq!(output, label);
+            assert_eq!(
+                node.unresolved
+                    .iter()
+                    .any(|reason| reason.starts_with("wordBreak:")),
+                rule == "break-all"
+            );
+        }
+    }
+
+    #[test]
     fn word_break_does_not_guess_non_ascii_boundaries() {
         let mut root = sized_text_root("root", "aébc", 12.0);
         root.style.push(declaration(
