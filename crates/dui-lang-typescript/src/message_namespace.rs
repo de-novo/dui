@@ -28,7 +28,11 @@ use std::{
     path::{Component, Path},
 };
 
+mod trace;
+pub use trace::trace_message_source;
+
 pub(crate) struct Catalog {
+    paths: BTreeMap<String, String>,
     base: String,
     locales: Vec<String>,
     messages: BTreeMap<String, BTreeMap<String, String>>,
@@ -95,6 +99,9 @@ impl Catalog {
                 let mut catalog = Self::load(&package)?;
                 if !owner.as_os_str().is_empty() {
                     catalog.declared = owner.join(&catalog.declared).to_str()?.replace('\\', "/");
+                    for path in catalog.paths.values_mut() {
+                        *path = owner.join(&*path).to_str()?.replace('\\', "/");
+                    }
                     catalog.files = catalog
                         .files
                         .into_iter()
@@ -164,6 +171,7 @@ impl Catalog {
                 files.insert(path, hex(&bytes));
             }
         }
+        let mut paths = BTreeMap::new();
         let mut messages = BTreeMap::new();
         let mut total = 0usize;
         for locale in &locales {
@@ -177,6 +185,7 @@ impl Catalog {
             if total > 8 << 20 {
                 return None;
             }
+            paths.insert(locale.clone(), relative);
             files.insert(path, hex(&bytes));
             let Ok(Value::Object(json)) = serde_json::from_slice::<Value>(&bytes) else {
                 continue;
@@ -184,6 +193,7 @@ impl Catalog {
             messages.insert(locale.clone(), plain_messages(&json));
         }
         Some(Self {
+            paths,
             base,
             locales,
             messages,

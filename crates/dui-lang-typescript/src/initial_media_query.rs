@@ -321,6 +321,23 @@ fn declaration_name_binds(file: &File, node: Ast<'_>, name: &str) -> bool {
         && declaration_binds(file, node, name)
 }
 
+/// A reference to an import must survive every enclosing function scope,
+/// including function-scoped var declarations inside nested blocks.
+pub(super) fn import_is_shadowed(file: &File, site: Ast<'_>, name: &str) -> bool {
+    let mut start = site;
+    let mut parent = site.parent();
+    while let Some(scope) = parent {
+        if is_function(scope) || scope.kind() == "program" {
+            if locally_bound(file, scope, start, name) {
+                return true;
+            }
+            start = scope;
+        }
+        parent = scope.parent();
+    }
+    module_binds(file, name)
+}
+
 fn locally_bound(file: &File, component: Ast<'_>, site: Ast<'_>, name: &str) -> bool {
     let mut current = site;
     loop {
