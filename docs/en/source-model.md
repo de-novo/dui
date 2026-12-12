@@ -377,6 +377,18 @@ React intrinsic SVG `props` retain the source spelling used at the model boundar
 
 Every node has `id` and `location`. A branch arm's `when` is `{"equals": <value>}`, `{"truthy": true|false}` or `"otherwise"`. `otherwise` comes last. A reviewer can pick a value of `on` or an arm directly, so toggling `isOpen` or a list count changes the picture without running code.
 
+### Initial document ancestry (2026-12-12, [#1035](https://github.com/de-novo/dui/issues/1035))
+
+Omit a synthetic external component layout box only when a unique element correspondence proves direct ancestry in the same build, route and initial state. A component can discard its children and emit identical markup. A matching ID, subtree, route shell or settled observation cannot establish identity. Preserve real elements and keep the boundary unverified when evidence is missing, stale, ambiguous, dynamic or available only after hydration.
+
+The first supported case is a static `dui expand` of the unmodified `default` state without runtime inputs. A cooperating build can emit `<route>.html.dui.json` beside its prerendered document in `.next/server/app`. This optional dui contract is not standard build output. The producer must record source occurrences **while emitting** the initial elements. It must never infer a mapping by inspecting matching output. The JSON object has these fields.
+
+- `version` = `1`, `phase` = `"initial"`, `state` = `"default"`, workspace-relative `appRoot` (empty at the root), concrete `route`, and `buildId` matching `.next/BUILD_ID`.
+- `files` maps every model file path to its lowercase SHA-256. `htmlSha256` binds the exact UTF-8 document.
+- `sourcePath` lists `{file, start}` from the authored body through one or more undescribed, single-child package boundaries to its first intrinsic child. `bodyStart` and `childStart` identify the corresponding emitted start tags. All starts are zero-based UTF-8 byte offsets.
+
+The parsed body must have that one direct child. Scripts, parse recovery, repeated occurrences, other states and executed or fallback expansions are ineligible. Before cascade, the drawing projection uses fragments with the same IDs and locations for proven boundaries. The source model retains component identity, authored slots, navigation and state. See the [synthetic build producer](../../crates/dui/tests/initial_ancestry.rs).
+
 ## 6. Style
 
 The scalar `gap` represents a uniform row/column gap. Both CSS and inline TSX can express it as `1.5rem 1.5rem`. Following the CSS Box Alignment shorthand rule (<https://www.w3.org/TR/css-align-3/#gap-shorthand>), a two-value or unequal gap is represented exactly by independent `rowGap` and `columnGap` declarations instead of being forced into the scalar property.
