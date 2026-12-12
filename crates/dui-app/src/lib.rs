@@ -10,6 +10,8 @@ pub mod compiler_oracle;
 pub mod diff;
 pub mod graph_view;
 pub mod inspect;
+#[cfg(unix)]
+pub mod source_edit;
 pub mod thumbnail;
 
 use dui_ports::{Reply, failure};
