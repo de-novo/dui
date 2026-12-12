@@ -79,6 +79,7 @@ pub fn inherited(property: sm::StyleProperty) -> bool {
             | sm::StyleProperty::FontWeight
             | sm::StyleProperty::LetterSpacing
             | sm::StyleProperty::LineHeight
+            | sm::StyleProperty::WordBreak
             | sm::StyleProperty::OverflowWrap
             | sm::StyleProperty::TextAlign
             | sm::StyleProperty::TextTransform
@@ -273,6 +274,9 @@ pub fn compute_style(
                 if declaration.property == sm::StyleProperty::FontSize {
                     font_size_evidence = None;
                 }
+                if declaration.property == sm::StyleProperty::WordBreak {
+                    values.remove(&declaration.property);
+                }
                 unresolved_values.insert(declaration.property, declaration.value.clone());
                 unresolved.push(format!("{}: {reason}", declaration.property_name()));
             }
@@ -346,6 +350,7 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::VerticalAlign => "verticalAlign",
             sm::StyleProperty::TextTransform => "textTransform",
             sm::StyleProperty::WhiteSpace => "whiteSpace",
+            sm::StyleProperty::WordBreak => "wordBreak",
             sm::StyleProperty::OverflowWrap => "overflowWrap",
             sm::StyleProperty::ListStyleType => "listStyleType",
             sm::StyleProperty::BackdropBlur => "backdropBlur",
@@ -511,6 +516,7 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::VerticalAlign
         | sm::StyleProperty::TextTransform
         | sm::StyleProperty::WhiteSpace
+        | sm::StyleProperty::WordBreak
         | sm::StyleProperty::OverflowWrap
         | sm::StyleProperty::Position
         | sm::StyleProperty::Top
