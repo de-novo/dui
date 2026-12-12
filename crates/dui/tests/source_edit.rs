@@ -43,7 +43,7 @@ fn fixture() -> tempfile::TempDir {
     dir
 }
 
-fn map(root: &Path) -> Value {
+fn mapped_model(root: &Path) -> Value {
     let output = command(root)
         .args(["map", ".", "--entry", "src/App.tsx"])
         .output()
@@ -52,9 +52,12 @@ fn map(root: &Path) -> Value {
     let report: Value = serde_json::from_slice(&output.stdout).expect("report");
     assert_eq!(report.get("browser"), Some(&Value::Null));
     let archive = Path::new(report["output"].as_str().expect("archive"));
-    let model: Value =
-        serde_json::from_slice(&fs::read(archive.join("source-model.json")).expect("read model"))
-            .expect("model");
+    serde_json::from_slice(&fs::read(archive.join("source-model.json")).expect("read model"))
+        .expect("model")
+}
+
+fn map(root: &Path) -> Value {
+    let model = mapped_model(root);
     let children = &model["components"][0]["root"]["children"];
     let values = json!([
         children[0]["children"][0]["parts"][0]["value"],
@@ -62,6 +65,28 @@ fn map(root: &Path) -> Value {
     ]);
     println!("fresh map browser=null {values}");
     values
+}
+
+fn apply_mcp(root: &Path, request: &Value) -> Value {
+    let mut child = command(root)
+        .arg("mcp")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .expect("mcp");
+    let call = json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"source_edit","arguments":request}});
+    writeln!(child.stdin.take().expect("stdin"), "{call}").expect("send");
+    let output = child.wait_with_output().expect("mcp reply");
+    let reply: Value = serde_json::from_slice(&output.stdout).expect("rpc");
+    assert_eq!(reply["result"]["isError"], false, "{reply}");
+    let applied: Value = serde_json::from_str(
+        reply["result"]["content"][0]["text"]
+            .as_str()
+            .expect("content"),
+    )
+    .expect("result");
+    assert_eq!(applied["status"], "applied");
+    applied
 }
 
 #[test]
@@ -83,24 +108,7 @@ fn cli_preview_mcp_apply_and_independent_maps() {
     assert_eq!(map(root), json!(["Ready", "Control"]));
     request["op"] = json!("apply");
     request["token"] = result["token"].clone();
-    let mut child = command(root)
-        .arg("mcp")
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .spawn()
-        .expect("mcp");
-    let call = json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"source_edit","arguments":request}});
-    writeln!(child.stdin.take().expect("stdin"), "{call}").expect("send");
-    let output = child.wait_with_output().expect("mcp reply");
-    let reply: Value = serde_json::from_slice(&output.stdout).expect("rpc");
-    assert_eq!(reply["result"]["isError"], false, "{reply}");
-    let applied: Value = serde_json::from_str(
-        reply["result"]["content"][0]["text"]
-            .as_str()
-            .expect("content"),
-    )
-    .expect("result");
-    assert_eq!(applied["status"], "applied");
+    let applied = apply_mcp(root, &request);
     assert_eq!(applied["remap"]["sha256"], result["nextSha256"]);
     assert_eq!(applied["remap"]["text"], "Complete");
     assert_eq!(fs::read(&path).expect("apply"), UPDATED.as_bytes());
@@ -287,4 +295,129 @@ fn preview_refuses_read_only_files_and_oversized_results() {
     assert_eq!(refused["written"], false);
     assert_eq!(refused["reason"], "replacement exceeds 2 MiB");
     assert_eq!(fs::read_to_string(path).expect("unchanged"), source);
+}
+
+fn mapped_target(model: &Value, index: usize) -> Value {
+    let loc = &model["components"][0]["root"]["children"][index]["children"][0]["location"];
+    assert_eq!(loc["file"], "src/App.tsx");
+    let file = model["files"]
+        .as_array()
+        .expect("files")
+        .iter()
+        .find(|f| f["path"] == loc["file"])
+        .expect("mapped entry");
+    json!({"sha256":file["sha256"], "start":loc["start"], "end":loc["end"]})
+}
+
+#[test]
+fn plain_korean_sentences_round_trip_without_accepting_markup_or_controls() {
+    let dir = fixture();
+    let root = dir.path();
+    let path = root.join("src/App.tsx");
+    let original = ORIGINAL.replace(">Ready<", ">준비됐나요?<");
+    fs::write(&path, &original).expect("fixture");
+    let mut request = preview();
+    request["before"] = json!("준비됐나요?");
+    for bad in [
+        "<b>네</b>",
+        "{ok}",
+        "&amp;",
+        "네\u{7}",
+        "네\u{202e}!",
+        "네\n확인",
+        " 네",
+        "네 ",
+    ] {
+        request["after"] = json!(bad);
+        assert_eq!(edit(root, &request, false)["written"], false, "{bad:?}");
+    }
+    request["after"] = json!("네, 준비됐어요!");
+    let mut targeted = request.clone();
+    targeted["target"] = Value::Null;
+    assert_eq!(edit(root, &targeted, false)["written"], false);
+    targeted["target"] = mapped_target(&mapped_model(root), 0);
+    let token = edit(root, &targeted, true)["token"].clone();
+    let plan = edit(root, &request, true);
+    request["op"] = json!("apply");
+    request["token"] = token;
+    // The same bytes and a unique label must not let an apply drop its target.
+    assert_eq!(edit(root, &request, false)["written"], false);
+    assert_eq!(fs::read(&path).expect("untouched"), original.as_bytes());
+    request["token"] = plan["token"].clone();
+    assert_eq!(edit(root, &request, true)["status"], "applied");
+    assert_eq!(map(root), json!(["네, 준비됐어요!", "Control"]));
+}
+
+#[test]
+fn only_the_selected_occurrence_of_a_repeated_label_changes() {
+    let dir = fixture();
+    let root = dir.path();
+    let path = root.join("src/App.tsx");
+    let original = ORIGINAL.replace("Ready", "저장").replace("Control", "저장");
+    fs::write(&path, &original).expect("fixture");
+    let inode = fs::metadata(&path).expect("metadata").ino();
+    let model = mapped_model(root);
+    let second = mapped_target(&model, 1);
+    let start = original.rfind("저장").expect("second label");
+    assert_eq!(second["start"], start);
+    assert_eq!(second["end"], start + "저장".len());
+    let mut request = preview();
+    request["before"] = json!("저장");
+    request["after"] = json!("변경사항 저장");
+    assert_eq!(edit(root, &request, false)["written"], false);
+    let comment = original.find("저장").expect("comment");
+    for bad in [
+        json!({"start":start, "end":start+"저장".len()}),
+        json!({"sha256":second["sha256"], "start":start+1, "end":second["end"]}),
+        json!({"sha256":second["sha256"], "start":comment, "end":comment+"저장".len()}),
+        json!({"sha256":"0".repeat(64), "start":start, "end":second["end"]}),
+    ] {
+        request["target"] = bad;
+        assert_eq!(edit(root, &request, false)["written"], false, "{request}");
+    }
+    request["target"] = second.clone();
+    let plan = edit(root, &request, true);
+    assert_eq!(plan["source"]["location"]["start"], start);
+    request["op"] = json!("apply");
+    request["token"] = plan["token"].clone();
+    request["target"] = mapped_target(&model, 0);
+    assert_eq!(edit(root, &request, false)["written"], false);
+    assert_eq!(fs::read(&path).expect("untouched"), original.as_bytes());
+    assert_eq!(fs::metadata(&path).expect("metadata").ino(), inode);
+    request["target"] = second;
+    let applied = apply_mcp(root, &request);
+    assert_eq!(applied["remap"]["sha256"], plan["nextSha256"]);
+    assert_eq!(
+        fs::read_to_string(path).expect("updated"),
+        original.replace("<p>저장", "<p>변경사항 저장")
+    );
+    assert_eq!(map(root), json!(["저장", "변경사항 저장"]));
+}
+
+#[test]
+fn preview_and_apply_reject_permission_changes_even_if_text_is_identical() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = fixture();
+    let root = dir.path();
+    let path = root.join("src/App.tsx");
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).expect("permissions");
+    let mut request = preview();
+    request["project"] = json!(root);
+    let token = edit(root, &request, true)["token"].clone();
+    let (_, error) = dui_app::source_edit::run(
+        &request,
+        dui_lang_typescript::jsx_text_range,
+        |project, entry| {
+            let model = dui_lang_typescript::extract_with_css(project, entry, None)?;
+            fs::set_permissions(&path, fs::Permissions::from_mode(0o640)).expect("changed mode");
+            Ok(model)
+        },
+    )
+    .expect_err("no token after metadata changes");
+    assert_eq!(error["written"], false);
+    request["op"] = json!("apply");
+    request["token"] = token;
+    assert_eq!(edit(root, &request, false)["written"], false);
+    assert_eq!(fs::read(&path).expect("unchanged"), ORIGINAL.as_bytes());
+    assert_eq!(fs::metadata(&path).expect("mode").mode() & 0o777, 0o640);
 }

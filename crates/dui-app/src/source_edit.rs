@@ -45,9 +45,33 @@ fn verify(
     Ok(json!({"location":location,"sha256":hash,"text":text}))
 }
 
+// The syntax tree must still confirm a single text node on both sides.
+fn plain(s: &str) -> bool {
+    s.trim() == s
+        && s.chars().all(|c| {
+            c.is_alphanumeric()
+                || c == ' '
+                || (c.is_ascii_punctuation() && !matches!(c, '<' | '>' | '&' | '{' | '}'))
+                || "，。！？、：；（）“”‘’…–—".contains(c)
+        })
+}
+
+fn mapped_range(target: &Value, hash: &str) -> Result<Range<usize>, &'static str> {
+    if target.as_object().map(|o| o.len()) != Some(3) || target["sha256"].as_str() != Some(hash) {
+        return Err("invalid or stale source target");
+    }
+    let offset = |key: &str| {
+        target[key]
+            .as_u64()
+            .and_then(|n| usize::try_from(n).ok())
+            .ok_or("invalid byte offset")
+    };
+    Ok(offset("start")?..offset("end")?)
+}
+
 pub fn run(
     args: &Value,
-    locate: impl Fn(&str, &str) -> Result<Range<usize>, String>,
+    locate: impl Fn(&str, &str, Option<Range<usize>>) -> Result<Range<usize>, String>,
     remap: impl Fn(&Path, &Path) -> Result<SourceModel, String>,
 ) -> Reply {
     let invalid = |reason: &str| {
@@ -72,8 +96,9 @@ pub fn run(
     let entry = field("entry")?;
     let before = field("before")?;
     let after = field("after")?;
-    let plain = |s: &str| s.trim() == s && s.chars().all(|c| c.is_alphanumeric() || c == ' ');
-    if args.as_object().map(|o| o.len()) != Some(5 + usize::from(token.is_some()))
+    let target_arg = args.get("target");
+    if args.as_object().map(|o| o.len())
+        != Some(5 + usize::from(token.is_some()) + usize::from(target_arg.is_some()))
         || before == after
         || !plain(before)
         || !plain(after)
@@ -83,7 +108,12 @@ pub fn run(
 
     let target = file::Target::open(&project, entry).map_err(|e| invalid(&e.to_string()))?;
     let source = target.read().map_err(|e| invalid(&e.to_string()))?;
-    let range = locate(&source, before).map_err(|e| invalid(&e))?;
+    let hash = digest(source.as_bytes());
+    let selection = target_arg
+        .map(|v| mapped_range(v, &hash))
+        .transpose()
+        .map_err(invalid)?;
+    let range = locate(&source, before, selection).map_err(|e| invalid(&e))?;
     if source.get(range.clone()) != Some(before) {
         return Err(invalid("invalid literal range"));
     }
@@ -93,7 +123,7 @@ pub fn run(
     let start = range.start;
     let mut next = source.clone();
     next.replace_range(range, after);
-    let hash = digest(source.as_bytes());
+    locate(&next, after, Some(start..start + after.len())).map_err(|e| invalid(&e))?;
     let next_hash = digest(next.as_bytes());
     let key = json!([
         project
@@ -101,6 +131,7 @@ pub fn run(
             .ok_or_else(|| invalid("expected UTF-8 project path"))?,
         entry,
         target.identity(),
+        target_arg.is_some(),
         hash,
         start,
         before,
@@ -119,6 +150,9 @@ pub fn run(
     let mut result = json!({"status":"preview","written":false,"before":before,"after":after,
         "source":original,"nextSha256":next_hash,"token":expected});
     if token.is_none() {
+        target
+            .recheck(&source)
+            .map_err(|e| invalid(&e.to_string()))?;
         return Ok(result);
     }
 

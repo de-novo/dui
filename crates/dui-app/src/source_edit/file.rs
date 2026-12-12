@@ -72,8 +72,14 @@ impl<'a> Target<'a> {
         })
     }
 
-    pub fn identity(&self) -> (u64, u64) {
-        (self.meta.dev(), self.meta.ino())
+    pub fn identity(&self) -> (u64, u64, u32, u32, u32) {
+        (
+            self.meta.dev(),
+            self.meta.ino(),
+            self.meta.uid(),
+            self.meta.gid(),
+            self.meta.mode(),
+        )
     }
 
     pub fn read(&self) -> io::Result<String> {
@@ -87,10 +93,7 @@ impl<'a> Target<'a> {
 
     pub fn recheck(&self, original: &str) -> io::Result<()> {
         let current = Self::open(self.root, self.entry)?;
-        if current.identity() != self.identity()
-            || current.meta.mode() != self.meta.mode()
-            || current.read()? != original
-        {
+        if current.identity() != self.identity() || current.read()? != original {
             return Err(io::Error::other("source changed during edit"));
         }
         Ok(())
@@ -111,13 +114,23 @@ impl<'a> Target<'a> {
         .into();
         let publish = || -> io::Result<Metadata> {
             staged.try_lock()?;
+            let owner = staged.metadata()?;
+            if owner.uid() != self.meta.uid() || owner.gid() != self.meta.gid() {
+                return Err(io::Error::other("replacement would change owner or group"));
+            }
             (&staged).write_all(next.as_bytes())?;
             staged.set_permissions(self.meta.permissions())?;
             staged.sync_all()?;
             let meta = staged.metadata()?;
             let named: File = openat(&self.dir, temp.as_str(), READ, Mode::empty())?.into();
             let actual = named.metadata()?;
-            if actual.dev() != meta.dev() || actual.ino() != meta.ino() || actual.nlink() != 1 {
+            if actual.dev() != meta.dev()
+                || actual.ino() != meta.ino()
+                || actual.nlink() != 1
+                || actual.uid() != self.meta.uid()
+                || actual.gid() != self.meta.gid()
+                || actual.mode() != self.meta.mode()
+            {
                 return Err(io::Error::other("staged file changed"));
             }
             self.recheck(original)?;

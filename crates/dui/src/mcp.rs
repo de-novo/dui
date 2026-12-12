@@ -34,7 +34,17 @@ fn source_edit_tool() -> Value {
     let mut inputs = schema(&["op", "project", "entry", "before", "after"]);
     inputs["properties"]["op"] = json!({"enum":["preview","apply"]});
     inputs["properties"]["token"] = json!({"type":"string"});
-    json!({"name":"source_edit","description":"Preview one unique plain JSX text child in a project-relative TSX entry on Unix. Only apply with the reviewed preview token writes source and verifies a fresh source model.","inputSchema":inputs})
+    inputs["properties"]["target"] = json!({
+        "type":"object","additionalProperties":false,
+        "description":"For repeated labels, provide the entry file SHA-256 and the text node’s half-open UTF-8 byte range from the same source model.",
+        "required":["sha256","start","end"],
+        "properties":{
+            "sha256":{"type":"string","pattern":"^[a-f0-9]{64}$"},
+            "start":{"type":"integer","minimum":0},
+            "end":{"type":"integer","minimum":1}
+        }
+    });
+    json!({"name":"source_edit","description":"Preview one plain JSX text child in a project-relative TSX entry on Unix. Supply target for repeated text. Only apply with the reviewed preview token writes source and verifies a fresh source model.","inputSchema":inputs})
 }
 fn live_tool() -> Value {
     json!({

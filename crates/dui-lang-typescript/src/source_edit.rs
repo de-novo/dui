@@ -2,7 +2,11 @@
 use std::ops::Range;
 use tree_sitter::Parser;
 
-pub fn jsx_text_range(source: &str, before: &str) -> Result<Range<usize>, String> {
+pub fn jsx_text_range(
+    source: &str,
+    before: &str,
+    target: Option<Range<usize>>,
+) -> Result<Range<usize>, String> {
     let mut parser = Parser::new();
     parser
         .set_language(&tree_sitter_typescript::LANGUAGE_TSX.into())
@@ -15,7 +19,12 @@ pub fn jsx_text_range(source: &str, before: &str) -> Result<Range<usize>, String
     let mut cursor = tree.walk();
     loop {
         let node = cursor.node();
-        if node.kind() == "jsx_text" && &source[node.byte_range()] == before {
+        if node.kind() == "jsx_text"
+            && target
+                .as_ref()
+                .is_none_or(|range| *range == node.byte_range())
+            && &source[node.byte_range()] == before
+        {
             if found.is_some() {
                 return Err("ambiguous JSX text".into());
             }

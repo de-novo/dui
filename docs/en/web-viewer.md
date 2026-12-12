@@ -213,7 +213,11 @@ The MCP tool `inspect` accepts `directory` and the same `selection` object. Each
 
 [2026-12-12 · #1036](https://github.com/de-novo/dui/issues/1036) Live `set` and `reset` change a session. Both `save` paths publish a run with images and reports and leave project source untouched.
 
-On Unix, `dui source-edit REQUEST_JSON` and the MCP tool `source_edit` accept the same request. Preview selects one exact, unique JSX text node in a project-relative TSX entry. It must be the sole child of its element and match a literal at the same byte range in the source model. Use letters, numbers and interior spaces. Expressions, bulk edits and arbitrary patches are unsupported.
+On Unix, `dui source-edit REQUEST_JSON` and the MCP tool `source_edit` accept the same request. Preview selects one exact, unique JSX text node in a project-relative TSX entry. It must be the sole child of its element and match a literal at the same byte range in the source model. Letters, numbers, interior spaces, common punctuation and ASCII punctuation except `<`, `>`, `&`, `{` and `}` are supported. The original and proposed source must each parse with one whole text child at the selected position. Expressions, entities, bulk edits and arbitrary patches are unsupported.
+
+For repeated text, run `dui map . --entry src/App.tsx` and select a text node in the archive’s `source-model.json`. Check that `location.file` equals `entry`. Include the optional `target` object in both requests. Copy `sha256` from the matching `files[]` record and `start` and `end` from the node’s `location` (UTF-8 bytes, end exclusive). A stale hash or imprecise range fails without searching for another occurrence. Without a target, the text must be unique in the entry. A source edit affects every rendered instance of that literal.
+
+Preview checks the source again after mapping. An owner, group or permission change invalidates the token. Apply refuses to publish a replacement that would change those attributes.
 
 Both file versions must fit within 2 MiB. Reproduce the disposable fixture check with `cargo test -p dui --test source_edit --locked -- --nocapture`. Preview and apply both reject read-only files. On macOS and Linux they also reject files with extended attributes to avoid losing metadata when replacing the file. The sole exception is system-managed macOS provenance.
 
