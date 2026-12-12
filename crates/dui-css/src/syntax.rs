@@ -1004,6 +1004,28 @@ fn grid_bracket_ident_list_error(src: &str, n: Ast<'_>) -> bool {
     false
 }
 
+// The CSS grammar can group the operator and an escaped unquoted value
+// into one ERROR node. Only accept a complete identifier between the parsed
+// attribute name and a real closing bracket.
+fn escaped_attribute_value(src: &str, node: Ast<'_>) -> bool {
+    if !node
+        .prev_sibling()
+        .is_some_and(|n| n.kind() == "attribute_name" && !n.has_error())
+        || !node
+            .next_sibling()
+            .is_some_and(|n| n.kind() == "]" && !n.is_missing())
+    {
+        return false;
+    }
+    let text = &src[node.byte_range()];
+    ["=", "~=", "|=", "^=", "$=", "*="].iter().any(|op| {
+        text.strip_prefix(op).is_some_and(|value| {
+            let ident = value.trim_start_matches([' ', '\t', '\n', '\r', '\x0c']);
+            ident.contains('\\') && is_css_ident_with_escapes(ident)
+        })
+    })
+}
+
 fn recoverable(src: &str, n: Ast<'_>, dotted_layers: &[(usize, usize)]) -> bool {
     if dotted_layers
         .iter()
@@ -1070,6 +1092,7 @@ fn recoverable(src: &str, n: Ast<'_>, dotted_layers: &[(usize, usize)]) -> bool 
             unquoted_url_error(src, n, parent) || grid_bracket_ident_list_error(src, n)
         }
         "grid_value" => grid_bracket_ident_list_error(src, n),
+        "attribute_selector" if escaped_attribute_value(src, n) => true,
         "attribute_selector" => {
             matches!(text, "i" | "I" | "s" | "S")
                 && n.next_sibling()

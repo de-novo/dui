@@ -782,7 +782,7 @@ fn exact_font_rule_and_asset_inclusion_links_compiler_transformed_output() {
 }
 
 #[test]
-fn generated_nested_html_links_mounted_font_output_to_constituent_evidence() {
+fn generated_nested_html_uses_the_mounted_font_output_once() {
     let dir = tempfile::tempdir().expect("temp");
     write(
         dir.path(),
@@ -820,8 +820,8 @@ fn generated_nested_html_links_mounted_font_output_to_constituent_evidence() {
     let face = document
         .font_faces
         .iter()
-        .find(|face| face.stylesheet.as_deref() == Some(".next/dev/static/chunks/part.css"))
-        .expect("constituent font face");
+        .find(|face| face.stylesheet.as_deref() == Some(".next/static/chunks/bundle.css"))
+        .expect("the linked artifact owns the face");
     assert_eq!(
         face.screen_evidence
             .as_ref()
@@ -832,7 +832,7 @@ fn generated_nested_html_links_mounted_font_output_to_constituent_evidence() {
     assert_eq!(
         document.font_faces.len(),
         1,
-        "the mounted compiler artifact is evidence for the source face, not another owner"
+        "the unlinked copy must not duplicate the linked font face"
     );
     assert!(
         document.style_evidence.is_empty(),
@@ -841,7 +841,7 @@ fn generated_nested_html_links_mounted_font_output_to_constituent_evidence() {
 }
 
 #[test]
-fn generated_html_is_evidence_even_when_its_stylesheet_is_not_retained() {
+fn generated_html_and_its_independent_link_are_both_retained() {
     let dir = tempfile::tempdir().expect("temp");
     let first = ".a{color:#ff0000}\n";
     let second = ".b{color:#0000ff}\n";
@@ -871,12 +871,19 @@ fn generated_html_is_evidence_even_when_its_stylesheet_is_not_retained() {
         r#"<!doctype html><html><head><link rel="stylesheet" href="/_next/static/chunks/linked.css"></head><body></body></html>"#,
     );
     let model = extract_fixture(dir.path());
+    let cascade = model.built_css_cascade.as_ref().expect("linked cascade");
+    assert_eq!(cascade.rules.len(), 1);
+    assert_eq!(
+        cascade.rules[0].declarations[0].from.location.file,
+        ".next/static/chunks/linked.css"
+    );
+    m::validate(&model).expect("valid provenance");
     assert!(
         model
             .files
             .iter()
             .any(|file| file.path == ".next/server/app/index.html"),
-        "the generated document is owner evidence even when the exact-concatenation lane retains no linked artifact: {:?}",
+        "the generated document is owner evidence: {:?}",
         model
             .files
             .iter()
@@ -1192,4 +1199,87 @@ fn cached_remote_import_with_cascade_rules_keeps_the_owner_unknown_and_records_p
         );
         assert_eq!(resource.sha256.len(), 64);
     }
+}
+
+#[test]
+fn conflicting_document_sets_cannot_select_a_bundle_or_override_explicit_css() {
+    let dir = tempfile::tempdir().expect("temp");
+    let root = dir.path();
+    write(
+        root,
+        "src/App.tsx",
+        r#"import "./source.css"; export default function App() { return <main className="card">Card</main>; }"#,
+    );
+    write(root, "src/source.css", ".card{color:#ff00ff}");
+    let entry = Path::new("src/App.tsx");
+    let mut cache = dui_lang_typescript::ParseCache::default();
+    let mut watched = || {
+        dui_lang_typescript::extract_incremental_watched(root, entry, &mut cache, false)
+            .expect("watched extraction")
+            .0
+    };
+    let before = watched();
+    assert_eq!(color(&before).from.location.file, "src/source.css");
+    let a = ".card{color:#ff0000}";
+    let b = ".card{color:#0000ff}";
+    write(root, "dist/a.css", a);
+    write(root, "dist/b.css", b);
+    write(root, "dist/combined.css", &format!("{a}{b}"));
+    write(root, "dist/c.css", ".card{color:#00ff00}");
+    write(
+        root,
+        "dist/first.html",
+        r#"<!doctype html><link rel="stylesheet" href="/combined.css">"#,
+    );
+    write(
+        root,
+        "dist/second.html",
+        r#"<!doctype html><link rel="stylesheet" href="/c.css">"#,
+    );
+    let model = watched();
+    assert_eq!(model, extract(root, entry).expect("cold extraction"));
+    assert!(model.files.iter().all(|file| file.path != "src/source.css"));
+    assert!(
+        model
+            .diagnostics
+            .iter()
+            .any(|diag| diag.code == "unproven-built-css-applicability")
+    );
+    assert!(model.built_css_cascade.is_none());
+    assert!(
+        !root_element(&model)
+            .style
+            .iter()
+            .any(|decl| matches!(decl.value, V::Color { .. })),
+        "{:?}",
+        root_element(&model).style
+    );
+    m::validate(&model).expect("valid ambiguous model");
+    let explicit =
+        dui_lang_typescript::extract_with_css(root, entry, Some(Path::new("dist/combined.css")))
+            .expect("explicit sheet");
+    assert_eq!(
+        color(&explicit).value,
+        V::Color {
+            value: "#0000ff".into(),
+            css: None
+        }
+    );
+    let rules = &explicit
+        .built_css_cascade
+        .as_ref()
+        .expect("explicit cascade")
+        .rules;
+    assert_eq!(rules.len(), 2);
+    assert!(
+        rules
+            .iter()
+            .all(|rule| rule.declarations[0].from.location.file == "dist/combined.css")
+    );
+    fs::rename(root.join("dist"), root.join("outside")).expect("remove output from discovery");
+    assert_eq!(
+        watched(),
+        before,
+        "no-build imports must return after the build disappears"
+    );
 }

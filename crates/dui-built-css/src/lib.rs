@@ -22,6 +22,8 @@ pub struct OrderedBuiltCss {
 
 #[derive(Clone, Debug)]
 pub struct BuiltCssInput {
+    /// Empty when a build was found but no unconditional input can be established.
+    /// Callers must preserve the diagnostic and suppress source-CSS fallback.
     pub files: Vec<OrderedBuiltCss>,
     /// Project-relative build output root that emitted these artifacts.
     pub output_root: PathBuf,
@@ -92,12 +94,7 @@ fn local_asset_candidates(
     raw: &str,
 ) -> Vec<PathBuf> {
     let raw = strip_url_tail(raw);
-    if raw.is_empty()
-        || raw.starts_with("data:")
-        || raw.starts_with("http:")
-        || raw.starts_with("https:")
-        || raw.starts_with("//")
-    {
+    if !is_local_asset(raw) {
         return vec![];
     }
     let mut roots = Vec::new();
@@ -131,7 +128,20 @@ fn local_asset_candidates(
     out
 }
 
-fn scan_html(src: &str) -> (Vec<String>, Vec<String>) {
+fn is_local_asset(raw: &str) -> bool {
+    !(raw.is_empty()
+        || raw.starts_with("data:")
+        || raw.starts_with("http:")
+        || raw.starts_with("https:")
+        || raw.starts_with("//"))
+}
+
+struct StylesheetLink {
+    href: String,
+    unconditional: bool,
+}
+
+fn scan_html(src: &str) -> (Vec<StylesheetLink>, Vec<String>) {
     let doc = dui_core::html_parser::parse(src);
     if doc.parse_errors {
         return (vec![], vec![]);
@@ -141,7 +151,7 @@ fn scan_html(src: &str) -> (Vec<String>, Vec<String>) {
     fn visit(
         doc: &dui_core::html_parser::HtmlDocument,
         index: usize,
-        stylesheets: &mut Vec<String>,
+        stylesheets: &mut Vec<StylesheetLink>,
         scripts: &mut Vec<String>,
     ) {
         let node = &doc.nodes[index];
@@ -154,7 +164,20 @@ fn scan_html(src: &str) -> (Vec<String>, Vec<String>) {
                     .any(|part| part.eq_ignore_ascii_case("stylesheet"))
                     && let Some(Some(href)) = node.attr("href")
                 {
-                    stylesheets.push(href.to_owned());
+                    let evidence = m::static_font_sheet_screen_evidence(
+                        node.attr("media").flatten(),
+                        node.attrs()
+                            .iter()
+                            .any(|attr| attr.qualified_name().starts_with("on")),
+                    );
+                    stylesheets.push(StylesheetLink {
+                        href: href.to_owned(),
+                        unconditional: evidence.status == m::FontFaceScreenApplicability::Applies
+                            && node.attr("disabled").is_none()
+                            && !rel
+                                .split_ascii_whitespace()
+                                .any(|part| part.eq_ignore_ascii_case("alternate")),
+                    });
                 }
             }
             Some("script") => {
@@ -367,15 +390,6 @@ fn add_chain(edges: &mut BTreeSet<(usize, usize)>, chain: &[usize]) {
     }
 }
 
-fn unique_paths(paths: &[usize]) -> Vec<usize> {
-    let mut seen = BTreeSet::new();
-    paths
-        .iter()
-        .copied()
-        .filter(|index| seen.insert(*index))
-        .collect()
-}
-
 /// Remove the trailing source-map comment emitted with a built stylesheet. Concatenated build
 /// output omits the constituents' map comments and replaces them with one comment for the combined
 /// artifact, so this normalization is required before byte containment can be used as evidence.
@@ -407,9 +421,8 @@ fn without_source_map_comment(bytes: &[u8]) -> &[u8] {
 /// by two or more smaller artifacts, keep the smaller artifacts and use their positions inside the
 /// combined artifact as the cascade order. The combined artifact itself is redundant output: using
 /// both it and its constituents would count the same rules twice.
-fn concatenation_proof(contents: &[Vec<u8>]) -> (Vec<bool>, Vec<(usize, Vec<usize>)>) {
-    let mut redundant = vec![false; contents.len()];
-    let mut chains = Vec::new();
+fn concatenation_proof(contents: &[Vec<u8>]) -> BTreeMap<usize, Vec<usize>> {
+    let mut chains = BTreeMap::new();
     for (combined_index, combined) in contents.iter().enumerate() {
         if combined.is_empty() {
             continue;
@@ -439,12 +452,26 @@ fn concatenation_proof(contents: &[Vec<u8>]) -> (Vec<bool>, Vec<(usize, Vec<usiz
         }
         let unique = chain.iter().copied().collect::<BTreeSet<_>>().len();
         if offset == combined.len() && chain.len() >= 2 && unique == chain.len() {
-            redundant[combined_index] = true;
-            chains.push((combined_index, chain));
+            chains.insert(combined_index, chain);
         }
     }
-    (redundant, chains)
+    chains
 }
+
+// A successful tiling strictly decreases artifact size at each step.
+fn expand_artifact(index: usize, chains: &BTreeMap<usize, Vec<usize>>, out: &mut Vec<usize>) {
+    let mut pending = vec![index];
+    while let Some(current) = pending.pop() {
+        if let Some(parts) = chains.get(&current) {
+            pending.extend(parts.iter().rev());
+        } else {
+            out.push(current);
+        }
+    }
+}
+
+const AMBIGUOUS_DOCUMENTS: &str =
+    "cannot establish one unconditional stylesheet set from the document links";
 
 /// Discover every stylesheet in a build output directory and the ordering proof supplied by the
 /// build. Hidden framework build directories are output locations only; file names are never used
@@ -458,53 +485,253 @@ pub fn discover(project: &Path) -> Option<BuiltCssInput> {
         let files = css_files(&root);
         (!files.is_empty()).then_some((*name, root, files))
     })?;
-    let contents: Vec<Vec<u8>> = candidates
+    let relative: Vec<_> = candidates
+        .iter()
+        .map(|path| path.strip_prefix(project).map(Path::to_path_buf))
+        .collect::<Result<_, _>>()
+        .ok()?;
+    if let [only] = relative.as_slice() {
+        let mut input = BuiltCssInput::single(only);
+        input.diagnostics.push(m::Diagnostic {
+            code: "built-css-files".into(),
+            message: only.display().to_string(),
+            location: None,
+        });
+        return Some(input);
+    }
+
+    // Hash the original bytes, including source-map comments. Normalize only for tiling.
+    let (contents, digests): (Vec<_>, Vec<_>) = candidates
         .iter()
         .map(|path| {
-            fs::read(path)
-                .map(|bytes| without_source_map_comment(&bytes).to_vec())
-                .unwrap_or_default()
+            let Ok(mut bytes) = fs::read(path) else {
+                return (Vec::new(), None);
+            };
+            let digest = format!("{:x}", Sha256::digest(&bytes));
+            bytes.truncate(without_source_map_comment(&bytes).len());
+            (bytes, Some(digest))
         })
-        .collect();
-    let (redundant, concatenation_chains) = concatenation_proof(&contents);
-    let concatenated: BTreeSet<usize> = concatenation_chains
+        .unzip();
+    let chains = concatenation_proof(&contents);
+    let has_containers = !chains.is_empty();
+    let mut hashes = BTreeMap::new();
+    for (index, digest) in digests.iter().enumerate() {
+        if let Some(digest) = digest {
+            hashes
+                .entry(digest.as_str())
+                .and_modify(|candidate| *candidate = None)
+                .or_insert(Some(index));
+        }
+    }
+    let exact: BTreeMap<PathBuf, usize> = relative
         .iter()
-        .flat_map(|(_, chain)| chain.iter().copied())
+        .enumerate()
+        .map(|(index, path)| (path.clone(), index))
         .collect();
-    let mut original_to_retained = BTreeMap::new();
-    let mut relative = Vec::new();
-    for (index, path) in candidates.iter().enumerate() {
-        if redundant.get(index).copied().unwrap_or(false)
-            || (!concatenated.is_empty() && !concatenated.contains(&index))
-        {
+    let match_css = |path: &PathBuf| -> Option<usize> {
+        if let Some(index) = exact.get(path) {
+            return Some(*index);
+        }
+        let bytes = fs::read(project.join(path)).ok()?;
+        hashes
+            .get(format!("{:x}", Sha256::digest(&bytes)).as_str())
+            .copied()
+            .flatten()
+    };
+
+    // Resolve links against the entire inventory, including combined artifacts. Only then
+    // substitute constituents at the position where their container was actually linked.
+    let entry = [build_root.join("index.html"), project.join("index.html")]
+        .into_iter()
+        .find(|path| path.is_file());
+    let evidence_html = entry
+        .clone()
+        .unwrap_or_else(|| build_root.join("index.html"));
+    let mut documents = files_with_extension(&build_root, "html");
+    if let Some(path) = &entry
+        && !documents.contains(path)
+    {
+        documents.push(path.clone());
+    }
+    let has_documents = !documents.is_empty();
+    let mut html_files = Vec::new();
+    let mut linked_groups = Vec::new();
+    let mut js_paths = BTreeSet::new();
+    let mut ambiguous = false;
+    for html_path in documents {
+        let Ok(html) = fs::read_to_string(&html_path) else {
+            continue;
+        };
+        let (links, scripts) = scan_html(&html);
+        // Nested generated documents can identify the applicable bundle only in
+        // the absence of an entry document. Keep their individual orders separate.
+        let authoritative = entry
+            .as_ref()
+            .map_or(has_containers, |path| path == &html_path);
+        let mut local = false;
+        let mut group = Vec::new();
+        for link in links {
+            let paths = local_asset_candidates(project, &build_root, &html_path, &link.href);
+            local |= !paths.is_empty();
+            if !authoritative {
+                continue;
+            }
+            let mut matches = paths.iter().filter_map(match_css);
+            if let Some(index) = matches.next() {
+                if has_containers && (!link.unconditional || matches.any(|other| other != index)) {
+                    ambiguous = true;
+                }
+                expand_artifact(index, &chains, &mut group);
+            } else if has_containers && is_local_asset(strip_url_tail(&link.href)) {
+                ambiguous = true;
+            }
+        }
+        if local && html_path.starts_with(&build_root) {
+            html_files.push(html_path.strip_prefix(project).ok()?.to_owned());
+        }
+        if !group.is_empty() {
+            // Preserve repeated occurrences for order evidence. A bundle followed by
+            // one of its parts can put that part on both sides of another sheet.
+            linked_groups.push(group);
+        }
+        if !authoritative {
             continue;
         }
-        original_to_retained.insert(index, relative.len());
-        relative.push(path.strip_prefix(project).ok()?.to_path_buf());
+        for script in scripts {
+            if let Some(path) = local_asset_candidates(project, &build_root, &html_path, &script)
+                .into_iter()
+                .next()
+            {
+                if !has_containers
+                    && let Some(parent) = project.join(&path).parent()
+                    && let Ok(entries) = fs::read_dir(parent)
+                {
+                    for entry in entries.flatten() {
+                        let path = entry.path();
+                        if path.extension().is_some_and(|ext| ext == "js")
+                            && let Ok(relative) = path.strip_prefix(project)
+                            && let Some(normalized) = normalize_relative(relative)
+                        {
+                            js_paths.insert(normalized);
+                        }
+                    }
+                }
+                js_paths.insert(path);
+            }
+        }
     }
+    if !has_containers {
+        for path in files_with_extension(&build_root, "js") {
+            if let Ok(relative) = path.strip_prefix(project)
+                && let Some(normalized) = normalize_relative(relative)
+            {
+                js_paths.insert(normalized);
+            }
+        }
+    }
+    let mut lazy_groups = Vec::new();
+    let mut add_lazy_group = |group: Vec<String>| {
+        let mut proved = Vec::new();
+        for asset in group {
+            let paths = local_asset_candidates(project, &build_root, &evidence_html, &asset);
+            let mut matches = paths.iter().filter_map(match_css);
+            if let Some(index) = matches.next() {
+                if has_containers && matches.any(|other| other != index) {
+                    ambiguous = true;
+                }
+                expand_artifact(index, &chains, &mut proved);
+            }
+        }
+        lazy_groups.push(proved);
+    };
+    for script_path in js_paths {
+        let Ok(js) = fs::read_to_string(project.join(&script_path)) else {
+            continue;
+        };
+        for group in vite_preload_css_groups(&js) {
+            add_lazy_group(group);
+        }
+    }
+    for manifest_path in [
+        build_root.join(".vite/manifest.json"),
+        project.join(".vite/manifest.json"),
+    ] {
+        if let Ok(manifest) = fs::read_to_string(manifest_path) {
+            for group in manifest_css_groups(&manifest) {
+                add_lazy_group(group);
+            }
+        }
+    }
+
+    let mut edges = BTreeSet::new();
+    let linked: BTreeSet<_> = linked_groups.iter().flatten().copied().collect();
+    let lazy: BTreeSet<_> = lazy_groups.iter().flatten().copied().collect();
+    for group in linked_groups.iter().chain(&lazy_groups) {
+        add_chain(&mut edges, group);
+    }
+    for before in &linked {
+        for after in &lazy {
+            if before != after {
+                edges.insert((*before, *after));
+            }
+        }
+    }
+
+    // Contradictory orders become ties in the graph below. Different document membership
+    // is stronger uncertainty: even a unique or more specific rule may not apply at all.
+    let output_root = build_root.strip_prefix(project).ok()?.to_owned();
+    if ambiguous
+        || (has_containers && has_documents && linked.is_empty() && lazy.is_empty())
+        || linked_groups
+            .iter()
+            .any(|group| group.iter().collect::<BTreeSet<_>>().len() != linked.len())
+    {
+        return Some(BuiltCssInput {
+            output_root,
+            files: Vec::new(),
+            html_files,
+            stylesheet_containers: Vec::new(),
+            diagnostics: vec![m::Diagnostic {
+                code: "unproven-built-css-applicability".into(),
+                message: AMBIGUOUS_DOCUMENTS.into(),
+                location: None,
+            }],
+        });
+    }
+    let retained: BTreeSet<usize> = if !has_containers {
+        (0..relative.len()).collect()
+    } else if !linked.is_empty() || !lazy.is_empty() {
+        linked.union(&lazy).copied().collect()
+    } else {
+        // A standalone build can still prove internal order without any document.
+        let mut parts = BTreeSet::new();
+        for &index in chains.keys() {
+            let mut group = Vec::new();
+            expand_artifact(index, &chains, &mut group);
+            add_chain(&mut edges, &group);
+            parts.extend(group);
+        }
+        parts
+    };
     let mut stylesheet_containers = Vec::new();
-    for (combined_index, chain) in &concatenation_chains {
-        let Some(artifact) = candidates
-            .get(*combined_index)
-            .and_then(|path| path.strip_prefix(project).ok())
-        else {
+    for &combined_index in chains.keys() {
+        let artifact = &relative[combined_index];
+        let mut chain = Vec::new();
+        expand_artifact(combined_index, &chains, &mut chain);
+        let Some(artifact_sha256) = &digests[combined_index] else {
             continue;
         };
-        let Ok(artifact_bytes) = fs::read(project.join(artifact)) else {
-            continue;
-        };
-        let artifact_sha256 = format!("{:x}", Sha256::digest(&artifact_bytes));
-        for constituent_index in chain.iter().copied().collect::<BTreeSet<_>>() {
-            let Some(retained) = original_to_retained.get(&constituent_index).copied() else {
+        for constituent_index in chain {
+            if !retained.contains(&constituent_index) {
                 continue;
-            };
-            let stylesheet = &relative[retained];
-            let Ok(stylesheet_bytes) = fs::read(project.join(stylesheet)) else {
+            }
+            let stylesheet = &relative[constituent_index];
+            let Some(stylesheet_sha256) = &digests[constituent_index] else {
                 continue;
             };
             stylesheet_containers.push(BuiltCssStylesheetContainer {
                 stylesheet: stylesheet.clone(),
-                stylesheet_sha256: format!("{:x}", Sha256::digest(&stylesheet_bytes)),
+                stylesheet_sha256: stylesheet_sha256.clone(),
                 artifact: artifact.to_path_buf(),
                 artifact_sha256: artifact_sha256.clone(),
             });
@@ -517,175 +744,52 @@ pub fn discover(project: &Path) -> Option<BuiltCssInput> {
     });
     stylesheet_containers.dedup_by(|a, b| a.stylesheet == b.stylesheet && a.artifact == b.artifact);
 
-    if let [only] = relative.as_slice() {
-        let mut input = BuiltCssInput::single(only);
-        input.stylesheet_containers = stylesheet_containers;
-        input.diagnostics.push(m::Diagnostic {
-            code: "built-css-files".into(),
-            message: only.display().to_string(),
-            location: None,
-        });
-        return Some(input);
-    }
-
-    let mut hashes = BTreeMap::new();
-    for (index, path) in relative.iter().enumerate() {
-        if let Ok(bytes) = fs::read(project.join(path)) {
-            hashes.insert(format!("{:x}", Sha256::digest(&bytes)), index);
-        }
-    }
-    let exact: BTreeMap<PathBuf, usize> = relative
+    let files = order_files(&relative, &retained, edges);
+    let mut diagnostics = Vec::new();
+    let names = files
         .iter()
-        .enumerate()
-        .map(|(index, path)| (path.clone(), index))
-        .collect();
-    let match_css = |project: &Path, path: &Path| -> Option<usize> {
-        if let Some(index) = exact.get(path) {
-            return Some(*index);
+        .map(|file| file.path.display().to_string())
+        .collect::<Vec<_>>()
+        .join(", ");
+    diagnostics.push(m::Diagnostic {
+        code: "built-css-files".into(),
+        message: names,
+        location: None,
+    });
+    let mut tied_groups: BTreeMap<u32, Vec<String>> = BTreeMap::new();
+    for file in &files {
+        if file.order_tied {
+            tied_groups
+                .entry(file.order_group)
+                .or_default()
+                .push(file.path.display().to_string());
         }
-        let bytes = fs::read(project.join(path)).ok()?;
-        hashes
-            .get(&format!("{:x}", Sha256::digest(&bytes)))
-            .copied()
-    };
+    }
+    for paths in tied_groups.values() {
+        if paths.len() > 1 {
+            diagnostics.push(m::Diagnostic {
+                code: "unproven-built-css-order".into(),
+                message: format!("order is unproven between {}", paths.join(", ")),
+                location: None,
+            });
+        }
+    }
+    Some(BuiltCssInput {
+        files,
+        output_root,
+        html_files,
+        stylesheet_containers,
+        diagnostics,
+    })
+}
 
-    let mut html_files = Vec::new();
-    for html_path in files_with_extension(&build_root, "html") {
-        let Ok(html) = fs::read_to_string(&html_path) else {
-            continue;
-        };
-        let (stylesheet_links, _) = scan_html(&html);
-        let links_stylesheet = stylesheet_links.iter().any(|href| {
-            // Retention is a cascade-ordering decision made later. HTML evidence only needs the
-            // linked local artifact to exist in the build output; a redundant combined stylesheet
-            // or an otherwise unretained artifact still proves that this document is generated output.
-            !local_asset_candidates(project, &build_root, &html_path, href).is_empty()
-        });
-        if links_stylesheet && let Ok(relative) = html_path.strip_prefix(project) {
-            html_files.push(relative.to_path_buf());
-        }
-    }
-
-    let html_relative = [build_root.join("index.html"), project.join("index.html")]
-        .into_iter()
-        .find(|path| path.is_file())
-        .and_then(|path| path.strip_prefix(project).ok().map(|p| p.to_path_buf()));
-    let mut edges = BTreeSet::new();
-    for (_, chain) in &concatenation_chains {
-        let retained: Vec<usize> = chain
-            .iter()
-            .filter_map(|index| original_to_retained.get(index).copied())
-            .collect();
-        if retained.len() == chain.len() {
-            add_chain(&mut edges, &retained);
-        }
-    }
-    let mut linked = Vec::new();
-    let mut lazy = Vec::new();
-    let mut lazy_groups = Vec::new();
-    let evidence_html = html_relative
-        .as_ref()
-        .map(|path| project.join(path))
-        .unwrap_or_else(|| build_root.join("index.html"));
-    let mut js_paths = BTreeSet::new();
-    if let Some(html_path) = html_relative {
-        let html_full = project.join(&html_path);
-        if let Ok(html) = fs::read_to_string(&html_full) {
-            let (stylesheet_links, script_links) = scan_html(&html);
-            for href in stylesheet_links {
-                for candidate in local_asset_candidates(project, &build_root, &html_full, &href) {
-                    if let Some(index) = match_css(project, &candidate) {
-                        linked.push(index);
-                        break;
-                    }
-                }
-            }
-            linked = unique_paths(&linked);
-            for script in script_links {
-                if let Some(script_path) =
-                    local_asset_candidates(project, &build_root, &html_full, &script)
-                        .into_iter()
-                        .next()
-                {
-                    if let Some(parent) = project.join(&script_path).parent()
-                        && let Ok(entries) = fs::read_dir(parent)
-                    {
-                        for entry in entries.flatten() {
-                            let path = entry.path();
-                            if path.extension().is_some_and(|ext| ext == "js")
-                                && let Ok(relative) = path.strip_prefix(project)
-                                && let Some(normalized) = normalize_relative(relative)
-                            {
-                                js_paths.insert(normalized);
-                            }
-                        }
-                    }
-                    js_paths.insert(script_path);
-                }
-            }
-        }
-    }
-    for path in files_with_extension(&build_root, "js") {
-        if let Ok(relative) = path.strip_prefix(project)
-            && let Some(normalized) = normalize_relative(relative)
-        {
-            js_paths.insert(normalized);
-        }
-    }
-    for script_path in js_paths {
-        let Ok(js) = fs::read_to_string(project.join(&script_path)) else {
-            continue;
-        };
-        for group in vite_preload_css_groups(&js) {
-            let mut proved = Vec::new();
-            for asset in group {
-                for candidate in
-                    local_asset_candidates(project, &build_root, &evidence_html, &asset)
-                {
-                    if let Some(index) = match_css(project, &candidate) {
-                        proved.push(index);
-                        break;
-                    }
-                }
-            }
-            lazy_groups.push(unique_paths(&proved));
-        }
-    }
-    for manifest_path in [
-        build_root.join(".vite/manifest.json"),
-        project.join(".vite/manifest.json"),
-    ] {
-        if let Ok(manifest) = fs::read_to_string(manifest_path) {
-            for group in manifest_css_groups(&manifest) {
-                let mut proved = Vec::new();
-                for asset in group {
-                    for candidate in
-                        local_asset_candidates(project, &build_root, &evidence_html, &asset)
-                    {
-                        if let Some(index) = match_css(project, &candidate) {
-                            proved.push(index);
-                            break;
-                        }
-                    }
-                }
-                lazy_groups.push(unique_paths(&proved));
-            }
-        }
-    }
-    for group in lazy_groups {
-        add_chain(&mut edges, &group);
-        lazy.extend(group);
-    }
-    lazy = unique_paths(&lazy);
-    add_chain(&mut edges, &linked);
-    for before in &linked {
-        for after in &lazy {
-            if before != after {
-                edges.insert((*before, *after));
-            }
-        }
-    }
-
+/// Rank only selected artifacts. Unrelated inventory entries must not join otherwise
+/// ordered groups through a pair of incomparable edges.
+fn order_files(
+    relative: &[PathBuf],
+    retained: &BTreeSet<usize>,
+    edges: BTreeSet<(usize, usize)>,
+) -> Vec<OrderedBuiltCss> {
     let count = relative.len();
     let reaches = |from: usize, to: usize| {
         let mut pending = vec![from];
@@ -703,8 +807,8 @@ pub fn discover(project: &Path) -> Option<BuiltCssInput> {
         false
     };
     let mut union = UnionFind::new(count);
-    for a in 0..count {
-        for b in (a + 1)..count {
+    for &a in retained {
+        for &b in retained.range((a + 1)..) {
             let forward = reaches(a, b);
             let backward = reaches(b, a);
             if forward == backward {
@@ -713,7 +817,7 @@ pub fn discover(project: &Path) -> Option<BuiltCssInput> {
         }
     }
     let mut groups = BTreeMap::new();
-    for index in 0..count {
+    for &index in retained {
         groups
             .entry(union.find(index))
             .or_insert_with(Vec::new)
@@ -775,10 +879,10 @@ pub fn discover(project: &Path) -> Option<BuiltCssInput> {
     for order_group in ranks.values() {
         *rank_counts.entry(*order_group).or_default() += 1;
     }
-    let mut files: Vec<OrderedBuiltCss> = relative
+    let mut files: Vec<OrderedBuiltCss> = retained
         .iter()
-        .enumerate()
-        .map(|(index, path)| {
+        .map(|&index| {
+            let path = &relative[index];
             let key = group_of[&index];
             let order_group = ranks.get(&key).copied().unwrap_or(0);
             let tied = groups.get(&key).is_some_and(|members| members.len() > 1)
@@ -796,45 +900,7 @@ pub fn discover(project: &Path) -> Option<BuiltCssInput> {
             .then_with(|| a.path.cmp(&b.path))
     });
 
-    let mut diagnostics = Vec::new();
-    let names = files
-        .iter()
-        .map(|file| file.path.display().to_string())
-        .collect::<Vec<_>>()
-        .join(", ");
-    diagnostics.push(m::Diagnostic {
-        code: "built-css-files".into(),
-        message: names,
-        location: None,
-    });
-    let mut tied_groups: BTreeMap<u32, Vec<String>> = BTreeMap::new();
-    for file in &files {
-        if file.order_tied {
-            tied_groups
-                .entry(file.order_group)
-                .or_default()
-                .push(file.path.display().to_string());
-        }
-    }
-    for paths in tied_groups.values() {
-        if paths.len() > 1 {
-            diagnostics.push(m::Diagnostic {
-                code: "unproven-built-css-order".into(),
-                message: format!("order is unproven between {}", paths.join(", ")),
-                location: None,
-            });
-        }
-    }
-    Some(BuiltCssInput {
-        files,
-        output_root: build_root
-            .strip_prefix(project)
-            .map(Path::to_path_buf)
-            .unwrap_or_default(),
-        html_files,
-        stylesheet_containers,
-        diagnostics,
-    })
+    files
 }
 
 /// Cascade evidence extracted from the stylesheet files a project build emitted.
@@ -856,6 +922,23 @@ pub fn cascade_model(project: &Path) -> Result<Option<BuiltCssCascadeEvidence>, 
     let Some(input) = discover(project) else {
         return Ok(None);
     };
+    if input.files.is_empty() {
+        // No single document cascade is proven. Keep the diagnostic and an unknown
+        // participant instead of asking combine_sources to concatenate zero sheets.
+        let file = dui_css::StylesheetFile::parse("<dui-built-css>.css", String::new())?;
+        let mut cascade = dui_css::parse_file(&file).model;
+        cascade.unknown_sheets.push(m::BuiltCssUnknownSheet {
+            position: 0,
+            href: None,
+            reason: AMBIGUOUS_DOCUMENTS.into(),
+            when: Vec::new(),
+        });
+        return Ok(Some(BuiltCssCascadeEvidence {
+            cascade,
+            diagnostics: input.diagnostics,
+            files: Vec::new(),
+        }));
+    }
     let mut sheets = Vec::new();
     let mut files = Vec::new();
     for ordered in &input.files {

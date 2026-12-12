@@ -2343,7 +2343,7 @@ impl ParseCache {
 pub fn load_cached_with_oracle<'a>(
     root: &Path,
     entry: &Path,
-    built_css: &[PathBuf],
+    built_css: Option<&[PathBuf]>,
     diagnostics: &mut Vec<Diagnostic>,
     cache: &mut ParseCache,
     refresh_imports: bool,
@@ -2401,7 +2401,7 @@ struct PreparedWaveFile {
 fn load_inner<'a>(
     root: &Path,
     entry: &Path,
-    built_css: &[PathBuf],
+    built_css: Option<&[PathBuf]>,
     diagnostics: &mut Vec<Diagnostic>,
     mut cache: Option<&mut ParseCache>,
     refresh_imports: bool,
@@ -2414,7 +2414,11 @@ fn load_inner<'a>(
     let mut packages = crate::workspace_package::WorkspacePackages::default();
     let member = cache.as_ref().and_then(|cache| cache.member.as_deref());
     packages.member_only = member.is_some();
+    // Some(empty) means a build exists but discovery could not prove applicability.
+    // Suppress raw imports and invalidate cached no-build import scans in that state too.
+    let ambiguous_build = built_css.is_some_and(|paths| paths.is_empty());
     let built_css: Vec<&Path> = built_css
+        .unwrap_or_default()
         .iter()
         .map(|path| path.as_path())
         .filter(|p| {
@@ -2438,7 +2442,7 @@ fn load_inner<'a>(
         .collect::<Result<_, String>>()?;
     let mut pending = vec![entry.clone()];
     pending.extend(built_css.iter().cloned());
-    let has_built_css = !built_css.is_empty();
+    let has_built_css = ambiguous_build || !built_css.is_empty();
     let mut declared_workspace = None;
     let mut files = BTreeMap::new();
     let mut package_files: BTreeMap<String, Option<Arc<File>>> = BTreeMap::new();
