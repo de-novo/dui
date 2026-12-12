@@ -118,6 +118,10 @@ GitHub 的 **Compare base and head captures** 检查在 PR 打开或更新时运
 
 地图先根据捕获数据估算画框尺寸。渲染后，使用包含标题的卡片实测高度计算行位置和连线间距。图片加载或卡片尺寸变化时，地图会重新布局。
 
+在 `scripts/compare-geometry.mts` 的报告中，渲染器定位未验证的每个模型元素在 `positioningSources` 中按节点 ID 存储一次。每条记录包含 `reason`、`approximation`、`properties` 和 `parentSourceNodeId`。从 `positioningExclusions` 或 `rows[].positionUncertainty` 中的 `sourceNodeId` 开始，沿 `parentSourceNodeId` 查找到 `null`，即可按由近到远的顺序列出定位不确定的元素。如果受影响的元素自身定位不确定，就从它开始。没有匹配 Chrome 元素的祖先也会列出。`relativeRows` 和 `relativeExclusions` 中的 `rootNodeId` 指向同一个最近来源。
+
+按最近来源分组统计得到的是指向该来源的行数。如果路径上还有其他来源，仅消除最近来源的不确定性后，该行仍会被排除在页面坐标测量之外。即使消除了最后一个来源的不确定性，也不能证明框的几何信息正确。请重新运行比较进行测量。
+
 ### 参考比较的来源证据
 
 将 `scripts/audit-chrome-oracle.mts` 或 `scripts/compare-geometry.mts` 的结果用作回归证据前，先检查报告中的 `provenance`。两个工具接受相同的可选证据，不改变评分或排除规则。
