@@ -817,3 +817,34 @@ test("unresolved position and position-dependent insets are neutralized and labe
     JSON.stringify(result.unresolved),
   );
 });
+
+test("overflow-wrap keeps modeled keywords and leaves unknown values unpainted", () => {
+  const model = modelWithRoot({
+    id: "wrap",
+    kind: "element",
+    tag: "div",
+    children: ["break-word", "anywhere", "normal", "inherit", "unknown"].map((value) => ({
+      id: value,
+      kind: "element",
+      tag: "span",
+      style: [
+        {
+          property: "overflowWrap",
+          value:
+            value === "unknown"
+              ? { kind: "unresolved", text: "var(--wrap)", reason: "missing token" }
+              : { kind: "keyword", value },
+          from: { text: "overflow-wrap: " + value },
+        },
+      ],
+    })),
+  });
+  const result = withMockDom(() => drawModel(model, "src/Page.tsx#Page", { width: 390 }));
+  for (const output of [result.markup, result.html]) {
+    for (const value of ["break-word", "anywhere", "normal", "inherit"]) {
+      assert.match(output, new RegExp(`data-model-node="${value}"[^>]*overflow-wrap:${value}`));
+    }
+    assert.doesNotMatch(output, /data-model-node="unknown"[^>]*style="[^"]*overflow-wrap/);
+  }
+  assert.equal(result.unresolved.length, 1);
+});
