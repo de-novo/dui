@@ -12,6 +12,8 @@ dui aims to let product planners, designers and QA reviewers see the screen a us
 
 **Current focus.** Close the loop: generate the map from code, and write UI edits back into that code (the code-based canvas work planned for v0.3.0). Broader platform coverage and packaging can wait. The default path is source parsing (AST) to a versioned model to dui's own approximate renderer, with no browser or platform build required ([decision](architecture.md#4-finalized-decisions-2026-11-20)). Optional capture stays available for pixel verification.
 
+[2026-12-12 · #1036](https://github.com/de-novo/dui/issues/1036) Preview one literal from the source map, apply it explicitly, then rebuild the map from disk to prove persistence. Live `save` archives evidence only.
+
 dui maps the screens an app actually renders so a reviewer can follow a task from start to finish. Screens are the landmarks. Each screen opens into its states and viewport widths. A connection records the action that leads to another screen or state.
 
 **A review should answer a concrete question.** After cancelling an order on a phone, where does the user land? The reviewer follows the path from order details through confirmation, opens the result at mobile width and records what feels unclear. An agent fixes the code. The reviewer returns to the same point on the map and compares the two worktrees.
