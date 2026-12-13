@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360">
+  <path fill="#c08c51" d="M96 43h168v23l23 230-8 20H81l-8-20L96 66Z"/>
+  <path fill="#fff8e5" d="M96 43h168v23l13 237H83L96 66Z"/>
+  <path d="M96 65h168M83 303h194" stroke="#ad7337" stroke-width="2"/>
+  <path d="M98 54h164" stroke-dasharray="4 3" stroke="#ad7337"/>
+  <circle cx="180" cy="175" r="71" fill="#ab4826"/>
+  <g fill="#fff8e5" font-family="serif" text-anchor="middle">
+    <text x="180" y="151" font-size="17" letter-spacing="4">이천</text>
+    <text x="180" y="211" font-size="58" font-weight="bold">쌀</text>
+  </g>
+  <g fill="#ab4826" transform="rotate(30 240 95)">
+    <ellipse cx="232" cy="90" rx="4" ry="9"/><ellipse cx="245" cy="98" rx="4" ry="9"/>
+    <ellipse cx="233" cy="111" rx="4" ry="9"/>
+  </g>
+  <text x="180" y="280" text-anchor="middle" font-family="Georgia,serif" font-size="12" letter-spacing="3" fill="#643b1a">ICHEON · 1 KG</text>
+</svg>

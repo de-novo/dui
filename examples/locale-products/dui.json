@@ -1,0 +1,7 @@
+{
+  "host": "next",
+  "command": ["node", "node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1"],
+  "widths": [390, 1440],
+  "readySelector": "main h1",
+  "routeSelector": "a[href]"
+}

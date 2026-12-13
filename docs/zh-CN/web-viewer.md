@@ -79,6 +79,8 @@
 
 当只有一个 `locale` 或 `lang` 参数，且其值匹配 `locales` 或应用的 `locales/`、`messages/` 目录下的目录文件名时，可将语言绑定到路径。`localesDir` 可指定其他目录。自动发现只读取不超过 2 MiB 的 JSON 对象。显式绑定优先。规划的语言无法验证翻译、Cookie 或服务器响应。请通过无浏览器执行结果检查所选文档。参见[候选状态](source-model.md)。
 
+打开[英韩商品地图](https://dui.sh/demo/?run=locale-products)查看[示例应用](../../examples/locale-products)的两条路径。每个预渲染屏幕的卡片标题显示具体路径。公开演示展示在 390 和 1440 px 下保存的浏览器截图。仅当卡片展示模型时才显示模型执行状态。
+
 ### HTML 卡片
 
 Web 截图会在 PNG 旁保存 `HASH-WIDTH.html`，并记录在 `observation.htmlSnapshot` 中：`file`、`bytes`、`fidelity`（以截图宽度重新渲染快照时不同像素的比例；在截图结束后于截图浏览器中测量，快照和 PNG 不变时复用）`omitted`（无法内嵌的资源，例如跨源图片或浏览器拒绝读取的画布）和 `assets`。至少 8 KiB 的字体或图片在每次运行中只以 `asset-SHA256.EXT` 在快照旁保存一次，快照按该名称引用它，因此共用同一字体的屏幕不会各带一份副本。`assets` 列出快照使用的名称。快照不含脚本。输入保留其值，打开的对话框保持打开，动画显示拍摄 PNG 时的状态。
