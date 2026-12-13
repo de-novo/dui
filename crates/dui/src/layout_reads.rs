@@ -342,6 +342,30 @@ fn grid_template_declaration(text: &str) -> bool {
     })
 }
 
+// The aggregate border width can be unrepresentable even when all four
+// computed sides are zero (for example, a shorthand resetting the style to
+// none). Require the actual layout edges and every unconditional side to
+// agree. Keep the original shorthand evidence on the model.
+fn zero_border_edges(element: &sm::Element, node: &BoxNode) -> bool {
+    use sm::StyleProperty as P;
+    [
+        (P::BorderTopWidth, node.border.top),
+        (P::BorderRightWidth, node.border.right),
+        (P::BorderBottomWidth, node.border.bottom),
+        (P::BorderLeftWidth, node.border.left),
+    ]
+    .into_iter()
+    .all(|(property, edge)| {
+        let mut sides = element.style.iter().filter(|d| d.property == property);
+        edge == 0.0
+            && sides.next().is_some_and(|side| {
+                side.when.is_none()
+                    && matches!(side.value, sm::StyleValue::Length { value: 0.0, .. })
+            })
+            && sides.next().is_none()
+    })
+}
+
 /// Unresolved style evidence on the element itself that can change geometry, each with
 /// the modeled property it names (`None` for unmodeled properties and other evidence).
 /// `scroll_container` says whether the element may be a scroll container; properties that
@@ -366,6 +390,10 @@ fn own_geometry_unknowns(
         for entry in &node.unresolved {
             let property = dui_layout::unresolved_entry_property(entry);
             if empty_independent_grid && property.is_some_and(grid_template_model_property) {
+                continue;
+            }
+            if property == Some(sm::StyleProperty::BorderWidth) && zero_border_edges(element, node)
+            {
                 continue;
             }
             if property.is_none_or(dui_layout::property_affects_geometry) {
@@ -4216,6 +4244,24 @@ mod tests {
                 location: location(),
             },
         });
+    }
+
+    #[test]
+    fn aggregate_border_uncertainty_requires_all_four_unambiguous_zero_sides() {
+        use sm::StyleProperty as P;
+        let mut item = element("target", "div", vec![]);
+        let mut node = test_box("target", "div", 0., 0., 50., 30., vec![]);
+        for side in [P::BorderLeftWidth, P::BorderTopWidth, P::BorderRightWidth] {
+            px_style(&mut item, side, 0.);
+        }
+        assert!(!zero_border_edges(&item, &node));
+        px_style(&mut item, P::BorderBottomWidth, 0.);
+        assert!(zero_border_edges(&item, &node));
+        node.border.right = 1.;
+        assert!(!zero_border_edges(&item, &node));
+        node.border.right = 0.;
+        px_style(&mut item, P::BorderTopWidth, 2.);
+        assert!(!zero_border_edges(&item, &node));
     }
 
     fn positioned_fact(display: &str, position: &str) -> NodeLayoutFacts {

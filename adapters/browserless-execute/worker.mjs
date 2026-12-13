@@ -392,6 +392,29 @@ function sheetOfRule(rule) {
   while (current && !current.parentStyleSheet && current.parentRule) current = current.parentRule;
   return current?.parentStyleSheet ?? null;
 }
+// Correlate custom-property writes with read order, never infer JS data flow.
+// Do not stringify application objects or retain style objects in the report.
+const dimensionWrites = [];
+const writesByStyle = new WeakMap();
+let dimensionWritesTruncated = 0;
+function recordDimensionWrite(style, property, value) {
+  if (typeof property !== 'string' || !property.startsWith('--') || property.length > 128
+      || typeof value !== 'string' || value.length > 2048 || /["'\\/]/.test(value)
+      || !/(?:^|[\s,(])[-+]?(?:NaN|Infinity)(?:px|rem|em|vh|vw|%)(?=$|[\s,)])/i.test(value)) return;
+  if (dimensionWrites.length >= 32) {
+    dimensionWritesTruncated++;
+    return;
+  }
+  const row = { property, afterRead: measurementReadCount, precedingNonFiniteRead: lastNonFiniteRead };
+  dimensionWrites.push(row);
+  const rows = writesByStyle.get(style) ?? [];
+  rows.push(row);
+  writesByStyle.set(style, rows);
+}
+function dimensionWriteEvidence() {
+  if (!dimensionWrites.length) return undefined;
+  return { writes: dimensionWrites.map((row) => ({ ...row })), truncated: dimensionWritesTruncated };
+}
 function patchCssomWrites(prototype, names, sheetOf) {
   if (!prototype) return;
   for (const name of names) {
@@ -402,7 +425,9 @@ function patchCssomWrites(prototype, names, sheetOf) {
         ...descriptor,
         value(...args) {
           markCssomModified(sheetOf(this));
-          return original.apply(this, args);
+          const result = original.apply(this, args);
+          if (name === 'setProperty') recordDimensionWrite(this, args[0], args[1]);
+          return result;
         },
       });
     } else if (descriptor && typeof descriptor.set === 'function') {
@@ -669,6 +694,9 @@ function captureExecutionTimeSnapshot(kind, timeMs) {
     measurementReadCount,
     measurementReadsTruncated,
     measurementReads: measurementReads.slice(),
+    dimensionWrites: dimensionWriteEvidence(),
+    nonFiniteAnswers: { ...nonFiniteLayoutAnswers, apis: { ...nonFiniteLayoutAnswers.apis } },
+    pendingResizes,
     unresolvedScrolls,
     boxLookupCount,
     boxLookups: settledBoxLookups(),
@@ -1761,8 +1789,11 @@ const unresolvedMeasurementElements = new WeakMap();
 // instead of answering (an IntersectionObserver entry that is never delivered, an unloaded
 // lazy image) hand out no fabricated value; the settled tree is the state before that event
 // and keeps its existing handling.
+let lastNonFiniteRead = null;
+let pendingResizes = 0;
 const nonFiniteLayoutAnswers = { count: 0, apis: {}, first: null };
 function noteNonFiniteLayoutAnswer(element, api) {
+  lastNonFiniteRead = measurementReadCount;
   nonFiniteLayoutAnswers.count += 1;
   nonFiniteLayoutAnswers.apis[api] = (nonFiniteLayoutAnswers.apis[api] ?? 0) + 1;
   if (!nonFiniteLayoutAnswers.first) {
@@ -1987,16 +2018,19 @@ function installMeasurementBridge() {
       if (!this.observed.has(element)) return;
       const found = measurementBoxFor(element);
       // ResizeObserver (§3.4): the content rect's origin is the padding offset, its size
-      // the content box; inline boxes report zero sizes. Without proven sizes it is NaN.
+      // the content box; inline boxes report zero sizes. An unproven size
+      // cannot produce an observation. A later feedback round can deliver it.
       const resize = found.box?.resize;
       const known = resize && ['contentWidth', 'contentHeight', 'paddingLeft', 'paddingTop', 'borderWidth', 'borderHeight']
         .every((key) => Number.isFinite(resize[key]));
-      const contentRect = known
-        ? rectObject(resize.paddingLeft, resize.paddingTop, resize.contentWidth, resize.contentHeight)
-        : unknownRect();
-      recordMeasurementRead(element, 'ResizeObserver', known ? found : { ...found, box: null }, rectMeasurementAnswer(contentRect));
-      if (!known) noteNonFiniteLayoutAnswer(element, 'ResizeObserver');
-      const borderBoxSize = [{ inlineSize: known ? resize.borderWidth : NaN, blockSize: known ? resize.borderHeight : NaN }];
+      if (!known) {
+        pendingResizes++;
+        recordMeasurementRead(element, 'ResizeObserver', { ...found, box: null });
+        return;
+      }
+      const contentRect = rectObject(resize.paddingLeft, resize.paddingTop, resize.contentWidth, resize.contentHeight);
+      recordMeasurementRead(element, 'ResizeObserver', found, rectMeasurementAnswer(contentRect));
+      const borderBoxSize = [{ inlineSize: resize.borderWidth, blockSize: resize.borderHeight }];
       const contentBoxSize = [{ inlineSize: contentRect.width, blockSize: contentRect.height }];
       const devicePixelContentBoxSize = [{
         inlineSize: Math.round(contentRect.width * (window.devicePixelRatio || 1)),
@@ -5625,6 +5659,10 @@ function serializeNode(node, insertedByTimer = false, exactTimeState = false) {
   const attrs = {};
   for (const attr of node.attributes) attrs[attr.name] = attr.value;
   const measurementReadsForNode = unresolvedMeasurementElements.get(node);
+  if (dimensionWrites.length && attrs.style) {
+    const writes = writesByStyle.get(node.style);
+    if (writes) for (const row of writes) row.snapshotXpath = xpath(node);
+  }
   return {
     kind: 'element',
     tag: node.localName,
@@ -5638,6 +5676,7 @@ function serializeNode(node, insertedByTimer = false, exactTimeState = false) {
   };
 }
 function serializeDocumentTree(exactTimeState = false) {
+  for (const row of dimensionWrites) delete row.snapshotXpath;
   return serializeNode(window.document.documentElement, false, exactTimeState);
 }
 
@@ -6661,11 +6700,9 @@ const result = {
     lookupCount: selectedSnapshot?.boxLookupCount ?? boxLookupCount,
     lookups: outputLookups,
     unresolvedScrolls: selectedSnapshot?.unresolvedScrolls ?? unresolvedScrolls,
-    nonFiniteAnswers: {
-      count: nonFiniteLayoutAnswers.count,
-      apis: nonFiniteLayoutAnswers.apis,
-      first: nonFiniteLayoutAnswers.first,
-    },
+    pendingResizes: selectedSnapshot?.pendingResizes ?? pendingResizes,
+    nonFiniteDimensions: selectedSnapshot ? selectedSnapshot.dimensionWrites : dimensionWriteEvidence(),
+    nonFiniteAnswers: selectedSnapshot?.nonFiniteAnswers ?? nonFiniteLayoutAnswers,
   },
   timerDrain,
   settle: { quietMs: SETTLE_QUIET_MS, virtualTime: settleTime, pendingTimers: virtualTimers.size },
