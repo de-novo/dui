@@ -136,6 +136,10 @@ JSX 展开具名外部输入或有界条件对象时，组件实例通过 `propS
 
 控件的 `accent-color` 保留为绘制依据，不影响盒子尺寸。无法测量的盒子超过 256 个时，报告会按首次读取顺序优先列出应用读取结果未知的目标，再按原顺序填充剩余位置。总数和测量输入保持不变。 如果未知读取的非空路径在稳定后的组件中不存在，本轮报告会记录 `xpathAbsentFromSettledModel: true`。这不能确定路径消失的原因或替代元素。
 
+未知读取保留原始 `xpath`。变化后的 `settledXpath` 表示 DOM 变化后同一元素的路径。显式的 `null` 表示元素已断开连接。仅凭字段缺失无法证明身份。对于整数读取，`metricUnavailable: true` 表示盒子存在，但无法证明请求的指标。对于未确定的目标盒子，`blockingBoxes` 按各个相关盒子的首个局部 `reason` 分组，给出 `count` 和 `exampleNodeId`。每个目标最多 16 组，每轮最多 16384 次依赖检查。`blockersTruncated: true` 表示分组不完整。这些诊断信息不会填充测量值。
+
+交叉观察器回调尚未触发时，布局反馈会使用回调前的当前属性。实际匹配的动画仍会阻止相关属性的判定。最终发布的展开结果保留执行稳定后的保守判定。内联尺寸与偏移量可使用已证明的继承自定义属性长度。[深度为 0 的平移](https://drafts.csswg.org/css-transforms-2/)仍保留包含块。[滚动锚定](https://drafts.csswg.org/css-scroll-anchoring-1/)不决定盒子尺寸。只有证明没有贡献时，才从[可滚动溢出区域](https://drafts.csswg.org/css-overflow-3/#scrollable)排除被裁剪的内容和固定定位的后代。外露文本和不确定的[包含块](https://drafts.csswg.org/css-position-3/#def-cb)仍可能阻止得出数值。
+
 **测量不确定时的网格预览。** 执行期间收到非有限测量值时，只有在最后一轮布局结束后，才可在未解析的 `gridTemplateColumns` 值的 `refinement` 中加入预览。原文、原因、来源和内联属性均保留。显式列列表中只有一个变量且替换后尺寸为非有限值时，预览可使用作者声明的单列回退值。若唯一含变量的 `calc()` 列无法解析，预览采用 `auto` 内在尺寸。每处近似都会记录 `unverified-grid-preview` 诊断。预览不参与应用测量，整个屏幕仍标记为 `layout-read-unknown` 并排除在比较之外。
 
 ## 1. 原则

@@ -260,6 +260,12 @@
       "category": "animation-timing",
       "spec": "CSS Animations Level 1 §4.7 (prefixed animation-play-state): configures play state only; active keyframed properties are governed separately by animation-name."
     },
+    "overflow-anchor": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "interaction",
+      "spec": "CSS Scroll Anchoring Module Level 1 §3 (overflow-anchor): controls anchor selection for scroll position adjustments, not the geometry of layout boxes."
+    },
     "scroll-behavior": {
       "affectsPaint": false,
       "affectsLayout": false,

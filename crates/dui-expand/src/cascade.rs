@@ -12934,6 +12934,70 @@ fn apply_inline_cascade_competition(
 ) {
     if let sm::Node::Element(element) = node {
         if let Some(element_index) = tree.by_id.get(&element.id).copied() {
+            // The inline declaration uses the same inherited custom-property
+            // environment as a stylesheet winner. Resolve only single lengths
+            // before the existing !important competition and unknown-sheet checks.
+            for declaration in &mut element.style {
+                if declaration.from.syntax != sm::StyleSyntax::Inline
+                    || declaration.when.is_some()
+                    || !table.unknown_sheets.is_empty()
+                {
+                    continue;
+                }
+                let sm::StyleValue::Unresolved { text, reason, .. } = &declaration.value else {
+                    continue;
+                };
+                if reason != "CSS custom property depends on the element cascade environment"
+                    || !text.contains("var(")
+                {
+                    continue;
+                }
+                let Some(css) = style_css_property(declaration.property) else {
+                    continue;
+                };
+                let inset = matches!(css, "top" | "bottom" | "left" | "right");
+                if !inset
+                    && !matches!(
+                        css,
+                        "height"
+                            | "width"
+                            | "min-height"
+                            | "max-height"
+                            | "min-width"
+                            | "max-width"
+                    )
+                {
+                    continue;
+                }
+                if css_animation_may_override(
+                    table,
+                    tree,
+                    element_index,
+                    viewport,
+                    color_scheme,
+                    settled_execution,
+                    css,
+                ) {
+                    continue;
+                }
+                if let Substitution::Value { text, .. } = substitute_vars(
+                    text,
+                    table,
+                    tree,
+                    element_index,
+                    viewport,
+                    color_scheme,
+                    &mut BTreeSet::new(),
+                    0,
+                ) && let Some(length) = dui_css::value::numeric_length(&text)
+                    && (inset || length.value >= 0.0)
+                {
+                    declaration.value = sm::StyleValue::Length {
+                        value: length.value,
+                        unit: length.unit,
+                    };
+                }
+            }
             let inline_properties: Vec<(sm::StyleProperty, bool)> = element
                 .style
                 .iter()
@@ -13736,6 +13800,7 @@ pub(crate) fn decide_built_css_cascade(
     color_scheme: Option<sm::ColorScheme>,
     dom_attrs_closed: &BTreeMap<String, bool>,
     settled_execution: bool,
+    before_observer_delivery: bool,
     font_minimums: Option<sm::FontSizeMinimums>,
 ) -> BuiltCssCascadeReport {
     let web_input = web_document_input(source_model);
@@ -13778,7 +13843,7 @@ pub(crate) fn decide_built_css_cascade(
         base_initial_font_size,
         color_scheme,
         dom_attrs_closed,
-        settled_execution,
+        settled_execution && !before_observer_delivery,
         font_minimums,
     );
     if web_input {

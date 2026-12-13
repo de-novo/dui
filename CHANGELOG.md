@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Layout feedback now separates pending observer callbacks from current geometry, traces moved read targets and groups the boxes blocking each measurement.
 - Missing-image placeholders respect a resolved zero width or height without losing their diagnostic.
 - Physical overflow values survive unknown writing direction when no logical declaration can compete.
 - Flat boxes can now be measured under backface visibility and widget accent colors. Large execution reports prioritize the elements the application tried to measure.

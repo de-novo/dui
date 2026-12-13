@@ -1125,6 +1125,16 @@ pub fn transform_origin(raw: &str) -> Option<(V, V)> {
     }
 }
 
+// A zero depth translation has the same matrix as a two-dimensional translation.
+// Keep an explicit operation even for the identity: transform still creates a
+// containing block. Percentages are not valid on the depth axis.
+fn zero_depth(text: &str) -> bool {
+    // A nonzero exponent literal can underflow when parsed as f64.
+    !text.bytes().any(|b| b.is_ascii_digit() && b != b'0')
+        && numeric_length(text)
+            .is_some_and(|length| length.value == 0. && length.unit != m::LengthUnit::Percent)
+}
+
 /// Parse the bounded two-dimensional CSS `translate` property into the model transform value.
 pub fn translate_value(raw: &str, parse_length: impl Fn(&str) -> Option<m::Length>) -> Option<V> {
     let parts = css_components(raw.trim())?;
@@ -1135,6 +1145,7 @@ pub fn translate_value(raw: &str, parse_length: impl Fn(&str) -> Option<m::Lengt
     let (x, y) = match parts.as_slice() {
         [x] => (parse_length(x)?, zero()),
         [x, y] => (parse_length(x)?, parse_length(y)?),
+        [x, y, z] if zero_depth(z) => (parse_length(x)?, parse_length(y)?),
         _ => return None,
     };
     Some(V::Transforms {
@@ -1456,6 +1467,14 @@ pub fn rotate_value(raw: &str) -> Option<V> {
 /// Parse the bounded CSS `transform` shorthand for two-dimensional translate, scale and
 /// rotate functions. Functions outside that closed subset stay unresolved.
 pub fn transform_value(raw: &str, parse_length: impl Fn(&str) -> Option<m::Length>) -> Option<V> {
+    parse_transform_list(raw, parse_length, true)
+}
+
+fn parse_transform_list(
+    raw: &str,
+    parse_length: impl Fn(&str) -> Option<m::Length>,
+    css: bool,
+) -> Option<V> {
     let raw = raw.trim();
     if raw.is_empty() || raw.eq_ignore_ascii_case("none") {
         return None;
@@ -1488,6 +1507,28 @@ pub fn transform_value(raw: &str, parse_length: impl Fn(&str) -> Option<m::Lengt
                     translate: m::TranslateAxes {
                         x: parse_length(x)?,
                         y,
+                    },
+                })
+            }
+            ("translate3d", [x, y, z]) if css && inner.contains(',') && zero_depth(z) => {
+                m::TransformOperation::Translate(m::TranslateOperation {
+                    translate: m::TranslateAxes {
+                        x: parse_length(x)?,
+                        y: parse_length(y)?,
+                    },
+                })
+            }
+            ("translateZ", [z]) if css && zero_depth(z) => {
+                m::TransformOperation::Translate(m::TranslateOperation {
+                    translate: m::TranslateAxes {
+                        x: m::Length {
+                            value: 0.,
+                            unit: m::LengthUnit::Px,
+                        },
+                        y: m::Length {
+                            value: 0.,
+                            unit: m::LengthUnit::Px,
+                        },
                     },
                 })
             }
@@ -1588,18 +1629,22 @@ pub fn transform_value(raw: &str, parse_length: impl Fn(&str) -> Option<m::Lengt
 /// attribute parsing, where unitless numbers are user units for translations and degrees
 /// for rotations; CSS stylesheets instead require units outside zero (SVG 2 §8.4.2).
 pub fn svg_transform_attribute_value(raw: &str) -> Option<V> {
-    transform_value(raw, |part| {
-        numeric_length(part).or_else(|| {
-            part.trim()
-                .parse::<f64>()
-                .ok()
-                .filter(|v| v.is_finite())
-                .map(|value| m::Length {
-                    value,
-                    unit: m::LengthUnit::Px,
-                })
-        })
-    })
+    parse_transform_list(
+        raw,
+        |part| {
+            numeric_length(part).or_else(|| {
+                part.trim()
+                    .parse::<f64>()
+                    .ok()
+                    .filter(|v| v.is_finite())
+                    .map(|value| m::Length {
+                        value,
+                        unit: m::LengthUnit::Px,
+                    })
+            })
+        },
+        false,
+    )
 }
 
 /// Parse CSS Box Sizing `aspect-ratio` into its positive width/height quotient.
@@ -2294,6 +2339,36 @@ mod tests {
         let (x, _) = origin_pair("calc(10px + 2px) bottom");
         assert_eq!(length_value(&x), (12.0, m::LengthUnit::Px));
         assert!(transform_origin("calc(100% - 10px) bottom").is_none());
+    }
+
+    #[test]
+    fn planar_translations_keep_an_operation_and_preserve_composition() {
+        let identity = transform_value("translate(0,0)", numeric_length);
+        assert!(identity.is_some());
+        for text in ["translateZ(0)", "translateZ(0px)", "translate3d(0,0,0rem)"] {
+            assert_eq!(transform_value(text, numeric_length), identity);
+        }
+        assert_eq!(
+            transform_value("scale(2) translate3d(50%, -1rem, 0)", numeric_length),
+            transform_value("scale(2) translate(50%, -1rem)", numeric_length)
+        );
+        assert_eq!(
+            translate_value("50% -1rem 0px", numeric_length),
+            translate_value("50% -1rem", numeric_length)
+        );
+        for text in [
+            "translateZ(1px)",
+            "translateZ(0%)",
+            "translateZ(1e-900px)",
+            "translate3d(1px 0 0)",
+            "translate3d(1px,0,1px)",
+            "translateZ(var(--z))",
+        ] {
+            assert!(transform_value(text, numeric_length).is_none(), "{text}");
+        }
+        assert!(translate_value("0 0 1px", numeric_length).is_none());
+        assert!(svg_transform_attribute_value("translate3d(1,2,0)").is_none());
+        assert!(svg_transform_attribute_value("translateZ(0)").is_none());
     }
 
     #[test]
