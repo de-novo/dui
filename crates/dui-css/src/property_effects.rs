@@ -240,6 +240,14 @@ mod tests {
     }
 
     #[test]
+    fn widget_accent_changes_paint_only() {
+        let effect = classify("accent-color");
+        assert!(effect.affects_paint);
+        assert!(!effect.affects_layout);
+        assert!(!effect.contains_positioned);
+    }
+
+    #[test]
     fn scroll_container_properties_are_scoped_and_others_are_not() {
         for property in ["scrollbar-width", "scrollbar-gutter"] {
             let effect = classify(property);

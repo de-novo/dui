@@ -6005,7 +6005,52 @@ fn attach_canvas_layout_evidence(
     }
 }
 
+/// Reserve the bounded report for elements the app actually tried to read.
+/// This changes only evidence selection, never the boxes sent to the worker.
+fn limit_measurement_evidence(unresolved: &mut Vec<Value>, reads: &Value) {
+    const LIMIT: usize = 256;
+    if unresolved.len() <= LIMIT {
+        return;
+    }
+    let mut order = std::collections::BTreeMap::new();
+    for read in reads["reads"].as_array().into_iter().flatten() {
+        if read["status"] == "unknown"
+            && let Some(xpath) = read["xpath"].as_str()
+        {
+            let rank = order.len();
+            order.entry(xpath).or_insert(rank);
+        }
+    }
+    unresolved.sort_by_key(|entry| {
+        entry["xpath"]
+            .as_str()
+            .and_then(|path| order.get(path))
+            .copied()
+            .unwrap_or(usize::MAX)
+    });
+    unresolved.truncate(LIMIT);
+}
+
+/// The read may precede a replacement or removal. An absent path is evidence
+/// about the settled model only, never a reason to reuse another box.
+fn mark_absent_read_paths(reads: &mut Value, paths: &std::collections::BTreeMap<String, String>) {
+    let Some(rows) = reads["reads"].as_array_mut() else {
+        return;
+    };
+    let settled: BTreeSet<_> = paths.values().map(String::as_str).collect();
+    for row in rows {
+        if row["status"] == "unknown"
+            && let Some(path) = row["xpath"].as_str()
+            && !path.is_empty()
+            && !settled.contains(path)
+        {
+            row["xpathAbsentFromSettledModel"] = json!(true);
+        }
+    }
+}
+
 fn measurement_feedback(
+    reads: &mut Value,
     model: &sm::SourceModel,
     component: &str,
     width: f64,
@@ -6030,6 +6075,7 @@ fn measurement_feedback(
         .find(|candidate| candidate.id == component)
     {
         collect_execution_xpaths(&component_model.root, &mut xpaths);
+        mark_absent_read_paths(reads, &xpaths);
     }
     let mut elements = std::collections::BTreeMap::new();
     if let Some(component_model) = model
@@ -6089,7 +6135,7 @@ fn measurement_feedback(
     collect_canvas_laid_out_sizes(&tree.root, &xpaths, &mut canvas_sizes);
     let known = boxes.len();
     let unresolved_count = unresolved.len();
-    unresolved.truncate(256);
+    limit_measurement_evidence(&mut unresolved, reads);
     Ok((
         json!({
             "version": 2,
@@ -7128,7 +7174,7 @@ pub fn prepare_model(
                 .pointer("/metrics/cpuMs")
                 .cloned()
                 .unwrap_or(Value::Null);
-            let reads = measurement_read_evidence(&execution_output);
+            let mut reads = measurement_read_evidence(&execution_output);
             let read_count = reads
                 .get("count")
                 .and_then(Value::as_u64)
@@ -7150,6 +7196,7 @@ pub fn prepare_model(
                 };
             let feedback_model = annotated_feedback_model(&expanded.model, model_path);
             let (feedback, canvas_sizes) = match measurement_feedback(
+                &mut reads,
                 &feedback_model,
                 component,
                 layout_width,
@@ -7515,6 +7562,44 @@ mod tests {
             table.rules[0].declarations[0].from.location.file,
             "browserless-runtime-stylesheet/0001-style.css"
         );
+    }
+
+    #[test]
+    fn missing_path_evidence_does_not_change_read_answers() {
+        let mut reads = json!({"reads":[
+            {"status":"unknown","xpath":"/old"},
+            {"status":"unknown","xpath":"/current"},
+            {"status":"known","xpath":"/old"},
+            {"status":"unknown"}
+        ]});
+        let original = reads.clone();
+        mark_absent_read_paths(
+            &mut reads,
+            &std::collections::BTreeMap::from([("id".into(), "/current".into())]),
+        );
+        let first = reads["reads"][0].as_object_mut().expect("first read");
+        assert_eq!(
+            first.remove("xpathAbsentFromSettledModel"),
+            Some(json!(true))
+        );
+        assert_eq!(reads, original);
+    }
+
+    #[test]
+    fn bounded_layout_report_prioritizes_unknown_reads_in_first_use_order() {
+        let mut entries: Vec<_> = (0..300).map(|i| json!({"xpath":format!("/{i}")})).collect();
+        let reads = json!({"reads":[
+            {"status":"known","xpath":"/299"},
+            {"status":"unknown","xpath":"/298"},
+            {"status":"unknown","xpath":"/297"},
+            {"status":"unknown","xpath":"/298"}
+        ]});
+        limit_measurement_evidence(&mut entries, &reads);
+        assert_eq!(entries.len(), 256);
+        assert_eq!(entries[0]["xpath"], "/298");
+        assert_eq!(entries[1]["xpath"], "/297");
+        assert_eq!(entries[2]["xpath"], "/0");
+        assert_eq!(entries[255]["xpath"], "/253");
     }
 
     #[test]

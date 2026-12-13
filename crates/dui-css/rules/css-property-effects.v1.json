@@ -615,6 +615,12 @@
       "category": "paint",
       "spec": "Non-standard Gecko property (-moz-osx-font-smoothing): selects glyph anti-aliasing on macOS; does not change glyph advances or layout."
     },
+    "accent-color": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Basic User Interface Module Level 4 §7.1 (accent-color): selects the accent color of native widgets without sizing or positioning their boxes."
+    },
     "scrollbar-color": {
       "affectsPaint": true,
       "affectsLayout": false,

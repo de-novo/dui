@@ -418,7 +418,10 @@ fn declaration_value_text(text: &str) -> &str {
         .trim()
         .trim_end_matches(';')
         .trim();
-    if value.len() >= 10 && value[value.len() - 10..].eq_ignore_ascii_case("!important") {
+    if value
+        .get(value.len().saturating_sub(10)..)
+        .is_some_and(|suffix| suffix.eq_ignore_ascii_case("!important"))
+    {
         value[..value.len() - 10].trim_end()
     } else {
         value
@@ -1270,6 +1273,39 @@ impl<'a> Context<'a> {
         }
     }
 
+    /// CSS Transforms 2 §10. A hidden back face can establish a containing
+    /// block in a 3D rendering context. Such a context needs preserve-3d.
+    /// Keep the conservative path even for an undecided transform-style,
+    /// and leave paint, offset-parent and positioned-box checks untouched.
+    fn flat_backface_context(&self, id: &str) -> bool {
+        let mut current = Some(id);
+        while let Some(candidate) = current {
+            let Some(entry) = self.elements.get(candidate) else {
+                return false;
+            };
+            let transform_style = |name: &str| {
+                name.eq_ignore_ascii_case("transform-style")
+                    || name.eq_ignore_ascii_case("-webkit-transform-style")
+            };
+            if entry
+                .element
+                .unmodeled_style
+                .iter()
+                .any(|style| transform_style(&style.css_property))
+                || entry.element.unresolved_style.iter().any(|style| {
+                    style
+                        .text
+                        .split_once(':')
+                        .is_none_or(|(name, _)| transform_style(name.trim()))
+                })
+            {
+                return false;
+            }
+            current = entry.parent.as_deref();
+        }
+        true
+    }
+
     fn unmodeled_no_effect_properties(&mut self, id: &str) -> std::collections::BTreeSet<String> {
         if let Some(cached) = self.no_effect_cache.get(id) {
             return cached.clone();
@@ -1278,6 +1314,23 @@ impl<'a> Context<'a> {
         let Some(entry) = self.elements.get(id) else {
             return out;
         };
+        let backfaces = entry.element.unmodeled_style.iter().filter(|style| {
+            matches!(
+                style.css_property.as_str(),
+                "backface-visibility" | "-webkit-backface-visibility"
+            )
+        });
+        if backfaces.clone().next().is_some()
+            && backfaces.clone().all(|style| {
+                matches!(
+                    simple_css_keyword(&style.text).as_deref(),
+                    Some("hidden" | "visible")
+                )
+            })
+            && self.flat_backface_context(id)
+        {
+            out.extend(backfaces.map(|style| style.css_property.clone()));
+        }
         let list_entries: Vec<String> = entry
             .element
             .unmodeled_style
