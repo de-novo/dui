@@ -67,8 +67,8 @@
       btnGithub: "GitHub",
       copy: "Copy",
       copied: "Copied",
-      ossTitle: "Compare open-source apps in dui",
-      ossSub: "Compare a browser capture with the screen dui reconstructed from the same build. Switch between phone and desktop sizes, then inspect the model and its limitations.",
+      ossTitle: "Explore open-source apps in dui",
+      ossSub: "Open a canvas to inspect captured mobile and desktop screens. Where a comparison is available, see how dui reconstructed the screen from the same build.",
       ossCompare: "Compare screens",
       ossCanvas: "Open canvas",
       ossLicense: "Each archive includes the original MIT license.",
@@ -163,8 +163,8 @@
       btnGithub: "GitHub",
       copy: "복사",
       copied: "복사됨",
-      ossTitle: "오픈소스 앱을 dui로 재구성한 결과",
-      ossSub: "같은 빌드에서 브라우저가 보여 준 화면과 dui가 재구성한 화면을 비교하세요. 모바일과 데스크톱을 전환하며 모델이 읽은 정보와 한계를 확인할 수 있습니다.",
+      ossTitle: "dui로 살펴보는 오픈소스 앱",
+      ossSub: "캔버스에서 모바일과 데스크톱 화면을 살펴보세요. 화면 비교가 있는 앱은 같은 빌드에서 캡처한 원본과 dui가 재구성한 결과를 나란히 볼 수 있습니다.",
       ossCompare: "화면 비교",
       ossCanvas: "캔버스 열기",
       ossLicense: "각 아카이브에 MIT 라이선스 원문이 포함되어 있습니다.",
@@ -259,8 +259,8 @@
       btnGithub: "GitHub",
       copy: "复制",
       copied: "已复制",
-      ossTitle: "对比开源应用的重建效果",
-      ossSub: "对比同一次构建的浏览器截图与 dui 重建的画面。在手机与桌面尺寸之间切换，查看模型信息与局限。",
+      ossTitle: "用 dui 探索开源应用",
+      ossSub: "打开画布查看手机和桌面的屏幕截图。对于提供对比的应用，还可以查看 dui 根据同一次构建重建的画面。",
       ossCompare: "对比画面",
       ossCanvas: "打开画布",
       ossLicense: "每个归档都包含原始 MIT 许可证。",
@@ -394,6 +394,16 @@
       const dlg = closer.closest("dialog");
       if (dlg instanceof HTMLDialogElement && dlg.open) dlg.close();
     });
+  }
+
+  const phone = matchMedia("(max-width: 768px)");
+  for (const link of document.querySelectorAll("a[data-phone-width]")) {
+    const original = link.getAttribute("href");
+    const mobile = new URL(original, document.baseURI);
+    mobile.searchParams.set("width", link.dataset.phoneWidth);
+    const updateWidth = () => link.setAttribute("href", phone.matches ? mobile.href : original);
+    updateWidth();
+    phone.addEventListener("change", updateWidth);
   }
 
   for (const demoLink of document.querySelectorAll("[data-demo-link]")) {

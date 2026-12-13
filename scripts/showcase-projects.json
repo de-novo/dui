@@ -1,6 +1,74 @@
 {
   "projects": [
     {
+      "key": "excalidraw",
+      "canvasSha256": "2ef3b13280ac7d075d601f49c605479c4b67fdd9eac82dd5fa560b2ad0934e75",
+      "name": "Excalidraw",
+      "project": "excalidraw/excalidraw",
+      "repo": "https://github.com/excalidraw/excalidraw.git",
+      "commit": "a0351b808cc3c41286da8f0f0cc5e746dc7cccca",
+      "license": "MIT",
+      "licenseFile": "LICENSE",
+      "licenseSha256": "1352d204fdb90d5e482c13139d848bc2c9300a9a7de358a0a558a23e72d0d8be",
+      "stack": "React 19 · Vite 5",
+      "subdir": "excalidraw-app",
+      "kind": "static",
+      "staticSubdir": "build",
+      "port": 4887,
+      "route": "/",
+      "install": ["pnpm", "install", "--frozen-lockfile", "--ignore-scripts"],
+      "build": [["pnpm", "run", "build:app:docker"]]
+    },
+    {
+      "key": "hoppscotch",
+      "canvasSha256": "ea56ce91410798bb67778370af792a914f55b6bb9772da908b4ce216f931796a",
+      "name": "Hoppscotch",
+      "project": "hoppscotch/hoppscotch",
+      "repo": "https://github.com/hoppscotch/hoppscotch.git",
+      "commit": "f690151d3f262c97305f87ddf141c6c39699b21e",
+      "license": "MIT",
+      "licenseFile": "LICENSE",
+      "licenseSha256": "a5e6ddb3af783a02eacc848cbe309cc0940b4859ac653e9b1a2e21a4fea22552",
+      "stack": "Vue 3 · Vite 7",
+      "subdir": "packages/hoppscotch-selfhost-web",
+      "kind": "static",
+      "staticSubdir": "dist",
+      "port": 4889,
+      "route": "/",
+      "install": [
+        "pnpm",
+        "--filter",
+        "@hoppscotch/selfhost-web...",
+        "--filter",
+        "hoppscotch-backend...",
+        "install",
+        "--frozen-lockfile",
+        "--ignore-scripts"
+      ],
+      "build": [
+        ["pnpm", "--filter", "@hoppscotch/selfhost-web^...", "run", "build"],
+        ["pnpm", "--filter", "hoppscotch-backend", "run", "postinstall"],
+        ["pnpm", "--filter", "@hoppscotch/codemirror-lang-graphql", "run", "prepare"],
+        [
+          "pnpm",
+          "--filter",
+          "@hoppscotch/common",
+          "--filter",
+          "@hoppscotch/selfhost-web",
+          "run",
+          "gql-codegen"
+        ],
+        ["pnpm", "--filter", "@hoppscotch/selfhost-web", "run", "build"]
+      ],
+      "buildEnv": {
+        "VITE_BASE_URL": "http://127.0.0.1:4889",
+        "VITE_SHORTCODE_BASE_URL": "http://127.0.0.1:4889",
+        "VITE_BACKEND_GQL_URL": "http://127.0.0.1:4889/graphql",
+        "VITE_BACKEND_API_URL": "http://127.0.0.1:4889/v1",
+        "VITE_BACKEND_WS_URL": "ws://127.0.0.1:4889/graphql"
+      }
+    },
+    {
       "key": "shadcn-admin",
       "name": "Shadcn Admin",
       "project": "satnaing/shadcn-admin",

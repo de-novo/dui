@@ -5,7 +5,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import type { Comparison, ComparisonFrame } from "../apps/canvas/src/data/comparison.ts";
-import { projects, verifyProject, type ShowcaseProject } from "./prepare-showcase.mts";
+import {
+  comparisonProjects as projects,
+  verifyProject,
+  type ShowcaseProject,
+} from "./prepare-showcase.mts";
 import { withChromiumPage, type ChromiumPage } from "./chromium-page.mts";
 
 const context = { locale: "en-US", colorScheme: "light", reducedMotion: true };

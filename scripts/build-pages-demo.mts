@@ -20,6 +20,7 @@ import {
   buildProject,
   type ShowcaseProject,
 } from "./prepare-showcase.mts";
+import { installCanvas } from "./showcase-canvas.mts";
 import { installComparisons } from "./showcase-pack.mts";
 import { decodeOverview } from "../apps/canvas/src/data/overview.ts";
 
@@ -486,6 +487,23 @@ async function main() {
       runs.push(...results);
     }
 
+    for (const spec of projects) {
+      if (!spec.canvasSha256 || (filterSet && !filterSet.has(spec.key))) continue;
+      installCanvas(
+        spec,
+        path.join(root, "fixtures/showcase", spec.key),
+        path.join(archiveDir, spec.key),
+      );
+      runs.push({
+        key: spec.key,
+        projectId: "oss-" + spec.key,
+        project: spec.name,
+        branch: spec.license + " · " + spec.stack,
+        version: spec.commit.slice(0, 8),
+        diffWith: [],
+        liveAvailable: false,
+      });
+    }
     installComparisons(archiveDir, runs, filterSet);
 
     if (!filterSet || filterSet.has("locale-products")) {

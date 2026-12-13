@@ -337,3 +337,15 @@ node scripts/showcase-site.mts --check
 ```
 
 发布前检查两种尺寸是否存在私人数据、内容缺失和许可证限制。若受跟踪的文件发生变化，需要审查具体差异并通过 `--accept-tracked-diff` 批准其哈希才能打包。工作目录应放在仓库外。Pages 仅复制获批的对比 PNG、元数据和许可证。在干净的检出目录运行 `npm run build:pages-demo` 和 `npm run verify:pages-demo`。验证过程检查已保存的配对和两种尺寸，无需重新构建仅供对比的应用。
+
+### 已保存的应用画布
+
+[Excalidraw](https://github.com/excalidraw/excalidraw) 和 [Hoppscotch](https://github.com/hoppscotch/hoppscotch) 展示浏览器在 390 或 1440 px 宽度下捕获的构建入口页面。可以在画布上检查元素。这里不提供实时会话、源码重建或准确度评分。两个应用均不列入对比目录。手机链接会优先打开较窄的截图。
+
+对于以 `/` 为入口的静态应用，在干净的环境中按上述步骤准备固定版本。指定新的输出目录并运行以下命令。
+
+```sh
+node scripts/showcase-canvas.mts --capture --projects "$work/projects" --out "$work/canvases" --only "$key"
+```
+
+检查两张 PNG、图数据和许可证声明后，将审查过的目录复制到 `fixtures/showcase/$key`。将输出的图哈希填入 `canvasSha256`，省略 `archive`，再用 `node scripts/showcase-site.mts` 重新生成图库。图数据记录构建摘要和图片哈希。Pages 在安装文件和生成概览前验证固定版本、哈希、声明、路径、尺寸和元素树，无需重新构建上游应用。

@@ -1,5 +1,35 @@
 [
   {
+    "key": "excalidraw",
+    "name": "Excalidraw",
+    "project": "excalidraw/excalidraw",
+    "repo": "https://github.com/excalidraw/excalidraw",
+    "commit": "a0351b808cc3c41286da8f0f0cc5e746dc7cccca",
+    "license": "MIT",
+    "licenseSha256": "1352d204fdb90d5e482c13139d848bc2c9300a9a7de358a0a558a23e72d0d8be",
+    "copyright": "Copyright (c) 2020 Excalidraw",
+    "route": "/",
+    "stack": "React 19 · Vite 5",
+    "canvas": true,
+    "canvasOnly": true,
+    "notice": "./demo/archive/excalidraw/LICENSE"
+  },
+  {
+    "key": "hoppscotch",
+    "name": "Hoppscotch",
+    "project": "hoppscotch/hoppscotch",
+    "repo": "https://github.com/hoppscotch/hoppscotch",
+    "commit": "f690151d3f262c97305f87ddf141c6c39699b21e",
+    "license": "MIT",
+    "licenseSha256": "a5e6ddb3af783a02eacc848cbe309cc0940b4859ac653e9b1a2e21a4fea22552",
+    "copyright": "Copyright (c) 2022",
+    "route": "/",
+    "stack": "Vue 3 · Vite 7",
+    "canvas": true,
+    "canvasOnly": true,
+    "notice": "./demo/archive/hoppscotch/LICENSE"
+  },
+  {
     "key": "shadcn-admin",
     "name": "Shadcn Admin",
     "project": "satnaing/shadcn-admin",

@@ -337,3 +337,15 @@ node scripts/showcase-site.mts --check
 ```
 
 공개 전 두 화면 크기에서 개인정보, 누락된 내용과 라이선스 제한을 점검합니다. 추적 파일이 바뀌면 해당 변경을 검토하고 정확한 해시를 `--accept-tracked-diff`로 승인해야 패키징할 수 있습니다. 작업 디렉터리는 저장소 밖에 둡니다. Pages는 비교용으로 승인된 PNG, 비교 메타데이터, 라이선스만 복사합니다. 깨끗한 체크아웃에서 `npm run build:pages-demo`와 `npm run verify:pages-demo`를 실행합니다. 검증 단계는 비교 전용 앱을 다시 빌드하지 않고 저장된 쌍과 두 화면 크기를 검사합니다.
+
+### 저장된 앱 캔버스
+
+[Excalidraw](https://github.com/excalidraw/excalidraw)와 [Hoppscotch](https://github.com/hoppscotch/hoppscotch)는 빌드된 첫 화면을 브라우저로 캡처해 390 또는 1440 px로 보여 줍니다. 캔버스에서 요소를 살펴볼 수 있습니다. 실시간 세션, 소스 재구성, 정확도 점수는 제공하지 않습니다. 두 앱은 비교 목록에서 제외하며 휴대폰 링크는 좁은 화면을 먼저 엽니다.
+
+`/`에서 시작하는 정적 앱은 위 절차에 따라 깨끗한 환경에서 고정된 버전을 준비합니다. 새 출력 디렉터리를 지정해 다음 명령을 실행합니다.
+
+```sh
+node scripts/showcase-canvas.mts --capture --projects "$work/projects" --out "$work/canvases" --only "$key"
+```
+
+PNG 두 장, 그래프, 라이선스 고지문을 검토한 후 해당 디렉터리를 `fixtures/showcase/$key`에 복사합니다. 출력된 그래프 해시를 `canvasSha256`으로 지정하고 `archive`는 생략한 뒤 `node scripts/showcase-site.mts`로 갤러리를 다시 생성합니다. 그래프에는 빌드와 이미지의 해시가 기록됩니다. Pages는 고정된 버전과 해시, 고지문, 경로, 크기, 요소 트리를 검증한 후 파일을 설치하고 개요를 생성합니다. 원본 앱은 다시 빌드하지 않습니다.

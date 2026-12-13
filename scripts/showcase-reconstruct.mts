@@ -8,7 +8,11 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { projects, type ShowcaseProject, verifyProject } from "./prepare-showcase.mts";
+import {
+  comparisonProjects as projects,
+  type ShowcaseProject,
+  verifyProject,
+} from "./prepare-showcase.mts";
 
 const dist = path.resolve(import.meta.dirname, "../adapters/render-web/dist");
 const dui = path.resolve(process.env.DUI_BIN || "target/release/dui");
