@@ -340,3 +340,14 @@ node scripts/showcase-canvas.mts --capture --projects "$work/projects" --out "$w
 ```
 
 Inspect both PNGs, the graph and the notice before copying the reviewed directory to `fixtures/showcase/$key`. Set `canvasSha256` to the printed graph hash, omit `archive`, and regenerate the gallery with `node scripts/showcase-site.mts`. The graph records the build digest and image hashes. Pages verifies the pin, notice, route, sizes and element trees before installing these files and deriving the overview. It does not rebuild the upstream app.
+
+### Checking a built entry without a source compiler
+
+Map the directory containing the deployed `index.html`. For a mapped HTML document, `dui expand --execute` searches the selected application directory from `snapshot.app` inside the workspace. Missing or escaping directories stop automatic discovery. Explicit build paths and recorded route shells keep their existing precedence. A built document can run independently of the source compiler. Its result establishes neither source compatibility nor editable source locations.
+
+```sh
+dui map "$build"
+dui expand "$run/source-model.json" --component 'index.html#document' --execute --execute-route / --width 390 --height 844 --out expanded.json --execution-report execution.json
+```
+
+Use the map result's `output` as `$run`. Supply the observed origin with `--execute-base-url` and known resource outcomes with `--inputs`. An unanswered request stays pending. Declare `failed` only when the selected state establishes failure. Inspect `missingBrowserApis` and `measurementReads` in the report. Legacy editing commands have no backend. An unresolved `scrollIntoView` request leaves completion pending, increments `unresolvedScrolls`, and marks the entire screen `layout-read-unknown`. A mounted page can still be unverified.

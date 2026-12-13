@@ -349,3 +349,14 @@ node scripts/showcase-canvas.mts --capture --projects "$work/projects" --out "$w
 ```
 
 检查两张 PNG、图数据和许可证声明后，将审查过的目录复制到 `fixtures/showcase/$key`。将输出的图哈希填入 `canvasSha256`，省略 `archive`，再用 `node scripts/showcase-site.mts` 重新生成图库。图数据记录构建摘要和图片哈希。Pages 在安装文件和生成概览前验证固定版本、哈希、声明、路径、尺寸和元素树，无需重新构建上游应用。
+
+### 无需源码编译器检查构建入口
+
+映射包含部署用 `index.html` 的目录。对于已映射的 HTML 文档，`dui expand --execute` 会在工作区内搜索 `snapshot.app` 指定的应用目录。目录不存在或越界时停止自动发现。显式指定的构建路径和已记录的路由外壳保留原有优先级。构建后的文档可以独立于源码编译器运行。运行结果无法证明源码兼容性或可编辑的源码位置。
+
+```sh
+dui map "$build"
+dui expand "$run/source-model.json" --component 'index.html#document' --execute --execute-route / --width 390 --height 844 --out expanded.json --execution-report execution.json
+```
+
+使用映射结果中的 `output` 作为 `$run`。用 `--execute-base-url` 提供观测到的源，用 `--inputs` 提供已确认的资源响应。没有响应的请求会继续等待。仅当选定状态已确认请求失败时才声明 `failed`。检查报告中的 `missingBrowserApis` 和 `measurementReads`。旧版文档编辑命令没有执行后端。无法确定 `scrollIntoView` 请求的结果时，完成信号保持待定，`unresolvedScrolls` 递增，整个屏幕标记为 `layout-read-unknown`。页面即使已挂载也可能仍未验证。

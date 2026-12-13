@@ -349,3 +349,14 @@ node scripts/showcase-canvas.mts --capture --projects "$work/projects" --out "$w
 ```
 
 PNG 두 장, 그래프, 라이선스 고지문을 검토한 후 해당 디렉터리를 `fixtures/showcase/$key`에 복사합니다. 출력된 그래프 해시를 `canvasSha256`으로 지정하고 `archive`는 생략한 뒤 `node scripts/showcase-site.mts`로 갤러리를 다시 생성합니다. 그래프에는 빌드와 이미지의 해시가 기록됩니다. Pages는 고정된 버전과 해시, 고지문, 경로, 크기, 요소 트리를 검증한 후 파일을 설치하고 개요를 생성합니다. 원본 앱은 다시 빌드하지 않습니다.
+
+### 소스 컴파일러 없이 빌드 진입점 확인하기
+
+배포용 `index.html`이 들어 있는 디렉터리를 매핑합니다. 매핑된 HTML 문서의 경우 `dui expand --execute`는 워크스페이스 안에서 `snapshot.app`이 가리키는 앱 디렉터리를 탐색합니다. 디렉터리가 없거나 범위를 벗어나면 자동 탐색을 중단합니다. 명시한 빌드 경로와 기록된 라우트 셸은 기존 우선순위를 유지합니다. 빌드된 문서는 소스 컴파일러와 독립적으로 실행할 수 있습니다. 실행 결과만으로는 소스 호환성이나 편집 가능한 원본 위치를 입증할 수 없습니다.
+
+```sh
+dui map "$build"
+dui expand "$run/source-model.json" --component 'index.html#document' --execute --execute-route / --width 390 --height 844 --out expanded.json --execution-report execution.json
+```
+
+매핑 결과의 `output`을 `$run`으로 사용합니다. 관측한 출처는 `--execute-base-url`로, 확인된 리소스 응답은 `--inputs`로 전달합니다. 응답을 모르는 요청은 대기 상태로 남습니다. 선택한 상태에서 실패가 확인된 경우에만 `failed`를 선언합니다. 보고서의 `missingBrowserApis`와 `measurementReads`를 확인합니다. 기존 문서 편집 명령은 실행할 수 없습니다. `scrollIntoView` 요청의 결과를 확정할 수 없으면 완료를 보류하고 `unresolvedScrolls`를 증가시키며 화면 전체를 `layout-read-unknown`으로 표시합니다. 화면이 마운트되어도 미검증 상태일 수 있습니다.

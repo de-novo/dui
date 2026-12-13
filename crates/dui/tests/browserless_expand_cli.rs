@@ -4931,6 +4931,103 @@ fn run_document_app_expand(
 }
 
 #[test]
+fn document_screen_uses_the_mapped_member_not_a_competing_workspace_shell() {
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    let html = r#"<!doctype html><html><head><script type="module" src="/assets/index.js"></script></head><body><div id="app"></div></body></html>"#;
+    write_document_app_fixture(
+        root,
+        html,
+        html,
+        "const h = document.createElement('h1'); h.textContent = 'Wrong workspace'; document.querySelector('#app').append(h);",
+        &[],
+    );
+    let project = root.join("doc-app");
+    let member = project.join("packages/site/output");
+    fs::create_dir_all(member.join("assets")).expect("member");
+    fs::write(member.join("index.html"), html).expect("html");
+    fs::write(
+        member.join("assets/index.js"),
+        "const h = document.createElement('h1'); h.textContent = 'Selected member'; document.querySelector('#app').append(h);",
+    )
+    .expect("member module");
+    let out = root.join("expanded.json");
+    let expand = |app: &str| {
+        fs::write(
+            root.join("doc-model/snapshot.json"),
+            serde_json::json!({"projectRoot":project,"app":app}).to_string(),
+        )
+        .expect("snapshot");
+        let result = Command::new(env!("CARGO_BIN_EXE_dui"))
+            .arg("expand")
+            .arg(root.join("doc-model/source-model.json"))
+            .args(["--component", "index.html#document", "--execute", "--out"])
+            .arg(&out)
+            .output()
+            .expect("expand");
+        serde_json::from_slice::<Value>(&result.stdout).expect("report")
+    };
+    let report = expand("packages/site/output");
+    assert_eq!(report["execution"]["status"], "executed", "{report}");
+    let text = fs::read_to_string(&out).expect("model");
+    assert!(text.contains("Selected member") && !text.contains("Wrong workspace"));
+    for invalid in ["packages/missing", "../doc-app", "/tmp", "packages/../dist"] {
+        let report = expand(invalid);
+        assert_eq!(
+            report["execution"]["status"], "execution-failed",
+            "{report}"
+        );
+        assert!(
+            report["execution"]["reason"]
+                .as_str()
+                .expect("reason")
+                .contains("mapped app directory")
+        );
+    }
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(project.join("dist"), project.join("link")).expect("link");
+        assert_eq!(expand("link")["execution"]["status"], "execution-failed");
+    }
+    let (explicit, _) = run_document_app_expand(root, "index.html#document", &out, &[]);
+    assert_eq!(explicit["execution"]["status"], "executed", "{explicit}");
+    assert!(
+        fs::read_to_string(&out)
+            .expect("override")
+            .contains("Wrong workspace")
+    );
+}
+
+#[test]
+fn unresolved_scroll_into_view_is_unverified_without_a_non_finite_answer() {
+    let directory = tempfile::tempdir().expect("fixture");
+    write_fixture(
+        directory.path(),
+        &runtime_target_script("queueMicrotask(() => target.scrollIntoView({behavior:'smooth'}));"),
+    );
+    let out = directory.path().join("scroll.json");
+    let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let verdict = &response["execution"]["verification"];
+    assert_eq!(verdict["status"], "unverified", "{response}");
+    assert_eq!(verdict["reason"], "layout-read-unknown");
+    assert!(
+        verdict["detail"]
+            .as_str()
+            .expect("reason")
+            .contains("scrollIntoView")
+    );
+    assert!(
+        fs::read_to_string(out)
+            .expect("model")
+            .contains("data-dui-layout-read")
+    );
+}
+
+#[test]
 fn document_screen_empty_shell_client_mount_is_accepted() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_document_app_fixture(

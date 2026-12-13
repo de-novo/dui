@@ -1229,6 +1229,82 @@ if (typeof window.MessageChannel === 'undefined') {
     }
 
     #[test]
+    fn missing_browser_api_diagnostics_preserve_window_feature_detection() {
+        let output = run_timer_fixture(&order_recorder(
+            r#"const owner = document.defaultView;
+if (owner instanceof Window && owner instanceof EventTarget) mark('window');
+if (!Object.hasOwn(owner, 'BroadcastChannel')) mark('absent');
+if (!('LaunchParams' in owner)) mark('guarded');
+if ('BroadcastChannel' in owner) new owner.BroadcastChannel('unexpected');
+else mark('fallback');
+if (owner.BroadcastChannel === undefined) mark('undefined');
+try { BroadcastChannel; } catch (error) { mark(error.name); }
+const element = document.createElement('div');
+element.id = 'BroadcastChannel';
+document.body.append(element);
+if ('BroadcastChannel' in owner && owner.BroadcastChannel === element) mark('named');
+element.remove();
+owner.BroadcastChannel = class {};
+if ('BroadcastChannel' in owner && new BroadcastChannel() instanceof owner.BroadcastChannel) mark('installed');"#,
+        ));
+        assert_eq!(
+            order_attribute(&output),
+            "window;absent;guarded;fallback;undefined;ReferenceError;named;installed;",
+            "{output}"
+        );
+        let missing = output["missingBrowserApis"]
+            .as_array()
+            .expect("missingBrowserApis");
+        assert!(
+            missing.iter().any(|name| name == "LaunchParams"),
+            "{missing:?}"
+        );
+        assert_eq!(
+            missing
+                .iter()
+                .filter(|name| *name == "BroadcastChannel")
+                .count(),
+            1,
+            "{missing:?}"
+        );
+    }
+
+    #[test]
+    fn editing_command_probes_report_absence_without_touching_the_clipboard() {
+        let output = run_timer_fixture(&order_recorder(
+            r#"const query = Document.prototype.queryCommandSupported;
+for (const name of ['cut', 'copy', 'paste', 'undo', 'unknown']) {
+  if (document.queryCommandSupported(name) === false) mark(name);
+}
+for (const test of [
+  () => query.call({}, 'copy'),
+  () => document.queryCommandSupported(),
+  () => document.queryCommandSupported(Symbol()),
+]) {
+  try { test(); } catch (error) { if (error instanceof TypeError) mark('type'); }
+}
+document.queryCommandSupported({toString() { mark('converted'); return 'copy'; }});
+if (!('execCommand' in document) && typeof navigator.clipboard.writeText === 'function') mark('async');"#,
+        ));
+        assert_eq!(
+            order_attribute(&output),
+            "cut;copy;paste;undo;unknown;type;type;type;converted;async;",
+            "{output}"
+        );
+        assert_eq!(
+            output["clipboard"],
+            serde_json::json!({"reads": [], "writes": []})
+        );
+        assert!(
+            output["missingBrowserApis"]
+                .as_array()
+                .expect("API evidence")
+                .iter()
+                .any(|name| name == "Document.execCommand")
+        );
+    }
+
+    #[test]
     fn a_timer_that_reschedules_its_own_callback_stops_at_the_recurring_bound() {
         let output = run_timer_fixture(
             "function poll() { setTimeout(poll, 1000); }\nsetTimeout(poll, 1000);",
