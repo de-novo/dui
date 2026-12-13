@@ -62,6 +62,23 @@
 
 收集 iOS 证据时，将应用的模拟器构建安装到 iPhone 模拟器，确认路由的预期内容可见后截图。记录逻辑宽度、PNG 尺寸、实际路由和应用修订版本。模拟器测试使用公开样本数据。默认在运行器上验证图像。只有明确请求时才导出 PNG，保留一天。
 
+### 按路径规划语言
+
+在 Web 清单（`dui.json`）的顶层使用 `routeLocales` 为每个精确匹配的路径选择一种语言。它不会创建路径。查询字符串和片段不改变绑定。每个值必须是语言标签，且当 `locales` 列表非空时必须在其中。未绑定的路径保留原有语言选项。
+
+```json
+{
+  "path": "/en/products/tea",
+  "scenarios": [{ "path": "/ko/products/rice" }],
+  "locales": ["en", "ko"],
+  "routeLocales": { "/en/products/tea": "en", "/ko/products/rice": "ko" }
+}
+```
+
+对于 Next.js App Router，自动发现会检查所选应用的 `.next/app-path-routes-manifest.json`、版本 4 的 `.next/prerender-manifest.json` 和 `.next/server/app` 下对应的非空 HTML。仅支持归属页面唯一、值为未转义 ASCII 且只占一个路径段的参数。每个清单上限为 8 MiB。匹配路径超过 128 条时停用自动展开。应用 `maxRoutes` 时静态路径优先。显式指定 `path` 或 `scenarios` 后，不再从动态模板自动添加路径。
+
+当只有一个 `locale` 或 `lang` 参数，且其值匹配 `locales` 或应用的 `locales/`、`messages/` 目录下的目录文件名时，可将语言绑定到路径。`localesDir` 可指定其他目录。自动发现只读取不超过 2 MiB 的 JSON 对象。显式绑定优先。规划的语言无法验证翻译、Cookie 或服务器响应。请通过无浏览器执行结果检查所选文档。参见[候选状态](source-model.md)。
+
 ### HTML 卡片
 
 Web 截图会在 PNG 旁保存 `HASH-WIDTH.html`，并记录在 `observation.htmlSnapshot` 中：`file`、`bytes`、`fidelity`（以截图宽度重新渲染快照时不同像素的比例；在截图结束后于截图浏览器中测量，快照和 PNG 不变时复用）`omitted`（无法内嵌的资源，例如跨源图片或浏览器拒绝读取的画布）和 `assets`。至少 8 KiB 的字体或图片在每次运行中只以 `asset-SHA256.EXT` 在快照旁保存一次，快照按该名称引用它，因此共用同一字体的屏幕不会各带一份副本。`assets` 列出快照使用的名称。快照不含脚本。输入保留其值，打开的对话框保持打开，动画显示拍摄 PNG 时的状态。

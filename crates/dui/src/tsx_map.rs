@@ -2108,6 +2108,11 @@ pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
     let projection_started = std::time::Instant::now();
     let mut projection = project_model(&model);
     record_member(&mut projection.discovery, &source_root, &project_dir);
+    let domains =
+        crate::source_inputs::compiler_state_domains(&syntax_model, oracle.as_ref(), &source_root);
+    if !domains.is_empty() {
+        projection.discovery["compilerStateDomains"] = json!(domains);
+    }
     if executed_routes.attempted {
         projection.discovery["routeExecution"] = json!({
             "executed":executed_routes.executed,

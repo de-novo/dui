@@ -1,3 +1,6 @@
+mod route_states;
+pub(crate) use route_states::plan_routes;
+
 use crate::{
     Reply,
     cache::{CacheLookup, CellCache},
@@ -369,9 +372,49 @@ pub(crate) fn exercise_with_renderer(
     browser_version: Option<Value>,
     force: bool,
 ) -> Reply {
-    let mut spec: Value =
+    let spec: Value =
         serde_json::from_slice(&fs::read(manifest).map_err(|_| failure(2, "missing spec"))?)
             .map_err(|_| failure(2, "invalid spec"))?;
+    let locales = resolve_catalogs(&spec, manifest.parent(), false);
+    exercise_manifest(
+        renderer,
+        analysis,
+        ResolvedManifest {
+            path: manifest,
+            spec,
+            locales,
+        },
+        project_dir,
+        out,
+        browser_version,
+        force,
+    )
+}
+
+pub(crate) type LocaleEvidence = (Vec<String>, BTreeMap<String, Vec<String>>);
+
+/// Planning and capture must use the same catalog snapshot. Keep the original
+/// path for resolving relative inputs even when a host augments the plan.
+pub(crate) struct ResolvedManifest<'a> {
+    pub path: &'a Path,
+    pub spec: Value,
+    pub locales: LocaleEvidence,
+}
+
+pub(crate) fn exercise_manifest(
+    renderer: Option<&mut dyn Renderer>,
+    analysis: Value,
+    manifest: ResolvedManifest<'_>,
+    project_dir: Option<&Path>,
+    out: &Path,
+    browser_version: Option<Value>,
+    force: bool,
+) -> Reply {
+    let ResolvedManifest {
+        path: manifest,
+        mut spec,
+        locales: (locales, missing_by_locale),
+    } = manifest;
     if matches!(
         dui_core::surface::resolve_surface_id(&spec),
         dui_core::surface::SURFACE_UNIVERSAL_WEB
@@ -432,7 +475,6 @@ pub(crate) fn exercise_with_renderer(
     }
     let redacted_spec = dui_core::auth::redact_manifest_secrets(stored_spec);
     store(&out.join("manifest.json"), &redacted_spec)?;
-    let (locales, missing_by_locale) = resolve_locales(&spec, manifest.parent());
     let force = force || spec["force"] == true;
     let dui_home = crate::archive::home_dir().ok();
     let mut cache = crate::cache::open(
@@ -456,10 +498,40 @@ pub(crate) fn exercise_with_renderer(
     )
 }
 
-fn resolve_locales(
-    spec: &Value,
-    base_dir: Option<&Path>,
-) -> (Vec<String>, BTreeMap<String, Vec<String>>) {
+pub(crate) fn resolve_locales(spec: &Value, base_dir: Option<&Path>) -> LocaleEvidence {
+    resolve_catalogs(spec, base_dir, true)
+}
+
+// Automatic evidence for a selected app must come from its own catalogs.
+// Existing manifest-based hosts may deliberately reference a shared directory.
+fn scoped_catalog(path: &Path, stem: &str, explicit: bool) -> Option<Value> {
+    use std::io::Read;
+    const MAX_BYTES: u64 = 2 * 1024 * 1024;
+    // A generic name such as common.json or schema.json is not language evidence.
+    if !explicit
+        && (!dui_expand::valid_bcp47_language_tag(stem) || stem.split('-').next()?.len() > 3)
+    {
+        return None;
+    }
+    let meta = fs::symlink_metadata(path).ok()?;
+    if !meta.is_file() || meta.len() > MAX_BYTES {
+        return None;
+    }
+    let mut bytes = Vec::new();
+    fs::File::open(path)
+        .ok()?
+        .take(MAX_BYTES + 1)
+        .read_to_end(&mut bytes)
+        .ok()?;
+    if bytes.len() as u64 > MAX_BYTES {
+        return None;
+    }
+    serde_json::from_slice::<Value>(&bytes)
+        .ok()
+        .filter(Value::is_object)
+}
+
+fn resolve_catalogs(spec: &Value, base_dir: Option<&Path>, scoped: bool) -> LocaleEvidence {
     let mut configured: Vec<String> = spec["locales"]
         .as_array()
         .into_iter()
@@ -479,6 +551,12 @@ fn resolve_locales(
             vec![dir.join("locales"), dir.join("messages")]
         };
         for messages_dir in candidate_dirs {
+            if scoped
+                && !matches!((dir.canonicalize(), messages_dir.canonicalize()),
+                (Ok(root), Ok(actual)) if actual.starts_with(&root))
+            {
+                continue;
+            }
             if !messages_dir.is_dir() {
                 continue;
             }
@@ -494,9 +572,14 @@ fn resolve_locales(
                     if !configured.is_empty() && !configured.iter().any(|l| l == stem) {
                         continue;
                     }
-                    if let Ok(bytes) = fs::read(&path)
-                        && let Ok(parsed) = serde_json::from_slice::<Value>(&bytes)
-                    {
+                    let parsed = if scoped {
+                        scoped_catalog(&path, stem, !configured.is_empty())
+                    } else {
+                        fs::read(&path)
+                            .ok()
+                            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+                    };
+                    if let Some(parsed) = parsed {
                         catalogs.insert(stem.to_owned(), flatten_message_keys(&parsed));
                     }
                 }
@@ -521,6 +604,61 @@ fn resolve_locales(
         configured.iter().map(|l| (l.clone(), Vec::new())).collect()
     };
     (configured, missing)
+}
+
+/// A binding narrows a pathname's locale dimension. It never creates a route
+/// or adds a locale to another path's choices.
+fn route_locale_bindings(spec: &Value) -> Result<BTreeMap<&str, &str>, (u8, Value)> {
+    let mut bindings = BTreeMap::new();
+    if spec["scenarios"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .any(|case| case.get("routeLocales").is_some())
+    {
+        return Err(failure(
+            2,
+            "routeLocales must be declared at the manifest root",
+        ));
+    }
+    let Some(raw) = spec.get("routeLocales") else {
+        return Ok(bindings);
+    };
+    let entries = raw
+        .as_object()
+        .ok_or_else(|| failure(2, "routeLocales must map pathnames to language tags"))?;
+    let configured = spec
+        .get("locales")
+        .map(|raw| {
+            raw.as_array()
+                .ok_or_else(|| failure(2, "routeLocales requires locales to be a list"))
+        })
+        .transpose()?
+        .filter(|list| !list.is_empty());
+    for (path, value) in entries {
+        if !dui_core::route_state::concrete_path(path) {
+            return Err(failure(
+                2,
+                "routeLocales requires concrete same-origin pathnames",
+            ));
+        }
+        let locale = value
+            .as_str()
+            .filter(|tag| dui_expand::valid_bcp47_language_tag(tag))
+            .ok_or_else(|| failure(2, "routeLocales values must be language tags"))?;
+        if configured.is_some_and(|list| {
+            !list
+                .iter()
+                .any(|item| item.as_str().map(str::trim) == Some(locale))
+        }) {
+            return Err(failure(
+                2,
+                "routeLocales value is outside the configured locales",
+            ));
+        }
+        bindings.insert(path.as_str(), locale);
+    }
+    Ok(bindings)
 }
 
 #[cfg(test)]
@@ -561,6 +699,17 @@ fn execute_with_locales(
     mut cache: Option<&mut CellCache>,
 ) -> Reply {
     let run_started = std::time::Instant::now();
+    let bindings = route_locale_bindings(spec)?;
+    let bound_locale = |path: &str| bindings.get(route_without_query_or_fragment(path)).copied();
+    let locales_for = |path: &str| -> Vec<Option<&str>> {
+        if let Some(locale) = bound_locale(path) {
+            vec![Some(locale)]
+        } else if locales.is_empty() {
+            vec![None]
+        } else {
+            locales.iter().map(|locale| Some(locale.as_str())).collect()
+        }
+    };
     // A map without evidence (docs/en/web-viewer.md#shared-screen-maps): cached captures are
     // reused, each screen's first state is loaded once at the widest width to read its links,
     // and every other cell is planned as `not-rendered`.
@@ -579,8 +728,8 @@ fn execute_with_locales(
     // Only the Vite host instruments the app's source, so only there can the probe open them.
     let compiler_overlays = analysis["compiler"].as_str().is_some_and(|c| c != "none")
         && dui_core::surface::resolve_surface_id(spec) == dui_core::surface::SURFACE_VITE_WEB;
-    // Each dialog in the code is captured once per run, from the first screen that renders it.
-    let mut overlays_captured: BTreeSet<String> = BTreeSet::new();
+    // A dialog captured on a bound route cannot stand in for another language.
+    let mut overlays_by_binding = BTreeMap::new();
     let mut overlays_found: BTreeSet<String> = BTreeSet::new();
     let mut cells = Vec::new();
     let mut hits = BTreeSet::new();
@@ -661,6 +810,14 @@ fn execute_with_locales(
         }
         let mut scenario_overlays: BTreeSet<String> = BTreeSet::new();
         let scenario_path = spec["path"].as_str().unwrap_or_default().to_owned();
+        let locale_slots = if let Some(t) = &target {
+            vec![t.locale.as_deref()]
+        } else {
+            locales_for(&scenario_path)
+        };
+        let overlays_captured: &mut BTreeSet<String> = overlays_by_binding
+            .entry(bound_locale(&scenario_path))
+            .or_default();
         let concurrency = crate::host::resolve_capture_concurrency(&spec);
         let plan_renderer_safe = !plan_only
             || renderer
@@ -701,12 +858,7 @@ fn execute_with_locales(
                     continue;
                 }
                 let checks = assertions(facts, &BTreeMap::new(), &case);
-                let locale_slots: Vec<Option<&str>> = if locales.is_empty() {
-                    vec![None]
-                } else {
-                    locales.iter().map(|l| Some(l.as_str())).collect()
-                };
-                for locale in locale_slots {
+                for locale in locales_for(&path) {
                     let mut capture_spec = case.clone();
                     if let Some(loc) = locale {
                         capture_spec["locale"] = json!(loc);
@@ -793,13 +945,6 @@ fn execute_with_locales(
             // A state that opens compiler-found dialogs: the capture reports the open dialog.
             let forced_overlay =
                 !row.is_empty() && row.keys().all(|k| overlay_facts.contains_key(k));
-            let locale_slots: Vec<Option<&str>> = if let Some(t) = &target {
-                vec![t.locale.as_deref()]
-            } else if locales.is_empty() {
-                vec![None]
-            } else {
-                locales.iter().map(|l| Some(l.as_str())).collect()
-            };
             for locale in &locale_slots {
                 let mut locale_spec = spec.clone();
                 if let Some(loc) = locale {
@@ -1261,7 +1406,7 @@ fn execute_with_locales(
                 .collect();
             // One open state per dialog the screen rendered, unless another screen already
             // captured that dialog.
-            for id in scenario_overlays.difference(&overlays_captured) {
+            for id in scenario_overlays.difference(overlays_captured) {
                 let open = BTreeMap::from([(id.clone(), json!(true))]);
                 if !done.contains(&json!(open).to_string()) {
                     pending.push(open);
@@ -1352,11 +1497,6 @@ fn execute_with_locales(
             }
         }
         for (offset, row) in pending.iter().enumerate() {
-            let locale_slots: Vec<Option<&str>> = if locales.is_empty() {
-                vec![None]
-            } else {
-                locales.iter().map(|l| Some(l.as_str())).collect()
-            };
             for locale in &locale_slots {
                 let mut locale_spec = spec.clone();
                 if let Some(loc) = locale {
@@ -1388,10 +1528,10 @@ fn execute_with_locales(
     }
     // Promote runtime-discovered WAI-ARIA/HTML modals, dialogs, and drawers into verified
     // child screen nodes (`<parentPath>#overlay:<slug>`), deduplicating global header overlays
-    // once per `(slug, width)` so shared header triggers (e.g. Search) do not spam every route.
+    // once per slug, width and locale binding across routes sharing a header.
     let mut overlay_cells = Vec::new();
-    let mut seen_overlay_keys: BTreeSet<(String, u64)> = BTreeSet::new();
-    let mut seen_header_overlays: BTreeSet<(String, u64)> = BTreeSet::new();
+    let mut seen_overlay_keys = BTreeSet::new();
+    let mut seen_header_overlays = BTreeSet::new();
     for cell in &cells {
         let Some(parent_path) = cell["path"].as_str() else {
             continue;
@@ -1410,11 +1550,12 @@ fn execute_with_locales(
                 continue;
             };
             let scope = ov["scope"].as_str().unwrap_or("main");
+            let locale = bound_locale(parent_path).and_then(|_| cell["locale"].as_str());
             if scope == "header" {
-                if !seen_header_overlays.insert((slug.to_owned(), width)) {
+                if !seen_header_overlays.insert((slug, width, locale)) {
                     continue;
                 }
-            } else if seen_header_overlays.contains(&(slug.to_owned(), width)) {
+            } else if seen_header_overlays.contains(&(slug, width, locale)) {
                 continue;
             }
             let overlay_path = format!("{parent_path}#overlay:{slug}");
@@ -1440,7 +1581,7 @@ fn execute_with_locales(
                 .map(|ch| if ch.is_ascii_alphanumeric() { ch } else { '-' })
                 .collect();
             let state_key = format!("overlay-{parent_slug}-{slug}");
-            overlay_cells.push(json!({
+            let mut overlay = json!({
                 "scenario": state_key,
                 "path": overlay_path,
                 "width": width,
@@ -1458,7 +1599,11 @@ fn execute_with_locales(
                     "scope": scope,
                 },
                 "observation": obs,
-            }));
+            });
+            if let Some(tag) = locale {
+                overlay["locale"] = json!(tag);
+            }
+            overlay_cells.push(overlay);
             verified += 1;
         }
     }
@@ -1523,7 +1668,7 @@ fn execute_with_locales(
             .filter(|c| c["overlay"]["method"] == "compiler")
             .count()),
     });
-    if !locales.is_empty() {
+    if !locales.is_empty() || !bindings.is_empty() {
         report["locales"] = summarize_by_locale(&cells, missing_by_locale);
     }
     if let Some(c) = cache.as_deref() {
@@ -2192,6 +2337,212 @@ mod tests {
             Ok(
                 json!({"ready":true,"path":"/","width":width,"assertions":[],"responseChecks":{},"slots":{"file#1:2:slot":false},"hits":[]}),
             )
+        }
+    }
+
+    #[test]
+    fn route_locales_use_the_selected_catalog_root_without_crossing_bound_paths() {
+        let app = tempfile::tempdir().expect("locale fixture");
+        let staged = tempfile::tempdir().expect("locale fixture");
+        let messages = app.path().join("messages");
+        fs::create_dir(&messages).expect("locale fixture");
+        fs::write(
+            messages.join("en.json"),
+            r#"{"title":"Title","save":"Save"}"#,
+        )
+        .expect("locale fixture");
+        fs::write(messages.join("ko.json"), r#"{"title":"제목"}"#).expect("locale fixture");
+        let spec = json!({
+            "path":"/one","capture":false,
+            "scenarios":[{"path":"/two?view=all"},{"path":"/common"}],
+            "routeLocales":{"/one":"ko", "/two":"en"}
+        });
+        let (locales, missing) = resolve_locales(&spec, Some(app.path()));
+        let report = execute_with_locales(
+            None,
+            &json!({"facts":[],"diagnostics":[]}),
+            &spec,
+            staged.path(),
+            &BTreeSet::from([390, 1440]),
+            None,
+            &locales,
+            &missing,
+            None,
+        )
+        .expect("locale fixture");
+        let cells = report["cells"].as_array().expect("locale fixture");
+        assert_eq!(cells.len(), 8);
+        assert_eq!(report["locales"]["ko"]["missingKeys"], json!(["save"]));
+        for tag in ["ko", "en"] {
+            assert_eq!(report["locales"][tag]["cells"], 4);
+        }
+        for cell in cells {
+            assert_eq!(cell["reason"], "not-rendered");
+            match cell["path"].as_str() {
+                Some("/one") => assert_eq!(cell["locale"], "ko"),
+                Some("/two?view=all") => assert_eq!(cell["locale"], "en"),
+                Some("/common") => assert!(cell["locale"] == "ko" || cell["locale"] == "en"),
+                _ => panic!("unexpected route: {cell}"),
+            }
+        }
+    }
+
+    #[test]
+    fn route_locales_scope_discovered_catalogs_to_the_selected_app() {
+        let app = tempfile::tempdir().expect("locale fixture");
+        let external = tempfile::tempdir().expect("locale fixture");
+        let messages = app.path().join("messages");
+        fs::create_dir(&messages).expect("locale fixture");
+        fs::write(external.path().join("de.json"), b"{}").expect("locale fixture");
+        for tag in ["common", "schema", "en-US"] {
+            fs::write(messages.join(format!("{tag}.json")), b"{}").expect("locale fixture");
+        }
+        fs::write(messages.join("zh.json"), b"[]").expect("locale fixture");
+        let mut huge = b"{}".to_vec();
+        huge.resize(2 * 1024 * 1024 + 1, b' ');
+        fs::write(messages.join("pt.json"), huge).expect("locale fixture");
+        std::os::unix::fs::symlink(external.path().join("de.json"), messages.join("de.json"))
+            .expect("locale fixture");
+        std::os::unix::fs::symlink(external.path(), app.path().join("locales"))
+            .expect("locale fixture");
+        let root = Some(app.path());
+        assert_eq!(resolve_locales(&json!({}), root).0, ["en-US"]);
+        let spec = json!({"localesDir":external.path()});
+        assert!(resolve_locales(&spec, root).0.is_empty());
+        assert_eq!(resolve_catalogs(&spec, root, false).0, ["de"]);
+    }
+
+    #[test]
+    fn route_locales_bind_query_candidates_even_without_global_locales() {
+        let dir = tempfile::tempdir().expect("locale fixture");
+        let facts = json!({
+            "facts": [{"kind":"searchParam","label":"compact","presence":true}],
+            "diagnostics": []
+        });
+        let spec = json!({
+            "path":"/products","scenarios":[{"path":"/other"}],
+            "capture":false,"routeLocales":{"/products":"fr-CA"}
+        });
+        let report = execute_with(
+            None,
+            &facts,
+            &spec,
+            dir.path(),
+            &BTreeSet::from([390]),
+            None,
+        )
+        .expect("locale fixture");
+        let cells = report["cells"].as_array().expect("locale fixture");
+        assert_eq!(cells.len(), 3);
+        assert_eq!(report["locales"]["fr-CA"]["cells"], 2);
+        assert_eq!(cells[0]["locale"], "fr-CA");
+        assert!(cells[1].get("locale").is_none());
+        assert_eq!(cells[2]["path"], "/products?compact=1");
+        assert_eq!(cells[2]["locale"], "fr-CA");
+    }
+
+    #[test]
+    fn route_locales_follow_prefetched_cases_discovered_links_and_header_overlays() {
+        struct Page(Vec<(String, String)>);
+        impl Renderer for Page {
+            fn capture(
+                &mut self,
+                spec: &Value,
+                _: &Value,
+                width: u32,
+                image: &Path,
+            ) -> Result<Value, Box<dyn std::error::Error>> {
+                fs::write(image, b"test")?;
+                let path = spec["path"].as_str().expect("locale fixture");
+                let locale = spec["locale"].as_str().expect("locale fixture");
+                self.0.push((path.to_owned(), locale.to_owned()));
+                Ok(json!({
+                    "ready":true,"settled":true,"width":width,"path":path,
+                    "hits":[],"assertions":[],"slots":{},"links":["/other"],"responseChecks":{},
+                    "overlays":[{"slug":"help","scope":"header","image":"help.png"}]
+                }))
+            }
+        }
+        let dir = tempfile::tempdir().expect("locale fixture");
+        let mut page = Page(Vec::new());
+        let spec = json!({
+            "path":"/one","scenarios":[{"path":"/two"}],"concurrency":2,
+            "routeSelector":"a[href]","hasScreenAssertion":true,
+            "routeLocales":{"/one":"ko","/two":"en","/other":"ko"}
+        });
+        let report = execute_with_locales(
+            Some(&mut page),
+            &json!({"facts":[],"diagnostics":[]}),
+            &spec,
+            dir.path(),
+            &BTreeSet::from([390]),
+            None,
+            &["en".into(), "ko".into()],
+            &BTreeMap::new(),
+            None,
+        )
+        .expect("locale fixture");
+        assert_eq!(
+            page.0,
+            [("/one", "ko"), ("/two", "en"), ("/other", "ko")]
+                .map(|(path, tag)| (path.to_owned(), tag.to_owned()))
+        );
+        let cells = report["cells"].as_array().expect("locale fixture");
+        assert_eq!(cells.len(), 5);
+        let overlays: Vec<_> = cells
+            .iter()
+            .filter(|cell| cell["overlay"].is_object())
+            .map(|cell| (&cell["overlay"]["parentPath"], &cell["locale"]))
+            .collect();
+        assert_eq!(json!(overlays), json!([["/one", "ko"], ["/two", "en"]]));
+        assert_eq!(report["locales"]["ko"]["cells"], 3);
+        assert_eq!(report["locales"]["en"]["cells"], 2);
+    }
+
+    #[test]
+    fn route_locales_keep_an_explicit_recheck_target() {
+        let dir = tempfile::tempdir().expect("locale fixture");
+        let selected = json!([{
+            "scenario":"default", "path":"/one", "width":390,
+            "locale":"en", "state":"prior", "input":{}
+        }]);
+        store(&dir.path().join("recheck-plan.json"), &selected).expect("locale fixture");
+        let report = execute_with(
+            None,
+            &json!({"facts":[],"diagnostics":[]}),
+            &json!({"path":"/one","capture":false,"routeLocales":{"/one":"ko"}}),
+            dir.path(),
+            &BTreeSet::from([390, 1440]),
+            None,
+        )
+        .expect("locale fixture");
+        assert_eq!(report["cells"].as_array().expect("locale fixture").len(), 1);
+        assert_eq!(report["cells"][0]["locale"], "en");
+        assert_eq!(report["locales"]["en"]["cells"], 1);
+    }
+
+    #[test]
+    fn route_locales_reject_invalid_or_contradictory_declarations() {
+        for value in [
+            json!([]),
+            json!({"//remote":"en"}),
+            json!({"/x/../y":"en"}),
+            json!({"/:lang":"en"}),
+            json!({"/test\r":"en"}),
+            json!({"/x":3}),
+            json!({"/x":"en\n"}),
+            json!({"/x":"ko"}),
+        ] {
+            let (code, error) =
+                route_locale_bindings(&json!({"locales":["en"],"routeLocales":value}))
+                    .expect_err("invalid route locale");
+            assert_eq!(code, 2);
+            assert!(
+                error["reason"]
+                    .as_str()
+                    .expect("locale fixture")
+                    .contains("routeLocales")
+            );
         }
     }
 

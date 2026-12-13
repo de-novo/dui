@@ -1,3 +1,5 @@
+mod prerender;
+mod states;
 use crate::{
     Reply, analysis,
     chromium::Browser,
@@ -227,6 +229,9 @@ pub(crate) fn attach_route_model(
         document.style_evidence.clear();
     }
     model.screens.clear();
+    // component() uses sorted IDs. Keep synthetic roots separate until every
+    // page (including repeated instances of the same page) has been resolved.
+    let mut route_components = Vec::new();
     let (_, chains) = route_entries(project, routes);
     for route in routes {
         let page = match default_component_id(&model, default_exports, &route.file) {
@@ -269,7 +274,7 @@ pub(crate) fn attach_route_model(
             .ok_or_else(|| format!("missing extracted page component {page}"))?;
         let component_id = format!("next-app-router:{}#route", route.path);
         let root = compose_instance(&chain, 0, &component_id, "0".into(), &page_location);
-        model.components.push(sm::Component {
+        route_components.push(sm::Component {
             id: component_id.clone(),
             name: format!("{} route", route.path),
             location: page_location.clone(),
@@ -278,10 +283,10 @@ pub(crate) fn attach_route_model(
         });
         let screen_id = format!("route:{}", route.path);
         model.screens.push(sm::Screen {
-            route_template: None,
+            route_template: route.is_dynamic.then(|| route.path.clone()),
             id: screen_id.clone(),
             name: page_name,
-            route: Some(route.path.clone()),
+            route: (!route.is_dynamic).then(|| route.path.clone()),
             component: component_id,
             layout_chain: Vec::new(),
             origin: sm::Origin::Syntax,
@@ -313,6 +318,7 @@ pub(crate) fn attach_route_model(
             };
         }
     }
+    model.components.extend(route_components);
     model.components.sort_by(|a, b| a.id.cmp(&b.id));
     model.screens.sort_by(|a, b| a.id.cmp(&b.id));
     dui_lang_typescript::attach_next_display_styles(project, &mut model);
@@ -320,15 +326,26 @@ pub(crate) fn attach_route_model(
     Ok(model)
 }
 
-pub(crate) fn extracted_route_model(
+#[cfg(test)]
+fn extracted_route_model(
     project: &Path,
 ) -> Result<Option<(sm::SourceModel, Vec<PathBuf>)>, String> {
-    let app = app_root(project)?;
-    let routes = discover_in_app(project, &app);
+    extract_inventory(
+        project,
+        &states::Inventory::load(project)?.routes,
+        &mut json!({}),
+    )
+}
+
+fn extract_inventory(
+    project: &Path,
+    routes: &[NextAppRoute],
+    discovery: &mut Value,
+) -> Result<Option<(sm::SourceModel, Vec<PathBuf>)>, String> {
     if routes.is_empty() {
         return Ok(None);
     }
-    let (entries, _) = route_entries(project, &routes);
+    let (entries, _) = route_entries(project, routes);
     if entries.is_empty() {
         return Ok(None);
     }
@@ -339,7 +356,16 @@ pub(crate) fn extracted_route_model(
             &entries,
             semantic_service.as_deref_mut(),
         )?;
-    attach_route_model(project, extracted, &routes, &default_exports)
+    if let Ok(Some(oracle)) =
+        crate::tsx_map::query_semantic_overlay_once(semantic_service, project, &extracted)
+    {
+        let domains =
+            crate::source_inputs::compiler_state_domains(&extracted, Some(&oracle), project);
+        if !domains.is_empty() {
+            discovery["compilerStateDomains"] = json!(domains);
+        }
+    }
+    attach_route_model(project, extracted, routes, &default_exports)
         .map(|model| Some((model, entries)))
 }
 
@@ -621,6 +647,7 @@ fn attach_execution_inputs(
 }
 
 fn integrate_archive_model(
+    report: &mut Value,
     project: &Path,
     out: &Path,
     model: &sm::SourceModel,
@@ -640,10 +667,6 @@ fn integrate_archive_model(
         &fs::read(out.join("graph.json")).map_err(|error| error.to_string())?,
     )
     .map_err(|error| error.to_string())?;
-    let mut report: Value = serde_json::from_slice(
-        &fs::read(out.join("report.json")).map_err(|error| error.to_string())?,
-    )
-    .map_err(|error| error.to_string())?;
     let nodes = graph["nodes"].as_array().cloned().unwrap_or_default();
     let edges = graph["edges"].as_array().cloned().unwrap_or_default();
     let (nodes, edges) = merge_projected_graph(&nodes, &edges, model);
@@ -661,11 +684,13 @@ fn integrate_archive_model(
     if out.join(crate::source_inputs::ARCHIVE_FILE).is_file() {
         graph["sourceInputs"] = json!(crate::source_inputs::ARCHIVE_FILE);
     }
+    graph["screenDiscovery"] = report["screenDiscovery"].clone();
     graph["screenDiscovery"]["sourceModel"] = json!({
         "kind":"next-app-router",
         "declared":model.screens.len(),
         "diagnostics":model.diagnostics,
     });
+    report["screenDiscovery"] = graph["screenDiscovery"].clone();
     report["sourceModel"] = graph["sourceModel"].clone();
     report["sourceEntries"] = graph["sourceEntries"].clone();
     if let Some(first) = graph.get("sourceEntry") {
@@ -675,8 +700,6 @@ fn integrate_archive_model(
         report["sourceInputs"] = json!(crate::source_inputs::ARCHIVE_FILE);
     }
     crate::analysis::store(&out.join("graph.json"), &graph)
-        .map_err(|(_, error)| error.to_string())?;
-    crate::analysis::store(&out.join("report.json"), &report)
         .map_err(|(_, error)| error.to_string())?;
     Ok(())
 }
@@ -698,6 +721,10 @@ fn next_binary(project: &Path) -> Option<PathBuf> {
         .ok()
         .filter(|s| s.success())
         .map(|_| PathBuf::from("next"))
+}
+
+pub(crate) fn model_routes(project: &Path) -> Result<Vec<NextAppRoute>, String> {
+    Ok(states::Inventory::load(project)?.routes)
 }
 
 pub(crate) fn discover_app_routes(project: &Path) -> Vec<NextAppRoute> {
@@ -881,7 +908,7 @@ impl SurfaceAdapter for NextJsWebSurface {
     fn run(&self, project: &Path, spec: &Path, out: &Path, force: bool) -> Reply {
         // Discovery turns an invalid appRoot into no routes, so the map would still
         // publish a successful plan. Fail the command before that plan is written.
-        app_root(project).map_err(|error| failure(2, &error))?;
+        let inventory = states::Inventory::load(project).map_err(|error| failure(2, &error))?;
         let manifest_spec: Value =
             serde_json::from_slice(&fs::read(spec).map_err(|e| failure(2, &e.to_string()))?)
                 .map_err(|e| failure(2, &e.to_string()))?;
@@ -901,35 +928,19 @@ impl SurfaceAdapter for NextJsWebSurface {
         };
         let facts = analysis::analyze_with_oracle(self.oracle(), project, spec)?;
 
-        // Auto-expand discovered static App Router pages into scenarios if none were hardcoded.
-        let mut effective_spec = manifest_spec.clone();
-        let discovered_routes = discover_app_routes(project);
-        let static_routes: Vec<String> = discovered_routes
-            .iter()
-            .filter(|r| !r.is_dynamic)
-            .map(|r| r.path.clone())
-            .collect();
-        if effective_spec["path"].as_str().is_none() {
-            let entry = static_routes
-                .first()
-                .cloned()
-                .unwrap_or_else(|| "/".to_owned());
-            effective_spec["path"] = json!(entry);
-        }
-        if effective_spec.get("scenarios").is_none() && static_routes.len() > 1 {
-            let primary = effective_spec["path"].as_str().unwrap_or("/").to_owned();
-            let extra: Vec<Value> = static_routes
-                .into_iter()
-                .filter(|p| p != &primary)
-                .map(|p| json!({ "path": p }))
-                .collect();
-            if !extra.is_empty() {
-                effective_spec["scenarios"] = json!(extra);
-            }
-        }
-        let temp_spec_dir = tempfile::tempdir().map_err(|e| failure(3, &e.to_string()))?;
-        let effective_manifest = temp_spec_dir.path().join("dui.json");
-        analysis::store(&effective_manifest, &effective_spec)?;
+        let mut effective_spec = manifest_spec;
+        let locale_evidence = analysis::resolve_locales(&effective_spec, Some(&inventory.app));
+        analysis::plan_routes(
+            &mut effective_spec,
+            inventory
+                .declared
+                .iter()
+                .filter(|r| !r.is_dynamic)
+                .map(|r| r.path.as_str()),
+            &inventory.states,
+            &locale_evidence.0,
+        )?;
+        let discovered_routes = &inventory.declared;
 
         let exe = crate::chromium::executable();
         let browser_version = if plan_only {
@@ -946,10 +957,14 @@ impl SurfaceAdapter for NextJsWebSurface {
             browser: None,
         };
         let renderer = (!plan_only && exe.is_file()).then_some(&mut lazy as &mut dyn Renderer);
-        let mut report = analysis::exercise_with_renderer(
+        let mut report = analysis::exercise_manifest(
             renderer,
             facts,
-            &effective_manifest,
+            analysis::ResolvedManifest {
+                path: spec,
+                spec: effective_spec,
+                locales: locale_evidence,
+            },
             Some(project),
             out,
             browser_version,
@@ -963,11 +978,13 @@ impl SurfaceAdapter for NextJsWebSurface {
                 .collect();
             obj.insert("serverComponentBoundaries".into(), json!(server_boundaries));
         }
-        match extracted_route_model(project) {
+        inventory.record(&mut report["screenDiscovery"]);
+        match extract_inventory(project, &inventory.routes, &mut report["screenDiscovery"]) {
             Ok(Some((model, entries))) => {
-                if let Err(error) = integrate_archive_model(project, out, &model, &entries) {
+                if let Err(error) =
+                    integrate_archive_model(&mut report, project, out, &model, &entries)
+                {
                     report["sourceModelError"] = json!(error);
-                    analysis::store(&out.join("report.json"), &report)?;
                 }
             }
             Ok(None) => {}

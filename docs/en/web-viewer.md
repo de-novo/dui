@@ -47,6 +47,23 @@ Run `dui map attach SOURCE_RUN recordings.json` against the original local sourc
 
 For iOS evidence, install the app’s simulator build on an iPhone simulator and capture a route after checking that its expected content is visible. Record the logical width, PNG dimensions, route and app revision. The simulator checks use public sample data. A standard run verifies the images on the runner. Explicitly requested fixture exports contain PNGs and expire after one day.
 
+### Plan languages by path
+
+In a web manifest (`dui.json`), root-level `routeLocales` selects one language per exact pathname. It creates no routes. Query strings and fragments do not change the binding. Each value must be a language tag in `locales` if that list is nonempty. Unbound paths retain the usual language choices.
+
+```json
+{
+  "path": "/en/products/tea",
+  "scenarios": [{ "path": "/ko/products/rice" }],
+  "locales": ["en", "ko"],
+  "routeLocales": { "/en/products/tea": "en", "/ko/products/rice": "ko" }
+}
+```
+
+For Next.js App Router, automatic discovery checks the selected app's `.next/app-path-routes-manifest.json`, version 4 `.next/prerender-manifest.json` and matching nonempty HTML under `.next/server/app`. Only uniquely owned, single-segment parameters with unescaped ASCII values qualify. Manifests are limited to 8 MiB each. More than 128 matching paths disables automatic expansion. Static paths take priority under `maxRoutes`. An explicit `path` or `scenarios` prevents automatic additions from dynamic templates.
+
+A single `locale` or `lang` parameter can bind a path when its value matches `locales` or a catalog name under the app's `locales/` or `messages/` directory (`localesDir` overrides the directory). Automatic catalog discovery accepts JSON objects up to 2 MiB. Explicit bindings take priority. A planned language does not verify a translation, cookie or server response. Use the browserless execution result to check the selected document. See [state candidates](source-model.md).
+
 ### HTML cards
 
 A web capture saves `HASH-WIDTH.html` next to its PNG and records it in `observation.htmlSnapshot`: `file`, `bytes`, `fidelity` (the share of pixels that differ when the snapshot is rendered back at the capture width; measured after capture, in the capture browsers, and reused while the snapshot and PNG are unchanged), `omitted` (resources that could not be inlined, such as cross-origin images or a canvas the browser refuses to read) and `assets`. A font or image of at least 8 KiB is stored once per run as `asset-SHA256.EXT` next to the snapshots, and the snapshot refers to it by that name, so screens that share a font do not each carry a copy. `assets` lists the names a snapshot uses. The snapshot has no scripts. Inputs keep their values, open dialogs stay open, and animations show the state they had when the PNG was taken.

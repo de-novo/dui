@@ -227,6 +227,12 @@ TypeScript 适配器可以用确定性的示例数据初始化查询槽位。它
 
 验证通过后，`call` 和 `catalog` 分别给出路径、SHA-256 摘要和左闭右开的 UTF-8 字节范围。目录中的范围包含 JSON 引号。`--preview` 并列显示解码后的值和拟议的纯文本。`impact.knownUseSites` 列出已映射的 TypeScript 文件中已证实的调用，包括所选调用。一次调用可能出现在多个屏幕上。仅观察到一次调用无法证明整个工作区中只有这一处使用。多个屏幕共享消息或使用范围不确定时禁止应用。这里的覆盖范围始终为 `incomplete`，因此 `application` 始终为 `blocked`，有多处调用时还会给出 `known-reuse` 原因。此命令不签发应用令牌，也不更改消息目录、JSX、源模型或实时保存功能。
 
+### 候选状态和具体路径
+
+生成地图时，`screenDiscovery.compilerStateDomains` 记录项目官方 TypeScript 编译器确认的 TSX 槽位有限选项。每行包含槽位 ID、源码范围、编译器、类型和值。布尔值、标量字面量和仅包含字面量的封闭联合类型可以提供候选值。开放联合类型、歧义响应和源码范围不匹配的响应均排除。类型允许某个值并不能证明该状态可达。
+
+构建产物可以独立确认完整路径。`screenDiscovery.routeStates.rows` 的每行将模板、具体路径和参数一起保存。例如，仅凭 `/en/products/tea` 和 `/ko/products/rice` 无法证明 `/ko/products/tea` 存在。发现元数据保存在地图报告和图中。模型为具体屏幕使用 `route`，将未确认的动态声明保留为 `routeTemplate`。参见[路径规划](web-viewer.md)。
+
 ### 显式运行时输入状态
 
 源模型仍然只记录源代码事实。运行时夹具值在可信本地项目配置中单独提供。在 `dui.json` 中把 `sourceInputs` 设置为该对象，或设置为包含该对象的项目相对 JSON 文件：
