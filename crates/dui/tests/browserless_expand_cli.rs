@@ -1760,6 +1760,87 @@ fn finite_layout_reads_leave_the_settled_document_untainted() {
 }
 
 #[test]
+fn backface_visibility_preserves_flat_rects_but_not_3d_proofs() {
+    for (parent, child, proven) in [
+        ("", "", true),
+        ("", "backface-visibility:hidden", true),
+        ("accent-color:blue", "backface-visibility:hidden", true),
+        ("", "-webkit-backface-visibility:visible", true),
+        (
+            "",
+            "backface-visibility:hidden;-webkit-backface-visibility:hidden",
+            true,
+        ),
+        (
+            "transform-style:preserve-3d",
+            "backface-visibility:hidden",
+            false,
+        ),
+        (
+            "-webkit-transform-style:preserve-3d",
+            "-webkit-backface-visibility:hidden",
+            false,
+        ),
+        (
+            "",
+            "backface-visibility:hidden;transform:rotateY(180deg)",
+            false,
+        ),
+    ] {
+        let directory = tempfile::tempdir().expect("tempdir");
+        write_fixture(
+            directory.path(),
+            &format!(
+                r#"
+const style = document.createElement('style');
+style.textContent = 'main{{{parent}}}.cell{{width:73px;height:20px;{child}}}';
+document.head.appendChild(style);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const cell = document.createElement('div');
+cell.className = 'cell';
+root.appendChild(cell);
+document.body.appendChild(root);
+root.dataset.measured = String(cell.getBoundingClientRect().width);
+"#
+            ),
+        );
+        let out = directory.path().join("model.json");
+        let report = directory.path().join("report.json");
+        let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+        assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+        let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+        let panel = find_element_by_tag(&root, "main").expect("main");
+        assert_eq!(
+            panel["props"]["data-measured"]["value"],
+            if proven { "73" } else { "NaN" },
+            "{parent} {child}"
+        );
+        assert_eq!(
+            response["execution"]["verification"].is_null(),
+            proven,
+            "{parent} {child}"
+        );
+        if !child.is_empty() {
+            let cell = find_element_by_class(&root, "cell").expect("cell");
+            assert!(
+                cell["unmodeledStyle"]
+                    .as_array()
+                    .expect("style evidence")
+                    .iter()
+                    .any(|entry| {
+                        entry["cssProperty"]
+                            .as_str()
+                            .is_some_and(|name| name.ends_with("backface-visibility"))
+                            && entry["affectsPaint"] == true
+                    }),
+                "{cell}"
+            );
+        }
+    }
+}
+
+#[test]
 fn unknown_stylesheet_property_names_do_not_make_layout_reads_unknown() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_fixture(
