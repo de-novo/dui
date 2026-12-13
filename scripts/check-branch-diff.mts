@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import {
   cpSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -17,6 +18,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
+import { prepareCaptureHost } from "./prepare-capture-host.mts";
 
 const root = resolve(import.meta.dirname, "..");
 const template = join(root, "fixtures/toggle");
@@ -68,7 +70,43 @@ function callMcp<T>(name: string, args: Record<string, unknown>, envExtra: Recor
   return JSON.parse(parsed.result.content[0]!.text) as T;
 }
 
+function checkCapturePreparation() {
+  const project = join(stage, "command-app");
+  mkdirSync(project);
+  const env = { ...process.env, HOME: stage, npm_config_offline: "true" };
+  const override = join(project, "dui.capture.json");
+  const manifest = join(project, "dui.json");
+  const pkg = join(project, "package.json");
+  const marker = join(project, "built");
+  const command = ["node", "serve.js"];
+  writeFileSync(
+    join(project, "package-lock.json"),
+    JSON.stringify({ lockfileVersion: 3, packages: { "": {} } }),
+  );
+  writeFileSync(pkg, JSON.stringify({ scripts: { build: "node build.js" } }));
+  writeFileSync(join(project, "build.js"), "require('node:fs').writeFileSync('built', 'ok')");
+  writeFileSync(manifest, JSON.stringify({ command }));
+  assert.equal(prepareCaptureHost(project, env), undefined);
+  assert.equal(readFileSync(marker, "utf8"), "ok");
+  rmSync(marker);
+
+  // The selected profile, not an unused default command, decides whether to build.
+  for (const profile of [{ host: "static" }, { command, url: "http://127.0.0.1:5012" }]) {
+    writeFileSync(override, JSON.stringify(profile));
+    assert.equal(prepareCaptureHost(project, env), override);
+    assert.ok(!existsSync(marker));
+  }
+  writeFileSync(manifest, JSON.stringify({ host: "static" }));
+  writeFileSync(override, JSON.stringify({ command }));
+  writeFileSync(join(project, "build.js"), "process.exit(7)");
+  assert.throws(() => prepareCaptureHost(project, env), /npm run build/);
+  writeFileSync(pkg, "{}");
+  assert.equal(prepareCaptureHost(project, env), override);
+  assert.ok(!existsSync(marker));
+}
+
 try {
+  checkCapturePreparation();
   const home = join(stage, "home");
   const env = { HOME: home };
   const appDir = join(stage, "branch-app");
