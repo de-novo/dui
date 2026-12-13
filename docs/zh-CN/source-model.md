@@ -130,6 +130,10 @@ JSX 展开具名外部输入或有界条件对象时，组件实例通过 `propS
 
 在平面布局中，`backface-visibility` 和 `-webkit-backface-visibility` 的字面值 `visible` 或 `hidden` 本身不会阻止盒子几何测量。测量桥检查元素及其祖先的标准或带前缀的 `transform-style` 声明。如果无法排除 3D 上下文，仍保持未确认状态。绘制、定位后代和偏移父元素仍需单独检查。参见 [CSS Transforms 2 §10](https://drafts.csswg.org/css-transforms-2/#backface-visibility-property)。
 
+继承的 `direction` 和 `writing-mode` 沿父链查找最近能确定值的声明或根节点。遍历次数以元素总数为限。胜出声明不确定或存在循环时仍保持未解析状态。
+
+即使书写方向未知，`overflow-x` 和 `overflow-y`（包括从 `overflow` 展开的长写属性）也可以保留胜出的声明。仅当元素属性集合已确定、没有潜在内联样式或不可读样式表，且不存在可能竞争的 `overflow-inline`、`overflow-block`、`all` 或相关动画时才适用。该规则不会推断书写方向，也不适用于逻辑尺寸。参见 [CSS Overflow 3 §3.1](https://drafts.csswg.org/css-overflow-3/#overflow-properties)。
+
 控件的 `accent-color` 保留为绘制依据，不影响盒子尺寸。无法测量的盒子超过 256 个时，报告会按首次读取顺序优先列出应用读取结果未知的目标，再按原顺序填充剩余位置。总数和测量输入保持不变。 如果未知读取的非空路径在稳定后的组件中不存在，本轮报告会记录 `xpathAbsentFromSettledModel: true`。这不能确定路径消失的原因或替代元素。
 
 **测量不确定时的网格预览。** 执行期间收到非有限测量值时，只有在最后一轮布局结束后，才可在未解析的 `gridTemplateColumns` 值的 `refinement` 中加入预览。原文、原因、来源和内联属性均保留。显式列列表中只有一个变量且替换后尺寸为非有限值时，预览可使用作者声明的单列回退值。若唯一含变量的 `calc()` 列无法解析，预览采用 `auto` 内在尺寸。每处近似都会记录 `unverified-grid-preview` 诊断。预览不参与应用测量，整个屏幕仍标记为 `layout-read-unknown` 并排除在比较之外。

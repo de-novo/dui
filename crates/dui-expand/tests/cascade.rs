@@ -8144,3 +8144,154 @@ fn svg_transform_presentation_attribute_types_unitless_translations() {
         "unitless numbers are user units in the SVG attribute grammar: {serialized}"
     );
 }
+
+#[test]
+fn physical_overflow_only_bypasses_axis_mapping_without_a_possible_competitor() {
+    for (direction, challenger, proven) in [
+        ("auto", "", true),
+        ("rtl", "", true),
+        ("auto", "unrelated", true),
+        ("", "vertical", true),
+        ("auto", "overflow-inline", false),
+        ("rtl", "overflow-block", false),
+        ("auto", "all", false),
+        ("auto", "inline", false),
+        ("auto", "animation-name", false),
+        ("auto", "unreadable", false),
+    ] {
+        let mut child = element("target@0", "div", "card", vec![], vec![]);
+        if challenger == "inline" {
+            child["props"]["style"] = json!({"kind":"literal","value":{"overflowBlock":"hidden"}});
+        }
+        let mut root = element("root@0", "section", "shell", vec![child], vec![]);
+        if !direction.is_empty() {
+            root["props"]["dir"] = json!({"kind":"literal","value":direction});
+        }
+        let make_rule = |id: &str, selector: &str, name: &str, keyword: &str| {
+            rule(
+                id,
+                selector,
+                json!({"compounds":[class(&[selector])]}),
+                [0, 1, 0],
+                None,
+                2,
+                false,
+                name,
+                vec![],
+                json!({"kind":"keyword","value":keyword}),
+            )
+        };
+        let mut rules = vec![rule(
+            "r1",
+            ".card",
+            json!({"compounds":[class(&["card"])]}),
+            [0, 1, 0],
+            None,
+            1,
+            false,
+            "overflow",
+            vec![
+                json!({"cssProperty":"overflow-x","value":{"kind":"keyword","value":"auto"}}),
+                json!({"cssProperty":"overflow-y","value":{"kind":"keyword","value":"hidden"}}),
+            ],
+            json!(null),
+        )];
+        match challenger {
+            "unrelated" => rules.push(make_rule("r2", "other", "overflow-block", "hidden")),
+            "vertical" => rules.push(make_rule("r2", "shell", "writing-mode", "vertical-rl")),
+            "animation-name" => rules.push(make_rule("r2", "card", "animation-name", "shift")),
+            "all" => rules.push(make_rule("r2", "card", "all", "initial")),
+            "overflow-inline" | "overflow-block" => {
+                rules.push(make_rule("r2", "card", challenger, "scroll"))
+            }
+            _ => {}
+        }
+        let mut source = model_with_keyframes(
+            root,
+            rules,
+            vec![],
+            vec![keyframes("shift", &["overflow-block"])],
+        );
+        if challenger == "unreadable" {
+            source
+                .built_css_cascade
+                .as_mut()
+                .expect("table")
+                .unknown_sheets
+                .push(sm::BuiltCssUnknownSheet {
+                    position: 1,
+                    href: None,
+                    reason: "pending".into(),
+                    when: vec![],
+                });
+        }
+        let got = target(&expand(&source, Some(800.0)).model);
+        for (property, expected) in [
+            (sm::StyleProperty::OverflowX, "auto"),
+            (sm::StyleProperty::OverflowY, "hidden"),
+        ] {
+            let value = got
+                .style
+                .iter()
+                .find(|d| d.property == property)
+                .map(|d| &d.value);
+            if proven {
+                assert!(
+                    matches!(value, Some(sm::StyleValue::Keyword { value }) if value == expected),
+                    "{direction} {challenger} {property:?} {value:?}"
+                );
+            } else {
+                assert!(
+                    matches!(value, Some(sm::StyleValue::Unresolved { .. })),
+                    "{direction} {challenger} {property:?} {value:?}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn physical_overflow_cache_separates_inline_competitors_in_both_orders() {
+    let overflow = rule(
+        "r1",
+        ".card",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "overflow-x",
+        vec![],
+        json!({"kind":"keyword","value":"auto"}),
+    );
+    for inline_at in [0, 1] {
+        let mut children = vec![
+            element("first", "div", "card", vec![], vec![]),
+            element("second", "div", "card", vec![], vec![]),
+        ];
+        children[inline_at]["props"]["style"] =
+            json!({"kind":"literal","value":{"overflowInline":"clip"}});
+        let mut root = element("root@0", "section", "shell", children, vec![]);
+        root["props"]["dir"] = json!({"kind":"literal","value":"auto"});
+        let expanded = expand(&model(root, vec![overflow.clone()], vec![]), Some(390.0));
+        for (index, node) in expanded.model.components[0]
+            .root
+            .children()
+            .iter()
+            .enumerate()
+        {
+            let sm::Node::Element(child) = node else {
+                panic!("element")
+            };
+            let column = child
+                .style
+                .iter()
+                .find(|d| d.property == sm::StyleProperty::OverflowX)
+                .expect("overflow");
+            assert_eq!(
+                matches!(&column.value, sm::StyleValue::Unresolved { .. }),
+                index == inline_at
+            );
+        }
+    }
+}

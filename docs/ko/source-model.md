@@ -128,6 +128,10 @@ TSX 추출기는 `workspace:` 프로토콜로 선언한 의존성의 설치된 �
 
 평면 레이아웃에서 `backface-visibility`와 `-webkit-backface-visibility`의 리터럴 값 `visible` 또는 `hidden`만으로는 상자 측정을 차단하지 않습니다. 측정 브리지는 해당 요소와 조상에 표준 또는 접두사가 붙은 `transform-style` 선언이 있는지 확인하며, 3D 문맥을 배제할 수 없으면 미확정으로 유지합니다. 페인트, 위치 지정 자손과 오프셋 부모는 별도로 검사합니다. [CSS Transforms 2 §10](https://drafts.csswg.org/css-transforms-2/#backface-visibility-property)을 참고하세요.
 
+상속되는 `direction`과 `writing-mode`는 값을 결정하는 가장 가까운 선언이나 루트에 도달할 때까지 부모를 따라갑니다. 탐색 횟수는 요소 수로 제한하며 최종 선언이 불확실하거나 순환이 있으면 미확정으로 유지합니다.
+
+`overflow`에서 분리한 값을 포함해 `overflow-x`와 `overflow-y`는 쓰기 방향이 미확정이어도 최종 선언을 유지할 수 있습니다. 요소의 속성 집합이 확정되고 인라인 스타일이나 읽지 못한 스타일시트가 없으며 `overflow-inline`, `overflow-block`, `all` 또는 관련 애니메이션이 경쟁할 가능성이 없을 때만 적용합니다. 쓰기 방향은 추정하지 않으며 논리 크기에는 적용하지 않습니다. [CSS Overflow 3 §3.1](https://drafts.csswg.org/css-overflow-3/#overflow-properties)을 참고하세요.
+
 위젯의 `accent-color`는 페인트 근거로 남고 상자 크기를 바꾸지 않습니다. 측정할 수 없는 상자가 256개를 넘으면 보고서는 앱이 처음 읽은 순서대로 미확정 대상을 먼저 표시하고 남은 자리는 기존 순서대로 채웁니다. 전체 개수와 측정 입력은 그대로 유지합니다. 미확정 읽기의 비어 있지 않은 경로가 최종 컴포넌트에 없으면 해당 라운드에 `xpathAbsentFromSettledModel: true`를 기록합니다. 경로가 사라진 이유나 대체 요소는 추정하지 않습니다.
 
 **측정이 불확실한 그리드 미리보기.** 실행 중 유한하지 않은 측정값을 받았다면 마지막 레이아웃 계산이 끝난 뒤에만 미확정 `gridTemplateColumns`의 `refinement`에 미리보기를 추가할 수 있습니다. 원문, 사유, 출처와 인라인 속성은 보존합니다. 명시된 열 목록에 변수가 하나 있고 치환된 길이가 유한하지 않으면 작성자가 선언한 단일 열 대체값을 표시합니다. 변수 때문에 계산할 수 없는 `calc()` 열 하나는 미리보기에서 `auto`로 배치합니다. 근사한 항목마다 `unverified-grid-preview` 진단을 남깁니다. 미리보기 값을 앱 측정에 사용하지 않으며 화면은 `layout-read-unknown`으로 유지해 비교에서 제외합니다.
