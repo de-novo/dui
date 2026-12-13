@@ -12,6 +12,7 @@
  */
 import assert from "node:assert/strict";
 import { projects } from "./prepare-showcase.mts";
+import { checkCanvas } from "./showcase-canvas.mts";
 import { checkPack, measure, sizes } from "./showcase-pack.mts";
 import type { Comparison } from "../apps/canvas/src/data/comparison.ts";
 import { execFile } from "node:child_process";
@@ -51,7 +52,10 @@ function verifyArchives(): Summary[] {
   for (const run of runs) {
     const dir = path.join(archiveDir, run.key);
     const spec = projects.find((p) => p.key === run.key);
-    if (spec) {
+    if (spec?.canvasSha256) {
+      assert(!run.comparisonOnly && !run.comparison);
+      checkCanvas(spec, dir);
+    } else if (spec) {
       assert.deepEqual(run.comparison, checkPack(spec, dir), run.key + " invalid comparison");
       assert.equal(Boolean(run.comparisonOnly), !spec.archive);
       if (run.comparisonOnly) {
@@ -161,7 +165,7 @@ function verifyArchives(): Summary[] {
       cells: cells.length,
       populated,
       readyPreviews,
-      comparison: !!spec,
+      comparison: !!run.comparison,
     });
   }
   return summary;

@@ -24,6 +24,7 @@ export interface ShowcaseProject {
   install: string[];
   build: string[][];
   buildEnv?: Record<string, string>;
+  canvasSha256?: string;
   archive?: {
     kind: "static-build" | "vite-preview" | "next-dev";
     maxRoutes: number;
@@ -78,6 +79,12 @@ export function validateProjects(entries: ShowcaseProject[]) {
           ([key, value]) =>
             (key === "NODE_ENV" || /^VITE_[A-Z0-9_]+$/.test(key)) && typeof value === "string",
         )) ||
+      (p.canvasSha256 !== undefined &&
+        (!/^[a-f0-9]{64}$/.test(p.canvasSha256) ||
+          p.archive !== undefined ||
+          p.kind !== "static" ||
+          p.route !== "/" ||
+          p.localStorage !== undefined)) ||
       (p.archive !== undefined &&
         (!["static-build", "vite-preview", "next-dev"].includes(p.archive.kind) ||
           !Number.isInteger(p.archive.maxRoutes) ||
@@ -103,6 +110,8 @@ export const projects = validateProjects(
   JSON.parse(fs.readFileSync(new URL("./showcase-projects.json", import.meta.url), "utf8"))
     .projects,
 );
+
+export const comparisonProjects = projects.filter((p) => !p.canvasSha256);
 
 function git(cwd: string, ...args: string[]) {
   return execFileSync("git", ["--no-optional-locks", ...args], {

@@ -7,7 +7,11 @@ import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import { withChromiumPage, type ChromiumPage } from "./chromium-page.mts";
-import { projects, type ShowcaseProject, verifyProject } from "./prepare-showcase.mts";
+import {
+  comparisonProjects as projects,
+  type ShowcaseProject,
+  verifyProject,
+} from "./prepare-showcase.mts";
 
 const { extensions } = JSON.parse(
   fs.readFileSync(new URL("../rules/served-content-types.v1.json", import.meta.url), "utf8"),

@@ -6,7 +6,7 @@ import { projects } from "./prepare-showcase.mts";
 const escapeText = (s: string) =>
   s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 const entries = projects.map(
-  ({ key, name, project, commit, license, licenseSha256, route, stack, archive }) => {
+  ({ key, name, project, commit, license, licenseSha256, route, stack, archive, canvasSha256 }) => {
     const repo = "https://github.com/" + project;
     const text = fs.readFileSync("fixtures/showcase/" + key + "/LICENSE", "utf8");
     const copyright = text
@@ -24,7 +24,8 @@ const entries = projects.map(
       copyright,
       route,
       stack,
-      canvas: !!archive,
+      canvas: !!archive || !!canvasSha256,
+      ...(canvasSha256 ? { canvasOnly: true } : {}),
       notice: "./demo/archive/" + key + "/LICENSE",
     };
   },
@@ -39,6 +40,7 @@ const cards = entries
       route,
       stack,
       canvas,
+      canvasOnly,
       notice,
     }) => `          <article class="card oss-card">
             <div class="oss-top">
@@ -48,8 +50,8 @@ const cards = entries
             <p class="oss-stack">${escapeText(stack)}</p>
             <p><a class="oss-repo" href="${repo}/tree/${commit}">${commit.slice(0, 8)}</a> · <code>${escapeText(route)}</code></p>
             <div class="oss-actions">
-              <a class="btn btn-primary" href="./demo/?run=${key}&amp;view=compare" data-i18n="ossCompare">Compare screens</a>${
-                canvas
+              ${canvasOnly ? `<a class="btn btn-primary" href="./demo/?run=${key}" data-phone-width="390" data-i18n="ossCanvas">Open canvas</a>` : `<a class="btn btn-primary" href="./demo/?run=${key}&amp;view=compare" data-i18n="ossCompare">Compare screens</a>`}${
+                canvas && !canvasOnly
                   ? `
               <a class="oss-repo" href="./demo/?run=${key}" data-i18n="ossCanvas">Open canvas</a>`
                   : ""

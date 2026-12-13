@@ -328,3 +328,15 @@ node scripts/showcase-site.mts --check
 ```
 
 Inspect both widths for private data, missing content and license restrictions before publishing. A tracked change blocks packaging unless its exact diff has been reviewed and approved with `--accept-tracked-diff`. Keep the work directory outside the repository. Pages copies only the approved PNGs, comparison metadata and license for each comparison. Run `npm run build:pages-demo` and `npm run verify:pages-demo` in a clean checkout. The gate verifies the stored pairs and exercises both sizes without rebuilding comparison-only applications.
+
+### Saved application canvases
+
+[Excalidraw](https://github.com/excalidraw/excalidraw) and [Hoppscotch](https://github.com/hoppscotch/hoppscotch) open a saved browser capture of the built entry page at 390 or 1440 px. The canvas contains inspectable elements. It offers no live session, source reconstruction or accuracy score. These entries stay outside the comparison catalog. A phone link opens the narrower capture.
+
+For a static app at `/`, prepare the pinned project as above in a clean environment. Run the following command with a new output directory.
+
+```sh
+node scripts/showcase-canvas.mts --capture --projects "$work/projects" --out "$work/canvases" --only "$key"
+```
+
+Inspect both PNGs, the graph and the notice before copying the reviewed directory to `fixtures/showcase/$key`. Set `canvasSha256` to the printed graph hash, omit `archive`, and regenerate the gallery with `node scripts/showcase-site.mts`. The graph records the build digest and image hashes. Pages verifies the pin, notice, route, sizes and element trees before installing these files and deriving the overview. It does not rebuild the upstream app.
