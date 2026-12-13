@@ -1,0 +1,374 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { assess, collect, plan, summarize } from "./viewer-coverage.mts";
+import { digest, replayArgs } from "./viewer-replay.mts";
+
+const app = { id: "sample", map: "map.json", language: "en" };
+const page = {
+  id: "a",
+  component: "root",
+  route: "/ko/start",
+  location: { file: "src/a", line: 1 },
+};
+const cells = [{ path: page.route, locale: "ko" }];
+const [item] = plan(
+  {
+    ...app,
+    expect: {
+      [page.route]: {
+        locale: "ko",
+        heading: "시작",
+        links: ["/en/next"],
+        controls: ["button"],
+        source: "src/a",
+      },
+    },
+  },
+  [page],
+  cells,
+  [[390, 844]],
+);
+const paths = new Set([page.route, "/en/next"]);
+const start = "https://dui.local/ko/start";
+const details = {
+  input: { baseUrl: start, width: 390, height: 844, root: "build" },
+  location: { href: start },
+  settled: true,
+  completedWithoutFatalError: true,
+  timeStates: { selection: null, offered: [{ timeMs: 500 }] },
+  tree: {
+    kind: "element",
+    tag: "html",
+    attributes: { lang: "ko" },
+    children: [
+      { tag: "h1", children: [{ kind: "text", value: "시작" }] },
+      { tag: "a", attributes: { href: "../en/next" } },
+      { tag: "a", attributes: { href: "https://other.invalid/en/next" } },
+      { tag: "button" },
+    ],
+  },
+  network: { failed: [], pending: [] },
+  measurementReads: { count: 0, nonFiniteAnswers: { count: 0 }, pendingResizes: 0 },
+};
+const raw = { job: item.job, component: "root", status: "executed", expanded: true, details };
+function row(change: Record<string, unknown> = {}, config = item): Record<string, any> {
+  return assess(
+    config,
+    { ...raw, job: config.job, details: { ...details, ...change } },
+    paths,
+    "build",
+  );
+}
+
+test("route inventory distinguishes missing, dynamic and conflicting evidence", () => {
+  const cases = plan(
+    { ...app, expect: { "/absent": {} } },
+    [
+      page,
+      page,
+      { ...page, route: "/:id" },
+      { ...page, route: undefined, routeTemplate: "/*other" },
+    ],
+    cells,
+    [[390, 844]],
+  );
+  assert.deepEqual(
+    cases.map((c) => c.blocked),
+    ["ambiguous-route", "unbound-route", "unbound-route", "missing-route"],
+  );
+  assert.equal(cases[0].source, undefined);
+  assert.equal(
+    plan(app, [page], [...cells, { path: page.route, locale: "en" }], [[390, 844]])[0].blocked,
+    "ambiguous-locale",
+  );
+  assert.equal(assess(item, undefined, paths, "build").execution, "untested");
+});
+
+test("read-only replay binds language, source, navigation and visible DOM evidence independently", () => {
+  const observed = row();
+  assert.equal(observed.expectationMatch, "matched");
+  assert.equal(row({}, { ...item, source: "different" }).expectationMatch, "unmet");
+  assert.equal(row({ settled: false }).expectationMatch, "unknown");
+  assert.equal(row({}, { ...item, expected: {} }).expectationMatch, "unspecified");
+  assert.deepEqual(observed.links, ["/en/next"]);
+  assert.equal(observed.unmappedLinks, 1);
+  assert.equal(observed.sourceMatch, "matched");
+  assert.equal(observed.localeMatch, "matched");
+  assert.deepEqual(observed.blockers, []);
+  for (const k of ["interaction", "authentication", "pixels"])
+    assert.equal(observed[k], "untested");
+  assert.ok(!JSON.stringify(observed).includes("시작"));
+  assert.ok(!JSON.stringify(observed).includes("other.invalid"));
+  assert.equal(row({}, { ...item, source: "different" }).sourceMatch, "mismatch");
+  assert.equal(row({ tree: { ...details.tree, attributes: {} } }).localeMatch, "unknown");
+  assert.equal(
+    row({ tree: { ...details.tree, attributes: { lang: "en" } } }).localeMatch,
+    "mismatch",
+  );
+});
+
+test("static fallbacks, wrong builds, redirects and missing dependencies never pass", () => {
+  for (const status of ["execution-failed", "unsupported", "timeout", "missing-dependency"]) {
+    const result = assess(item, { ...raw, status }, paths, "build");
+    assert.notEqual(result.execution, "executed");
+    assert.equal(result.content, "unknown");
+  }
+  assert.equal(assess(item, raw, paths, "other").execution, "blocked");
+  assert.equal(
+    assess(item, { ...raw, job: { ...item.job, width: 1440 } }, paths, "build").execution,
+    "blocked",
+  );
+  for (const href of [
+    start + "?next=1",
+    start + "#account",
+    "https://other.invalid/ko/start",
+    "https://dui.local/login",
+  ]) {
+    assert.equal(row({ location: { href } }).reason, "different-destination");
+  }
+  assert.equal(row({ uncaughtErrors: [{}] }).execution, "blocked");
+  assert.equal(row({ settled: false }).execution, "blocked");
+  const resource = row({ network: { failed: [{ type: "fetch", url: "private" }], pending: [] } });
+  assert.ok(resource.blockers.includes("resource-unavailable:fetch"));
+  assert.ok(!JSON.stringify(resource).includes("private"));
+});
+
+test("hash routes require observed router mode and an unchanged destination", () => {
+  const href = "https://dui.local/#/ko/start";
+  const data = { location: { href }, input: { ...details.input, baseUrl: href } };
+  assert.equal(row(data).execution, "blocked");
+  assert.equal(row({ ...data, routing: { observedMode: "hash" } }).execution, "executed");
+  assert.equal(
+    row({ ...data, routing: { observedMode: "hash" }, location: { href: href + "/other" } })
+      .execution,
+    "blocked",
+  );
+});
+
+test("hidden text, script, fallback image and hidden controls cannot prove page content", () => {
+  const text = { kind: "text", value: "private" };
+  const empty = row({
+    tree: {
+      children: [
+        { tag: "img" },
+        { tag: "script", children: [text] },
+        { tag: "input", attributes: { type: "hidden" } },
+        { tag: "section", attributes: { hidden: "" }, children: [text] },
+      ],
+    },
+  });
+  assert.equal(empty.content, "unknown");
+  for (const reason of ["heading-mismatch", "missing-link", "missing-control"])
+    assert.ok(empty.blockers.includes(reason));
+});
+
+test("explicit time is not interchangeable with combined evidence", () => {
+  const selected = { ...item, job: { ...item.job, timeMs: 500 } };
+  assert.equal(row({}, selected).reason, "state-mismatch");
+  const timeStates = { selection: { timeMs: 500 }, offered: [{ timeMs: 500 }], capped: true };
+  assert.equal(row({ timeStates }).reason, "state-mismatch");
+  assert.equal(row({ timeStates }, selected).truncatedStates, true);
+  const args = replayArgs("source-model.json", selected.job);
+  assert.deepEqual(args.slice(-2), ["--execute-time-ms", "500"]);
+  assert.ok(!args.includes("--capture"));
+});
+
+test("first invalid sizing write uses the preceding settled target, never an invented cause", () => {
+  const reads = {
+    count: 2,
+    reads: [
+      { api: "offsetWidth", xpath: "wrong" },
+      {
+        api: "offsetHeight",
+        xpath: "other",
+        settledXpath: "target",
+        xpathAbsentFromSettledModel: true,
+      },
+    ],
+    nonFiniteDimensions: {
+      writes: [{ afterRead: 2, precedingNonFiniteRead: 2, property: "--height" }],
+    },
+    nonFiniteAnswers: { count: 1 },
+  };
+  const layoutBridge = {
+    converged: true,
+    rounds: [
+      {
+        unresolvedMeasurementEvidence: [
+          { xpath: "target", blockingBoxes: [{ reason: "display" }, { reason: "display" }] },
+        ],
+      },
+    ],
+  };
+  const a = row({ measurementReads: reads, layoutBridge });
+  assert.deepEqual(a.layout.causes, ["display"]);
+  assert.equal(a.layout.precedingRead.api, "offsetHeight");
+  assert.equal(a.layout.precedingRead.moved, true);
+  assert.equal(a.layout.precedingRead.missingAtSettle, false);
+  assert.ok(a.blockers.includes("layout-read-unknown"));
+  const b = row({ measurementReads: { ...reads, reads: [] }, layoutBridge });
+  assert.deepEqual(b.layout.causes, []);
+  assert.equal(b.layout.precedingRead, null);
+  const summary = summarize([
+    { ...a, app: "a" },
+    { ...a, app: "a", width: 1440 },
+    { ...a, app: "b" },
+  ]);
+  assert.deepEqual(
+    summary.blockers.find((x) => x.reason === "display"),
+    { reason: "display", apps: ["a", "b"], flows: 2, cases: 3 },
+  );
+});
+
+test("matching content is a lead only for different routes in the same build, state, language and viewport", () => {
+  const a = { ...row(), app: "one", build: "first" };
+  const b = { ...a, route: "/b" };
+  assert.equal(summarize([a, b]).repeatedContent.length, 1);
+  for (const diff of [
+    { build: "other" },
+    { width: 1440 },
+    { state: "time:50" },
+    { locale: "en" },
+    { app: "two" },
+    { route: page.route },
+  ]) {
+    assert.equal(summarize([a, { ...b, ...diff }]).repeatedContent.length, 0);
+  }
+});
+
+test("a focused replay keeps the other view untested and preserves the input archive", async (t) => {
+  const root = mkdtempSync(join(tmpdir(), "viewer-read-only-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const build = join(root, "browserless-next");
+  mkdirSync(build);
+  writeFileSync(join(build, "index.html"), "fixture");
+  const put = (name: string, data: unknown) =>
+    writeFileSync(join(root, name), JSON.stringify(data));
+  put("map.json", { output: root, cells });
+  put("source-model.json", {
+    screens: [page, { ...page, id: "b", route: "/other" }],
+    components: [
+      {
+        id: "root",
+        root: { kind: "instance", component: "child" },
+        slots: [{ kind: "local", id: "toggle" }],
+      },
+    ],
+  });
+  put("spec.json", { apps: [{ ...app, build: digest(build) }], viewports: [[390, 844]] });
+  const before = digest(root);
+  let calls = 0;
+  const result = await collect(
+    join(root, "spec.json"),
+    { route: page.route },
+    async (_, model, job) => {
+      calls++;
+      assert.equal(job.locale, "ko");
+      assert.ok(readFileSync(model).length);
+      return {
+        ...raw,
+        job,
+        failure: undefined,
+        verification: undefined,
+        elapsedMs: 1,
+        details: { ...details, input: { ...details.input, root: build } },
+      };
+    },
+  );
+  assert.equal(calls, 1);
+  assert.equal(result.summary.counts.untested, 1);
+  assert.deepEqual(result.projects[0].inventory[0].instances, ["child"]);
+  assert.equal(digest(root), before);
+  writeFileSync(join(build, "index.html"), "changed");
+  await assert.rejects(collect(join(root, "spec.json")), /digest mismatch/);
+});
+
+test("an earlier write cannot inherit a later read or a stale settled box", () => {
+  const first = {
+    nonFiniteDimensions: { writes: [{ property: "--width", afterRead: 0 }] },
+    nonFiniteAnswers: { first: { readIndex: 1 } },
+    reads: [{ api: "offsetWidth", xpath: "same" }],
+  };
+  const last = {
+    ...first,
+    nonFiniteDimensions: {
+      writes: [{ property: "--width", afterRead: 1, precedingNonFiniteRead: 1 }],
+    },
+    reads: [{ api: "offsetWidth", xpath: "same", xpathAbsentFromSettledModel: true }],
+  };
+  const evidence = [{ xpath: "same", reasons: ["stale"] }];
+  const rounds = [first, last].map((measurementReads, i) => ({
+    round: i + 1,
+    measurementReads,
+    unresolvedMeasurementEvidence: evidence,
+  }));
+  const result = row({ measurementReads: last, layoutBridge: { rounds } });
+  assert.equal(result.layout.writeHistory[0].precedingRead, null);
+  assert.equal(result.layout.writeHistory[1].precedingRead.missingAtSettle, true);
+  assert.deepEqual(result.layout.causes, []);
+});
+
+test("an incomplete resource and a missing method stay distinct from a route mismatch", () => {
+  const failed = assess(
+    item,
+    { ...raw, status: "execution-failed", failure: "cpu-time" },
+    paths,
+    "build",
+  );
+  assert.equal("reason" in failed && failed.reason, "cpu-time");
+  const missing = assess(
+    item,
+    {
+      ...raw,
+      status: "execution-failed",
+      details: { failure: { error: { message: "node.scrollTo is not a function" } } },
+    },
+    paths,
+    "build",
+  );
+  assert.equal("reason" in missing && missing.reason, "missing-method:scrollTo");
+});
+
+test("only declared expectations count, independently of execution and layout", () => {
+  const wrong = row(
+    {},
+    { ...item, expected: { heading: "Other", controls: ["form"], links: ["/unseen"] } },
+  );
+  assert.equal(wrong.execution, "executed");
+  assert.equal(wrong.expectationMatch, "unmet");
+  assert.deepEqual(wrong.blockers, ["heading-mismatch", "missing-control", "missing-link"]);
+  const uncertain = row({ measurementReads: { count: 1, nonFiniteAnswers: { count: 1 } } });
+  assert.equal(uncertain.expectationMatch, "matched");
+  assert.ok(uncertain.blockers.includes("layout-read-unknown"));
+  const rows = [wrong, uncertain, row({ settled: false }), row({}, { ...item, expected: {} })];
+  assert.deepEqual(summarize(rows).expectations, {
+    matched: 1,
+    unmet: 1,
+    unknown: 1,
+    unspecified: 1,
+  });
+});
+
+test("a separate build is explicitly selected and misspelled expectations fail before replay", async (t) => {
+  const args = replayArgs("model", item.job, "/build");
+  assert.deepEqual(args.slice(args.indexOf("--execute-root"), args.indexOf("--execute-root") + 2), [
+    "--execute-root",
+    "/build",
+  ]);
+  assert.ok(!replayArgs("model", item.job).includes("--execute-root"));
+  const dir = mkdtempSync(join(tmpdir(), "viewer-spec-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, "spec.json");
+  for (const bad of [
+    { headings: "Title" },
+    { controls: [] },
+    { links: "/start" },
+    { locale: " " },
+  ]) {
+    writeFileSync(file, JSON.stringify({ apps: [{ ...app, expect: { "/start": bad } }] }));
+    await assert.rejects(collect(file), /Invalid viewer expectation/);
+  }
+});

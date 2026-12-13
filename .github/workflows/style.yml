@@ -42,6 +42,7 @@ jobs:
       - run: npm run check:deps
       - run: npm ci
       - run: npm run check:style
+      - run: node --test scripts/viewer-coverage.test.mts
       - name: Validate the versioned source model
         run: npm run check:source-model
       - name: Run html5lib tokenizer conformance tests

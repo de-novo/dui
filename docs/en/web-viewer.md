@@ -47,6 +47,36 @@ Run `dui map attach SOURCE_RUN recordings.json` against the original local sourc
 
 For iOS evidence, install the app’s simulator build on an iPhone simulator and capture a route after checking that its expected content is visible. Record the logical width, PNG dimensions, route and app revision. The simulator checks use public sample data. A standard run verifies the images on the runner. Explicitly requested fixture exports contain PNGs and expire after one day.
 
+### Read-only viewer coverage
+
+Use an existing built project and save the following as `viewer.json` outside the project being inspected. Run the commands from the repository root with the specification and reports there, or adjust the paths. Set `DUI_BIN` to the same executable used for mapping (default `target/debug/dui`). Only the replay runs the built client. Each execution uses an isolated temporary home with `DUI_OFFLINE=1`. Source files and archives stay unchanged.
+
+```json
+{
+  "viewports": [[390, 844], [1440, 920]],
+  "apps": [{
+    "id": "products",
+    "map": "products-map.json",
+    "language": "en",
+    "expect": {
+      "/en/products/tea": {"locale": "en", "heading": "Green tea", "links": ["/ko/products/rice"]},
+      "/ko/products/rice": {"locale": "ko", "heading": "이천 쌀", "links": ["/en/products/tea"]}
+    }
+  }]
+}
+```
+
+```sh
+dui map examples/locale-products > products-map.json
+node scripts/viewer-coverage.mts viewer.json > coverage.json
+node scripts/viewer-coverage.mts viewer.json --app=products --route=/ko/products/rice > one.json
+node scripts/viewer-coverage.mts --summary coverage.json
+```
+
+Each app uses the JSON output of `dui map`. Paths are relative to the specification. For a separate static build, supply `root` pointing to the served directory. The default is the archive’s `browserless-next`. The report records SHA-256 digests of the model and build. Set `build` to the recorded build digest to require a match. Add `times: [500]` to replay an offered time in milliseconds alongside the combined state. Mapped cell locales take precedence over `language`. Expectations may also specify a source file (`source`) and required element names (`controls`).
+
+The report separates screen and component inventory, local slots, settled text or controls, links to mapped paths, locale, time selection, missing resources and layout reads. A declared link does not prove a click. Pixels, authentication and interactions stay untested. Content signatures flag possible repeated shells. They cannot establish visibility or rendering fidelity. A preceding measurement and a non-finite write show order only. Blocker counts overlap. Filtered runs retain the other runnable cases as untested. Use `--summary` on a saved report for analysis without execution. Reports contain project paths and diagnostic evidence. Keep them local.
+
 ### Plan languages by path
 
 In a web manifest (`dui.json`), root-level `routeLocales` selects one language per exact pathname. It creates no routes. Query strings and fragments do not change the binding. Each value must be a language tag in `locales` if that list is nonempty. Unbound paths retain the usual language choices.

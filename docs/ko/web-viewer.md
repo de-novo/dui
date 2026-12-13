@@ -62,6 +62,36 @@ React Navigation, Expo Router, Flutter 앱의 패키지에서 `dui map PATH`를 
 
 iOS 증거를 수집할 때는 iPhone 시뮬레이터에 앱의 시뮬레이터 빌드를 설치하고, 라우트의 예상 콘텐츠가 보이면 캡처한다. 논리적 화면 폭, PNG 크기, 실제 경로와 앱의 리비전을 기록한다. 시뮬레이터 검사는 공개 샘플 데이터를 사용한다. 기본 실행은 러너에서 이미지를 검증한다. 명시적으로 요청한 경우 PNG만 내보내며 보관 기간은 하루다.
 
+### 읽기 전용 뷰어 검증
+
+이미 빌드한 프로젝트를 사용하고 다음 내용을 검사 대상 프로젝트 바깥에 `viewer.json`으로 저장합니다. 저장소 루트에 명세와 보고서를 두고 아래 명령을 실행하거나 경로를 조정합니다. 지도 생성에 사용한 실행 파일을 `DUI_BIN`으로 지정합니다(기본값 `target/debug/dui`). 재생할 때만 빌드된 클라이언트를 실행합니다. 실행마다 별도 임시 홈과 `DUI_OFFLINE=1`을 사용합니다. 원본 파일과 아카이브는 그대로 유지됩니다.
+
+```json
+{
+  "viewports": [[390, 844], [1440, 920]],
+  "apps": [{
+    "id": "products",
+    "map": "products-map.json",
+    "language": "en",
+    "expect": {
+      "/en/products/tea": {"locale": "en", "heading": "Green tea", "links": ["/ko/products/rice"]},
+      "/ko/products/rice": {"locale": "ko", "heading": "이천 쌀", "links": ["/en/products/tea"]}
+    }
+  }]
+}
+```
+
+```sh
+dui map examples/locale-products > products-map.json
+node scripts/viewer-coverage.mts viewer.json > coverage.json
+node scripts/viewer-coverage.mts viewer.json --app=products --route=/ko/products/rice > one.json
+node scripts/viewer-coverage.mts --summary coverage.json
+```
+
+각 앱은 `dui map`의 JSON 출력을 사용합니다. 경로는 명세 파일을 기준으로 합니다. 별도 정적 빌드는 서비스 디렉터리를 `root`로 지정합니다. 기본값은 아카이브의 `browserless-next`입니다. 보고서는 모델과 빌드의 SHA-256 해시를 기록합니다. 같은 빌드를 요구하려면 기록된 빌드 해시를 `build`로 지정합니다. `times: [500]`을 추가하면 통합 상태와 함께 제공된 시점(밀리초)을 재생합니다. 매핑한 셀의 언어가 `language`보다 우선합니다. 예상 원본 파일(`source`)과 필수 요소 이름(`controls`)도 지정할 수 있습니다.
+
+보고서에서 화면과 컴포넌트 목록, 로컬 슬롯, 안정화된 문구나 컨트롤, 매핑된 경로로 연결되는 링크, 언어, 시점 선택, 누락된 리소스와 레이아웃 측정을 구분합니다. 링크만으로 클릭 성공을 판단하지 않습니다. 픽셀, 인증, 상호작용은 미검사로 유지합니다. 콘텐츠 해시로 공통 틀만 반복되는 후보를 찾을 수 있지만 가시성이나 렌더링 정확도는 증명할 수 없습니다. 측정과 유한하지 않은 값의 쓰기 기록은 순서만 나타냅니다. 장애 요인별 집계는 중복될 수 있습니다. 필터에서 제외된 실행 가능 사례는 미검사로 남습니다. 저장한 보고서에 `--summary`를 사용하면 다시 실행하지 않고 분석합니다. 보고서에는 프로젝트 경로와 진단 근거가 있으므로 로컬에 보관합니다.
+
 ### 경로별 언어 계획
 
 웹 매니페스트(`dui.json`) 최상위의 `routeLocales`는 정확히 일치하는 경로마다 언어 하나를 선택한다. 새 경로를 만들지 않는다. 쿼리 문자열과 프래그먼트는 연결에 영향을 주지 않는다. 값은 언어 태그여야 하며 `locales` 목록이 비어 있지 않으면 그 목록에 있어야 한다. 연결하지 않은 경로는 기존 언어 선택지를 유지한다.
