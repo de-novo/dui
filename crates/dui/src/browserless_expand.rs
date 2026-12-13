@@ -2718,7 +2718,16 @@ fn model_with_executed_root(
         .pointer("/measurementReads/pendingResizes")
         .and_then(Value::as_u64)
         .unwrap_or(0);
-    let unverified = layout_taint.is_some() || unresolved_scrolls > 0 || pending_resizes > 0;
+    // The executed model has no per-element scroll offsets. Even proven motion
+    // can change what is visible within the container.
+    let element_scroll_moved = execution
+        .pointer("/measurementReads/elementScrollMoved")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    let unverified = layout_taint.is_some()
+        || unresolved_scrolls > 0
+        || pending_resizes > 0
+        || element_scroll_moved;
     if unverified {
         stamp_layout_read_taint(&mut root);
     }
@@ -2778,7 +2787,27 @@ fn model_with_executed_root(
             if !message.is_empty() {
                 message.push(' ');
             }
-            message.push_str(&format!("The layout bridge could not resolve {unresolved_scrolls} scrollIntoView request(s). Their effects on later reads and event handlers are unknown. The screen is unverified and excluded from comparison."));
+            let methods = execution
+                .pointer("/measurementReads/reads")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter(|read| read["status"] == "unknown")
+                .filter_map(|read| read["api"].as_str())
+                .filter(|api| matches!(*api, "scrollIntoView" | "scrollTo" | "scroll" | "scrollBy"))
+                .collect::<std::collections::BTreeSet<_>>();
+            let kind = if methods.is_empty() {
+                "element scroll".to_owned()
+            } else {
+                methods.into_iter().collect::<Vec<_>>().join(", ")
+            };
+            message.push_str(&format!("The layout bridge could not resolve {unresolved_scrolls} {kind} request(s). Their effects on later reads and event handlers are unknown. The screen is unverified and excluded from comparison."));
+        }
+        if element_scroll_moved {
+            if !message.is_empty() {
+                message.push(' ');
+            }
+            message.push_str("Element scrolling changed the viewport inside a container. Its offset is not represented in the model. The screen is unverified and excluded from comparison.");
         }
         diagnostics.push(json!({"code": LAYOUT_READ_UNKNOWN, "message": message}));
     }

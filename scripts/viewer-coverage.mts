@@ -208,6 +208,8 @@ function measurement(details: Raw) {
     reads: m?.count ?? null,
     nonFinite: m?.nonFiniteAnswers?.count ?? null,
     pending: m?.pendingResizes ?? null,
+    unresolvedScrolls: m?.unresolvedScrolls ?? null,
+    elementScrollMoved: m?.elementScrollMoved ?? null,
     unresolved: round?.unresolvedMeasurements ?? null,
     sizeOnly: round?.sizeOnlyBoxes ?? null,
     converged: details.layoutBridge?.converged ?? null,
@@ -324,7 +326,15 @@ export function assess(item: Plan, raw: Raw | undefined, paths: Set<string>, roo
   if (layout.reads === null) blockers.add("measurement-evidence-missing");
   if (d.errors?.length) blockers.add("runtime-diagnostic");
   if (raw.verification) blockers.add(raw.verification);
-  if (layout.nonFinite || layout.pending || layout.converged === false)
+  if (layout.unresolvedScrolls) blockers.add("unresolved-scroll");
+  if (layout.elementScrollMoved) blockers.add("unmodeled-scroll-offset");
+  if (
+    layout.nonFinite ||
+    layout.pending ||
+    layout.converged === false ||
+    layout.unresolvedScrolls ||
+    layout.elementScrollMoved
+  )
     blockers.add("layout-read-unknown");
   const unmet = new Set<string>();
   if (expected.heading && !dom.headings.has(normalize(expected.heading)))

@@ -389,4 +389,4 @@ dui map "$build"
 dui expand "$run/source-model.json" --component 'index.html#document' --execute --execute-route / --width 390 --height 844 --out expanded.json --execution-report execution.json
 ```
 
-使用映射结果中的 `output` 作为 `$run`。用 `--execute-base-url` 提供观测到的源，用 `--inputs` 提供已确认的资源响应。没有响应的请求会继续等待。仅当选定状态已确认请求失败时才声明 `failed`。检查报告中的 `missingBrowserApis` 和 `measurementReads`。旧版文档编辑命令没有执行后端。无法确定 `scrollIntoView` 请求的结果时，完成信号保持待定，`unresolvedScrolls` 递增，整个屏幕标记为 `layout-read-unknown`。页面即使已挂载也可能仍未验证。
+使用映射结果中的 `output` 作为 `$run`。用 `--execute-base-url` 提供观测到的源，用 `--inputs` 提供已确认的资源响应。没有响应的请求会继续等待。仅当选定状态已确认请求失败时才声明 `failed`。检查报告中的 `missingBrowserApis` 和 `measurementReads`。旧版文档编辑命令没有执行后端。元素的 `scroll`、`scrollTo` 和 `scrollBy` 使用测得的滚动区域和可视区域尺寸。位置变化时，将该元素的滚动事件加入队列。平滑滚动、不支持的情形和缺少几何数据都会使完成信号保持待定。与 `scrollIntoView` 一样，每个无法确定结果的请求都会使 `unresolvedScrolls` 递增。由于模型无法保留容器的滚动偏移量，实际移动时会设置 `elementScrollMoved`。两种情况都会将屏幕标记为 `layout-read-unknown`。页面即使已挂载也可能仍未验证。
