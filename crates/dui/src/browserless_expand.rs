@@ -148,22 +148,26 @@ fn project_root_near_model(model_path: &Path) -> Option<PathBuf> {
     (!root.is_empty()).then(|| PathBuf::from(root))
 }
 
-fn project_app_root_near_model(model_path: &Path, project_root: &Path) -> PathBuf {
-    let app = model_path
-        .parent()
-        .and_then(|dir| fs::read(dir.join("snapshot.json")).ok())
-        .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
-        .and_then(|snapshot| {
-            snapshot
-                .get("app")
-                .and_then(Value::as_str)
-                .map(str::to_owned)
-        });
-    app.filter(|app| {
-        !app.is_empty() && !app.starts_with('/') && !app.split('/').any(|part| part == "..")
-    })
-    .map(|app| project_root.join(app))
-    .unwrap_or_else(|| project_root.to_path_buf())
+fn project_app_root_near_model(model_path: &Path, project_root: &Path) -> Option<PathBuf> {
+    let bytes = fs::read(model_path.parent()?.join("snapshot.json")).ok()?;
+    let snapshot = serde_json::from_slice::<Value>(&bytes).ok()?;
+    let app = match snapshot.get("app") {
+        None | Some(Value::Null) => return Some(project_root.to_path_buf()),
+        Some(value) => value.as_str()?,
+    };
+    if app.is_empty() || app == "." {
+        return Some(project_root.to_path_buf());
+    }
+    if app.contains('\\')
+        || !Path::new(app)
+            .components()
+            .all(|part| matches!(part, std::path::Component::Normal(_)))
+    {
+        return None;
+    }
+    let root = project_root.canonicalize().ok()?;
+    let candidate = root.join(app);
+    (candidate.is_dir() && candidate.canonicalize().ok()? == candidate).then_some(candidate)
 }
 
 fn manifest_execution_material(app_root: &Path) -> Option<(String, Map<String, Value>, Value)> {
@@ -2706,7 +2710,11 @@ fn model_with_executed_root(
         .collect::<std::collections::BTreeSet<_>>();
     normalize_runtime_locations(&mut root, &model_files, 0);
     let layout_taint = non_finite_layout_answers(execution);
-    if layout_taint.is_some() {
+    let unresolved_scrolls = execution
+        .pointer("/measurementReads/unresolvedScrolls")
+        .and_then(Value::as_u64)
+        .unwrap_or(0);
+    if layout_taint.is_some() || unresolved_scrolls > 0 {
         stamp_layout_read_taint(&mut root);
     }
     let mut value = serde_json::to_value(model).map_err(|error| error.to_string())?;
@@ -2748,12 +2756,20 @@ fn model_with_executed_root(
             None => value["diagnostics"] = json!([diagnostic]),
         }
     }
-    if let Some(taint) = layout_taint {
-        let diagnostic = layout_read_taint_diagnostic(&taint);
-        match value.get_mut("diagnostics").and_then(Value::as_array_mut) {
-            Some(diagnostics) => diagnostics.push(diagnostic),
-            None => value["diagnostics"] = json!([diagnostic]),
+    if (layout_taint.is_some() || unresolved_scrolls > 0)
+        && let Some(diagnostics) = value.get_mut("diagnostics").and_then(Value::as_array_mut)
+    {
+        let mut message = layout_taint
+            .as_ref()
+            .map(layout_read_taint_message)
+            .unwrap_or_default();
+        if unresolved_scrolls > 0 {
+            if !message.is_empty() {
+                message.push(' ');
+            }
+            message.push_str(&format!("The layout bridge could not resolve {unresolved_scrolls} scrollIntoView request(s). Their effects on later reads and event handlers are unknown. The screen is unverified and excluded from comparison."));
         }
+        diagnostics.push(json!({"code": LAYOUT_READ_UNKNOWN, "message": message}));
     }
     serde_json::from_value(value)
         .map_err(|error| format!("executed DOM does not form a valid schema-v1 model: {error}"))
@@ -2855,7 +2871,7 @@ fn stamp_layout_read_taint(node: &mut Value) {
     }
 }
 
-fn layout_read_taint_diagnostic(taint: &LayoutReadTaint) -> Value {
+fn layout_read_taint_message(taint: &LayoutReadTaint) -> String {
     let apis = taint
         .apis
         .iter()
@@ -2867,13 +2883,10 @@ fn layout_read_taint_diagnostic(taint: &LayoutReadTaint) -> Value {
         (Some(api), None) => format!(" The first was {api}."),
         _ => String::new(),
     };
-    json!({
-        "code": LAYOUT_READ_UNKNOWN,
-        "message": format!(
-            "Application code received {} non-finite layout answer(s) before settle ({apis}).{first} A branch taken on such an answer is not a fact, and it can change or leave unchanged any node, so the settled screen is unverified ({LAYOUT_READ_UNKNOWN}): its observed styles are drawn, and no row of it is compared.",
-            taint.count
-        ),
-    })
+    format!(
+        "Application code received {} non-finite layout answer(s) before settle ({apis}).{first} A branch taken on such an answer is not a fact, and it can change or leave unchanged any node, so the settled screen is unverified ({LAYOUT_READ_UNKNOWN}): its observed styles are drawn, and no row of it is compared.",
+        taint.count
+    )
 }
 
 fn deterministic_template_route_input(template: &str) -> Option<String> {
@@ -6751,6 +6764,23 @@ pub fn prepare_model(
             Err(reason) => return Ok(fallback(reason)),
         }
     }
+    // An HTML map inside a repository names its own app root. Automatic discovery
+    // must not pick a different workspace member's shell or scripts.
+    let app_root = project_app_root_near_model(model_path, &project);
+    let automatic_document = static_document_component(model, component)
+        && options.html.is_none()
+        && options.artifact_root.is_none()
+        && !execution.contains_key("html")
+        && !execution.contains_key("artifactRoot")
+        && server_html.is_none();
+    let discovery_root = if automatic_document {
+        let Some(root) = app_root.as_ref() else {
+            return Ok(fallback("execution-input-missing: mapped app directory is unavailable or outside the project".into()));
+        };
+        root
+    } else {
+        &project
+    };
     let mut shell_discovery: Option<crate::declared_shell::ResolvedDeclaredShell> = None;
     let (artifact, html) = if let Some(html) = server_html {
         let Some(artifact) = discover_artifact_root(
@@ -6766,7 +6796,7 @@ pub fn prepare_model(
         (artifact, html)
     } else if options.html.is_none() && execution.get("html").is_none() {
         match crate::declared_shell::discover_declared_shell(
-            &project,
+            discovery_root,
             options.artifact_root.as_deref(),
         ) {
             Ok(Some(resolved)) => {
@@ -6777,7 +6807,7 @@ pub fn prepare_model(
             Err(reason) => return Ok(fallback(reason)),
             Ok(None) => {
                 let Some(artifact) = discover_artifact_root(
-                    &project,
+                    discovery_root,
                     archive,
                     &execution,
                     options.artifact_root.as_deref(),
@@ -6787,7 +6817,7 @@ pub fn prepare_model(
                     ));
                 };
                 let Some(html) = discover_html(
-                    &project,
+                    discovery_root,
                     archive,
                     &artifact,
                     &execution,
@@ -6929,7 +6959,7 @@ pub fn prepare_model(
         html,
         module,
         project_root: project.clone(),
-        app_root: project_app_root_near_model(model_path, &project),
+        app_root: app_root.unwrap_or_else(|| project.clone()),
         base_url: base_url.clone(),
         width: width.unwrap_or(1440.0).round().max(1.0) as u32,
         height: height.unwrap_or(920.0).round().max(1.0) as u32,

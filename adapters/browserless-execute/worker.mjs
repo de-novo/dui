@@ -473,40 +473,29 @@ function define(name, value) {
   }
 }
 
-// The vm global object cannot be proxied after context creation, so absence
-// itself cannot intercept a property read. These probes are temporary value
-// traps: reading a missing reference-browser global records the feature
-// detection, returns undefined exactly as an absent property would, and then
-// removes the trap. Assigning a polyfill replaces the trap with the polyfill.
-// The catalog is reference-browser interface data, never application or
-// library names, and no source text is scanned.
+// A getter on an absent global makes `name in window` true before the first
+// read. Observe misses below Window.prototype instead. Delegate to jsdom's
+// named properties object so element IDs and inherited properties still win.
+// The realm's Window, Window.prototype and EventTarget.prototype keep their
+// identities, and installing a polyfill needs no special setter.
 function installMissingBrowserApiProbes() {
-  for (const name of browserWindowApiCatalog.globals) {
-    if (name in window) continue;
-    try {
-      Object.defineProperty(window, name, {
-        configurable: true,
-        enumerable: false,
-        get() {
-          delete window[name];
-          recordMissingBrowserApi(name);
-          return undefined;
-        },
-        set(value) {
-          delete window[name];
-          Object.defineProperty(window, name, {
-            value,
-            configurable: true,
-            enumerable: true,
-            writable: true,
-          });
-        },
-      });
-    } catch {
-      // A platform object may reject even a configurable-looking shim. It is
-      // better to leave that one property truly absent than to fail execution.
-    }
-  }
+  const catalog = new Set(browserWindowApiCatalog.globals.filter(name => !(name in window)));
+  const prototype = window.Window.prototype;
+  const namedProperties = Object.getPrototypeOf(prototype);
+  Object.setPrototypeOf(prototype, new Proxy(namedProperties, {
+    has(target, name) {
+      const present = Reflect.has(target, name);
+      if (!present && catalog.has(name)) recordMissingBrowserApi(name);
+      return present;
+    },
+    get(target, name, receiver) {
+      const value = Reflect.get(target, name, receiver);
+      if (value === undefined && catalog.has(name) && !Reflect.has(target, name)) {
+        recordMissingBrowserApi(name);
+      }
+      return value;
+    },
+  }));
 }
 
 // Deterministic clock and randomness inside the vm context.
@@ -680,6 +669,7 @@ function captureExecutionTimeSnapshot(kind, timeMs) {
     measurementReadCount,
     measurementReadsTruncated,
     measurementReads: measurementReads.slice(),
+    unresolvedScrolls,
     boxLookupCount,
     boxLookups: settledBoxLookups(),
   };
@@ -3812,12 +3802,14 @@ function collectCanvases() {
   }
   return out;
 }
-function pageScrollHeight() {
-  let bottom = 0;
+function pageScrollExtent(axis, size) {
+  let extent = 0;
   for (const box of Object.values(layoutMeasurements.boxes)) {
-    if (Number.isFinite(box?.y) && Number.isFinite(box?.height)) bottom = Math.max(bottom, box.y + box.height);
+    if (!box?.hidden && Number.isFinite(box?.[axis]) && Number.isFinite(box?.[size])) {
+      extent = Math.max(extent, box[axis] + box[size]);
+    }
   }
-  return bottom;
+  return extent;
 }
 function notifyViewportScroll() {
   for (const observer of intersectionObservers) {
@@ -3833,6 +3825,86 @@ function setViewportScroll(x, y) {
   try { window.document.dispatchEvent(new window.Event('scroll', { bubbles: true })); } catch { /* listener errors are reported by jsdom */ } finally { dispatchingViewportScroll = false; }
   notifyViewportScroll();
 }
+// Only move the viewport when the layout bridge can locate the target. A
+// skipped scroll can affect later reads and event handlers, so retain it as
+// separate uncertainty, not as a non-finite value returned to the client.
+let unresolvedScrolls = 0;
+function scrollDestination(start, size, current, extent, alignment) {
+  const end = start + size;
+  if (alignment === 'start') return start;
+  if (alignment === 'end') return end - extent;
+  if (alignment === 'center') return start + (size - extent) / 2;
+  const before = start < current;
+  const after = end > current + extent;
+  if (before === after) return current;
+  const alignStart = before ? size <= extent : size > extent;
+  return alignStart ? start : end - extent;
+}
+function unsupportedScrollContext(target) {
+  for (let el = target; el; el = el.parentElement) {
+    const css = window.getComputedStyle(el);
+    if (css.position === 'fixed' || css.position === 'sticky' ||
+        (css.writingMode && css.writingMode !== 'horizontal-tb') || css.direction === 'rtl' ||
+        css.scrollBehavior === 'smooth' || (css.scrollSnapType && css.scrollSnapType !== 'none') ||
+        (css.transform && css.transform !== 'none')) return true;
+    if (el !== target && [css.overflow, css.overflowX, css.overflowY]
+      .some(value => value && value !== 'visible')) return true;
+    for (const side of ['Top', 'Left', 'Bottom', 'Right']) {
+      const inset = el === target ? css['scrollMargin' + side] : css['scrollPadding' + side];
+      if (inset && inset !== 'auto' && inset !== '0px') return true;
+    }
+  }
+  return false;
+}
+if (!('scrollIntoView' in window.Element.prototype)) {
+  Object.defineProperty(window.Element.prototype, 'scrollIntoView', {
+    configurable: true, enumerable: true, writable: true,
+    value: function scrollIntoView(options = true) {
+      return new window.Promise((resolve, reject) => {
+        if (!(this instanceof window.Element)) {
+          reject(new window.TypeError('Illegal invocation'));
+          return;
+        }
+        const dict = options !== null && (typeof options === 'object' || typeof options === 'function');
+        const values = dict ? options : { block: options || options === null ? 'start' : 'end' };
+        const option = (key, fallback) => {
+          const value = values[key];
+          if (value === undefined) return fallback;
+          if (typeof value === 'symbol') throw new window.TypeError('Invalid scrollIntoView option');
+          return String(value);
+        };
+        const behavior = option('behavior', 'auto');
+        const block = option('block', 'start');
+        const container = option('container', 'all');
+        const inline = option('inline', 'nearest');
+        const alignments = ['start', 'center', 'end', 'nearest'];
+        if (!alignments.includes(block) || !alignments.includes(inline) ||
+            !['all', 'nearest'].includes(container) || !['instant', 'auto', 'smooth'].includes(behavior)) {
+          reject(new window.TypeError('Invalid scrollIntoView option'));
+          return;
+        }
+        const done = () => resolve(Object.assign(new window.Object(), { interrupted: false }));
+        if (!this.isConnected || this.ownerDocument !== window.document) return done();
+        const found = measurementBoxFor(this);
+        const box = found.box;
+        if (box?.hidden) return done();
+        if (!box || behavior === 'smooth' || unsupportedScrollContext(this)) {
+          unresolvedScrolls++;
+          recordMeasurementRead(this, 'scrollIntoView', { ...found, box: null });
+          // Like an unanswered request, do not signal completion of an unproven operation.
+          return;
+        }
+        const x = scrollDestination(box.x, box.width, viewportScroll.x, width, inline);
+        const y = scrollDestination(box.y, box.height, viewportScroll.y, height, block);
+        const left = Math.max(0, Math.min(x, pageScrollExtent('x', 'width') - width));
+        const top = Math.max(0, Math.min(y, pageScrollExtent('y', 'height') - height));
+        recordMeasurementRead(this, 'scrollIntoView', found, { left, top });
+        if (left !== viewportScroll.x || top !== viewportScroll.y) setViewportScroll(left, top);
+        done();
+      });
+    },
+  });
+}
 define('scrollTo', (xOrOptions, yValue) => {
   if (typeof xOrOptions === 'object' && xOrOptions !== null) setViewportScroll(xOrOptions.left, xOrOptions.top);
   else setViewportScroll(xOrOptions, yValue);
@@ -3843,7 +3915,7 @@ Object.defineProperty(window, 'pageXOffset', { configurable: true, get: () => vi
 Object.defineProperty(window, 'pageYOffset', { configurable: true, get: () => viewportScroll.y });
 async function scrollViewportThrough() {
   if (!intersectionObservers.size) return { scrolled: false, positions: 0, scrollHeight: 0 };
-  const scrollHeight = pageScrollHeight();
+  const scrollHeight = pageScrollExtent('y', 'height');
   const maximum = Math.max(0, scrollHeight - height);
   if (maximum <= 0) return { scrolled: false, positions: 0, scrollHeight };
   const step = Math.max(200, Math.floor(height / 2));
@@ -4007,11 +4079,11 @@ const VLQ_SHIFTS = BASE64_CHARS.split('').reduce((out, char, index) => {
   out.set(char, index);
   return out;
 }, new Map());
-function decodeVlq(text, position) {
+function decodeVlq(text, position, end) {
   let result = 0;
   let shift = 0;
   let continuation = true;
-  while (continuation && position.index < text.length) {
+  while (continuation && position.index < end) {
     const digit = VLQ_SHIFTS.get(text[position.index++]);
     if (digit === undefined) throw new Error('invalid source-map VLQ digit');
     continuation = Boolean(digit & 32);
@@ -4022,27 +4094,44 @@ function decodeVlq(text, position) {
   result >>= 1;
   return negative ? -result : result;
 }
+// Minified bundles can have millions of segments on the same generated line.
+// Store four numbers per segment, without splitting the row into strings or
+// allocating a growing JS array for every entry. NaN marks an unmapped span.
+const mappingStride = 4;
 function decodeMappings(mappings) {
   const lines = [];
   let source = 0;
   let originalLine = 0;
   let originalColumn = 0;
+  const position = { index: 0 };
   for (const lineText of mappings.split(';')) {
     let generatedColumn = 0;
-    const line = [];
-    if (lineText) {
-      for (const segmentText of lineText.split(',')) {
-        const position = { index: 0 };
-        generatedColumn += decodeVlq(segmentText, position);
-        const segment = [generatedColumn];
-        if (position.index < segmentText.length) {
-          source += decodeVlq(segmentText, position);
-          originalLine += decodeVlq(segmentText, position);
-          originalColumn += decodeVlq(segmentText, position);
-          segment.push(source, originalLine, originalColumn);
-        }
-        line.push(segment);
+    if (!lineText) {
+      lines.push(null);
+      continue;
+    }
+    let count = 1;
+    for (let i = 0; i < lineText.length; i++) {
+      if (lineText[i] === ',') count++;
+    }
+    const line = new Float64Array(count * mappingStride);
+    position.index = 0;
+    for (let i = 0; i < line.length; i += mappingStride) {
+      const comma = lineText.indexOf(',', position.index);
+      const end = comma < 0 ? lineText.length : comma;
+      generatedColumn += decodeVlq(lineText, position, end);
+      line[i] = generatedColumn;
+      if (position.index < end) {
+        source += decodeVlq(lineText, position, end);
+        originalLine += decodeVlq(lineText, position, end);
+        originalColumn += decodeVlq(lineText, position, end);
+        line[i + 1] = source;
+        line[i + 2] = originalLine;
+        line[i + 3] = originalColumn;
+      } else {
+        line[i + 1] = NaN;
       }
+      position.index = end + 1; // Skip the optional name field.
     }
     lines.push(line);
   }
@@ -4131,23 +4220,24 @@ function lookupOriginal(file, line, column) {
   if (!row?.length) return null;
   const generatedColumn = Math.max(0, column - 1);
   let low = 0;
-  let high = row.length - 1;
+  let high = row.length / mappingStride - 1;
   let answer = -1;
   while (low <= high) {
     const middle = (low + high) >> 1;
-    if (row[middle][0] <= generatedColumn) {
+    if (row[middle * mappingStride] <= generatedColumn) {
       answer = middle;
       low = middle + 1;
     } else {
       high = middle - 1;
     }
   }
-  const segment = answer >= 0 ? row[answer] : row[0];
-  if (!segment || segment.length < 4) return null;
+  const offset = Math.max(0, answer) * mappingStride;
+  const source = row[offset + 1];
+  if (Number.isNaN(source)) return null;
   return {
-    file: map.sources[segment[1]],
-    line: segment[2] + 1,
-    column: segment[3] + 1,
+    file: map.sources[source],
+    line: row[offset + 2] + 1,
+    column: row[offset + 3] + 1,
   };
 }
 function firstArtifactFrame(stack) {
@@ -4766,6 +4856,27 @@ function isPotentiallyTrustworthyUrl(urlText) {
     return ipv4.slice(1).every((part) => Number(part) <= 255);
   }
   return false;
+}
+// Legacy editing commands and the asynchronous Clipboard API are distinct.
+// This DOM has no editing backend. A capability check must not advertise a
+// command that cannot run, or turn the query into a host clipboard operation.
+const documentPrototype = window.Document.prototype;
+if (!('queryCommandSupported' in documentPrototype) && !('execCommand' in documentPrototype)) {
+  const documentElement = Object.getOwnPropertyDescriptor(documentPrototype, 'documentElement').get;
+  Object.defineProperty(documentPrototype, 'queryCommandSupported', {
+    configurable: true,
+    enumerable: true,
+    writable: true,
+    value: function queryCommandSupported(command) {
+      documentElement.call(this); // Use the DOM binding's receiver check.
+      if (!arguments.length || typeof command === 'symbol') {
+        throw new window.TypeError('queryCommandSupported requires a command string');
+      }
+      String(command); // DOMString conversion can have observable side effects.
+      recordMissingBrowserApi('Document.execCommand');
+      return false;
+    },
+  });
 }
 const secureContext = isPotentiallyTrustworthyUrl(window.location?.href ?? baseUrl);
 try {
@@ -6539,6 +6650,7 @@ const result = {
     reads: selectedSnapshot?.measurementReads ?? measurementReads,
     lookupCount: selectedSnapshot?.boxLookupCount ?? boxLookupCount,
     lookups: selectedSnapshot?.boxLookups ?? settledBoxLookups(),
+    unresolvedScrolls: selectedSnapshot?.unresolvedScrolls ?? unresolvedScrolls,
     nonFiniteAnswers: {
       count: nonFiniteLayoutAnswers.count,
       apis: nonFiniteLayoutAnswers.apis,
