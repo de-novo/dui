@@ -141,3 +141,27 @@ test("declared redirect edges label their target screen instead of becoming card
   assert.deepEqual(decoded.screens[0].redirectedFrom, ["/", "/legacy"]);
   assert.equal(decoded.links.length, 0);
 });
+
+test("prerendered instances of a shared component use their own paths as titles", () => {
+  const paths = ["/en/catalog", "/ko/catalog", "/about"];
+  const nodes = paths.map((label) => ({
+    kind: "screen",
+    id: "route:" + label,
+    label,
+    name: "Page",
+    component: "Page",
+  }));
+  const archive = { nodes, edges: [], overview: [] };
+  const { screens } = decodeOverview({
+    ...archive,
+    screenDiscovery: {
+      routeStates: { evidence: "prerendered", rows: paths.slice(0, 2).map((path) => ({ path })) },
+    },
+  });
+  assert.deepEqual(
+    screens.map((screen) => screen.name),
+    ["/en/catalog", "/ko/catalog", "Page"],
+  );
+  assert(screens.every((screen) => screen.component === "Page"));
+  assert(decodeOverview(archive).screens.every((screen) => screen.name === "Page"));
+});

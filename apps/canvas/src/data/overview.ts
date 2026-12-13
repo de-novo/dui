@@ -518,6 +518,16 @@ export function decodeOverview(raw: unknown): ScreenMap {
     links.push(link);
   }
   const discovery = raw.screenDiscovery;
+  // Instances of one page share its component name. Use the witnessed URL
+  // to distinguish them without changing their component or source location.
+  const routes = record(discovery) ? discovery.routeStates : undefined;
+  if (record(routes) && routes.evidence === "prerendered" && Array.isArray(routes.rows)) {
+    for (const row of routes.rows) {
+      if (!record(row) || typeof row.path !== "string") continue;
+      const screen = byPath.get(row.path);
+      if (screen) screen.name = screen.path;
+    }
+  }
   const sourceModel = typeof raw.sourceModel === "string" ? raw.sourceModel : undefined;
   const sourceInputs = typeof raw.sourceInputs === "string" ? raw.sourceInputs : undefined;
   if (record(discovery) && typeof discovery.kind === "string") {

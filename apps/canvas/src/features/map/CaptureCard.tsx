@@ -140,20 +140,6 @@ export function CaptureCard({
     imageUrl,
     modelInput,
   );
-  const modelCard = !screenDiff && modelRender ? modelRender : undefined;
-  const executionLabel = modelCard
-    ? execution.status === "executed"
-      ? execution.verification
-        ? t.executedUnverifiedModel(execution.verification.reason)
-        : t.executedModel
-      : execution.status === "execution-failed"
-        ? t.executionFailedModel(execution.reason ?? "unknown")
-        : execution.status === "disabled"
-          ? t.executionDisabledModel
-          : execution.status === "unavailable"
-            ? t.executionUnavailableModel(execution.reason ?? "unknown")
-            : t.executionPendingStatic
-    : undefined;
   const showStatePicker = Boolean(
     sourceModel && screen.component && sourceInputs && onSelectSourceState,
   );
@@ -178,6 +164,22 @@ export function CaptureCard({
     afterRunKey,
     fallbackSrc,
   );
+  // The image takes precedence in the frame. Its caption and geometry must
+  // describe that capture even when an approximate model is also available.
+  const modelCard = !screenDiff && !resolvedSrc ? modelRender : undefined;
+  const executionLabel = modelCard
+    ? execution.status === "executed"
+      ? execution.verification
+        ? t.executedUnverifiedModel(execution.verification.reason)
+        : t.executedModel
+      : execution.status === "execution-failed"
+        ? t.executionFailedModel(execution.reason ?? "unknown")
+        : execution.status === "disabled"
+          ? t.executionDisabledModel
+          : execution.status === "unavailable"
+            ? t.executionUnavailableModel(execution.reason ?? "unknown")
+            : t.executionPendingStatic
+    : undefined;
   const sourceCard = !resolvedSrc && screen.cells.length === 0 ? screen.nativeSource : undefined;
   const displayedImage =
     resolvedSrc === fallbackSrc

@@ -90,6 +90,8 @@ function enrichGraph(runDir: string): Record<string, unknown> {
     return entry;
   });
   graph.cells = enrichedCells;
+  // Static exports carry the captures and model, never the local execution bundle.
+  delete graph.sourceInputs;
   if (fs.existsSync(path.join(runDir, "source-model.json")))
     graph.sourceModel = "source-model.json";
   if (report.screenDiscovery) graph.screenDiscovery = report.screenDiscovery;
@@ -187,7 +189,9 @@ function exportRunToArchive(
     maxBuffer: 16 * 1024 * 1024,
   });
   if (auditRes.stdout.trim()) {
-    fs.writeFileSync(path.join(dest, "audit.json"), auditRes.stdout);
+    const audit = JSON.parse(auditRes.stdout);
+    delete audit.run; // Absolute path to the build machine's temporary archive.
+    fs.writeFileSync(path.join(dest, "audit.json"), JSON.stringify(audit));
   }
 
   if (fs.existsSync(path.join(runDir, "source-model.json"))) {
@@ -483,6 +487,43 @@ async function main() {
     }
 
     installComparisons(archiveDir, runs, filterSet);
+
+    if (!filterSet || filterSet.has("locale-products")) {
+      const key = "locale-products";
+      const project = path.join(tmpHome, key);
+      const home = path.join(tmpHome, "home-" + key);
+      fs.mkdirSync(home);
+      fs.cpSync(path.join(root, "examples", key), project, {
+        recursive: true,
+        filter: (file) => ![".next", "node_modules", "next-env.d.ts"].includes(path.basename(file)),
+      });
+      const env = { ...process.env, NEXT_TELEMETRY_DISABLED: "1" };
+      execFileSync("npm", ["ci", "--ignore-scripts", "--no-audit", "--no-fund"], {
+        cwd: project,
+        env,
+        stdio: "inherit",
+      });
+      execFileSync("npm", ["run", "build"], { cwd: project, env, stdio: "inherit" });
+      const result = await runCommandAsync(binary, ["map", project, "--capture"], {
+        env: { ...env, HOME: home },
+        timeoutMs: 180_000,
+      });
+      if (result.status !== 0) throw new Error(key + ": " + (result.stderr || result.stdout));
+      const report = JSON.parse(result.stdout);
+      if (!report.output || report.sourceModelError)
+        throw new Error(report.sourceModelError ?? "Missing locale product map");
+      const stats = exportRunToArchive(report.output, path.join(archiveDir, key), home, root);
+      console.log(`[pages-demo] exported ${key}: ${stats.verified}/${stats.cells} verified`);
+      runs.push({
+        key,
+        projectId: key,
+        project: "Fieldnotes · English & 한국어",
+        branch: "Apache-2.0 · Next.js",
+        version: "EN / KO",
+        diffWith: [],
+        liveAvailable: false,
+      });
+    }
 
     // Also include dui.sh itself (self-dogfooded) PLUS a baseline run + precomputed
     // Render-Tree & Pixel Diff so visitors can test 2D Canvas Inline Diff right on GitHub Pages.

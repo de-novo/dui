@@ -71,12 +71,15 @@ function verifyArchives(): Summary[] {
       throw new Error(`Missing graph.json for ${run.key}`);
     }
     const graph = JSON.parse(fs.readFileSync(graphPath, "utf8")) as {
+      screenDiscovery?: { routeStates?: { rows?: Array<{ path: string }> } };
+      edges?: Array<{ kind: string; source: string; target: string }>;
       nodes?: Array<{
         sourcePreview?: { status?: string; scene?: { frames?: unknown[] } };
       }>;
       cells?: Array<{
         image?: string | null;
-        renderTree?: unknown[];
+        renderTree?: Array<{ tag?: string; text?: string }>;
+        locale?: string;
         width?: number;
         path?: string;
         scenario?: string;
@@ -84,6 +87,36 @@ function verifyArchives(): Summary[] {
       }>;
     };
     const cells = graph.cells ?? [];
+    if (run.key === "locale-products") {
+      const products = [
+        { path: "/en/products/tea", locale: "en", title: "Green tea" },
+        { path: "/ko/products/rice", locale: "ko", title: "이천 쌀" },
+      ];
+      assert.deepEqual(
+        graph.screenDiscovery?.routeStates?.rows?.map((row) => row.path).sort(),
+        products.map((product) => product.path),
+        "Both URLs must come from the build",
+      );
+      assert.equal(cells.length, 4);
+      for (const [index, product] of products.entries()) {
+        const other = products[1 - index]!;
+        assert(
+          graph.edges?.some(
+            (edge) =>
+              edge.kind === "linksTo" &&
+              edge.source === "route:" + product.path &&
+              edge.target === "route:" + other.path,
+          ),
+          "Missing product link from " + product.path,
+        );
+        for (const width of [390, 1440]) {
+          const cell = cells.find((c) => c.path === product.path && c.width === width);
+          assert(cell?.image && cell.status === "verified", product.path + " at " + width);
+          assert.equal(cell.locale, product.locale);
+          assert.equal(cell.renderTree?.find((node) => node.tag === "h1")?.text, product.title);
+        }
+      }
+    }
     if (run.key === "native-source-preview") {
       // An attached recording keeps its runtime as the cell scenario.
       const runtimes = cells.map((cell) => `${cell.scenario}:${cell.status}`).sort();
@@ -376,6 +409,15 @@ async function verifyRenderedPages(port: number, archives: Summary[] = []) {
             url: `http://127.0.0.1:${port}/demo/?run=${encodeURIComponent(firstRunKey)}`,
           }))
         : []),
+      ...(archives.some((entry) => entry.key === "locale-products") &&
+      firstRunKey !== "locale-products"
+        ? viewerViewports.map((viewport) => ({
+            ...viewport,
+            verifyThemes: true,
+            name: "locale-products-" + viewport.width,
+            url: `http://127.0.0.1:${port}/demo/?run=locale-products`,
+          }))
+        : []),
     ];
 
     async function verifyNodeHover() {
@@ -507,6 +549,18 @@ async function verifyRenderedPages(port: number, archives: Summary[] = []) {
       })) as { result?: { value?: Record<string, unknown> }; exceptionDetails?: unknown };
       if (evalRes.exceptionDetails) throw Error(JSON.stringify(evalRes.exceptionDetails));
       const val = evalRes.result?.value ?? {};
+      if (new URL(c.url).searchParams.get("run") === "locale-products") {
+        const titles = await call("Runtime.evaluate", {
+          expression: `Array.from(document.querySelectorAll(
+              "${c.mobile ? ".mobile-deck-route strong" : ".screen-card .card-caption strong"}"
+            ), el => el.textContent).sort()`,
+          returnByValue: true,
+        });
+        assert.deepEqual((titles.result as { value: string[] }).value, [
+          "/en/products/tea",
+          "/ko/products/rice",
+        ]);
+      }
       if (c.name === "demo-desktop-canvas") {
         await verifyNodeHover();
         val.stableNodeHover = true;

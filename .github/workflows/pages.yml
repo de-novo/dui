@@ -70,6 +70,12 @@ jobs:
         run: |
           node --test scripts/*showcase*.test.mts
           node scripts/showcase-site.mts --check
+      - name: Ensure Korean glyphs are available for the bilingual demo
+        run: |
+          if [ -z "$(fc-list :lang=ko family)" ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          fi
       - name: Build dui binary and interactive canvas demo
         run: |
           unset ANDROID_HOME ANDROID_SDK_ROOT
