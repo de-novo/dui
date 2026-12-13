@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Non-ASCII class names no longer hide later built styles. On unverified executions, grid previews preserve surrounding columns when one track depends on an unknown measurement.
 - Browserless execution now finds mapped HTML builds inside workspaces, preserves negative browser feature checks and uses a compact source map index. Unresolved viewport scrolls remain unverified.
 
 ## [v0.2.0] - 2026-12-06

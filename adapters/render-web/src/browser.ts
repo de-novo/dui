@@ -788,6 +788,7 @@ function computeStyleValues(
   scope: RenderScope,
   tokens: Map<string, Json>,
   customProperties: Set<string>,
+  layoutReadUnknown: boolean,
 ): {
   values: StyleValues;
   unresolved: UnresolvedIssue[];
@@ -823,6 +824,16 @@ function computeStyleValues(
         reason: String(resolved.unresolved.reason ?? "unresolved"),
       };
       unresolved.push(issue);
+      // A settled, tainted screen may carry a preview of the explicit grid.
+      // Keep the unresolved issue and never treat other refinements as paint.
+      if (
+        layoutReadUnknown &&
+        declaration.property === "gridTemplateColumns" &&
+        node.props?.["data-dui-layout-read"]?.value === "unknown" &&
+        resolved.unresolved.refinement?.kind === "tracks"
+      ) {
+        values.gridTemplateColumns = resolved.unresolved.refinement;
+      }
       if (!resolved.value && INHERITED_PROPERTIES.has(declaration.property))
         delete values[declaration.property];
     }
@@ -3025,6 +3036,9 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     (model.tokens ?? []).map((token: Json) => [token.id, token]),
   );
   const customProperties = builtCustomPropertyNames(model);
+  const layoutReadUnknown = (model.diagnostics ?? []).some(
+    (entry: Json) => entry?.code === "layout-read-unknown",
+  );
   const slots: Record<string, unknown> = { ...input.slots };
   for (const slot of component.slots ?? []) {
     if (!(slot.id in slots))
@@ -3060,6 +3074,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
         entry.scope,
         tokens,
         customProperties,
+        layoutReadUnknown,
       );
       addUnprovenFontFamilyEvidence(computed.values, computed.unresolved, unprovenFonts);
       containUncertainPercentTransform(computed.values, computed.unresolved);
@@ -3325,6 +3340,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       scope,
       tokens,
       customProperties,
+      layoutReadUnknown,
     );
     addUnprovenFontFamilyEvidence(computed.values, computed.unresolved, unprovenFonts);
     containUncertainPercentTransform(computed.values, computed.unresolved);

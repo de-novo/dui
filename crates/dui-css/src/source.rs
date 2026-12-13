@@ -97,6 +97,11 @@ pub fn parse_stylesheet(
 /// reading declaration text from `src` itself. A quoted `url("…")`, a bad url (a quote, `(`,
 /// inner whitespace or a non-printable code point in the body) and `url(` inside a comment or a
 /// string are left as they are.
+///
+/// CSS identifiers also accept non-ASCII code points (CSS Syntax §4.2). Outside strings,
+/// comments and escapes, give the grammar ASCII name bytes of equal length. Otherwise a
+/// sequence of valid class names can turn the entire stylesheet into one ERROR node.
+/// Selectors and values still come from the original source.
 pub fn parser_input(src: &str) -> Cow<'_, str> {
     let bytes = src.as_bytes();
     let mut masked: Option<Vec<u8>> = None;
@@ -107,7 +112,19 @@ pub fn parser_input(src: &str) -> Cow<'_, str> {
                 i = find_subslice(bytes, i + 2, b"*/").map_or(bytes.len(), |end| end + 2);
             }
             quote @ (b'"' | b'\'') => i = skip_string(bytes, i + 1, quote),
-            b'\\' => i += 2,
+            b'\\' => {
+                i += 2;
+                while bytes.get(i).is_some_and(|byte| byte & 0xc0 == 0x80) {
+                    i += 1;
+                }
+            }
+            0x80..=0xff => {
+                let start = i;
+                while bytes.get(i).is_some_and(|byte| !byte.is_ascii()) {
+                    i += 1;
+                }
+                masked.get_or_insert_with(|| bytes.to_vec())[start..i].fill(b'x');
+            }
             _ if starts_url_token(bytes, i) => {
                 let open = i + 4;
                 match url_token_body(bytes, open) {
@@ -126,7 +143,7 @@ pub fn parser_input(src: &str) -> Cow<'_, str> {
     }
     match masked.map(String::from_utf8) {
         Some(Ok(text)) => Cow::Owned(text),
-        // Only whole UTF-8 sequences inside a url body are replaced by ASCII bytes, so the
+        // Only whole UTF-8 sequences are replaced by ASCII bytes, so the
         // result is always UTF-8; fall back to the source if that ever does not hold.
         Some(Err(_)) | None => Cow::Borrowed(src),
     }
@@ -234,6 +251,21 @@ mod tests {
         let masked = parser_input(wide);
         assert_eq!(masked.len(), wide.len());
         assert!(masked.starts_with("a{b:url(x") && masked.ends_with("x)}"));
+    }
+
+    #[test]
+    fn non_ascii_names_keep_selector_text_offsets_and_later_rules() {
+        let css = ".ͼ1.활성{color:red} .編集{display:flex} .next{display:grid}";
+        let file = StylesheetFile::parse("x.css", css.into()).expect("parse");
+        assert!(!file.tree.root_node().has_error());
+        let table = crate::parse_file(&file);
+        let rules = &table.model.rules;
+        assert_eq!(rules.len(), 3);
+        assert_eq!(rules[0].selector, ".ͼ1.활성");
+        assert_eq!(rules[1].selector, ".編集");
+        assert_eq!(rules[2].declarations[0].from.text, "display:grid");
+        let escaped = r#".\한{content:"한"}/*한*/"#;
+        assert_eq!(parser_input(escaped), escaped);
     }
 
     #[test]

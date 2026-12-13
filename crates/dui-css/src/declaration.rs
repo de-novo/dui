@@ -115,6 +115,55 @@ fn grid_tracks(raw: &str) -> Option<V> {
     (!tracks.is_empty()).then_some(V::Tracks { tracks })
 }
 
+/// Preview only. Keep the surrounding explicit tracks when one slot cannot be
+/// sized. A top-level variable may expand to multiple tracks, so only use a
+/// literal author fallback when substitution actually produced a non-finite
+/// length. An unresolved calc occupies one slot; leave its size intrinsic.
+pub fn grid_preview(source: &str, unresolved: &str) -> Option<V> {
+    let (name, raw) = source.split_once(':')?;
+    if !name.trim().eq_ignore_ascii_case("grid-template-columns") {
+        return None;
+    }
+    let raw = raw.trim().trim_end_matches(';').trim();
+    let parts = split_track_list(raw);
+    if parts.len() < 2 || raw.matches("var(").count() != 1 {
+        return None;
+    }
+    let observed = split_track_list(unresolved);
+    if parts.len() != observed.len() {
+        return None;
+    }
+    let mut tracks = Vec::new();
+    for (part, actual) in parts.into_iter().zip(observed) {
+        let track = if let Some(var) = part.strip_prefix("var(").and_then(|s| s.strip_suffix(')')) {
+            let (name, fallback) = var.split_once(',')?;
+            let non_finite = actual.split(['(', ')', ',', ' ']).any(|token| {
+                token.strip_prefix("NaN").is_some_and(|unit| {
+                    matches!(unit, "px" | "rem" | "em" | "%" | "vh" | "vw" | "fr")
+                })
+            });
+            if !name.trim().starts_with("--") || !non_finite {
+                return None;
+            }
+            grid_track(fallback.trim())?
+        } else if part.starts_with("calc(")
+            && part.contains("var(--")
+            && part.ends_with(')')
+            && unresolved == raw
+        {
+            split_top_level_commas(part)?;
+            m::GridTrack::Keyword(m::GridTrackKeyword::Auto)
+        } else {
+            if part != actual {
+                return None;
+            }
+            grid_track(part)?
+        };
+        tracks.push(track);
+    }
+    Some(V::Tracks { tracks })
+}
+
 fn auto_fit_grid_minimum(raw: &str) -> Option<V> {
     let compact: String = raw.split_ascii_whitespace().collect();
     if compact == "minmax(0,1fr)" {
@@ -347,6 +396,25 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn preview_preserves_known_tracks_without_guessing_variable_arity() {
+        let css = "grid-template-columns:1fr var(--size, auto) 1fr;";
+        let expected = grid_tracks("1fr auto 1fr");
+        assert_eq!(grid_preview(css, "1fr minmax(NaNpx, NaNpx) 1fr"), expected);
+        assert_eq!(grid_preview(css, "1fr 50px 1fr"), None);
+        assert_eq!(grid_preview(css, "1fr NaNpx 2fr 1fr"), None);
+        assert_eq!(grid_preview(css, "1fr var(--NaNpx) 1fr"), None);
+        assert_eq!(
+            grid_preview("grid-template-columns:1fr var(--x)", "1fr NaNpx"),
+            None
+        );
+        let raw = "calc(var(--icon) + .5rem) 1fr 2rem";
+        assert_eq!(
+            grid_preview(&format!("grid-template-columns:{raw}"), raw),
+            grid_tracks("auto 1fr 2rem")
+        );
+    }
 
     #[test]
     fn aspect_ratio_parses_positive_ratio_forms() {
