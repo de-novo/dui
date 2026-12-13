@@ -148,7 +148,23 @@ pub(crate) struct UnparseableStylesheet {
     pub location: m::Location,
 }
 
+// A sheet's parsed rules never change. Preserve the original first-match
+// lookup for repeated IDs, and exclude an ID if any occurrence targets a
+// pseudo-element. A missing ID must remain distinct from an excluded one.
+fn index_cascade_rules(rules: &[m::BuiltCssRule]) -> BTreeMap<String, Option<usize>> {
+    let mut index = BTreeMap::new();
+    for (position, rule) in rules.iter().enumerate() {
+        if dui_css::rule_targets_pseudo_element(rule) {
+            index.insert(rule.id.clone(), None);
+        } else {
+            index.entry(rule.id.clone()).or_insert(Some(position));
+        }
+    }
+    index
+}
+
 pub(crate) struct Sheet<'a> {
+    cascade_rules: BTreeMap<String, Option<usize>>,
     cascade: super::cascade::CascadeTable,
     complete_bundle: bool,
     diagnostics: Vec<m::Diagnostic>,
@@ -633,8 +649,10 @@ impl<'a> Sheet<'a> {
                 },
             )
             .collect();
+        let cascade = super::cascade::parse_independent_files(&cascade_inputs);
         let mut sheet = Self {
-            cascade: super::cascade::parse_independent_files(&cascade_inputs),
+            cascade_rules: index_cascade_rules(&cascade.model.rules),
+            cascade,
             complete_bundle: require_bundle,
             diagnostics: vec![],
             unparseable_stylesheets: vec![],
@@ -3065,14 +3083,6 @@ impl<'a> Sheet<'a> {
         if self.cascade.model.rules.is_empty() {
             return None;
         }
-        let pseudo_rule_ids: BTreeSet<&str> = self
-            .cascade
-            .model
-            .rules
-            .iter()
-            .filter(|rule| dui_css::rule_targets_pseudo_element(rule))
-            .map(|rule| rule.id.as_str())
-            .collect();
         let mut candidates = Vec::new();
         for index in candidate_indexes {
             let rule = internal_rules.get(*index)?;
@@ -3084,7 +3094,7 @@ impl<'a> Sheet<'a> {
             if let Some(ids) = self.cascade.ids.get(&key) {
                 candidates.extend(
                     ids.iter()
-                        .filter(|id| !pseudo_rule_ids.contains(id.as_str()))
+                        .filter(|id| !matches!(self.cascade_rules.get(id.as_str()), Some(None)))
                         .cloned(),
                 );
             }
@@ -3098,9 +3108,10 @@ impl<'a> Sheet<'a> {
         let mut incompleteness = BTreeSet::new();
         let mut has_outer_selector = !ancestors_complete;
         for id in &candidates {
-            let Some(rule) = self.cascade.model.rules.iter().find(|rule| &rule.id == id) else {
+            let Some(Some(position)) = self.cascade_rules.get(id) else {
                 continue;
             };
+            let rule = &self.cascade.model.rules[*position];
             has_outer_selector |= rule.selector_ast.compounds.len() > 1;
             if !rule.when.is_empty() {
                 incompleteness.insert(I::Media);
@@ -5010,6 +5021,39 @@ fn contextual_specificity(
 #[cfg(test)]
 mod tests {
     use super::{Sheet, ThemeClasses};
+
+    #[test]
+    fn cascade_index_preserves_first_match_and_excludes_pseudo_ids_in_either_order() {
+        let mut parser = tree_sitter::Parser::new();
+        let file = crate::syntax::parse_file(
+            "bundle.css",
+            ".card { width: 12px } .card::before { width: 32px }".to_owned(),
+            &mut parser,
+        )
+        .expect("parse");
+        let sheet = Sheet::new(&file, None, None, ThemeClasses::default()).expect("sheet");
+        let rules = &sheet.cascade.model.rules;
+        let [element, pseudo] = rules.as_slice() else {
+            panic!("expected an element rule and a pseudo-element rule");
+        };
+        assert_eq!(sheet.cascade_rules.get(&element.id), Some(&Some(0)));
+        assert_eq!(sheet.cascade_rules.get(&pseudo.id), Some(&None));
+        assert!(!sheet.cascade_rules.contains_key("missing"));
+
+        let mut repeated = pseudo.clone();
+        repeated.id.clone_from(&element.id);
+        for pair in [
+            [element.clone(), repeated.clone()],
+            [repeated, element.clone()],
+        ] {
+            assert_eq!(super::index_cascade_rules(&pair)[&element.id], None);
+        }
+        let duplicates = [element.clone(), element.clone()];
+        assert_eq!(
+            super::index_cascade_rules(&duplicates)[&element.id],
+            Some(0)
+        );
+    }
 
     fn parse_built(
         css: &str,
