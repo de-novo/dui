@@ -1280,6 +1280,126 @@ fn run_execute_with_report(root: &Path, out: &Path, report: &Path) -> (Value, St
     )
 }
 
+fn query_container_report(container: &str, css: &str) -> Value {
+    let directory = tempfile::tempdir().expect("tempdir");
+    let script = r#"
+const sheet = document.createElement('style');
+sheet.textContent = '.panel{display:flex}CONTAINER.item{box-sizing:border-box;display:flex;width:24px;height:18px;flex-shrink:0;padding:2px;border:1px solid}EXTRA';
+document.head.appendChild(sheet);
+const panel = document.createElement('main');
+panel.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+panel.className = 'panel';
+panel.innerHTML = '<div class="item"></div><div class="automatic"></div>';
+document.body.appendChild(panel);
+const item = panel.firstElementChild;
+void item.offsetWidth;
+void item.offsetHeight;
+void item.getBoundingClientRect();
+void item.getClientRects();
+void item.offsetTop;
+void item.scrollWidth;
+void item.clientWidth;
+void panel.lastElementChild.offsetWidth;
+new ResizeObserver(([entry]) => {
+  panel.setAttribute('data-observed', String(entry.contentRect.width));
+}).observe(item);
+"#.replace("CONTAINER", container).replace("EXTRA", css);
+    write_fixture(directory.path(), &script);
+    let out = directory.path().join("expanded.json");
+    let report = directory.path().join("report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    assert_eq!(
+        response["execution"]["verification"]["reason"],
+        "layout-read-unknown"
+    );
+    let report = report_json(&report);
+    assert_eq!(report["layoutBridge"]["converged"], true);
+    report
+}
+
+#[test]
+fn query_container_fixed_item_proves_sizes_without_fabricating_coordinates() {
+    let report = query_container_report(
+        ".panel{container:panel/inline-size}",
+        "@container panel (width > 10px){:is(.unused > *, .absent){width:30px}}",
+    );
+    let last = report["layoutBridge"]["rounds"]
+        .as_array()
+        .expect("rounds")
+        .last()
+        .expect("round");
+    let reads = report["measurementReads"]["reads"]
+        .as_array()
+        .expect("reads");
+    assert_eq!(last["sizeOnlyBoxes"], 1, "{reads:?}");
+    let partial = last["unresolvedMeasurementEvidence"]
+        .as_array()
+        .expect("evidence")
+        .iter()
+        .find(|entry| entry["sizeOnly"] == true)
+        .expect("partial");
+    assert_eq!(partial["xpath"], reads[0]["xpath"]);
+    assert!(
+        partial["reasons"][0]
+            .as_str()
+            .expect("reason")
+            .contains("container-type")
+    );
+    assert_eq!(reads[0]["answer"], 24);
+    assert_eq!(reads[1]["answer"], 18);
+    for read in &reads[2..8] {
+        assert_eq!(read["status"], "unknown", "{read}");
+    }
+    let resize = reads
+        .iter()
+        .find(|r| r["api"] == "ResizeObserver")
+        .expect("observer");
+    assert_eq!(resize["answer"]["width"], 18);
+    assert_eq!(resize["answer"]["height"], 12);
+    assert_eq!(report["measurementReads"]["pendingResizes"], 0);
+}
+
+#[test]
+fn query_container_sibling_keeps_position_uncertain_but_not_a_fixed_size() {
+    let report = query_container_report(".automatic{container-type:inline-size}", "");
+    let reads = &report["measurementReads"]["reads"];
+    assert_eq!(reads[0]["answer"], 24, "{reads}");
+    assert_eq!(reads[1]["answer"], 18);
+    assert_eq!(reads[2]["status"], "unknown");
+    assert_eq!(reads[7]["status"], "unknown");
+}
+
+#[test]
+fn query_container_retains_intrinsic_and_conditional_uncertainty() {
+    for css in [
+        ".item{width:auto}",
+        ".item{width:23.5px}",
+        ".item{width:var(--missing)}",
+        ".item{flex-grow:1}",
+        ".item{width:50%}",
+        ".item{flex-shrink:1}",
+        ".item{padding:5%}",
+        ".panel{zoom:2}",
+        ".automatic{zoom:2}",
+        ".panel{container-type:size}",
+        "@container panel (min-width:10px){:is(.absent, .item){width:20px}}",
+        "@container (min-width:10px){:not(.absent){height:40px}}",
+        "@container panel (min-width:10px){@container (min-width:20px){.item{height:40px}}}",
+    ] {
+        let report = query_container_report(".panel{container:panel/inline-size}", css);
+        let reads = &report["measurementReads"]["reads"];
+        assert_eq!(reads[0]["status"], "unknown", "{css}: {reads}");
+        assert_eq!(
+            report["measurementReads"]["pendingResizes"], 1,
+            "{css}: {reads}"
+        );
+    }
+}
+
 #[test]
 fn layout_bridge_converges_and_measurement_reads_are_recorded() {
     let directory = tempfile::tempdir().expect("tempdir");

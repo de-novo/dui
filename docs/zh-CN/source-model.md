@@ -140,6 +140,8 @@ JSX 展开具名外部输入或有界条件对象时，组件实例通过 `propS
 
 如果无法证明尺寸，`ResizeObserver` 通知将暂缓。测量桥将本次尝试记录为未知，并增加 `measurementReads.pendingResizes`。只有在后续重放中证实尺寸后才会调用回调。未送达的通知不计入非有限响应，但选定屏幕仍标为 `unverified (layout-read-unknown)`。如果每条边只有一个无条件的零长度，且布局中的四条边均为零，未确定的冗余边框总宽度不会阻止几何测量。
 
+**仅证明尺寸。** 如果唯一相关的不确定性来自已确认的行内尺寸包含，测量桥可独立于位置提供 `offsetWidth`、`offsetHeight` 和 `ResizeObserver` 尺寸。元素必须是弹性父容器中既不增长也不收缩的空弹性盒，其边框盒宽高为整数像素，内边距为固定像素值。需要确认编译后生效的声明、稳定后的类名集合，并排除所有容器规则匹配的可能。缺少必需的类即可排除选择器。对于 `:is()` 和 `:where()`，必须排除所有分支。存在可能生效的查询、未知样式表、依赖内容的尺寸或其他布局阻碍时，无法作出此证明。这些盒子仍计入 `unresolvedMeasurements`，保留的证据标有 `sizeOnly: true`。每轮通过 `sizeOnlyBoxes` 单独计数，不计入 `knownBoxes`。它们不提供坐标、客户端尺寸、滚动数据或相交区域。
+
 `measurementReads.nonFiniteDimensions` 最多记录 32 次向自定义属性写入 `NaNpx` 或 `Infinityrem` 等疑似非有限尺寸的 `setProperty` 调用。有限的字符串检查会略过带引号、含转义或过长的输入，不判断 CSS 是否有效。每条记录包含 `property`、调用时的读取次数（`afterRead`）、最近一次非有限响应的读取序号（`precedingNonFiniteRead`，从 1 开始，无则为 `null`），以及在所选快照中能匹配内联声明时的 `snapshotXpath`。额外匹配次数记入 `truncated`。仅凭顺序无法证明哪次读取导致写入，也无法证明该值在层叠中获胜。选择较早的快照时会排除之后的写入、观察和响应。
 
 交叉观察器回调尚未触发时，布局反馈会使用回调前的当前属性。实际匹配的动画仍会阻止相关属性的判定。最终发布的展开结果保留执行稳定后的保守判定。内联尺寸与偏移量可使用已证明的继承自定义属性长度。[深度为 0 的平移](https://drafts.csswg.org/css-transforms-2/)仍保留包含块。[滚动锚定](https://drafts.csswg.org/css-scroll-anchoring-1/)不决定盒子尺寸。只有证明没有贡献时，才从[可滚动溢出区域](https://drafts.csswg.org/css-overflow-3/#scrollable)排除被裁剪的内容和固定定位的后代。外露文本和不确定的[包含块](https://drafts.csswg.org/css-position-3/#def-cb)仍可能阻止得出数值。
