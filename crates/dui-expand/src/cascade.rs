@@ -128,6 +128,7 @@ struct ElementRecord {
     children_unknown: bool,
     rendered: Tri,
     inline_display: bool,
+    inline_style_possible: bool,
     inline_custom_properties: BTreeMap<String, String>,
     empty: Tri,
     svg_namespace: bool,
@@ -230,6 +231,7 @@ struct ElementCascadeFingerprint<'a> {
     children_unknown: bool,
     rendered: Tri,
     inline_display: bool,
+    inline_style_possible: bool,
     inline_custom_properties: &'a BTreeMap<String, String>,
     empty: Tri,
     svg_namespace: bool,
@@ -270,6 +272,7 @@ fn tree_cascade_fingerprint(tree: &ElementTree, relevant_attrs: &BTreeSet<String
             children_unknown: element.children_unknown,
             rendered: element.rendered,
             inline_display: element.inline_display,
+            inline_style_possible: element.inline_style_possible,
             inline_custom_properties: &element.inline_custom_properties,
             empty: element.empty,
             svg_namespace: element.svg_namespace,
@@ -354,6 +357,23 @@ fn inline_custom_scalar(value: &Value) -> Option<String> {
         Value::Number(value) => Some(value.to_string()),
         _ => None,
     }
+}
+
+fn inline_style_possible(element: &sm::Element) -> bool {
+    element.props.contains_key("style")
+        || !element.prop_sources.is_empty()
+        || element
+            .style
+            .iter()
+            .any(|style| style.from.syntax == sm::StyleSyntax::Inline)
+        || element
+            .unmodeled_style
+            .iter()
+            .any(|style| style.syntax == sm::StyleSyntax::Inline)
+        || element
+            .unresolved_style
+            .iter()
+            .any(|style| style.syntax == sm::StyleSyntax::Inline)
 }
 
 fn inline_custom_properties(element: &sm::Element) -> BTreeMap<String, String> {
@@ -1201,6 +1221,7 @@ fn add_synthetic(
         children_unknown: false,
         rendered: Tri::Maybe,
         inline_display: false,
+        inline_style_possible: true,
         inline_custom_properties: BTreeMap::new(),
         empty: Tri::No,
         svg_namespace: false,
@@ -1274,6 +1295,7 @@ fn add_static_synthetic(
         children_unknown: false,
         rendered: Tri::Maybe,
         inline_display: false,
+        inline_style_possible: true,
         inline_custom_properties: BTreeMap::new(),
         empty: Tri::Yes,
         svg_namespace: false,
@@ -1429,6 +1451,8 @@ fn build_tree(
                     positional_unknown: false,
                     children_unknown: false,
                     rendered: Tri::Maybe,
+                    inline_style_possible: inline_style_possible(element)
+                        || matches!(source, Some(sm::Node::Element(source)) if inline_style_possible(source)),
                     inline_display: element.style.iter().any(|declaration| {
                         declaration.property == sm::StyleProperty::Display
                             && declaration.from.syntax != sm::StyleSyntax::Stylesheet
@@ -1567,6 +1591,7 @@ fn build_tree(
         && root_element.tag.eq_ignore_ascii_case("html")
     {
         by_id.insert(root_element.id.clone(), html);
+        elements[html].inline_style_possible = inline_style_possible(root_element);
         elements[html].inline_display = root_element.style.iter().any(|declaration| {
             declaration.property == sm::StyleProperty::Display
                 && declaration.from.syntax != sm::StyleSyntax::Stylesheet
@@ -1599,6 +1624,7 @@ fn build_tree(
                 && body_element.tag.eq_ignore_ascii_case("body")
             {
                 by_id.insert(body_element.id.clone(), body);
+                elements[body].inline_style_possible = inline_style_possible(body_element);
                 elements[body].inline_display = body_element.style.iter().any(|declaration| {
                     declaration.property == sm::StyleProperty::Display
                         && declaration.from.syntax != sm::StyleSyntax::Stylesheet
@@ -1642,6 +1668,7 @@ fn build_tree(
         && root_element.tag.eq_ignore_ascii_case("body")
     {
         by_id.insert(root_element.id.clone(), body);
+        elements[body].inline_style_possible = inline_style_possible(root_element);
         elements[body].inline_display = root_element.style.iter().any(|declaration| {
             declaration.property == sm::StyleProperty::Display
                 && declaration.from.syntax != sm::StyleSyntax::Stylesheet
@@ -4018,6 +4045,7 @@ type ElementStateRows = Rc<Vec<(usize, Tri, Vec<String>)>>;
 struct ElementCascadeSignature {
     rule_states: ElementStateRows,
     direction_proof: Option<WritingProof>,
+    inline_style_possible: bool,
     inline_custom_properties: BTreeMap<String, String>,
     presentation_attributes: BTreeMap<String, Option<String>>,
 }
@@ -4046,7 +4074,10 @@ fn signature_fingerprint(signature: &ElementCascadeSignature) -> u64 {
         Some(WritingProof::Unsupported) => 2,
         Some(WritingProof::Unknown) => 3,
     };
-    hash_bytes(&mut hash, &[direction]);
+    hash_bytes(
+        &mut hash,
+        &[direction, signature.inline_style_possible as u8],
+    );
     hash_bytes(
         &mut hash,
         &(signature.inline_custom_properties.len() as u64).to_le_bytes(),
@@ -4272,6 +4303,8 @@ fn element_context_id_uncached(
         let signature = ElementCascadeSignature {
             rule_states,
             direction_proof: dir_attribute_proof(tree, index),
+            inline_style_possible: tree.element(index).inline_style_possible
+                || tree.element(index).attrs_open,
             inline_custom_properties: tree.element(index).inline_custom_properties.clone(),
             presentation_attributes: presentation_attribute_signature(tree.element(index)),
         };
@@ -4867,55 +4900,46 @@ fn inherited_keyword(
     property: &str,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
-    depth: usize,
 ) -> InheritedKeyword {
-    if depth > 32 {
-        return InheritedKeyword::Unknown;
-    }
-    let parent = tree.element(element).parent;
-    let inherited = || {
-        parent.map_or(InheritedKeyword::Initial, |parent| {
-            inherited_keyword(
-                table,
-                rule_ids.clone(),
-                tree,
-                parent,
-                property,
-                viewport,
-                color_scheme,
-                depth + 1,
-            )
-        })
-    };
-    let set = sm::BuiltCssCandidateSet {
-        id: "writing-mode-candidates".into(),
-        rule_ids: rule_ids.iter().cloned().collect(),
-    };
+    // Each hop follows a parent in this finite tree. Reuse one candidate list
+    // even when a deeply nested component inherits all the way to the root.
+    let ids: Vec<_> = rule_ids.into_iter().collect();
     let properties = singleton(property);
-    match decide_simple(
-        table,
-        &set.rule_ids,
-        &properties,
-        None,
-        None,
-        None,
-        tree,
-        element,
-        viewport,
-        color_scheme,
-    ) {
-        Decision::Absent => inherited(),
-        Decision::Winner {
-            value: sm::StyleValue::Keyword { value },
-            ..
-        } => match value.as_str() {
-            "inherit" | "unset" => inherited(),
-            "initial" => InheritedKeyword::Initial,
-            "revert" | "revert-layer" => InheritedKeyword::Unknown,
-            value => InheritedKeyword::Value(value.to_owned()),
-        },
-        Decision::Winner { .. } | Decision::Unresolved { .. } => InheritedKeyword::Unknown,
+    let mut current = element;
+    for _ in 0..tree.elements.len() {
+        match decide_simple(
+            table,
+            &ids,
+            &properties,
+            None,
+            None,
+            None,
+            tree,
+            current,
+            viewport,
+            color_scheme,
+        ) {
+            Decision::Absent => {}
+            Decision::Winner {
+                value: sm::StyleValue::Keyword { value },
+                ..
+            } => match value.as_str() {
+                "inherit" | "unset" => {}
+                "initial" => return InheritedKeyword::Initial,
+                "revert" | "revert-layer" => return InheritedKeyword::Unknown,
+                _ => return InheritedKeyword::Value(value),
+            },
+            Decision::Winner { .. } | Decision::Unresolved { .. } => {
+                return InheritedKeyword::Unknown;
+            }
+        }
+        let Some(parent) = tree.element(current).parent else {
+            return InheritedKeyword::Initial;
+        };
+        current = parent;
     }
+    // A cycle cannot supply an inherited value.
+    InheritedKeyword::Unknown
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -4964,7 +4988,6 @@ fn writing_proof_uncached(
         "direction",
         viewport,
         color_scheme,
-        0,
     );
     let writing_mode = inherited_keyword(
         table,
@@ -4974,7 +4997,6 @@ fn writing_proof_uncached(
         "writing-mode",
         viewport,
         color_scheme,
-        0,
     );
     let horizontal = match writing_mode {
         InheritedKeyword::Initial => true,
@@ -9065,6 +9087,55 @@ fn decide_declaration(
     decision
 }
 
+/// CSS Overflow 3 §3.1. Physical axes need no mapping unless a logical
+/// declaration could compete. Either logical axis may map to either physical
+/// axis, so checking only the horizontal-tb candidate set would be unsound.
+fn physical_overflow_independent(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+    settled_execution: bool,
+) -> bool {
+    let record = tree.element(element);
+    if record.attrs_open || record.inline_style_possible || !table.unknown_sheets.is_empty() {
+        return false;
+    }
+    for property in ["overflow-inline", "overflow-block", "all"] {
+        if css_animation_may_override(
+            table,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+            settled_execution,
+            property,
+        ) {
+            return false;
+        }
+        for id in exact_rule_ids(table, tree.table_identity, property).iter() {
+            let Some(index) = rule_index_by_id(table, tree.table_identity, id) else {
+                return false;
+            };
+            if rule_state(
+                &table.rules[index],
+                index,
+                table,
+                tree,
+                element,
+                viewport,
+                color_scheme,
+            )
+            .0 != Tri::No
+            {
+                return false;
+            }
+        }
+    }
+    true
+}
+
 fn decide_declaration_uncached(
     table: &sm::BuiltCssCascade,
     direction_rule_ids: BTreeSet<String>,
@@ -9111,6 +9182,19 @@ fn decide_declaration_uncached(
             WritingProof::LtrHorizontal => {
                 properties = competitors.clone();
                 extra_rule_ids = None;
+            }
+            WritingProof::Unknown | WritingProof::Unsupported
+                if matches!(reference.css_property.as_str(), "overflow-x" | "overflow-y")
+                    && physical_overflow_independent(
+                        table,
+                        tree,
+                        element,
+                        viewport,
+                        color_scheme,
+                        settled_execution,
+                    ) =>
+            {
+                properties = competitors.clone();
             }
             WritingProof::Unsupported => {
                 let reason = "logical and physical built-CSS property mapping requires a proven horizontal-tb ltr writing mode".to_owned();
@@ -10348,11 +10432,69 @@ mod tests {
             children_unknown: false,
             rendered: Tri::Yes,
             inline_display: false,
+            inline_style_possible: true,
             inline_custom_properties: std::collections::BTreeMap::new(),
             empty: Tri::Yes,
             svg_namespace: false,
             location: None,
             presentation_rule: None,
+        }
+    }
+
+    #[test]
+    fn inherited_keywords_follow_the_parent_chain_at_any_depth() {
+        use super::InheritedKeyword::{Initial, Unknown, Value};
+        for (property, keyword, expected) in [
+            ("direction", "rtl", Value("rtl".into())),
+            ("direction", "ltr", Value("ltr".into())),
+            ("writing-mode", "vertical-rl", Value("vertical-rl".into())),
+            (
+                "writing-mode",
+                "horizontal-tb",
+                Value("horizontal-tb".into()),
+            ),
+            ("direction", "initial", Initial),
+            ("direction", "revert", Unknown),
+        ] {
+            let file = dui_css::StylesheetFile::parse("test.css", format!(
+                "main{{{property}:{keyword}}} section{{{property}:inherit}} aside{{{property}:unset}}"
+            )).expect("built CSS");
+            let table = dui_css::parse_file(&file).model;
+            let ids = super::exact_rule_ids_uncached(&table, property);
+            let elements = (0usize..68)
+                .map(|i| {
+                    namespace_test_record(
+                        match i {
+                            0 => "main",
+                            1 => "section",
+                            2 => "aside",
+                            _ => "div",
+                        },
+                        i.checked_sub(1),
+                    )
+                })
+                .collect();
+            let tree = ElementTree {
+                elements,
+                by_id: Default::default(),
+                table_identity: super::next_table_identity(),
+                evaluation_scope: super::next_evaluation_scope(),
+            };
+            for depth in [2, 32, 33, 67] {
+                assert_eq!(
+                    super::inherited_keyword(
+                        &table,
+                        ids.clone(),
+                        &tree,
+                        depth,
+                        property,
+                        None,
+                        None
+                    ),
+                    expected,
+                    "{property} {keyword} at {depth}"
+                );
+            }
         }
     }
 
@@ -11921,7 +12063,6 @@ fn inherited_direction_value(
         "direction",
         viewport,
         color_scheme,
-        0,
     ) {
         InheritedKeyword::Value(value) if value == "ltr" || value == "rtl" => Some(value),
         InheritedKeyword::Unknown => None,
@@ -13939,6 +14080,7 @@ mod cascade_determinism_tests {
                 children_unknown: false,
                 rendered: Tri::Yes,
                 inline_display: false,
+                inline_style_possible: true,
                 inline_custom_properties: BTreeMap::new(),
                 empty: Tri::Yes,
                 svg_namespace: false,
