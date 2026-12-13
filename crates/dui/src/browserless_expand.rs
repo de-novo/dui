@@ -2714,7 +2714,12 @@ fn model_with_executed_root(
         .pointer("/measurementReads/unresolvedScrolls")
         .and_then(Value::as_u64)
         .unwrap_or(0);
-    if layout_taint.is_some() || unresolved_scrolls > 0 {
+    let pending_resizes = execution
+        .pointer("/measurementReads/pendingResizes")
+        .and_then(Value::as_u64)
+        .unwrap_or(0);
+    let unverified = layout_taint.is_some() || unresolved_scrolls > 0 || pending_resizes > 0;
+    if unverified {
         stamp_layout_read_taint(&mut root);
     }
     let mut value = serde_json::to_value(model).map_err(|error| error.to_string())?;
@@ -2756,13 +2761,19 @@ fn model_with_executed_root(
             None => value["diagnostics"] = json!([diagnostic]),
         }
     }
-    if (layout_taint.is_some() || unresolved_scrolls > 0)
+    if unverified
         && let Some(diagnostics) = value.get_mut("diagnostics").and_then(Value::as_array_mut)
     {
         let mut message = layout_taint
             .as_ref()
             .map(layout_read_taint_message)
             .unwrap_or_default();
+        if pending_resizes > 0 {
+            if !message.is_empty() {
+                message.push(' ');
+            }
+            message.push_str(&format!("The layout bridge withheld {pending_resizes} ResizeObserver notification(s) without proven sizes. The screen is unverified and excluded from comparison."));
+        }
         if unresolved_scrolls > 0 {
             if !message.is_empty() {
                 message.push(' ');

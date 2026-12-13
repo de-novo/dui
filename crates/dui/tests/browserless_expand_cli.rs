@@ -1325,6 +1325,206 @@ observer.observe(box);
 }
 
 #[test]
+fn pending_resize_never_writes_a_non_finite_track_or_claims_verification() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const box = document.createElement('section');
+box.style.cssText = 'width: 40px; height: 20px; zoom: 2';
+root.appendChild(box);
+document.body.appendChild(root);
+new ResizeObserver(([entry]) => {
+  root.style.setProperty('--track', 'minmax(0px, ' + entry.contentRect.width + 'px)');
+  root.setAttribute('data-delivered', 'yes');
+  // A consumer retries positioning when its rectangle has no usable width.
+  for (let attempt = 0; attempt < 8; attempt++) {
+    if (box.getBoundingClientRect().width === box.offsetWidth) break;
+  }
+}).observe(box);
+"#,
+    );
+    let out = directory.path().join("expanded.json");
+    let report = directory.path().join("report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&report);
+    let reads = &report["measurementReads"];
+    assert_eq!(reads["pendingResizes"], 1, "{reads}");
+    assert_eq!(
+        reads["count"], 1,
+        "a withheld callback must not start retries"
+    );
+    assert_eq!(reads["reads"][0]["api"], "ResizeObserver");
+    assert_eq!(reads["nonFiniteAnswers"]["count"], 0);
+    assert_eq!(reads["reads"][0]["status"], "unknown");
+    assert!(reads["nonFiniteDimensions"].is_null());
+    assert_eq!(
+        response["execution"]["verification"]["reason"],
+        "layout-read-unknown"
+    );
+    assert!(
+        !report["html"]
+            .as_str()
+            .expect("html")
+            .contains("data-delivered=")
+    );
+    assert_eq!(report["layoutBridge"]["converged"], true);
+}
+
+#[test]
+fn dimension_write_trace_distinguishes_order_from_causality_and_tracks_moved_nodes() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const box = document.createElement('div');
+box.style.cssText = 'width:40px; height:20px; zoom:2';
+root.appendChild(box);
+document.body.appendChild(root);
+root.style.setProperty('--initial', 'NaNpx');
+root.style.setProperty('--quoted', '"NaNpx"');
+root.style.setProperty('--finite', 'minmax(0, 42px)');
+root.style.setProperty('--unsupported', 'calc(1px + 1cqw)');
+const size = box.getBoundingClientRect().width;
+void document.documentElement.clientWidth;
+box.style.setProperty('--track', 'minmax(0px, ' + size + 'px)');
+root.prepend(document.createElement('div'));
+for (let i = 0; i < 35; i++) root.style.setProperty('--test' + i, '-Infinityrem');
+"#,
+    );
+    let out = directory.path().join("expanded.json");
+    let report = directory.path().join("report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&report);
+    let reads = &report["measurementReads"];
+    let evidence = &reads["nonFiniteDimensions"];
+    let writes = evidence["writes"].as_array().expect("writes");
+    assert_eq!(writes.len(), 32);
+    assert_eq!(evidence["truncated"], 5);
+    assert_eq!(writes[0]["property"], "--initial");
+    assert_eq!(writes[0]["afterRead"], 0);
+    assert!(writes[0]["precedingNonFiniteRead"].is_null());
+    assert_eq!(writes[1]["property"], "--track");
+    assert_eq!(writes[1]["afterRead"], 2);
+    assert_eq!(writes[1]["precedingNonFiniteRead"], 1);
+    assert_eq!(
+        writes[1]["snapshotXpath"],
+        reads["reads"][0]["settledXpath"]
+    );
+    assert!(
+        writes[1]["snapshotXpath"]
+            .as_str()
+            .expect("path")
+            .ends_with("/div[2]")
+    );
+    assert_eq!(reads["nonFiniteAnswers"]["count"], 1);
+    assert_eq!(
+        response["execution"]["verification"]["reason"],
+        "layout-read-unknown"
+    );
+}
+
+#[test]
+fn a_proven_resize_delivers_only_after_layout_without_an_invalid_first_write() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const box = document.createElement('section');
+box.style.cssText = 'width:48px; height:20px; padding:3px; border:none';
+root.appendChild(box);
+document.body.appendChild(root);
+new ResizeObserver(([entry]) => {
+  root.style.setProperty('--track', 'minmax(0px, ' + entry.contentRect.width + 'px)');
+  root.setAttribute('data-received', String(entry.contentRect.width));
+}).observe(box);
+"#,
+    );
+    let out = directory.path().join("expanded.json");
+    let report = directory.path().join("report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&report);
+    let rounds = report["layoutBridge"]["rounds"].as_array().expect("rounds");
+    assert_eq!(rounds[0]["measurementReads"]["pendingResizes"], 1);
+    assert!(
+        rounds
+            .iter()
+            .all(|r| r["measurementReads"]["nonFiniteDimensions"].is_null())
+    );
+    assert_eq!(report["measurementReads"]["pendingResizes"], 0);
+    assert_eq!(report["layoutBridge"]["converged"], true);
+    assert!(
+        response["execution"]["verification"].is_null(),
+        "{response}"
+    );
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let main = find_element_by_tag(&root, "main").expect("observed container");
+    assert_eq!(main["props"]["data-received"]["value"], "48");
+}
+
+#[test]
+fn selected_snapshot_excludes_later_invalid_dimension_writes_and_reads() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+root.style.zoom = '2';
+document.body.appendChild(root);
+root.style.setProperty('--before', 'NaNpx');
+setTimeout(() => {
+  root.style.setProperty('--after', root.getBoundingClientRect().width + 'px');
+}, 2000);
+"#,
+    );
+    let out = directory.path().join("expanded.json");
+    let report = directory.path().join("report.json");
+    let (response, stderr) = run_expand(
+        directory.path(),
+        &out,
+        &[
+            "--execute",
+            "--execute-time-ms",
+            "500",
+            "--execution-report",
+            report.to_str().expect("path"),
+        ],
+    );
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&report);
+    let reads = &report["measurementReads"];
+    assert_eq!(reads["count"], 0, "{reads}");
+    assert_eq!(reads["nonFiniteAnswers"]["count"], 0);
+    let writes = reads["nonFiniteDimensions"]["writes"]
+        .as_array()
+        .expect("writes");
+    assert_eq!(writes.len(), 1);
+    assert_eq!(writes[0]["property"], "--before");
+}
+
+#[test]
 fn observer_can_measure_before_its_own_callback_changes_attributes() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_fixture(
