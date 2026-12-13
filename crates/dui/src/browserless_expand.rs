@@ -5854,6 +5854,39 @@ fn format_canvas_dimension(value: f64) -> String {
     }
 }
 
+/// The preview must never enter layout feedback or turn an uncertain read into
+/// a measurement. Keep both the original declaration and the unresolved evidence.
+fn preview_grid_slots(node: &mut sm::Node, diagnostics: &mut Vec<sm::Diagnostic>) {
+    if let sm::Node::Element(element) = node
+        && element
+            .props
+            .get("data-dui-layout-read")
+            .and_then(literal_string)
+            == Some("unknown")
+    {
+        for declaration in &mut element.style {
+            if declaration.property == sm::StyleProperty::GridTemplateColumns
+                && let sm::StyleValue::Unresolved {
+                    text, refinement, ..
+                } = &mut declaration.value
+                && refinement.is_none()
+                && let Some(preview) = dui_css::grid_preview(&declaration.from.text, text)
+            {
+                let from = &declaration.from;
+                diagnostics.push(sm::Diagnostic {
+                    code: "unverified-grid-preview".into(),
+                    message: format!("{}: preview uses intrinsic sizing or the declared fallback for an unresolved grid track ({text}).", element.id),
+                    location: Some(from.location.clone()),
+                });
+                *refinement = Some(Box::new(preview));
+            }
+        }
+    }
+    for child in node.children_mut() {
+        preview_grid_slots(child, diagnostics);
+    }
+}
+
 fn stamp_canvas_laid_out_size_on_node(
     node: &mut sm::Node,
     sizes: &std::collections::BTreeMap<String, (f64, f64)>,
@@ -7214,6 +7247,13 @@ pub fn prepare_model(
             final_expanded.as_mut(),
             &final_canvas_sizes,
         );
+        if non_finite_layout_answers(&execution_output).is_some()
+            && let Some(expanded) = final_expanded.as_mut()
+        {
+            for component in &mut expanded.model.components {
+                preview_grid_slots(&mut component.root, &mut expanded.model.diagnostics);
+            }
+        }
         let bridge = json!({
             "measurer": "dui-layout deterministic text measurer",
             "maxRounds": LAYOUT_BRIDGE_MAX_ROUNDS,

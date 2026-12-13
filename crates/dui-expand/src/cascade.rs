@@ -2894,6 +2894,30 @@ pub(crate) fn media_state(
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
 ) -> (Tri, Vec<String>) {
+    // A comma joins complete media queries with OR. Only split flat, single-feature
+    // alternatives so commas in functions and unknown logical structure stay opaque.
+    if condition.query.contains(',')
+        && condition.unsupported == [format!("media-logic:{}", condition.query)]
+    {
+        let mut result = Tri::No;
+        let mut reasons = Vec::new();
+        for arm in condition.query.split(',').map(str::trim) {
+            let Some(inner) = arm.strip_prefix('(').and_then(|s| s.strip_suffix(')')) else {
+                return (Tri::Maybe, condition.unsupported.clone());
+            };
+            if inner.contains(['(', ')']) || inner.is_empty() {
+                return (Tri::Maybe, condition.unsupported.clone());
+            }
+            let feature = dui_css::cascade::media_condition(arm);
+            let (state, evidence) = media_state(&feature, viewport, color_scheme);
+            result = result.or(state);
+            reasons.extend(evidence);
+        }
+        if result != Tri::Maybe {
+            reasons.clear();
+        }
+        return (result, reasons);
+    }
     let media_type = screen_media_type_state(&condition.query);
     let mut state = Tri::Yes;
     let mut reasons = Vec::new();
@@ -10202,6 +10226,29 @@ mod tests {
         element_namespace_state, mark_svg_namespace, media_state, normalize_font_family_list,
         shorthand_covers, svg_presentation_attribute_applies,
     };
+
+    #[test]
+    fn flat_media_list_matches_either_axis_and_retains_missing_evidence() {
+        let query = dui_css::cascade::media_condition("(max-height: 500px),(max-width: 320px)");
+        let mut viewport = crate::Viewport {
+            width: 1440.0,
+            height: Some(920.0),
+            initial_font_size: 16.0,
+            color_scheme: None,
+            media: crate::MediaEnvironment::default(),
+        };
+        assert_eq!(media_state(&query, Some(viewport), None).0, Tri::No);
+        viewport.width = 390.0;
+        assert_eq!(media_state(&query, Some(viewport), None).0, Tri::No);
+        viewport.height = Some(500.0);
+        assert_eq!(media_state(&query, Some(viewport), None).0, Tri::Yes);
+        viewport.height = None;
+        assert_eq!(media_state(&query, Some(viewport), None).0, Tri::Maybe);
+        viewport.width = 320.0;
+        assert_eq!(media_state(&query, Some(viewport), None).0, Tri::Yes);
+        let nested = dui_css::cascade::media_condition("(width: min(20px,30px)),(hover)");
+        assert_eq!(media_state(&nested, Some(viewport), None).0, Tri::Maybe);
+    }
 
     #[test]
     fn desktop_media_baseline_decides_height_and_user_device_features() {

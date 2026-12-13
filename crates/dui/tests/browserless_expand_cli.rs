@@ -1684,6 +1684,48 @@ fn unknown_layout_read_makes_the_settled_screen_unverified() {
 }
 
 #[test]
+fn settled_grid_preview_keeps_the_unknown_read_and_independent_unicode_styles() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    let script = overflow_switch_script("cell.offsetWidth < cell.scrollWidth")
+        + r#"
+const first = document.createElement('style');
+first.textContent = Array.from({ length: 96 }, (_, i) => '.ͼ' + i + '.item{color:red}').join('\n');
+document.head.prepend(first);
+const sheet = document.createElement('style');
+sheet.textContent = '.panel{display:flex;overflow:hidden}.toolbar{display:grid;grid-template-columns:1fr var(--track, auto) 1fr}';
+document.head.appendChild(sheet);
+const panel = document.createElement('section');
+panel.className = 'panel';
+const toolbar = document.createElement('aside');
+toolbar.className = 'toolbar';
+toolbar.style.setProperty('--track', cell.scrollWidth + 'px');
+toolbar.innerHTML = '<span>A</span><span>B</span><span>C</span>';
+panel.appendChild(toolbar);
+root.appendChild(panel);
+"#;
+    write_fixture(directory.path(), &script);
+    let out = directory.path().join("preview.json");
+    let report = directory.path().join("report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(
+        response["execution"]["verification"]["reason"], "layout-read-unknown",
+        "{stderr} {response}"
+    );
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let panel = find_element_by_class(&root, "panel").expect("panel");
+    assert_eq!(style_entries(panel, "display")[0]["value"]["value"], "flex");
+    let toolbar = find_element_by_class(&root, "toolbar").expect("toolbar");
+    let columns = &style_entries(toolbar, "gridTemplateColumns")[0]["value"];
+    assert_eq!(columns["kind"], "unresolved");
+    assert_eq!(columns["text"], "1fr NaNpx 1fr");
+    assert_eq!(
+        columns["refinement"]["tracks"],
+        serde_json::json!([{"fr":1},"auto",{"fr":1}])
+    );
+    assert_eq!(toolbar["props"]["style"]["value"]["--track"], "NaNpx");
+}
+
+#[test]
 fn finite_layout_reads_leave_the_settled_document_untainted() {
     let directory = tempfile::tempdir().expect("tempdir");
     // Same component, but the branch reads only a box the layout bridge proves.

@@ -1560,6 +1560,34 @@ async function main(): Promise<void> {
       await cdp.closePage(unverifiedPage.page);
     }
 
+    for (const tainted of [true, false]) {
+      const grid = unverifiedScreenModel(
+        tainted ? [{ code: "layout-read-unknown", message: unverifiedMessage }] : [],
+      );
+      grid.components[0].root.style.push(
+        declaration("display", { kind: "keyword", value: "grid" }),
+        declaration("gridTemplateColumns", {
+          kind: "unresolved",
+          reason: "track depends on unknown geometry",
+          text: "1fr NaNpx 1fr",
+          refinement: { kind: "tracks", tracks: [{ fr: 1 }, "auto", { fr: 1 }] },
+        }),
+      );
+      const preview = await openModel(cdp, scratch, `grid-preview-${tainted}`, grid, {
+        component: "root",
+      });
+      const result = (await cdp.evaluate(
+        preview.page,
+        `(() => {
+        const cell = document.querySelector('[data-dui-node="tainted-cell"]');
+        return [cell.style.gridTemplateColumns, cell.dataset.duiUnresolved];
+      })()`,
+      )) as string[];
+      assert.equal(result[0], tainted ? "1fr auto 1fr" : "");
+      assert.match(result[1], /gridTemplateColumns/);
+      await cdp.closePage(preview.page);
+    }
+
     const neverSettledPage = await openModel(
       cdp,
       scratch,
