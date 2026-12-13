@@ -698,6 +698,7 @@ function captureExecutionTimeSnapshot(kind, timeMs) {
     nonFiniteAnswers: { ...nonFiniteLayoutAnswers, apis: { ...nonFiniteLayoutAnswers.apis } },
     pendingResizes,
     unresolvedScrolls,
+    elementScrollMoved: hasElementScroll,
     boxLookupCount,
     boxLookups: settledBoxLookups(),
   };
@@ -1913,7 +1914,8 @@ function measuredRectFrom(element, api, found) {
     return rect;
   }
   const useVisual = found.box && transformNeedsVisualRect(element);
-  const box = useVisual && found.box.visualStatus === 'unresolved' ? null : found.box;
+  const offset = elementScrollOffset(element);
+  const box = !offset || (useVisual && found.box.visualStatus === 'unresolved') ? null : found.box;
   if (!box) {
     recordMeasurementRead(element, api, { ...found, box });
     noteNonFiniteLayoutAnswer(element, api);
@@ -1921,8 +1923,8 @@ function measuredRectFrom(element, api, found) {
   }
   const visual = useVisual && box.visualStatus !== 'unresolved';
   const rect = rectObject(
-    (visual ? (box.visualX ?? box.x) : box.x) - viewportScroll.x,
-    (visual ? (box.visualY ?? box.y) : box.y) - viewportScroll.y,
+    (visual ? (box.visualX ?? box.x) : box.x) - viewportScroll.x - offset.x,
+    (visual ? (box.visualY ?? box.y) : box.y) - viewportScroll.y - offset.y,
     visual ? (box.visualWidth ?? box.width) : box.width,
     visual ? (box.visualHeight ?? box.height) : box.height,
   );
@@ -2066,15 +2068,16 @@ function intersectionRectFor(element, api) {
     return rect;
   }
   const useVisual = found.box && transformNeedsVisualRect(element);
-  const box = useVisual && found.box.visualStatus === 'unresolved' ? null : found.box;
+  const offset = elementScrollOffset(element);
+  const box = !offset || (useVisual && found.box.visualStatus === 'unresolved') ? null : found.box;
   if (!box) {
     recordMeasurementRead(element, api, { ...found, box });
     return null;
   }
   const visual = useVisual && box.visualStatus !== 'unresolved';
   const rect = rectObject(
-    (visual ? (box.visualX ?? box.x) : box.x) - viewportScroll.x,
-    (visual ? (box.visualY ?? box.y) : box.y) - viewportScroll.y,
+    (visual ? (box.visualX ?? box.x) : box.x) - viewportScroll.x - offset.x,
+    (visual ? (box.visualY ?? box.y) : box.y) - viewportScroll.y - offset.y,
     visual ? (box.visualWidth ?? box.width) : box.width,
     visual ? (box.visualHeight ?? box.height) : box.height,
   );
@@ -3880,7 +3883,7 @@ function unsupportedScrollContext(target) {
   for (let el = target; el; el = el.parentElement) {
     const css = window.getComputedStyle(el);
     if (css.position === 'fixed' || css.position === 'sticky' ||
-        (css.writingMode && css.writingMode !== 'horizontal-tb') || css.direction === 'rtl' ||
+        (css.writingMode && css.writingMode !== 'horizontal-tb') || css.direction === 'rtl' || el.dir === 'rtl' ||
         css.scrollBehavior === 'smooth' || (css.scrollSnapType && css.scrollSnapType !== 'none') ||
         (css.transform && css.transform !== 'none')) return true;
     if (el !== target && [css.overflow, css.overflowX, css.overflowY]
@@ -3891,6 +3894,99 @@ function unsupportedScrollContext(target) {
     }
   }
   return false;
+}
+// CSSOM View §6. Element movement is local to the measured scroll container.
+// Its descendants' layout boxes are still in unscrolled document coordinates.
+const scrolledElements = new WeakSet();
+const queuedElementScrolls = new WeakSet();
+let hasElementScroll = false;
+function elementScrollOffset(element) {
+  let x = 0, y = 0;
+  if (hasElementScroll) {
+    for (let node = element.parentElement; node; node = node.parentElement) {
+      if (!scrolledElements.has(node)) continue;
+      // Out-of-flow and sticky descendants need containing-block or inset evidence.
+      for (let child = element; child && child !== node; child = child.parentElement) {
+        const position = window.getComputedStyle(child).position;
+        if (position && position !== 'static' && position !== 'relative') return null;
+      }
+      x += node.scrollLeft;
+      y += node.scrollTop;
+    }
+  }
+  return { x, y };
+}
+function queueElementScroll(element) {
+  if (queuedElementScrolls.has(element)) return;
+  queuedElementScrolls.add(element);
+  scheduleVirtual(() => {
+    queuedElementScrolls.delete(element);
+    element.dispatchEvent(new window.Event('scroll'));
+  }, 0, [], false);
+}
+function localScrollBounds(element, box) {
+  if (!box || element === window.document.documentElement || element === window.document.body ||
+      !element.isConnected || element.ownerDocument !== window.document ||
+      unsupportedScrollContext(element)) return null;
+  const css = window.getComputedStyle(element);
+  const [x, y = x] = css.overflow.split(/\s+/);
+  const scrollable = value => ['hidden', 'auto', 'scroll'].includes(value);
+  const ox = css.overflowX || x;
+  const oy = css.overflowY || y;
+  // A visible axis computes to auto when the other axis scrolls.
+  const available = value => !value || value === 'visible' || scrollable(value);
+  if ((!scrollable(ox) && !scrollable(oy)) || !available(ox) || !available(oy) ||
+      css.flexDirection?.endsWith('reverse')) return null;
+  const { scrollWidth, scrollHeight, clientWidth, clientHeight } = box;
+  if (![scrollWidth, scrollHeight, clientWidth, clientHeight].every(n => Number.isFinite(n) && n >= 0) ||
+      scrollWidth < clientWidth || scrollHeight < clientHeight) return null;
+  return { left: scrollWidth - clientWidth, top: scrollHeight - clientHeight };
+}
+for (const api of ['scroll', 'scrollTo', 'scrollBy']) {
+  if (api in window.Element.prototype) continue;
+  Object.defineProperty(window.Element.prototype, api, {
+    configurable: true, enumerable: true, writable: true,
+    value: function (...args) {
+      return new window.Promise(resolve => {
+        if (!(this instanceof window.Element)) throw new window.TypeError('Illegal invocation');
+        const options = args.length >= 2 ? { left: args[0], top: args[1] } : args[0] ?? {};
+        if (typeof options !== 'object' && typeof options !== 'function') {
+          throw new window.TypeError('Invalid scroll options');
+        }
+        const rawBehavior = options.behavior;
+        const behavior = rawBehavior === undefined ? 'auto' : String(rawBehavior);
+        if (!['auto', 'instant', 'smooth'].includes(behavior)) {
+          throw new window.TypeError('Invalid scroll behavior');
+        }
+        const coordinate = (value, current) => {
+          if (value === undefined && args.length < 2) return current;
+          return (api === 'scrollBy' ? current : 0) + (+value);
+        };
+        const left = coordinate(options.left, this.scrollLeft);
+        const top = coordinate(options.top, this.scrollTop);
+        const found = measurementBoxFor(this);
+        const bounds = localScrollBounds(this, found.box);
+        // A non-finite input can itself be an unproven metric from the bridge.
+        if (!bounds || behavior === 'smooth' || !Number.isFinite(left) || !Number.isFinite(top)) {
+          unresolvedScrolls++;
+          recordMeasurementRead(this, api, { ...found, box: null });
+          return;
+        }
+        const x = Math.max(0, Math.min(left, bounds.left));
+        const y = Math.max(0, Math.min(top, bounds.top));
+        recordMeasurementRead(this, api, found, { left: x, top: y });
+        if (x !== this.scrollLeft || y !== this.scrollTop) {
+          this.scrollLeft = x;
+          this.scrollTop = y;
+          hasElementScroll = true;
+          scrolledElements.add(this);
+          queueElementScroll(this);
+          notifyViewportScroll();
+        }
+        resolve(Object.assign(new window.Object(), { interrupted: false }));
+      });
+    },
+  });
 }
 if (!('scrollIntoView' in window.Element.prototype)) {
   Object.defineProperty(window.Element.prototype, 'scrollIntoView', {
@@ -6702,6 +6798,7 @@ const result = {
     lookupCount: selectedSnapshot?.boxLookupCount ?? boxLookupCount,
     lookups: outputLookups,
     unresolvedScrolls: selectedSnapshot?.unresolvedScrolls ?? unresolvedScrolls,
+    elementScrollMoved: selectedSnapshot?.elementScrollMoved ?? hasElementScroll,
     pendingResizes: selectedSnapshot?.pendingResizes ?? pendingResizes,
     nonFiniteDimensions: selectedSnapshot ? selectedSnapshot.dimensionWrites : dimensionWriteEvidence(),
     nonFiniteAnswers: selectedSnapshot?.nonFiniteAnswers ?? nonFiniteLayoutAnswers,

@@ -372,3 +372,15 @@ test("a separate build is explicitly selected and misspelled expectations fail b
     await assert.rejects(collect(file), /Invalid viewer expectation/);
   }
 });
+
+test("unresolved scroll requests and unmodeled movement independently exclude geometry", () => {
+  for (const [signal, reason] of [
+    [{ unresolvedScrolls: 1 }, "unresolved-scroll"],
+    [{ elementScrollMoved: true }, "unmodeled-scroll-offset"],
+  ] as const) {
+    const result = row({ measurementReads: { ...details.measurementReads, ...signal } });
+    assert.equal(result.execution, "executed");
+    assert.ok(result.blockers.includes(reason));
+    assert.ok(result.blockers.includes("layout-read-unknown"));
+  }
+});

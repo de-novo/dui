@@ -9265,3 +9265,56 @@ host.appendChild(view);
         "{stderr} {response}"
     );
 }
+
+#[test]
+fn element_scroll_distinguishes_unmodeled_offsets_from_unresolved_requests() {
+    for behavior in ["instant", "smooth"] {
+        let directory = tempfile::tempdir().expect("fixture");
+        write_fixture(
+            directory.path(),
+            &r#"
+const style = document.createElement('style');
+style.textContent = '.port { position:relative; overflow:auto; width:100px; height:40px; } .child { width:120px; height:150px; }';
+document.head.appendChild(style);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+document.body.appendChild(root);
+const port = document.createElement('div');
+port.className = 'port';
+root.appendChild(port);
+const child = document.createElement('div');
+child.className = 'child';
+port.appendChild(child);
+port.scrollTo({top:300,left:30,behavior:'BEHAVIOR'});
+"#.replace("BEHAVIOR", behavior),
+        );
+        let out = directory.path().join("expanded.json");
+        let report = directory.path().join("report.json");
+        let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{stderr} {response}"
+        );
+        let verdict = &response["execution"]["verification"];
+        assert_eq!(verdict["reason"], "layout-read-unknown", "{response}");
+        let measurements = &report_json(&report)["measurementReads"];
+        assert_eq!(measurements["nonFiniteAnswers"]["count"], 0);
+        if behavior == "instant" {
+            assert_eq!(measurements["unresolvedScrolls"], 0, "{measurements}");
+            assert_eq!(measurements["elementScrollMoved"], true);
+            assert_eq!(
+                measurements["reads"][0]["answer"],
+                serde_json::json!({"top":110,"left":20})
+            );
+        } else {
+            assert_eq!(measurements["unresolvedScrolls"], 1);
+            assert_eq!(measurements["elementScrollMoved"], false);
+            assert!(
+                verdict["detail"]
+                    .as_str()
+                    .expect("reason")
+                    .contains("scrollTo")
+            );
+        }
+    }
+}
