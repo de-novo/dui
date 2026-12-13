@@ -33,7 +33,7 @@
 use dui_core::source_model as sm;
 use dui_layout::{BoxNode, BoxTree, LayoutFacts, NodeLayoutFacts};
 use serde_json::{Map, Value, json};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// An affine transform from an element's local border-box coordinates to page coordinates.
 #[derive(Clone, Copy, Debug)]
@@ -102,6 +102,8 @@ struct Context<'a> {
     box_parents: BTreeMap<String, String>,
     facts: &'a LayoutFacts,
     marker_content_possible: bool,
+    // Proven inline-size winners with no potentially matching container rules.
+    query_containers: BTreeSet<String>,
     /// Proofs from the element and its ancestors alone.
     local_proofs: BTreeMap<String, LocalProof>,
     /// Elements with an own unknown, with the first reason and the reach of that unknown.
@@ -125,6 +127,9 @@ enum Taint {
     None,
     /// The unknown can move or size other boxes of the element's layout scope.
     LayoutScope,
+    /// Inline containment can change intrinsic contributions and positions. A fixed
+    /// descendant size can still be independent when no query can select a rule.
+    InlineContainment,
     /// The unknown only changes where the element and its descendants are drawn (an
     /// unresolved transform): transforms do not affect layout (CSS Transforms 1 §3), so
     /// no box outside the subtree moves.
@@ -817,6 +822,104 @@ fn marker_content_may_override(cascade: Option<&sm::BuiltCssCascade>) -> bool {
     })
 }
 
+// Only negative evidence: a required class absent from the entire settled DOM
+// excludes a selector. For :is/:where every alternative must be excluded. Never
+// use negative or relational pseudo-class arguments as required classes.
+fn missing_required_class(selector: &sm::CssSelectorAst, classes: &BTreeSet<String>) -> bool {
+    !selector.parse_error
+        && selector.compounds.iter().any(|compound| {
+            compound
+                .classes
+                .iter()
+                .any(|class| !classes.contains(&class.to_ascii_lowercase()))
+                || compound.pseudo_classes.iter().any(|pseudo| {
+                    matches!(pseudo.name.as_str(), "is" | "where")
+                        && !pseudo.selectors.is_empty()
+                        && pseudo
+                            .selectors
+                            .iter()
+                            .all(|arg| missing_required_class(arg, classes))
+                })
+        })
+}
+
+fn independent_query_containers(
+    elements: &BTreeMap<String, ElementEntry<'_>>,
+    cascade: Option<&sm::BuiltCssCascade>,
+) -> BTreeSet<String> {
+    let Some(table) = cascade else {
+        return BTreeSet::new();
+    };
+    let targets: Vec<_> = elements
+        .values()
+        .filter_map(|entry| {
+            entry
+                .element
+                .unmodeled_style
+                .iter()
+                .find(|style| style.css_property == "container-type")
+                .map(|style| (&entry.element.id, style))
+        })
+        .collect();
+    if targets.is_empty()
+        || !table.unknown_sheets.is_empty()
+        || table
+            .match_limits
+            .iter()
+            .any(|limit| limit.starts_with("@container"))
+    {
+        return BTreeSet::new();
+    }
+    let mut classes = BTreeSet::new();
+    for entry in elements.values() {
+        if entry.xpath.is_none() {
+            return BTreeSet::new();
+        }
+        for key in ["class", "className"] {
+            if let Some(expr) = entry.element.props.get(key) {
+                let sm::Expr::Literal {
+                    value: Value::String(text),
+                } = expr
+                else {
+                    return BTreeSet::new();
+                };
+                classes.extend(text.split_ascii_whitespace().map(str::to_ascii_lowercase));
+            }
+        }
+    }
+    let mut inline_sizes = BTreeSet::new();
+    for rule in &table.rules {
+        if rule
+            .match_limits
+            .iter()
+            .any(|limit| limit.starts_with("@container"))
+            || (!rule.containers.is_empty()
+                && !missing_required_class(&rule.selector_ast, &classes))
+        {
+            return BTreeSet::new();
+        }
+        for declaration in &rule.declarations {
+            if declaration.longhands.iter().any(|longhand| {
+                longhand.css_property == "container-type"
+                    && matches!(&longhand.value, sm::StyleValue::Keyword { value } if value == "inline-size")
+            }) {
+                let loc = &declaration.from.location;
+                inline_sizes.insert((&loc.file, loc.start, loc.end, &declaration.from.text));
+            }
+        }
+    }
+    // Use the winning declaration's compiled longhand, including shorthand expansion.
+    targets
+        .into_iter()
+        .filter_map(|(id, style)| {
+            let loc = &style.location;
+            inline_sizes
+                .contains(&(&loc.file, loc.start, loc.end, &style.text))
+                .then(|| id.clone())
+        })
+        .collect()
+}
+
 impl<'a> Context<'a> {
     fn fact(&self, id: &str) -> Option<&'a NodeLayoutFacts> {
         self.facts.get(id)
@@ -1342,6 +1445,10 @@ impl<'a> Context<'a> {
         let Some(entry) = self.elements.get(id) else {
             return out;
         };
+        // A name only selects queries. Inline containment still affects layout.
+        if self.query_containers.contains(id) {
+            out.insert("container-name".to_owned());
+        }
         let backfaces = entry.element.unmodeled_style.iter().filter(|style| {
             matches!(
                 style.css_property.as_str(),
@@ -1823,6 +1930,24 @@ impl<'a> Context<'a> {
             float_inapplicable,
         );
         if let Some((_, reason)) = unknowns.first() {
+            if self.query_containers.contains(id) {
+                let mut ignored = ignored_unmodeled;
+                ignored.insert("container-type".to_owned());
+                if own_geometry_unknowns(
+                    element,
+                    Some(node),
+                    self.may_scroll(id),
+                    &ignored,
+                    float_inapplicable,
+                )
+                .is_empty()
+                {
+                    return LocalProof {
+                        proof: Proof::Unproven(reason.clone()),
+                        taints: Taint::InlineContainment,
+                    };
+                }
+            }
             let visual_only = unknowns.iter().all(|(property, _)| {
                 matches!(
                     property,
@@ -1843,6 +1968,80 @@ impl<'a> Context<'a> {
             };
         }
         inherited(Proof::Proven)
+    }
+
+    // The position of an item can depend on a container's intrinsic size even
+    // when its own border and content sizes cannot. Restrict this proof to an
+    // empty, non-flexing item with explicit, integral border-box dimensions.
+    fn independent_size(&self, id: &str) -> Option<Value> {
+        use sm::StyleProperty as P;
+        use sm::StyleValue as V;
+        if self.query_containers.is_empty() || self.local_proofs.get(id)?.proof != Proof::Proven {
+            return None;
+        }
+        let entry = self.elements.get(id)?;
+        let element = entry.element;
+        let node = *self.boxes.get(id)?;
+        let parent = entry.parent.as_deref()?;
+        let style = |property| style_value(element, property);
+        let fixed = |property, size: f64| {
+            matches!(
+                style(property),
+                Some(V::Length { value, unit: sm::LengthUnit::Px })
+                    if *value == size && size > 0.0 && size.fract() == 0.0
+            )
+        };
+        if !element.children.is_empty()
+            || self.fact(id)?.inline_item.is_some()
+            || self.box_parents.get(id).map(String::as_str) != Some(parent)
+            || !matches!(self.display(id), Some("flex" | "inline-flex"))
+            || !matches!(self.display(parent), Some("flex" | "inline-flex"))
+            || !matches!(self.position(id), "static" | "relative")
+            || !matches!(style(P::BoxSizing), Some(V::Keyword { value }) if value == "border-box")
+            || !fixed(P::Width, node.width)
+            || !fixed(P::Height, node.height)
+            || !matches!(style(P::Shrink), Some(V::Number { value: 0.0 }))
+            || !matches!(style(P::Grow), None | Some(V::Number { value: 0.0 }))
+            || !keyword_is_auto(style(P::FlexBasis))
+            || [
+                P::MinWidth,
+                P::MinHeight,
+                P::MaxWidth,
+                P::MaxHeight,
+                P::AspectRatio,
+            ]
+            .into_iter()
+            .any(|p| style(p).is_some())
+            || [
+                P::PaddingStart,
+                P::PaddingEnd,
+                P::PaddingTop,
+                P::PaddingBottom,
+            ]
+            .into_iter()
+            .any(|p| {
+                !matches!(
+                    style(p),
+                    Some(V::Length {
+                        unit: sm::LengthUnit::Px,
+                        ..
+                    })
+                )
+            })
+        {
+            return None;
+        }
+        for (other, (_, taint)) in &self.unknowns {
+            if *taint != Taint::InlineContainment && self.unknown_affects_read(other, id, *taint) {
+                return None;
+            }
+        }
+        // Integral dimensions snap identically at every origin. Do not supply
+        // coordinates, scroll extents or a rectangle to the worker.
+        Some(json!({
+            "sizeOnly": true, "offsetWidth": node.width, "offsetHeight": node.height,
+            "resize": resize_dimensions(node),
+        }))
     }
 
     fn proven_box(&mut self, id: &str) -> Option<&'a BoxNode> {
@@ -2154,6 +2353,21 @@ fn hidden_box_json() -> Value {
     })
 }
 
+fn resize_dimensions(node: &BoxNode) -> Value {
+    let client_width = (node.width - node.border.left - node.border.right).max(0.0);
+    let client_height = (node.height - node.border.top - node.border.bottom).max(0.0);
+    let content_width = (client_width - node.padding.left - node.padding.right).max(0.0);
+    let content_height = (client_height - node.padding.top - node.padding.bottom).max(0.0);
+    json!({
+        "contentWidth": content_width,
+        "contentHeight": content_height,
+        "paddingLeft": node.padding.left,
+        "paddingTop": node.padding.top,
+        "borderWidth": node.width,
+        "borderHeight": node.height,
+    })
+}
+
 fn proven_box_json(
     ctx: &mut Context<'_>,
     id: &str,
@@ -2173,8 +2387,6 @@ fn proven_box_json(
     put(&mut out, "offsetHeight", snap(node.height, node.y));
     let client_width = (node.width - node.border.left - node.border.right).max(0.0);
     let client_height = (node.height - node.border.top - node.border.bottom).max(0.0);
-    let content_width = (client_width - node.padding.left - node.padding.right).max(0.0);
-    let content_height = (client_height - node.padding.top - node.padding.bottom).max(0.0);
     match inline_item {
         // A non-atomic inline box has no client area and no scrolling area (CSSOM View §4),
         // and a ResizeObserver reports zero sizes for it.
@@ -2211,17 +2423,7 @@ fn proven_box_json(
             );
             put(&mut out, "clientLeft", round_half_up(node.border.left));
             put(&mut out, "clientTop", round_half_up(node.border.top));
-            out.insert(
-                "resize".to_owned(),
-                json!({
-                    "contentWidth": content_width,
-                    "contentHeight": content_height,
-                    "paddingLeft": node.padding.left,
-                    "paddingTop": node.padding.top,
-                    "borderWidth": node.width,
-                    "borderHeight": node.height,
-                }),
-            );
+            out.insert("resize".to_owned(), resize_dimensions(node));
             if let Some((width, height)) = ctx.scroll_size(id, node) {
                 put(&mut out, "scrollWidth", width);
                 put(&mut out, "scrollHeight", height);
@@ -3655,6 +3857,7 @@ pub(crate) fn measurement_boxes(
         box_parents: BTreeMap::new(),
         facts,
         marker_content_possible: marker_content_may_override(cascade),
+        query_containers: BTreeSet::new(),
         local_proofs: BTreeMap::new(),
         unknowns: BTreeMap::new(),
         no_effect_cache: BTreeMap::new(),
@@ -3662,6 +3865,7 @@ pub(crate) fn measurement_boxes(
     };
     collect_elements(component_root, None, false, &mut ctx);
     collect_boxes(&tree.root, None, &mut ctx.boxes, &mut ctx.box_parents);
+    ctx.query_containers = independent_query_containers(&ctx.elements, cascade);
     ctx.collect_unknowns();
     let ids = ctx
         .elements
@@ -3703,6 +3907,10 @@ pub(crate) fn measurement_boxes(
             }
             Proof::Unproven(reason) => {
                 let mut row = json!({"xpath": xpath, "reasons": [reason]});
+                if let Some(size) = ctx.independent_size(&id) {
+                    boxes.insert(xpath.clone(), size);
+                    row["sizeOnly"] = json!(true);
+                }
                 if read_targets.contains(xpath.as_str()) {
                     ctx.trace_blockers(&id, &mut row, &mut trace_budget);
                 }
@@ -3782,6 +3990,7 @@ mod tests {
             box_parents: BTreeMap::new(),
             facts,
             marker_content_possible: false,
+            query_containers: BTreeSet::new(),
             local_proofs: BTreeMap::new(),
             unknowns: BTreeMap::new(),
             no_effect_cache: BTreeMap::new(),

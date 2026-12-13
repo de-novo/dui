@@ -6157,7 +6157,11 @@ fn measurement_feedback(
     };
     let mut canvas_sizes = std::collections::BTreeMap::new();
     collect_canvas_laid_out_sizes(&tree.root, &xpaths, &mut canvas_sizes);
-    let known = boxes.len();
+    let size_only = boxes
+        .values()
+        .filter(|entry| entry["sizeOnly"] == true)
+        .count();
+    let known = boxes.len() - size_only;
     let unresolved_count = unresolved.len();
     limit_measurement_evidence(&mut unresolved, reads);
     Ok((
@@ -6166,7 +6170,7 @@ fn measurement_feedback(
             "viewport": {"width": width, "height": height},
             "boxes": boxes,
             "unresolved": unresolved,
-            "counts": {"known": known, "unresolved": unresolved_count},
+            "counts": {"known": known, "sizeOnly": size_only, "unresolved": unresolved_count},
         }),
         canvas_sizes,
     ))
@@ -7273,6 +7277,7 @@ pub fn prepare_model(
                 "executorCpuMs": executor_cpu_ms.clone(),
                 "measurementReads": reads,
                 "knownBoxes": feedback.get("counts").and_then(|counts| counts.get("known")).cloned().unwrap_or(json!(0)),
+                "sizeOnlyBoxes": feedback["counts"]["sizeOnly"],
                 "unresolvedMeasurements": feedback.get("counts").and_then(|counts| counts.get("unresolved")).cloned().unwrap_or(json!(0)),
                 "unresolvedMeasurementEvidence": feedback.get("unresolved").cloned().unwrap_or_else(|| json!([])),
                 "fixedPoint": fixed_point,

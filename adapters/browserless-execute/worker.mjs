@@ -1817,7 +1817,7 @@ const MAX_BOX_LOOKUPS = 4096;
 const boxLookups = [];
 let boxLookupCount = 0;
 let boxLookupsAligned = true;
-function measurementBoxFor(element) {
+function measurementBoxFor(element, allowSizeOnly = false) {
   const key = xpath(element);
   const index = boxLookupCount;
   boxLookupCount += 1;
@@ -1830,7 +1830,9 @@ function measurementBoxFor(element) {
     boxLookupsAligned = false;
   }
   const box = boxKey === null ? null : layoutMeasurements.boxes[boxKey];
-  return { key, box: finiteMeasurement(box) ? box : null, lookupIndex: index };
+  // Partial size evidence has no origin. Never expose it to rect, scroll or intersection reads.
+  const usable = box?.sizeOnly === true ? allowSizeOnly && boxLookupsAligned : finiteMeasurement(box);
+  return { key, box: usable ? box : null, lookupIndex: index };
 }
 function settledBoxLookups() {
   return boxLookups.map(({ element, xpath: readXpath }) => ({
@@ -1930,7 +1932,7 @@ function measuredRectFrom(element, api, found) {
 // Integer DOM metrics come precomputed with each proven box (pixel-snapped as Chrome
 // reports them). A metric the box does not carry is unproven and answers NaN.
 function measuredNumber(element, api) {
-  const found = measurementBoxFor(element);
+  const found = measurementBoxFor(element, api === 'offsetWidth' || api === 'offsetHeight');
   let value = found.box ? found.box[api] : undefined;
   let proofBox = found.box;
   // CSSOM View §7.1: in standards mode the root element's client width and height are
@@ -2016,7 +2018,7 @@ function installMeasurementBridge() {
     takeRecords() { return []; }
     deliver(element) {
       if (!this.observed.has(element)) return;
-      const found = measurementBoxFor(element);
+      const found = measurementBoxFor(element, true);
       // ResizeObserver (§3.4): the content rect's origin is the padding offset, its size
       // the content box; inline boxes report zero sizes. An unproven size
       // cannot produce an observation. A later feedback round can deliver it.

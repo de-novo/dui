@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Browserless execution can now answer fixed flex item sizes under inline-size containment while keeping positions and scroll extents unverified.
 - Browserless execution withholds unproven resize notifications, still marks the screen unverified, and reports when non-finite dimensions reach custom-property writes.
 - Layout feedback now separates pending observer callbacks from current geometry, traces moved read targets and groups the boxes blocking each measurement.
 - Missing-image placeholders respect a resolved zero width or height without losing their diagnostic.
