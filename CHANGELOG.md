@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Missing-image placeholders respect a resolved zero width or height without losing their diagnostic.
 - Physical overflow values survive unknown writing direction when no logical declaration can compete.
 - Flat boxes can now be measured under backface visibility and widget accent colors. Large execution reports prioritize the elements the application tried to measure.
 - Non-ASCII class names no longer hide later built styles. On unverified executions, grid previews preserve surrounding columns when one track depends on an unknown measurement.

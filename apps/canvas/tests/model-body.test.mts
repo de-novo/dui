@@ -886,3 +886,33 @@ test("overflow-wrap keeps modeled keywords and leaves unknown values unpainted",
   }
   assert.equal(result.unresolved.length, 1);
 });
+
+test("zero-width image buffers keep their size and identity in both canvas documents", () => {
+  const model = modelWithRoot({
+    id: "editor",
+    kind: "element",
+    tag: "div",
+    children: [
+      {
+        id: "buffer",
+        kind: "element",
+        tag: "img",
+        style: [
+          {
+            property: "width",
+            value: { kind: "length", value: 0, unit: "px" },
+            from: { text: "width: 0" },
+          },
+        ],
+      },
+      { id: "hint", kind: "text", parts: [{ kind: "literal", value: "Key" }] },
+    ],
+  });
+  for (const width of [390, 1440]) {
+    const result = withMockDom(() => drawModel(model, "src/Page.tsx#Page", { width }));
+    for (const output of [result.markup, result.html]) {
+      assert.match(output, /<img[^>]*data-model-node="buffer"[^>]*width:0px/);
+      assert.match(output, />Key/);
+    }
+  }
+});
