@@ -2842,12 +2842,49 @@ fn unresolved_intersection_observer_measurement_degrades_execution_animation_evi
     target_node["props"]["data-dui-measurement"] = json!({"kind":"literal","value":"unresolved"});
     target_node["props"]["data-dui-measurement-reads"] =
         json!({"kind":"literal","value":"IntersectionObserver"});
+    let mut active_node = target_node.clone();
+    active_node["props"]
+        .as_object_mut()
+        .expect("props")
+        .remove("no-intersect");
+    let active = model(
+        element("root@0", "section", "shell", vec![active_node], vec![]),
+        vec![width_rule.clone(), animation_rule.clone()],
+        vec![],
+    );
+    let before_callback = |source| {
+        let options = ExpandOptions {
+            component: "root".into(),
+            values: InputValues::default(),
+            viewport: Some(Viewport {
+                width: 800.,
+                height: Some(844.),
+                initial_font_size: 16.,
+                color_scheme: None,
+                media: MediaEnvironment::default(),
+            }),
+            root_font_size: None,
+            settled_execution: true,
+        };
+        target(
+            &dui_expand::expand_for_layout_feedback(source, &options)
+                .expect("feedback")
+                .model,
+        )
+    };
+    assert!(matches!(
+        width(&before_callback(&active)),
+        Some(sm::StyleValue::Unresolved { .. })
+    ));
     let root = element("root@0", "section", "shell", vec![target_node], vec![]);
     let source = model(root, vec![width_rule, animation_rule], vec![]);
     let static_target = target(&expand_with_execution(&source, Some(800.0), false).model);
     assert!(
         matches!(width(&static_target), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
         "static expansion is not affected by execution measurement evidence: {static_target:#?}"
+    );
+    assert!(
+        matches!(width(&before_callback(&source)),Some(sm::StyleValue::Length {value,..}) if *value==42.)
     );
     let executed_target = target(&expand_with_execution(&source, Some(800.0), true).model);
     assert!(
@@ -8292,6 +8329,49 @@ fn physical_overflow_cache_separates_inline_competitors_in_both_orders() {
                 matches!(&column.value, sm::StyleValue::Unresolved { .. }),
                 index == inline_at
             );
+        }
+    }
+}
+
+#[test]
+fn inline_geometry_uses_proven_inherited_variables_and_preserves_source() {
+    for (property, raw, expected) in [
+        ("top", "var(--gap)", Some(12.0)),
+        ("left", "var(--none, -3px)", Some(-3.0)),
+        ("width", "var(--gap)", Some(12.0)),
+        ("height", "var(--none, -3px)", None),
+        ("top", "var(--missing)", None),
+        ("top", "var(--none, red)", None),
+    ] {
+        let inline = json!({"property":property,"value":{"kind":"unresolved","text":raw,"reason":"CSS custom property depends on the element cascade environment"},
+            "from":{"syntax":"inline","text":format!("{property}: {raw}"),"location":location()}});
+        let child = element("target@0", "div", "card", vec![], vec![inline]);
+        let root = element("root@0", "section", "parent", vec![child], vec![]);
+        let rule = custom_rule(
+            "r1",
+            "parent",
+            1,
+            false,
+            None,
+            "--gap",
+            json!({"kind":"length","unit":"px","value":12.0}),
+        );
+        let node = target(&expand(&model(root, vec![rule], vec![]), Some(800.)).model);
+        let result = node
+            .style
+            .iter()
+            .find(|d| d.from.syntax == sm::StyleSyntax::Inline)
+            .expect("inline");
+        assert!(result.from.text.contains(raw));
+        match expected {
+            Some(want) => assert!(
+                matches!(result.value,sm::StyleValue::Length{value,..} if value==want),
+                "{result:?}"
+            ),
+            None => assert!(
+                matches!(result.value, sm::StyleValue::Unresolved { .. }),
+                "{result:?}"
+            ),
         }
     }
 }

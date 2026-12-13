@@ -8307,6 +8307,25 @@ pub fn expand_model(
     model: &sm::SourceModel,
     requested_options: &ExpandOptions,
 ) -> Result<ExpandedModel, ExpandError> {
+    expand_model_inner(model, requested_options, false)
+}
+
+/// Expand the current DOM for layout feedback only. A pending intersection
+/// callback cannot have changed the attributes used to calculate its own
+/// first entry. Keep actual matching animations and time-dependent guards.
+/// Never publish this intermediate model as a settled expansion.
+pub fn expand_for_layout_feedback(
+    model: &sm::SourceModel,
+    requested_options: &ExpandOptions,
+) -> Result<ExpandedModel, ExpandError> {
+    expand_model_inner(model, requested_options, true)
+}
+
+fn expand_model_inner(
+    model: &sm::SourceModel,
+    requested_options: &ExpandOptions,
+    before_observer_delivery: bool,
+) -> Result<ExpandedModel, ExpandError> {
     let mut options = requested_options.clone();
     let base_initial_font_size = options
         .viewport
@@ -8460,6 +8479,7 @@ pub fn expand_model(
         proven_color_scheme,
         &dom_attrs_closed,
         options.settled_execution,
+        before_observer_delivery,
         options.values.environment.font_minimums,
     );
     simplify_proven_equality_conditions(&mut component.root);

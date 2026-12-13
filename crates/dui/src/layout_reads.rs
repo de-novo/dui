@@ -26,7 +26,7 @@
 //! An element (or one of its ancestors) whose `display: none` is proven has no box, so it
 //! answers zeros as Chrome does. Values derived from a proven box carry further proof
 //! requirements: `offsetLeft`/`offsetTop` need a proven `offsetParent`, and `scrollWidth`/
-//! `scrollHeight` need every box of the subtree proven and no text in it, because text
+//! `scrollHeight` need proven contributing boxes and no exposed text, because text
 //! advances come from an approximate measurer and decide exactly the overflow such reads
 //! test.
 
@@ -1276,7 +1276,7 @@ impl<'a> Context<'a> {
     /// CSS Transforms 2 §10. A hidden back face can establish a containing
     /// block in a 3D rendering context. Such a context needs preserve-3d.
     /// Keep the conservative path even for an undecided transform-style,
-    /// and leave paint, offset-parent and positioned-box checks untouched.
+    /// and retain the declarations as paint evidence.
     fn flat_backface_context(&self, id: &str) -> bool {
         let mut current = Some(id);
         while let Some(candidate) = current {
@@ -1372,6 +1372,34 @@ impl<'a> Context<'a> {
         };
         self.proofs.insert(id.to_owned(), proof.clone());
         proof
+    }
+
+    // Use the same dependency predicate as proof(), but group all contributing
+    // boxes by their first local reason. Bound both work and serialized output.
+    fn trace_blockers(&self, id: &str, row: &mut Value, budget: &mut usize) {
+        let mut groups = BTreeMap::new();
+        for (other, (reason, taint)) in &self.unknowns {
+            if *budget == 0 {
+                row["blockersTruncated"] = json!(true);
+                break;
+            }
+            *budget -= 1;
+            if !self.unknown_affects_read(other, id, *taint) {
+                continue;
+            }
+            if groups.len() >= 16 && !groups.contains_key(reason) {
+                row["blockersTruncated"] = json!(true);
+                continue;
+            }
+            let (_, count) = groups.entry(reason).or_insert((other, 0usize));
+            *count += 1;
+        }
+        if !groups.is_empty() {
+            let entries = groups.into_iter().map(|(reason, (node, count))| {
+                json!({ "reason": reason, "count": count, "exampleNodeId": node })
+            });
+            row["blockingBoxes"] = Value::Array(entries.collect());
+        }
     }
 
     fn dependency_unknown(&self, id: &str) -> Option<String> {
@@ -1482,6 +1510,16 @@ impl<'a> Context<'a> {
             .find(|candidate| matches!(self.position(candidate), "absolute" | "fixed"))
     }
 
+    // CSS Transforms 2 §10 applies to all containing-block queries. A flat
+    // back face cannot capture a fixed descendant or change its offset parent.
+    fn property_may_contain_positioned(&self, id: &str, property: &str) -> bool {
+        dui_css::property_effects::classify(property).contains_positioned
+            && !(matches!(
+                property,
+                "backface-visibility" | "-webkit-backface-visibility"
+            ) && self.flat_backface_context(id))
+    }
+
     /// Whether a declaration that decides if this element contains positioned descendants
     /// (its `position`, or a property that makes it a containing block) is not known.
     fn containing_block_role_unknown(&self, id: &str) -> bool {
@@ -1502,7 +1540,7 @@ impl<'a> Context<'a> {
                 .map_or("", |(property, _)| property.trim());
             property.is_empty()
                 || property.eq_ignore_ascii_case("position")
-                || dui_css::property_effects::classify(property).contains_positioned
+                || self.property_may_contain_positioned(id, property)
         })
     }
 
@@ -1812,9 +1850,11 @@ impl<'a> Context<'a> {
                     sm::StyleProperty::Transform | sm::StyleProperty::BackdropBlur
                 )
             })
-            || entry.element.unmodeled_style.iter().any(|unmodeled| {
-                dui_css::property_effects::classify(&unmodeled.css_property).contains_positioned
-            })
+            || entry
+                .element
+                .unmodeled_style
+                .iter()
+                .any(|unmodeled| self.property_may_contain_positioned(id, &unmodeled.css_property))
     }
 
     /// `offsetLeft`/`offsetTop` (CSSOM View §7) when the offset parent and both boxes are
@@ -1934,44 +1974,82 @@ impl<'a> Context<'a> {
         contained_absolute: bool,
         right: &mut f64,
         bottom: &mut f64,
-        recurse: bool,
+        clipped: bool,
+        fixed_outside: bool,
     ) -> Option<()> {
+        // CSS Overflow 3 §2.2: only descendants whose containing-block chain
+        // reaches this scrollport contribute. A fixed descendant can bypass
+        // several positioned ancestors, but not a possible transform/filter.
+        let fixed_outside = fixed_outside
+            && !self.may_contain_positioned(id)
+            && !self.containing_block_role_unknown(id);
         for child in self.element_children(id) {
+            // Inline layout can fold a leaf into a line without giving it
+            // its own box. A clipped, non-positioned leaf has no escaping
+            // descendants. Never use this exception to measure the leaf itself.
+            if clipped
+                && !self.boxes.contains_key(&child)
+                && self.position(&child) == "static"
+                && self.children.get(&child).is_none_or(Vec::is_empty)
+                && self.local_proof(&child).taints == Taint::None
+                && !self.containing_block_role_unknown(&child)
+                && self.elements.get(&child).is_some_and(|entry| {
+                    !entry.inside_svg
+                        && !entry
+                            .element
+                            .style
+                            .iter()
+                            .any(|d| d.property == sm::StyleProperty::Position)
+                })
+            {
+                continue;
+            }
             let proof = self.proof(&child);
             match proof {
                 Proof::Hidden => continue,
                 Proof::NoBox | Proof::Unproven(_) => return None,
                 Proof::Proven => {}
             }
+            let position = self.position(&child);
+            if position == "fixed" {
+                if fixed_outside {
+                    continue;
+                }
+                return None;
+            }
+            if position == "absolute" && !contained_absolute {
+                // An absolute descendant can escape a static clip.
+                return None;
+            }
+            if clipped {
+                // Inner ink is clipped, but positioned descendants can escape.
+                let contains = contained_absolute || position != "static";
+                self.overflow_extent(&child, contains, right, bottom, true, fixed_outside)?;
+                continue;
+            }
             let entry = self.elements.get(&child)?;
-            if entry.has_text
+            let fact = self.fact(&child)?;
+            if fact.moved || fact.inline_item.is_some() {
+                return None;
+            }
+            let clips = self.clips(&child)?;
+            if entry.has_text && !clips
                 || ["input", "textarea", "select"]
                     .iter()
                     .any(|tag| entry.element.tag.eq_ignore_ascii_case(tag))
             {
                 return None;
             }
-            let fact = self.fact(&child)?;
-            if fact.moved || fact.inline_item.is_some() {
-                return None;
-            }
-            let position = self.position(&child);
-            if position == "fixed" || (position == "absolute" && !contained_absolute) {
-                return None;
-            }
             let node = self.boxes.get(&child).copied()?;
-            let clips = self.clips(&child)?;
-            if recurse {
-                *right = right.max(node.x + node.width);
-                *bottom = bottom.max(node.y + node.height);
-            }
-            let contains = contained_absolute || position != "static";
-            self.overflow_extent(&child, contains, right, bottom, recurse && !clips)?;
+            *right = right.max(node.x + node.width);
+            *bottom = bottom.max(node.y + node.height);
+            let contains = position != "static" || (!clips && contained_absolute);
+            self.overflow_extent(&child, contains, right, bottom, clips, fixed_outside)?;
         }
         Some(())
     }
 
-    /// `scrollWidth`/`scrollHeight` (CSSOM View §4) from a fully proven, text-free subtree.
+    /// `scrollWidth`/`scrollHeight` (CSSOM View §4) from proven contributions to the scrolling area.
     fn scroll_size(&mut self, id: &str, node: &BoxNode) -> Option<(f64, f64)> {
         let entry = self.elements.get(id)?;
         let tag = entry.element.tag.as_str();
@@ -1996,7 +2074,7 @@ impl<'a> Context<'a> {
         let mut right = padding_left + client_width;
         let mut bottom = padding_top + client_height;
         let contained = self.position(id) != "static";
-        self.overflow_extent(id, contained, &mut right, &mut bottom, true)?;
+        self.overflow_extent(id, contained, &mut right, &mut bottom, false, true)?;
         if clips {
             // A scroll container's scrollable overflow also covers its in-flow children's
             // margin boxes plus its end padding. Answer only when that cannot add to the
@@ -3540,6 +3618,7 @@ pub(crate) fn measurement_boxes(
     facts: &LayoutFacts,
     visuals: &BTreeMap<String, Option<VisualRect>>,
     cascade: Option<&sm::BuiltCssCascade>,
+    read_targets: &std::collections::BTreeSet<&str>,
 ) -> (Map<String, Value>, Vec<Value>) {
     let mut ctx = Context {
         elements: BTreeMap::new(),
@@ -3563,6 +3642,7 @@ pub(crate) fn measurement_boxes(
         .collect::<Vec<_>>();
     let mut boxes = Map::new();
     let mut unresolved = Vec::new();
+    let mut trace_budget = 16_384usize;
     for (id, xpath) in ids {
         if boxes.contains_key(&xpath) {
             continue;
@@ -3594,7 +3674,11 @@ pub(crate) fn measurement_boxes(
                 boxes.insert(xpath, value);
             }
             Proof::Unproven(reason) => {
-                unresolved.push(json!({"xpath": xpath, "reasons": [reason]}));
+                let mut row = json!({"xpath": xpath, "reasons": [reason]});
+                if read_targets.contains(xpath.as_str()) {
+                    ctx.trace_blockers(&id, &mut row, &mut trace_budget);
+                }
+                unresolved.push(row);
             }
         }
     }
@@ -3764,7 +3848,7 @@ mod tests {
             "svg".to_owned(),
             Some(translated_visual(20.0, 30.0, 100.0, 100.0)),
         )]);
-        measurement_boxes(&root, &tree, &facts, &visuals, None)
+        measurement_boxes(&root, &tree, &facts, &visuals, None, &Default::default())
     }
 
     fn metric(value: &Value, key: &str) -> f64 {

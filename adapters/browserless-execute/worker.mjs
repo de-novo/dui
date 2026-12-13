@@ -1799,7 +1799,7 @@ function measurementBoxFor(element) {
     boxLookupsAligned = false;
   }
   const box = boxKey === null ? null : layoutMeasurements.boxes[boxKey];
-  return finiteMeasurement(box) ? { key, box } : { key, box: null };
+  return { key, box: finiteMeasurement(box) ? box : null, lookupIndex: index };
 }
 function settledBoxLookups() {
   return boxLookups.map(({ element, xpath: readXpath }) => ({
@@ -1826,7 +1826,7 @@ function recordMeasurementRead(element, api, found, answer) {
     unresolvedMeasurementElements.set(element, prior);
   }
   if (measurementReads.length < 1024) {
-    measurementReads.push({ api, xpath: found.key, status: found.box ? 'known' : 'unknown', answer });
+    measurementReads.push({ api, xpath: found.key, status: found.box ? 'known' : 'unknown', answer, lookupIndex: found.lookupIndex, metricUnavailable: found.metricUnavailable });
   } else {
     measurementReadsTruncated += 1;
   }
@@ -1913,7 +1913,7 @@ function measuredNumber(element, api) {
     }
   }
   if (typeof value !== 'number' || !Number.isFinite(value)) value = NaN;
-  const known = Number.isFinite(value) ? { ...found, box: proofBox } : { ...found, box: null };
+  const known = Number.isFinite(value) ? { ...found, box: proofBox } : { ...found, box: null, metricUnavailable: found.box ? true : undefined };
   recordMeasurementRead(element, api, known, roundedMeasurement(value));
   if (!Number.isFinite(value)) noteNonFiniteLayoutAnswer(element, api);
   return value;
@@ -6606,6 +6606,16 @@ const fatalError = moduleError ?? uncaughtErrors[0] ?? null;
 const failureCode = moduleError
   ? 'execution-module-error'
   : (uncaughtErrors.length > 0 ? 'execution-runtime-error' : null);
+// Bind each read to its own node in the selected snapshot. Read order and box
+// lookup order differ (for example, deterministic text reads need no box).
+const outputLookups = selectedSnapshot?.boxLookups ?? settledBoxLookups();
+const outputReads = (selectedSnapshot?.measurementReads ?? measurementReads).map(({ lookupIndex, ...read }) => {
+  const lookup = outputLookups[lookupIndex];
+  if (read.status === 'unknown' && lookup && lookup.xpath === read.xpath && lookup.settledXpath !== read.xpath) {
+    read.settledXpath = lookup.settledXpath;
+  }
+  return read;
+});
 const result = {
   input: { html: path.resolve(htmlPath), root, projectRoot, baseUrl, isSecureContext: secureContext, width, height, fixedNow, seed, measurementRound: layoutMeasurements.round },
   settledUrl: outputSettledUrl,
@@ -6647,9 +6657,9 @@ const result = {
     round: layoutMeasurements.round,
     count: selectedSnapshot?.measurementReadCount ?? measurementReadCount,
     truncated: selectedSnapshot?.measurementReadsTruncated ?? measurementReadsTruncated,
-    reads: selectedSnapshot?.measurementReads ?? measurementReads,
+    reads: outputReads,
     lookupCount: selectedSnapshot?.boxLookupCount ?? boxLookupCount,
-    lookups: selectedSnapshot?.boxLookups ?? settledBoxLookups(),
+    lookups: outputLookups,
     unresolvedScrolls: selectedSnapshot?.unresolvedScrolls ?? unresolvedScrolls,
     nonFiniteAnswers: {
       count: nonFiniteLayoutAnswers.count,

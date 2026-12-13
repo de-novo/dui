@@ -6005,6 +6005,15 @@ fn attach_canvas_layout_evidence(
     }
 }
 
+// A null settled path means this node was disconnected. Never attribute its
+// failure to another node now occupying the same read-time path.
+fn unknown_read_target(read: &Value) -> Option<&str> {
+    if read["status"] != "unknown" {
+        return None;
+    }
+    read.get("settledXpath").unwrap_or(&read["xpath"]).as_str()
+}
+
 /// Reserve the bounded report for elements the app actually tried to read.
 /// This changes only evidence selection, never the boxes sent to the worker.
 fn limit_measurement_evidence(unresolved: &mut Vec<Value>, reads: &Value) {
@@ -6014,9 +6023,7 @@ fn limit_measurement_evidence(unresolved: &mut Vec<Value>, reads: &Value) {
     }
     let mut order = std::collections::BTreeMap::new();
     for read in reads["reads"].as_array().into_iter().flatten() {
-        if read["status"] == "unknown"
-            && let Some(xpath) = read["xpath"].as_str()
-        {
+        if let Some(xpath) = unknown_read_target(read) {
             let rank = order.len();
             order.entry(xpath).or_insert(rank);
         }
@@ -6128,6 +6135,12 @@ fn measurement_feedback(
             &facts,
             &visuals,
             model.built_css_cascade.as_ref(),
+            &reads["reads"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(unknown_read_target)
+                .collect(),
         ),
         None => (Map::new(), Vec::new()),
     };
@@ -7179,22 +7192,42 @@ pub fn prepare_model(
                 .get("count")
                 .and_then(Value::as_u64)
                 .unwrap_or_default();
-            let expanded =
-                match dui_expand::expand_model(&executed_model, &execution_expand_options) {
-                    Ok(expanded) => expanded,
-                    Err(error) => {
-                        rounds.push(json!({
-                            "round": round,
-                            "measurementInputRound": input_round,
-                            "executorCpuMs": executor_cpu_ms.clone(),
-                            "measurementReads": reads,
-                            "layoutError": format!("expansion-unavailable: {error}"),
-                        }));
-                        stop_reason = Some(format!("expansion-unavailable: {error}"));
-                        break;
-                    }
-                };
+            // A pending callback cannot have changed the attributes used to
+            // calculate its own first entry. Measure this snapshot, then expand
+            // only the final round with the public observer uncertainty guard.
+            let pending_observer =
+                reads["reads"].as_array().into_iter().flatten().any(|read| {
+                    read["api"] == "IntersectionObserver" && read["status"] == "unknown"
+                });
+            let expand = if pending_observer {
+                dui_expand::expand_for_layout_feedback
+            } else {
+                dui_expand::expand_model
+            };
+            let expanded = match expand(&executed_model, &execution_expand_options) {
+                Ok(expanded) => expanded,
+                Err(error) => {
+                    rounds.push(json!({
+                        "round": round,
+                        "measurementInputRound": input_round,
+                        "executorCpuMs": executor_cpu_ms.clone(),
+                        "measurementReads": reads,
+                        "layoutError": format!("expansion-unavailable: {error}"),
+                    }));
+                    stop_reason = Some(format!("expansion-unavailable: {error}"));
+                    break;
+                }
+            };
             let feedback_model = annotated_feedback_model(&expanded.model, model_path);
+            let publish = || {
+                if pending_observer {
+                    drop(expanded);
+                    dui_expand::expand_model(&executed_model, &execution_expand_options)
+                        .map_err(|error| failure(3, &error.to_string()))
+                } else {
+                    Ok(expanded)
+                }
+            };
             let (feedback, canvas_sizes) = match measurement_feedback(
                 &mut reads,
                 &feedback_model,
@@ -7213,7 +7246,7 @@ pub fn prepare_model(
                         "layoutError": error,
                     }));
                     stop_reason = Some(error);
-                    final_expanded = Some(expanded);
+                    final_expanded = Some(publish()?);
                     break;
                 }
             };
@@ -7233,14 +7266,12 @@ pub fn prepare_model(
                 "unresolvedMeasurementEvidence": feedback.get("unresolved").cloned().unwrap_or_else(|| json!([])),
                 "fixedPoint": fixed_point,
             }));
-            final_expanded = Some(expanded);
-            if fixed_point {
-                converged = true;
+            if fixed_point || round == LAYOUT_BRIDGE_MAX_ROUNDS {
+                converged = fixed_point;
+                final_expanded = Some(publish()?);
                 break;
             }
-            if round == LAYOUT_BRIDGE_MAX_ROUNDS {
-                break;
-            }
+            drop(publish);
             let mut next_feedback = feedback;
             next_feedback["round"] = json!(round);
             next_feedback["lookups"] = lookups.clone();

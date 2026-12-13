@@ -1325,6 +1325,45 @@ observer.observe(box);
 }
 
 #[test]
+fn observer_can_measure_before_its_own_callback_changes_attributes() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const style = document.createElement('style');
+style.textContent = '.card { width:42px; height:20px; } .card:not([pending]) { animation: reveal 1s both; } @keyframes reveal { from { width:1px; } to { width:80px; } }';
+document.head.appendChild(style);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const card = document.createElement('div');
+card.className = 'card';
+card.setAttribute('pending', 'true');
+root.appendChild(card);
+document.body.appendChild(root);
+new IntersectionObserver(([entry]) => {
+  card.setAttribute('data-first-width', String(entry.boundingClientRect.width));
+}).observe(card);
+"#,
+    );
+    let out = directory.path().join("expanded.json");
+    let report = directory.path().join("report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&report);
+    assert_eq!(report["layoutBridge"]["converged"], true);
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let card = find_element_by_class(&root, "card").expect("observed card");
+    assert_eq!(
+        card["props"]["data-first-width"]["value"], "42",
+        "{}",
+        report["measurementReads"]
+    );
+}
+
+#[test]
 fn hidden_lazy_image_intersection_is_known_not_intersecting() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_fixture(
@@ -1475,6 +1514,62 @@ document.body.appendChild(other);
     let bridge = &report["layoutBridge"];
     assert_eq!(bridge["converged"], true, "{bridge}");
     assert!(!bridge.to_string().contains("\"lookups\""), "{bridge}");
+}
+
+#[test]
+fn layout_reads_track_removed_and_moved_nodes_and_multiple_blockers() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const transient = document.createElement('main');
+document.body.appendChild(transient);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+root.innerHTML = '<div style="contain:size"><div style="contain:layout"><i></i></div></div>';
+document.body.appendChild(root);
+transient.getBoundingClientRect();
+root.querySelector('i').getBoundingClientRect();
+transient.remove();
+"#,
+    );
+    let out = directory.path().join("out.json");
+    let report = directory.path().join("report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+    let report = report_json(&report);
+    let round = report["layoutBridge"]["rounds"]
+        .as_array()
+        .expect("rounds")
+        .last()
+        .expect("last");
+    let reads = round["measurementReads"]["reads"]
+        .as_array()
+        .expect("reads");
+    assert!(
+        reads
+            .iter()
+            .any(|r| r.get("settledXpath") == Some(&Value::Null)),
+        "{reads:?}"
+    );
+    let moved = reads
+        .iter()
+        .find(|r| r["xpath"].as_str().is_some_and(|x| x.ends_with("/i[1]")))
+        .expect("read");
+    assert!(
+        moved["settledXpath"]
+            .as_str()
+            .is_some_and(|x| x.contains("/main[1]/")),
+        "{moved}"
+    );
+    let entry = round["unresolvedMeasurementEvidence"]
+        .as_array()
+        .expect("evidence")
+        .iter()
+        .find(|e| e["xpath"] == moved["settledXpath"])
+        .expect("settled target");
+    assert!(entry["blockingBoxes"].as_array().expect("blockers").iter().any(|b|b["count"]==2 && b["reason"].as_str().is_some_and(|s|s.contains("contain"))),"{entry}");
+    assert_eq!(moved["status"], "unknown");
 }
 
 #[test]
@@ -2017,6 +2112,72 @@ if (clip.offsetWidth < clip.scrollWidth) status.setAttribute('data-overflow', 'y
     );
     let expanded = fs::read_to_string(&out).expect("expanded output");
     assert!(!expanded.contains("data-overflow"), "{expanded}");
+}
+
+#[test]
+fn scroll_metrics_exclude_only_proven_clipped_or_viewport_fixed_content() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const style = document.createElement('style');
+style.textContent = '* { backface-visibility:hidden; -webkit-backface-visibility:hidden; } .port { position:relative; width:100px; height:40px; overflow:auto; } .layer { width:20px; height:10px; } .clip { overflow:hidden; } .positioned { position:relative; } .fixed { position:fixed; left:1000px; top:0; width:20px; height:10px; } .absolute { position:absolute; left:1000px; top:0; width:20px; height:10px; } .transform { transform:translateZ(0); }';
+document.head.appendChild(style);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+document.body.appendChild(root);
+for (const [portClass, layerClass, content] of [
+    ['', 'clip positioned', 'text'],
+    ['', 'clip', 'text'],
+    ['', '', 'fixed'],
+    ['transform', '', 'fixed'],
+    ['', '', 'text'],
+    ['', 'clip', 'absolute'],
+    ['', 'clip positioned', 'absolute'],
+    ['', 'clip positioned', 'break'],
+    ['', '', 'break'],
+]) {
+    const port = document.createElement('div');
+    port.className = 'port ' + portClass;
+    const layer = document.createElement('div');
+    layer.className = 'layer ' + layerClass;
+    const item = document.createElement('div');
+    if (content === 'break') item.appendChild(document.createElement('br'));
+    else if (content === 'text') item.textContent = 'unmeasured text beyond the clip';
+    else item.className = content;
+    layer.appendChild(item);
+    port.appendChild(layer);
+    root.appendChild(port);
+}
+for (const port of root.children) void port.scrollWidth;
+"#,
+    );
+    let out = directory.path().join("expanded.json");
+    let report = directory.path().join("report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&report);
+    let reads = report["measurementReads"]["reads"]
+        .as_array()
+        .expect("reads")
+        .iter()
+        .filter(|r| r["api"] == "scrollWidth")
+        .collect::<Vec<_>>();
+    assert_eq!(reads.len(), 9, "{reads:?}");
+    for (read, known) in reads
+        .iter()
+        .zip([true, true, true, false, false, false, true, true, false])
+    {
+        if known {
+            assert_eq!(read["answer"], 100, "{reads:?}");
+        } else {
+            assert_eq!(read["status"], "unknown", "{reads:?}");
+            assert_eq!(read["metricUnavailable"], true, "{reads:?}");
+        }
+    }
 }
 
 /// Layout is not local: a box whose own styles are all proven still moves when an earlier
