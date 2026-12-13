@@ -62,6 +62,36 @@
 
 收集 iOS 证据时，将应用的模拟器构建安装到 iPhone 模拟器，确认路由的预期内容可见后截图。记录逻辑宽度、PNG 尺寸、实际路由和应用修订版本。模拟器测试使用公开样本数据。默认在运行器上验证图像。只有明确请求时才导出 PNG，保留一天。
 
+### 只读查看器覆盖情况
+
+使用已构建的项目，将以下内容保存到被检查项目以外的 `viewer.json`。将规范和报告放在仓库根目录并在那里运行以下命令，或调整路径。将 `DUI_BIN` 设为生成地图时使用的可执行文件（默认为 `target/debug/dui`）。仅在回放时执行构建好的客户端。每次执行都使用独立的临时主目录和 `DUI_OFFLINE=1`。源文件和归档保持不变。
+
+```json
+{
+  "viewports": [[390, 844], [1440, 920]],
+  "apps": [{
+    "id": "products",
+    "map": "products-map.json",
+    "language": "en",
+    "expect": {
+      "/en/products/tea": {"locale": "en", "heading": "Green tea", "links": ["/ko/products/rice"]},
+      "/ko/products/rice": {"locale": "ko", "heading": "이천 쌀", "links": ["/en/products/tea"]}
+    }
+  }]
+}
+```
+
+```sh
+dui map examples/locale-products > products-map.json
+node scripts/viewer-coverage.mts viewer.json > coverage.json
+node scripts/viewer-coverage.mts viewer.json --app=products --route=/ko/products/rice > one.json
+node scripts/viewer-coverage.mts --summary coverage.json
+```
+
+每个应用使用 `dui map` 的 JSON 输出。路径相对于规范文件。对于独立静态构建，请将 `root` 指向提供服务的目录。默认使用归档中的 `browserless-next`。报告记录模型和构建的 SHA-256 摘要。将 `build` 设为已记录的构建摘要即可要求匹配。添加 `times: [500]` 可在组合状态之外回放提供的时间点（毫秒）。已映射单元格的语言优先于 `language`。还可指定预期源文件（`source`）和必需的元素名称（`controls`）。
+
+报告分别记录屏幕和组件清单、局部槽位、稳定后的文本或控件、指向已映射路径的链接、语言、时间选择、缺失资源和布局读取。链接无法证明点击成功。像素、身份验证和交互仍为未测试。内容摘要可以标记可能重复的外壳，但无法证明可见性或渲染保真度。前序测量和非有限值写入只表示先后顺序。各阻碍因素计数可能重叠。筛选范围外可执行的用例保留为未测试。对已保存的报告使用 `--summary` 即可分析而不重新执行。报告包含项目路径和诊断证据，请保留在本地。
+
 ### 按路径规划语言
 
 在 Web 清单（`dui.json`）的顶层使用 `routeLocales` 为每个精确匹配的路径选择一种语言。它不会创建路径。查询字符串和片段不改变绑定。每个值必须是语言标签，且当 `locales` 列表非空时必须在其中。未绑定的路径保留原有语言选项。

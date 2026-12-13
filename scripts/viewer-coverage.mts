@@ -1,0 +1,558 @@
+// Read-only viewer evidence. A rendered route, a possible link and a tested
+// transition are three different observations.
+import { createHash } from "node:crypto";
+import { readFileSync, realpathSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { digest, replay, type Job } from "./viewer-replay.mts";
+
+type Raw = Record<string, any>;
+type Expectation = {
+  heading?: string;
+  links?: string[];
+  source?: string;
+  controls?: string[];
+  locale?: string;
+};
+type Screen = {
+  id: string;
+  route?: string;
+  routeTemplate?: string;
+  component: string;
+  location?: { file: string; line: number };
+};
+type App = {
+  id: string;
+  map: string;
+  root?: string;
+  build?: string;
+  language: string;
+  times?: number[];
+  expect?: Record<string, Expectation>;
+};
+type Plan = { job: Job; source?: string; screen: string; blocked?: string; expected: Expectation };
+const hash = (data: string | Buffer) => createHash("sha256").update(data).digest("hex");
+const normalize = (text: string) => text.trim().replace(/\s+/g, " ");
+const read = (file: string) => JSON.parse(readFileSync(file, "utf8"));
+
+export function plan(app: App, screens: Screen[], cells: Raw[], sizes: [number, number][]): Plan[] {
+  const routes = new Map<string, Screen[]>();
+  for (const screen of screens) {
+    const key = screen.route ?? screen.routeTemplate ?? screen.id;
+    if (!routes.has(key)) routes.set(key, []);
+    routes.get(key)!.push(screen);
+  }
+  for (const path of Object.keys(app.expect ?? {})) if (!routes.has(path)) routes.set(path, []);
+  const cases: Plan[] = [];
+  for (const [route, entries] of routes) {
+    const target = entries.length === 1 ? entries[0] : undefined;
+    const expected = app.expect?.[route] ?? {};
+    const locales = new Set<string>(
+      cells.filter((c) => c.path === route && c.locale).map((c) => c.locale),
+    );
+    const locale = locales.values().next().value ?? app.language;
+    const blocked =
+      entries.length > 1
+        ? "ambiguous-route"
+        : !target
+          ? "missing-route"
+          : !target.route ||
+              !route.startsWith("/") ||
+              route.startsWith("//") ||
+              /\/(?:[:*]|\[)/.test(route)
+            ? "unbound-route"
+            : !target.component
+              ? "missing-component"
+              : locales.size > 1
+                ? "ambiguous-locale"
+                : !locale
+                  ? "missing-locale"
+                  : undefined;
+    for (const [width, height] of sizes)
+      for (const timeMs of [undefined, ...(app.times ?? [])]) {
+        cases.push({
+          job: { component: target?.component ?? "", route, locale, width, height, timeMs },
+          screen: target?.id ?? "",
+          source: target?.location?.file,
+          expected,
+          blocked,
+        });
+      }
+  }
+  return cases;
+}
+
+// Match both the starting and final URL. Only use the hash as a route when
+// the runtime observed a hash router. A redirect is not proof of the entry.
+function routeOf(url: URL, hashMode: boolean) {
+  if (url.search) return null;
+  if (hashMode) return url.hash.startsWith("#/") ? url.hash.slice(1) : null;
+  return url.hash ? null : url.pathname;
+}
+function matchesEntry(d: Raw, route: string) {
+  try {
+    const start = new URL(d.input.baseUrl),
+      end = new URL(d.location.href);
+    const hashMode = d.routing?.observedMode === "hash";
+    return (
+      start.origin === end.origin &&
+      start.pathname === end.pathname &&
+      routeOf(start, hashMode) === route &&
+      routeOf(end, hashMode) === route
+    );
+  } catch {
+    return false;
+  }
+}
+function content(tree: Raw, path: string, paths: Set<string>, hashMode: boolean) {
+  const links = new Set<string>(),
+    controls = new Set<string>(),
+    headings = new Set<string>();
+  const tokens: string[] = [];
+  let textNodes = 0,
+    unmappedLinks = 0;
+  function visit(n: Raw) {
+    const a = n.attributes ?? {};
+    if (
+      ["head", "style", "script", "template", "noscript"].includes(n.tag) ||
+      a.hidden != null ||
+      a["aria-hidden"] === "true" ||
+      /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)\s*(?:;|$)/i.test(a.style ?? "")
+    )
+      return;
+    if (n.kind === "text" && typeof n.value === "string") {
+      const value = normalize(n.value);
+      if (value) {
+        tokens.push(value);
+        textNodes++;
+      }
+      return;
+    }
+    const start = tokens.length;
+    if (n.tag === "a" && typeof a.href === "string" && a.href.trim()) {
+      try {
+        const url = new URL(a.href, path);
+        const route = routeOf(url, hashMode);
+        if (
+          url.origin === new URL(path).origin &&
+          (!hashMode || url.pathname === new URL(path).pathname) &&
+          route &&
+          paths.has(route)
+        )
+          links.add(route);
+        else unmappedLinks++;
+      } catch {
+        unmappedLinks++;
+      }
+    }
+    if (
+      ["form", "button", "input", "select", "textarea", "canvas", "dialog"].includes(n.tag) &&
+      a.type !== "hidden"
+    ) {
+      controls.add(n.tag);
+      tokens.push("<" + n.tag + ">");
+    }
+    for (const child of n.children ?? []) visit(child);
+    if (n.tag === "h1") headings.add(normalize(tokens.slice(start).join(" ")));
+  }
+  visit(tree);
+  return {
+    headings,
+    controls,
+    links,
+    unmappedLinks,
+    textNodes,
+    signature: tokens.length ? hash(JSON.stringify(tokens)) : null,
+  };
+}
+
+// A write can follow a read of a node that subsequently moved or vanished.
+// Use evidence from that round only. Precedence is not data-flow attribution.
+function sizingTrace(m: Raw | undefined, round: Raw | undefined) {
+  const firstWrite = m?.nonFiniteDimensions?.writes?.[0];
+  const index = firstWrite
+    ? firstWrite.precedingNonFiniteRead
+    : m?.nonFiniteAnswers?.first?.readIndex;
+  const read = index ? m?.reads?.[index - 1] : undefined;
+  const target = read && Object.hasOwn(read, "settledXpath") ? read.settledXpath : read?.xpath;
+  // xpathAbsentFromSettledModel describes the original path, not a moved node.
+  const moved = Boolean(target && target !== read?.xpath);
+  const missingAtSettle = target === null || (!moved && read?.xpathAbsentFromSettledModel === true);
+  const evidence =
+    target && !missingAtSettle
+      ? round?.unresolvedMeasurementEvidence?.find((e: Raw) => e.xpath === target)
+      : undefined;
+  const causes = new Set<string>();
+  for (const entry of evidence?.blockingBoxes ?? []) causes.add(entry.reason);
+  if (!causes.size && evidence?.reasons?.length) causes.add(evidence.reasons[0]);
+  return {
+    firstWrite: firstWrite
+      ? { property: firstWrite.property, afterRead: firstWrite.afterRead }
+      : null,
+    precedingRead: read
+      ? {
+          index,
+          api: read.api,
+          moved,
+          missingAtSettle,
+        }
+      : null,
+    causes: [...causes].sort(),
+  };
+}
+
+function measurement(details: Raw) {
+  const m = details.measurementReads;
+  const rounds = details.layoutBridge?.rounds ?? [];
+  const round = rounds.at(-1);
+  return {
+    reads: m?.count ?? null,
+    nonFinite: m?.nonFiniteAnswers?.count ?? null,
+    pending: m?.pendingResizes ?? null,
+    unresolved: round?.unresolvedMeasurements ?? null,
+    sizeOnly: round?.sizeOnlyBoxes ?? null,
+    converged: details.layoutBridge?.converged ?? null,
+    ...sizingTrace(m, round),
+    writeHistory: rounds
+      .filter((r: Raw) => r.measurementReads?.nonFiniteDimensions?.writes?.length)
+      .map((r: Raw) => ({ round: r.round, ...sizingTrace(r.measurementReads, r) })),
+  };
+}
+
+export function assess(item: Plan, raw: Raw | undefined, paths: Set<string>, root: string) {
+  const { job, expected } = item;
+  const base = {
+    ...job,
+    state: job.timeMs === undefined ? "combined" : "time:" + job.timeMs,
+    expectations: Object.keys(expected).sort(),
+    screen: item.screen,
+    source: item.source,
+    sourceMatch: !item.source
+      ? "unknown"
+      : !expected.source
+        ? "recorded"
+        : item.source === expected.source
+          ? "matched"
+          : "mismatch",
+    elapsedMs: raw?.elapsedMs ?? null,
+    interaction: "untested",
+    pixels: "untested",
+    authentication: "untested",
+  };
+  const stop = (reason: string, execution = "blocked") => ({
+    ...base,
+    execution,
+    reason,
+    content: "unknown",
+    localeMatch: "unknown",
+    expectationMatch: Object.keys(expected).length ? "unknown" : "unspecified",
+    links: [],
+    stateMatch: "unknown",
+  });
+  if (item.blocked) return stop(item.blocked);
+  if (!raw) return stop("not-run", "untested");
+  if (
+    !raw.job ||
+    ([...Object.keys(job), ...Object.keys(raw.job)] as (keyof Job)[]).some(
+      (k) => raw.job[k] !== job[k],
+    )
+  )
+    return stop("case-mismatch");
+  if (raw.status !== "executed") {
+    const failure = raw.details?.failure;
+    const method = failure?.error?.message?.match(
+      /\.([A-Za-z][a-zA-Z0-9]{0,63}) is not a function$/,
+    )?.[1];
+    const reason = method
+      ? "missing-method:" + method
+      : (raw.failure ?? failure?.code ?? raw.status);
+    // Group recurring runtime diagnostics without publishing message payloads.
+    const message = failure?.error?.message;
+    const diagnostic =
+      typeof message === "string"
+        ? hash(message.replace(/https?:\/\/[^\s]+/g, "<url>"))
+        : undefined;
+    return {
+      ...stop(reason, raw.status === "unsupported" ? "unsupported" : "blocked"),
+      diagnostic,
+    };
+  }
+  const d = raw.details;
+  if (
+    !d?.input ||
+    !raw.expanded ||
+    !d.tree ||
+    !d.completedWithoutFatalError ||
+    !d.settled ||
+    d.moduleError ||
+    d.uncaughtErrors?.length
+  )
+    return stop("incomplete-execution");
+  if (
+    raw.component !== job.component ||
+    d.input.width !== job.width ||
+    d.input.height !== job.height ||
+    d.input.root !== root
+  )
+    return stop("input-mismatch");
+  const location = d.location;
+  if (!matchesEntry(d, job.route)) return stop("different-destination");
+  const selection = d.timeStates?.selection;
+  if (
+    !d.timeStates ||
+    d.timeStates.selectionError ||
+    (job.timeMs === undefined ? selection !== null : selection?.timeMs !== job.timeMs)
+  )
+    return stop("state-mismatch");
+  const dom = content(d.tree, location.href, paths, d.routing?.observedMode === "hash");
+  const lang = d.tree.attributes?.lang;
+  const localeMatch =
+    typeof lang !== "string" || !lang
+      ? "unknown"
+      : lang.toLowerCase() === (expected.locale ?? job.locale).toLowerCase()
+        ? "matched"
+        : "mismatch";
+  const failed = d.network?.failed?.length ?? null,
+    pending = d.network?.pending?.length ?? null;
+  const layout = measurement(d);
+  const blockers = new Set<string>();
+  if (!dom.signature) blockers.add("no-content-evidence");
+  if (base.sourceMatch === "mismatch" || !item.source) blockers.add("source-" + base.sourceMatch);
+  if (localeMatch !== "matched") blockers.add("locale-" + localeMatch);
+  if (failed == null || pending == null) blockers.add("resource-evidence-missing");
+  for (const request of [...(d.network?.failed ?? []), ...(d.network?.pending ?? [])])
+    blockers.add("resource-unavailable:" + (request.type ?? "unknown"));
+  if (layout.reads === null) blockers.add("measurement-evidence-missing");
+  if (d.errors?.length) blockers.add("runtime-diagnostic");
+  if (raw.verification) blockers.add(raw.verification);
+  if (layout.nonFinite || layout.pending || layout.converged === false)
+    blockers.add("layout-read-unknown");
+  const unmet = new Set<string>();
+  if (expected.heading && !dom.headings.has(normalize(expected.heading)))
+    unmet.add("heading-mismatch");
+  if (expected.links?.some((link) => !dom.links.has(link))) unmet.add("missing-link");
+  if (expected.controls?.some((tag) => !dom.controls.has(tag))) unmet.add("missing-control");
+  for (const reason of unmet) blockers.add(reason);
+  if (expected.source && base.sourceMatch !== "matched") unmet.add("source-" + base.sourceMatch);
+  if (expected.locale && localeMatch !== "matched") unmet.add("locale-" + localeMatch);
+  return {
+    ...base,
+    execution: "executed",
+    expectationMatch: !base.expectations.length ? "unspecified" : unmet.size ? "unmet" : "matched",
+    content: dom.signature ? "observed" : "unknown",
+    signature: dom.signature,
+    localeMatch,
+    documentLanguage: lang ?? null,
+    stateMatch: "matched",
+    offeredTimes: d.timeStates.offered?.map((s: Raw) => s.timeMs) ?? [],
+    truncatedStates: Boolean(d.timeStates.capped || d.timeStates.beyondHorizon),
+    controls: [...dom.controls].sort(),
+    links: [...dom.links].sort(),
+    unmappedLinks: dom.unmappedLinks,
+    textNodes: dom.textNodes,
+    failed,
+    pending,
+    layout,
+    blockers: [...blockers].sort(),
+  };
+}
+
+export function summarize(rows: Raw[]) {
+  const groups = new Map<string, Set<string>>(),
+    counts: Record<string, number> = Object.create(null);
+  const causes = new Map<string, { apps: Set<string>; flows: Set<string>; cases: number }>();
+  for (const r of rows) {
+    counts[r.execution] = (counts[r.execution] ?? 0) + 1;
+    const flow = JSON.stringify([r.app, r.route, r.locale, r.state]);
+    const reasons = new Set<string>([...(r.blockers ?? []), ...(r.layout?.causes ?? [])]);
+    if (r.layout?.firstWrite) reasons.add("non-finite-sizing-write");
+    if (r.layout?.precedingRead?.missingAtSettle) reasons.add("read-target-not-in-settled-model");
+    if (r.reason && r.execution !== "untested") reasons.add(r.reason);
+    if (r.diagnostic) reasons.add("diagnostic:" + r.diagnostic);
+    for (const reason of reasons) {
+      if (!causes.has(reason)) causes.set(reason, { apps: new Set(), flows: new Set(), cases: 0 });
+      const c = causes.get(reason)!;
+      c.apps.add(r.app);
+      c.flows.add(flow);
+      c.cases++;
+    }
+    if (!r.signature) continue;
+    const key = JSON.stringify([r.app, r.build, r.state, r.locale, r.width, r.height, r.signature]);
+    if (!groups.has(key)) groups.set(key, new Set());
+    groups.get(key)!.add(r.route);
+  }
+  return {
+    counts,
+    expectations: {
+      matched: rows.filter((r) => r.expectationMatch === "matched").length,
+      unmet: rows.filter((r) => r.expectationMatch === "unmet").length,
+      unknown: rows.filter((r) => r.expectationMatch === "unknown").length,
+      unspecified: rows.filter((r) => r.expectationMatch === "unspecified").length,
+    },
+    localeMatches: rows.filter((r) => r.localeMatch === "matched").length,
+    unknownContent: rows.filter((r) => r.content === "unknown").length,
+    untestedInteractions: rows.filter((r) => r.interaction === "untested").length,
+    elapsedMs: rows.reduce((total, r) => total + (r.elapsedMs ?? 0), 0),
+    contentObserved: rows.filter((r) => r.content === "observed").length,
+    blockers: [...causes]
+      .map(([reason, c]) => ({
+        reason,
+        apps: [...c.apps].sort(),
+        flows: c.flows.size,
+        cases: c.cases,
+      }))
+      .sort(
+        (a, b) =>
+          b.apps.length - a.apps.length ||
+          b.flows - a.flows ||
+          b.cases - a.cases ||
+          a.reason.localeCompare(b.reason),
+      ),
+    repeatedContent: [...groups]
+      .filter(([, paths]) => paths.size > 1)
+      .map(([key, paths]) => {
+        const [app, build, state, locale, width, height] = JSON.parse(key);
+        return { app, build, state, locale, width, height, routes: [...paths].sort() };
+      }),
+  };
+}
+
+function instances(node: Raw, out = new Set<string>()) {
+  if (node.kind === "instance" && typeof node.component === "string") out.add(node.component);
+  for (const child of node.children ?? []) instances(child, out);
+  return out;
+}
+
+type Filter = { app?: string; route?: string };
+export async function collect(file: string, filter: Filter = {}, execute: typeof replay = replay) {
+  const spec = read(file);
+  const dir = dirname(file);
+  const binary = resolve(process.env.DUI_BIN ?? join(import.meta.dirname, "../target/debug/dui"));
+  const sizes: [number, number][] = spec.viewports ?? [
+    [390, 844],
+    [1440, 920],
+  ];
+  if (
+    !Array.isArray(sizes) ||
+    !sizes.length ||
+    sizes.some(
+      (s) =>
+        !Array.isArray(s) || s.length !== 2 || s.some((n) => !Number.isSafeInteger(n) || n <= 0),
+    ) ||
+    new Set(sizes.map((s) => s.join("x"))).size !== sizes.length
+  )
+    throw new Error("Expected unique positive viewport pairs");
+  const apps: App[] = spec.apps;
+  if (!Array.isArray(apps) || !apps.length || new Set(apps.map((a) => a.id)).size !== apps.length)
+    throw new Error("Expected unique application IDs");
+  const rows: Raw[] = [];
+  const projects: Raw[] = [];
+  let selected = 0;
+  for (const app of apps) {
+    if (
+      !app.id ||
+      !app.language ||
+      !app.map ||
+      app.times?.some((t) => !Number.isSafeInteger(t) || t < 0) ||
+      new Set(app.times).size !== (app.times ?? []).length
+    )
+      throw new Error("Invalid app, language or time selection");
+    for (const [route, expected] of Object.entries(app.expect ?? {})) {
+      if (
+        !expected ||
+        Array.isArray(expected) ||
+        typeof expected !== "object" ||
+        Object.entries(expected).some(([key, value]) => {
+          if (key === "links" || key === "controls")
+            return (
+              !Array.isArray(value) ||
+              !value.length ||
+              value.some((v) => typeof v !== "string" || !v.trim())
+            );
+          return (
+            !["heading", "locale", "source"].includes(key) ||
+            typeof value !== "string" ||
+            !value.trim()
+          );
+        })
+      )
+        throw new Error("Invalid viewer expectation: " + route);
+    }
+    const report = read(resolve(dir, app.map));
+    const archive = resolve(dirname(resolve(dir, app.map)), report.output);
+    const model = join(archive, "source-model.json");
+    const root = resolve(dir, app.root ?? join(archive, "browserless-next"));
+    const modelBytes = readFileSync(model);
+    const source = JSON.parse(modelBytes.toString("utf8"));
+    const plans = plan(app, source.screens, report.cells ?? [], sizes);
+    const paths = new Set(plans.filter((p) => !p.blocked).map((p) => p.job.route));
+    const byComponent = new Map<string, Raw>(source.components.map((c: Raw) => [c.id, c]));
+    let build: string | null = null;
+    try {
+      build = digest(root);
+    } catch {
+      /* A missing build is still a discovery result. */
+    }
+    if (app.build && build && app.build !== build)
+      throw new Error("Build digest mismatch: " + app.id);
+    const modelHash = hash(modelBytes);
+    const components = source.components.map((c: Raw) => ({
+      id: c.id,
+      instances: [...instances(c.root)].sort(),
+      slots: (c.slots ?? []).map((slot: Raw) => ({ id: slot.id, kind: slot.kind })),
+    }));
+    const inventory = source.screens.map((s: Screen) => ({
+      screen: s.id,
+      route: s.route ?? s.routeTemplate,
+      component: s.component,
+      source: s.location?.file,
+      line: s.location?.line,
+      instances: [...instances(byComponent.get(s.component)?.root ?? {})].sort(),
+    }));
+    projects.push({
+      app: app.id,
+      revision: report.snapshot?.commit,
+      build,
+      modelHash,
+      inventory,
+      components,
+    });
+    for (const entry of plans) {
+      const active =
+        (!filter.app || app.id === filter.app) &&
+        (!filter.route || entry.job.route === filter.route);
+      if (active) selected++;
+      if (!entry.blocked && !byComponent.has(entry.job.component))
+        entry.blocked = "missing-component";
+      if (!entry.blocked && !build) entry.blocked = "missing-build";
+      const raw =
+        active && !entry.blocked
+          ? await execute(binary, model, entry.job, app.root ? root : undefined)
+          : undefined;
+      rows.push({ app: app.id, build, ...assess(entry, raw, paths, root) });
+    }
+    if (build && (digest(root) !== build || hash(readFileSync(model)) !== modelHash))
+      throw new Error("Replay inputs changed during execution: " + app.id);
+  }
+  if (!selected) throw new Error("No matching viewer cases");
+  return { version: 1, projects, rows, summary: summarize(rows) };
+}
+
+if (import.meta.main) {
+  const [file, ...args] = process.argv.slice(2);
+  if (file === "--summary" && args.length === 1) {
+    const saved = read(args[0]);
+    if (saved.version !== 1 || !Array.isArray(saved.rows))
+      throw new Error("Expected viewer coverage v1");
+    console.log(JSON.stringify(summarize(saved.rows), null, 2));
+  } else {
+    if (!file || args.some((a) => !/^--(route|app)=.+/.test(a)))
+      throw new Error(
+        "Usage: node scripts/viewer-coverage.mts SPEC.json [--app=ID] [--route=/path]",
+      );
+    const report = await collect(realpathSync(file), {
+      app: args.find((a) => a.startsWith("--app="))?.slice(6),
+      route: args.find((a) => a.startsWith("--route="))?.slice(8),
+    });
+    console.log(JSON.stringify(report, null, 2));
+  }
+}
