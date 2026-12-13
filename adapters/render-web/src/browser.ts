@@ -58,6 +58,8 @@ const RENDERER_CSS = `
 .dui-overlay{display:grid}
 .dui-overlay>*{grid-area:1/1}
 .dui-placeholder{--dui-placeholder-badge-start:0px;--dui-placeholder-badge-end:0px;display:inline-block;min-width:20px;min-height:16px;max-width:100%;box-sizing:border-box;padding:1px 4px;border:1px dashed var(--dui-placeholder-border,#737373);border-radius:3px;background-color:var(--dui-placeholder-fill,#f5f5f5);background-image:repeating-linear-gradient(135deg,transparent 0,transparent 5px,var(--dui-placeholder-hatch,rgba(0,0,0,.045)) 5px,var(--dui-placeholder-hatch,rgba(0,0,0,.045)) 6px);font:11px/1.4 ui-monospace,monospace;overflow:hidden;vertical-align:baseline;position:relative}
+.dui-placeholder.dui-zero-image-width{min-width:0;padding-left:0;padding-right:0;border-left-width:0;border-right-width:0}
+.dui-placeholder.dui-zero-image-height{min-height:0;padding-top:0;padding-bottom:0;border-top-width:0;border-bottom-width:0}
 .dui-placeholder-reason{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);visibility:hidden}
 .dui-placeholder-content{position:absolute;inset:1px calc(4px + var(--dui-placeholder-badge-end)) 1px calc(4px + var(--dui-placeholder-badge-start));display:flex;align-items:center;justify-content:flex-start;gap:3px;min-width:0;overflow:hidden;color:var(--dui-placeholder-ink,#404040);white-space:nowrap;pointer-events:none}
 .dui-placeholder-region .dui-placeholder-content{justify-content:center}
@@ -2653,13 +2655,21 @@ function nonNegativeIntegerAttribute(value: unknown): number | undefined {
   return Number.isInteger(number) && number >= 0 ? number : undefined;
 }
 
-function applyImageFallbackDimensions(entry: RenderedElement): void {
-  if (
-    !entry.element.classList.contains("dui-placeholder") ||
-    entry.imageFallbackWidth === undefined ||
-    entry.imageFallbackHeight === undefined
-  )
-    return;
+function applyImageFallbackDimensions(entry: RenderedElement, values: StyleValues): void {
+  const { element, node } = entry;
+  if (!element.classList.contains("dui-placeholder")) return;
+  // A missing asset can still have a known zero axis. Only remove the diagnostic's
+  // own minimum and decoration. Unknown replaced sizes can also serialize as 0px.
+  if (node.tag === "img" || node.role === "image") {
+    for (const axis of ["width", "height"] as const) {
+      const size = values[axis];
+      element.classList.toggle(
+        `dui-zero-image-${axis}`,
+        size?.kind === "length" && size.value === 0 && Number.parseFloat(element.style[axis]) === 0,
+      );
+    }
+  }
+  if (entry.imageFallbackWidth === undefined || entry.imageFallbackHeight === undefined) return;
   if (!entry.element.style.aspectRatio)
     entry.element.style.aspectRatio = `${entry.imageFallbackWidth} / ${entry.imageFallbackHeight}`;
   if (!entry.element.style.width && !entry.element.style.height) {
@@ -3102,7 +3112,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
         computed.values,
         computed.unresolved,
       );
-      applyImageFallbackDimensions(entry);
+      applyImageFallbackDimensions(entry, computed.values);
       const unresolved = elementUnresolvedIssues(entry.node, computed.unresolved);
       const hasUnresolvedVisibility = unresolved.some((issue) => issue.property === "visibility");
       entry.element.dataset.duiUnresolved = unresolvedDataset(unresolved);
@@ -3373,7 +3383,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       clearSolidPaint(element);
     }
     neutralizeUnprovenReplacedSize(element, node, computed.values, computed.unresolved);
-    applyImageFallbackDimensions(renderedEntry);
+    applyImageFallbackDimensions(renderedEntry, computed.values);
     const unresolved = elementUnresolvedIssues(node, computed.unresolved);
     const hasUnresolvedVisibility = unresolved.some((issue) => issue.property === "visibility");
     element.dataset.duiUnresolved = unresolvedDataset(unresolved);

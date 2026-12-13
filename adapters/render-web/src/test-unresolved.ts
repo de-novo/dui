@@ -3017,7 +3017,27 @@ async function main(): Promise<void> {
             kind: "element",
             id: "image-root",
             tag: "main",
-            children: [missingAsset("image-known", 37, 23), missingAsset("image-unknown")],
+            children: [
+              missingAsset("image-known", 37, 23),
+              missingAsset("image-unknown"),
+              {
+                ...missingAsset("image-buffer"),
+                props: { "aria-hidden": { kind: "literal", value: "true" } },
+                style: [
+                  declaration("position", { kind: "keyword", value: "absolute" }),
+                  declaration("width", { kind: "length", unit: "px", value: 0 }),
+                  declaration("height", { kind: "length", unit: "px", value: 18 }),
+                ],
+              },
+              text("hint", "Key"),
+              {
+                ...missingAsset("image-flat", 37, 23),
+                style: [
+                  declaration("width", { kind: "length", unit: "px", value: 37 }),
+                  declaration("height", { kind: "length", unit: "px", value: 0 }),
+                ],
+              },
+            ],
             location,
           },
         },
@@ -3035,6 +3055,11 @@ async function main(): Promise<void> {
         const known = document.querySelector('[data-dui-node="image-known"]');
         const unknown = document.querySelector('[data-dui-node="image-unknown"]');
         return {
+          bufferWidth: document.querySelector('[data-dui-node="image-buffer"]').getBoundingClientRect().width,
+          bufferHeight: document.querySelector('[data-dui-node="image-buffer"]').getBoundingClientRect().height,
+          bufferReason: document.querySelector('[data-dui-node="image-buffer"]').getAttribute('title'),
+          flatHeight: document.querySelector('[data-dui-node="image-flat"]').getBoundingClientRect().height,
+          unknownWidthPx: unknown.getBoundingClientRect().width,
           knownTag: known?.tagName ?? 'missing',
           knownClass: known instanceof HTMLElement ? known.className : '',
           knownWidth: known instanceof HTMLElement ? known.style.width : '',
@@ -3058,6 +3083,11 @@ async function main(): Promise<void> {
     assert.equal(imageDiagnostics.unknownWidth, "");
     assert.equal(imageDiagnostics.unknownHeight, "");
     assert.equal(imageDiagnostics.remainingImages, 0);
+    assert.equal(imageDiagnostics.bufferWidth, 0);
+    assert.equal(imageDiagnostics.bufferHeight, 18);
+    assert.match(String(imageDiagnostics.bufferReason), /image bytes were not materialized/);
+    assert.equal(imageDiagnostics.flatHeight, 0);
+    assert.ok(imageDiagnostics.unknownWidthPx > 0);
     await cdp.closePage(imagePage.page);
 
     // A lazy image under `display: none` is never fetched by the browser, even when the
