@@ -1,16 +1,9 @@
 // Capture two pinned Git checkouts and compare only archives produced by this run.
 import { execFileSync, spawnSync } from "node:child_process";
-import {
-  appendFileSync,
-  closeSync,
-  existsSync,
-  mkdtempSync,
-  openSync,
-  readFileSync,
-  rmSync,
-} from "node:fs";
+import { appendFileSync, closeSync, mkdtempSync, openSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, posix, resolve } from "node:path";
+import { prepareCaptureHost } from "./prepare-capture-host.mts";
 
 function git(root: string, args: string[]) {
   return execFileSync("git", ["-C", root, ...args], {
@@ -67,13 +60,7 @@ function capture(binary: string, root: string, app: string, sha: string, stage: 
   ])
     delete env[key];
   console.log("Capturing", app, "at", sha);
-  if (existsSync(join(project, "package.json"))) {
-    execFileSync("npm", ["ci", "--no-audit", "--no-fund"], {
-      cwd: project,
-      env,
-      stdio: ["ignore", "inherit", "inherit"],
-    });
-  }
+  const profile = prepareCaptureHost(project, env);
   // Large reports contain render trees and can exceed a subprocess pipe buffer.
   const file = join(stage, "capture.json");
   const runCapture = (args: string[]) => {
@@ -100,8 +87,7 @@ function capture(binary: string, root: string, app: string, sha: string, stage: 
   };
   // A project whose default source map intentionally differs from its runnable capture
   // host can commit an explicit capture profile without changing `dui map` discovery.
-  const profile = join(project, "dui.capture.json");
-  const args = existsSync(profile) ? ["run", project, profile] : ["run", project];
+  const args = profile ? ["run", project, profile] : ["run", project];
   const { run, payload } = runCapture(args);
   const { output, error, reason, cells } = payload;
   if (run.status !== 0 && run.status !== 5)
