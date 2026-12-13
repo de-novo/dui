@@ -3,6 +3,7 @@
 //! inputs beside it for the viewer to pass through its renderer boundary.
 use crate::{failure, session_state};
 use dui_core::source_model::{Expr, SlotKind, SourceModel};
+use dui_core::state_domain::FiniteDomain;
 use serde_json::{Map, Value, json};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -712,8 +713,7 @@ struct MockInput {
     first_visit: bool,
     environment_conditional_first_visit: bool,
     measurement: bool,
-    measured_control: bool,
-    finite_domain: Vec<Value>,
+    measured_control: Option<FiniteDomain>,
 }
 
 fn expr_has_environment_fact(expr: &Expr) -> bool {
@@ -985,28 +985,75 @@ fn compiler_shapes(oracle: Option<&Value>) -> BTreeMap<String, (String, Value, b
     out
 }
 
-/// Closed scalar domains are the only measured values dui makes independently controllable.
-/// Numbers, strings, objects, and mixed unions remain unresolved unless a declared state
-/// supplies them; the compiler's literal union is the authority and compiler ordering is not.
-fn finite_domain(shape: &Value) -> Option<Vec<Value>> {
-    let mut out = match shape.get("kind").and_then(Value::as_str)? {
-        "boolean" => vec![json!(false), json!(true)],
-        "literal" => vec![shape.get("value")?.clone()],
-        "union" => {
-            let mut values = Vec::new();
-            for member in shape.get("members")?.as_array()? {
-                if member.get("kind").and_then(Value::as_str) != Some("literal") {
-                    return None;
-                }
-                values.push(member.get("value")?.clone());
-            }
-            values
-        }
-        _ => return None,
+/// A checked type bounds a single slot. It does not establish a default,
+/// the activation of a branch, or independence from any other slot.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct CompilerStateDomain<'a> {
+    slot_id: &'a str,
+    location: &'a dui_core::source_model::Location,
+    compiler: &'a str,
+    #[serde(rename = "type")]
+    type_name: &'a str,
+    values: FiniteDomain,
+    evidence: &'static str,
+}
+
+pub(crate) fn compiler_state_domains<'a>(
+    model: &'a SourceModel,
+    oracle: Option<&'a Value>,
+    source_root: &Path,
+) -> Vec<CompilerStateDomain<'a>> {
+    let Some(answer) = oracle.filter(|answer| answer["status"] == "ok") else {
+        return Vec::new();
     };
-    out.sort_by_key(canonical_json);
-    out.dedup_by(|a, b| canonical_json(a) == canonical_json(b));
-    (!out.is_empty()).then_some(out)
+    let Some(compiler) = answer["compiler"].as_str().filter(|s| !s.trim().is_empty()) else {
+        return Vec::new();
+    };
+    // Never resolve a repeated ID by whichever response happened to arrive last.
+    let mut rows = BTreeMap::new();
+    for row in answer["inputTypes"].as_array().into_iter().flatten() {
+        if let Some(id) = row["id"].as_str() {
+            rows.entry(id)
+                .and_modify(|previous| *previous = None)
+                .or_insert(Some(row));
+        }
+    }
+    let mut domains = Vec::new();
+    for slot in model.components.iter().flat_map(|c| &c.slots) {
+        let Some(Some(row)) = rows.get(slot.id.as_str()) else {
+            continue;
+        };
+        let loc = &slot.location;
+        if row["evidence"] != "checked"
+            || row["name"] != slot.name
+            || row["slotKind"] != json!(slot.kind)
+            || row["start"] != loc.start
+            || row["end"] != loc.end
+            || row["file"]
+                != source_root
+                    .join(&loc.file)
+                    .to_string_lossy()
+                    .replace('\\', "/")
+        {
+            continue;
+        }
+        let Some(type_name) = row["type"].as_str().filter(|s| !s.trim().is_empty()) else {
+            continue;
+        };
+        if let Some(values) = FiniteDomain::from_shape(&row["shape"]) {
+            domains.push(CompilerStateDomain {
+                slot_id: &slot.id,
+                location: loc,
+                compiler,
+                type_name,
+                values,
+                evidence: "compiler-candidate",
+            });
+        }
+    }
+    domains.sort_by_key(|domain| domain.slot_id);
+    domains
 }
 
 fn mock_inputs(model: &SourceModel, oracle: Option<&Value>) -> Vec<MockInput> {
@@ -1065,16 +1112,15 @@ fn mock_inputs(model: &SourceModel, oracle: Option<&Value>) -> Vec<MockInput> {
                     .as_ref()
                     .is_some_and(expr_has_environment_fact),
                 measurement: slot.measurement.is_some(),
-                measured_control: false,
-                finite_domain: Vec::new(),
+                measured_control: None,
             });
         }
     }
-    let domains: BTreeMap<String, Vec<Value>> = out
+    let domains: BTreeMap<String, FiniteDomain> = out
         .iter()
         .filter(|input| input.measurement)
         .filter_map(|input| {
-            finite_domain(&input.shape).map(|domain| (input.slot_id.clone(), domain))
+            FiniteDomain::from_shape(&input.shape).map(|domain| (input.slot_id.clone(), domain))
         })
         .collect();
     let model_slots: BTreeMap<&str, &dui_core::source_model::Slot> = model
@@ -1098,10 +1144,9 @@ fn mock_inputs(model: &SourceModel, oracle: Option<&Value>) -> Vec<MockInput> {
                     .iter()
                     .any(|dependency| domains.contains_key(dependency))
             });
-        input.measured_control = !depends_on_finite;
-        input.finite_domain = domain;
+        input.measured_control = (!depends_on_finite).then_some(domain);
     }
-    out.sort_by(|left, right| right.measured_control.cmp(&left.measured_control));
+    out.sort_by_key(|input| input.measured_control.is_none());
     out
 }
 
@@ -1520,11 +1565,12 @@ fn add_mock_states(inputs: &mut Value, model: &SourceModel, oracle: Option<&Valu
     type PendingVariant = (String, String, String, String, Value, String);
     let mut legacy_variants: Vec<PendingVariant> = Vec::new();
     let mut enriched_variants: Vec<PendingVariant> = Vec::new();
-    for input in mock_inputs(model, oracle) {
+    let mock_inputs = mock_inputs(model, oracle);
+    for input in &mock_inputs {
         if protected_slots.contains(&input.slot_id) {
             continue;
         }
-        if input.measurement && !input.measured_control {
+        if input.measurement && input.measured_control.is_none() {
             // Measured derivations follow their controlling finite input. They are not
             // independent reviewer choices, and numeric measurements themselves never gain
             // invented values.
@@ -1555,9 +1601,10 @@ fn add_mock_states(inputs: &mut Value, model: &SourceModel, oracle: Option<&Valu
             // first-render value.
             continue;
         }
-        let variants = if input.measurement {
-            input
-                .finite_domain
+        let variants = if let Some(domain) = &input.measured_control {
+            measured_controls.push((input, domain));
+            domain
+                .values()
                 .iter()
                 .map(|value| (variant_label(value, "value"), value.clone()))
                 .collect::<Vec<_>>()
@@ -1566,9 +1613,6 @@ fn add_mock_states(inputs: &mut Value, model: &SourceModel, oracle: Option<&Valu
         };
         if variants.is_empty() {
             continue;
-        }
-        if input.measurement {
-            measured_controls.push(input.clone());
         }
         let legacy_query =
             legacy_type_query_slots.contains(&input.slot_id) && input.legacy_compiler_evidence;
@@ -1641,7 +1685,7 @@ fn add_mock_states(inputs: &mut Value, model: &SourceModel, oracle: Option<&Valu
     }
     if !measured_controls.is_empty() {
         let mut additions = Vec::new();
-        for input in &measured_controls {
+        for (input, domain) in &measured_controls {
             let Some(slot) = model
                 .components
                 .iter()
@@ -1660,7 +1704,7 @@ fn add_mock_states(inputs: &mut Value, model: &SourceModel, oracle: Option<&Valu
             let Some(value) = partial_json(expr) else {
                 continue;
             };
-            if input.finite_domain.contains(&value) {
+            if domain.contains(&value) {
                 additions.push((
                     input.slot_id.clone(),
                     value,
@@ -1725,11 +1769,11 @@ fn add_mock_states(inputs: &mut Value, model: &SourceModel, oracle: Option<&Valu
                 "provenance": { "slots": screen_provenance.clone() },
             }),
         );
-        for input in &measured_controls {
+        for (input, domain) in &measured_controls {
             if !reachable.contains(&input.component_id) {
                 continue;
             }
-            for value in &input.finite_domain {
+            for value in domain.values() {
                 let mut variant_slots = screen_slots.clone();
                 let mut variant_provenance = screen_provenance.clone();
                 variant_slots.insert(input.slot_id.clone(), value.clone());
@@ -2553,28 +2597,79 @@ mod tests {
     }
 
     #[test]
-    fn finite_measured_domains_are_closed_and_canonical() {
-        let union = json!({"kind":"union","members":[
-            {"kind":"literal","value":"wide"},
-            {"kind":"literal","value":"mobile"},
-            {"kind":"literal","value":"medium"}
-        ]});
-        assert_eq!(
-            finite_domain(&union),
-            Some(vec![json!("medium"), json!("mobile"), json!("wide")])
+    fn compiler_candidates_require_unique_checked_evidence_at_the_mapped_slot() {
+        let dir = tempfile::tempdir().expect("project");
+        fs::write(
+            dir.path().join("App.tsx"),
+            r#"
+export default function Panel({locale, open}: {locale: "ko" | "en"; open: boolean}) {
+  return <main lang={locale} hidden={!open} />;
+}
+"#,
+        )
+        .expect("source");
+        let model = dui_lang_typescript::extract(dir.path(), Path::new("App.tsx")).expect("model");
+        let mut queries = crate::tsx_map::semantic_queries(&model, dir.path());
+        queries.retain(|q| matches!(q["name"].as_str(), Some("locale" | "open")));
+        assert_eq!(queries.len(), 2);
+        for row in &mut queries {
+            row["evidence"] = json!("checked");
+            if row["name"] == "locale" {
+                row["type"] = json!("Locale");
+                row["shape"] = json!({"kind":"union","members":[{"kind":"literal","value":"ko"},{"kind":"literal","value":"en"}]});
+            } else {
+                row["type"] = json!("boolean");
+                row["shape"] = json!({"kind":"boolean"});
+            }
+        }
+        let mut oracle = json!({"status":"ok","compiler":"7.0.0","inputTypes":queries});
+        let project =
+            |oracle: &Value| json!(compiler_state_domains(&model, Some(oracle), dir.path()));
+        let domains = project(&oracle);
+        assert_eq!(domains[0]["values"], json!(["en", "ko"]));
+        assert_eq!(domains[0]["compiler"], "7.0.0");
+        assert_eq!(domains[0]["type"], "Locale");
+        assert_eq!(domains[0]["location"]["file"], "App.tsx");
+        assert_eq!(domains[0]["evidence"], "compiler-candidate");
+        assert_eq!(domains[1]["values"], json!([false, true]));
+        assert_eq!(domains.as_array().expect("domains").len(), 2);
+        oracle["inputTypes"]
+            .as_array_mut()
+            .expect("queries")
+            .reverse();
+        assert_eq!(domains, project(&oracle));
+        assert!(compiler_state_domains(&model, None, dir.path()).is_empty());
+        assert!(
+            compiler_state_domains(&model, Some(&oracle), &dir.path().join("other")).is_empty()
         );
-        assert_eq!(
-            finite_domain(&json!({"kind":"boolean"})),
-            Some(vec![json!(false), json!(true)])
-        );
-        assert_eq!(
-            finite_domain(&json!({"kind":"union","members":[
-                {"kind":"literal","value":null},
-                {"kind":"number"}
-            ]})),
-            None
-        );
-        assert_eq!(finite_domain(&json!({"kind":"number"})), None);
+        for (key, bad) in [("status", json!("error")), ("compiler", Value::Null)] {
+            let mut incomplete = oracle.clone();
+            incomplete[key] = bad;
+            assert_eq!(project(&incomplete), json!([]));
+        }
+        for (key, bad) in [
+            ("evidence", json!("unavailable")),
+            ("evidence", Value::Null),
+            ("name", json!("other")),
+            ("start", json!(999)),
+            ("slotKind", json!("local")),
+            ("type", Value::Null),
+            ("shape", json!({"kind":"string"})),
+        ] {
+            let mut incomplete = oracle.clone();
+            incomplete["inputTypes"][0][key] = bad;
+            assert_eq!(
+                project(&incomplete).as_array().expect("domains").len(),
+                1,
+                "{key}"
+            );
+        }
+        let repeat = oracle["inputTypes"][0].clone();
+        oracle["inputTypes"]
+            .as_array_mut()
+            .expect("queries")
+            .push(repeat);
+        assert_eq!(project(&oracle).as_array().expect("domains").len(), 1);
     }
 
     #[test]

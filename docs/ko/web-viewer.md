@@ -62,6 +62,23 @@ React Navigation, Expo Router, Flutter 앱의 패키지에서 `dui map PATH`를 
 
 iOS 증거를 수집할 때는 iPhone 시뮬레이터에 앱의 시뮬레이터 빌드를 설치하고, 라우트의 예상 콘텐츠가 보이면 캡처한다. 논리적 화면 폭, PNG 크기, 실제 경로와 앱의 리비전을 기록한다. 시뮬레이터 검사는 공개 샘플 데이터를 사용한다. 기본 실행은 러너에서 이미지를 검증한다. 명시적으로 요청한 경우 PNG만 내보내며 보관 기간은 하루다.
 
+### 경로별 언어 계획
+
+웹 매니페스트(`dui.json`) 최상위의 `routeLocales`는 정확히 일치하는 경로마다 언어 하나를 선택한다. 새 경로를 만들지 않는다. 쿼리 문자열과 프래그먼트는 연결에 영향을 주지 않는다. 값은 언어 태그여야 하며 `locales` 목록이 비어 있지 않으면 그 목록에 있어야 한다. 연결하지 않은 경로는 기존 언어 선택지를 유지한다.
+
+```json
+{
+  "path": "/en/products/tea",
+  "scenarios": [{ "path": "/ko/products/rice" }],
+  "locales": ["en", "ko"],
+  "routeLocales": { "/en/products/tea": "en", "/ko/products/rice": "ko" }
+}
+```
+
+Next.js App Router 자동 탐색은 선택한 앱의 `.next/app-path-routes-manifest.json`, 버전 4 `.next/prerender-manifest.json`과 `.next/server/app` 아래의 대응하는 비어 있지 않은 HTML을 확인한다. 소유 페이지가 유일하고 이스케이프 없는 ASCII 값 하나가 한 경로 구간을 차지하는 매개변수만 지원한다. 매니페스트는 각각 8 MiB까지 읽는다. 일치하는 경로가 128개를 넘으면 자동 확장을 중단한다. `maxRoutes`를 적용할 때 정적 경로가 우선한다. `path`나 `scenarios`를 명시하면 동적 템플릿에서 경로를 자동 추가하지 않는다.
+
+`locale` 또는 `lang` 매개변수가 하나이고 값이 `locales` 또는 앱의 `locales/`, `messages/` 아래 카탈로그 이름과 일치하면 해당 경로에 언어를 연결할 수 있다. `localesDir`로 디렉터리를 지정할 수 있다. 자동 탐색은 2 MiB 이하의 JSON 객체를 읽는다. 명시한 연결이 우선한다. 계획한 언어만으로는 번역, 쿠키, 서버 응답을 검증할 수 없다. 선택한 문서는 브라우저 없는 실행 결과로 확인한다. [상태 후보](source-model.md)를 참고한다.
+
 ### HTML 카드
 
 웹 캡처는 PNG 옆에 `HASH-WIDTH.html`을 저장하고 `observation.htmlSnapshot`에 기록한다. 항목은 `file`, `bytes`, `fidelity`(스냅샷을 캡처 폭으로 다시 렌더링했을 때 달라진 픽셀 비율. 캡처가 끝난 뒤 캡처 브라우저에서 측정하고, 스냅샷과 PNG가 그대로면 다시 쓴다), `omitted`(교차 출처 이미지나 브라우저가 읽기를 거부한 캔버스처럼 파일에 넣지 못한 리소스), `assets`다. 8 KiB 이상인 폰트와 이미지는 실행마다 한 번만 스냅샷 옆에 `asset-SHA256.EXT`로 저장하고 스냅샷은 그 이름으로 참조한다. 그래서 같은 폰트를 쓰는 화면이 각자 사본을 갖지 않는다. `assets`는 스냅샷이 쓰는 이름 목록이다. 스냅샷에는 스크립트가 없다. 입력 값과 열린 다이얼로그는 그대로이고, 애니메이션은 PNG를 찍은 순간의 상태로 보인다.

@@ -237,6 +237,12 @@ A call becomes a literal when it is a pure catalog lookup and four facts are clo
 
 After proof, `call` and `catalog` give separate paths, SHA-256 digests and half-open UTF-8 byte ranges. The catalog range includes the JSON quotes. `--preview` shows the decoded value and proposed plain text side by side. `impact.knownUseSites` lists proven calls in mapped TypeScript files, including the selection. A call can appear on several screens. One observed call cannot establish exclusive use across the workspace. Shared or uncertain usage blocks application. Coverage is always `incomplete` here, so `application` is always `blocked`, with an additional `known-reuse` reason for multiple sites. The command issues no apply token and leaves the catalogs, JSX, source model and live save unchanged.
 
+### State candidates and concrete paths
+
+At map time, `screenDiscovery.compilerStateDomains` records finite choices from the project's official TypeScript compiler for TSX slots. Each row includes the slot ID, source range, compiler, type and values. A boolean, scalar literal or closed union of literals can supply candidates. An open union, ambiguous response or mismatched source range supplies none. Membership alone cannot establish reachability.
+
+A build can independently establish a whole path. Each `screenDiscovery.routeStates.rows` entry keeps the template, concrete path and parameters together. For example, `/en/products/tea` and `/ko/products/rice` give no evidence for `/ko/products/tea`. Discovery metadata lives in the map report and graph. The model uses `route` for concrete screens and keeps an unresolved dynamic declaration as `routeTemplate`. See [route planning](web-viewer.md).
+
 ### Explicit runtime input states
 
 A source model remains a record of source facts. Runtime fixture values are supplied separately in trusted local project configuration. Set `sourceInputs` in `dui.json` either to this object or to a project-relative JSON file containing it:

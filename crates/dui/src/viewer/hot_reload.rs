@@ -763,7 +763,7 @@ fn extract_current<'a>(
     if !compose_next_routes {
         return Ok((extracted, stats));
     }
-    let routes = crate::nextjs::discover_app_routes(project);
+    let routes = crate::nextjs::model_routes(project)?;
     if routes.is_empty() {
         Ok((extracted, stats))
     } else {
