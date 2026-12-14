@@ -10591,3 +10591,200 @@ root.dataset.measured=[field.getBoundingClientRect().height,rect.width,rect.heig
         );
     }
 }
+
+#[test]
+fn contained_scroll_extents_require_the_whole_flow_at_the_time_of_the_read() {
+    let unknown = "100,NaN,NaN,NaN,NaN,0,0,NaN";
+    let tall = "100,164,240,164,86,64,0,22";
+    for (css, before, after, expected) in [
+        ("", "", "", tall),
+        (".list{height:auto}", "", "", tall),
+        (".row{height:20px}", "", "", "100,100,240,100,38,0,0,38"),
+        (
+            ".row{height:20px}.list{min-height:0}",
+            "",
+            "",
+            "100,100,240,68,38,0,0,38",
+        ),
+        (".row{width:280px}", "", "", "100,164,280,164,86,64,40,22"),
+        (
+            ".root{width:240px;height:100px}.view{width:100%;height:100%;min-height:0;min-width:0}",
+            "",
+            "",
+            tall,
+        ),
+        (
+            ".list{display:block;height:210px;padding:0}.row{height:105px;overflow:hidden}",
+            "first.textContent='Event';",
+            "",
+            "100,210,240,210,105,110,0,-5",
+        ),
+        (
+            "",
+            "",
+            ".row{height:20px}",
+            "100,164,240,164,86,64,0,22,100",
+        ),
+        (
+            ".row{height:20px}",
+            "",
+            ".row{height:68px}",
+            "100,100,240,100,38,0,0,38,164",
+        ),
+        (
+            ".row{height:var(--missing)}",
+            "",
+            ".row{height:68px}",
+            "NaN,NaN,NaN,NaN,NaN,0,0,NaN,164",
+        ),
+        (
+            ".row{content-visibility:auto;contain-intrinsic-size:auto 10rem}",
+            "",
+            "",
+            unknown,
+        ),
+        (".row{flex:1 1 0}", "", "", unknown),
+        (".row{position:sticky;top:0}", "", "", unknown),
+        (".row{transform:translateY(20px)}", "", "", unknown),
+        (".list{gap:10%}", "", "", unknown),
+        ("", "first.textContent='word'.repeat(60);", "", unknown),
+    ] {
+        let directory = tempfile::tempdir().expect("fixture");
+        write_fixture(directory.path(), &r#"
+const style=document.createElement('style');
+style.textContent='body{margin:0}*{box-sizing:border-box}.view{display:block;overflow:auto;contain:content;width:240px;height:100px}.list{display:flex;flex-direction:column;gap:8px;padding:10px 0;min-height:100%;height:max-content}.row{display:block;flex:none;height:68px;width:100%}EXTRA';
+document.head.appendChild(style);
+function add(parent,cls,tag='div'){const n=document.createElement(tag);n.className=cls;parent.appendChild(n);return n}
+const root=add(document.body,'root','main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+const view=add(root,'view'),list=add(view,'list'),first=add(list,'row'),last=add(list,'row');
+BEFORE
+const vals=[view.clientHeight,view.scrollHeight,view.scrollWidth,list.getBoundingClientRect().height,last.getBoundingClientRect().top];
+view.scrollTo({top:500,left:500,behavior:'instant'});
+vals.push(view.scrollTop,view.scrollLeft,last.getBoundingClientRect().top);
+if ('AFTER') {style.textContent+='AFTER';vals.push(view.scrollHeight)}
+root.dataset.measured=vals.join(',');
+"#.replace("EXTRA",css).replace("BEFORE",before).replace("AFTER",after));
+        let out = directory.path().join("expanded.json");
+        let report = directory.path().join("report.json");
+        let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{stderr} {response}"
+        );
+        let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+        let main = find_element_by_tag(&root, "main").expect("main");
+        let report = report_json(&report);
+        let measurements = &report["measurementReads"];
+        assert_eq!(
+            main["props"]["data-measured"]["value"], expected,
+            "{css} {before} {after} {measurements}"
+        );
+        assert_eq!(
+            measurements["unresolvedScrolls"],
+            u32::from(expected.contains("NaN"))
+        );
+        if css.contains("content-visibility") {
+            let rounds = report["layoutBridge"]["rounds"].as_array().expect("rounds");
+            assert!(
+                rounds.last().expect("last round")["unresolvedMeasurementEvidence"]
+                    .as_array()
+                    .expect("evidence")
+                    .iter()
+                    .any(|r| r["contentVisibility"]["skipped"] == "unverified"
+                        && r["contentVisibility"]["rememberedSize"] == "unverified")
+            );
+        }
+    }
+}
+
+#[test]
+fn contained_scroll_offset_requires_unchanged_measured_bounds() {
+    for mutation in ["", "child.style.height='130px'; view.scrollBy(0,-5)"] {
+        let directory = tempfile::tempdir().expect("fixture");
+        write_fixture(directory.path(), &r#"
+const root=document.createElement('main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+document.body.appendChild(root);
+const view=document.createElement('div'),child=document.createElement('div');
+view.id='port';
+view.style.cssText='display:block;box-sizing:border-box;contain:content;overflow:auto;width:100px;height:40px';
+child.style.cssText='display:block;width:120px;height:150px';
+root.appendChild(view);view.appendChild(child);
+view.scrollTo(200,200);
+MUTATION
+"#.replace("MUTATION",mutation));
+        let out = directory.path().join("expanded.json");
+        let report = directory.path().join("report.json");
+        let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{stderr} {response}"
+        );
+        let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+        let port = element_with_id(&root, "port").expect("port");
+        let measurements = &report_json(&report)["measurementReads"];
+        assert_eq!(
+            measurements["unresolvedScrolls"],
+            u32::from(!mutation.is_empty())
+        );
+        assert_eq!(
+            measurements["reads"][0]["answer"],
+            serde_json::json!({"top":110,"left":20}),
+            "{measurements}"
+        );
+        assert_eq!(
+            literal_prop(port, "data-dui-scroll-top"),
+            mutation.is_empty().then_some("110")
+        );
+        assert_eq!(
+            literal_prop(port, "data-dui-scroll-max-left"),
+            mutation.is_empty().then_some("20")
+        );
+    }
+}
+
+#[test]
+fn contained_column_resize_uses_delivery_state_and_keeps_unknown_history_pending() {
+    for (change, expected) in [
+        ("", Some("144")),
+        (".row{height:20px}", Some("80")),
+        (
+            ".row{content-visibility:auto;contain-intrinsic-size:auto 10rem}",
+            None,
+        ),
+    ] {
+        let directory = tempfile::tempdir().expect("fixture");
+        write_fixture(directory.path(), &r#"
+const style=document.createElement('style');
+style.textContent='*{box-sizing:border-box}.view{display:block;overflow:auto;contain:content;width:240px;height:100px}.list{display:flex;flex-direction:column;gap:8px;padding:10px 0;min-height:100%;height:max-content}.row{display:block;flex:none;height:68px;width:100%}';
+document.head.appendChild(style);
+function add(parent,cls,tag='div'){const n=document.createElement(tag);n.className=cls;parent.appendChild(n);return n}
+const root=add(document.body,'root','main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+const list=add(add(root,'view'),'list');
+add(list,'row');add(list,'row');
+new ResizeObserver(([entry])=>{root.dataset.size=String(entry.contentRect.height)}).observe(list);
+style.textContent+='CHANGE';
+"#.replace("CHANGE",change));
+        let out = directory.path().join("expanded.json");
+        let report = directory.path().join("report.json");
+        let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{stderr} {response}"
+        );
+        let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+        let main = find_element_by_tag(&root, "main").expect("main");
+        assert_eq!(literal_prop(main, "data-size"), expected);
+        let report = report_json(&report);
+        let measurements = &report["measurementReads"];
+        assert_eq!(
+            measurements["pendingResizes"],
+            u32::from(expected.is_none())
+        );
+        if expected.is_some() {
+            assert_eq!(measurements["reads"][0]["deliveryTime"], true);
+        }
+    }
+}
