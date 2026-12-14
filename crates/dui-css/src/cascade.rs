@@ -2104,7 +2104,7 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
         if let Some(value) = crate::value::length(raw) {
             return value;
         }
-        return raw_unresolved(raw, "CSS calculation requires cascade-time evaluation");
+        return raw_unresolved(raw, m::PENDING_CSS_CALCULATION);
     }
     if css_property == "backdrop-filter"
         && let Some(inner) = raw.strip_prefix("blur(").and_then(|v| v.strip_suffix(')'))

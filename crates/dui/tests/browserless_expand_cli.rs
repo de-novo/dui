@@ -10082,3 +10082,55 @@ root.dataset.measured=String(row.getBoundingClientRect().width);
         );
     }
 }
+
+#[test]
+fn in_flow_calculated_heights_require_a_definite_content_box() {
+    for (height, expected) in [("32px", "24,24"), ("40px", "32,32"), ("auto", "NaN,NaN")] {
+        let directory = tempfile::tempdir().expect("tempdir");
+        write_fixture(
+            directory.path(),
+            &format!(
+                r#"
+const style = document.createElement('style');
+style.textContent = 'main {{ display:flex; flex-direction:column }} .parent {{ display:inline-flex; height:{height}; box-sizing:border-box; padding:3px; border-bottom:1px solid black }} .child {{ height:calc(100% - 1px); box-sizing:border-box; width:50px }}';
+document.head.appendChild(style);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+const parent = document.createElement('div');
+parent.className = 'parent';
+const child = document.createElement('div');
+child.className = 'child';
+parent.appendChild(child);
+root.appendChild(parent);
+document.body.appendChild(root);
+root.dataset.measured = [child.offsetHeight, child.getBoundingClientRect().height].join(',');
+"#
+            ),
+        );
+        let out = directory.path().join("model.json");
+        let report = directory.path().join("report.json");
+        let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+        assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+        let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+        let main = find_element_by_tag(&root, "main").expect("main");
+        assert_eq!(
+            main["props"]["data-measured"]["value"],
+            expected,
+            "{height}: {}",
+            report_json(&report)["measurementReads"]
+        );
+        let child = find_element_by_class(&root, "child").expect("child");
+        assert!(
+            child["style"]
+                .as_array()
+                .expect("style")
+                .iter()
+                .any(|d| d["property"] == "height"
+                    && d["from"]["text"]
+                        .as_str()
+                        .is_some_and(|s| s.contains("calc(100% - 1px)"))),
+            "{}",
+            child["style"]
+        );
+    }
+}
