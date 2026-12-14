@@ -340,6 +340,8 @@ TypeScript 어댑터는 쿼리 슬롯을 결정적인 데이터 샘플로 초기
 
 ## 6. 스타일
 
+확장 단계에서 컴파일된 `text-wrap`과 `text-wrap-mode`의 줄바꿈 모드를 `white-space`와 함께 결정한 뒤 자식에게 상속한다. 기존 `whiteSpace` 값에 두 효과를 담는다. 예를 들어 `nowrap`은 공백 처리 방식을 유지하면서 `normal`을 `nowrap`으로, `pre-wrap`을 `pre`로 바꾼다. `white-space-collapse`가 경합하거나 `balance`처럼 지원하지 않는 줄바꿈 스타일이 있거나 `pre-line`과 `nowrap`처럼 하나의 키워드로 표현할 수 없는 조합이면 미모델링 근거를 남긴다.
+
 공유 레이아웃은 줄바꿈이 가능한 인라인 텍스트의 인접한 ASCII 영문자와 숫자 사이에서 `word-break: break-all`(CSS Text 3 §5.1)을 적용한다. 현재 줄의 남은 공간을 채울 수 있고 최소 콘텐츠 너비가 줄어들 수 있다. 자식의 `normal`은 기본 동작을 복원한다. `white-space: pre`와 `nowrap`에서는 이 규칙으로 줄을 나누지 않는다. 문장부호는 기존 규칙을 따른다. 비ASCII 문자의 `break-all` 줄바꿈과 나머지 `word-break` 값은 미확정으로 남긴다. 글자별 측정은 커닝과 합자에 영향을 줄 수 있다. 웹 렌더러와 캔버스는 모델의 키워드를 CSS로 전달해 렌더링 엔진이 글꼴을 측정하고 줄을 나누게 한다. 이 결과는 공유 레이아웃의 추정과 구분한다.
 
 모델의 `gap`은 한 값이다. CSS와 인라인 TSX에서 `1.5rem 1.5rem`은 같은 간격으로 기록한다. 두 값이 다르거나 `row-gap` 또는 `column-gap`만 선언하면 원문을 미해결로 보존한다.

@@ -12537,6 +12537,166 @@ fn resolve_text_align_match_parent_node(
     }
 }
 
+// CSS Text 4: white-space sets both collapse and wrapping. text-wrap and
+// text-wrap-mode compete for just the latter. Project the result only once
+// the inherited collapse behavior is known, before visiting the children.
+struct WrapCascade<'a> {
+    table: &'a sm::BuiltCssCascade,
+    tree: &'a ElementTree,
+    settled: bool,
+    pending: &'a mut BTreeMap<String, Vec<sm::UnmodeledStyle>>,
+}
+
+impl WrapCascade<'_> {
+    fn apply(
+        &mut self,
+        element: &mut sm::Element,
+        context: &mut InheritedContext,
+        parent: &InheritedContext,
+        viewport: Option<Viewport>,
+        color_scheme: Option<sm::ColorScheme>,
+    ) {
+        let Some(entries) = self.pending.get_mut(&element.id) else {
+            return;
+        };
+        let is_mode = |entry: &sm::UnmodeledStyle| {
+            matches!(entry.css_property.as_str(), "text-wrap" | "text-wrap-mode")
+        };
+        if !entries.iter().any(is_mode) {
+            return;
+        }
+        let Some(&index) = self.tree.by_id.get(&element.id) else {
+            return;
+        };
+        let record = self.tree.element(index);
+        if record.inline_style_possible
+            || record.attrs_open
+            || element.unmodeled_style.iter().any(is_mode)
+        {
+            return;
+        }
+        let property = sm::StyleProperty::WhiteSpace;
+        let Some((sm::StyleValue::Keyword { value: base }, _)) = context.get(&property) else {
+            return;
+        };
+        let Some(decl) = element
+            .style
+            .iter_mut()
+            .rev()
+            .find(|d| d.property == property)
+        else {
+            return;
+        };
+        if decl.when.is_some() {
+            return;
+        }
+        let decide = |names: &[&str]| {
+            let mut ids = BTreeSet::new();
+            for name in names {
+                ids.extend(
+                    exact_rule_ids(self.table, self.tree.table_identity, name)
+                        .iter()
+                        .cloned(),
+                );
+            }
+            ids.retain(|id| {
+                rule_by_id(self.table, self.tree.table_identity, id)
+                    .is_none_or(|rule| !dui_css::rule_targets_pseudo_element(rule))
+            });
+            decide_simple(
+                self.table,
+                &ids.into_iter().collect::<Vec<_>>(),
+                &names.iter().map(|s| s.to_string()).collect(),
+                None,
+                None,
+                None,
+                self.tree,
+                index,
+                viewport,
+                color_scheme,
+            )
+        };
+        if !matches!(decide(&["white-space-collapse"]), Decision::Absent) {
+            return;
+        }
+        // A shorthand may also set text-wrap-style. Even if a later
+        // declaration wins the mode, keep evidence for unsupported styles.
+        if entries
+            .iter()
+            .any(|entry| entry.css_property == "text-wrap")
+        {
+            let Decision::Winner {
+                value: sm::StyleValue::Keyword { value },
+                ..
+            } = decide(&["text-wrap"])
+            else {
+                return;
+            };
+            if !matches!(
+                value.as_str(),
+                "nowrap" | "wrap" | "initial" | "inherit" | "unset"
+            ) {
+                return;
+            }
+        }
+        let names = ["white-space", "text-wrap", "text-wrap-mode"];
+        if names.iter().any(|name| {
+            css_animation_may_override(
+                self.table,
+                self.tree,
+                index,
+                viewport,
+                color_scheme,
+                self.settled,
+                name,
+            )
+        }) {
+            return;
+        }
+        let Decision::Winner {
+            value: sm::StyleValue::Keyword { value },
+            from,
+            declaration_css_property,
+            ..
+        } = decide(&names)
+        else {
+            return;
+        };
+        if declaration_css_property != "white-space" {
+            let nowrap = match value.as_str() {
+                "nowrap" => true,
+                "wrap" | "initial" => false,
+                "inherit" | "unset" => match parent.get(&property) {
+                    Some((sm::StyleValue::Keyword { value }, _)) => match value.as_str() {
+                        "pre" | "nowrap" => true,
+                        "normal" | "pre-wrap" | "pre-line" | "break-spaces" => false,
+                        _ => return,
+                    },
+                    _ => return,
+                },
+                _ => return,
+            };
+            let keyword = match (base.as_str(), nowrap) {
+                ("normal" | "nowrap", true) => "nowrap",
+                ("normal" | "nowrap", false) => "normal",
+                ("pre" | "pre-wrap", true) => "pre",
+                ("pre" | "pre-wrap", false) => "pre-wrap",
+                ("pre-line" | "break-spaces", false) => base.as_str(),
+                _ => return,
+            };
+            decl.value = sm::StyleValue::Keyword {
+                value: keyword.into(),
+            };
+            decl.from = from;
+            decl.cascade = None;
+            decl.important = None;
+            decl.provenance = None;
+            context.insert(property, (decl.value.clone(), decl.from.clone()));
+        }
+        entries.retain(|entry| !is_mode(entry));
+    }
+}
+
 fn resolve_inherited_keywords_node(
     node: &mut sm::Node,
     parent_context: &InheritedContext,
@@ -12544,6 +12704,7 @@ fn resolve_inherited_keywords_node(
     font_context: InheritedFontContext,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
+    wrapping: &mut WrapCascade,
 ) {
     match node {
         sm::Node::Element(element) => {
@@ -12771,6 +12932,13 @@ fn resolve_inherited_keywords_node(
                     root_font_size = own_font_size;
                 }
             }
+            wrapping.apply(
+                element,
+                &mut context,
+                parent_context,
+                viewport,
+                color_scheme,
+            );
             let child_font_context = InheritedFontContext {
                 base_initial_font_size: font_context.base_initial_font_size,
                 root_font_size,
@@ -12785,6 +12953,7 @@ fn resolve_inherited_keywords_node(
                     child_font_context,
                     viewport,
                     color_scheme,
+                    wrapping,
                 );
             }
         }
@@ -12797,6 +12966,7 @@ fn resolve_inherited_keywords_node(
                     font_context,
                     viewport,
                     color_scheme,
+                    wrapping,
                 );
             }
         }
@@ -12809,6 +12979,7 @@ fn resolve_inherited_keywords_node(
                     font_context,
                     viewport,
                     color_scheme,
+                    wrapping,
                 );
             }
         }
@@ -12821,6 +12992,7 @@ fn resolve_inherited_keywords_node(
                     font_context,
                     viewport,
                     color_scheme,
+                    wrapping,
                 );
             }
         }
@@ -12834,6 +13006,7 @@ fn resolve_inherited_keywords_node(
                         font_context,
                         viewport,
                         color_scheme,
+                        wrapping,
                     );
                 }
             }
@@ -12847,6 +13020,7 @@ fn resolve_inherited_keywords_node(
                     font_context,
                     viewport,
                     color_scheme,
+                    wrapping,
                 );
             }
         }
@@ -12859,6 +13033,7 @@ fn resolve_inherited_keywords_node(
                     font_context,
                     viewport,
                     color_scheme,
+                    wrapping,
                 );
             }
         }
@@ -12871,6 +13046,7 @@ fn resolve_inherited_keywords_node(
                     font_context,
                     viewport,
                     color_scheme,
+                    wrapping,
                 );
             }
         }
@@ -13409,12 +13585,6 @@ fn decide_with_merged_table(
             &mut unmodeled_decisions,
         );
     }
-    apply_unmodeled_decisions(
-        root,
-        &unmodeled_decisions,
-        &mut report.unmodeled_winners_by_property,
-        &mut report.elements_degraded_by_unmodeled,
-    );
     let (direction_contexts, initial_direction) = direction_contexts(
         table,
         direction_rule_ids.clone(),
@@ -13443,7 +13613,27 @@ fn decide_with_merged_table(
         viewport,
         color_scheme,
     );
-    resolve_inherited_keywords_node(root, &inherited, None, font_context, viewport, color_scheme);
+    let mut wrapping = WrapCascade {
+        table,
+        tree: &tree,
+        settled: settled_execution,
+        pending: &mut unmodeled_decisions,
+    };
+    resolve_inherited_keywords_node(
+        root,
+        &inherited,
+        None,
+        font_context,
+        viewport,
+        color_scheme,
+        &mut wrapping,
+    );
+    apply_unmodeled_decisions(
+        root,
+        &unmodeled_decisions,
+        &mut report.unmodeled_winners_by_property,
+        &mut report.elements_degraded_by_unmodeled,
+    );
     resolve_explicit_inherit_node(root, None, viewport, color_scheme);
     compose_grid_placement_node(root);
     compute_border_widths_node(root, viewport, color_scheme);

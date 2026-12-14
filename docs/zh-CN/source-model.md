@@ -340,6 +340,8 @@ TypeScript 适配器可以用确定性的示例数据初始化查询槽位。它
 
 ## 6. 样式
 
+展开阶段在子元素继承之前，将编译后的 `text-wrap`、`text-wrap-mode` 与 `white-space` 一起参与层叠，确定换行模式。现有的 `whiteSpace` 值同时表达两种效果。例如，`nowrap` 将 `normal` 变为 `nowrap`，将 `pre-wrap` 变为 `pre`，同时保留空白字符的处理方式。遇到参与竞争的 `white-space-collapse`、尚不支持的换行样式（如 `balance`）或无法用一个关键字表达的组合（如 `pre-line` 与 `nowrap`）时，保留未建模的证据。
+
 共享布局在允许换行的行内文本中，对相邻的 ASCII 字母和数字应用 `word-break: break-all`（CSS Text 3 §5.1）。这些换行机会可以利用当前行的剩余空间，缩小最小内容宽度。后代元素可用 `normal` 恢复默认行为。`white-space: pre` 和 `nowrap` 不会增加此类换行机会。标点遵循原有规则。非 ASCII 字符的 `break-all` 换行和其他 `word-break` 值仍未确定。逐字测量可能影响字距调整和连字。Web 渲染器和画布将模型中的关键字传给 CSS，由渲染引擎使用自身的字体度量和换行规则。这些结果与共享布局的估算分开记录。
 
 模型只有一个 `gap` 值。CSS 和内联 TSX 中的 `1.5rem 1.5rem` 均可表示该间距。两个值不同时，以及单独声明 `row-gap` 或 `column-gap` 时，保留未解析的源码。

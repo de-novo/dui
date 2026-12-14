@@ -8443,3 +8443,173 @@ fn inline_geometry_uses_proven_inherited_variables_and_preserves_source() {
         }
     }
 }
+
+fn wrap_case(rules: &[(&str, &str, &str, bool)]) -> dui_expand::ExpandedModel {
+    let leaf = element("leaf@0", "span", "leaf", vec![], vec![]);
+    let heading = element("heading@0", "h1", "title", vec![leaf], vec![]);
+    let root = element("root@0", "section", "shell", vec![heading], vec![]);
+    let rules = rules
+        .iter()
+        .enumerate()
+        .map(|(i, &(class_name, name, value, important))| {
+            let mut r = rule(
+                &format!("r{i}"),
+                "test",
+                json!({"compounds":[class(&[class_name])]}),
+                [0, 1, 0],
+                None,
+                i as u32,
+                important,
+                name,
+                vec![],
+                json!({"kind":"keyword","value":value}),
+            );
+            r["declarations"][0]["from"]["text"] = json!(format!("{name}:{value}"));
+            r
+        })
+        .collect();
+    expand(&model(root, rules, vec![]), Some(390.0))
+}
+
+#[test]
+fn text_wrap_inherits_and_can_be_reset_without_changing_collapse() {
+    for (base, nowrap, wrap) in [
+        ("normal", "nowrap", "normal"),
+        ("pre-wrap", "pre", "pre-wrap"),
+    ] {
+        for reset in ["wrap", "initial"] {
+            let expanded = wrap_case(&[
+                ("shell", "white-space", base, false),
+                ("title", "text-wrap", "nowrap", false),
+                ("leaf", "text-wrap-mode", reset, false),
+            ]);
+            let title = target(&expanded.model);
+            assert_keyword(&title, sm::StyleProperty::WhiteSpace, nowrap);
+            let leaf = nested_target(&expanded.model, &[0, 0]);
+            assert_keyword(&leaf, sm::StyleProperty::WhiteSpace, wrap);
+            assert!(title.unmodeled_style.is_empty() && leaf.unmodeled_style.is_empty());
+        }
+    }
+    let expanded = wrap_case(&[("title", "text-wrap", "nowrap", false)]);
+    let leaf = nested_target(&expanded.model, &[0, 0]);
+    assert_keyword(&leaf, sm::StyleProperty::WhiteSpace, "nowrap");
+    assert!(
+        leaf.style
+            .iter()
+            .any(|s| s.property == sm::StyleProperty::WhiteSpace
+                && s.from.text == "text-wrap:nowrap")
+    );
+}
+
+#[test]
+fn text_wrap_competes_with_white_space_by_priority_and_source_order() {
+    for (first, second, expected) in [
+        (
+            ("white-space", "pre", false),
+            ("text-wrap", "wrap", false),
+            "pre-wrap",
+        ),
+        (
+            ("white-space", "pre", true),
+            ("text-wrap", "wrap", false),
+            "pre",
+        ),
+        (
+            ("text-wrap-mode", "nowrap", false),
+            ("white-space", "normal", false),
+            "normal",
+        ),
+        (
+            ("text-wrap", "nowrap", true),
+            ("white-space", "pre-wrap", false),
+            "pre",
+        ),
+        (
+            ("text-wrap", "nowrap", false),
+            ("text-wrap-mode", "wrap", false),
+            "normal",
+        ),
+    ] {
+        let expanded = wrap_case(&[
+            ("title", first.0, first.1, first.2),
+            ("title", second.0, second.1, second.2),
+        ]);
+        let title = target(&expanded.model);
+        assert_keyword(&title, sm::StyleProperty::WhiteSpace, expected);
+        assert!(title.unmodeled_style.is_empty());
+    }
+}
+
+#[test]
+fn text_wrap_preserves_unmodeled_evidence_for_unsupported_combinations() {
+    for (name, value, mode) in [
+        ("white-space", "pre-line", "nowrap"),
+        ("white-space-collapse", "preserve", "nowrap"),
+        ("white-space", "normal", "balance"),
+        ("text-wrap-mode", "wrap", "pretty"),
+    ] {
+        let expanded = wrap_case(&[
+            ("title", name, value, name == "text-wrap-mode"),
+            ("title", "text-wrap", mode, false),
+        ]);
+        let title = target(&expanded.model);
+        assert!(
+            title
+                .unmodeled_style
+                .iter()
+                .any(|s| s.css_property == "text-wrap" && s.text == format!("text-wrap:{mode}")),
+            "{name}:{value} and {mode}"
+        );
+    }
+}
+
+#[test]
+fn text_wrap_mode_explicit_inheritance_keeps_local_space_preservation() {
+    for mode in ["inherit", "unset"] {
+        let expanded = wrap_case(&[
+            ("shell", "white-space", "normal", false),
+            ("shell", "text-wrap", "nowrap", false),
+            ("title", "white-space", "pre-wrap", false),
+            ("title", "text-wrap-mode", mode, false),
+        ]);
+        assert_keyword(
+            &target(&expanded.model),
+            sm::StyleProperty::WhiteSpace,
+            "pre",
+        );
+    }
+}
+
+#[test]
+fn text_wrap_retains_evidence_when_an_inline_value_can_compete() {
+    let mut inline = direct_declaration(
+        "whiteSpace",
+        json!({"kind":"keyword","value":"pre-wrap"}),
+        "white-space:pre-wrap",
+    );
+    inline["from"]["syntax"] = json!("inline");
+    let title = element("title@0", "div", "title", vec![], vec![inline]);
+    let root = element("root@0", "section", "shell", vec![title], vec![]);
+    let mut nowrap = rule(
+        "r0",
+        ".title",
+        json!({"compounds":[class(&["title"])]}),
+        [0, 1, 0],
+        None,
+        0,
+        false,
+        "text-wrap",
+        vec![],
+        json!({"kind":"keyword","value":"nowrap"}),
+    );
+    nowrap["declarations"][0]["from"]["text"] = json!("text-wrap:nowrap");
+    let expanded = expand(&model(root, vec![nowrap], vec![]), Some(390.0));
+    let title = target(&expanded.model);
+    assert_keyword(&title, sm::StyleProperty::WhiteSpace, "pre-wrap");
+    assert!(
+        title
+            .unmodeled_style
+            .iter()
+            .any(|entry| entry.css_property == "text-wrap")
+    );
+}
