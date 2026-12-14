@@ -1,4 +1,4 @@
-//! Measure runs only when the selected screen proves a unique first-family face.
+//! Measure runs only when the selected screen proves a unique face for each character.
 //! This refines advances, never font loading history, visibility or scroll authority.
 use crate::expand_font_assets::read_font_asset;
 use dui_built_css::woff2::Tables;
@@ -8,7 +8,7 @@ use dui_layout::{
     measure_with_advances,
 };
 use rustybuzz::ttf_parser::{Face, RawFaceTables, Tag};
-use std::{collections::BTreeMap, path::Path};
+use std::{collections::BTreeMap, path::Path, sync::Arc};
 
 const MAX_FACES: usize = 8;
 const MAX_DECODED: usize = 16 * 1024 * 1024;
@@ -23,32 +23,10 @@ enum FontData {
 }
 
 impl FontData {
-    fn read(path: &Path, face: &sm::FontFace, remaining: &mut usize) -> Option<Self> {
-        let [
-            sm::FontSource::Asset {
-                asset,
-                bytes,
-                sha256,
-                ..
-            },
-        ] = face.sources.as_slice()
-        else {
-            return None;
-        };
-        if asset.strip_prefix("asset-")?.split_once('.')?.0 != sha256 {
-            return None;
-        }
-        let data = read_font_asset(path, asset)?;
-        if data.len() as u64 != *bytes {
-            return None;
-        }
-        if data.starts_with(b"wOF2") {
-            let tables = Tables::parse(&data)?;
-            *remaining = remaining.checked_sub(tables.decoded_len())?;
-            Some(Self::Woff2(tables))
-        } else {
-            *remaining = remaining.checked_sub(data.len())?;
-            Some(Self::Sfnt(data))
+    fn size(&self) -> usize {
+        match self {
+            Self::Sfnt(bytes) => bytes.len(),
+            Self::Woff2(t) => t.decoded_len(),
         }
     }
 
@@ -172,19 +150,117 @@ struct Candidate<'a> {
     weight: Option<(u16, u16)>,
 }
 
-pub(crate) struct ArchiveText<'a> {
-    path: &'a Path,
+/// Reuse decoded tables and positive advances within one expansion. Each pass
+/// independently verifies the current asset and resolves the current screen's faces.
+pub(crate) struct FontSession<'a> {
+    pub(crate) path: &'a Path,
+    advances: BTreeMap<(String, u16, bool, String), f64>,
+    decoded: BTreeMap<String, Arc<FontData>>,
+}
+
+impl<'a> FontSession<'a> {
+    pub(crate) fn new(path: &'a Path) -> Self {
+        Self {
+            path,
+            decoded: BTreeMap::new(),
+            advances: BTreeMap::new(),
+        }
+    }
+    fn load(&mut self, face: &sm::FontFace) -> Option<(Loaded, bool)> {
+        let [
+            sm::FontSource::Asset {
+                asset,
+                bytes,
+                sha256,
+                ..
+            },
+        ] = face.sources.as_slice()
+        else {
+            return None;
+        };
+        if asset.strip_prefix("asset-")?.split_once('.')?.0 != sha256 {
+            return None;
+        }
+        let data = read_font_asset(self.path, asset)?;
+        if data.len() as u64 != *bytes {
+            return None;
+        }
+        // Verification precedes every cache lookup. Drop inactive faces under
+        // pressure so a previous screen cannot consume the current pass budget.
+        let (data, hit) = if let Some(font) = self.decoded.get(sha256) {
+            (Arc::clone(font), true)
+        } else {
+            let font = if data.starts_with(b"wOF2") {
+                FontData::Woff2(Tables::parse(&data)?)
+            } else {
+                FontData::Sfnt(data)
+            };
+            let fits = |cache: &BTreeMap<String, Arc<FontData>>| {
+                cache.len() < MAX_FACES
+                    && cache.values().map(|item| item.size()).sum::<usize>() + font.size()
+                        <= MAX_DECODED
+            };
+            if !fits(&self.decoded) {
+                self.decoded.retain(|_, item| Arc::strong_count(item) > 1);
+                if !fits(&self.decoded) {
+                    return None;
+                }
+            }
+            let font = Arc::new(font);
+            self.decoded.insert(sha256.clone(), Arc::clone(&font));
+            (font, false)
+        };
+        Some((
+            Loaded {
+                data,
+                plans: Plans::new(),
+                digest: sha256.clone(),
+            },
+            hit,
+        ))
+    }
+}
+
+type Reason = &'static str;
+
+#[derive(Clone, Copy)]
+struct RunWidth {
+    em: f64,
+    secondary: bool,
+}
+
+#[derive(Clone, Copy)]
+struct Choice {
+    index: usize,
+    variable: bool,
+    secondary: bool,
+}
+
+struct Loaded {
+    data: Arc<FontData>,
+    plans: Plans,
+    digest: String,
+}
+
+pub(crate) struct ArchiveText<'a, 's> {
+    session: &'a mut FontSession<'s>,
     families: BTreeMap<String, Vec<Candidate<'a>>>,
-    fonts: BTreeMap<usize, Option<(FontData, Plans)>>,
-    remaining: usize,
+    fonts: BTreeMap<usize, Option<Loaded>>,
+    reused_assets: usize,
+    choices: BTreeMap<(String, u16, char), Result<Choice, Reason>>,
     cache: BTreeMap<(usize, u16, String), Option<f64>>,
+    runs: BTreeMap<(String, u16, String), Result<RunWidth, Reason>>,
     fallback: DeterministicTextMeasurer,
     shaped: usize,
     estimated: usize,
+    secondary: usize,
+    reused: usize,
+    verified: usize,
+    reasons: BTreeMap<Reason, usize>,
 }
 
-impl<'a> ArchiveText<'a> {
-    pub(crate) fn new(model: &'a sm::SourceModel, path: &'a Path) -> Self {
+impl<'a, 's> ArchiveText<'a, 's> {
+    pub(crate) fn new(model: &'a sm::SourceModel, session: &'a mut FontSession<'s>) -> Self {
         let mut families = BTreeMap::<String, Vec<Candidate>>::new();
         for (index, face) in model
             .document_style
@@ -216,103 +292,290 @@ impl<'a> ArchiveText<'a> {
                 });
         }
         Self {
-            path,
+            session,
             families,
             fonts: BTreeMap::new(),
-            remaining: MAX_DECODED,
+            reused_assets: 0,
+            choices: BTreeMap::new(),
             cache: BTreeMap::new(),
+            runs: BTreeMap::new(),
             fallback: Default::default(),
             shaped: 0,
             estimated: 0,
+            secondary: 0,
+            reused: 0,
+            verified: 0,
+            reasons: BTreeMap::new(),
         }
     }
 
     pub(crate) fn report(&self) -> serde_json::Value {
-        serde_json::json!({"archivedRuns":self.shaped,"estimatedRuns":self.estimated,"uniqueShapes":self.cache.len()})
+        serde_json::json!({
+            "archivedRuns":self.shaped, "estimatedRuns":self.estimated,
+            "secondaryRuns":self.secondary, "estimatedByReason":self.reasons,
+            "uniqueShapes":self.cache.len(), "reusedShapes":self.reused,
+            "shapingAttempts":self.cache.len()-self.reused, "verifiedAssets":self.verified,"reusedAssets":self.reused_assets,
+        })
     }
 
-    fn local(&mut self, text: &str, style: &TextStyle, limit: Option<f64>) -> Option<TextMeasure> {
+    fn select(&mut self, family: &str, weight: u16, ch: char) -> Result<Choice, Reason> {
+        let families = dui_css::value::font_family_parts(family).ok_or("unsupported-family")?;
+        let mut reason = "unavailable-family";
+        for (position, name) in families.iter().enumerate() {
+            if matches!(
+                name.to_ascii_lowercase().as_str(),
+                "sans-serif"
+                    | "serif"
+                    | "monospace"
+                    | "system-ui"
+                    | "cursive"
+                    | "fantasy"
+                    | "math"
+                    | "emoji"
+                    | "fangsong"
+                    | "ui-sans-serif"
+                    | "ui-serif"
+                    | "ui-monospace"
+                    | "ui-rounded"
+            ) {
+                return Err(reason);
+            }
+            let name = if name.starts_with(['"', '\'']) {
+                &name[1..name.len() - 1]
+            } else {
+                name.as_str()
+            };
+            // An absent family may be installed outside this archive. Its absence
+            // cannot prove a missing glyph or authorize a later family.
+            let candidates = self
+                .families
+                .get(&name.to_ascii_lowercase())
+                .ok_or(reason)?;
+            let mut selected = None;
+            let mut matching_style = false;
+            let mut proven_style = false;
+            for candidate in candidates {
+                let face = candidate.face;
+                let (low, high) = candidate.weight.ok_or("unsupported-weight")?;
+                if !(low..=high).contains(&weight) || face.style.as_deref() == Some("italic") {
+                    continue;
+                }
+                matching_style = true;
+                let applies = face
+                    .screen_evidence
+                    .as_ref()
+                    .is_some_and(|e| e.status == sm::FontFaceScreenApplicability::Applies);
+                let supported = matches!(face.stretch.as_deref(), None | Some("normal" | "100%"))
+                    && matches!(face.style.as_deref(), None | Some("normal"));
+                proven_style |= applies && supported;
+                let ranges = candidate.ranges.as_ref().ok_or("invalid-unicode-range")?;
+                if !ranges.iter().any(|&(a, b)| (a..=b).contains(&(ch as u32))) {
+                    continue;
+                }
+                if selected.is_some() {
+                    return Err("ambiguous-face");
+                }
+                if !applies {
+                    return Err("unverified-face");
+                }
+                if !supported {
+                    return Err("unsupported-style");
+                }
+                selected = Some((candidate, low != high));
+            }
+            if !matching_style {
+                return Err("unsupported-style");
+            }
+            let Some((candidate, variable)) = selected else {
+                if !proven_style {
+                    return Err("unverified-face");
+                }
+                reason = "unicode-excluded";
+                continue;
+            };
+            let index = candidate.index;
+            if self.fonts.len() >= MAX_FACES && !self.fonts.contains_key(&index) {
+                return Err("face-limit");
+            }
+            let loaded = self
+                .fonts
+                .entry(index)
+                .or_insert_with(|| {
+                    let (loaded, hit) = self.session.load(candidate.face)?;
+                    self.verified += 1;
+                    self.reused_assets += usize::from(hit);
+                    Some(loaded)
+                })
+                .as_ref()
+                .ok_or("unavailable-asset")?;
+            let face = loaded.data.face().ok_or("invalid-face")?;
+            let cmap = face.tables().cmap.ok_or("unverified-cmap")?;
+            use rustybuzz::ttf_parser::cmap::Format;
+            if !cmap.subtables.into_iter().any(|t| {
+                t.is_unicode()
+                    && !matches!(
+                        t.format,
+                        Format::MixedCoverage | Format::UnicodeVariationSequences(_)
+                    )
+            }) {
+                return Err("unverified-cmap");
+            }
+            if face.glyph_index(ch).is_none_or(|id| id.0 == 0) {
+                reason = "missing-glyph";
+                continue;
+            }
+            return Ok(Choice {
+                index,
+                variable,
+                secondary: position > 0,
+            });
+        }
+        Err(reason)
+    }
+
+    fn advance(&mut self, choice: Choice, weight: u16, run: &str) -> Result<f64, Reason> {
+        let key = (choice.index, weight, run.to_owned());
+        if let Some(result) = self.cache.get(&key) {
+            return result.ok_or("unsupported-shaping");
+        }
+        if self.cache.len() >= MAX_SHAPES {
+            return Err("shape-limit");
+        }
+        let font = self
+            .fonts
+            .get_mut(&choice.index)
+            .and_then(Option::as_mut)
+            .ok_or("unavailable-asset")?;
+        let shared = (font.digest.clone(), weight, choice.variable, run.to_owned());
+        let result = if let Some(em) = self.session.advances.get(&shared) {
+            self.reused += 1;
+            Some(*em)
+        } else {
+            let em = font
+                .data
+                .advance(run, weight, choice.variable, &mut font.plans);
+            if let Some(value) = em
+                && self.session.advances.len() < MAX_SHAPES
+            {
+                self.session.advances.insert(shared, value);
+            }
+            em
+        };
+        self.cache.insert(key, result);
+        result.ok_or("unsupported-shaping")
+    }
+
+    // Widths are in em, independent of size and line height. Cache only within
+    // this pass because the same family list can resolve differently next round.
+    fn run_width(&mut self, family: &str, weight: u16, run: &str) -> Result<RunWidth, Reason> {
+        let key = (family.to_owned(), weight, run.to_owned());
+        if let Some(cached) = self.runs.get(&key) {
+            return *cached;
+        }
+        let result = self.shape_spans(family, weight, run);
+        if self.runs.len() < MAX_SHAPES {
+            self.runs.insert(key, result);
+        }
+        result
+    }
+
+    fn shape_spans(&mut self, family: &str, weight: u16, run: &str) -> Result<RunWidth, Reason> {
+        // Shape contiguous characters together to retain kerning and ligatures.
+        let mut current: Option<Choice> = None;
+        let mut start = 0;
+        let mut total = 0.0;
+        let mut secondary = false;
+        let mut key = (family.to_owned(), weight, ' ');
+        for (offset, ch) in run.char_indices() {
+            key.2 = ch;
+            let choice = if let Some(cached) = self.choices.get(&key) {
+                (*cached)?
+            } else {
+                if self.choices.len() >= MAX_SHAPES {
+                    return Err("selection-limit");
+                }
+                let result = self.select(family, weight, ch);
+                self.choices.insert(key.clone(), result);
+                result?
+            };
+            secondary |= choice.secondary;
+            if let Some(previous) = current
+                && previous.index != choice.index
+            {
+                total += self.advance(previous, weight, &run[start..offset])?;
+                start = offset;
+            }
+            current = Some(choice);
+        }
+        if let Some(last) = current {
+            total += self.advance(last, weight, &run[start..])?;
+        }
+        Ok(RunWidth {
+            em: total,
+            secondary,
+        })
+    }
+
+    fn local(
+        &mut self,
+        text: &str,
+        style: &TextStyle,
+        limit: Option<f64>,
+    ) -> Result<TextMeasure, Reason> {
         let font = &style.font;
-        if self.families.is_empty()
-            || text.is_empty()
+        if self.families.is_empty() {
+            return Err("unavailable-family");
+        }
+        if text.is_empty()
             || text.len() > MAX_RUN_BYTES
+            || font.family.len() > MAX_RUN_BYTES
+            || font.family.contains('\\')
             || font.italic
             || font.letter_spacing != 0.0
             || font.weight.fract() != 0.0
             || !(1.0..=1000.0).contains(&font.weight)
             || !text.chars().all(|c| matches!(c,' '..='~'|'가'..='힣'))
         {
-            return None;
+            return Err("unsupported-run");
         }
-        let family = font.family.split(',').next()?.trim();
-        let family = if family.starts_with(['"', '\'']) {
-            family.get(1..)?.strip_suffix(family.chars().next()?)?
-        } else {
-            family
-        };
         let weight = font.weight as u16;
-        let mut selected = None;
-        for candidate in self.families.get(&family.to_ascii_lowercase())? {
-            let face = candidate.face;
-            let (low, high) = candidate.weight?;
-            if !(low..=high).contains(&weight) || face.style.as_deref() == Some("italic") {
-                continue;
-            }
-            let ranges = candidate.ranges.as_ref()?;
-            let covers = |c: char| ranges.iter().any(|&(a, b)| (a..=b).contains(&(c as u32)));
-            if !text.chars().any(covers) {
-                continue;
-            }
-            if selected.is_some()
-                || !text.chars().all(covers)
-                || face.screen_evidence.as_ref()?.status != sm::FontFaceScreenApplicability::Applies
-                || !matches!(face.stretch.as_deref(), None | Some("normal" | "100%"))
-                || !matches!(face.style.as_deref(), None | Some("normal"))
-            {
-                return None;
-            }
-            selected = Some((candidate.index, face, low != high));
-        }
-        let (id, face, variable) = selected?;
-        if self.fonts.len() >= MAX_FACES && !self.fonts.contains_key(&id) {
-            return None;
-        }
-        let (data, plans) = self
-            .fonts
-            .entry(id)
-            .or_insert_with(|| {
-                FontData::read(self.path, face, &mut self.remaining)
-                    .map(|font| (font, Plans::new()))
+        let mut secondary = false;
+        let mut failure = "unsupported-shaping";
+        let result = measure_with_advances(text, style, limit, |run| {
+            // The wrapper can collapse a whitespace-only input to an empty
+            // line. Verify the space for attribution but keep its width zero.
+            let width = self
+                .run_width(&font.family, weight, if run.is_empty() { " " } else { run })
+                .map_err(|reason| failure = reason)
+                .ok()?;
+            secondary |= width.secondary;
+            Some(if run.is_empty() {
+                0.0
+            } else {
+                width.em * font.size
             })
-            .as_mut()?;
-        measure_with_advances(text, style, limit, |run| {
-            if run.is_empty() {
-                return Some(0.0);
-            }
-            let key = (id, weight, run.to_owned());
-            if self.cache.len() >= MAX_SHAPES && !self.cache.contains_key(&key) {
-                return None;
-            }
-            let em = (*self
-                .cache
-                .entry(key)
-                .or_insert_with(|| data.advance(run, weight, variable, plans)))?;
-            Some(em * font.size)
         })
+        .ok_or(failure)?;
+        self.secondary += usize::from(secondary);
+        Ok(result)
     }
 }
 
-impl TextMeasurer for ArchiveText<'_> {
+impl TextMeasurer for ArchiveText<'_, '_> {
     fn font_metrics(&mut self, style: &TextStyle) -> FontMetrics {
         self.fallback.font_metrics(style)
     }
     fn measure(&mut self, text: &str, style: &TextStyle, limit: Option<f64>) -> TextMeasure {
-        if let Some(result) = self.local(text, style, limit) {
-            self.shaped += 1;
-            result
-        } else {
-            self.estimated += 1;
-            self.fallback.measure(text, style, limit)
+        match self.local(text, style, limit) {
+            Ok(result) => {
+                self.shaped += 1;
+                result
+            }
+            Err(reason) => {
+                self.estimated += 1;
+                *self.reasons.entry(reason).or_default() += 1;
+                self.fallback.measure(text, style, limit)
+            }
         }
     }
 }
@@ -325,17 +588,22 @@ mod tests {
 
     // Two glyphs, 1000 units per em, printable ASCII mapped to a 300-unit glyph.
     fn font() -> Vec<u8> {
+        let mut cmap = vec![0, 0, 0, 1, 0, 3, 0, 1, 0, 0, 0, 12, 0, 0, 1, 6, 0, 0];
+        cmap.extend((0..256).map(|v| u8::from((32..127).contains(&v))));
+        sfnt(cmap, 300)
+    }
+
+    fn sfnt(cmap: Vec<u8>, advance: u16) -> Vec<u8> {
+        let [high, low] = advance.to_be_bytes();
         let mut head = vec![0; 54];
         head[18..20].copy_from_slice(&1000u16.to_be_bytes());
         let mut hhea = vec![0; 36];
         hhea[35] = 2;
-        let mut cmap = vec![0, 0, 0, 1, 0, 3, 0, 1, 0, 0, 0, 12, 0, 0, 1, 6, 0, 0];
-        cmap.extend((0..256).map(|v| u8::from((32..127).contains(&v))));
         let tables = [
             (b"cmap", cmap),
             (b"head", head),
             (b"hhea", hhea),
-            (b"hmtx", vec![0, 0, 0, 0, 1, 44, 0, 0]),
+            (b"hmtx", vec![0, 0, 0, 0, high, low, 0, 0]),
             (b"maxp", vec![0, 0, 80, 0, 0, 2]),
         ];
         let mut data = vec![0; 12 + 16 * tables.len()];
@@ -385,7 +653,12 @@ mod tests {
         let path = dir.path().join("model.json");
         let (model, mut style) = fixture(dir.path());
         let model = serde_json::from_value(model).expect("model");
-        let mut m = ArchiveText::new(&model, &path);
+        let mut session = FontSession::new(&path);
+        let mut m = ArchiveText::new(&model, &mut session);
+        assert_eq!(m.measure("   ", &style, None).width, 0.);
+        let mut preserved = style.clone();
+        preserved.white_space = "pre".to_owned();
+        assert_eq!(m.measure(" ", &preserved, None).width, 3.);
         let a = m.measure("aa  bb", &style, Some(16.));
         assert_eq!((a.width, a.height), (15., 12.));
         assert_eq!(m.measure("aa bb", &style, Some(14.)).height, 24.);
@@ -402,7 +675,7 @@ mod tests {
             );
         }
         style.font.family = "Missing, Example".to_owned();
-        assert!(m.local("a", &style, None).is_none());
+        assert!(m.local("a", &style, None).is_err());
     }
 
     #[test]
@@ -413,9 +686,9 @@ mod tests {
         let missing = |model: serde_json::Value| {
             let model = serde_json::from_value(model).expect("model");
             assert!(
-                ArchiveText::new(&model, &path)
+                ArchiveText::new(&model, &mut FontSession::new(&path))
                     .local("aa", &style, None)
-                    .is_none()
+                    .is_err()
             );
         };
         for change in [
@@ -454,5 +727,132 @@ mod tests {
         missing(original.clone());
         std::fs::remove_file(asset).expect("remove");
         missing(original);
+    }
+    fn mixed(path: &Path) -> (serde_json::Value, TextStyle) {
+        let (mut model, mut style) = fixture(path);
+        // Format 12 mapping the single syllable 가 to the second glyph.
+        let mut cmap = vec![0, 0, 0, 1, 0, 3, 0, 10, 0, 0, 0, 12, 0, 12, 0, 0];
+        for field in [28u32, 0, 1, 0xac00, 0xac00, 1] {
+            cmap.extend(field.to_be_bytes());
+        }
+        let data = sfnt(cmap, 800);
+        let digest = format!("{:x}", Sha256::digest(&data));
+        let asset = format!("asset-{digest}.ttf");
+        std::fs::write(path.join(&asset), &data).expect("write subset");
+        let faces = model["documentStyle"]["fontFaces"]
+            .as_array_mut()
+            .expect("faces");
+        let mut second = faces[0].clone();
+        second["id"] = json!("other");
+        second["family"] = json!("Second, Family");
+        second["unicodeRange"] = json!("U+AC00-D7A3");
+        second["sources"] = json!([{"kind":"asset","path":"other.ttf","asset":asset,"sha256":digest,"bytes":data.len()}]);
+        faces.push(second);
+        style.font.family = "Example, 'Second, Family', sans-serif".into();
+        (model, style)
+    }
+
+    #[test]
+    fn splits_only_at_proven_face_changes_and_wraps_with_combined_width() {
+        let dir = tempfile::tempdir().expect("dir");
+        let (mut raw, style) = mixed(dir.path());
+        for range in ["U+??", "U+0000-FFFF"] {
+            // Exercise both unicode-range exclusion and actual missing cmap glyph.
+            raw["documentStyle"]["fontFaces"][0]["unicodeRange"] = json!(range);
+            let model = serde_json::from_value(raw.clone()).expect("model");
+            let model_path = dir.path().join("model.json");
+            let mut fonts = FontSession::new(&model_path);
+            let mut pass = ArchiveText::new(&model, &mut fonts);
+            for (text, expected) in [("a가.", 14.), ("가가", 16.), ("a 가!", 17.)] {
+                let measured = pass.local(text, &style, None).expect("mixed run");
+                assert!((measured.width - expected).abs() < 0.001);
+            }
+            assert_eq!(pass.measure("a 가", &style, Some(13.)).height, 24.);
+            assert_eq!(pass.measure("a 가", &style, Some(15.)).height, 12.);
+            assert_eq!(pass.report()["secondaryRuns"], 5);
+            assert_eq!(pass.estimated, 0);
+            let unknown = "a나";
+            assert_eq!(
+                pass.measure(unknown, &style, None),
+                pass.fallback.measure(unknown, &style, None)
+            );
+            assert_eq!(pass.report()["estimatedByReason"]["missing-glyph"], 1);
+            assert!(!pass.report().to_string().contains(unknown));
+        }
+    }
+
+    #[test]
+    fn rechecks_each_screen_and_verified_bytes_before_reusing_advances() {
+        let dir = tempfile::tempdir().expect("dir");
+        let (raw, style) = mixed(dir.path());
+        let model_path = dir.path().join("model.json");
+        let mut fonts = FontSession::new(&model_path);
+        let mut run = |model: serde_json::Value, style: &TextStyle| {
+            let model = serde_json::from_value(model).expect("model");
+            let mut m = ArchiveText::new(&model, &mut fonts);
+            let measured = m.local("a가", style, None);
+            (measured, m.report())
+        };
+        let (cold, report) = run(raw.clone(), &style);
+        assert!(cold.is_ok());
+        assert_eq!(report["shapingAttempts"], 2);
+        let mut reordered = raw.clone();
+        reordered["documentStyle"]["fontFaces"]
+            .as_array_mut()
+            .expect("faces")
+            .reverse();
+        let (warm, report) = run(reordered, &style);
+        assert_eq!(warm, cold);
+        assert_eq!(report["reusedShapes"], 2);
+        assert_eq!(report["shapingAttempts"], 0);
+        assert_eq!(report["verifiedAssets"], 2);
+        assert_eq!(report["reusedAssets"], 2);
+        for i in 0..2 {
+            let mut changed = raw.clone();
+            changed["documentStyle"]["fontFaces"][i]["screenEvidence"]["status"] = json!("unknown");
+            assert_eq!(run(changed, &style).0, Err("unverified-face"));
+            let mut changed = raw.clone();
+            let faces = changed["documentStyle"]["fontFaces"]
+                .as_array_mut()
+                .expect("faces");
+            let mut duplicate = faces[i].clone();
+            duplicate["id"] = json!("ambiguous");
+            faces.push(duplicate);
+            assert_eq!(run(changed, &style).0, Err("ambiguous-face"));
+        }
+        let mut heavier = style.clone();
+        heavier.font.weight = 700.;
+        assert!(run(raw.clone(), &heavier).0.is_err());
+        let path = dir.path().join(
+            raw["documentStyle"]["fontFaces"][1]["sources"][0]["asset"]
+                .as_str()
+                .expect("asset"),
+        );
+        let saved = std::fs::read(&path).expect("read");
+        std::fs::write(&path, vec![0; saved.len()]).expect("replace");
+        assert_eq!(run(raw.clone(), &style).0, Err("unavailable-asset"));
+        std::fs::remove_file(&path).expect("remove");
+        assert_eq!(run(raw.clone(), &style).0, Err("unavailable-asset"));
+        std::fs::write(path, saved).expect("restore");
+        assert_eq!(run(raw, &style).0, cold);
+    }
+
+    #[test]
+    fn missing_family_and_unknown_coverage_do_not_allow_skipping_a_face() {
+        let dir = tempfile::tempdir().expect("dir");
+        let (mut raw, mut style) = mixed(dir.path());
+        let model_path = dir.path().join("model.json");
+        let mut fonts = FontSession::new(&model_path);
+        for family in ["Missing", "sans-serif", "Example"] {
+            style.font.family = format!("{family}, 'Second, Family'");
+            raw["documentStyle"]["fontFaces"][0]["screenEvidence"] = json!({"status":"unknown"});
+            let model = serde_json::from_value(raw.clone()).expect("model");
+            assert!(
+                ArchiveText::new(&model, &mut fonts)
+                    .local("가", &style, None)
+                    .is_err()
+            );
+        }
+        assert!(fonts.advances.is_empty());
     }
 }

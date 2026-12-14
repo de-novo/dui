@@ -232,7 +232,8 @@ pub fn layout_boxes_command(tail: &[std::ffi::OsString]) -> Reply {
         layout_model(&model, &input, &mut measurer)
             .map_err(|error| failure(3, &error.to_string()))?
     } else {
-        let mut measurer = crate::archive_text::ArchiveText::new(&model, &model_path);
+        let mut session = crate::archive_text::FontSession::new(&model_path);
+        let mut measurer = crate::archive_text::ArchiveText::new(&model, &mut session);
         let result = layout_model(&model, &input, &mut measurer)
             .map_err(|error| failure(3, &error.to_string()))?;
         report = Some(measurer.report());

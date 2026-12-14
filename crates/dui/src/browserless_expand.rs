@@ -6146,7 +6146,7 @@ fn mark_absent_read_paths(reads: &mut Value, paths: &std::collections::BTreeMap<
 }
 
 fn measurement_feedback(
-    model_path: &Path,
+    fonts: &mut crate::archive_text::FontSession<'_>,
     reads: &mut Value,
     model: &sm::SourceModel,
     component: &str,
@@ -6162,7 +6162,7 @@ fn measurement_feedback(
         font_scale: None,
         color_scheme: None,
     };
-    let mut measurer = crate::archive_text::ArchiveText::new(model, model_path);
+    let mut measurer = crate::archive_text::ArchiveText::new(model, fonts);
     let root = &model
         .components
         .iter()
@@ -6371,7 +6371,7 @@ fn snapshot_feedback(
     context: &ProbeContext,
     model: &SourceModel,
     component: &str,
-    model_path: &Path,
+    fonts: &mut crate::archive_text::FontSession<'_>,
     options: &dui_expand::ExpandOptions,
 ) -> Option<Value> {
     let mut converted = model_with_executed_root(
@@ -6401,9 +6401,9 @@ fn snapshot_feedback(
     converted.executed_document =
         executed_document(snapshot, &context.base_url, &context.artifact_root);
     let expanded = dui_expand::expand_model(&converted, options).ok()?;
-    let annotated = annotated_feedback_model(&expanded.model, model_path);
+    let annotated = annotated_feedback_model(&expanded.model, fonts.path);
     let (feedback, _) = measurement_feedback(
-        model_path,
+        fonts,
         &mut reads,
         &annotated,
         component,
@@ -6438,7 +6438,7 @@ fn snapshot_boxes(
     context: &ProbeContext,
     model: &SourceModel,
     component: &str,
-    model_path: &Path,
+    fonts: &mut crate::archive_text::FontSession<'_>,
     options: &dui_expand::ExpandOptions,
 ) -> Option<Value> {
     let paths = snapshot["targets"].as_array()?;
@@ -6459,7 +6459,7 @@ fn snapshot_boxes(
         context,
         model,
         component,
-        model_path,
+        fonts,
         options,
     )?;
     // Callbacks can read the observed element or a sibling synchronously.
@@ -6482,14 +6482,12 @@ fn measure_read_time(
     context: &ProbeContext,
     model: &SourceModel,
     component: &str,
-    model_path: &Path,
+    fonts: &mut crate::archive_text::FontSession<'_>,
     options: &dui_expand::ExpandOptions,
 ) -> Option<Value> {
     let path = request["xpath"].as_str()?;
     let reads = json!({"reads":[{"status":"unknown","xpath":path,"api":request["api"]}]});
-    let feedback = snapshot_feedback(
-        snapshot, reads, context, model, component, model_path, options,
-    )?;
+    let feedback = snapshot_feedback(snapshot, reads, context, model, component, fonts, options)?;
     let rect = feedback["boxes"].get(path)?;
     if rect["sizeOnly"] == true || rect["hidden"] == true {
         return None;
@@ -7548,6 +7546,7 @@ pub fn prepare_model(
         let mut input_boxes: Option<Value> = None;
         let mut input_lookups = Value::Array(Vec::new());
         let mut input_round = 0u32;
+        let mut fonts = crate::archive_text::FontSession::new(model_path);
         let mut rounds = Vec::new();
         let mut converged = false;
         let mut limit_evidence = None;
@@ -7603,7 +7602,7 @@ pub fn prepare_model(
                 }
             };
             let (feedback, canvas_sizes) = match measurement_feedback(
-                model_path,
+                &mut fonts,
                 &mut reads,
                 &feedback_model,
                 component,
@@ -7661,7 +7660,7 @@ pub fn prepare_model(
                         &active_context,
                         model,
                         component,
-                        model_path,
+                        &mut fonts,
                         &execution_expand_options,
                     )
                 });
@@ -7730,7 +7729,7 @@ pub fn prepare_model(
                     &active_context,
                     model,
                     component,
-                    model_path,
+                    &mut fonts,
                     &execution_expand_options,
                 );
                 if let Some(key) = digest {
