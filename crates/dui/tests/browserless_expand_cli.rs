@@ -2832,6 +2832,43 @@ if (top === top) probe.setAttribute('data-top', String(probe.offsetTop));
     assert_eq!(probe["props"]["data-top"]["value"], "0", "{probe}");
 }
 
+#[test]
+fn text_indent_reset_only_unblocks_proven_measurements() {
+    for (indent, known) in [("0", true), ("0px", true), ("2em", false)] {
+        let directory = tempfile::tempdir().expect("tempdir");
+        let script = r#"
+const sheet = document.createElement('style');
+sheet.textContent = '.probe { width: 74px; height: 28px; text-indent: INDENT; }';
+document.head.appendChild(sheet);
+const probe = document.createElement('main');
+probe.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+probe.className = 'probe';
+document.body.appendChild(probe);
+const measured = probe.offsetWidth;
+if (Number.isFinite(measured)) probe.setAttribute('data-width', String(measured));
+"#;
+        write_fixture(directory.path(), &script.replace("INDENT", indent));
+        let out = directory.path().join("out.json");
+        let report = directory.path().join("report.json");
+        let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+        assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+        let evidence = report_json(&report);
+        let read = &evidence["measurementReads"]["reads"][0];
+        assert_eq!(read["api"], "offsetWidth");
+        assert_eq!(
+            read["status"],
+            if known { "known" } else { "unknown" },
+            "{indent}: {read}"
+        );
+        let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+        let probe = find_element_by_class(&root, "probe").expect("probe");
+        assert_eq!(
+            probe["props"]["data-width"]["value"].as_str(),
+            known.then_some("74")
+        );
+    }
+}
+
 /// Dependency-scoped taint: a later in-flow block sibling cannot move an earlier block.
 /// The list and overflow-wrap declarations before the probe are independently proven
 /// inapplicable here (`list-style:none` creates no marker, and every measured word fits).

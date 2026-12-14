@@ -117,6 +117,7 @@ struct Context<'a> {
     placeholder_metrics_unknown: bool,
     inline_animation_reset_safe: bool,
     size_containment_excluded: bool,
+    zero_indent: Option<sm::StyleSource>,
     // Proven inline-size winners with no potentially matching container rules.
     query_containers: BTreeSet<String>,
     /// Proofs from the element and its ancestors alone.
@@ -1078,6 +1079,92 @@ fn size_containment_excluded(cascade: Option<&sm::BuiltCssCascade>) -> bool {
     })
 }
 
+// CSS Text §8.1. The layout engine uses no indentation. Only discount a
+// compiled zero reset with no competing or conditional source. An absent
+// winner is not evidence of zero, since text-indent inherits.
+fn compiled_zero_indent(cascade: Option<&sm::BuiltCssCascade>) -> Option<sm::StyleSource> {
+    let table = cascade?;
+    if !table.unknown_sheets.is_empty()
+        || table.keyframes.iter().any(|frame| {
+            frame
+                .properties
+                .iter()
+                .any(|p| matches!(p.as_str(), "text-indent" | "all"))
+        })
+    {
+        return None;
+    }
+    let mut source = None;
+    for rule in &table.rules {
+        for declaration in &rule.declarations {
+            match declaration.css_property.as_str() {
+                "all" => return None,
+                "text-indent" => {}
+                _ => continue,
+            }
+            let [indent] = declaration.longhands.as_slice() else {
+                return None;
+            };
+            let from = &declaration.from;
+            if !rule.when.is_empty()
+                || !rule.containers.is_empty()
+                || !rule.match_limits.is_empty()
+                || rule.selector_ast.parse_error
+                || from.syntax != sm::StyleSyntax::Stylesheet
+                || indent.css_property != "text-indent"
+                || !matches!(
+                    indent.value,
+                    sm::StyleValue::Length {
+                        value: 0.0,
+                        unit: sm::LengthUnit::Px
+                    }
+                )
+                || !matches!(declaration_value_text(&from.text), "0" | "0px")
+                || source.is_some_and(|previous| previous != from)
+            {
+                return None;
+            }
+            source = Some(from);
+        }
+    }
+    source.cloned()
+}
+
+fn has_zero_indent_reset(element: &sm::Element, source: &sm::StyleSource) -> bool {
+    if element.props.contains_key("style")
+        || element
+            .props
+            .contains_key("data-dui-execution-inline-style")
+    {
+        return false;
+    }
+    let mut entries = element.unmodeled_style.iter().filter(|s| {
+        matches!(
+            s.css_property.as_str(),
+            "text-indent"
+                | "all"
+                | "animation"
+                | "animation-name"
+                | "-webkit-animation"
+                | "-webkit-animation-name"
+        )
+    });
+    let Some(winner) = entries.next() else {
+        return false;
+    };
+    winner.css_property == "text-indent"
+        && entries.next().is_none()
+        && winner.syntax == source.syntax
+        && winner.location == source.location
+        && winner.text == source.text
+        && element.unresolved_style.iter().all(|issue| {
+            issue.location != source.location
+                || (issue.reason == "unmodeled property text-indent"
+                    && issue.text == source.text
+                    && issue.syntax == source.syntax)
+        })
+}
+
 fn content_visibility_keyword(element: &sm::Element) -> Option<String> {
     let mut entries = element
         .unmodeled_style
@@ -1726,6 +1813,15 @@ impl<'a> Context<'a> {
         {
             out.insert("content-visibility".to_owned());
             out.insert("contain-intrinsic-size".to_owned());
+        }
+        if entry.xpath.is_some()
+            && !entry.inside_svg
+            && self
+                .zero_indent
+                .as_ref()
+                .is_some_and(|source| has_zero_indent_reset(entry.element, source))
+        {
+            out.insert("text-indent".to_owned());
         }
         if self.inline_animation_reset_safe
             && let Some(name) = inactive_inline_animation(entry.element)
@@ -4339,6 +4435,7 @@ pub(crate) fn measurement_boxes(
         placeholder_metrics_unknown: controls::placeholder_metrics_unknown(cascade),
         inline_animation_reset_safe: inline_animation_reset_safe(cascade),
         size_containment_excluded: size_containment_excluded(cascade),
+        zero_indent: compiled_zero_indent(cascade),
         query_containers: index.query_containers,
         local_proofs: BTreeMap::new(),
         unknowns: BTreeMap::new(),
@@ -4493,6 +4590,7 @@ mod tests {
             placeholder_metrics_unknown: false,
             inline_animation_reset_safe: false,
             size_containment_excluded: false,
+            zero_indent: None,
             query_containers: BTreeSet::new(),
             local_proofs: BTreeMap::new(),
             unknowns: BTreeMap::new(),
@@ -4506,6 +4604,100 @@ mod tests {
         sm::Expr::Literal {
             value: serde_json::Value::String(value.to_owned()),
         }
+    }
+
+    fn indent_table(css: &str) -> sm::BuiltCssCascade {
+        let file = dui_css::StylesheetFile::parse("built.css", css.to_owned()).expect("stylesheet");
+        dui_css::parse_file(&file).model
+    }
+
+    fn indent_target(from: &sm::StyleSource) -> sm::Element {
+        let mut target = element("target", "div", vec![]);
+        xpath(&mut target, "/div[1]");
+        target.unmodeled_style.push(sm::UnmodeledStyle {
+            css_property: "text-indent".into(),
+            syntax: from.syntax,
+            text: from.text.clone(),
+            location: from.location.clone(),
+            affects_layout: true,
+            affects_paint: true,
+        });
+        target.unresolved_style.push(sm::UnresolvedStyle {
+            syntax: from.syntax,
+            text: from.text.clone(),
+            location: from.location.clone(),
+            reason: "unmodeled property text-indent".into(),
+        });
+        target
+    }
+
+    #[test]
+    fn text_indent_requires_unconditional_compiled_zero() {
+        assert!(compiled_zero_indent(None).is_none());
+        for value in ["0", "0px"] {
+            let table = indent_table(&format!("div {{ text-indent: {value}; }}"));
+            let source = compiled_zero_indent(Some(&table)).expect("zero reset");
+            let target = indent_target(&source);
+            let root = sm::Node::Element(target.clone());
+            let facts = LayoutFacts::new();
+            let mut ctx = dependency_context(&root, &facts);
+            ctx.zero_indent = Some(source);
+            let ignored = ctx.unmodeled_no_effect_properties("target");
+            assert!(own_geometry_unknowns(&target, None, false, &ignored, false).is_empty());
+            let mut other = target.clone();
+            other.unresolved_style.push(sm::UnresolvedStyle {
+                syntax: sm::StyleSyntax::Stylesheet,
+                text: "width:var(--size)".into(),
+                location: location(),
+                reason: "uncertain width".into(),
+            });
+            assert_eq!(
+                own_geometry_unknowns(&other, None, false, &ignored, false),
+                vec![(None, "uncertain width".to_owned())]
+            );
+        }
+        for css in [
+            "div {text-indent:1px}",
+            "div {text-indent:-1em}",
+            "div {text-indent:inherit}",
+            "div {text-indent:var(--amount,0px)}",
+            "div {text-indent:0 hanging}",
+            "div {text-indent:0; text-indent:2px}",
+            "div {text-indent:0} div {all:unset}",
+            "@media(min-width:1px) {div {text-indent:0}}",
+            "@container (min-width:1px) {div {text-indent:0}}",
+        ] {
+            assert!(
+                compiled_zero_indent(Some(&indent_table(css))).is_none(),
+                "{css}"
+            );
+        }
+    }
+
+    #[test]
+    fn text_indent_does_not_clear_inherited_or_conflicting_evidence() {
+        let table = indent_table("div {text-indent:0;}");
+        let source = compiled_zero_indent(Some(&table)).expect("zero reset");
+        let mut target = indent_target(&source);
+        assert!(has_zero_indent_reset(&target, &source));
+        let inherited = element("child", "p", vec![]);
+        assert!(!has_zero_indent_reset(&inherited, &source));
+        for property in ["style", "data-dui-execution-inline-style"] {
+            target
+                .props
+                .insert(property.into(), literal("text-indent: 2px"));
+            assert!(!has_zero_indent_reset(&target, &source));
+            target.props.remove(property);
+        }
+        let entry = target.unmodeled_style[0].clone();
+        target.unmodeled_style.push(entry);
+        assert!(!has_zero_indent_reset(&target, &source));
+        target.unmodeled_style.pop();
+        target.unresolved_style[0].reason = "uncertain selector".into();
+        assert!(!has_zero_indent_reset(&target, &source));
+        target.unresolved_style.clear();
+        target.unmodeled_style[0].location.start += 1;
+        assert!(!has_zero_indent_reset(&target, &source));
     }
 
     #[test]
