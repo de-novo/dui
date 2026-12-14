@@ -279,6 +279,10 @@ impl Default for BrowserlessExecutionJob {
     }
 }
 
+/// Measure one bounded document at observer delivery. Return proven box
+/// metrics for synchronous reads and resize dimensions for registered targets.
+pub type ResizeMeasurement<'a> = dyn FnMut(&Value) -> Option<Value> + 'a;
+
 pub trait Renderer {
     /// Whether `capture` is a lightweight planning visit that starts no browser, dev server,
     /// emulator, simulator, or other heavy renderer. Only such a renderer may be called when
@@ -295,6 +299,16 @@ pub trait Renderer {
     ) -> Result<BrowserlessExecutionOutput, Box<dyn std::error::Error>> {
         let _ = job;
         Err("this renderer does not execute browserless client JavaScript".into())
+    }
+
+    /// A client runtime may ask the caller for delivery-time geometry when its
+    /// replay sequence diverges. Other runtimes keep their existing execution.
+    fn execute_browserless_with_resize(
+        &mut self,
+        job: &BrowserlessExecutionJob,
+        _measure: Option<&mut ResizeMeasurement<'_>>,
+    ) -> Result<BrowserlessExecutionOutput, Box<dyn std::error::Error>> {
+        self.execute_browserless(job)
     }
 
     /// Invoke a built server request handler in process without a browser, server process,

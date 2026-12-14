@@ -6,7 +6,7 @@ import vm from 'node:vm';
 import { createHash } from 'node:crypto';
 import { defaultNow, fixedDate } from './clock.mjs';
 import { getHeapStatistics, promiseHooks, setFlagsFromString } from 'node:v8';
-import { readFileSync, writeFileSync, mkdirSync, existsSync, realpathSync, readdirSync } from 'node:fs';
+import { readSync, writeSync, readFileSync, writeFileSync, mkdirSync, existsSync, realpathSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 // jsdom keeps the parser's document mode (no-quirks, limited-quirks or quirks) on the
@@ -1860,11 +1860,11 @@ function currentRepeat(row) {
   return row && row.revision === scrollStyleRevision && row.url === window.location.href &&
     !hasElementScroll && !viewportScroll.x && !viewportScroll.y;
 }
-function measurementBoxFor(element, allowSizeOnly = false, rectApi) {
+function measurementBoxFor(element, allowSizeOnly = false, rectApi, registration) {
   const key = xpath(element);
   const index = boxLookupCount;
   boxLookupCount += 1;
-  if (index < MAX_BOX_LOOKUPS) boxLookups.push({ element, xpath: key });
+  if (index < MAX_BOX_LOOKUPS) boxLookups.push({ element, xpath: key, registration });
   let boxKey = key;
   const prior = layoutMeasurements.lookups[priorLookupIndex];
   // Keep the output index separate from the replay cursor. Do not skip any
@@ -1878,7 +1878,8 @@ function measurementBoxFor(element, allowSizeOnly = false, rectApi) {
   const repeatable = rectApi && boxLookupsAligned && prior && index < MAX_BOX_LOOKUPS &&
     element.isConnected && !hasElementScroll && !viewportScroll.x && !viewportScroll.y &&
     measurementReadCount > (layoutMeasurements.readTime?.index ?? -1);
-  if (boxLookupsAligned && prior && typeof prior.xpath === 'string' && prior.xpath === key) {
+  if (boxLookupsAligned && prior && prior.xpath === key &&
+      (!liveResizeEnabled || prior.registration === registration)) {
     priorLookupIndex++;
     boxKey = typeof prior.settledXpath === 'string' ? prior.settledXpath : null;
   } else {
@@ -1894,6 +1895,11 @@ function measurementBoxFor(element, allowSizeOnly = false, rectApi) {
     rectObserver?.disconnect();
     rectObserver = undefined;
     if (unsafeFallbackPaths.has(key) || !element.isConnected) boxKey = null;
+  }
+  if (resizeCallbackBox) {
+    const box = resizeCallbackBox(element, key);
+    const usable = box?.sizeOnly ? allowSizeOnly : finiteMeasurement(box);
+    return { key, box: usable ? box : null, lookupIndex: index, deliveryTime: true };
   }
   const box = boxKey === null ? null : layoutMeasurements.boxes[boxKey];
   // Partial size evidence has no origin. Never expose it to rect, scroll or intersection reads.
@@ -1916,7 +1922,8 @@ function rememberRectangle(element, api, found) {
   }
 }
 function settledBoxLookups() {
-  return boxLookups.map(({ element, xpath: readXpath }) => ({
+  return boxLookups.map(({ element, xpath: readXpath, registration, deliveryTime }) => ({
+    registration, deliveryTime,
     xpath: readXpath,
     settledXpath: element?.isConnected ? xpath(element) : null,
   }));
@@ -1941,7 +1948,7 @@ function recordMeasurementRead(element, api, found, answer) {
     unresolvedMeasurementElements.set(element, prior);
   }
   if (measurementReads.length < 1024) {
-    measurementReads.push({ api, repeatOf: found.repeatOf, readTime: found.readTime, xpath: found.key, status: found.box ? 'known' : 'unknown', answer, lookupIndex: found.lookupIndex, metricUnavailable: found.metricUnavailable });
+    measurementReads.push({ api, deliveryTime: found.deliveryTime, repeatOf: found.repeatOf, readTime: found.readTime, xpath: found.key, status: found.box ? 'known' : 'unknown', answer, lookupIndex: found.lookupIndex, metricUnavailable: found.metricUnavailable });
   } else {
     measurementReadsTruncated += 1;
   }
@@ -1992,6 +1999,7 @@ let readTimeTarget;
 let capturingReadTime = false;
 function rectangleLookup(element, api) {
   const found = measurementBoxFor(element, false, api);
+  if (found.deliveryTime) return found;
   const request = layoutMeasurements.readTime;
   if (!request || capturingReadTime) return found;
   // Preserve unresolved earlier reads across replay. Later settled answers
@@ -2106,6 +2114,34 @@ function measuredClientRects(element) {
   }
   return [measuredRectFrom(element, 'getClientRects', found)];
 }
+// One synchronous exchange per replay. Only the host worker owns the pipe.
+// Ordinary measurements and final output never use this frame.
+let resizeCallbackBox;
+const liveResizeEnabled = process.argv.includes('--resize-measurement');
+function requestResizeDimensions(snapshot) {
+  const bytes = Buffer.from(JSON.stringify(snapshot));
+  if (bytes.length > 1048576) return null;
+  const frame = Buffer.allocUnsafe(bytes.length + 4);
+  frame.writeUInt32BE(bytes.length);
+  bytes.copy(frame, 4);
+  for (let offset = 0; offset < frame.length;) {
+    const n = writeSync(1, frame, offset, frame.length - offset);
+    if (!n) return null;
+    offset += n;
+  }
+  function receive(length) {
+    const buffer = Buffer.allocUnsafe(length);
+    for (let offset = 0; offset < length;) {
+      const n = readSync(0, buffer, offset, length - offset, null);
+      if (!n) throw new Error('Resize measurement unavailable');
+      offset += n;
+    }
+    return buffer;
+  }
+  const length = receive(4).readUInt32BE();
+  return length && length <= 262144 ? JSON.parse(receive(length).toString()) : null;
+}
+
 function installMeasurementBridge() {
   const prototypes = [
     window.Element?.prototype,
@@ -2138,26 +2174,97 @@ function installMeasurementBridge() {
       });
     }
   }
+  let registration = 0;
+  const queued = new Set();
+  let requested = false;
+  let batch;
+  function invalidateBatch() {
+    batch?.observer.disconnect();
+    batch = undefined;
+  }
+  // The layout belongs to this document at this checkpoint. Even a change
+  // outside the observed subtree can change a track, selector or containing block.
+  function currentBox(node, key) {
+    if (!batch || batch.observer.takeRecords().length || batch.revision !== scrollStyleRevision ||
+        batch.url !== window.location.href || hasElementScroll || viewportScroll.x || viewportScroll.y) {
+      invalidateBatch();
+      return null;
+    }
+    return batch.elements.has(node) && node.isConnected ? batch.boxes?.[key] : null;
+  }
+  function deliverySize(ticket) {
+    const doc = window.document;
+    if (!ticket.element.isConnected || ticket.element.ownerDocument !== doc ||
+        hasElementScroll || viewportScroll.x || viewportScroll.y || capturingReadTime) return null;
+    if (!requested) {
+      requested = true;
+      if (queued.size > 256 || doc.getElementsByTagName('*').length > 1024 ||
+          doc.documentElement.outerHTML.length > 524288) return null;
+      const targets = new Map();
+      for (const entry of queued) {
+        if (entry.element.isConnected && entry.element.ownerDocument === doc)
+          targets.set(entry, xpath(entry.element));
+      }
+      const observer = new window.MutationObserver(invalidateBatch);
+      observer.observe(doc, { subtree: true, childList: true, attributes: true, characterData: true });
+      batch = {
+        targets, observer, revision: scrollStyleRevision, url: window.location.href,
+        elements: new WeakSet(doc.getElementsByTagName('*')),
+      };
+      try {
+        capturingReadTime = true;
+        batch.boxes = requestResizeDimensions({
+          targets: [...new Set(targets.values())],
+          tree: serializeNode(doc.documentElement, false, true),
+          stylesheets: collectStylesheets(),
+          settledUrl: batch.url,
+        });
+      } catch {
+        invalidateBatch();
+      } finally {
+        capturingReadTime = false;
+      }
+    }
+    const path = batch?.targets.get(ticket);
+    return path && path === xpath(ticket.element) ? currentBox(ticket.element, path)?.resize : null;
+  }
   class LayoutResizeObserver {
+    #observed = new Map();
     constructor(callback) {
       this.callback = callback;
-      this.observed = new Set();
     }
     observe(element) {
-      if (!element || this.observed.has(element)) return;
-      this.observed.add(element);
-      queueMicrotask(() => this.deliver(element, true));
+      if (!element || this.#observed.has(element)) return;
+      const ticket = { element, id: ++registration };
+      this.#observed.set(element, ticket);
+      queued.add(ticket);
+      queueMicrotask(() => {
+        try { this.#deliver(ticket); } finally {
+          queued.delete(ticket);
+          if (!queued.size) invalidateBatch();
+        }
+      });
     }
     unobserve(element) {
-      this.observed.delete(element);
+      queued.delete(this.#observed.get(element));
+      this.#observed.delete(element);
     }
     disconnect() {
-      this.observed.clear();
+      for (const ticket of this.#observed.values()) queued.delete(ticket);
+      this.#observed.clear();
     }
     takeRecords() { return []; }
-    deliver(element) {
-      if (!this.observed.has(element)) return;
-      const found = measurementBoxFor(element, true);
+    #deliver(ticket) {
+      const { element, id } = ticket;
+      if (this.#observed.get(element) !== ticket) return;
+      const prior = layoutMeasurements.lookups[priorLookupIndex];
+      const found = measurementBoxFor(element, true, undefined, id);
+      if (liveResizeEnabled && (requested || !boxLookupsAligned || prior?.deliveryTime)) {
+        const resize = deliverySize(ticket);
+        found.deliveryTime = true;
+        if (resize && boxLookups[found.lookupIndex]) boxLookups[found.lookupIndex].deliveryTime = true;
+        found.box = resize ? { resize } : null;
+      }
       // ResizeObserver (§3.4): the content rect's origin is the padding offset, its size
       // the content box; inline boxes report zero sizes. An unproven size
       // cannot produce an observation. A later feedback round can deliver it.
@@ -2177,6 +2284,7 @@ function installMeasurementBridge() {
         inlineSize: Math.round(contentRect.width * (window.devicePixelRatio || 1)),
         blockSize: Math.round(contentRect.height * (window.devicePixelRatio || 1)),
       }];
+      if (found.deliveryTime) resizeCallbackBox = currentBox;
       try {
         this.callback([{
           target: element,
@@ -2187,6 +2295,8 @@ function installMeasurementBridge() {
         }], this);
       } catch (error) {
         errors.push(serializeError(error, { type: 'resize-observer-error' }));
+      } finally {
+        resizeCallbackBox = undefined;
       }
     }
   }

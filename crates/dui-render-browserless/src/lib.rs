@@ -104,6 +104,39 @@ fn posix_locale(language: &str) -> String {
     locale
 }
 
+// Only the host worker can issue this one length-prefixed frame. The normal
+// completion line starts with JSON and is drained without invoking layout.
+fn resize_exchange(
+    mut from_worker: impl std::io::Read,
+    mut to_worker: impl std::io::Write,
+    measure: &mut dui_ports::ResizeMeasurement<'_>,
+) -> std::io::Result<Vec<u8>> {
+    let mut header = [0; 4];
+    from_worker.read_exact(&mut header)?;
+    let mut output = Vec::new();
+    if header[0] == 0 {
+        let len = u32::from_be_bytes(header) as usize;
+        if len > 1_048_576 {
+            return Err(std::io::Error::from(ErrorKind::InvalidData));
+        }
+        let mut request = vec![0; len];
+        from_worker.read_exact(&mut request)?;
+        let reply = serde_json::from_slice(&request)
+            .ok()
+            .and_then(|snapshot| measure(&snapshot))
+            .and_then(|answer| serde_json::to_vec(&answer).ok())
+            .filter(|bytes| bytes.len() <= 262_144)
+            .unwrap_or_default();
+        to_worker.write_all(&(reply.len() as u32).to_be_bytes())?;
+        to_worker.write_all(&reply)?;
+    } else {
+        output.extend_from_slice(&header);
+    }
+    drop(to_worker);
+    from_worker.read_to_end(&mut output)?;
+    Ok(output)
+}
+
 /// Wait for `child` inside its CPU work budget and RSS safety cap, draining its pipes while
 /// it runs so a chatty worker never blocks on a full pipe. Returns the output and the CPU
 /// time the process tree used.
@@ -112,6 +145,7 @@ fn run_bounded_process(
     timeout: Duration,
     rss_cap_bytes: u64,
     cancellation: Option<&Arc<std::sync::atomic::AtomicBool>>,
+    measure: Option<&mut dui_ports::ResizeMeasurement<'_>>,
 ) -> Result<(Output, Duration), Box<dyn Error>> {
     let drain = |pipe: Option<Box<dyn std::io::Read + Send>>| {
         thread::spawn(move || {
@@ -122,12 +156,8 @@ fn run_bounded_process(
             bytes
         })
     };
-    let stdout = drain(
-        child
-            .stdout
-            .take()
-            .map(|pipe| Box::new(pipe) as Box<dyn std::io::Read + Send>),
-    );
+    let mut stdout = child.stdout.take();
+    let stdin = child.stdin.take();
     let stderr = drain(
         child
             .stderr
@@ -135,11 +165,25 @@ fn run_bounded_process(
             .map(|pipe| Box::new(pipe) as Box<dyn std::io::Read + Send>),
     );
     let budget = budget::ProcessBudget::cpu(timeout).with_memory_cap(rss_cap_bytes);
-    let waited = budget::wait_within(&mut child, budget, cancellation)?;
+    // The watchdog stays active even when the child is awaiting a response.
+    // Layout runs on the caller's stack, just like ordinary feedback.
+    let (waited, stdout) =
+        if let (Some(measure), Some(input), Some(output)) = (measure, stdin, stdout.as_mut()) {
+            thread::scope(|scope| {
+                let watch = scope.spawn(|| budget::wait_within(&mut child, budget, cancellation));
+                let bytes = resize_exchange(output, input, measure).unwrap_or_default();
+                (watch.join().expect("worker watchdog"), bytes)
+            })
+        } else {
+            let reader = drain(stdout.map(|pipe| Box::new(pipe) as Box<dyn std::io::Read + Send>));
+            let waited = budget::wait_within(&mut child, budget, cancellation);
+            (waited, reader.join().unwrap_or_default())
+        };
+    let waited = waited?;
     let status = child.wait()?;
     let output = Output {
         status,
-        stdout: stdout.join().unwrap_or_default(),
+        stdout,
         stderr: stderr.join().unwrap_or_default(),
     };
     match waited {
@@ -186,6 +230,14 @@ impl Renderer for BrowserlessRenderer {
     fn execute_browserless(
         &mut self,
         job: &BrowserlessExecutionJob,
+    ) -> Result<BrowserlessExecutionOutput, Box<dyn Error>> {
+        self.execute_browserless_with_resize(job, None)
+    }
+
+    fn execute_browserless_with_resize(
+        &mut self,
+        job: &BrowserlessExecutionJob,
+        measure: Option<&mut dui_ports::ResizeMeasurement<'_>>,
     ) -> Result<BrowserlessExecutionOutput, Box<dyn Error>> {
         let directory = tempfile::tempdir()?;
         let worker = directory.path().join("worker.js");
@@ -264,12 +316,16 @@ impl Renderer for BrowserlessRenderer {
             let locale = posix_locale(language);
             command.env("LC_ALL", &locale).env("LANG", locale);
         }
+        if measure.is_some() {
+            command.arg("--resize-measurement").stdin(Stdio::piped());
+        }
         let child = command.spawn()?;
         let (output, cpu) = run_bounded_process(
             child,
             job.timeout,
             rss_safety_cap_bytes(job.memory_cap_bytes),
             job.cancellation.as_ref(),
+            measure,
         )?;
         let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
         if !output.status.success() {
@@ -366,6 +422,7 @@ impl Renderer for BrowserlessRenderer {
             job.timeout,
             rss_safety_cap_bytes(job.memory_cap_bytes),
             job.cancellation.as_ref(),
+            None,
         )?;
         let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
         if !output.status.success() {
@@ -399,6 +456,47 @@ impl Renderer for BrowserlessRenderer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn resize_pipe_accepts_one_frame_and_preserves_the_completion_line() {
+        let mut request = vec![0, 0, 0, 2];
+        request.extend_from_slice(b"{}");
+        let completion = br#"{"settled":true}"#;
+        request.extend_from_slice(completion);
+        let mut reply = Vec::new();
+        let stdout = resize_exchange(request.as_slice(), &mut reply, &mut |doc| {
+            assert_eq!(doc, &serde_json::json!({}));
+            Some(serde_json::json!({"w":72}))
+        })
+        .expect("exchange");
+        assert_eq!(reply, b"\0\0\0\x08{\"w\":72}");
+        assert_eq!(stdout, completion);
+        let stdout = resize_exchange(completion.as_slice(), Vec::new(), &mut |_| {
+            panic!("an ordinary completion is not a layout request")
+        })
+        .expect("ordinary output");
+        assert_eq!(stdout, completion);
+    }
+
+    #[test]
+    fn resize_pipe_bounds_both_frames_and_rejects_incomplete_input() {
+        for input in [&[0, 16, 0, 1][..], &[0, 0, 0, 2, b'{']] {
+            assert!(
+                resize_exchange(input, Vec::new(), &mut |_| {
+                    panic!("oversized or truncated request")
+                })
+                .is_err()
+            );
+        }
+        for input in [&b"\0\0\0\x02{}"[..], b"\0\0\0\x02xx"] {
+            let mut reply = Vec::new();
+            resize_exchange(input, &mut reply, &mut |_| {
+                Some(Value::String("x".repeat(262_144)))
+            })
+            .expect("withhold reply");
+            assert_eq!(reply, [0; 4]);
+        }
+    }
 
     #[test]
     fn old_space_leaves_headroom_inside_the_heap_cap() {
