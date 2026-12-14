@@ -1,8 +1,8 @@
 // Read-only viewer evidence. A rendered route, a possible link and a tested
 // transition are three different observations.
 import { createHash } from "node:crypto";
-import { readFileSync, realpathSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { existsSync, readFileSync, realpathSync, readdirSync, statSync } from "node:fs";
+import { delimiter, dirname, join, resolve } from "node:path";
 import { digest, replay, type Job } from "./viewer-replay.mts";
 
 type Raw = Record<string, any>;
@@ -24,6 +24,8 @@ type App = {
   id: string;
   map: string;
   root?: string;
+  origin?: string;
+  inputs?: string;
   build?: string;
   language: string;
   times?: number[];
@@ -392,7 +394,37 @@ export function assess(item: Plan, raw: Raw | undefined, paths: Set<string>, roo
   };
 }
 
-export function summarize(rows: Raw[]) {
+// A successful runtime exit does not establish that a particular screen appeared.
+// Count distinct routes separately from widths, time states and executions.
+function projectEvidence(rows: Raw[], projects: Raw[]) {
+  const groups = new Map<string, Raw[]>(projects.map((project) => [project.app, []]));
+  for (const row of rows) {
+    if (!groups.has(row.app)) groups.set(row.app, []);
+    groups.get(row.app)!.push(row);
+  }
+  return [...groups].map(([app, cases]) => {
+    const executed = cases.filter((r) => r.execution === "executed");
+    const checked = executed.filter((r) =>
+      r.expectations?.some((key: string) => ["heading", "links", "controls"].includes(key)),
+    );
+    return {
+      app,
+      routes: new Set(cases.map((r) => r.route)).size,
+      planned: cases.length,
+      executed: executed.length,
+      untested: cases.filter((r) => r.execution === "untested").length,
+      blocked: cases.filter((r) => r.execution === "blocked").length,
+      unsupported: cases.filter((r) => r.execution === "unsupported").length,
+      reused: cases.filter((r) => r.reused).length,
+      missingScreenChecks: cases.length - checked.length,
+      matchedScreenChecks: checked.filter((r) => r.expectationMatch === "matched").length,
+      withBlockers: executed.filter((r) => r.blockers?.length).length,
+      truncatedStates: executed.filter((r) => r.truncatedStates).length,
+    };
+  });
+}
+
+export function summarize(rows: Raw[], projects: Raw[] = []) {
   const groups = new Map<string, Set<string>>(),
     counts: Record<string, number> = Object.create(null);
   const causes = new Map<string, { apps: Set<string>; flows: Set<string>; cases: number }>();
@@ -419,6 +451,8 @@ export function summarize(rows: Raw[]) {
   }
   return {
     counts,
+    projects: projectEvidence(rows, projects),
+    freshElapsedMs: rows.reduce((total, r) => total + (r.reused ? 0 : (r.elapsedMs ?? 0)), 0),
     expectations: {
       matched: rows.filter((r) => r.expectationMatch === "matched").length,
       unmet: rows.filter((r) => r.expectationMatch === "unmet").length,
@@ -459,11 +493,85 @@ function instances(node: Raw, out = new Set<string>()) {
   return out;
 }
 
-type Filter = { app?: string; route?: string };
+// Reuse is opt-in, and only for a trusted, local report. The checksum detects
+// accidental edits. It is not a signature or authorization to load outside data.
+function toolIdentity(binary: string) {
+  try {
+    const node = (process.env.PATH ?? "")
+      .split(delimiter)
+      .flatMap((dir) => ["node", "node.exe"].map((name) => join(dir, name)))
+      .find((path) => statSync(path, { throwIfNoEntry: false })?.isFile());
+    if (!node) return null;
+    return hash(
+      JSON.stringify([
+        process.platform,
+        process.arch,
+        process.version,
+        process.env.RUST_MIN_STACK,
+        ...[binary, node, import.meta.filename, join(import.meta.dirname, "viewer-replay.mts")].map(
+          (file) => hash(readFileSync(file)),
+        ),
+      ]),
+    );
+  } catch {
+    return null;
+  }
+}
+
+function sidecars(archive: string, inputs?: string) {
+  const files = readdirSync(archive)
+    .filter((file) => file.startsWith("asset-") || file === "snapshot.json")
+    .sort();
+  const snapshot = join(archive, "snapshot.json");
+  const metadata = existsSync(snapshot) ? read(snapshot) : null;
+  const manifest =
+    metadata?.projectRoot && join(metadata.projectRoot, metadata.app || "", "dui.json");
+  const inputFile = inputs ?? join(archive, "source-inputs.json");
+  const parameters = existsSync(inputFile) ? read(inputFile) : null;
+  const assets = Object.values<Raw>(parameters?.assets ?? {}).flatMap((asset) => {
+    if (asset?.value !== undefined || typeof asset?.file !== "string") return [];
+    if (
+      asset.file.startsWith("/") ||
+      asset.file.includes("\\") ||
+      asset.file.split("/").includes("..")
+    )
+      throw new Error("Input asset must stay inside its archive");
+    return [join(dirname(inputFile), asset.file)];
+  });
+  const paths = [
+    ...files.map((file) => join(archive, file)),
+    ...(manifest && existsSync(manifest) ? [manifest] : []),
+    ...(parameters ? [inputFile, ...assets] : []),
+  ];
+  return hash(JSON.stringify(paths.map((file) => [file, hash(readFileSync(file))])));
+}
+
+function previousRows(file?: string) {
+  const previous = new Map<string, Raw>();
+  if (!file) return previous;
+  const saved = read(file);
+  if (saved.version !== 1 || !Array.isArray(saved.rows))
+    throw new Error("Expected viewer coverage v1");
+  for (const { evidenceKey, checksum, reused: _reused, ...row } of saved.rows) {
+    if (
+      row.execution === "executed" &&
+      evidenceKey &&
+      checksum === hash(JSON.stringify([evidenceKey, row]))
+    )
+      previous.set(evidenceKey, row);
+  }
+  return previous;
+}
+
+type Filter = { app?: string; route?: string; jobs?: number; reuse?: string };
 export async function collect(file: string, filter: Filter = {}, execute: typeof replay = replay) {
   const spec = read(file);
   const dir = dirname(file);
   const binary = resolve(process.env.DUI_BIN ?? join(import.meta.dirname, "../target/debug/dui"));
+  const jobs = filter.jobs ?? 1;
+  if (!Number.isInteger(jobs) || jobs < 1 || jobs > 3) throw new Error("Expected --jobs=1, 2 or 3");
+  const previous = previousRows(filter.reuse);
+  const tool = toolIdentity(binary);
   const sizes: [number, number][] = spec.viewports ?? [
     [390, 844],
     [1440, 920],
@@ -514,6 +622,18 @@ export async function collect(file: string, filter: Filter = {}, execute: typeof
       )
         throw new Error("Invalid viewer expectation: " + route);
     }
+    const origin = app.origin;
+    if (
+      origin !== undefined &&
+      (typeof origin !== "string" ||
+        !/^https?:\/\//.test(origin) ||
+        new URL(origin).origin !== origin)
+    )
+      throw new Error("Expected an HTTP(S) origin without credentials, path or query");
+    if (app.inputs !== undefined && (typeof app.inputs !== "string" || !app.inputs.trim()))
+      throw new Error("Expected an inputs file");
+    const inputs = app.inputs && realpathSync(resolve(dir, app.inputs));
+    const inputsHash = inputs ? hash(readFileSync(inputs)) : null;
     const report = read(resolve(dir, app.map));
     const archive = resolve(dirname(resolve(dir, app.map)), report.output);
     const model = join(archive, "source-model.json");
@@ -550,28 +670,87 @@ export async function collect(file: string, filter: Filter = {}, execute: typeof
       revision: report.snapshot?.commit,
       build,
       modelHash,
+      inputsHash,
+      originHash: origin ? hash(origin) : null,
       inventory,
       components,
     });
-    for (const entry of plans) {
-      const active =
-        (!filter.app || app.id === filter.app) &&
-        (!filter.route || entry.job.route === filter.route);
-      if (active) selected++;
-      if (!entry.blocked && !byComponent.has(entry.job.component))
-        entry.blocked = "missing-component";
-      if (!entry.blocked && !build) entry.blocked = "missing-build";
-      const raw =
-        active && !entry.blocked
-          ? await execute(binary, model, entry.job, app.root ? root : undefined)
-          : undefined;
-      rows.push({ app: app.id, build, ...assess(entry, raw, paths, root) });
+    const assets = tool && build ? sidecars(archive, inputs) : null;
+    const identity =
+      tool &&
+      build &&
+      hash(
+        JSON.stringify([
+          tool,
+          app.id,
+          report.snapshot?.commit,
+          model,
+          modelHash,
+          assets,
+          root,
+          Boolean(app.root),
+          inputsHash,
+          origin,
+          build,
+          [...paths],
+        ]),
+      );
+    const results: Raw[] = [];
+    let next = 0;
+    async function worker() {
+      while (next < plans.length) {
+        const index = next++;
+        const entry = plans[index];
+        const active =
+          (!filter.app || app.id === filter.app) &&
+          (!filter.route || entry.job.route === filter.route);
+        if (active) selected++;
+        if (!entry.blocked && !byComponent.has(entry.job.component))
+          entry.blocked = "missing-component";
+        if (!entry.blocked && !build) entry.blocked = "missing-build";
+        const run = active && !entry.blocked;
+        const evidenceKey = run && identity ? hash(JSON.stringify([identity, entry])) : null;
+        const saved = evidenceKey && previous.get(evidenceKey);
+        const raw =
+          run && !saved
+            ? await execute(binary, model, entry.job, app.root ? root : undefined, {
+                origin,
+                inputs,
+              })
+            : undefined;
+        if (
+          origin &&
+          raw?.status === "executed" &&
+          raw.details?.input?.baseUrl !== origin + entry.job.route
+        )
+          entry.blocked = "origin-mismatch";
+        const row = saved || { app: app.id, build, ...assess(entry, raw, paths, root) };
+        results[index] =
+          evidenceKey && row.execution === "executed"
+            ? {
+                ...row,
+                evidenceKey,
+                checksum: hash(JSON.stringify([evidenceKey, row])),
+                reused: Boolean(saved),
+              }
+            : row;
+      }
     }
-    if (build && (digest(root) !== build || hash(readFileSync(model)) !== modelHash))
+    await Promise.all(Array.from({ length: jobs }, worker));
+    rows.push(...results);
+    if (
+      build &&
+      (digest(root) !== build ||
+        hash(readFileSync(model)) !== modelHash ||
+        (inputs && hash(readFileSync(inputs)) !== inputsHash) ||
+        (assets && sidecars(archive, inputs) !== assets))
+    )
       throw new Error("Replay inputs changed during execution: " + app.id);
   }
+  if (tool && toolIdentity(binary) !== tool)
+    throw new Error("Replay tools changed during execution");
   if (!selected) throw new Error("No matching viewer cases");
-  return { version: 1, projects, rows, summary: summarize(rows) };
+  return { version: 1, projects, rows, summary: summarize(rows, projects) };
 }
 
 if (import.meta.main) {
@@ -580,13 +759,15 @@ if (import.meta.main) {
     const saved = read(args[0]);
     if (saved.version !== 1 || !Array.isArray(saved.rows))
       throw new Error("Expected viewer coverage v1");
-    console.log(JSON.stringify(summarize(saved.rows), null, 2));
+    console.log(JSON.stringify(summarize(saved.rows, saved.projects), null, 2));
   } else {
-    if (!file || args.some((a) => !/^--(route|app)=.+/.test(a)))
+    if (!file || args.some((a) => !/^--(route|app|reuse|jobs)=.+/.test(a)))
       throw new Error(
-        "Usage: node scripts/viewer-coverage.mts SPEC.json [--app=ID] [--route=/path]",
+        "Usage: node scripts/viewer-coverage.mts SPEC.json [--app=ID] [--route=/path] [--jobs=1|2|3] [--reuse=LOCAL.json]",
       );
     const report = await collect(realpathSync(file), {
+      jobs: Number(args.find((a) => a.startsWith("--jobs="))?.slice(7) ?? 1),
+      reuse: args.find((a) => a.startsWith("--reuse="))?.slice(8),
       app: args.find((a) => a.startsWith("--app="))?.slice(6),
       route: args.find((a) => a.startsWith("--route="))?.slice(8),
     });

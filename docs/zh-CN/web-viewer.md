@@ -85,8 +85,15 @@
 dui map examples/locale-products > products-map.json
 node scripts/viewer-coverage.mts viewer.json > coverage.json
 node scripts/viewer-coverage.mts viewer.json --app=products --route=/ko/products/rice > one.json
+node scripts/viewer-coverage.mts viewer.json --jobs=2 --reuse=coverage.json > next.json
 node scripts/viewer-coverage.mts --summary coverage.json
 ```
+
+请仅在内存充足时使用 `--jobs=2` 或 `--jobs=3`。默认一次运行一个任务。每个任务使用独立的模型副本和临时主目录离线执行，不继承应用凭据环境变量。应用可指定不含路径的 HTTP(S) `origin` 和相对于规范的本地 `inputs` 文件来重放选定的环境。请仅使用经过脱敏的可信输入。执行器附加映射路径，检查初始 URL 并记录设置的哈希值。
+
+重复分析时可用 `--reuse=coverage.json` 指定可信的本地报告。匹配的已执行用例保留原有诊断和耗时。受阻的用例在条件允许时重新执行。筛选排除的用例不会用历史结果填充。匹配依据包括工具、构建、模型、归档资源、所选输入、路径清单和预期值。校验和可以检测意外修改。发布验证或外部条件变化后请重新执行，不复用旧结果。请勿通过 shell 重定向覆盖输入报告。
+
+`summary.projects` 区分路径和用例。`missingScreenChecks` 统计未执行标题、控件或链接检查的用例，包括仅检查源文件的情况。`matchedScreenChecks` 要求此类页面检查及全部已声明的预期值都匹配。请另行查看 `withBlockers`。`freshElapsedMs` 汇总新执行的耗时，并行任务的时间可能重叠。
 
 每个应用使用 `dui map` 的 JSON 输出。路径相对于规范文件。对于独立静态构建，请将 `root` 指向提供服务的目录。默认使用归档中的 `browserless-next`。报告记录模型和构建的 SHA-256 摘要。将 `build` 设为已记录的构建摘要即可要求匹配。添加 `times: [500]` 可在组合状态之外回放提供的时间点（毫秒）。已映射单元格的语言优先于 `language`。还可指定预期源文件（`source`）和必需的元素名称（`controls`）。
 

@@ -1,8 +1,17 @@
 // Offline evidence for a viewer flow. Never write to the project or its map.
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync, existsSync, readdirSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import {
+  copyFileSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  existsSync,
+  readdirSync,
+  statSync,
+  symlinkSync,
+} from "node:fs";
+import { dirname, join, relative } from "node:path";
 import { tmpdir } from "node:os";
 import { promisify } from "node:util";
 const run = promisify(execFile);
@@ -31,7 +40,13 @@ export function digest(root: string) {
   visit(root);
   return h.digest("hex");
 }
-export function replayArgs(model: string, job: Job, root?: string) {
+export type ReplayEnvironment = { origin?: string; inputs?: string };
+export function replayArgs(
+  model: string,
+  job: Job,
+  root?: string,
+  environment?: ReplayEnvironment,
+) {
   const { component, route, locale, width, height, timeMs } = job;
   return [
     "expand",
@@ -46,22 +61,57 @@ export function replayArgs(model: string, job: Job, root?: string) {
     locale,
     "--execute",
     ...(root ? ["--execute-root", root] : []),
+    ...(environment?.origin ? ["--execute-base-url", environment.origin + route] : []),
+    ...(environment?.inputs ? ["--inputs", environment.inputs] : []),
     "--execute-route",
     route,
     ...(timeMs === undefined ? [] : ["--execute-time-ms", String(timeMs)]),
   ];
 }
-export async function replay(binary: string, model: string, job: Job, root?: string) {
+export async function replay(
+  binary: string,
+  model: string,
+  job: Job,
+  root?: string,
+  environment?: ReplayEnvironment,
+) {
   const home = mkdtempSync(join(tmpdir(), "dui-viewer-"));
   const report = join(home, "details.json"),
     out = join(home, "expanded.json");
   const started = performance.now();
   try {
+    // Expansion can materialize a newly discovered asset beside its model.
+    // Give each job private files, including on timeout and parallel replays.
+    const archive = dirname(model);
+    const isolated = join(home, "source-model.json");
+    copyFileSync(model, isolated);
+    for (const file of readdirSync(archive, { withFileTypes: true })) {
+      if (file.name !== "snapshot.json" && !file.name.startsWith("asset-")) continue;
+      if (!file.isFile()) throw new Error("Expected regular archive files");
+      copyFileSync(join(archive, file.name), join(home, file.name));
+    }
+    const sibling = join(archive, "source-inputs.json");
+    const inputs = environment?.inputs ?? (existsSync(sibling) ? sibling : undefined);
+    const artifact = root ?? join(archive, "browserless-next");
+    // Archived route shells use paths relative to the model directory.
+    // Keep the build as the same read-only input used by --execute-root.
+    if (!root) symlinkSync(artifact, join(home, "browserless-next"), "junction");
     const { stdout } = await run(
       binary,
-      [...replayArgs(model, job, root), "--execution-report", report, "--out", out],
+      [
+        ...replayArgs(isolated, job, artifact, { ...environment, inputs }),
+        "--execution-report",
+        report,
+        "--out",
+        out,
+      ],
       {
-        env: { ...process.env, HOME: home, DUI_OFFLINE: "1" },
+        env: {
+          PATH: process.env.PATH,
+          HOME: home,
+          DUI_OFFLINE: "1",
+          RUST_MIN_STACK: process.env.RUST_MIN_STACK,
+        },
         maxBuffer: 64 * 1024 * 1024,
         timeout: 120000,
       },

@@ -85,8 +85,15 @@ iOS 증거를 수집할 때는 iPhone 시뮬레이터에 앱의 시뮬레이터 
 dui map examples/locale-products > products-map.json
 node scripts/viewer-coverage.mts viewer.json > coverage.json
 node scripts/viewer-coverage.mts viewer.json --app=products --route=/ko/products/rice > one.json
+node scripts/viewer-coverage.mts viewer.json --jobs=2 --reuse=coverage.json > next.json
 node scripts/viewer-coverage.mts --summary coverage.json
 ```
+
+메모리에 여유가 있을 때만 `--jobs=2` 또는 `--jobs=3`을 사용합니다. 기본값은 작업 하나입니다. 각 작업은 모델 사본과 임시 홈에서 오프라인으로 실행하며 앱 인증 환경 변수를 상속하지 않습니다. 앱에 경로 없는 HTTP(S) `origin`과 명세 기준의 로컬 `inputs` 파일을 지정하면 선택한 환경을 재생합니다. 민감한 정보를 제거한 신뢰할 수 있는 입력만 사용합니다. 실행기는 매핑한 경로를 붙이고 시작 URL을 확인하며 설정의 해시를 기록합니다.
+
+반복 분석에는 신뢰할 수 있는 로컬 보고서를 `--reuse=coverage.json`으로 지정합니다. 일치하는 실행 사례의 기존 진단과 소요 시간을 유지합니다. 차단된 사례는 가능한 경우 다시 실행합니다. 필터에서 제외한 사례는 이전 결과로 채우지 않습니다. 도구, 빌드, 모델, 보관한 자산, 선택한 입력, 경로 목록, 기대값을 비교합니다. 체크섬으로 우발적인 변경을 감지합니다. 출시 검증 시 또는 외부 조건이 바뀌면 재사용 없이 새로 실행합니다. 셸 출력으로 입력 보고서를 덮어쓰지 마세요.
+
+`summary.projects`는 경로와 사례를 구분합니다. `missingScreenChecks`는 제목, 컨트롤, 링크를 검사하지 못한 사례 수로 원본만 검사한 경우도 포함합니다. `matchedScreenChecks`는 화면을 검사하고 선언한 모든 기대값과 일치한 사례 수입니다. 남은 문제는 `withBlockers`로 따로 확인합니다. `freshElapsedMs`는 새 실행 시간의 합으로 병렬 작업의 시간은 겹칠 수 있습니다.
 
 각 앱은 `dui map`의 JSON 출력을 사용합니다. 경로는 명세 파일을 기준으로 합니다. 별도 정적 빌드는 서비스 디렉터리를 `root`로 지정합니다. 기본값은 아카이브의 `browserless-next`입니다. 보고서는 모델과 빌드의 SHA-256 해시를 기록합니다. 같은 빌드를 요구하려면 기록된 빌드 해시를 `build`로 지정합니다. `times: [500]`을 추가하면 통합 상태와 함께 제공된 시점(밀리초)을 재생합니다. 매핑한 셀의 언어가 `language`보다 우선합니다. 예상 원본 파일(`source`)과 필수 요소 이름(`controls`)도 지정할 수 있습니다.
 
