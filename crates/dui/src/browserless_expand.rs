@@ -6,9 +6,7 @@
 
 use crate::{failure, session_state};
 use dui_core::source_model::{self as sm, Node, SourceModel};
-use dui_layout::{
-    BoxNode, DeterministicTextMeasurer, LayoutInput, layout_model_with_inline_containment,
-};
+use dui_layout::{BoxNode, LayoutInput, layout_model_with_inline_containment};
 use dui_ports::{BrowserlessExecutionJob, BrowserlessServerRenderJob};
 use serde_json::{Map, Number, Value, json};
 use sha2::{Digest, Sha256};
@@ -6148,6 +6146,7 @@ fn mark_absent_read_paths(reads: &mut Value, paths: &std::collections::BTreeMap<
 }
 
 fn measurement_feedback(
+    model_path: &Path,
     reads: &mut Value,
     model: &sm::SourceModel,
     component: &str,
@@ -6163,7 +6162,7 @@ fn measurement_feedback(
         font_scale: None,
         color_scheme: None,
     };
-    let mut measurer = DeterministicTextMeasurer::default();
+    let mut measurer = crate::archive_text::ArchiveText::new(model, model_path);
     let root = &model
         .components
         .iter()
@@ -6242,6 +6241,7 @@ fn measurement_feedback(
             "version": 2,
             "viewport": {"width": width, "height": height},
             "boxes": boxes,
+            "fontAdvances": measurer.report(),
             "unresolved": unresolved,
             "counts": {"known": known, "sizeOnly": size_only, "unresolved": unresolved_count},
         }),
@@ -6403,6 +6403,7 @@ fn snapshot_feedback(
     let expanded = dui_expand::expand_model(&converted, options).ok()?;
     let annotated = annotated_feedback_model(&expanded.model, model_path);
     let (feedback, _) = measurement_feedback(
+        model_path,
         &mut reads,
         &annotated,
         component,
@@ -7602,6 +7603,7 @@ pub fn prepare_model(
                 }
             };
             let (feedback, canvas_sizes) = match measurement_feedback(
+                model_path,
                 &mut reads,
                 &feedback_model,
                 component,
@@ -7675,6 +7677,7 @@ pub fn prepare_model(
                 "executorCpuMs": executor_cpu_ms.clone(),
                 "measurementReads": reads,
                 "knownBoxes": feedback.get("counts").and_then(|counts| counts.get("known")).cloned().unwrap_or(json!(0)),
+                "fontAdvances": feedback["fontAdvances"],
                 "sizeOnlyBoxes": feedback["counts"]["sizeOnly"],
                 "unresolvedMeasurements": feedback.get("counts").and_then(|counts| counts.get("unresolved")).cloned().unwrap_or(json!(0)),
                 "unresolvedMeasurementEvidence": feedback.get("unresolved").cloned().unwrap_or_else(|| json!([])),
@@ -7795,8 +7798,16 @@ pub fn prepare_model(
                 preview_grid_slots(&mut component.root, &mut expanded.model.diagnostics);
             }
         }
+        let measurer = if rounds
+            .iter()
+            .any(|round| round["fontAdvances"]["archivedRuns"].as_u64().unwrap_or(0) > 0)
+        {
+            "dui-layout archived font advances with deterministic fallback"
+        } else {
+            "dui-layout deterministic text measurer"
+        };
         let mut bridge = json!({
-            "measurer": "dui-layout deterministic text measurer",
+            "measurer": measurer,
             "maxRounds": LAYOUT_BRIDGE_MAX_ROUNDS,
             "converged": converged,
             "stopReason": stop_reason,

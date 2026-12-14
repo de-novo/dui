@@ -2,7 +2,7 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::collections::BTreeSet;
 use std::fs;
-use std::io::Write;
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
 const MAX_FONT_BYTES: u64 = 4 * 1024 * 1024;
@@ -60,6 +60,25 @@ fn parent_directory(path: &Path) -> Option<PathBuf> {
     })
 }
 
+pub(crate) fn read_font_asset(model_path: &Path, asset: &str) -> Option<Vec<u8>> {
+    let (digest, extension) = font_asset_name_parts(asset)?;
+    let path = parent_directory(model_path)?.join(asset);
+    let metadata = fs::symlink_metadata(&path).ok()?;
+    if !metadata.is_file() || metadata.len() > MAX_FONT_BYTES {
+        return None;
+    }
+    let mut bytes = Vec::new();
+    fs::File::open(path)
+        .ok()?
+        .take(MAX_FONT_BYTES + 1)
+        .read_to_end(&mut bytes)
+        .ok()?;
+    (bytes.len() as u64 <= MAX_FONT_BYTES
+        && font_magic_matches(extension, &bytes)
+        && format!("{:x}", Sha256::digest(&bytes)) == digest)
+        .then_some(bytes)
+}
+
 fn write_asset(destination: &Path, asset: &str, bytes: &[u8]) -> Option<()> {
     let path = destination.join(asset);
     if fs::read(&path).is_ok_and(|existing| existing == bytes) {
@@ -111,19 +130,9 @@ pub fn materialize_font_assets(
     let mut total = 0u64;
     let mut written = BTreeSet::new();
     for asset in names {
-        let Some((digest, extension)) = font_asset_name_parts(&asset) else {
+        let Some(bytes) = read_font_asset(model_path, &asset) else {
             continue;
         };
-        let Ok(bytes) = fs::read(archive.join(&asset)) else {
-            continue;
-        };
-        if bytes.is_empty()
-            || bytes.len() as u64 > MAX_FONT_BYTES
-            || format!("{:x}", Sha256::digest(&bytes)) != digest
-            || !font_magic_matches(extension, &bytes)
-        {
-            continue;
-        }
         total = total.saturating_add(bytes.len() as u64);
         if total > MAX_TOTAL_FONT_BYTES {
             break;

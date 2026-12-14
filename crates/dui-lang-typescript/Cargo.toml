@@ -16,7 +16,6 @@ tree-sitter.workspace = true
 tree-sitter-typescript.workspace = true
 tree-sitter-css.workspace = true
 ureq.workspace = true
-brotli-decompressor.workspace = true
 tempfile.workspace = true
 ouroboros.workspace = true
 

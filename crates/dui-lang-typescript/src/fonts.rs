@@ -9,7 +9,6 @@ use sha2::{Digest, Sha256};
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
-    io::Read,
     path::{Path, PathBuf},
 };
 use tree_sitter::{Node as Ast, Parser};
@@ -779,80 +778,6 @@ fn sfnt_table<'a>(data: &'a [u8], wanted: &[u8; 4]) -> Option<&'a [u8]> {
     None
 }
 
-fn read_base128(data: &[u8], pos: &mut usize) -> Option<u32> {
-    let mut value = 0u32;
-    for index in 0..5 {
-        let byte = *data.get(*pos)?;
-        *pos += 1;
-        if index == 0 && byte == 0x80 {
-            return None;
-        }
-        value = (value << 7) | u32::from(byte & 0x7f);
-        if byte & 0x80 == 0 {
-            return Some(value);
-        }
-    }
-    None
-}
-
-const WOFF2_TAGS: &[&[u8; 4]] = &[
-    b"cmap", b"head", b"hhea", b"hmtx", b"maxp", b"name", b"OS/2", b"post", b"cvt ", b"fpgm",
-    b"glyf", b"loca", b"prep", b"CFF ", b"VORG", b"EBDT", b"EBLC", b"gasp", b"hdmx", b"kern",
-    b"LTSH", b"PCLT", b"VDMX", b"vhea", b"vmtx", b"BASE", b"GDEF", b"GPOS", b"GSUB", b"EBSC",
-    b"JSTF", b"MATH", b"CBDT", b"CBLC", b"COLR", b"CPAL", b"SVG ", b"sbix", b"acnt", b"avar",
-    b"bdat", b"bloc", b"bsln", b"cvar", b"fdsc", b"feat", b"fmtx", b"fvar", b"gvar", b"hsty",
-    b"just", b"lcar", b"mort", b"morx", b"opbd", b"prop", b"trak", b"Zapf", b"Silf", b"Glat",
-    b"Gloc", b"Feat", b"Sill",
-];
-
-fn woff2_table(data: &[u8], wanted: &[u8; 4]) -> Option<Vec<u8>> {
-    if data.len() < 48 || !data.starts_with(b"wOF2") {
-        return None;
-    }
-    let count = u16::from_be_bytes([data[12], data[13]]) as usize;
-    let compressed_len = u32::from_be_bytes(data[20..24].try_into().ok()?) as usize;
-    let mut pos = 48;
-    let mut tables: Vec<([u8; 4], usize, usize)> = Vec::new();
-    let mut block_offset = 0usize;
-    for _ in 0..count {
-        let flag = *data.get(pos)?;
-        pos += 1;
-        let tag_index = flag & 0x3f;
-        let transform = flag >> 6;
-        let tag: [u8; 4] = if tag_index == 0x3f {
-            let custom: &[u8; 4] = data.get(pos..pos + 4)?.try_into().ok()?;
-            pos += 4;
-            *custom
-        } else {
-            **WOFF2_TAGS.get(tag_index as usize)?
-        };
-        let original = read_base128(data, &mut pos)? as usize;
-        // In WOFF2 the glyf/loca pair is transformed at version 0 and untransformed at
-        // version 3; every other table is transformed when its version is non-zero. The
-        // decompressed concatenation has no padding between table entries.
-        let is_transformed = if matches!(&tag, b"glyf" | b"loca") {
-            transform == 0
-        } else {
-            transform != 0
-        };
-        let transformed = if is_transformed {
-            Some(read_base128(data, &mut pos)? as usize)
-        } else {
-            None
-        };
-        let stored = transformed.unwrap_or(original);
-        tables.push((tag, block_offset, stored));
-        block_offset = block_offset.checked_add(stored)?;
-    }
-    let compressed = data.get(pos..pos.checked_add(compressed_len)?)?;
-    let mut decoder = brotli_decompressor::Decompressor::new(compressed, 4096);
-    let mut block = Vec::new();
-    decoder.read_to_end(&mut block).ok()?;
-    let (_, offset, length) = tables.into_iter().find(|(tag, _, _)| *tag == *wanted)?;
-    let end = offset.checked_add(length)?;
-    Some(block.get(offset..end)?.to_vec())
-}
-
 fn name_table_license(table: &[u8]) -> Option<String> {
     if table.len() < 6 {
         return None;
@@ -891,7 +816,8 @@ fn name_table_license(table: &[u8]) -> Option<String> {
 fn font_license(bytes: &[u8], extension: &str) -> Option<String> {
     match extension {
         "ttf" | "otf" => sfnt_table(bytes, b"name").and_then(name_table_license),
-        "woff2" => woff2_table(bytes, b"name").and_then(|table| name_table_license(&table)),
+        "woff2" => dui_built_css::woff2::Tables::parse(bytes)
+            .and_then(|tables| name_table_license(tables.get(b"name")?)),
         _ => None,
     }
 }

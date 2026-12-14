@@ -4,6 +4,7 @@
 //! evidence; hashes only prove that a copied artifact is byte-identical to the file named by the
 //! build's HTML or JavaScript. Framework adapters consume the resulting evidence but do not own it.
 pub mod remote;
+pub mod woff2;
 
 use dui_core::source_model as m;
 use sha2::{Digest, Sha256};

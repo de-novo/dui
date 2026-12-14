@@ -225,15 +225,18 @@ pub fn layout_boxes_command(tail: &[std::ffi::OsString]) -> Reply {
         font_scale,
         color_scheme,
     };
+    let mut report = None;
     let tree = if let Some(measurer_path) = measurer_path {
         let mut measurer =
             ProcessTextMeasurer::spawn(&measurer_path).map_err(|error| failure(3, &error))?;
         layout_model(&model, &input, &mut measurer)
             .map_err(|error| failure(3, &error.to_string()))?
     } else {
-        let mut measurer = DeterministicTextMeasurer::default();
-        layout_model(&model, &input, &mut measurer)
-            .map_err(|error| failure(3, &error.to_string()))?
+        let mut measurer = crate::archive_text::ArchiveText::new(&model, &model_path);
+        let result = layout_model(&model, &input, &mut measurer)
+            .map_err(|error| failure(3, &error.to_string()))?;
+        report = Some(measurer.report());
+        result
     };
     let tree_json = serde_json::to_value(&tree).map_err(|error| failure(3, &error.to_string()))?;
     write_json(&tree_out_path, &tree_json).map_err(|error| failure(3, &error))?;
@@ -247,5 +250,6 @@ pub fn layout_boxes_command(tail: &[std::ffi::OsString]) -> Reply {
         "component": component,
         "treeOut": tree_out_path,
         "boxes": flat.len(),
+        "fontAdvances":report,
     }))
 }
