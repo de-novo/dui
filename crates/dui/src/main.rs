@@ -41,6 +41,7 @@ mod server_contracts;
 mod session_state;
 mod snapshot_assets;
 mod source_assertions;
+#[cfg(feature = "source-edit")]
 mod source_edit;
 mod source_inputs;
 mod surface;
@@ -881,13 +882,24 @@ Options:
   -h, --help    Print this help
 ";
 
-const CLI_HELP: &str = "\
-dui — real UI state capture, screen map, and diff
-
-SOURCE EDIT
+fn cli_help() -> String {
+    #[cfg(feature = "source-edit")]
+    let (editing, update) = (
+        "SOURCE EDIT
   dui source-edit REQUEST_JSON           Preview or explicitly apply one TSX text literal and verify it from disk
 
-CAPTURE
+",
+        "dui update [--check] [--tag TAG]        Check or apply tagged source updates",
+    );
+    #[cfg(not(feature = "source-edit"))]
+    let (editing, update) = (
+        "",
+        "dui update --check                      Check for updates to the viewer-only build",
+    );
+    format!("\
+dui — real UI state capture, screen map, and diff
+
+{editing}CAPTURE
   dui map [PROJECT] [--entry ENTRY.tsx | --url URL | --build-dir DIR] [--capture]   Map source, a running app or built web pages without a browser (--capture captures every cell)
   dui map attach SOURCE_RUN RECORDINGS_JSON  Attach identified runtime PNGs to native source cards
   dui run [PROJECT] [MANIFEST] [OUTPUT]   Capture with dui.json (or auto-discover if omitted)
@@ -925,7 +937,7 @@ TOOLS
   dui history                             List archived runs under ~/.dui/
   dui prune [--max-bytes BYTES]           Prune old evidence-free map runs and cache entries
   dui toolchains                          Probe installed official compilers (tsc, rustc, go, swiftc, kotlinc, dart)
-  dui update [--check] [--tag TAG]        Check or apply tagged source updates
+  {update}
   dui mcp                                 Start MCP stdio server for AI agents
   dui --version                           Print version and release tag
 
@@ -933,7 +945,8 @@ GLOBAL OPTIONS
   --offline                               Read remote resources only from the cache
                                           (~/.dui/cache/remote-resources/v1 or $DUI_REMOTE_CACHE);
                                           DUI_OFFLINE=1 does the same
-";
+")
+}
 
 struct ViewInvocation {
     run_dirs: Vec<std::path::PathBuf>,
@@ -1032,7 +1045,7 @@ fn run_with(mut args: Vec<std::ffi::OsString>) -> Reply {
             [flag] if flag == "--help" || flag == "-h" || flag == "help"
         )
     {
-        return Ok(json!({ "__rawStdout": CLI_HELP }));
+        return Ok(json!({ "__rawStdout": cli_help() }));
     }
     if let [cmd] = args.as_slice()
         && cmd == "toolchains"
@@ -1044,23 +1057,24 @@ fn run_with(mut args: Vec<std::ffi::OsString>) -> Reply {
     {
         return live::owner();
     }
-    if let [cmd, request] = args.as_slice()
-        && (cmd == "live" || cmd == "source-edit")
-    {
-        let request = request
-            .to_str()
-            .and_then(|s| serde_json::from_str(s).ok())
-            .ok_or_else(|| {
-                failure(
-                    2,
-                    &format!("expected {} REQUEST_JSON", cmd.to_string_lossy()),
-                )
-            })?;
-        return if cmd == "live" {
-            live::command(&request)
-        } else {
-            source_edit::command(&request)
+    if let [cmd, request] = args.as_slice() {
+        let parse = || {
+            request
+                .to_str()
+                .and_then(|s| serde_json::from_str(s).ok())
+                .ok_or_else(|| {
+                    failure(
+                        2,
+                        &format!("expected {} REQUEST_JSON", cmd.to_string_lossy()),
+                    )
+                })
         };
+        match cmd.to_str() {
+            Some("live") => return live::command(&parse()?),
+            #[cfg(feature = "source-edit")]
+            Some("source-edit") => return source_edit::command(&parse()?),
+            _ => {}
+        }
     }
     if let [cmd, rest @ ..] = args.as_slice()
         && cmd == "model"
@@ -1174,11 +1188,15 @@ fn run_with(mut args: Vec<std::ffi::OsString>) -> Reply {
     if let [flag] = args.as_slice()
         && (flag == "--version" || flag == "-V")
     {
-        return Ok(json!({
+        let mut info = json!({
             "name": "dui",
             "version": update::VERSION,
             "tag": update::release_tag(),
-        }));
+        });
+        if !cfg!(feature = "source-edit") {
+            info["sourceEdit"] = json!(false);
+        }
+        return Ok(info);
     }
     if let [cmd, tail @ ..] = args.as_slice()
         && cmd == "update"
@@ -1216,6 +1234,11 @@ fn run_with(mut args: Vec<std::ffi::OsString>) -> Reply {
         let repo = update::repo_url(repo_override.as_deref());
         return if check_only {
             update::check(&repo)
+        } else if !cfg!(feature = "source-edit") {
+            Err(failure(
+                2,
+                "viewer-only builds require reinstalling with DUI_VIEWER_ONLY=1",
+            ))
         } else {
             update::apply(&repo, requested_tag.as_deref(), install_dir.as_deref())
         };

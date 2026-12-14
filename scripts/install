@@ -148,6 +148,11 @@ main() {
     case $dest in /*) ;; *) dest=$PWD/$dest ;; esac
     [ ! -d "$dest/dui" ] || fail "installation path is a directory: $dest/dui"
 
+    case ${DUI_VIEWER_ONLY:-0} in
+        0) build_mode=standard ;;
+        1) build_mode=viewer ;;
+        *) fail "DUI_VIEWER_ONLY must be 0 or 1" ;;
+    esac
     requested_tag=${DUI_TAG:-"${1:-}"}
     if [ -n "$requested_tag" ]; then
         ref=$requested_tag
@@ -170,9 +175,21 @@ main() {
     npm ci --prefix apps/canvas
     host=$(rustc -vV | sed -n 's/^host: //p')
     [ -n "$host" ] || fail "could not determine the Rust host target"
-    cargo build --locked --release --bin dui --target "$host" --target-dir "$work/build"
+    set -- build --locked --release --bin dui --target "$host" --target-dir "$work/build"
+    if [ "$build_mode" = viewer ]; then
+        set -- "$@" -p dui --no-default-features
+    fi
+    cargo "$@"
     binary="$work/build/$host/release/dui"
-    "$binary" --version
+    version=$("$binary" --version)
+    printf '%s\n' "$version"
+    if [ "$build_mode" = viewer ]; then
+        # Older tags may accept the Cargo flags without excluding the writer.
+        printf '%s\n' "$version" | node -e '
+            const info = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+            if (info.name !== "dui" || info.sourceEdit !== false) process.exit(1);
+        ' || fail "this ref does not confirm a viewer-only build, existing installation unchanged"
+    fi
 
     mkdir -p "$dest"
     pending=$(mktemp "$dest/.dui.XXXXXXXX")

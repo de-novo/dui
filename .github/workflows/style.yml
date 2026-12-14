@@ -42,7 +42,7 @@ jobs:
       - run: npm run check:deps
       - run: npm ci
       - run: npm run check:style
-      - run: node --test scripts/viewer-coverage.test.mts
+      - run: node --test scripts/viewer-coverage.test.mts scripts/install-viewer.test.mts
       - name: Validate the versioned source model
         run: npm run check:source-model
       - name: Run html5lib tokenizer conformance tests
@@ -59,6 +59,7 @@ jobs:
           rustup target add wasm32-unknown-unknown
           cargo check --locked -p dui-core --target wasm32-unknown-unknown
       - run: npm ci --prefix apps/canvas
+      - run: cargo test --locked -p dui --no-default-features --test viewer_build
       - run: npm run check:tsx-model
       - run: npm run check:large-router
       - run: npm test --prefix apps/canvas
