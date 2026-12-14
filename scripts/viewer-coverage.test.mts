@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from "node:fs";
+import { realpathSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { assess, collect, plan, summarize } from "./viewer-coverage.mts";
-import { digest, replayArgs } from "./viewer-replay.mts";
+import { digest, replay, replayArgs } from "./viewer-replay.mts";
 
 const app = { id: "sample", map: "map.json", language: "en" };
 const page = {
@@ -435,4 +435,173 @@ test("pending resizes keep first proof failures separate from numeric reads and 
   assert.deepEqual(a.layout.causes, []);
   assert.ok(a.blockers.includes("layout-read-unknown"));
   assert.equal(summarize([a]).blockers.find((b) => b.reason === "resize:container-type")?.cases, 1);
+});
+
+test("per-project evidence keeps successful exits, source-only checks and missed screens separate", () => {
+  const sourceOnly = row({}, { ...item, expected: { source: "src/a" } });
+  const failing = row({}, { ...item, expected: { heading: "Missing" } });
+  const rows = [
+    { ...sourceOnly, app: "a", elapsedMs: 9 },
+    { ...failing, app: "a", reused: true, elapsedMs: 15 },
+    { ...row(), app: "b", elapsedMs: 2 },
+    { ...assess(item, undefined, paths, "build"), app: "b" },
+  ];
+  const summary = summarize(rows);
+  assert.equal(summary.freshElapsedMs, 11);
+  assert.deepEqual(summary.projects[0], {
+    app: "a",
+    routes: 1,
+    planned: 2,
+    executed: 2,
+    untested: 0,
+    blocked: 0,
+    unsupported: 0,
+    reused: 1,
+    missingScreenChecks: 1,
+    matchedScreenChecks: 0,
+    withBlockers: 1,
+    truncatedStates: 0,
+  });
+  assert.equal(summary.projects[1].untested, 1);
+  assert.equal(summary.projects[1].matchedScreenChecks, 1);
+  assert.equal(summarize([], [{ app: "empty" }]).projects[0].planned, 0);
+});
+
+test("bounded workers retain plan order, invalidate changed evidence and never fill filtered cases", async (t) => {
+  const root = mkdtempSync(join(tmpdir(), "viewer-reuse-"));
+  const original = process.env.DUI_BIN;
+  t.after(() => {
+    if (original === undefined) delete process.env.DUI_BIN;
+    else process.env.DUI_BIN = original;
+    rmSync(root, { recursive: true, force: true });
+  });
+  const file = join(root, "spec.json"),
+    reuse = join(root, "previous.json"),
+    binary = join(root, "bin");
+  process.env.DUI_BIN = binary;
+  const put = (name: string, data: unknown) =>
+    writeFileSync(join(root, name), JSON.stringify(data));
+  const build = join(root, "browserless-next");
+  mkdirSync(build);
+  put("bin", 1);
+  put("browserless-next/index.html", "build");
+  put("asset-a.ttf", "font");
+  put("snapshot.json", {});
+  put("inputs.json", { privateValue: "never serialize" });
+  put("map.json", { output: root, cells });
+  put("source-model.json", { screens: [page], components: [{ id: "root", root: {} }] });
+  const project = {
+    ...app,
+    inputs: "inputs.json",
+    origin: "https://dui.local",
+    expect: { [page.route]: { heading: "시작" } },
+  };
+  put("spec.json", { apps: [project] });
+  let calls = 0,
+    busy = 0,
+    peak = 0;
+  const execute: Parameters<typeof collect>[2] = async (_, model, job, _root, environment) => {
+    assert.equal(model, join(root, "source-model.json"));
+    assert.equal(environment?.inputs, join(realpathSync(root), "inputs.json"));
+    const args = replayArgs(model, job, undefined, environment);
+    assert.equal(args[args.indexOf("--execute-base-url") + 1], start);
+    assert.equal(args[args.indexOf("--inputs") + 1], environment?.inputs);
+    calls++;
+    peak = Math.max(peak, ++busy);
+    if (job.width === 390) await new Promise((done) => setTimeout(done, 15));
+    busy--;
+    return {
+      ...raw,
+      job,
+      elapsedMs: 7,
+      verification: undefined,
+      failure: undefined,
+      details: {
+        ...details,
+        input: { ...details.input, root: build, width: job.width, height: job.height },
+      },
+    };
+  };
+  const first = await collect(file, { jobs: 2 }, execute);
+  assert.equal(peak, 2);
+  assert.deepEqual(
+    first.rows.map((r) => r.width),
+    [390, 1440],
+  );
+  assert.equal(first.summary.projects[0].matchedScreenChecks, 2);
+  assert.ok(!JSON.stringify(first).includes("never serialize"));
+  put("previous.json", first);
+  const second = await collect(file, { reuse }, execute);
+  assert.equal(calls, 2);
+  assert.equal(second.summary.projects[0].reused, 2);
+  assert.equal(second.summary.freshElapsedMs, 0);
+  first.rows[0].textNodes = 123;
+  put("previous.json", first);
+  assert.equal((await collect(file, { reuse }, execute)).summary.projects[0].reused, 1);
+  put("previous.json", second);
+  put("spec.json", { apps: [project, { ...project, id: "another" }] });
+  const focused = await collect(file, { reuse, app: "another" }, execute);
+  assert.equal(focused.summary.projects[0].untested, 2);
+  assert.equal(focused.summary.projects[0].reused, 0);
+  put("spec.json", { apps: [project] });
+  for (const name of [
+    "bin",
+    "asset-a.ttf",
+    "inputs.json",
+    "browserless-next/index.html",
+    "snapshot.json",
+    "source-model.json",
+    "spec.json",
+  ]) {
+    const path = join(root, name);
+    const before = readFileSync(path);
+    if (name === "spec.json")
+      put(name, { apps: [{ ...project, expect: { [page.route]: { heading: "New" } } }] });
+    else writeFileSync(path, Buffer.concat([before, Buffer.from(" ")]));
+    const changed = await collect(file, { reuse }, execute);
+    assert.equal(changed.summary.projects[0].reused, 0, name);
+    writeFileSync(path, before);
+  }
+  await assert.rejects(collect(file, { jobs: 4 }, execute), /jobs/);
+  put("spec.json", { apps: [{ ...project, origin: "https://user:pass@dui.local" }] });
+  await assert.rejects(collect(file, {}, execute), /origin/);
+});
+
+test("real replay isolates writes next to the model and omits inherited app secrets", async (t) => {
+  const root = mkdtempSync(join(tmpdir(), "dui-isolation-"));
+  const original = process.env.VIEWER_TEST_SECRET;
+  t.after(() => {
+    rmSync(root, { recursive: true, force: true });
+    if (original === undefined) delete process.env.VIEWER_TEST_SECRET;
+    else process.env.VIEWER_TEST_SECRET = original;
+  });
+  process.env.VIEWER_TEST_SECRET = "must not reach the subprocess";
+  const model = join(root, "source-model.json");
+  const binary = join(root, "probe");
+  const build = join(root, "browserless-next");
+  mkdirSync(build);
+  writeFileSync(join(build, "shell.html"), "fixture");
+  writeFileSync(model, "{}");
+  writeFileSync(join(root, "snapshot.json"), "{}");
+  writeFileSync(join(root, "asset-a.ttf"), "font");
+  writeFileSync(
+    binary,
+    `#!/bin/sh
+set -eu
+if printenv VIEWER_TEST_SECRET >/dev/null; then exit 1; fi
+test "$DUI_OFFLINE" = 1
+test "$2" = "$HOME/source-model.json"
+test -f "$HOME/snapshot.json"
+test -f "$HOME/browserless-next/shell.html"
+test -f "$HOME/asset-a.ttf"
+echo changed > "$HOME/asset-a.ttf"
+echo derived > "$HOME/asset-derived.ttf"
+echo '{"execution":{"status":"executed"}}'
+`,
+    { mode: 0o755 },
+  );
+  const before = digest(root);
+  const result = await replay(binary, model, item.job);
+  assert.equal(result.status, "executed");
+  assert.equal(digest(root), before);
 });

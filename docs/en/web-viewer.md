@@ -70,8 +70,15 @@ Use an existing built project and save the following as `viewer.json` outside th
 dui map examples/locale-products > products-map.json
 node scripts/viewer-coverage.mts viewer.json > coverage.json
 node scripts/viewer-coverage.mts viewer.json --app=products --route=/ko/products/rice > one.json
+node scripts/viewer-coverage.mts viewer.json --jobs=2 --reuse=coverage.json > next.json
 node scripts/viewer-coverage.mts --summary coverage.json
 ```
+
+Use `--jobs=2` or `--jobs=3` only when memory permits. The default is one job. Each job expands a private copy of the model with a temporary home, an offline flag and no inherited application credentials. An app may specify an HTTP(S) `origin` without a path and a local `inputs` file relative to the specification to replay an explicitly selected environment. Supply only trusted, sanitized inputs. The runner appends the mapped route, checks the initial URL and records hashes of these settings.
+
+`--reuse=coverage.json` accepts a trusted local report for exploratory iterations. Matching executed cases retain their original diagnostics and timing. Blocked cases run again when possible. Filters never fill excluded cases from a previous run. The key covers the tools, build, model, archived assets, selected inputs, route inventory and expectations. Checksums detect accidental changes. Use a fresh run without reuse for release evidence and whenever external context changes. Never overwrite the input report via shell redirection.
+
+`summary.projects` separates routes from cases. `missingScreenChecks` counts cases without an executed heading, control or link check, including source-only checks. `matchedScreenChecks` requires all declared expectations on such a case to match. Check `withBlockers` separately. `freshElapsedMs` sums new execution times, which can overlap across workers.
 
 Each app uses the JSON output of `dui map`. Paths are relative to the specification. For a separate static build, supply `root` pointing to the served directory. The default is the archive’s `browserless-next`. The report records SHA-256 digests of the model and build. Set `build` to the recorded build digest to require a match. Add `times: [500]` to replay an offered time in milliseconds alongside the combined state. Mapped cell locales take precedence over `language`. Expectations may also specify a source file (`source`) and required element names (`controls`).
 
