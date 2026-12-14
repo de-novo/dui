@@ -138,6 +138,8 @@ JSX 展开具名外部输入或有界条件对象时，组件实例通过 `propS
 
 未知读取保留原始 `xpath`。变化后的 `settledXpath` 表示 DOM 变化后同一元素的路径。显式的 `null` 表示元素已断开连接。仅凭字段缺失无法证明身份。对于整数读取，`metricUnavailable: true` 表示盒子存在，但无法证明请求的指标。对于未确定的目标盒子，`blockingBoxes` 按各个相关盒子的首个局部 `reason` 分组，给出 `count` 和 `exampleNodeId`。每个目标最多 16 组，每轮最多 16384 次依赖检查。`blockersTruncated: true` 表示分组不完整。这些诊断信息不会填充测量值。
 
+对于样式表中的 [`content-visibility: auto`](https://www.w3.org/TR/css-contain-2/#content-visibility)，仅凭位置无法判断内容是否被跳过。即使稳定后的标记相同，焦点、可见性历史和[记忆尺寸](https://drafts.csswg.org/css-sizing-4/#last-remembered-size)也可能改变结果。阻塞项的可选字段 `exampleContentVisibility` 只描述示例节点，记录 `declared: auto`、`skipped: unverified`，在固有尺寸回退值显式包含 `auto` 时还记录 `rememberedSize: unverified`。测量桥不会直接代入回退值。如果构建后的层叠可排除其他尺寸包含，元素没有隐藏属性和内联样式，且其余布局已证实，则样式表中胜出的显式 `content-visibility: visible` 可使 `contain-intrinsic-size` 不影响测量。可选运行 `node scripts/check-content-visibility.mts`，在浏览器中验证视口变化后回到相同标记的情况。
+
 如果无法证明尺寸，`ResizeObserver` 通知将暂缓。测量桥将本次尝试记录为未知，并增加 `measurementReads.pendingResizes`。只有在后续重放中证实尺寸后才会调用回调。未送达的通知不计入非有限响应，但选定屏幕仍标为 `unverified (layout-read-unknown)`。如果每条边只有一个无条件的零长度，且布局中的四条边均为零，未确定的冗余边框总宽度不会阻止几何测量。
 
 当胜出的声明和布局都证实采用现代 flex 布局时，旧版 `-webkit-box-orient` 和 `-webkit-line-clamp` 不影响该盒子的尺寸。显示方式未确定或使用旧版盒子时，保留不确定性。屏幕展开可以判定单独的 `not print`、`not screen`、`not all`，以及对单个受支持宽度边界的否定，例如 `not all and (min-width:48rem)` 或相应的最大宽度条件。实时矩形响应只在原有字节上限内返回已安排测量的路径。每个结果仍需由当前文档证实。

@@ -10252,3 +10252,92 @@ pane.scrollTo(0,100);
         );
     }
 }
+
+#[test]
+fn intrinsic_fallback_needs_visibility_and_size_containment_evidence() {
+    for (visibility, extra, expected) in [
+        ("visible", "", "72,72"),
+        ("auto", "", "NaN,NaN"),
+        ("hidden", "", "NaN,NaN"),
+        (
+            "visible",
+            "section{content-visibility:hidden!important}",
+            "NaN,NaN",
+        ),
+        (
+            "visible",
+            "@media(min-width:200px){section{content-visibility:auto}}",
+            "NaN,NaN",
+        ),
+        ("visible", "section{contain:size}", "NaN,NaN"),
+        ("visible", "section{container-type:size}", "NaN,NaN"),
+        (
+            "visible",
+            "section{contain-intrinsic-height:140px;contain:strict}",
+            "NaN,NaN",
+        ),
+    ] {
+        let directory = tempfile::tempdir().expect("tempdir");
+        write_fixture(
+            directory.path(),
+            &format!(
+                r#"
+const sheet=document.createElement('style');
+sheet.textContent='section{{width:200px;contain-intrinsic-size:auto 160px;content-visibility:{visibility}}}section div{{height:72px}}{extra}';
+document.head.appendChild(sheet);
+const root=document.createElement('main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+const box=document.createElement('section'),child=document.createElement('div');
+child.textContent='Content';
+box.appendChild(child);root.appendChild(box);document.body.appendChild(root);
+root.dataset.measured=[box.offsetHeight,child.getBoundingClientRect().height].join(',');
+"#
+            ),
+        );
+        let out = directory.path().join("expanded.json");
+        let report = directory.path().join("report.json");
+        let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{stderr} {response}"
+        );
+        let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+        let main = find_element_by_tag(&root, "main").expect("main");
+        assert_eq!(
+            main["props"]["data-measured"]["value"], expected,
+            "{visibility} {extra}"
+        );
+        let section = find_element_by_tag(&root, "section").expect("section");
+        for property in ["content-visibility", "contain-intrinsic-size"] {
+            assert!(
+                section["unmodeledStyle"]
+                    .as_array()
+                    .expect("styles")
+                    .iter()
+                    .any(|s| s["cssProperty"] == property && s["affectsLayout"] == true)
+            );
+        }
+        let report = report_json(&report);
+        let evidence = &report["layoutBridge"]["rounds"]
+            .as_array()
+            .expect("rounds")
+            .last()
+            .expect("round")["unresolvedMeasurementEvidence"];
+        let examples = evidence
+            .as_array()
+            .expect("evidence")
+            .iter()
+            .filter_map(|row| row["blockingBoxes"].as_array())
+            .flatten()
+            .filter_map(|b| b.get("exampleContentVisibility"))
+            .collect::<Vec<_>>();
+        if visibility == "auto" || extra.contains("content-visibility:auto") {
+            assert!(!examples.is_empty(), "{evidence}");
+            assert!(examples.iter().all(|x| x["declared"] == "auto"
+                && x["skipped"] == "unverified"
+                && x["rememberedSize"] == "unverified"));
+        } else {
+            assert!(examples.is_empty(), "{examples:?}");
+        }
+    }
+}
