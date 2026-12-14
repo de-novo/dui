@@ -532,6 +532,7 @@ mod tests {
         initial_font_size: 13.0,
         color_scheme: None,
         media: crate::MediaEnvironment {
+            screen_size: None,
             hover: dui_core::source_model::MediaHover::Hover,
             pointer: dui_core::source_model::MediaPointer::Fine,
             prefers_reduced_motion: dui_core::source_model::MediaReducedMotion::NoPreference,

@@ -1742,18 +1742,27 @@ if (typeof globalThis.Request !== "undefined") define("Request", sandboxRequestC
 // observers never fire unless application code explicitly invokes its own callback.
 define('innerWidth', width);
 define('innerHeight', height);
+// The render-web verification profile emulates one screen of the requested
+// dimensions. jsdom's zero-size Screen would disagree with the CSS cascade.
+Object.defineProperties(window.screen, {
+  width: { value: width, configurable: true },
+  height: { value: height, configurable: true },
+});
 if (!window.matchMedia) {
+  function mediaArmMatches(arm) {
+    const negate = /^not\s+/.test(arm);
+    const q = arm.replace(/^(?:only|not)\s+/, '');
+    let matches = !/^print(?:\s|$)/.test(q);
+    for (const [, bound, axis, raw] of q.matchAll(/\(\s*(?:(min|max)-)?(?:device-)?(width|height)\s*:\s*(\d*\.?\d+)px\s*\)/g)) {
+      const actual = axis === 'width' ? width : height;
+      const px = Number(raw);
+      matches &&= bound === 'min' ? actual >= px : bound === 'max' ? actual <= px : actual === px;
+    }
+    if (/prefers-color-scheme\s*:\s*dark/.test(q)) matches = false;
+    return negate ? !matches : matches;
+  }
   define('matchMedia', (query) => {
-    const q = String(query).toLowerCase();
-    const max = /max-width\s*:\s*([0-9.]+)px/.exec(q);
-    const min = /min-width\s*:\s*([0-9.]+)px/.exec(q);
-    const dark = /prefers-color-scheme\s*:\s*dark/.test(q);
-    const light = /prefers-color-scheme\s*:\s*light/.test(q);
-    let matches = true;
-    if (max) matches &&= width <= Number(max[1]);
-    if (min) matches &&= width >= Number(min[1]);
-    if (dark) matches &&= false;
-    if (light) matches &&= true;
+    const matches = String(query).toLowerCase().split(',').some((arm) => mediaArmMatches(arm.trim()));
     return {
       media: query, matches, onchange: null,
       addEventListener() {}, removeEventListener() {},

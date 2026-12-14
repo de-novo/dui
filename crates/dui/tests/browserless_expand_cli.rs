@@ -9451,3 +9451,54 @@ host.style.setProperty('--track', ASSIGNMENT);
         );
     }
 }
+
+#[test]
+fn executed_screen_matches_inherited_device_sizes_and_clipped_icon_geometry() {
+    let html = r#"<!doctype html><html><head><style>
+body { margin: 0 }
+main { --size: 16px; overflow: hidden; overflow: none; display: grid; grid-template-columns: calc(var(--size) + 8px) 1fr 3rem }
+@media screen and (min-device-width: 1440px) { main { --size: 36px } }
+@media screen and (min-device-width: 1921px) { main { --size: 38px } }
+svg { width: var(--size); height: var(--size); overflow: hidden; stroke-linecap: round; stroke-linejoin: round }
+</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
+    let script = r#"
+const host = document.querySelector('main');
+host.innerHTML = '<svg viewBox="0 0 30 30"><path d="M0 0 L30 30"/></svg>';
+const rect = host.firstChild.getBoundingClientRect();
+host.dataset.result = [screen.width, screen.height,
+  matchMedia('screen and (min-device-width: 1440px)').matches,
+  matchMedia('(max-device-height: 919px)').matches,
+  matchMedia('(device-height: 920px)').matches,
+  matchMedia('(max-device-width: 399px), (device-width: 1440px)').matches,
+  matchMedia('not screen and (max-device-height: 919px)').matches,
+  rect.width, rect.height].join(',');
+"#;
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_document_app_fixture(root, html, html, script, &[]);
+    let path = root.join("report.json");
+    let (response, stderr) = run_document_app_expand(
+        root,
+        "index.html#document",
+        &root.join("expanded.json"),
+        &["--execution-report", path.to_str().expect("path")],
+    );
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&path);
+    let document = report["html"].as_str().expect("document");
+    assert!(
+        document.contains(r#"data-result="1440,920,true,false,true,true,true,36,36""#),
+        "{document} {}",
+        report["layoutBridge"]
+    );
+    let expanded = expanded_root(&root.join("expanded.json"), "index.html#document");
+    let main = find_element_by_tag(&expanded, "main").expect("main");
+    let columns = &style_entries(main, "gridTemplateColumns")[0]["value"];
+    assert_eq!(columns["kind"], "tracks");
+    assert_eq!(columns["tracks"][0]["value"], 44.0);
+    assert!(style_entries(main, "gridColumnMinimum").is_empty());
+    assert_eq!(report["measurementReads"]["nonFiniteAnswers"]["count"], 0);
+}

@@ -266,6 +266,41 @@ fn style_value(element: &sm::Element, property: sm::StyleProperty) -> Option<&sm
         .map(|declaration| &declaration.value)
 }
 
+/// SVG 2 §13.5.4–5. Caps and joins paint the shapes inside a viewport.
+/// Only discount their ink for an independently sized, clipped outer box.
+/// A transform can reference the stroke box. Shape reads still go through
+/// the separate SVG object-bounds and transform proofs.
+fn clipped_svg_viewport(entry: &ElementEntry<'_>) -> bool {
+    use sm::StyleProperty as P;
+    let element = entry.element;
+    !entry.inside_svg
+        && element.tag.eq_ignore_ascii_case("svg")
+        && [P::Width, P::Height].into_iter().all(|property| {
+            matches!(
+                style_value(element, property),
+                Some(sm::StyleValue::Length {
+                    value,
+                    unit: sm::LengthUnit::Px | sm::LengthUnit::Em | sm::LengthUnit::Rem,
+                }) if *value > 0.0 && value.is_finite()
+            )
+        })
+        && [P::OverflowX, P::OverflowY].into_iter().all(|property| {
+            matches!(style_value(element, property), Some(sm::StyleValue::Keyword { value }) if value == "hidden")
+        })
+        && !element.props.contains_key("transform")
+        && !element.style.iter().any(|style| {
+            style.property == P::Transform
+                || (style.when.is_some()
+                    && matches!(style.property, P::Width | P::Height | P::OverflowX | P::OverflowY))
+        })
+        && !element.unmodeled_style.iter().any(|style| {
+            matches!(
+                style.css_property.as_str(),
+                "transform" | "transform-box" | "scale" | "rotate" | "translate"
+            )
+        })
+}
+
 fn keyword_is_auto(value: Option<&sm::StyleValue>) -> bool {
     match value {
         None => true,
@@ -1448,6 +1483,9 @@ impl<'a> Context<'a> {
         // A name only selects queries. Inline containment still affects layout.
         if self.query_containers.contains(id) {
             out.insert("container-name".to_owned());
+        }
+        if clipped_svg_viewport(entry) {
+            out.extend(["stroke-linecap".to_owned(), "stroke-linejoin".to_owned()]);
         }
         let backfaces = entry.element.unmodeled_style.iter().filter(|style| {
             matches!(
@@ -4062,7 +4100,10 @@ mod tests {
     }
 
     fn measurement_fixture(children: Vec<sm::Node>) -> (Map<String, Value>, Vec<Value>) {
-        let mut svg = element("svg", "svg", children);
+        viewport_fixture(element("svg", "svg", children))
+    }
+
+    fn viewport_fixture(mut svg: sm::Element) -> (Map<String, Value>, Vec<Value>) {
         svg.props.insert("width".to_owned(), literal("100"));
         svg.props.insert("height".to_owned(), literal("100"));
         svg.props
@@ -4326,6 +4367,76 @@ mod tests {
         assert_eq!(snap(99.5, 0.0), 100.0);
         assert_eq!(round_half_up(2.5), 3.0);
         assert_eq!(round_half_up(-2.5), -2.0);
+    }
+
+    #[test]
+    fn svg_clipped_viewport_stroke_keeps_unknown_shapes_unproven() {
+        let mut nested = element("nested", "svg", Vec::new());
+        xpath(&mut nested, "/svg[1]/svg[1]");
+        let mut svg = element("svg", "svg", vec![sm::Node::Element(nested)]);
+        for (property, name) in [
+            (sm::StyleProperty::Width, "width"),
+            (sm::StyleProperty::Height, "height"),
+        ] {
+            length_style(&mut svg, property, name, 100.0, sm::LengthUnit::Px);
+        }
+        keyword_style(
+            &mut svg,
+            sm::StyleProperty::OverflowX,
+            "overflow-x",
+            "hidden",
+        );
+        keyword_style(
+            &mut svg,
+            sm::StyleProperty::OverflowY,
+            "overflow-y",
+            "hidden",
+        );
+        for property in ["stroke-linecap", "stroke-linejoin"] {
+            let text = format!("{property}:round;");
+            svg.unmodeled_style.push(sm::UnmodeledStyle {
+                css_property: property.to_owned(),
+                syntax: sm::StyleSyntax::Inline,
+                text: text.clone(),
+                affects_paint: true,
+                affects_layout: true,
+                location: location(),
+            });
+            svg.unresolved_style.push(sm::UnresolvedStyle {
+                syntax: sm::StyleSyntax::Inline,
+                text,
+                reason: format!("unmodeled property {property}"),
+                location: location(),
+            });
+        }
+        let (boxes, unresolved) = viewport_fixture(svg.clone());
+        assert_eq!(metric(&boxes["/svg[1]"], "width"), 100.0);
+        assert!(boxes["/svg[1]"].get("scrollWidth").is_none());
+        assert!(!boxes.contains_key("/svg[1]/svg[1]"));
+        assert_eq!(unresolved[0]["xpath"], "/svg[1]/svg[1]");
+        let mut transformed = svg.clone();
+        transformed.unmodeled_style.push(sm::UnmodeledStyle {
+            css_property: "transform-box".to_owned(),
+            syntax: sm::StyleSyntax::Inline,
+            text: "transform-box:stroke-box;".to_owned(),
+            affects_paint: true,
+            affects_layout: true,
+            location: location(),
+        });
+        assert!(!viewport_fixture(transformed).0.contains_key("/svg[1]"));
+        for missing in [
+            sm::StyleProperty::Width,
+            sm::StyleProperty::Height,
+            sm::StyleProperty::OverflowX,
+            sm::StyleProperty::OverflowY,
+        ] {
+            let mut incomplete = svg.clone();
+            incomplete.style.retain(|style| style.property != missing);
+            assert!(
+                !viewport_fixture(incomplete).0.contains_key("/svg[1]"),
+                "{missing:?}"
+            );
+        }
     }
 
     #[test]

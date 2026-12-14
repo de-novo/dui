@@ -57,22 +57,20 @@ fn split_track_list(text: &str) -> Vec<&str> {
 }
 
 fn grid_track(raw: &str) -> Option<m::GridTrack> {
-    let compact: String = raw.split_ascii_whitespace().collect();
-    if let Some(fr) = compact
-        .strip_suffix("fr")
-        .and_then(|v| v.parse::<f64>().ok())
+    let token = raw.trim();
+    if let Some(fr) = token.strip_suffix("fr").and_then(|v| v.parse::<f64>().ok())
         && fr.is_finite()
         && fr >= 0.0
     {
         return Some(m::GridTrack::Fraction(m::FractionTrack { fr }));
     }
-    match compact.as_str() {
+    match token {
         "auto" => return Some(m::GridTrack::Keyword(m::GridTrackKeyword::Auto)),
         "min-content" => return Some(m::GridTrack::Keyword(m::GridTrackKeyword::MinContent)),
         "max-content" => return Some(m::GridTrack::Keyword(m::GridTrackKeyword::MaxContent)),
         _ => {}
     }
-    if let Some(inner) = compact
+    if let Some(inner) = token
         .strip_prefix("minmax(")
         .and_then(|text| text.strip_suffix(')'))
     {
@@ -85,14 +83,13 @@ fn grid_track(raw: &str) -> Option<m::GridTrack> {
             max: Box::new(grid_track(max)?),
         }));
     }
-    crate::value::numeric_length(&compact).map(m::GridTrack::Length)
+    crate::value::grid_length(token).map(m::GridTrack::Length)
 }
 
 fn grid_tracks(raw: &str) -> Option<V> {
     let mut tracks = Vec::new();
     for part in split_track_list(raw) {
-        let compact: String = part.split_ascii_whitespace().collect();
-        if let Some(inner) = compact
+        if let Some(inner) = part
             .strip_prefix("repeat(")
             .and_then(|text| text.strip_suffix(')'))
         {
@@ -109,7 +106,7 @@ fn grid_tracks(raw: &str) -> Option<V> {
                 tracks.push(track.clone());
             }
         } else {
-            tracks.push(grid_track(&compact)?);
+            tracks.push(grid_track(part)?);
         }
     }
     (!tracks.is_empty()).then_some(V::Tracks { tracks })
@@ -396,6 +393,30 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn explicit_grid_tracks_fold_only_proven_same_unit_sums() {
+        for axis in ["grid-template-columns", "grid-template-rows"] {
+            let actual = declaration(axis, "calc(1rem + .5rem) 1fr 3rem");
+            assert!(actual.is_some());
+            assert_eq!(actual, declaration(axis, "1.5rem 1fr 3rem"));
+            assert_eq!(
+                declaration(axis, "repeat(2, minmax(calc(24px - 2px), 1fr))"),
+                declaration(axis, "minmax(22px, 1fr) minmax(22px, 1fr)")
+            );
+            for raw in [
+                "calc(1rem + 4px)",
+                "calc(0 + 4px)",
+                "calc(1rem+.5rem)",
+                "calc(1rem + NaNpx)",
+                "calc(var(--width) + .5rem)",
+                "calc(50% - 1px)",
+                "calc(3rem + )",
+            ] {
+                assert!(declaration(axis, raw).is_none(), "{raw}");
+            }
+        }
+    }
 
     #[test]
     fn preview_preserves_known_tracks_without_guessing_variable_arity() {
