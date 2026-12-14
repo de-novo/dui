@@ -2478,6 +2478,8 @@ fn match_pseudo(
     }
 }
 
+const MAX_SELECTOR_DEPTH: usize = 24;
+
 fn match_compound_uncached(
     compound: &sm::CssSelectorCompound,
     compound_identity: usize,
@@ -2485,7 +2487,7 @@ fn match_compound_uncached(
     index: usize,
     depth: usize,
 ) -> Tri {
-    if depth > 24 {
+    if depth > MAX_SELECTOR_DEPTH {
         return Tri::Maybe;
     }
     let element = tree.element(index);
@@ -2522,6 +2524,9 @@ fn match_compound_uncached(
         result = result.and(attr_state(element, attribute));
     }
     for (pseudo_index, pseudo) in compound.pseudo_classes.iter().enumerate() {
+        if result == Tri::No {
+            break;
+        }
         result = result.and(match_pseudo(
             pseudo,
             tree,
@@ -2586,7 +2591,7 @@ fn match_compound(
         tree.evaluation_scope,
         compound_identity,
         index,
-        depth.min(25),
+        depth.min(MAX_SELECTOR_DEPTH + 1),
     );
     if let Some(cached) = COMPOUND_MATCH_CACHE.with(|cache| cache.borrow().get(&key).copied()) {
         return cached;
@@ -2616,7 +2621,7 @@ fn match_complex_uncached(
     index: usize,
     depth: usize,
 ) -> Tri {
-    if depth > 24 || selector.compounds.is_empty() {
+    if depth > MAX_SELECTOR_DEPTH || selector.compounds.is_empty() {
         return Tri::Maybe;
     }
     // CSS selectors are conjunctions. Even when a parser error leaves part of the
@@ -2787,7 +2792,7 @@ fn match_complex(
         tree.evaluation_scope,
         selector_identity,
         index,
-        depth.min(25),
+        depth.min(MAX_SELECTOR_DEPTH + 1),
     );
     if let Some(cached) = COMPLEX_MATCH_CACHE.with(|cache| cache.borrow().get(&key).copied()) {
         return cached;
@@ -3442,7 +3447,23 @@ fn rightmost_positive_definitely_no(
     tree: &ElementTree,
     element: usize,
 ) -> bool {
-    let Some(compound) = rule.selector_ast.compounds.last() else {
+    // match_complex starts at zero and calls match_compound one level deeper.
+    subject_mismatch(&rule.selector_ast, tree, element, 1)
+}
+
+// Reject only when a required compound is impossible. A positive list is a
+// disjunction on the same subject, so *all* alternatives must fail. Negation
+// and relative selectors (:has) belong to the full matcher.
+fn subject_mismatch(
+    selector: &sm::CssSelectorAst,
+    tree: &ElementTree,
+    element: usize,
+    compound_depth: usize,
+) -> bool {
+    if compound_depth > MAX_SELECTOR_DEPTH {
+        return false;
+    }
+    let Some(compound) = selector.compounds.last() else {
         return false;
     };
     let record = tree.element(element);
@@ -3473,10 +3494,22 @@ fn rightmost_positive_definitely_no(
             return true;
         }
     }
-    compound
+    if compound
         .attributes
         .iter()
         .any(|attribute| attr_state(record, attribute) == Tri::No)
+    {
+        return true;
+    }
+    // The nested compound is reached via match_pseudo and match_complex.
+    compound.pseudo_classes.iter().any(|pseudo| {
+        matches!(pseudo.name.as_str(), "is" | "where")
+            && !pseudo.selectors.is_empty()
+            && pseudo
+                .selectors
+                .iter()
+                .all(|branch| subject_mismatch(branch, tree, element, compound_depth + 3))
+    })
 }
 
 thread_local! {
@@ -14559,6 +14592,78 @@ mod cascade_determinism_tests {
             by_id: BTreeMap::from([("target".to_owned(), 0)]),
             table_identity,
             evaluation_scope: next_evaluation_scope(),
+        }
+    }
+
+    #[test]
+    fn positive_lists_require_every_alternative_to_be_impossible() {
+        let mut tree = measured_tree(1);
+        for (source, reject) in [
+            (":is(.outer .missing, span)", true),
+            (":where([hidden], :is(.missing, #other))", true),
+            (":is(.absent, div)", false),
+            (":is(.missing, [data-dui-measurement])", false),
+            (":is(.absent, *)", false),
+            (":not(.missing)", false),
+            (":has(.missing)", false),
+            (":where(:not(.missing), .absent)", false),
+            (":is(.missing):where(div)", true),
+        ] {
+            let (ast, _, _) = dui_css::parse_selector(source);
+            assert!(!ast.parse_error, "{source}");
+            assert_eq!(subject_mismatch(&ast, &tree, 0, 1), reject, "{source}");
+        }
+        tree.elements[0].classes = ClassEvidence::PartiallyKnown(BTreeSet::new());
+        tree.elements[0].attrs_open = true;
+        tree.elements[0].opaque_component = true;
+        for source in [
+            ":is(.unknown)",
+            ":where([hidden])",
+            ":is(span)",
+            ":is(#unknown)",
+        ] {
+            let (ast, _, _) = dui_css::parse_selector(source);
+            assert!(!subject_mismatch(&ast, &tree, 0, 1), "{source}");
+        }
+    }
+
+    #[test]
+    fn pruning_agrees_with_full_matching_across_depth_and_class_evidence() {
+        let mut sources: Vec<String> = [
+            ":is(.a .missing, .candidate)",
+            ":where(.ancestor > .absent, #target)",
+            ":is(:where(div), [hidden])",
+            ":not(:is(.absent))",
+            ":has(.absent)",
+            ":is(div, .absent):where(.missing)",
+            ":is(.other, :where(.candidate))",
+        ]
+        .into_iter()
+        .map(String::from)
+        .collect();
+        let mut nested = ".absent".to_owned();
+        for _ in 0..10 {
+            nested = format!(":where({nested})");
+            sources.push(nested.clone());
+        }
+        for classes in [
+            ClassEvidence::Closed(BTreeSet::new()),
+            ClassEvidence::Closed(BTreeSet::from(["candidate".into()])),
+            ClassEvidence::PartiallyKnown(BTreeSet::new()),
+            ClassEvidence::Finite {
+                yes: BTreeSet::new(),
+                maybe: BTreeSet::from(["candidate".into()]),
+            },
+        ] {
+            let mut tree = measured_tree(1);
+            tree.elements[0].classes = classes;
+            for (index, source) in sources.iter().enumerate() {
+                let (ast, _, _) = dui_css::parse_selector(source);
+                let full = match_complex(&ast, rule_selector_identity(1, index), &tree, 0, 0);
+                if subject_mismatch(&ast, &tree, 0, 1) {
+                    assert_eq!(full, Tri::No, "{source}");
+                }
+            }
         }
     }
 
