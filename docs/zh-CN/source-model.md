@@ -144,6 +144,10 @@ JSX 展开具名外部输入或有界条件对象时，组件实例通过 `propS
 
 `measurementReads.nonFiniteDimensions` 最多记录 32 次向自定义属性写入 `NaNpx` 或 `Infinityrem` 等疑似非有限尺寸的 `setProperty` 调用。有限的字符串检查会略过带引号、含转义或过长的输入，不判断 CSS 是否有效。每条记录包含 `property`、调用时的读取次数（`afterRead`）、最近一次非有限响应的读取序号（`precedingNonFiniteRead`，从 1 开始，无则为 `null`），以及在所选快照中能匹配内联声明时的 `snapshotXpath`。额外匹配次数记入 `truncated`。仅凭顺序无法证明哪次读取导致写入，也无法证明该值在层叠中获胜。选择较早的快照时会排除之后的写入、观察和响应。
 
+如果记录的第一次写入仍然存在，且此前的矩形读取没有稳定后的布局框，现有的 4 轮循环可以请求一份早期文档。执行器最多采集 1,024 个元素和 1 MiB 的序列化证据。常规级联和布局计算必须能证明完整的布局框。重放会核对前序查询路径、读取序号、API、XPath，以及树、样式表和 URL 的摘要。紧跟 `getBoundingClientRect` 的 `getClientRects` 仅在元素和证据均相同时才能共用结果。报告用 `readTime` 标记这些响应。客户端自行重新计算样式。无效的 CSS 字面量保持原样。
+
+执行后的元素可以带有 `data-dui-scroll-left`、`data-dui-scroll-top`、`data-dui-scroll-max-left` 和 `data-dui-scroll-max-top` 字面量属性。转换器会丢弃应用自行设置的同名保留属性。仅当选定状态下两个轴的范围均已测得且位置非零时，才记录局部滚动位置。恢复后会核对两个轴的实际位置。屏幕仍标记为 `layout-read-unknown`，并排除在比较之外。
+
 交叉观察器回调尚未触发时，布局反馈会使用回调前的当前属性。实际匹配的动画仍会阻止相关属性的判定。最终发布的展开结果保留执行稳定后的保守判定。内联尺寸与偏移量可使用已证明的继承自定义属性长度。[深度为 0 的平移](https://drafts.csswg.org/css-transforms-2/)仍保留包含块。[滚动锚定](https://drafts.csswg.org/css-scroll-anchoring-1/)不决定盒子尺寸。只有证明没有贡献时，才从[可滚动溢出区域](https://drafts.csswg.org/css-overflow-3/#scrollable)排除被裁剪的内容和固定定位的后代。外露文本和不确定的[包含块](https://drafts.csswg.org/css-position-3/#def-cb)仍可能阻止得出数值。
 
 **测量不确定时的网格预览。** 执行期间收到非有限测量值时，只有在最后一轮布局结束后，才可在未解析的 `gridTemplateColumns` 值的 `refinement` 中加入预览。原文、原因、来源和内联属性均保留。显式列列表中只有一个变量且替换后尺寸为非有限值时，预览可使用作者声明的单列回退值。若唯一含变量的 `calc()` 列无法解析，预览采用 `auto` 内在尺寸。每处近似都会记录 `unverified-grid-preview` 诊断。预览不参与应用测量，整个屏幕仍标记为 `layout-read-unknown` 并排除在比较之外。

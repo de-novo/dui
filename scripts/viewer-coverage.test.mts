@@ -373,10 +373,10 @@ test("a separate build is explicitly selected and misspelled expectations fail b
   }
 });
 
-test("unresolved scroll requests and unmodeled movement independently exclude geometry", () => {
+test("unresolved scroll requests and unverified movement independently exclude geometry", () => {
   for (const [signal, reason] of [
     [{ unresolvedScrolls: 1 }, "unresolved-scroll"],
-    [{ elementScrollMoved: true }, "unmodeled-scroll-offset"],
+    [{ elementScrollMoved: true }, "unverified-scroll-offset"],
   ] as const) {
     const result = row({ measurementReads: { ...details.measurementReads, ...signal } });
     assert.equal(result.execution, "executed");

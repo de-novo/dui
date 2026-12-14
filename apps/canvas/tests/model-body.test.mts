@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { restoreElementScroll } from "../../../adapters/render-web/src/element-scroll.ts";
 import {
   drawModel,
   safeModelElementTag,
@@ -915,4 +916,106 @@ test("zero-width image buffers keep their size and identity in both canvas docum
       assert.match(output, />Key/);
     }
   }
+});
+
+test("only an executed, unverified element supplies measured offsets to the inert shadow card", () => {
+  const root: ModelNode = {
+    id: "panel",
+    kind: "element",
+    tag: "div",
+    props: {
+      "data-dui-layout-read": { kind: "literal", value: "unknown" },
+      "data-dui-scroll-left": { kind: "literal", value: "60" },
+      "data-dui-scroll-top": { kind: "literal", value: "100" },
+      "data-dui-scroll-max-left": { kind: "literal", value: "200" },
+      "data-dui-scroll-max-top": { kind: "literal", value: "160" },
+      "data-dui-scroll-index": { kind: "literal", value: "99" },
+    },
+    style: [
+      {
+        property: "overflowY",
+        value: { kind: "keyword", value: "hidden" },
+        from: { text: "overflow-y:hidden" },
+      },
+    ],
+  };
+  const model = modelWithRoot(root);
+  const render = () => withMockDom(() => drawModel(model, "src/Page.tsx#Page", { width: 390 }));
+  assert.equal(render().scrollPositions, undefined);
+  assert.doesNotMatch(render().markup, /data-dui-scroll-/);
+  model.executedDocument = { url: "https://example.test/", servedRoot: "file:///tmp/fixture/" };
+  const result = render();
+  assert.deepEqual(result.scrollPositions, [{ left: 60, top: 100, maxLeft: 200, maxTop: 160 }]);
+  assert.match(result.markup, /data-dui-scroll-index="0"/);
+  assert.match(result.markup, /overflow-y:hidden/);
+  assert.doesNotMatch(result.html, /data-dui-scroll-|<script/);
+  assert.match(result.unresolved.join(" "), /scroll position is unverified/);
+  for (const invalid of ["", " ", "-1", "Infinity", "0x60", "161", "9".repeat(400), 60]) {
+    root.props!["data-dui-scroll-top"] = { kind: "literal", value: invalid };
+    assert.equal(render().scrollPositions, undefined, String(invalid));
+  }
+  root.props!["data-dui-scroll-top"] = { kind: "slot", slot: "dynamic" };
+  assert.equal(render().scrollPositions, undefined);
+  delete root.props!["data-dui-scroll-top"];
+  assert.equal(render().scrollPositions, undefined);
+});
+
+test("scroll restoration requires both bounds and supported ancestry and rolls back rounding", () => {
+  withMockDom(() => {
+    const css = {
+      direction: "ltr",
+      writingMode: "horizontal-tb",
+      position: "static",
+      transform: "none",
+      scrollBehavior: "auto",
+      scrollSnapType: "none",
+      flexDirection: "row",
+      overflowX: "hidden",
+      overflowY: "auto",
+      getPropertyValue: () => "0px",
+    };
+    const ancestor = { ...css, overflowX: "visible", overflowY: "visible" };
+    const writes: ScrollToOptions[] = [];
+    const node = {
+      isConnected: true,
+      clientWidth: 120,
+      clientHeight: 80,
+      scrollWidth: 320,
+      scrollHeight: 240,
+      scrollLeft: 3,
+      scrollTop: 4,
+      parentElement: { parentElement: null },
+      scrollTo(options: ScrollToOptions) {
+        writes.push(options);
+        this.scrollLeft = Math.round(options.left!);
+        this.scrollTop = Math.round(options.top!);
+      },
+    };
+    const target = node as unknown as HTMLElement;
+    globalThis.getComputedStyle = (el) =>
+      (el === target ? css : ancestor) as unknown as CSSStyleDeclaration;
+    const expected = { left: 60, top: 100, maxLeft: 200, maxTop: 160 };
+    assert.equal(restoreElementScroll(target, { ...expected, maxTop: 161 }), false);
+    for (const [property, value] of Object.entries({
+      transform: "scale(2)",
+      overflowY: "hidden",
+      scrollSnapType: "x mandatory",
+      direction: "rtl",
+      writingMode: "vertical-lr",
+      scrollBehavior: "smooth",
+      position: "sticky",
+    })) {
+      const original = ancestor[property as keyof typeof ancestor];
+      Object.assign(ancestor, { [property]: value });
+      assert.equal(restoreElementScroll(target, expected), false, property);
+      Object.assign(ancestor, { [property]: original });
+    }
+    assert.equal(writes.length, 0);
+    assert.equal(restoreElementScroll(target, { ...expected, top: 100.25 }), false);
+    assert.deepEqual([node.scrollLeft, node.scrollTop], [3, 4]);
+    assert.equal(restoreElementScroll(target, expected), true);
+    assert.equal(restoreElementScroll(target, expected), true);
+    assert.deepEqual([node.scrollLeft, node.scrollTop], [60, 100]);
+    assert.equal(writes.length, 3);
+  });
 });
