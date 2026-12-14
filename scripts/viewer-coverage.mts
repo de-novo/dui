@@ -165,14 +165,7 @@ function content(tree: Raw, path: string, paths: Set<string>, hashMode: boolean)
   };
 }
 
-// A write can follow a read of a node that subsequently moved or vanished.
-// Use evidence from that round only. Precedence is not data-flow attribution.
-function sizingTrace(m: Raw | undefined, round: Raw | undefined) {
-  const firstWrite = m?.nonFiniteDimensions?.writes?.[0];
-  const index = firstWrite
-    ? firstWrite.precedingNonFiniteRead
-    : m?.nonFiniteAnswers?.first?.readIndex;
-  const read = index ? m?.reads?.[index - 1] : undefined;
+function settledEvidence(read: Raw | undefined, round: Raw | undefined) {
   const target = read && Object.hasOwn(read, "settledXpath") ? read.settledXpath : read?.xpath;
   // xpathAbsentFromSettledModel describes the original path, not a moved node.
   const moved = Boolean(target && target !== read?.xpath);
@@ -181,6 +174,38 @@ function sizingTrace(m: Raw | undefined, round: Raw | undefined) {
     target && !missingAtSettle
       ? round?.unresolvedMeasurementEvidence?.find((e: Raw) => e.xpath === target)
       : undefined;
+  return { moved, missingAtSettle, evidence };
+}
+
+// Count registrations, including repeated targets. The proof's own first reason
+// is authoritative. blockingBoxes is sorted by reason, not dependency order.
+function pendingResizeGroups(m: Raw | undefined, round: Raw | undefined) {
+  const counts = new Map<string, number>();
+  let recorded = 0;
+  for (const read of m?.reads ?? []) {
+    if (read.api !== "ResizeObserver" || read.status !== "unknown") continue;
+    recorded++;
+    const { missingAtSettle, evidence } = settledEvidence(read, round);
+    let reason: string;
+    if (missingAtSettle) reason = "missing-target";
+    else if (read.pendingReason === "delivery-invalidated") reason = "delivery-invalidated";
+    else if (read.deliveryTime) reason = "delivery-unproven";
+    else reason = evidence?.reasons?.[0] ?? "geometry-unproven";
+    counts.set(reason, (counts.get(reason) ?? 0) + 1);
+  }
+  if (m && m.pendingResizes > recorded) counts.set("unrecorded", m.pendingResizes - recorded);
+  return [...counts].map(([reason, count]) => ({ reason, count }));
+}
+
+// A write can follow a read of a node that subsequently moved or vanished.
+// Use evidence from that round only. Precedence is not data-flow attribution.
+function sizingTrace(m: Raw | undefined, round: Raw | undefined) {
+  const firstWrite = m?.nonFiniteDimensions?.writes?.[0];
+  const index = firstWrite
+    ? firstWrite.precedingNonFiniteRead
+    : m?.nonFiniteAnswers?.first?.readIndex;
+  const read = index ? m?.reads?.[index - 1] : undefined;
+  const { moved, missingAtSettle, evidence } = settledEvidence(read, round);
   const causes = new Set<string>();
   for (const entry of evidence?.blockingBoxes ?? []) causes.add(entry.reason);
   if (!causes.size && evidence?.reasons?.length) causes.add(evidence.reasons[0]);
@@ -208,6 +233,7 @@ function measurement(details: Raw) {
     reads: m?.count ?? null,
     nonFinite: m?.nonFiniteAnswers?.count ?? null,
     pending: m?.pendingResizes ?? null,
+    pendingResizeGroups: pendingResizeGroups(m, round),
     unresolvedScrolls: m?.unresolvedScrolls ?? null,
     elementScrollMoved: m?.elementScrollMoved ?? null,
     unresolved: round?.unresolvedMeasurements ?? null,
@@ -374,6 +400,7 @@ export function summarize(rows: Raw[]) {
     counts[r.execution] = (counts[r.execution] ?? 0) + 1;
     const flow = JSON.stringify([r.app, r.route, r.locale, r.state]);
     const reasons = new Set<string>([...(r.blockers ?? []), ...(r.layout?.causes ?? [])]);
+    for (const group of r.layout?.pendingResizeGroups ?? []) reasons.add("resize:" + group.reason);
     if (r.layout?.firstWrite) reasons.add("non-finite-sizing-write");
     if (r.layout?.precedingRead?.missingAtSettle) reasons.add("read-target-not-in-settled-model");
     if (r.reason && r.execution !== "untested") reasons.add(r.reason);

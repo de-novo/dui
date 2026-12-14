@@ -77,6 +77,8 @@ Each app uses the JSON output of `dui map`. Paths are relative to the specificat
 
 The report separates screen and component inventory, local slots, settled text or controls, links to mapped paths, locale, time selection, missing resources and layout reads. A declared link does not prove a click. Pixels, authentication and interactions stay untested. Content signatures flag possible repeated shells. They cannot establish visibility or rendering fidelity. A preceding measurement and a non-finite write show order only. Blocker counts overlap. Filtered runs retain the other runnable cases as untested. Use `--summary` on a saved report for analysis without execution. Reports contain project paths and diagnostic evidence. Keep them local.
 
+`layout.pendingResizeGroups` counts pending registrations by the first layout proof failure in the final round, including unresolved styles and containment. Missing targets, discarded delivery snapshots or replacement registrations after a callback (`delivery-invalidated`), other unproven live deliveries and truncated reads have separate groups. The summary counts affected cases once per reason. These groups do not attribute a numeric write to an observer.
+
 ### Plan languages by path
 
 In a web manifest (`dui.json`), root-level `routeLocales` selects one language per exact pathname. It creates no routes. Query strings and fragments do not change the binding. Each value must be a language tag in `locales` if that list is nonempty. Unbound paths retain the usual language choices.

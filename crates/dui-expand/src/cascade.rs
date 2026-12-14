@@ -2812,6 +2812,28 @@ fn width_query_state(
     viewport: Option<Viewport>,
     initial_font_size: f64,
 ) -> Option<Tri> {
+    // A negated media type inverts the whole query. Accept a single
+    // parenthesized legacy width feature, never a prefix of a conjunction.
+    if let Some((prefix, feature)) = query.split_once('(')
+        && prefix
+            .split_ascii_whitespace()
+            .map(str::to_ascii_lowercase)
+            .eq(["not", "all", "and"].map(String::from))
+        && let Some((name, value)) = feature.trim_end().strip_suffix(')')?.split_once(':')
+    {
+        let min = match name.trim().to_ascii_lowercase().as_str() {
+            "min-width" => true,
+            "max-width" => false,
+            _ => return None,
+        };
+        let length = dui_css::value::numeric_length(&value.to_ascii_lowercase())?;
+        let px = length_px(&length, initial_font_size).filter(|v| v.is_finite())?;
+        return Some(match viewport {
+            None => Tri::Maybe,
+            Some(v) if (min && v.width < px) || (!min && v.width > px) => Tri::Yes,
+            Some(_) => Tri::No,
+        });
+    }
     let compact = query
         .chars()
         .filter(|character| !character.is_ascii_whitespace())
@@ -2946,6 +2968,19 @@ pub(crate) fn media_state(
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
 ) -> (Tri, Vec<String>) {
+    // A bare negated media type needs no viewport dimensions on screen.
+    if condition.unsupported == [format!("media-logic:{}", condition.query)] {
+        let mut words = condition.query.split_ascii_whitespace();
+        if let (Some(negation), Some(medium), None) = (words.next(), words.next(), words.next())
+            && negation.eq_ignore_ascii_case("not")
+        {
+            match medium.to_ascii_lowercase().as_str() {
+                "print" => return (Tri::Yes, Vec::new()),
+                "all" | "screen" => return (Tri::No, Vec::new()),
+                _ => {}
+            }
+        }
+    }
     // A comma joins complete media queries with OR. Only split flat, single-feature
     // alternatives so commas in functions and unknown logical structure stay opaque.
     if condition.query.contains(',')
@@ -10370,6 +10405,43 @@ mod tests {
         element_namespace_state, mark_svg_namespace, media_state, normalize_font_family_list,
         shorthand_covers, svg_presentation_attribute_applies,
     };
+
+    #[test]
+    fn screen_negation_requires_a_complete_type_or_single_width_feature() {
+        let evaluate = |query: &str, width: Option<f64>| {
+            let viewport = width.map(|width| crate::Viewport {
+                width,
+                height: None,
+                initial_font_size: 20.0,
+                color_scheme: None,
+                media: crate::MediaEnvironment::default(),
+            });
+            media_state(&dui_css::cascade::media_condition(query), viewport, None).0
+        };
+        assert_eq!(evaluate("not PRINT", None), Tri::Yes);
+        assert_eq!(evaluate("not screen", None), Tri::No);
+        assert_eq!(evaluate("not all", None), Tri::No);
+        let min = "not all and (min-width:48rem)";
+        let max = "not all and (max-width: 960px)";
+        for (w, lower, upper) in [
+            (959.0, Tri::Yes, Tri::No),
+            (960.0, Tri::No, Tri::No),
+            (961.0, Tri::No, Tri::Yes),
+        ] {
+            assert_eq!(evaluate(min, Some(w)), lower);
+            assert_eq!(evaluate(max, Some(w)), upper);
+        }
+        assert_eq!(evaluate(min, None), Tri::Maybe);
+        for query in [
+            "not print and (hover)",
+            "not all and (min-width:48rem) and (hover)",
+            "not all and (min-width:48 rem)",
+            "not all and (min-width:NaNpx)",
+            "not all and (min-width:calc(10px + 1em))",
+        ] {
+            assert_eq!(evaluate(query, Some(390.0)), Tri::Maybe, "{query}");
+        }
+    }
 
     #[test]
     fn flat_media_list_matches_either_axis_and_retains_missing_evidence() {

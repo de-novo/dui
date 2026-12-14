@@ -1570,6 +1570,26 @@ impl<'a> Context<'a> {
         let Some(entry) = self.elements.get(id) else {
             return out;
         };
+        // CSS Overflow 4 legacy clamping needs a legacy box. A winning
+        // modern flex display disables both legacy properties. Require the
+        // cascade and used layout to agree, never a fallback display.
+        let mut displays = entry
+            .element
+            .style
+            .iter()
+            .filter(|d| d.property == sm::StyleProperty::Display);
+        if let Some(decl) = displays.next()
+            && decl.when.is_none()
+            && displays.next().is_none()
+            && matches!(&decl.value, sm::StyleValue::Keyword { value } if matches!(value.as_str(), "flex" | "inline-flex"))
+            && matches!(self.display(id), Some("flex" | "inline-flex"))
+            && !display_unresolved(self.boxes.get(id).copied())
+        {
+            out.extend([
+                "-webkit-box-orient".to_owned(),
+                "-webkit-line-clamp".to_owned(),
+            ]);
+        }
         // A name only selects queries. Inline containment still affects layout.
         if self.query_containers.contains(id) {
             out.insert("container-name".to_owned());
@@ -4577,6 +4597,51 @@ mod tests {
             "SVG shape transforms are proof requirements for shape reads, not HTML-layout unknowns: {:?}",
             context.unknowns
         );
+    }
+
+    #[test]
+    fn legacy_clamp_requires_a_proven_modern_flex_override_to_be_inert() {
+        for (specified, used, inert) in [
+            (Some("flex"), "flex", true),
+            (Some("inline-flex"), "flex", true),
+            (Some("-webkit-box"), "flex", false),
+            (Some("flex"), "block", false),
+            (None, "flex", false),
+        ] {
+            let mut label = element("label", "span", vec![]);
+            if let Some(value) = specified {
+                display(&mut label, value);
+            }
+            for (name, value) in [
+                ("-webkit-line-clamp", "1"),
+                ("-webkit-box-orient", "vertical"),
+            ] {
+                let text = format!("{name}:{value}");
+                label.unmodeled_style.push(sm::UnmodeledStyle {
+                    css_property: name.into(),
+                    syntax: sm::StyleSyntax::Stylesheet,
+                    text: text.clone(),
+                    affects_paint: true,
+                    affects_layout: true,
+                    location: location(),
+                });
+                label.unresolved_style.push(sm::UnresolvedStyle {
+                    syntax: sm::StyleSyntax::Stylesheet,
+                    text,
+                    reason: format!("unmodeled property {name}"),
+                    location: location(),
+                });
+            }
+            let root = sm::Node::Element(label.clone());
+            let facts = LayoutFacts::from([("label".into(), fact(used))]);
+            let mut ctx = dependency_context(&root, &facts);
+            let ignored = ctx.unmodeled_no_effect_properties("label");
+            assert_eq!(
+                own_geometry_unknowns(&label, None, false, &ignored, false).is_empty(),
+                inert,
+                "{specified:?}/{used}"
+            );
+        }
     }
 
     #[test]

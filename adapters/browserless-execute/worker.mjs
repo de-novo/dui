@@ -1949,7 +1949,7 @@ function recordMeasurementRead(element, api, found, answer) {
     unresolvedMeasurementElements.set(element, prior);
   }
   if (measurementReads.length < 1024) {
-    measurementReads.push({ api, deliveryTime: found.deliveryTime, repeatOf: found.repeatOf, readTime: found.readTime, xpath: found.key, status: found.box ? 'known' : 'unknown', answer, lookupIndex: found.lookupIndex, metricUnavailable: found.metricUnavailable });
+    measurementReads.push({ api, pendingReason: found.pendingReason, deliveryTime: found.deliveryTime, repeatOf: found.repeatOf, readTime: found.readTime, xpath: found.key, status: found.box ? 'known' : 'unknown', answer, lookupIndex: found.lookupIndex, metricUnavailable: found.metricUnavailable });
   } else {
     measurementReadsTruncated += 1;
   }
@@ -2229,6 +2229,7 @@ function installMeasurementBridge() {
   const queued = new Set();
   let requested = false;
   let batch;
+  let deliveredFromBatch = false;
   // A replay can exhaust its six rectangle layouts just before an observer
   // checkpoint. Share the single observer request, never an observation. The
   // prior registrations only schedule geometry for paths that may be needed.
@@ -2373,6 +2374,10 @@ function installMeasurementBridge() {
       if (liveResizeEnabled && (requested || !boxLookupsAligned || prior?.deliveryTime)) {
         const resize = deliverySize(ticket);
         found.deliveryTime = true;
+        // The settled tree cannot explain a lost delivery checkpoint. A
+        // subsequent ticket may have been replaced or its snapshot discarded.
+        if (!resize && deliveredFromBatch && (!batch || !batch.targets.has(ticket)))
+          found.pendingReason = 'delivery-invalidated';
         if (resize && boxLookups[found.lookupIndex]) boxLookups[found.lookupIndex].deliveryTime = true;
         found.box = resize ? { resize } : null;
       }
@@ -2395,7 +2400,10 @@ function installMeasurementBridge() {
         inlineSize: Math.round(contentRect.width * (window.devicePixelRatio || 1)),
         blockSize: Math.round(contentRect.height * (window.devicePixelRatio || 1)),
       }];
-      if (found.deliveryTime) resizeCallbackBox = currentBox;
+      if (found.deliveryTime) {
+        deliveredFromBatch = true;
+        resizeCallbackBox = currentBox;
+      }
       try {
         this.callback([{
           target: element,
