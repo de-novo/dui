@@ -2003,6 +2003,10 @@ const rectanglePaths = new Set(layoutMeasurements.rectanglePaths ?? []);
 // document at this call, even if a new element now owns the path.
 const rectangleLayouts = new Map();
 let rectangleAttempts = 0;
+let deliveryRectangle;
+function rectangleBytes({ tree, stylesheets, settledUrl }) {
+  return JSON.stringify({ rectangle: true, targets: [], tree, stylesheets, settledUrl });
+}
 function currentRectangle(element, key) {
   const doc = window.document;
   if (++rectangleAttempts > 128 || !element.isConnected || element.ownerDocument !== doc || element.getRootNode() !== doc ||
@@ -2010,14 +2014,18 @@ function currentRectangle(element, key) {
   try {
     capturingReadTime = true;
     if (doc.getElementsByTagName('*').length > 1024 || doc.documentElement.outerHTML.length > 524288) return null;
-    const snapshot = { rectangle: true, targets: [], tree: serializeNode(doc.documentElement, false, true),
+    const snapshot = { tree: serializeNode(doc.documentElement, false, true),
       stylesheets: collectStylesheets(), settledUrl: window.location.href };
-    const bytes = JSON.stringify(snapshot);
+    const bytes = rectangleBytes(snapshot);
     if (Buffer.byteLength(bytes) > 1048576) return null;
     const digest = createHash('sha256').update(bytes).digest('hex');
     if (!rectangleLayouts.has(digest)) {
       const sampling = layoutMeasurements.readTime && !layoutMeasurements.readTime.box;
-      if (rectangleLayouts.size >= (sampling ? 4 : 6)) return null;
+      if (rectangleLayouts.size >= (sampling ? 4 : 6)) {
+        if (sampling) return null;
+        const box = deliveryRectangle(element, key, snapshot, digest);
+        return finiteMeasurement(box) && !box.sizeOnly ? box : null;
+      }
       // Reserve two layouts for branches reached after pre-write sampling.
       // Count failed exchanges against the frame limit too.
       rectangleLayouts.set(digest, null);
@@ -2221,6 +2229,51 @@ function installMeasurementBridge() {
   const queued = new Set();
   let requested = false;
   let batch;
+  // A replay can exhaust its six rectangle layouts just before an observer
+  // checkpoint. Share the single observer request, never an observation. The
+  // prior registrations only schedule geometry for paths that may be needed.
+  const previousDelivery = new Map(layoutMeasurements.lookups
+    .filter(row => row?.deliveryTime && row.registration)
+    .map(row => [row.registration, row.xpath]));
+  let saved;
+  function connectedTargets(doc) {
+    const targets = new Map();
+    for (const entry of queued) {
+      if (entry.element.isConnected && entry.element.ownerDocument === doc)
+        targets.set(entry, xpath(entry.element));
+    }
+    return targets;
+  }
+  function requestDelivery(snapshot, paths, digest) {
+    const elements = window.document.getElementsByTagName('*');
+    const positions = new WeakMap();
+    for (let i = 0; i < elements.length; i++) positions.set(elements[i], i);
+    // Reserve the frame even on a failed exchange. Retain no DOM references.
+    saved = { digest, positions, tickets: new WeakSet(queued), cancelled: new WeakSet(), registration };
+    saved.boxes = requestLayoutSnapshot(JSON.stringify({ targets: [...paths], ...snapshot }));
+  }
+  function sameElement(node) {
+    // A byte-identical replacement or a swap of identical siblings must not
+    // inherit geometry merely because the serialized document still matches.
+    const index = saved.positions.get(node);
+    return index !== undefined && window.document.getElementsByTagName('*')[index] === node;
+  }
+  deliveryRectangle = (node, key, snapshot, digest) => {
+    if (!requested && !saved && previousDelivery.size && queued.size && queued.size <= 256) {
+      const targets = connectedTargets(window.document);
+      if (!targets.size || targets.size !== queued.size) return null;
+      for (const [entry, path] of targets) {
+        if (previousDelivery.get(entry.id) !== path) return null;
+      }
+      const paths = new Set(targets.values());
+      for (const [id, path] of previousDelivery) {
+        if (id > registration) paths.add(path);
+      }
+      if (paths.size > 256) return null;
+      requestDelivery(snapshot, paths, digest);
+    }
+    return saved?.digest === digest && sameElement(node) ? saved.boxes?.[key] : null;
+  };
   function invalidateBatch() {
     batch?.observer.disconnect();
     batch = undefined;
@@ -2243,11 +2296,7 @@ function installMeasurementBridge() {
       requested = true;
       if (queued.size > 256 || doc.getElementsByTagName('*').length > 1024 ||
           doc.documentElement.outerHTML.length > 524288) return null;
-      const targets = new Map();
-      for (const entry of queued) {
-        if (entry.element.isConnected && entry.element.ownerDocument === doc)
-          targets.set(entry, xpath(entry.element));
-      }
+      const targets = connectedTargets(doc);
       const observer = new window.MutationObserver(invalidateBatch);
       observer.observe(doc, { subtree: true, childList: true, attributes: true, characterData: true });
       batch = {
@@ -2256,12 +2305,27 @@ function installMeasurementBridge() {
       };
       try {
         capturingReadTime = true;
-        batch.boxes = requestLayoutSnapshot(JSON.stringify({
-          targets: [...new Set(targets.values())],
+        const snapshot = {
           tree: serializeNode(doc.documentElement, false, true),
           stylesheets: collectStylesheets(),
           settledUrl: batch.url,
-        }));
+        };
+        if (saved) {
+          // Revalidate at the real checkpoint, after all synchronous writes.
+          // A later registration must independently match its planned path.
+          const digest = createHash('sha256').update(rectangleBytes(snapshot)).digest('hex');
+          if (saved.digest === digest) {
+            for (const [entry, path] of targets) {
+              const planned = entry.id > saved.registration && !saved.cancelled.has(entry.element) &&
+                previousDelivery.get(entry.id) === path;
+              if ((!saved.tickets.has(entry) && !planned) || !sameElement(entry.element))
+                targets.delete(entry);
+            }
+            batch.boxes = saved.boxes;
+          }
+        } else {
+          batch.boxes = requestLayoutSnapshot(JSON.stringify({ targets: [...new Set(targets.values())], ...snapshot }));
+        }
       } catch {
         invalidateBatch();
       } finally {
@@ -2289,11 +2353,15 @@ function installMeasurementBridge() {
       });
     }
     unobserve(element) {
+      if (this.#observed.has(element)) saved?.cancelled.add(element);
       queued.delete(this.#observed.get(element));
       this.#observed.delete(element);
     }
     disconnect() {
-      for (const ticket of this.#observed.values()) queued.delete(ticket);
+      for (const ticket of this.#observed.values()) {
+        saved?.cancelled.add(ticket.element);
+        queued.delete(ticket);
+      }
       this.#observed.clear();
     }
     takeRecords() { return []; }

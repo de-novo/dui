@@ -91,3 +91,145 @@ fn later_targets_stay_pending_when_the_document_or_registration_changes() {
     let output = replay("", false);
     assert_eq!(output["measurementReads"]["pendingResizes"], 2);
 }
+
+fn delivery_boundary(before: &str, after: &str, plan_sibling: bool) -> Value {
+    let dir = tempfile::tempdir().expect("fixture");
+    let html = dir.path().join("index.html");
+    let measurements = dir.path().join("feedback.json");
+    let path = "/html[1]/body[1]/div[1]";
+    let sibling = "/html[1]/body[1]/aside[1]";
+    let planned = if plan_sibling { sibling } else { path };
+    fs::write(
+        &html,
+        format!(
+            r#"<!doctype html><style>div {{ width:72px;height:20px }}</style>
+<body><div></div><aside></aside><script type="module">
+let item = document.querySelector('div');
+let notified = 0;
+const observer = new ResizeObserver(entries => {{ notified = entries[0].contentRect.width; }});
+observer.observe(item);
+const read = () => item.getBoundingClientRect().width;
+for (let i = 0; i < 6; ++i) {{
+  item.dataset.step = String(i);
+  read();
+}}
+item.dataset.step = 'final';
+const last = read();
+{before}
+queueMicrotask(() => {{
+  {after}
+  const next = read();
+  document.body.dataset.result = [last, notified, next].join(',');
+}});
+</script></body>"#
+        ),
+    )
+    .expect("html");
+    fs::write(
+        &measurements,
+        json!({ "round":2, "rectanglePaths":[path],
+            "lookups":[{"registration":1,"deliveryTime":true,"xpath":path,"settledXpath":null},
+                       {"registration":2,"deliveryTime":true,"xpath":planned,"settledXpath":null}]
+        })
+        .to_string(),
+    )
+    .expect("feedback");
+    let mut requests = 0;
+    let mut measure = |doc: &Value| {
+        requests += 1;
+        if requests <= 6 {
+            assert_eq!(doc["rectangle"], true);
+        } else {
+            assert_eq!(
+                doc["targets"],
+                if plan_sibling {
+                    json!([path, sibling])
+                } else {
+                    json!([path])
+                }
+            );
+        }
+        let rect = |w: u32| {
+            json!({"x":0,"y":0,"width":w,"height":20,
+            "resize":{"contentWidth":w,"contentHeight":20,"paddingLeft":0,"paddingTop":0,"borderWidth":w,"borderHeight":20}})
+        };
+        Some(json!({(path):rect(72),(sibling):rect(61)}))
+    };
+    let result = BrowserlessRenderer::new()
+        .execute_browserless_with_resize(
+            &BrowserlessExecutionJob {
+                artifact_root: dir.path().to_owned(),
+                html,
+                width: 800,
+                height: 600,
+                measurement_feedback: Some(measurements),
+                document_scripts: true,
+                state: json!({"environment":{}}),
+                ..BrowserlessExecutionJob::default()
+            },
+            Some(&mut measure),
+        )
+        .expect("worker")
+        .output;
+    assert_eq!(requests, 7, "{before} {after}");
+    result
+}
+
+#[test]
+fn queued_layout_can_prove_rectangles_on_both_sides_of_delivery() {
+    let result = delivery_boundary("item.dataset.step = 'final';", "", false);
+    let html = result["html"].as_str().expect("document");
+    assert!(html.contains("data-result=\"72,72,72\""), "{html}");
+    let reads = &result["measurementReads"]["reads"];
+    assert_eq!(reads[6]["readTime"], true);
+    assert_eq!(reads[7]["deliveryTime"], true);
+    assert_eq!(reads[8]["readTime"], true);
+}
+
+#[test]
+fn delivery_layout_does_not_transfer_to_changed_documents_or_replacements() {
+    for change in [
+        "item.style.width = '120px';",
+        "document.styleSheets[0].insertRule('body { padding: 1px }', 0);",
+        "history.pushState(null, '', '/other');",
+        "const clone = item.cloneNode(true); item.replaceWith(clone); item = clone;",
+    ] {
+        let result = delivery_boundary("", change, false);
+        let html = result["html"].as_str().expect("document");
+        assert!(
+            html.contains("data-result=\"72,72,NaN\""),
+            "{change} {html}"
+        );
+    }
+    for change in [
+        "item.style.width = '120px';",
+        "observer.unobserve(item); observer.observe(item);",
+    ] {
+        let result = delivery_boundary(change, "", false);
+        assert_eq!(result["measurementReads"]["pendingResizes"], 1, "{change}");
+    }
+}
+
+#[test]
+fn later_registration_needs_the_original_element_at_the_planned_path() {
+    let result = delivery_boundary(
+        "observer.observe(document.querySelector('aside'));",
+        "",
+        true,
+    );
+    let html = result["html"].as_str().expect("html");
+    assert!(html.contains("data-result=\"72,61,72\""), "{html}");
+    let replaced = delivery_boundary(
+        "const old = document.querySelector('aside'); const fresh = old.cloneNode(true); old.replaceWith(fresh); observer.observe(fresh);",
+        "",
+        true,
+    );
+    // Replacing the sibling invalidates the serialized document for both
+    // notifications. Neither callback may use the earlier layout.
+    let reads = &replaced["measurementReads"];
+    assert_eq!(reads["pendingResizes"], 2);
+    for index in [7, 8] {
+        assert_eq!(reads["reads"][index]["api"], "ResizeObserver");
+        assert_eq!(reads["reads"][index]["status"], "unknown");
+    }
+}
