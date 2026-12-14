@@ -30,6 +30,8 @@
 //! advances come from an approximate measurer and decide exactly the overflow such reads
 //! test.
 
+mod grid;
+
 use dui_core::source_model as sm;
 use dui_layout::{BoxNode, BoxTree, LayoutFacts, NodeLayoutFacts};
 use serde_json::{Map, Value, json};
@@ -118,6 +120,7 @@ struct Context<'a> {
     local_proofs: BTreeMap<String, LocalProof>,
     /// Elements with an own unknown, with the first reason and the reach of that unknown.
     unknowns: BTreeMap<String, (String, Taint)>,
+    independent_grids: BTreeSet<String>,
     no_effect_cache: BTreeMap<String, std::collections::BTreeSet<String>>,
     proofs: BTreeMap<String, Proof>,
 }
@@ -2086,6 +2089,14 @@ impl<'a> Context<'a> {
                 continue;
             };
             if unknown_item == *read_item {
+                continue;
+            }
+            // Only skip the edge between distinct items. An unknown on
+            // either item itself, the grid or a shared ancestor still counts.
+            if taint == Taint::LayoutScope
+                && unknown_item != unknown
+                && self.independent_grids.contains(&parent)
+            {
                 continue;
             }
             if self.sibling_dependency(&parent, &unknown_item, read_item) {
@@ -4288,11 +4299,20 @@ pub(crate) fn measurement_boxes(
         query_containers: index.query_containers,
         local_proofs: BTreeMap::new(),
         unknowns: BTreeMap::new(),
+        independent_grids: BTreeSet::new(),
         no_effect_cache: BTreeMap::new(),
         proofs: BTreeMap::new(),
     };
     collect_boxes(&tree.root, None, &mut ctx.boxes, &mut ctx.box_parents);
     ctx.collect_unknowns();
+    if !ctx.unknowns.is_empty() {
+        ctx.independent_grids = ctx
+            .elements
+            .keys()
+            .filter(|id| ctx.independent_grid(id))
+            .cloned()
+            .collect();
+    }
     let ids = ctx
         .elements
         .iter()
@@ -4422,6 +4442,7 @@ mod tests {
             query_containers: BTreeSet::new(),
             local_proofs: BTreeMap::new(),
             unknowns: BTreeMap::new(),
+            independent_grids: BTreeSet::new(),
             no_effect_cache: BTreeMap::new(),
             proofs: BTreeMap::new(),
         }
