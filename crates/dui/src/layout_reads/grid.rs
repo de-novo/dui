@@ -54,8 +54,8 @@ impl Context<'_> {
 
     // Follow the source of available width. A zero flex basis is definite
     // only once the row itself has a definite inline size.
-    fn independent_grid_width(&self, grid: &str) -> bool {
-        let mut id = grid;
+    pub(super) fn independent_flow_width(&self, start: &str) -> bool {
+        let mut id = start;
         loop {
             if !self.grid_flow_box(id) {
                 return false;
@@ -81,6 +81,9 @@ impl Context<'_> {
                         return true;
                     }
                 }
+                // A previously proven grid supplies a definite area to
+                // a stretched item, including a percentage-sized child.
+                Some("grid") => return self.independent_grids.contains(parent),
                 Some("flex") => {
                     let container = self.elements[parent].element;
                     if !stretch(style_value(container, P::AlignItems))
@@ -99,7 +102,7 @@ impl Context<'_> {
                         {
                             return false;
                         }
-                    } else if id == grid
+                    } else if (id == start && self.display(start) == Some("grid"))
                         || keyword_is_auto(style(P::Width))
                             && [P::MarginStart, P::MarginEnd]
                                 .into_iter()
@@ -120,7 +123,7 @@ impl Context<'_> {
     pub(super) fn independent_grid(&self, id: &str) -> bool {
         if self.display(id) != Some("grid")
             || self.overflow_values(id) != ("hidden", "hidden")
-            || !self.independent_grid_width(id)
+            || !self.independent_flow_width(id)
         {
             return false;
         }
