@@ -267,13 +267,7 @@ fn open_archive(root: &Path) -> Result<(ArchiveGraph, BTreeSet<String>), String>
     let mut graph: Value =
         serde_json::from_slice(&fs::read(root.join("graph.json")).map_err(|e| e.to_string())?)
             .map_err(|e| e.to_string())?;
-    let report = read_optional_json(&root.join("report.json"));
-    let captures = report
-        .as_ref()
-        .and_then(|r| r["cells"].as_array())
-        .or_else(|| graph["overview"].as_array())
-        .cloned()
-        .unwrap_or_default();
+    let mut report = read_optional_json(&root.join("report.json"));
 
     // How each snapshot lays out at the screen's other captured widths (#323), by its capture.
     let mut reflow: BTreeMap<String, Vec<Value>> = BTreeMap::new();
@@ -297,6 +291,16 @@ fn open_archive(root: &Path) -> Result<(ArchiveGraph, BTreeSet<String>), String>
                 .push(json!({"width": to, "mismatch": mismatch}));
         }
     }
+    // Take ownership of the observations before building the response. Only
+    // legacy runs need a copy, since their overview also stays in the graph.
+    let captures = report
+        .as_mut()
+        .and_then(|r| r.get_mut("cells"))
+        .and_then(Value::as_array_mut)
+        .map(std::mem::take);
+    drop(report);
+    let captures =
+        captures.unwrap_or_else(|| graph["overview"].as_array().cloned().unwrap_or_default());
     let mut cells = Vec::with_capacity(captures.len());
     let mut images = BTreeSet::new();
     let mut dims_cache: BTreeMap<String, Option<(u32, u32)>> = BTreeMap::new();
@@ -308,7 +312,7 @@ fn open_archive(root: &Path) -> Result<(ArchiveGraph, BTreeSet<String>), String>
         dims_cache.insert(img.to_owned(), found);
         found
     };
-    for item in &captures {
+    for mut item in captures {
         let mut cell = json!({
             "path": item["path"],
             "width": item["width"],
@@ -321,20 +325,19 @@ fn open_archive(root: &Path) -> Result<(ArchiveGraph, BTreeSet<String>), String>
         if let Some(loc) = item.get("locale").filter(|v| v.is_string()) {
             cell["locale"] = loc.clone();
         }
-        if let Some(audit) = item.get("localeAudit").filter(|v| v.is_object()) {
-            cell["localeAudit"] = audit.clone();
+        if let Some(audit) = item.get_mut("localeAudit").filter(|v| v.is_object()) {
+            cell["localeAudit"] = audit.take();
         }
-        if let Some(evidence) = item["observation"].get("screenEvidence") {
-            cell["screenEvidence"] = evidence.clone();
+        if let Some(observation) = item.get_mut("observation") {
+            if let Some(evidence) = observation.get_mut("screenEvidence") {
+                cell["screenEvidence"] = evidence.take();
+            }
+            if let Some(tree) = observation.get_mut("renderTree").filter(|v| v.is_array()) {
+                cell["renderTree"] = tree.take();
+            }
         }
         if let Some(path) = item["observation"]["redirectedTo"].as_str() {
             cell["redirectedTo"] = json!(path);
-        }
-        if let Some(tree) = item["observation"]
-            .get("renderTree")
-            .filter(|v| v.is_array())
-        {
-            cell["renderTree"] = tree.clone();
         }
         if let Some(img) = item["image"].as_str()
             && is_safe_png_name(img)
@@ -1649,6 +1652,85 @@ pub fn serve(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn archive_projects_report_trees_and_preserves_snapshot_evidence() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let root = dir.path();
+        let file = format!("{}-390.html", "a".repeat(64));
+        let font = format!("asset-{}.woff2", "b".repeat(64));
+        fs::write(root.join(&file), "<p>content</p>").expect("snapshot");
+        fs::write(root.join(&font), b"font").expect("font");
+        fs::write(
+            root.join("graph.json"),
+            br#"{"overview":[{"image":"first.png"}]}"#,
+        )
+        .expect("graph");
+        let tree: Vec<_> = (0..1024).map(|i| json!({"tag":"div", "id":i})).collect();
+        let report = json!({
+            "cells": [
+                {
+                    "path":"/home", "width":390, "locale":"ko", "image":"first.png",
+                    "localeAudit":{"matched":true},
+                    "observation":{
+                        "renderTree":tree, "screenEvidence":{"ready":true},
+                        "redirectedTo":"/next",
+                        "htmlSnapshot":{"file":file, "assets":[font], "fidelity":"full", "omitted":[]},
+                        "ignored":"internal"
+                    }
+                },
+                {"path":"/empty", "observation":{"renderTree":[]}},
+                {"path":"/invalid", "observation":{"renderTree":false}}
+            ],
+            "htmlReflow":{"pairs":[{"path":"/home", "locale":"ko", "from":390, "to":1440, "mismatch":0.25}]}
+        });
+        fs::write(root.join("report.json"), report.to_string()).expect("report");
+        let (body, images) = open_archive(root).expect("open archive");
+        let graph: Value =
+            serde_json::from_slice(&body.response().expect("response")).expect("graph");
+        let first = &graph["cells"][0];
+        assert_eq!(first["renderTree"], Value::Array(tree));
+        assert_eq!(first["screenEvidence"], json!({"ready":true}));
+        assert_eq!(first["localeAudit"], json!({"matched":true}));
+        assert_eq!(first["redirectedTo"], "/next");
+        assert!(first.get("observation").is_none());
+        assert_eq!(graph["cells"][1]["renderTree"], json!([]));
+        assert!(graph["cells"][2].get("renderTree").is_none());
+        assert_eq!(first["snapshot"], graph["overview"][0]["snapshot"]);
+        assert_eq!(
+            first["snapshot"]["reflow"],
+            json!([{"width":1440,"mismatch":0.25}])
+        );
+        assert_eq!(images, BTreeSet::from(["first.png".into(), file, font]));
+    }
+
+    #[test]
+    fn archive_keeps_legacy_overview_intact_and_respects_empty_report_cells() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let root = dir.path();
+        let overview = json!([{"path":"/old", "observation":{"renderTree":[{"tag":"main"}]}}]);
+        fs::write(
+            root.join("graph.json"),
+            json!({"overview":overview}).to_string(),
+        )
+        .expect("graph");
+        let read_graph = || {
+            let (body, _) = open_archive(root).expect("open archive");
+            serde_json::from_slice::<Value>(&body.response().expect("response")).expect("graph")
+        };
+        let legacy = read_graph();
+        assert_eq!(legacy["overview"], overview);
+        assert_eq!(
+            legacy["cells"][0]["renderTree"],
+            overview[0]["observation"]["renderTree"]
+        );
+        fs::write(root.join("report.json"), br#"{"cells":null}"#).expect("missing cells");
+        assert_eq!(read_graph(), legacy);
+        fs::write(root.join("report.json"), br#"{"cells":[]}"#).expect("empty cells");
+        let empty = read_graph();
+        assert_eq!(empty["overview"], overview);
+        assert_eq!(empty["cells"], json!([]));
+    }
 
     #[test]
     fn snapshots_resolve_assets_within_their_run() {
