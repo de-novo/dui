@@ -9318,3 +9318,61 @@ port.scrollTo({top:300,left:30,behavior:'BEHAVIOR'});
         }
     }
 }
+
+#[test]
+fn native_select_overflow_replaces_inline_metadata_only_for_adjusted_controls() {
+    let directory = tempfile::tempdir().expect("fixture");
+    write_fixture(
+        directory.path(),
+        &runtime_style_script(
+            r#"
+const group = document.createElement('div');
+for (const id of ['native', 'important', 'list', 'custom', 'single', 'many', 'present']) {
+  const control = document.createElement('select');
+  control.id = id;
+  if (id === 'list') control.setAttribute('multiple', '');
+  if (id === 'present') control.setAttribute('multiple', 'false');
+  if (id === 'single') control.setAttribute('size', '1');
+  if (id === 'many') control.setAttribute('size', '3');
+  control.setAttribute('style', (id === 'custom' ? 'appearance:none;' : '') +
+    'overflow: hidden' + (id === 'important' ? ' !important' : '') + ';');
+  group.appendChild(control);
+}
+window.__duiTarget = group;
+"#,
+        ),
+    );
+    let out = directory.path().join("select.json");
+    let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    for id in [
+        "native",
+        "important",
+        "list",
+        "custom",
+        "single",
+        "many",
+        "present",
+    ] {
+        let control = element_with_id(&root, id).expect("select");
+        for axis in ["overflowX", "overflowY"] {
+            let entries = style_entries(control, axis);
+            assert_eq!(entries.len(), 1, "{id} {entries:?}");
+            let style = entries[0];
+            if matches!(id, "native" | "important" | "single") {
+                assert_eq!(style["value"]["value"], "clip", "{id} {style}");
+                assert_eq!(style["from"]["syntax"], "userAgent", "{id} {style}");
+                assert!(style.get("important").is_none());
+                assert!(style.get("cascade").is_none());
+            } else {
+                assert_eq!(style["value"]["value"], "hidden", "{id} {style}");
+                assert_eq!(style["from"]["syntax"], "inline");
+                assert_eq!(style["important"], false);
+            }
+        }
+    }
+}
