@@ -384,3 +384,55 @@ test("unresolved scroll requests and unverified movement independently exclude g
     assert.ok(result.blockers.includes("layout-read-unknown"));
   }
 });
+
+test("pending resizes keep first proof failures separate from numeric reads and live invalidation", () => {
+  const pending = { api: "ResizeObserver", status: "unknown", xpath: "old" };
+  const moved = { ...pending, settledXpath: "new", xpathAbsentFromSettledModel: true };
+  const layoutBridge = {
+    converged: true,
+    rounds: [
+      { unresolvedMeasurementEvidence: [{ xpath: "old", reasons: ["stale"] }] },
+      {
+        unresolvedMeasurementEvidence: [
+          {
+            xpath: "new",
+            reasons: ["container-type"],
+            blockingBoxes: [{ reason: "alphabetical" }],
+          },
+          { xpath: "old", reasons: ["display is unresolved"] },
+        ],
+      },
+    ],
+  };
+  const a = row({
+    layoutBridge,
+    measurementReads: {
+      pendingResizes: 9,
+      nonFiniteAnswers: { count: 0 },
+      reads: [
+        moved,
+        moved,
+        pending,
+        { ...pending, settledXpath: null },
+        { ...pending, deliveryTime: true, pendingReason: "delivery-invalidated" },
+        { ...pending, deliveryTime: true },
+        { ...pending, xpath: "absent" },
+        { ...pending, status: "known" },
+        { ...pending, api: "offsetWidth" },
+      ],
+    },
+  });
+  assert.deepEqual(a.layout.pendingResizeGroups, [
+    { reason: "container-type", count: 2 },
+    { reason: "display is unresolved", count: 1 },
+    { reason: "missing-target", count: 1 },
+    { reason: "delivery-invalidated", count: 1 },
+    { reason: "delivery-unproven", count: 1 },
+    { reason: "geometry-unproven", count: 1 },
+    { reason: "unrecorded", count: 2 },
+  ]);
+  assert.equal(a.layout.precedingRead, null);
+  assert.deepEqual(a.layout.causes, []);
+  assert.ok(a.blockers.includes("layout-read-unknown"));
+  assert.equal(summarize([a]).blockers.find((b) => b.reason === "resize:container-type")?.cases, 1);
+});

@@ -6414,6 +6414,15 @@ fn snapshot_feedback(
     Some(feedback)
 }
 
+// Only scheduled rectangle paths can consume this reply. Unrelated
+// proven boxes must not exhaust the frame or the cross-round cache.
+fn rectangle_reply(mut boxes: Value, paths: &BTreeSet<String>) -> Option<Value> {
+    boxes
+        .as_object_mut()?
+        .retain(|path, _| paths.contains(path));
+    (serde_json::to_vec(&boxes).ok()?.len() <= 262_144).then_some(boxes)
+}
+
 fn snapshot_boxes(
     snapshot: &Value,
     context: &ProbeContext,
@@ -7713,10 +7722,7 @@ pub fn prepare_model(
                     &execution_expand_options,
                 );
                 if let Some(key) = digest {
-                    // Keep oversized answers out of the cross-round cache.
-                    reply = reply.filter(|boxes| {
-                        serde_json::to_vec(boxes).is_ok_and(|b| b.len() <= 262_144)
-                    });
+                    reply = reply.and_then(|boxes| rectangle_reply(boxes, &rectangle_paths));
                     rectangle_cache.insert(key, reply.clone());
                 }
                 reply
@@ -7974,6 +7980,18 @@ pub fn label_success(expanded_model: &mut Value, evidence: Option<&Value>) {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn live_rectangles_only_charge_scheduled_boxes_against_the_reply_limit() {
+        let paths = BTreeSet::from(["/current".to_owned(), "/missing".to_owned()]);
+        let oversized = "x".repeat(262_144);
+        let boxes = json!({"/current":{"width":0}, "/other":oversized});
+        assert_eq!(
+            rectangle_reply(boxes, &paths),
+            Some(json!({"/current":{"width":0}}))
+        );
+        assert!(rectangle_reply(json!({"/current":oversized}), &paths).is_none());
+    }
 
     #[test]
     fn replay_limit_reports_the_first_changed_lookup_even_for_a_shared_prefix() {

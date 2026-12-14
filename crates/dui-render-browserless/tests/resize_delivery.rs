@@ -87,8 +87,19 @@ fn later_targets_stay_pending_when_the_document_or_registration_changes() {
         let html = output["html"].as_str().expect("document");
         assert!(html.contains("data-events=\"72\""), "{change} {html}");
         assert_eq!(output["measurementReads"]["pendingResizes"], 1, "{change}");
+        if change.starts_with("first.style") || change.starts_with("observer.unobserve") {
+            assert_eq!(
+                output["measurementReads"]["reads"][1]["pendingReason"],
+                "delivery-invalidated"
+            );
+        }
     }
     let output = replay("", false);
+    assert!(
+        output["measurementReads"]["reads"][1]
+            .get("pendingReason")
+            .is_none()
+    );
     assert_eq!(output["measurementReads"]["pendingResizes"], 2);
 }
 
