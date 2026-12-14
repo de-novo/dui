@@ -6,7 +6,9 @@
 
 use crate::{failure, session_state};
 use dui_core::source_model::{self as sm, Node, SourceModel};
-use dui_layout::{BoxNode, DeterministicTextMeasurer, LayoutInput, layout_model_with_facts};
+use dui_layout::{
+    BoxNode, DeterministicTextMeasurer, LayoutInput, layout_model_with_inline_containment,
+};
 use dui_ports::{BrowserlessExecutionJob, BrowserlessServerRenderJob};
 use serde_json::{Map, Number, Value, json};
 use sha2::{Digest, Sha256};
@@ -6159,25 +6161,25 @@ fn measurement_feedback(
         color_scheme: None,
     };
     let mut measurer = DeterministicTextMeasurer::default();
-    let (tree, facts) = layout_model_with_facts(model, &input, &mut measurer)
-        .map_err(|error| format!("layout-unavailable: {error}"))?;
+    let root = &model
+        .components
+        .iter()
+        .find(|candidate| candidate.id == component)
+        .ok_or_else(|| format!("layout-unavailable: missing component {component}"))?
+        .root;
+    let index = crate::layout_reads::measurement_elements(root, model.built_css_cascade.as_ref());
+    let (tree, facts) = layout_model_with_inline_containment(
+        model,
+        &input,
+        &mut measurer,
+        &index.inline_containment,
+    )
+    .map_err(|error| format!("layout-unavailable: {error}"))?;
     let mut xpaths = std::collections::BTreeMap::new();
-    if let Some(component_model) = model
-        .components
-        .iter()
-        .find(|candidate| candidate.id == component)
-    {
-        collect_execution_xpaths(&component_model.root, &mut xpaths);
-        mark_absent_read_paths(reads, &xpaths);
-    }
+    collect_execution_xpaths(root, &mut xpaths);
+    mark_absent_read_paths(reads, &xpaths);
     let mut elements = std::collections::BTreeMap::new();
-    if let Some(component_model) = model
-        .components
-        .iter()
-        .find(|candidate| candidate.id == component)
-    {
-        collect_expanded_elements(&component_model.root, &mut elements);
-    }
+    collect_expanded_elements(root, &mut elements);
     let mut visuals = std::collections::BTreeMap::new();
     collect_visual_rects(
         &tree.root,
@@ -6210,26 +6212,19 @@ fn measurement_feedback(
             )
         })
         .collect();
-    let (boxes, mut unresolved) = match model
-        .components
-        .iter()
-        .find(|candidate| candidate.id == component)
-    {
-        Some(component_model) => crate::layout_reads::measurement_boxes(
-            &component_model.root,
-            &tree,
-            &facts,
-            &visuals,
-            model.built_css_cascade.as_ref(),
-            &reads["reads"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter_map(unknown_read_target)
-                .collect(),
-        ),
-        None => (Map::new(), Vec::new()),
-    };
+    let (boxes, mut unresolved) = crate::layout_reads::measurement_boxes(
+        index,
+        &tree,
+        &facts,
+        &visuals,
+        model.built_css_cascade.as_ref(),
+        &reads["reads"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(unknown_read_target)
+            .collect(),
+    );
     let mut canvas_sizes = std::collections::BTreeMap::new();
     collect_canvas_laid_out_sizes(&tree.root, &xpaths, &mut canvas_sizes);
     let size_only = boxes
@@ -6251,10 +6246,61 @@ fn measurement_feedback(
     ))
 }
 
-/// Request at most one pre-write document. A neighboring read is evidence of
-/// order, not data flow. Never repair the CSS string in the settled document.
-fn rectangle_request(reads: &Value, boxes: &Value) -> Option<Value> {
-    let write = reads.pointer("/nonFiniteDimensions/writes/0")?;
+/// Choose a snapshot, never an answer. An earlier non-finite write can be
+/// unrelated to the geometry declaration still blocking the settled layout.
+/// Prioritize a direct reference on the same element. The ordinary proof and
+/// digest checks below are required even if this scheduling hint matches.
+fn rectangle_request(
+    reads: &Value,
+    boxes: &Value,
+    model: &SourceModel,
+    component: &str,
+) -> Option<Value> {
+    let writes = reads.pointer("/nonFiniteDimensions/writes")?.as_array()?;
+    let selected = if writes.len() > 1 {
+        let root = &model.components.iter().find(|c| c.id == component)?.root;
+        let mut elements = std::collections::BTreeMap::new();
+        collect_expanded_elements(root, &mut elements);
+        let mut dependencies = BTreeSet::new();
+        for element in elements.values() {
+            let Some(path) = element
+                .props
+                .get("data-dui-execution-xpath")
+                .and_then(literal_string)
+            else {
+                continue;
+            };
+            for declaration in &element.style {
+                let sm::StyleValue::Unresolved { text, .. } = &declaration.value else {
+                    continue;
+                };
+                if !dui_layout::property_affects_geometry(declaration.property)
+                    || !(text.contains("NaN") || text.contains("Infinity"))
+                {
+                    continue;
+                }
+                for part in declaration.from.text.split("var(").skip(1) {
+                    if let Some((key, _)) = part.split_once([',', ')']) {
+                        dependencies.insert((path, key.trim()));
+                    }
+                }
+            }
+        }
+        writes
+            .iter()
+            .position(|write| {
+                let Some(path) = write["snapshotXpath"].as_str() else {
+                    return false;
+                };
+                write["property"]
+                    .as_str()
+                    .is_some_and(|name| dependencies.contains(&(path, name)))
+            })
+            .unwrap_or(0)
+    } else {
+        0
+    };
+    let write = writes.get(selected)?;
     let index = usize::try_from(write["precedingNonFiniteRead"].as_u64()?)
         .ok()?
         .checked_sub(1)?;
@@ -6274,11 +6320,50 @@ fn rectangle_request(reads: &Value, boxes: &Value) -> Option<Value> {
     if !matches!(api, "getBoundingClientRect" | "getClientRects") {
         return None;
     }
-    Some(json!({"index": first + 1, "api": api, "xpath": last["xpath"], "pair": pair}))
+    let mut request = json!({"index": first + 1, "api": api, "xpath": last["xpath"], "pair": pair});
+    if selected > 0 {
+        request["priorWrites"] = Value::Array(writes[..selected].iter().map(|row| json!({
+            "property":row["property"], "afterRead":row["afterRead"], "precedingNonFiniteRead":row["precedingNonFiniteRead"]
+        })).collect());
+    }
+    // Two consecutive distinct rectangles can supply one computed dimension.
+    // Each coordinate still needs its own proven box at the identical digest.
+    if !pair && api == "getBoundingClientRect" && first > 0 {
+        let other = &rows[first - 1];
+        if other["api"] == api
+            && other["xpath"] != last["xpath"]
+            && unknown_read_target(other).is_some_and(|path| boxes.get(path).is_none())
+        {
+            request["previousXpath"] = other["xpath"].clone();
+        }
+    }
+    if selected > 0 {
+        // A later settled box can depend on this replay. Do not use it to
+        // replace a missing earlier answer and invalidate the sampled state.
+        let prefix = &rows[..first - usize::from(request.get("previousXpath").is_some())];
+        request["unknownPrefix"] = Value::Array(
+            prefix
+                .iter()
+                .map(|row| {
+                    if unknown_read_target(row).is_some()
+                        && matches!(
+                            row["api"].as_str(),
+                            Some("getBoundingClientRect" | "getClientRects")
+                        )
+                    {
+                        json!({"api":row["api"],"xpath":row["xpath"]})
+                    } else {
+                        Value::Null
+                    }
+                })
+                .collect(),
+        );
+    }
+    Some(request)
 }
 
-/// Run the ordinary cascade and layout proofs on the captured document. Only
-/// one box is returned, never the snapshot or its unrelated measurements.
+/// Run normal cascade and layout on one captured document. Return only
+/// boxes for requested occurrences, never the snapshot itself.
 fn measure_read_time(
     snapshot: &Value,
     request: &Value,
@@ -6333,6 +6418,13 @@ fn measure_read_time(
     }
     let mut result = request.clone();
     result["box"] = rect.clone();
+    if let Some(other) = request["previousXpath"].as_str()
+        && let Some(previous) = feedback["boxes"].get(other)
+        && previous["sizeOnly"] != true
+        && previous["hidden"] != true
+    {
+        result["previousBox"] = previous.clone();
+    }
     result["digest"] = snapshot["digest"].clone();
     Some(result)
 }
@@ -7438,11 +7530,11 @@ pub fn prepare_model(
             let lookups = measurement_box_lookups(&execution_output);
             let mut new_feedback = false;
             if round == 1 && execution_output["settled"] == true {
-                read_time = rectangle_request(&reads, &boxes);
+                read_time = rectangle_request(&reads, &boxes, &feedback_model, component);
                 new_feedback = read_time.is_some();
             } else if let Some(request) = read_time.as_ref().filter(|r| r.get("box").is_none()) {
                 read_time = snapshot.as_ref().and_then(|doc| {
-                    let current = rectangle_request(&reads, &boxes)?;
+                    let current = rectangle_request(&reads, &boxes, &feedback_model, component)?;
                     if &current != request {
                         return None;
                     }

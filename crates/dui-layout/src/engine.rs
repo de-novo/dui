@@ -1,3 +1,5 @@
+mod containment;
+
 use crate::measure::{TextFont, TextMeasure, TextMeasurer, TextStyle};
 use crate::style::{
     ComputedStyle, FontUnitMetrics, LayoutEnvironment, compute_style, font_relative_unit,
@@ -104,6 +106,9 @@ pub struct NodeLayoutFacts {
     /// `Some(atomic)` when the box is an item of an inline formatting context; `false`
     /// marks a non-atomic inline box, which has no padding or border in the box tree.
     pub inline_item: Option<bool>,
+    /// The inline contribution was isolated and the final grid contents were laid out.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub inline_size_contained: bool,
 }
 
 /// Facts for every laid-out node of one layout, keyed by model node id.
@@ -311,6 +316,8 @@ struct Builder<'a> {
     root_line_height: Option<f64>,
     root_element_seen: bool,
     inline_facts: LayoutFacts,
+    boundaries: Vec<containment::Boundary>,
+    contained: BTreeSet<String>,
 }
 
 fn keyword(
@@ -8254,6 +8261,30 @@ pub fn layout_model_with_facts(
     input: &LayoutInput,
     measurer: &mut dyn TextMeasurer,
 ) -> Result<(BoxTree, LayoutFacts), LayoutError> {
+    layout_impl(model, input, measurer, &BTreeSet::new())
+}
+
+/// Lay out auto-width grids with proven horizontal inline-size containment.
+/// The caller supplies only active containment with independent query evidence.
+/// Unsupported or non-converging boundaries retain ordinary layout and no proof.
+pub fn layout_model_with_inline_containment(
+    model: &sm::SourceModel,
+    input: &LayoutInput,
+    measurer: &mut dyn TextMeasurer,
+    ids: &BTreeSet<String>,
+) -> Result<(BoxTree, LayoutFacts), LayoutError> {
+    match layout_impl(model, input, measurer, ids) {
+        Err(_) if !ids.is_empty() => layout_model_with_facts(model, input, measurer),
+        result => result,
+    }
+}
+
+fn layout_impl(
+    model: &sm::SourceModel,
+    input: &LayoutInput,
+    measurer: &mut dyn TextMeasurer,
+    ids: &BTreeSet<String>,
+) -> Result<(BoxTree, LayoutFacts), LayoutError> {
     let component = model
         .components
         .iter()
@@ -8316,6 +8347,8 @@ pub fn layout_model_with_facts(
         root_line_height: None,
         root_element_seen: false,
         inline_facts: LayoutFacts::new(),
+        boundaries: Vec::new(),
+        contained: BTreeSet::new(),
     };
     builder.tree.disable_rounding();
     let roots = builder.build_node(&component.root, &document_values, None);
@@ -8340,11 +8373,12 @@ pub fn layout_model_with_facts(
         width: AvailableSpace::Definite(input.width as f32),
         height: AvailableSpace::Definite(input.height as f32),
     };
-    compute_tree_layout(&mut builder.tree, root, available, builder.measurer)?;
+    builder.prepare_containment(ids)?;
+    builder.compute_layout(root, available)?;
     if !builder.tables.is_empty() {
         let plans = builder.tables.clone();
         apply_automatic_table_widths(&mut builder.tree, &plans)?;
-        compute_tree_layout(&mut builder.tree, root, available, builder.measurer)?;
+        builder.compute_layout(root, available)?;
     }
     if resolve_absolute_percentage_calcs(
         &mut builder,
@@ -8353,7 +8387,7 @@ pub fn layout_model_with_facts(
             height: input.height,
         },
     )? {
-        compute_tree_layout(&mut builder.tree, root, available, builder.measurer)?;
+        builder.compute_layout(root, available)?;
     }
     let mut unconverged_float_lines = Vec::new();
     for pass in 0..8 {
@@ -8365,7 +8399,7 @@ pub fn layout_model_with_facts(
             unconverged_float_lines.clear();
             break;
         }
-        compute_tree_layout(&mut builder.tree, root, available, builder.measurer)?;
+        builder.compute_layout(root, available)?;
         unconverged_float_lines = if pass == 7 { updated } else { Vec::new() };
     }
     if !unconverged_float_lines.is_empty() {
@@ -8382,10 +8416,10 @@ pub fn layout_model_with_facts(
         }
     }
     if constrain_multicol_widths(&mut builder)? {
-        compute_tree_layout(&mut builder.tree, root, available, builder.measurer)?;
+        builder.compute_layout(root, available)?;
     }
     if constrain_multicol_heights(&mut builder)? {
-        compute_tree_layout(&mut builder.tree, root, available, builder.measurer)?;
+        builder.compute_layout(root, available)?;
     }
     prepare_inline_out_of_flow(&mut builder)?;
     let mut root_box = absolute_root_box(&builder, root)?;
@@ -8568,6 +8602,7 @@ fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
                     || record.translate_y.is_some(),
                 margin,
                 inline_item: None,
+                inline_size_contained: builder.contained.contains(&record.model_id),
             });
         for item in &record.inline_items {
             facts
@@ -8581,6 +8616,7 @@ fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
                     moved: false,
                     margin: EdgeSizes::default(),
                     inline_item: Some(item.atomic),
+                    inline_size_contained: false,
                 });
         }
     }
@@ -11008,6 +11044,197 @@ mod tests {
             declaration(sm::StyleProperty::Width, px(300.0)),
         ]);
         grid
+    }
+
+    fn contained_grid_case(in_flex: bool) -> sm::Element {
+        use sm::StyleProperty as P;
+        let mut wide = element("wide", "div", vec![]);
+        wide.style.extend([
+            declaration(P::Width, px(400.0)),
+            declaration(P::Height, px(34.0)),
+        ]);
+        let mut grid = element("contained", "div", vec![sm::Node::Element(wide)]);
+        grid.style.extend([
+            declaration(P::Display, keyword("grid")),
+            declaration(P::GridAutoFlow, keyword("column")),
+        ]);
+        let left = if in_flex {
+            let mut sibling = element("sibling", "div", vec![]);
+            sibling.style.extend([
+                declaration(P::Width, px(72.0)),
+                declaration(P::Height, px(10.0)),
+            ]);
+            let mut stack = element(
+                "stack",
+                "div",
+                vec![sm::Node::Element(grid), sm::Node::Element(sibling)],
+            );
+            stack.style.extend([
+                declaration(P::Display, keyword("flex")),
+                declaration(P::Direction, keyword("column")),
+            ]);
+            stack
+        } else {
+            grid.style.extend([
+                declaration(P::MinWidth, px(40.0)),
+                declaration(P::PaddingStart, px(3.0)),
+                declaration(P::PaddingEnd, px(5.0)),
+                declaration(P::PaddingTop, px(2.0)),
+                declaration(P::PaddingBottom, px(4.0)),
+            ]);
+            grid
+        };
+        let mut root = element(
+            "root",
+            "div",
+            vec![
+                sm::Node::Element(left),
+                sm::Node::Element(element("right", "div", vec![])),
+            ],
+        );
+        root.style.extend([
+            declaration(P::Display, keyword("grid")),
+            declaration(P::Width, px(300.0)),
+            declaration(
+                P::GridTemplateColumns,
+                sm::StyleValue::Tracks {
+                    tracks: vec![
+                        sm::GridTrack::Keyword(sm::GridTrackKeyword::Auto),
+                        sm::GridTrack::Fraction(sm::FractionTrack { fr: 1.0 }),
+                    ],
+                },
+            ),
+        ]);
+        root
+    }
+
+    fn contained_layout(root: sm::Element, ids: &[&str]) -> (BoxTree, LayoutFacts) {
+        let input = LayoutInput {
+            component: "component".to_owned(),
+            width: 500.0,
+            height: 500.0,
+            root_font_size: Some(16.0),
+            font_scale: None,
+            color_scheme: None,
+        };
+        layout_model_with_inline_containment(
+            &test_model(root),
+            &input,
+            &mut DeterministicTextMeasurer::default(),
+            &ids.iter().map(|s| s.to_string()).collect(),
+        )
+        .expect("contained layout")
+    }
+
+    #[test]
+    fn inline_containment_flex_column_sizes_to_sibling_and_retains_block_height() {
+        let root = contained_grid_case(true);
+        let normal = layout_test_tree(root.clone());
+        assert_eq!(box_by_id(&normal, "right").x, 400.0);
+        let (tree, facts) = contained_layout(root, &["contained"]);
+        assert!(facts["contained"].inline_size_contained);
+        assert_eq!(box_by_id(&tree, "right").x, 72.0);
+        assert_eq!(box_by_id(&tree, "wide").width, 400.0);
+        assert_eq!(box_by_id(&tree, "contained").width, 72.0);
+        assert_eq!(box_by_id(&tree, "contained").height, 34.0);
+        assert_eq!(box_by_id(&tree, "sibling").y, 34.0);
+        assert_eq!(tree.root.height, 44.0);
+    }
+
+    #[test]
+    fn inline_containment_grid_track_keeps_padding_and_minimum_without_clipping_content() {
+        let (tree, facts) = contained_layout(contained_grid_case(false), &["contained"]);
+        assert!(facts["contained"].inline_size_contained);
+        let grid = box_by_id(&tree, "contained");
+        assert_eq!((grid.width, grid.height), (48.0, 40.0));
+        let wide = box_by_id(&tree, "wide");
+        assert_eq!(
+            (wide.x, wide.y, wide.width, wide.height),
+            (3.0, 2.0, 400.0, 34.0)
+        );
+        assert_eq!(box_by_id(&tree, "right").x, 48.0);
+        assert_eq!(tree.root.height, 40.0);
+        assert_eq!(grid.children.len(), 1);
+    }
+
+    #[test]
+    fn inline_containment_percentage_child_uses_the_final_stretched_grid() {
+        use sm::StyleProperty as P;
+        for width in [94.0, 218.0] {
+            let mut root = contained_grid_case(false);
+            root.style.extend([
+                declaration(P::GridTemplateColumns, fixed_grid_tracks(&[width, 40.0])),
+                declaration(P::GridTemplateRows, fixed_grid_tracks(&[60.0])),
+            ]);
+            let sm::Node::Element(grid) = &mut root.children[0] else {
+                panic!("grid")
+            };
+            let sm::Node::Element(child) = &mut grid.children[0] else {
+                panic!("child")
+            };
+            child.style = vec![
+                declaration(P::Width, length(100.0, sm::LengthUnit::Percent)),
+                declaration(P::Height, length(100.0, sm::LengthUnit::Percent)),
+            ];
+            let (tree, facts) = contained_layout(root, &["contained"]);
+            assert!(facts["contained"].inline_size_contained);
+            let child = box_by_id(&tree, "wide");
+            assert_eq!((child.width, child.height), (width - 8.0, 54.0));
+        }
+    }
+
+    #[test]
+    fn inline_containment_empty_contents_are_distinct_from_unmeasured_text() {
+        for empty in [true, false] {
+            let mut root = contained_grid_case(false);
+            let sm::Node::Element(grid) = &mut root.children[0] else {
+                panic!("grid")
+            };
+            grid.children = if empty {
+                vec![sm::Node::Element(displayed(
+                    element("empty", "div", vec![]),
+                    "contents",
+                ))]
+            } else {
+                vec![text("label", "Text")]
+            };
+            let (tree, facts) = contained_layout(root.clone(), &["contained"]);
+            assert_eq!(facts["contained"].inline_size_contained, empty);
+            assert_eq!(tree, layout_test_tree(root));
+        }
+    }
+
+    #[test]
+    fn inline_containment_unsupported_boundaries_retain_ordinary_layout() {
+        use sm::StyleProperty as P;
+        for mode in ["nested", "baseline", "ratio", "fixed", "absolute"] {
+            let mut root = contained_grid_case(false);
+            let sm::Node::Element(grid) = &mut root.children[0] else {
+                panic!("grid")
+            };
+            let sm::Node::Element(child) = &mut grid.children[0] else {
+                panic!("child")
+            };
+            let mut ids = vec!["contained"];
+            match mode {
+                "nested" => {
+                    child.style.push(declaration(P::Display, keyword("grid")));
+                    ids.push("wide");
+                }
+                "baseline" => root
+                    .style
+                    .push(declaration(P::AlignItems, keyword("baseline"))),
+                "ratio" => grid.style.push(declaration(
+                    P::AspectRatio,
+                    sm::StyleValue::Number { value: 1.5 },
+                )),
+                _ => child.style.push(declaration(P::Position, keyword(mode))),
+            }
+            let normal = layout_test_tree(root.clone());
+            let (tree, facts) = contained_layout(root, &ids);
+            assert_eq!(tree, normal, "{mode}");
+            assert!(!facts["contained"].inline_size_contained, "{mode}");
+        }
     }
 
     #[test]

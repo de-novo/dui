@@ -95,6 +95,14 @@ struct ElementEntry<'a> {
     has_text: bool,
 }
 
+#[derive(Default)]
+pub(crate) struct MeasurementElements<'a> {
+    elements: BTreeMap<String, ElementEntry<'a>>,
+    children: BTreeMap<String, Vec<String>>,
+    query_containers: BTreeSet<String>,
+    pub(crate) inline_containment: BTreeSet<String>,
+}
+
 struct Context<'a> {
     elements: BTreeMap<String, ElementEntry<'a>>,
     children: BTreeMap<String, Vec<String>>,
@@ -165,7 +173,7 @@ fn collect_elements<'a>(
     node: &'a sm::Node,
     parent: Option<&str>,
     inside_svg: bool,
-    ctx: &mut Context<'a>,
+    ctx: &mut MeasurementElements<'a>,
 ) {
     if let sm::Node::Element(element) = node {
         {
@@ -955,6 +963,67 @@ fn independent_query_containers(
         .collect()
 }
 
+fn inline_size_only(element: &sm::Element) -> bool {
+    let mut contain = element
+        .unmodeled_style
+        .iter()
+        .filter(|s| s.css_property == "contain")
+        .peekable();
+    contain.peek().is_some()
+        && contain.all(|s| simple_css_keyword(&s.text).as_deref() == Some("inline-size"))
+}
+
+fn horizontal_axis(elements: &BTreeMap<String, ElementEntry<'_>>, id: &str) -> bool {
+    let mut current = Some(id);
+    while let Some(key) = current {
+        let Some(entry) = elements.get(key) else {
+            return false;
+        };
+        if entry.element.unmodeled_style.iter().any(|s| {
+            matches!(
+                s.css_property.as_str(),
+                "writing-mode" | "-webkit-writing-mode"
+            )
+        }) {
+            return false;
+        }
+        current = entry.parent.as_deref();
+    }
+    true
+}
+
+/// Only offer the layout engine axes with known containment semantics. The
+/// engine must independently confirm that its intrinsic sizing pass succeeded.
+pub(crate) fn measurement_elements<'a>(
+    root: &'a sm::Node,
+    cascade: Option<&sm::BuiltCssCascade>,
+) -> MeasurementElements<'a> {
+    use sm::StyleProperty as P;
+    let mut index = MeasurementElements::default();
+    collect_elements(root, None, false, &mut index);
+    index.query_containers = independent_query_containers(&index.elements, cascade);
+    for (id, entry) in &index.elements {
+        let el = entry.element;
+        if entry.inside_svg
+            || entry.xpath.is_none()
+            || !(inline_size_only(el) || index.query_containers.contains(id))
+            || !matches!(style_value(el, P::Display), Some(sm::StyleValue::Keyword { value }) if value == "grid")
+            || !keyword_is_auto(style_value(el, P::Width))
+            || style_value(el, P::AspectRatio).is_some()
+            || !horizontal_axis(&index.elements, id)
+            || el.unmodeled_style.iter().any(|s| {
+                s.css_property.starts_with("contain-intrinsic-")
+                    || (s.css_property == "container-type" && !index.query_containers.contains(id))
+                    || (s.css_property == "contain" && !inline_size_only(el))
+            })
+        {
+            continue;
+        }
+        index.inline_containment.insert(id.clone());
+    }
+    index
+}
+
 impl<'a> Context<'a> {
     fn fact(&self, id: &str) -> Option<&'a NodeLayoutFacts> {
         self.facts.get(id)
@@ -1490,13 +1559,7 @@ impl<'a> Context<'a> {
             && [P::Width, P::MinWidth, P::MaxWidth].into_iter().all(|property| {
                 matches!(style_value(element, property), Some(V::Length { value, unit: sm::LengthUnit::Px }) if *value == node.width)
             })
-            && self.chain(id).iter().all(|ancestor| {
-                self.elements.get(ancestor).is_some_and(|entry| {
-                    entry.element.unmodeled_style.iter().all(|style| {
-                        !matches!(style.css_property.as_str(), "writing-mode" | "-webkit-writing-mode")
-                    })
-                })
-            })
+            && horizontal_axis(&self.elements, id)
     }
 
     fn unmodeled_no_effect_properties(&mut self, id: &str) -> std::collections::BTreeSet<String> {
@@ -1511,17 +1574,10 @@ impl<'a> Context<'a> {
         if self.query_containers.contains(id) {
             out.insert("container-name".to_owned());
         }
-        let contain = entry
-            .element
-            .unmodeled_style
-            .iter()
-            .filter(|s| s.css_property == "contain");
-        let inline_only = contain.clone().next().is_some()
-            && contain
-                .clone()
-                .all(|s| simple_css_keyword(&s.text).as_deref() == Some("inline-size"));
+        let inline_only = inline_size_only(entry.element);
         if (inline_only || self.query_containers.contains(id))
-            && self.fixed_inline_grid(id, entry.element)
+            && (self.fixed_inline_grid(id, entry.element)
+                || self.fact(id).is_some_and(|f| f.inline_size_contained))
         {
             if inline_only {
                 out.insert("contain".to_owned());
@@ -3928,7 +3984,7 @@ fn svg_measurement(
 /// Measurement boxes keyed by settled xpath for every element whose layout answers are
 /// proven (or proven hidden), plus the unproven elements with their reason.
 pub(crate) fn measurement_boxes(
-    component_root: &sm::Node,
+    index: MeasurementElements<'_>,
     tree: &BoxTree,
     facts: &LayoutFacts,
     visuals: &BTreeMap<String, Option<VisualRect>>,
@@ -3936,21 +3992,19 @@ pub(crate) fn measurement_boxes(
     read_targets: &std::collections::BTreeSet<&str>,
 ) -> (Map<String, Value>, Vec<Value>) {
     let mut ctx = Context {
-        elements: BTreeMap::new(),
-        children: BTreeMap::new(),
+        elements: index.elements,
+        children: index.children,
         boxes: BTreeMap::new(),
         box_parents: BTreeMap::new(),
         facts,
         marker_content_possible: marker_content_may_override(cascade),
-        query_containers: BTreeSet::new(),
+        query_containers: index.query_containers,
         local_proofs: BTreeMap::new(),
         unknowns: BTreeMap::new(),
         no_effect_cache: BTreeMap::new(),
         proofs: BTreeMap::new(),
     };
-    collect_elements(component_root, None, false, &mut ctx);
     collect_boxes(&tree.root, None, &mut ctx.boxes, &mut ctx.box_parents);
-    ctx.query_containers = independent_query_containers(&ctx.elements, cascade);
     ctx.collect_unknowns();
     let ids = ctx
         .elements
@@ -4068,9 +4122,10 @@ mod tests {
     }
 
     fn dependency_context<'a>(root: &'a sm::Node, facts: &'a LayoutFacts) -> Context<'a> {
-        let mut context = Context {
-            elements: BTreeMap::new(),
-            children: BTreeMap::new(),
+        let index = measurement_elements(root, None);
+        Context {
+            elements: index.elements,
+            children: index.children,
             boxes: BTreeMap::new(),
             box_parents: BTreeMap::new(),
             facts,
@@ -4080,9 +4135,7 @@ mod tests {
             unknowns: BTreeMap::new(),
             no_effect_cache: BTreeMap::new(),
             proofs: BTreeMap::new(),
-        };
-        collect_elements(root, None, false, &mut context);
-        context
+        }
     }
 
     fn literal(value: &str) -> sm::Expr {
@@ -4173,7 +4226,14 @@ mod tests {
             "svg".to_owned(),
             Some(translated_visual(20.0, 30.0, 100.0, 100.0)),
         )]);
-        measurement_boxes(&root, &tree, &facts, &visuals, None, &Default::default())
+        measurement_boxes(
+            measurement_elements(&root, None),
+            &tree,
+            &facts,
+            &visuals,
+            None,
+            &Default::default(),
+        )
     }
 
     fn metric(value: &Value, key: &str) -> f64 {

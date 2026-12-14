@@ -1936,16 +1936,28 @@ let capturingReadTime = false;
 function rectangleLookup(element, api) {
   const found = measurementBoxFor(element);
   const request = layoutMeasurements.readTime;
-  if (!request || capturingReadTime || found.key !== request.xpath) return found;
+  if (!request || capturingReadTime) return found;
+  // Preserve unresolved earlier reads across replay. Later settled answers
+  // can depend on this very snapshot and cannot prove its input state.
+  const priorUnknown = request.box && request.unknownPrefix?.[measurementReadCount];
+  if (boxLookupsAligned && priorUnknown?.api === api && priorUnknown.xpath === found.key)
+    return { ...found, box: null };
+  const previous = request.previousBox && measurementReadCount + 2 === request.index &&
+    api === 'getBoundingClientRect' && found.key === request.previousXpath;
+  if (!previous && found.key !== request.xpath) return found;
   const first = measurementReadCount + 1 === request.index && api === request.api;
   const companion = request.pair && measurementReadCount === request.index &&
     api === 'getClientRects' && element === readTimeTarget;
-  if (!first && !companion) return found;
+  if (!first && !companion && !previous) return found;
   // A later settled box can itself depend on the replayed answer. Do not
   // substitute that box when the pre-write document stops matching.
   const unproven = request.box ? { ...found, box: null } : found;
   if (!boxLookupsAligned || !element.isConnected || hasElementScroll ||
-      viewportScroll.x || viewportScroll.y || dimensionWrites.length) return unproven;
+      viewportScroll.x || viewportScroll.y || dimensionWritesTruncated) return unproven;
+  const prior = request.priorWrites ?? [];
+  if (dimensionWrites.length !== prior.length || dimensionWrites.some((write, i) =>
+    write.property !== prior[i]?.property || write.afterRead !== prior[i]?.afterRead ||
+    write.precedingNonFiniteRead !== prior[i]?.precedingNonFiniteRead)) return unproven;
   try {
     capturingReadTime = true;
     const doc = window.document;
@@ -1960,9 +1972,10 @@ function rectangleLookup(element, api) {
       if (first && !found.box) readTimeSnapshot = { tree, stylesheets, settledUrl, digest };
       return unproven;
     }
-    if (request.digest !== digest || !finiteMeasurement(request.box)) return unproven;
+    const box = previous ? request.previousBox : request.box;
+    if (request.digest !== digest || !finiteMeasurement(box)) return unproven;
     if (first) readTimeTarget = element;
-    return { ...found, box: request.box, readTime: true };
+    return { ...found, box, readTime: true };
   } catch {
     // An unavailable snapshot cannot authorize a measurement.
     return unproven;
@@ -5873,8 +5886,10 @@ function serializeNode(node, insertedByTimer = false, exactTimeState = false) {
     || (neverSettled && timerMutatedElements.has(node)));
   const attrs = {};
   for (const attr of node.attributes) attrs[attr.name] = attr.value;
-  const measurementReadsForNode = unresolvedMeasurementElements.get(node);
-  if (dimensionWrites.length && attrs.style) {
+  // The record of a missing answer is diagnostic, not part of the document.
+  // Keep it in settled reports without making the next identical DOM hash differ.
+  const measurementReadsForNode = capturingReadTime ? undefined : unresolvedMeasurementElements.get(node);
+  if (!capturingReadTime && dimensionWrites.length && attrs.style) {
     const writes = writesByStyle.get(node.style);
     if (writes) for (const row of writes) row.snapshotXpath = xpath(node);
   }
