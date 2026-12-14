@@ -6823,19 +6823,19 @@ fn compute_tree_layout(
                         };
                     }
                     if let Some((natural_width, natural_height)) = context.intrinsic {
-                        let ratio = if natural_width > 0.0 && natural_height > 0.0 {
-                            natural_height / natural_width
-                        } else {
-                            1.0
-                        };
+                        // A zero natural axis carries no aspect ratio. Keep the
+                        // independent axis, including zero, instead of transferring
+                        // a known width into the height of a control or vice versa.
+                        let ratio = (natural_width > 0.0 && natural_height > 0.0)
+                            .then(|| natural_height / natural_width);
                         return match (known_dimensions.width, known_dimensions.height) {
                             (Some(width), Some(height)) => Size { width, height },
                             (Some(width), None) => Size {
                                 width,
-                                height: width * ratio as f32,
+                                height: ratio.map_or(natural_height as f32, |r| width * r as f32),
                             },
                             (None, Some(height)) => Size {
-                                width: height / ratio as f32,
+                                width: ratio.map_or(natural_width as f32, |r| height / r as f32),
                                 height,
                             },
                             (None, None) => {
@@ -6849,7 +6849,8 @@ fn compute_tree_layout(
                                     .max(0.0);
                                 Size {
                                     width: width as f32,
-                                    height: (width * ratio).max(0.0) as f32,
+                                    height: ratio.map_or(natural_height, |r| width * r).max(0.0)
+                                        as f32,
                                 }
                             }
                         };
@@ -9254,6 +9255,87 @@ mod tests {
         let inner = box_by_id(&tree, "inner-percent");
         assert!((child.height - 452.0).abs() < 0.001, "{child:?}");
         assert!((inner.height - 452.0).abs() < 0.001, "{inner:?}");
+    }
+
+    #[test]
+    fn ratio_free_control_does_not_take_height_from_width_in_a_flex_column() {
+        use sm::StyleProperty as P;
+        for width in [180.0, 420.0] {
+            let mut pane = element("pane", "div", Vec::new());
+            pane.style.extend([
+                declaration(P::Grow, sm::StyleValue::Number { value: 1.0 }),
+                declaration(P::MinHeight, px(0.0)),
+                declaration(P::OverflowY, keyword("auto")),
+            ]);
+            let mut control = displayed(element("control", "textarea", Vec::new()), "flex");
+            control.style.extend([
+                declaration(P::Width, length(100.0, sm::LengthUnit::Percent)),
+                declaration(P::PaddingTop, px(8.0)),
+                declaration(P::PaddingBottom, px(8.0)),
+                declaration(P::BoxSizing, keyword("border-box")),
+                declaration(P::MinHeight, px(48.0)),
+            ]);
+            let mut composer = displayed(
+                element("composer", "div", vec![sm::Node::Element(control)]),
+                "flex",
+            );
+            composer
+                .style
+                .push(declaration(P::Direction, keyword("column")));
+            let mut outer = displayed(
+                element(
+                    "outer",
+                    "div",
+                    vec![sm::Node::Element(pane), sm::Node::Element(composer)],
+                ),
+                "flex",
+            );
+            outer.style.extend([
+                declaration(P::Width, px(width)),
+                declaration(P::Height, px(320.0)),
+                declaration(P::Direction, keyword("column")),
+            ]);
+            let tree = layout_test_tree(outer);
+            let field = box_by_id(&tree, "control");
+            assert_eq!((field.width, field.height), (width, 48.0));
+            assert_eq!(box_by_id(&tree, "pane").height, 272.0);
+        }
+    }
+
+    #[test]
+    fn replaced_measurement_transfers_only_real_ratios() {
+        use sm::StyleProperty as P;
+        for (tag, width, height, axis, expected) in [
+            ("canvas", 0, 30, P::Width, (120.0, 30.0)),
+            ("canvas", 40, 0, P::Height, (40.0, 120.0)),
+            ("canvas", 40, 20, P::Width, (120.0, 60.0)),
+            ("canvas", 40, 20, P::Height, (240.0, 120.0)),
+        ] {
+            let mut item = displayed(element("item", tag, vec![]), "block");
+            for (name, value) in [("width", width), ("height", height)] {
+                item.props.insert(
+                    name.into(),
+                    sm::Expr::Literal {
+                        value: serde_json::json!(value),
+                    },
+                );
+            }
+            item.style.push(declaration(axis, px(120.0)));
+            let mut outer = displayed(
+                element("outer", "div", vec![sm::Node::Element(item)]),
+                "flex",
+            );
+            outer
+                .style
+                .push(declaration(P::AlignItems, keyword("start")));
+            let tree = layout_test_tree(outer);
+            let node = box_by_id(&tree, "item");
+            assert_eq!(
+                (node.width, node.height),
+                expected,
+                "{axis:?} {width} x {height}"
+            );
+        }
     }
 
     #[test]
