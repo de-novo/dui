@@ -2338,6 +2338,7 @@ function installMeasurementBridge() {
   }
   class LayoutResizeObserver {
     #observed = new Map();
+    #pending = new Set();
     constructor(callback) {
       this.callback = callback;
     }
@@ -2346,16 +2347,18 @@ function installMeasurementBridge() {
       const ticket = { element, id: ++registration };
       this.#observed.set(element, ticket);
       queued.add(ticket);
-      queueMicrotask(() => {
-        try { this.#deliver(ticket); } finally {
-          queued.delete(ticket);
-          if (!queued.size) invalidateBatch();
-        }
-      });
+      this.#pending.add(ticket);
+      if (this.#pending.size === 1) {
+        const pending = this.#pending;
+        queueMicrotask(() => this.#deliver(pending));
+      }
     }
     unobserve(element) {
-      if (this.#observed.has(element)) saved?.cancelled.add(element);
-      queued.delete(this.#observed.get(element));
+      const ticket = this.#observed.get(element);
+      if (!ticket) return;
+      saved?.cancelled.add(element);
+      queued.delete(ticket);
+      if (this.#pending.delete(ticket) && !this.#pending.size) this.#pending = new Set();
       this.#observed.delete(element);
     }
     disconnect() {
@@ -2364,14 +2367,48 @@ function installMeasurementBridge() {
         queued.delete(ticket);
       }
       this.#observed.clear();
+      this.#pending = new Set();
     }
     takeRecords() { return []; }
-    #deliver(ticket) {
-      const { element, id } = ticket;
-      if (this.#observed.get(element) !== ticket) return;
-      const prior = layoutMeasurements.lookups[priorLookupIndex];
-      const found = measurementBoxFor(element, true, undefined, id);
-      if (liveResizeEnabled && (requested || !boxLookupsAligned || prior?.deliveryTime)) {
+    #deliver(pending) {
+      if (pending !== this.#pending || !pending.size) return;
+      // Gather entries before invoking the observer. A callback may write
+      // layout or cancel registrations, but cannot change its own entry list.
+      this.#pending = new Set();
+      const entries = [];
+      try {
+        // A changed suffix must not mix settled and live sizes in one list.
+        const lookups = [];
+        let replayDelivery = false;
+        for (const ticket of pending) {
+          if (layoutMeasurements.lookups[priorLookupIndex]?.deliveryTime) replayDelivery = true;
+          const found = measurementBoxFor(ticket.element, true, undefined, ticket.id);
+          lookups.push({ ticket, found });
+        }
+        const live = liveResizeEnabled && (requested || !boxLookupsAligned || replayDelivery);
+        for (const { ticket, found } of lookups) {
+          const entry = this.#measure(ticket, found, live);
+          if (entry) entries.push(entry);
+        }
+        if (!entries.length) return;
+        if (live) {
+          deliveredFromBatch = true;
+          resizeCallbackBox = currentBox;
+        }
+        try {
+          this.callback(entries, this);
+        } catch (error) {
+          errors.push(serializeError(error, { type: 'resize-observer-error' }));
+        }
+      } finally {
+        resizeCallbackBox = undefined;
+        for (const ticket of pending) queued.delete(ticket);
+        if (!queued.size) invalidateBatch();
+      }
+    }
+    #measure(ticket, found, live) {
+      const { element } = ticket;
+      if (live) {
         const resize = deliverySize(ticket);
         found.deliveryTime = true;
         // The settled tree cannot explain a lost delivery checkpoint. A
@@ -2400,23 +2437,7 @@ function installMeasurementBridge() {
         inlineSize: Math.round(contentRect.width * (window.devicePixelRatio || 1)),
         blockSize: Math.round(contentRect.height * (window.devicePixelRatio || 1)),
       }];
-      if (found.deliveryTime) {
-        deliveredFromBatch = true;
-        resizeCallbackBox = currentBox;
-      }
-      try {
-        this.callback([{
-          target: element,
-          contentRect,
-          borderBoxSize,
-          contentBoxSize,
-          devicePixelContentBoxSize,
-        }], this);
-      } catch (error) {
-        errors.push(serializeError(error, { type: 'resize-observer-error' }));
-      } finally {
-        resizeCallbackBox = undefined;
-      }
+      return { target: element, contentRect, borderBoxSize, contentBoxSize, devicePixelContentBoxSize };
     }
   }
   define('ResizeObserver', LayoutResizeObserver);
