@@ -10386,3 +10386,53 @@ root.dataset.widths=boxes.map(el=>el.getBoundingClientRect().width).join(',');
         report_json(&report)["measurementReads"]
     );
 }
+
+#[test]
+fn table_cell_probes_keep_flex_distribution_and_unknown_reads() {
+    for (extra, expected) in [
+        ("", "240,240,120,120,240"),
+        (
+            "content-visibility:auto;contain-intrinsic-size:auto 4rem",
+            "NaN,NaN,NaN,NaN,NaN",
+        ),
+    ] {
+        let directory = tempfile::tempdir().expect("tempdir");
+        write_fixture(
+            directory.path(),
+            &format!(
+                r#"
+const sheet=document.createElement('style');
+sheet.textContent='body{{margin:0}}main{{display:block;width:240px}}.table{{display:table;min-width:100%}}.row{{display:table-row}}.cell{{display:table-cell}}.flex{{display:flex}}.item{{width:0;flex:1 1 0%;overflow:hidden}}.first{{min-width:80px}}.extra{{{extra}}}';
+document.head.appendChild(sheet);
+function add(p,cls,tag='div') {{
+  const n=document.createElement(tag);n.className=cls;p.appendChild(n);return n;
+}}
+const root=add(document.body,'root','main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+const table=add(root,'table'),cell=add(add(table,'row'),'cell'),flex=add(cell,'flex');
+const first=add(flex,'item first'),second=add(flex,'item');
+first.textContent='First';second.textContent='Second';
+add(cell,'extra').textContent='Details';
+const blank=add(add(add(root,'table'),'row'),'cell');
+add(blank,'empty');
+root.dataset.widths=[table,cell,first,second,blank].map(el=>el.getBoundingClientRect().width).join(',');
+"#
+            ),
+        );
+        let out = directory.path().join("expanded.json");
+        let report = directory.path().join("report.json");
+        let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{stderr} {response}"
+        );
+        let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+        let main = find_element_by_tag(&root, "main").expect("main");
+        assert_eq!(
+            main["props"]["data-widths"]["value"],
+            expected,
+            "{}",
+            report_json(&report)["measurementReads"]
+        );
+    }
+}
