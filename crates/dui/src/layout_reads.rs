@@ -111,6 +111,7 @@ struct Context<'a> {
     facts: &'a LayoutFacts,
     marker_content_possible: bool,
     inline_animation_reset_safe: bool,
+    size_containment_excluded: bool,
     // Proven inline-size winners with no potentially matching container rules.
     query_containers: BTreeSet<String>,
     /// Proofs from the element and its ancestors alone.
@@ -1047,6 +1048,42 @@ fn independent_query_containers(
         .collect()
 }
 
+// CSS Sizing 4 § Explicit Intrinsic Inner Size. A visible element
+// can still have size containment from a different declaration. A missing
+// unmodeled winner alone cannot exclude an undecidable selector.
+fn size_containment_excluded(cascade: Option<&sm::BuiltCssCascade>) -> bool {
+    let may_contain =
+        |property: &str| matches!(property, "all" | "contain" | "container" | "container-type");
+    cascade.is_some_and(|table| {
+        table.unknown_sheets.is_empty()
+            && table.match_limits.is_empty()
+            && !table.rules.iter().any(|rule| {
+                rule.declarations
+                    .iter()
+                    .any(|d| may_contain(&d.css_property))
+            })
+            && !table.keyframes.iter().any(|frame| {
+                frame.properties_unknown
+                    || frame
+                        .properties
+                        .iter()
+                        .any(|p| p == "content-visibility" || may_contain(p))
+            })
+    })
+}
+
+fn content_visibility_keyword(element: &sm::Element) -> Option<String> {
+    let mut entries = element
+        .unmodeled_style
+        .iter()
+        .filter(|s| s.css_property == "content-visibility");
+    let declaration = entries.next()?;
+    if entries.next().is_some() || declaration.syntax != sm::StyleSyntax::Stylesheet {
+        return None;
+    }
+    simple_css_keyword(&declaration.text)
+}
+
 fn inline_size_only(element: &sm::Element) -> bool {
     let mut contain = element
         .unmodeled_style
@@ -1654,6 +1691,20 @@ impl<'a> Context<'a> {
         let Some(entry) = self.elements.get(id) else {
             return out;
         };
+        // Never infer skipping from coordinates. Only an explicit visible
+        // winner makes the intrinsic fallback inert without rendering history.
+        if self.size_containment_excluded
+            && content_visibility_keyword(entry.element).as_deref() == Some("visible")
+            && !entry.element.props.contains_key("hidden")
+            && !entry
+                .element
+                .props
+                .contains_key("data-dui-execution-inline-style")
+            && !entry.element.props.contains_key("style")
+        {
+            out.insert("content-visibility".to_owned());
+            out.insert("contain-intrinsic-size".to_owned());
+        }
         if self.inline_animation_reset_safe
             && let Some(name) = inactive_inline_animation(entry.element)
         {
@@ -1781,7 +1832,24 @@ impl<'a> Context<'a> {
         }
         if !groups.is_empty() {
             let entries = groups.into_iter().map(|(reason, (node, count))| {
-                json!({ "reason": reason, "count": count, "exampleNodeId": node })
+                let mut group = json!({ "reason": reason, "count": count, "exampleNodeId": node });
+                // The group can mix declarations. Describe only this example,
+                // never the whole group and never as an input to layout.
+                if let Some(entry) = self.elements.get(node)
+                    && content_visibility_keyword(entry.element).as_deref() == Some("auto")
+                {
+                    let mut visibility = json!({"declared":"auto", "skipped":"unverified"});
+                    if entry.element.unmodeled_style.iter().any(|s| {
+                        s.css_property.starts_with("contain-intrinsic-")
+                            && declaration_value_text(&s.text)
+                                .split_ascii_whitespace()
+                                .any(|part| part.eq_ignore_ascii_case("auto"))
+                    }) {
+                        visibility["rememberedSize"] = json!("unverified");
+                    }
+                    group["exampleContentVisibility"] = visibility;
+                }
+                group
             });
             row["blockingBoxes"] = Value::Array(entries.collect());
         }
@@ -4216,6 +4284,7 @@ pub(crate) fn measurement_boxes(
         facts,
         marker_content_possible: marker_content_may_override(cascade),
         inline_animation_reset_safe: inline_animation_reset_safe(cascade),
+        size_containment_excluded: size_containment_excluded(cascade),
         query_containers: index.query_containers,
         local_proofs: BTreeMap::new(),
         unknowns: BTreeMap::new(),
@@ -4349,6 +4418,7 @@ mod tests {
             facts,
             marker_content_possible: false,
             inline_animation_reset_safe: false,
+            size_containment_excluded: false,
             query_containers: BTreeSet::new(),
             local_proofs: BTreeMap::new(),
             unknowns: BTreeMap::new(),
