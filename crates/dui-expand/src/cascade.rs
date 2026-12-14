@@ -6980,10 +6980,20 @@ fn resolve_custom_properties(
                 )
             } else if matches!(
                 declaration_css_property.as_str(),
-                "grid-auto-flow" | "grid-auto-columns" | "grid-auto-rows"
+                "grid-auto-flow"
+                    | "grid-auto-columns"
+                    | "grid-auto-rows"
+                    | "color"
+                    | "background-color"
+                    | "border-color"
+                    | "border-top-color"
+                    | "border-right-color"
+                    | "border-bottom-color"
+                    | "border-left-color"
             ) {
                 // A custom property's scalar value must still match the consuming grammar.
-                // In particular, a single length becomes a one-track implicit pattern.
+                // A single length becomes a one-track implicit pattern and a bare
+                // identifier can name a color without being one in other contexts.
                 Some(dui_css::cascade::typed_value(
                     &declaration_css_property,
                     &text,
@@ -14350,7 +14360,9 @@ mod cascade_determinism_tests {
         }
     }
 
-    fn implicit_grid_style(declarations: &[(&str, &str, bool)]) -> Vec<sm::StyleDeclaration> {
+    fn expanded_declaration_style(
+        declarations: &[(&str, &str, bool)],
+    ) -> Vec<sm::StyleDeclaration> {
         let mut model = expansion_model(0);
         let table = model.built_css_cascade.as_mut().expect("cascade");
         for &(name, raw, important) in declarations {
@@ -14382,9 +14394,48 @@ mod cascade_determinism_tests {
     }
 
     #[test]
+    fn named_colors_survive_cascade_priority_and_custom_property_substitution() {
+        use sm::{StyleProperty as P, StyleValue as V};
+        let style = expanded_declaration_style(&[
+            ("--ink", "WhItE", false),
+            ("color", "var(--ink)", true),
+            ("color", "green", false),
+            ("background-color", "var(--missing, ReBeccAPurple)", false),
+            ("border-top-color", "var(--ink)", false),
+            ("font-family", "var(--ink)", false),
+        ]);
+        for (property, hex) in [
+            (P::Color, "#ffffff"),
+            (P::Background, "#663399"),
+            (P::BorderTopColor, "#ffffff"),
+        ] {
+            assert!(
+                style.iter().any(|d| d.property == property
+                    && matches!(&d.value, V::Color {value, ..} if value == hex)),
+                "{property:?} {style:?}"
+            );
+        }
+        assert!(
+            style.iter().any(|d| d.property == P::FontFamily
+                && matches!(&d.value, V::Keyword {value} if value == "WhItE")),
+            "{style:?}"
+        );
+        for raw in ["CanvasText", "mysterycolor"] {
+            let style =
+                expanded_declaration_style(&[("color", "white", false), ("color", raw, false)]);
+            assert!(
+                style
+                    .iter()
+                    .any(|d| d.property == P::Color && matches!(d.value, V::Unresolved { .. })),
+                "{style:?}"
+            );
+        }
+    }
+
+    #[test]
     fn implicit_grid_winners_use_the_consuming_grammar_after_substitution() {
         use sm::{StyleProperty as P, StyleValue as V};
-        let style = implicit_grid_style(&[
+        let style = expanded_declaration_style(&[
             ("--size", "42px", false),
             ("--flow", "column", false),
             ("grid-auto-flow", "var(--flow)", true),
@@ -14410,7 +14461,7 @@ mod cascade_determinism_tests {
     fn implicit_grid_opaque_winners_block_prior_values_until_overridden() {
         use sm::{StyleProperty as P, StyleValue as V};
         for raw in ["auto-flow 40px / 1fr", "var(--grid)"] {
-            let style = implicit_grid_style(&[
+            let style = expanded_declaration_style(&[
                 ("--grid", "1fr / 2fr", false),
                 ("grid-auto-flow", "column", false),
                 ("grid-auto-columns", "12px", false),
@@ -14428,7 +14479,7 @@ mod cascade_determinism_tests {
             assert!(style.iter().any(|d| d.property == P::GridAutoRows && matches!(&d.value, V::Tracks { tracks }
                 if matches!(tracks.as_slice(), [sm::GridTrack::Keyword(sm::GridTrackKeyword::Auto)]))), "{style:?}");
         }
-        let style = implicit_grid_style(&[
+        let style = expanded_declaration_style(&[
             ("--flow", "dense", false),
             ("grid-auto-flow", "row", false),
             ("grid-auto-flow", "var(--flow)", false),
