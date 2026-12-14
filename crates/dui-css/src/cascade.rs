@@ -881,10 +881,14 @@ fn keyframes_statement<S: Stylesheet + ?Sized>(file: &S, node: Ast<'_>, state: &
                         let (declarations, block_error) = collect_declarations(file, part, state);
                         properties_unknown |= block_error;
                         for (_, declaration) in declarations {
-                            if declaration.from.text.to_ascii_lowercase().contains("var(")
-                                || shorthand_without_local_longhand_expansion(
-                                    &declaration.css_property,
-                                )
+                            // A custom declaration always writes its own name. Even a
+                            // pending substitution in its value cannot change the target.
+                            // Expansion guards the consumers at var() lookup time.
+                            if !declaration.css_property.starts_with("--")
+                                && (declaration.from.text.to_ascii_lowercase().contains("var(")
+                                    || shorthand_without_local_longhand_expansion(
+                                        &declaration.css_property,
+                                    ))
                             {
                                 properties_unknown = true;
                             }
@@ -893,9 +897,6 @@ fn keyframes_statement<S: Stylesheet + ?Sized>(file: &S, node: Ast<'_>, state: &
                                 .iter()
                                 .chain(declaration.omitted_longhand_resets.iter())
                             {
-                                if longhand.css_property.starts_with("--") {
-                                    properties_unknown = true;
-                                }
                                 properties.insert(longhand.css_property.clone());
                             }
                         }
@@ -5498,6 +5499,18 @@ mod tests {
         assert!(custom.properties_unknown);
         assert!(custom.properties.iter().any(|p| p == "width"));
         assert!(table.keyframes[2].properties_unknown);
+    }
+
+    #[test]
+    fn keyframe_variable_values_do_not_change_custom_write_targets() {
+        let file = crate::StylesheetFile::parse("bundle.css",
+            "@keyframes reveal{from{--Gap:0px}to{--Gap:var(--size,var(--fallback,10px));opacity:1}}\
+             @keyframes opaque{to{margin:var(--spacing)}}".into(),
+        ).expect("stylesheet");
+        let table = parse_file(&file).model;
+        assert_eq!(table.keyframes[0].properties, ["--Gap", "opacity"]);
+        assert!(!table.keyframes[0].properties_unknown);
+        assert!(table.keyframes[1].properties_unknown);
     }
 
     #[test]

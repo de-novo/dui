@@ -4481,7 +4481,7 @@ thread_local! {
     static RULE_STATE_CACHE: RefCell<BTreeMap<(usize, usize, usize), (Tri, Vec<String>)>> =
         RefCell::new(BTreeMap::new());
     static ANIMATION_OVERRIDE_CACHE: RefCell<
-        BTreeMap<(usize, usize, usize, String, bool), Rc<AnimationOverrideEvidence>>,
+        BTreeMap<(usize, usize, usize, String, AnimationLookup), Rc<AnimationOverrideEvidence>>,
     > = RefCell::new(BTreeMap::new());
     static ANIMATION_CANDIDATE_IDS_CACHE: RefCell<BTreeMap<usize, Rc<CandidateRuleIds>>> =
         RefCell::new(BTreeMap::new());
@@ -5625,6 +5625,15 @@ thread_local! {
     > = RefCell::new(BTreeMap::new());
 }
 
+// CSS custom property names are case-sensitive, but alternate escape
+// spellings of the same identifier still denote the same animation target.
+fn same_custom_property(property: &str, name: &str) -> bool {
+    property == name
+        || (property.starts_with("--")
+            && (property.contains('\\') || name.contains('\\'))
+            && dui_css::value::css_ident(property) == dui_css::value::css_ident(name))
+}
+
 fn custom_property_value_uncached(
     table: &sm::BuiltCssCascade,
     tree: &ElementTree,
@@ -5682,6 +5691,15 @@ fn custom_property_value_uncached(
         id: "custom-property-candidates".into(),
         rule_ids: rule_ids.clone(),
     };
+    // An animation may supply a value even if the static cascade has no
+    // declaration. Unknown is distinct from missing: var() must not select
+    // its fallback based on a value that can change over time.
+    let may_be_animated = table.keyframes.iter().any(|frame| {
+        frame
+            .properties
+            .iter()
+            .any(|property| same_custom_property(property, name))
+    });
     let mut state = initial.clone();
     for index in chain {
         let local_decision = decide_custom_local(
@@ -5726,6 +5744,26 @@ fn custom_property_value_uncached(
             } else if !important_certain {
                 state = custom_value_from_raw(raw, Some(index));
             }
+        }
+        if may_be_animated
+            && match animation_override_evidence(
+                table,
+                tree,
+                index,
+                viewport,
+                color_scheme,
+                AnimationLookup::CustomProperty,
+            )
+            .as_ref()
+            {
+                AnimationOverrideEvidence::None => false,
+                AnimationOverrideEvidence::All => true,
+                AnimationOverrideEvidence::Properties(properties) => properties
+                    .iter()
+                    .any(|property| same_custom_property(property, name)),
+            }
+        {
+            state = CustomEnvironmentValue::Unknown;
         }
     }
     state
@@ -5886,7 +5924,9 @@ fn substitute_vars(
         let Some((name, fallback)) = split_var_content(content) else {
             return Substitution::Unknown;
         };
-        if !name.starts_with("--") {
+        // An opaque token sequence is not evidence that a variable is
+        // missing. In particular, comments can hide an animated name.
+        if !name.starts_with("--") || !dui_css::syntax::is_css_ident_with_escapes(name) {
             return Substitution::Unknown;
         }
         let environment = if active.contains(name) {
@@ -8932,21 +8972,33 @@ fn keyframes_override_evidence(
     }
 }
 
+#[derive(Clone, Copy, Eq, Ord, PartialEq, PartialOrd)]
+enum AnimationLookup {
+    Property { settled_execution: bool },
+    // Looking up a variable while resolving an animation name must never
+    // recurse into substitution. Treat dynamic names as possible matches.
+    CustomProperty,
+}
+
 fn animation_override_evidence_uncached(
     table: &sm::BuiltCssCascade,
     tree: &ElementTree,
     element: usize,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
-    settled_execution: bool,
+    lookup: AnimationLookup,
 ) -> AnimationOverrideEvidence {
     let rule_ids = animation_candidate_rule_ids(table, tree.table_identity);
     if rule_ids.is_empty() {
         return AnimationOverrideEvidence::None;
     }
 
-    let use_uncertain_attributes =
-        settled_execution && unresolved_intersection_observer_measurement(tree, element);
+    let use_uncertain_attributes = !matches!(
+        lookup,
+        AnimationLookup::Property {
+            settled_execution: false
+        }
+    ) && unresolved_intersection_observer_measurement(tree, element);
     let uncertain_tree;
     let (evaluation_table, evaluation_tree) = if use_uncertain_attributes {
         let mut elements = tree.elements.clone();
@@ -8994,6 +9046,9 @@ fn animation_override_evidence_uncached(
         for (property, raw) in values {
             let parsed = raw.map_or(dui_css::animation::AnimationNames::Unknown, |raw| {
                 let substituted = if raw.to_ascii_lowercase().contains("var(") {
+                    if matches!(lookup, AnimationLookup::CustomProperty) {
+                        return dui_css::animation::AnimationNames::Unknown;
+                    }
                     match substitute_vars(
                         &raw,
                         evaluation_table,
@@ -9035,14 +9090,14 @@ fn animation_override_evidence(
     element: usize,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
-    settled_execution: bool,
+    lookup: AnimationLookup,
 ) -> Rc<AnimationOverrideEvidence> {
     let key = (
         tree.evaluation_scope,
         tree.table_identity,
         element,
         cascade_environment_key(viewport, color_scheme),
-        settled_execution,
+        lookup,
     );
     if let Some(cached) = ANIMATION_OVERRIDE_CACHE.with(|cache| cache.borrow().get(&key).cloned()) {
         return cached;
@@ -9053,7 +9108,7 @@ fn animation_override_evidence(
         element,
         viewport,
         color_scheme,
-        settled_execution,
+        lookup,
     ));
     ANIMATION_OVERRIDE_CACHE.with(|cache| {
         cache.borrow_mut().insert(key, result.clone());
@@ -9106,7 +9161,7 @@ fn css_animation_may_override(
         element,
         viewport,
         color_scheme,
-        settled_execution,
+        AnimationLookup::Property { settled_execution },
     )
     .as_ref()
     {
@@ -14518,7 +14573,16 @@ mod cascade_determinism_tests {
                 .collect::<Vec<_>>();
             drop(noise);
             drop(table.clone());
-            let evidence = animation_override_evidence_uncached(&table, &tree, 0, None, None, true);
+            let evidence = animation_override_evidence_uncached(
+                &table,
+                &tree,
+                0,
+                None,
+                None,
+                AnimationLookup::Property {
+                    settled_execution: true,
+                },
+            );
             outcomes.push(format!("{evidence:?}"));
         }
         assert!(

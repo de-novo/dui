@@ -8613,3 +8613,107 @@ fn text_wrap_retains_evidence_when_an_inline_value_can_compete() {
             .any(|entry| entry.css_property == "text-wrap")
     );
 }
+
+fn animated_variable_case(css: &str, legacy: bool) -> sm::Element {
+    let sheet = dui_css::StylesheetFile::parse("styles/app.css", css.into()).expect("compiled CSS");
+    let mut cascade = dui_css::parse_file(&sheet).model;
+    if legacy {
+        cascade.keyframes[0].properties_unknown = true;
+    }
+    let card = element("card@0", "div", "card", vec![], vec![]);
+    let panel = element("panel@0", "section", "panel", vec![card], vec![]);
+    let root = element("root@0", "main", "root", vec![panel], vec![]);
+    let mut source = model(root, vec![], vec![]);
+    source.files.push(sm::SourceFile {
+        path: "styles/app.css".into(),
+        language: sm::Language::Css,
+        sha256: "0".repeat(64),
+        imports: vec![],
+    });
+    source.files.sort_by(|a, b| a.path.cmp(&b.path));
+    source.built_css_cascade = Some(cascade);
+    nested_target(
+        &expand_with_execution(&source, Some(390.0), true).model,
+        &[0, 0],
+    )
+}
+
+#[test]
+fn animated_variable_keeps_independent_literals_and_unrelated_variables() {
+    for declarations in [
+        "animation:reveal 1s;width:42px",
+        "animation:reveal 1s;--Gap:42px;width:var(--Gap)",
+        "animation:reveal 1s;--other:42px;width:var(--other,var(--gap))",
+        "--gap:42px;width:var(--gap)",
+    ] {
+        let css = format!(
+            "@keyframes reveal{{from{{--gap:0px}}to{{--gap:var(--size,10px)}}}}.card{{{declarations}}}"
+        );
+        let card = animated_variable_case(&css, false);
+        assert!(
+            matches!(
+                width(&card),
+                Some(sm::StyleValue::Length { value: 42.0, .. })
+            ),
+            "{css}: {:?}",
+            width(&card)
+        );
+        assert_keyword(&card, sm::StyleProperty::Display, "block");
+    }
+}
+
+#[test]
+fn animated_variable_prevents_static_or_fallback_geometry_across_ancestors() {
+    for rules in [
+        ".card{animation:reveal 1s;--gap:42px;width:var(--gap)}",
+        ".card{animation:reveal 1s;width:var(--gap,42px)}",
+        ".card{animation:reveal 1s;--a:var(--gap,42px);--b:var(--a);width:var(--b)}",
+        ".panel{animation:reveal 1s;--gap:42px}.card{width:var(--gap)}",
+        ".panel{animation:reveal 1s;--size:var(--gap,42px)}.card{--gap:8px;width:var(--size)}",
+        ".panel{animation:reveal 1s}.card{width:var(--missing,var(--gap,42px))}",
+        ".card{animation:reveal 1s;width:var(--gap/**/,42px)}",
+        r".card{animation:reveal 1s;width:var(--g\61 p,42px)}",
+    ] {
+        let css = format!("@keyframes reveal{{to{{--gap:var(--size,10px)}}}}{rules}");
+        let card = animated_variable_case(&css, false);
+        assert!(
+            matches!(width(&card), Some(sm::StyleValue::Unresolved { .. })),
+            "{rules}: {:?}",
+            width(&card)
+        );
+    }
+}
+
+#[test]
+fn animated_variable_local_reset_blocks_inheritance_and_dynamic_names_do_not_recurse() {
+    let css = "@keyframes reveal{to{--gap:5px}}.panel{animation:reveal 1s}.card{--gap:42px;width:var(--gap)}";
+    let card = animated_variable_case(css, false);
+    assert!(matches!(
+        width(&card),
+        Some(sm::StyleValue::Length { value: 42.0, .. })
+    ));
+    let css = "@keyframes reveal{to{--name:other}}.card{--name:reveal;animation-name:var(--name);width:42px}";
+    assert!(matches!(
+        width(&animated_variable_case(css, false)),
+        Some(sm::StyleValue::Unresolved { .. })
+    ));
+}
+
+#[test]
+fn animated_variable_keeps_legacy_unknown_and_direct_keyframe_effects() {
+    let css =
+        "@keyframes reveal{to{--gap:5px;opacity:0}}.card{animation:reveal 1s;opacity:1;width:42px}";
+    let card = animated_variable_case(css, false);
+    assert!(matches!(
+        width(&card),
+        Some(sm::StyleValue::Length { value: 42.0, .. })
+    ));
+    assert!(matches!(
+        opacity(&card),
+        Some(sm::StyleValue::Unresolved { .. })
+    ));
+    assert!(matches!(
+        width(&animated_variable_case(css, true)),
+        Some(sm::StyleValue::Unresolved { .. })
+    ));
+}

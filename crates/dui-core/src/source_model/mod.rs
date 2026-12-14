@@ -1686,9 +1686,9 @@ pub struct BuiltCssRegisteredProperty {
 }
 
 /// One `@keyframes` block. `properties` is the sorted set of enumerable longhand CSS
-/// properties declared by the block after shorthand expansion. `propertiesUnknown`
-/// means the block can affect properties outside that enumerable set (for example through
-/// custom properties or `var()`), so consumers must retain a conservative unknown scope.
+/// properties declared by the block after shorthand expansion, including custom
+/// property writes. Consumers must also guard substitutions that read those writes.
+/// `propertiesUnknown` means the set may be incomplete and requires an unknown scope.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct BuiltCssKeyframes {
