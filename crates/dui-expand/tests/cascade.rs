@@ -541,6 +541,74 @@ fn named_grid_lines_stay_unresolved_after_shorthand_expansion() {
 }
 
 #[test]
+fn cached_ancestor_contexts_follow_sibling_branches_and_changed_selectors() {
+    for combinator in ["child", "descendant"] {
+        let rules = vec![
+            width_rule("default", json!({"compounds":[class(&["card"])]}), 1, 40.0),
+            width_rule(
+                "nested",
+                json!({"compounds":[class(&["wide"]),class(&["card"])],"combinators":[combinator]}),
+                2,
+                80.0,
+            ),
+        ];
+        for first_wide in [true, false, false, true] {
+            let branches = [first_wide, !first_wide]
+                .into_iter()
+                .enumerate()
+                .map(|(i, wide)| {
+                    let cards = (0..2)
+                        .map(|j| element(&format!("card-{i}-{j}"), "div", "card", vec![], vec![]))
+                        .collect();
+                    element(
+                        &format!("group-{i}"),
+                        "section",
+                        if wide { "wide" } else { "narrow" },
+                        cards,
+                        vec![],
+                    )
+                })
+                .collect();
+            let source = model(
+                element("root@0", "main", "shell", branches, vec![]),
+                rules.clone(),
+                vec![],
+            );
+            let result = expand(&source, Some(800.0));
+            let sm::Node::Element(root) = &result.model.components[0].root else {
+                panic!("root")
+            };
+            assert_eq!(root.children.len(), 2);
+            for (index, branch) in root.children.iter().enumerate() {
+                let sm::Node::Element(group) = branch else {
+                    panic!("group")
+                };
+                assert_eq!(group.children.len(), 2);
+                let wide = first_wide == (index == 0);
+                for node in &group.children {
+                    let sm::Node::Element(card) = node else {
+                        panic!("card")
+                    };
+                    if !wide && combinator == "descendant" {
+                        // The component can still be mounted below an unknown .wide.
+                        assert!(
+                            matches!(width(card), Some(sm::StyleValue::Unresolved { .. })),
+                            "{card:#?}"
+                        );
+                    } else {
+                        let expected = if wide { 80.0 } else { 40.0 };
+                        assert!(
+                            matches!(width(card), Some(sm::StyleValue::Length {value, ..}) if *value == expected),
+                            "{card:#?}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
 fn descendant_child_attribute_escaped_and_logical_selectors_match() {
     for ast in [
         json!({"compounds":[class(&["shell"]),class(&["card"])],"combinators":["descendant"]}),

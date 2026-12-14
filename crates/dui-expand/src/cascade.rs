@@ -4294,22 +4294,29 @@ fn cascade_environment_key(
     format!("{viewport:?}:{color_scheme:?}")
 }
 
-fn element_context_id_uncached(
+fn element_context_id(
     table: &sm::BuiltCssCascade,
     tree: &ElementTree,
     element: usize,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
 ) -> usize {
+    // A context includes its entire ancestor chain. Stop at the nearest
+    // cached ancestor and populate every missing prefix exactly once.
     let mut chain = Vec::new();
     let mut current = Some(element);
+    let mut context = 0;
     while let Some(index) = current {
+        let key = (tree.table_identity, index);
+        if let Some(parent) = ELEMENT_CONTEXT_CACHE.with(|cache| cache.borrow().get(&key).copied())
+        {
+            context = parent;
+            break;
+        }
         chain.push(index);
         current = tree.element(index).parent;
     }
-    chain.reverse();
-    let mut context = 0;
-    for index in chain {
+    for index in chain.into_iter().rev() {
         let rule_states: ElementStateRows = Rc::new(
             table
                 .rules
@@ -4328,7 +4335,7 @@ fn element_context_id_uncached(
         ELEMENT_STATE_ROWS.with(|cache| {
             cache
                 .borrow_mut()
-                .insert((tree.table_identity, index), rule_states.clone());
+                .insert((tree.evaluation_scope, index), rule_states.clone());
         });
         let signature = ElementCascadeSignature {
             rule_states,
@@ -4339,25 +4346,12 @@ fn element_context_id_uncached(
             presentation_attributes: presentation_attribute_signature(tree.element(index)),
         };
         context = intern_context(intern_element_signature(signature), context);
+        ELEMENT_CONTEXT_CACHE.with(|cache| {
+            cache
+                .borrow_mut()
+                .insert((tree.table_identity, index), context);
+        });
     }
-    context
-}
-
-fn element_context_id(
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
-) -> usize {
-    let key = (tree.table_identity, element);
-    if let Some(cached) = ELEMENT_CONTEXT_CACHE.with(|cache| cache.borrow().get(&key).copied()) {
-        return cached;
-    }
-    let context = element_context_id_uncached(table, tree, element, viewport, color_scheme);
-    ELEMENT_CONTEXT_CACHE.with(|cache| {
-        cache.borrow_mut().insert(key, context);
-    });
     context
 }
 
@@ -4589,8 +4583,12 @@ fn decide_simple_uncached(
     let cached_rule_indices = candidate_cache_key.map(|key| {
         cached_candidate_rule_indices(table, tree.table_identity, candidate_rule_ids, key)
     });
-    let state_row = ELEMENT_STATE_ROWS
-        .with(|cache| cache.borrow().get(&(tree.table_identity, element)).cloned());
+    let state_row = ELEMENT_STATE_ROWS.with(|cache| {
+        cache
+            .borrow()
+            .get(&(tree.evaluation_scope, element))
+            .cloned()
+    });
     let candidate_rule_ids = match extra_rule_ids {
         Some(extra) => {
             let merged = candidate_rule_ids
@@ -4621,33 +4619,34 @@ fn decide_simple_uncached(
             };
         };
         let rule = &table.rules[rule_index];
+        // Reject impossible selectors before walking declarations. A computed
+        // row contains every Yes and Unknown rule in table order, including
+        // competing rules whose value cannot be decomposed.
+        let cached_state = if let Some(row) = &state_row {
+            let Ok(position) = row.binary_search_by_key(&rule_index, |(index, _, _)| *index) else {
+                continue;
+            };
+            Some(&row[position])
+        } else {
+            if rightmost_positive_definitely_no(rule, tree, element) {
+                continue;
+            }
+            None
+        };
         let Some(contribution) = contribution(rule, css_properties, shorthand_alias) else {
             continue;
         };
-        let (state, reasons) = if rightmost_positive_definitely_no(rule, tree, element) {
-            (Tri::No, Vec::new())
-        } else {
-            state_row
-                .as_ref()
-                .and_then(|row| {
-                    row.binary_search_by_key(&rule_index, |(index, _, _)| *index)
-                        .ok()
-                        .map(|position| {
-                            let (_, state, reasons) = &row[position];
-                            (*state, reasons.clone())
-                        })
-                })
-                .unwrap_or_else(|| {
-                    rule_state(
-                        rule,
-                        rule_index,
-                        table,
-                        tree,
-                        element,
-                        viewport,
-                        color_scheme,
-                    )
-                })
+        let (state, reasons) = match cached_state {
+            Some((_, state, reasons)) => (*state, reasons.clone()),
+            None => rule_state(
+                rule,
+                rule_index,
+                table,
+                tree,
+                element,
+                viewport,
+                color_scheme,
+            ),
         };
         if state == Tri::No {
             continue;
@@ -5736,8 +5735,10 @@ fn clear_custom_value_cache(preserve_cross_round_decisions: bool, preserve_tree_
     WRITING_PROOF_CACHE.with(|cache| cache.borrow_mut().clear());
     if !preserve_tree_caches {
         ELEMENT_CONTEXT_CACHE.with(|cache| cache.borrow_mut().clear());
-        ELEMENT_STATE_ROWS.with(|cache| cache.borrow_mut().clear());
     }
+    // Negative matches are valid only for the tree that produced the row.
+    // A speculative tree can share a table and indices but have open attributes.
+    ELEMENT_STATE_ROWS.with(|cache| cache.borrow_mut().clear());
     if !preserve_cross_round_decisions {
         DECISION_CACHE.with(|cache| cache.borrow_mut().clear());
         FILL_LONGHAND_DECISION_CACHE.with(|cache| cache.borrow_mut().clear());

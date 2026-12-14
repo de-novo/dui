@@ -6499,6 +6499,24 @@ fn empty_measurement_input(boxes: Option<&Value>) -> bool {
     boxes.is_none_or(|boxes| boxes.as_object().is_some_and(|entries| entries.is_empty()))
 }
 
+/// Explain why the last replay did not reach a fixed point. Compare the
+/// same bounded records used by the loop without publishing the lookup arrays.
+fn replay_limit_evidence(boxes_changed: bool, previous: &Value, current: &Value) -> Value {
+    let before = previous.as_array().map(Vec::as_slice).unwrap_or_default();
+    let after = current.as_array().map(Vec::as_slice).unwrap_or_default();
+    let first = before
+        .iter()
+        .zip(after)
+        .position(|(a, b)| a != b)
+        .or_else(|| (before.len() != after.len()).then_some(before.len().min(after.len())));
+    json!({
+        "boxesChanged": boxes_changed,
+        "inputLookupCount": before.len(),
+        "outputLookupCount": after.len(),
+        "firstChangedLookup": first.map(|index| index + 1),
+    })
+}
+
 /// Box lookups of one deterministic execution round, in order, with each node's read-time
 /// and settled XPath. The next round uses them to answer a read with the same node's
 /// settled box even when the DOM at read time had nodes that are gone at settle.
@@ -7513,6 +7531,7 @@ pub fn prepare_model(
         let mut input_round = 0u32;
         let mut rounds = Vec::new();
         let mut converged = false;
+        let mut limit_evidence = None;
         let mut stop_reason = None;
         let mut final_canvas_sizes = std::collections::BTreeMap::new();
         for round in 1..=LAYOUT_BRIDGE_MAX_ROUNDS {
@@ -7645,6 +7664,14 @@ pub fn prepare_model(
             }));
             if fixed_point || round == LAYOUT_BRIDGE_MAX_ROUNDS {
                 converged = fixed_point;
+                if !fixed_point {
+                    stop_reason = Some("round-limit".to_owned());
+                    limit_evidence = Some(replay_limit_evidence(
+                        input_boxes.as_ref() != Some(&boxes),
+                        &input_lookups,
+                        &lookups,
+                    ));
+                }
                 final_expanded = Some(publish()?);
                 break;
             }
@@ -7753,13 +7780,16 @@ pub fn prepare_model(
                 preview_grid_slots(&mut component.root, &mut expanded.model.diagnostics);
             }
         }
-        let bridge = json!({
+        let mut bridge = json!({
             "measurer": "dui-layout deterministic text measurer",
             "maxRounds": LAYOUT_BRIDGE_MAX_ROUNDS,
             "converged": converged,
             "stopReason": stop_reason,
             "rounds": rounds,
         });
+        if let Some(evidence) = limit_evidence {
+            bridge["limitEvidence"] = evidence;
+        }
         execution_output["layoutBridge"] = bridge.clone();
         if let Some(metrics) = execution_output
             .get_mut("metrics")
@@ -7944,6 +7974,22 @@ pub fn label_success(expanded_model: &mut Value, evidence: Option<&Value>) {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn replay_limit_reports_the_first_changed_lookup_even_for_a_shared_prefix() {
+        let short = json!([{"xpath":"a"}]);
+        let long = json!([{"xpath":"a"},{"xpath":"b"}]);
+        for (before, after) in [(&short, &long), (&long, &short)] {
+            let evidence = replay_limit_evidence(false, before, after);
+            assert_eq!(evidence["firstChangedLookup"], 2);
+            assert_eq!(evidence["boxesChanged"], false);
+        }
+        let replaced = json!([{"xpath":"a","settledXpath":null}]);
+        assert_eq!(
+            replay_limit_evidence(true, &short, &replaced)["firstChangedLookup"],
+            1
+        );
+    }
 
     #[test]
     fn scroll_props_require_complete_bounded_worker_evidence() {

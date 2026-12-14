@@ -1889,6 +1889,7 @@ root.dataset.values = [before.width, list.length, changed.width, moved.y, moved.
             .iter()
             .all(|row| row["readTime"] == true)
     );
+    assert!(report["layoutBridge"].get("limitEvidence").is_none());
     assert_eq!(report["layoutBridge"]["converged"], true);
 }
 
@@ -2166,6 +2167,16 @@ box.setAttribute('data-measured', String(measured));
     let bridge = &report["layoutBridge"];
     assert_eq!(bridge["maxRounds"], 4);
     assert_eq!(bridge["converged"], false);
+    assert_eq!(bridge["stopReason"], "round-limit");
+    assert_eq!(
+        bridge["limitEvidence"],
+        serde_json::json!({
+            "boxesChanged": true,
+            "inputLookupCount": 1,
+            "outputLookupCount": 1,
+            "firstChangedLookup": null,
+        })
+    );
     assert_eq!(bridge["rounds"].as_array().map(Vec::len), Some(4));
 }
 
