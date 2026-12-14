@@ -9967,3 +9967,118 @@ host.dataset.result = [a.width,b.width].join(',');
         }
     }
 }
+
+#[test]
+fn mask_layers_preserve_paint_evidence_without_blocking_scroll_measurements() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const style = document.createElement('style');
+style.textContent = '.pane{width:60px;height:30px;overflow:scroll;mask-image:linear-gradient(black,transparent);mask-repeat:no-repeat;mask-composite:intersect;-webkit-mask-image:linear-gradient(black,transparent);-webkit-mask-composite:source-in;-webkit-mask-repeat:no-repeat}.inner{width:100px;height:90px}';
+document.head.appendChild(style);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const pane = document.createElement('div');
+pane.className = 'pane';
+const inner = document.createElement('div');
+inner.className = 'inner';
+pane.appendChild(inner);
+root.appendChild(pane);
+document.body.appendChild(root);
+root.dataset.measured = [pane.clientHeight,pane.scrollHeight,pane.getBoundingClientRect().width].join(',');
+"#,
+    );
+    let out = directory.path().join("model.json");
+    let report = directory.path().join("report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let main = find_element_by_tag(&root, "main").expect("main");
+    assert_eq!(
+        main["props"]["data-measured"]["value"],
+        "30,90,60",
+        "{}",
+        report_json(&report)["measurementReads"]
+    );
+    let pane = find_element_by_class(&root, "pane").expect("pane");
+    for property in [
+        "mask-image",
+        "mask-repeat",
+        "mask-composite",
+        "-webkit-mask-image",
+        "-webkit-mask-composite",
+        "-webkit-mask-repeat",
+    ] {
+        assert!(
+            pane["unmodeledStyle"]
+                .as_array()
+                .expect("paint evidence")
+                .iter()
+                .any(|s| s["cssProperty"] == property
+                    && s["affectsPaint"] == true
+                    && s["affectsLayout"] == false),
+            "{property}: {}",
+            pane["unmodeledStyle"]
+        );
+        assert!(
+            pane["unresolvedStyle"]
+                .as_array()
+                .expect("unsupported paint")
+                .iter()
+                .any(|s| s["reason"] == format!("unmodeled property {property}")),
+            "{property}"
+        );
+    }
+}
+
+#[test]
+fn only_an_uncontested_inline_animation_name_reset_allows_geometry() {
+    for (inline, rule, expected) in [
+        ("transition-duration:0s;animation-name:none;", "", "73"),
+        ("animation-name:none;", "animation: none !important;", "73"),
+        ("animation-name: grow;", "", "NaN"),
+        (
+            "animation-name:none;",
+            "animation-name:grow!important;",
+            "NaN",
+        ),
+        (
+            "animation-name:none;",
+            "animation:grow 1s!important;",
+            "NaN",
+        ),
+    ] {
+        let directory = tempfile::tempdir().expect("tempdir");
+        write_fixture(
+            directory.path(),
+            &format!(
+                r#"
+const style=document.createElement('style');
+style.textContent='@keyframes grow{{to{{width:150px}}}} .row{{width:73px;height:10px;{rule}}}';
+document.head.appendChild(style);
+const root=document.createElement('main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+const row=document.createElement('div');
+row.setAttribute('style','{inline}');
+row.className='row';
+root.appendChild(row);
+document.body.appendChild(root);
+root.dataset.measured=String(row.getBoundingClientRect().width);
+"#
+            ),
+        );
+        let out = directory.path().join("model.json");
+        let report = directory.path().join("report.json");
+        let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+        assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+        let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+        let main = find_element_by_tag(&root, "main").expect("main");
+        assert_eq!(
+            main["props"]["data-measured"]["value"],
+            expected,
+            "{inline} {rule}: {}",
+            report_json(&report)["measurementReads"]
+        );
+    }
+}
