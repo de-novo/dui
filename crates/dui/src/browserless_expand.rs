@@ -6414,7 +6414,7 @@ fn snapshot_feedback(
     Some(feedback)
 }
 
-fn resize_at_delivery(
+fn snapshot_boxes(
     snapshot: &Value,
     context: &ProbeContext,
     model: &SourceModel,
@@ -6423,7 +6423,9 @@ fn resize_at_delivery(
     options: &dui_expand::ExpandOptions,
 ) -> Option<Value> {
     let paths = snapshot["targets"].as_array()?;
-    if paths.is_empty() || paths.len() > 256 || snapshot["settledUrl"].as_str()? != context.base_url
+    if (paths.is_empty() && snapshot["rectangle"] != true)
+        || paths.len() > 256
+        || snapshot["settledUrl"].as_str()? != context.base_url
     {
         return None;
     }
@@ -7504,6 +7506,8 @@ pub fn prepare_model(
             viewport.media.screen_size = Some((active_context.width, active_context.height));
         }
         let mut read_time: Option<Value> = None;
+        let mut rectangle_cache = std::collections::BTreeMap::<_, Option<Value>>::new();
+        let mut rectangle_paths = BTreeSet::new();
         let mut input_boxes: Option<Value> = None;
         let mut input_lookups = Value::Array(Vec::new());
         let mut input_round = 0u32;
@@ -7585,10 +7589,27 @@ pub fn prepare_model(
             final_canvas_sizes = canvas_sizes;
             let boxes = feedback_boxes(&feedback);
             let lookups = measurement_box_lookups(&execution_output);
-            let mut new_feedback = false;
+            // Schedule missing geometry only for actual rectangle reads whose
+            // targets moved or vanished. A settled sibling is never evidence.
+            if round == 1 && execution_output["settled"] == true {
+                for read in reads["reads"].as_array().into_iter().flatten() {
+                    if matches!(
+                        read["api"].as_str(),
+                        Some("getBoundingClientRect" | "getClientRects")
+                    ) && read["status"] == "unknown"
+                        && let Some(path) = read["xpath"].as_str()
+                        && let Some(settled) = read.get("settledXpath")
+                        && settled != path
+                        && settled.as_str().is_none_or(|p| boxes.get(p).is_none())
+                    {
+                        rectangle_paths.insert(path.to_owned());
+                    }
+                }
+            }
+            let mut new_feedback = round == 1 && !rectangle_paths.is_empty();
             if round == 1 && execution_output["settled"] == true {
                 read_time = rectangle_request(&reads, &boxes, &feedback_model, component);
-                new_feedback = read_time.is_some();
+                new_feedback |= read_time.is_some();
             } else if let Some(request) = read_time.as_ref().filter(|r| r.get("box").is_none()) {
                 read_time = snapshot.as_ref().and_then(|doc| {
                     let current = rectangle_request(&reads, &boxes, &feedback_model, component)?;
@@ -7605,7 +7626,7 @@ pub fn prepare_model(
                         &execution_expand_options,
                     )
                 });
-                new_feedback = read_time.is_some();
+                new_feedback |= read_time.is_some();
             }
             let fixed_point = !new_feedback
                 && (read_count == 0
@@ -7632,6 +7653,9 @@ pub fn prepare_model(
             if let Some(request) = &read_time {
                 next_feedback["readTime"] = request.clone();
             }
+            if !rectangle_paths.is_empty() {
+                next_feedback["rectanglePaths"] = json!(rectangle_paths);
+            }
             next_feedback["round"] = json!(round);
             next_feedback["lookups"] = lookups.clone();
             let bytes = serde_json::to_vec(&next_feedback)
@@ -7641,17 +7665,37 @@ pub fn prepare_model(
             input_lookups = lookups;
             input_round = round;
             let mut measure = |snapshot: &Value| {
-                resize_at_delivery(
+                let digest = if snapshot["rectangle"] == true {
+                    let key = Sha256::digest(serde_json::to_vec(snapshot).ok()?);
+                    if let Some(entry) = rectangle_cache.get(&key) {
+                        return entry.clone();
+                    }
+                    if rectangle_cache.len() >= 6 {
+                        return None;
+                    }
+                    Some(key)
+                } else {
+                    None
+                };
+                let mut reply = snapshot_boxes(
                     snapshot,
                     &active_context,
                     model,
                     component,
                     model_path,
                     &execution_expand_options,
-                )
+                );
+                if let Some(key) = digest {
+                    // Keep oversized answers out of the cross-round cache.
+                    reply = reply.filter(|boxes| {
+                        serde_json::to_vec(boxes).is_ok_and(|b| b.len() <= 262_144)
+                    });
+                    rectangle_cache.insert(key, reply.clone());
+                }
+                reply
             };
-            // A pre-write sampling pass still lacks its requested geometry.
-            // Let it establish that input before measuring observer callbacks.
+            // A sampling pass needs the pipe only if independent live
+            // rectangles can also change the execution sequence.
             let sampling = read_time.as_ref().is_some_and(|r| r.get("box").is_none());
             match execute_probe_detailed(
                 &active_context,
@@ -7659,7 +7703,11 @@ pub fn prepare_model(
                 component,
                 Some(feedback_path.clone()),
                 input_provenance,
-                if sampling { None } else { Some(&mut measure) },
+                if sampling && rectangle_paths.is_empty() {
+                    None
+                } else {
+                    Some(&mut measure)
+                },
             ) {
                 Ok((next_output, next_model)) => {
                     collect_execution_dependency_files(&next_output, &mut execution_dependencies);

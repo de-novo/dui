@@ -1837,6 +1837,153 @@ document.body.appendChild(other);
 }
 
 #[test]
+fn rectangles_are_proven_before_the_target_moves_and_is_replaced() {
+    let html = r#"<!doctype html><html><head><style>
+body{margin:0}div{width:72px;height:20px}aside{height:18px;width:50px}
+</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
+    let script = r#"
+const root = document.querySelector('main');
+const item = document.createElement('div');
+root.append(item);
+const before = item.getBoundingClientRect();
+const list = item.getClientRects();
+const sheet = document.styleSheets[0];
+sheet.insertRule('div {width: 95px}', sheet.cssRules.length);
+const changed = item.getBoundingClientRect();
+const sibling = document.createElement('div');
+sibling.style.width = '300px';
+item.before(sibling);
+const moved = item.getBoundingClientRect();
+const updated = document.createElement('div');
+updated.style.width = '410px';
+item.replaceWith(updated);
+root.dataset.values = [before.width, list.length, changed.width, moved.y, moved.width].join(',');
+"#;
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_document_app_fixture(root, html, html, script, &[]);
+    let path = root.join("report.json");
+    let (response, stderr) = run_document_app_expand(
+        root,
+        "index.html#document",
+        &root.join("expanded.json"),
+        &["--execution-report", path.to_str().expect("report")],
+    );
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&path);
+    let document = report["html"].as_str().expect("html");
+    assert!(
+        document.contains("data-values=\"72,1,95,20,95\""),
+        "{document}"
+    );
+    let measurements = &report["measurementReads"];
+    assert_eq!(measurements["nonFiniteAnswers"]["count"], 0);
+    assert_eq!(measurements["reads"][3]["answer"]["y"], 20);
+    assert!(
+        measurements["reads"]
+            .as_array()
+            .expect("reads")
+            .iter()
+            .all(|row| row["readTime"] == true)
+    );
+    assert_eq!(report["layoutBridge"]["converged"], true);
+}
+
+#[test]
+fn rectangle_feedback_stops_when_the_document_budget_is_exhausted() {
+    let html = r#"<!doctype html><html><head><style>body{margin:0}div{height:20px}</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
+    let script = r#"
+const root = document.querySelector('main');
+const item = document.createElement('div');
+root.append(item);
+const answers = [];
+let width = 50;
+for (let i = 0; i < 8; i++) {
+  item.style.width = width + 'px';
+  const measured = item.getBoundingClientRect().width;
+  answers.push(measured);
+  width = Number.isFinite(measured) ? measured + 1 : width + 2;
+}
+item.remove();
+root.innerHTML = '<p>Done</p>';
+root.dataset.values = answers.join(',');
+"#;
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_document_app_fixture(root, html, html, script, &[]);
+    let path = root.join("report.json");
+    let (response, stderr) = run_document_app_expand(
+        root,
+        "index.html#document",
+        &root.join("expanded.json"),
+        &["--execution-report", path.to_str().expect("report")],
+    );
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&path);
+    let document = report["html"].as_str().expect("html");
+    assert!(
+        document.contains("data-values=\"50,51,52,53,54,55,NaN,NaN\""),
+        "{document}"
+    );
+    assert_eq!(report["measurementReads"]["nonFiniteAnswers"]["count"], 2);
+    assert!(
+        report["layoutBridge"]["rounds"]
+            .as_array()
+            .expect("rounds")
+            .len()
+            <= 4
+    );
+    assert_eq!(
+        response["execution"]["verification"]["reason"],
+        "layout-read-unknown"
+    );
+}
+
+#[test]
+fn detached_or_unproven_rectangles_do_not_borrow_replacement_geometry() {
+    let html = r#"<!doctype html><html><head><style>body{margin:0}div{height:20px}</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
+    let script = r#"
+const root = document.querySelector('main');
+const item = document.createElement('div');
+item.style.cssText = 'width:75px;height:20px;contain:size';
+const detached = item.getBoundingClientRect().width;
+root.append(item);
+const uncertain = item.getBoundingClientRect().width;
+item.remove();
+root.innerHTML = '<div style="width:93px;height:22px"></div>';
+root.dataset.values = [detached, uncertain].join(',');
+"#;
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_document_app_fixture(root, html, html, script, &[]);
+    let path = root.join("report.json");
+    let (response, stderr) = run_document_app_expand(
+        root,
+        "index.html#document",
+        &root.join("expanded.json"),
+        &["--execution-report", path.to_str().expect("report")],
+    );
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&path);
+    let document = report["html"].as_str().expect("html");
+    assert!(document.contains("data-values=\"NaN,NaN\""), "{document}");
+    assert_eq!(report["measurementReads"]["nonFiniteAnswers"]["count"], 2);
+    assert_eq!(
+        response["execution"]["verification"]["reason"],
+        "layout-read-unknown"
+    );
+}
+
+#[test]
 fn resize_delivery_measures_the_current_document_after_lookup_divergence() {
     let directory = tempfile::tempdir().expect("fixture");
     let root = directory.path();
