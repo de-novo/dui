@@ -1837,6 +1837,54 @@ document.body.appendChild(other);
 }
 
 #[test]
+fn a_conditional_repeat_keeps_resize_delivery_on_the_original_node() {
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    let html = r#"<!doctype html><html><head><style>
+main{display:block}div{width:72px;height:20px}aside{width:61px;height:20px}
+</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
+    let script = r#"
+const root = document.querySelector('main');
+root.innerHTML = '<div></div><aside></aside>';
+const item = root.firstChild;
+const first = item.getBoundingClientRect().width;
+const extra = Number.isFinite(first) ? item.getBoundingClientRect().width : undefined;
+new ResizeObserver(entries => {
+  document.body.dataset.delivery = entries[0].contentRect.width;
+}).observe(root.lastChild);
+queueMicrotask(() => {
+  document.body.dataset.values = [first, extra].join(',');
+  const sibling = document.createElement('main');
+  sibling.innerHTML = '<div style="width:300px"></div><aside style="width:400px"></aside>';
+  document.body.prepend(sibling);
+});
+"#;
+    write_document_app_fixture(root, html, html, script, &[]);
+    let path = root.join("report.json");
+    let (response, stderr) = run_document_app_expand(
+        root,
+        "index.html#document",
+        &root.join("expanded.json"),
+        &["--execution-report", path.to_str().expect("report")],
+    );
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&path);
+    let bridge = &report["layoutBridge"];
+    // Only the second round differs in order. Checking the fixed point alone
+    // misses the transient 300px and 400px answers from the inserted sibling.
+    let reads = &bridge["rounds"][1]["measurementReads"]["reads"];
+    assert_eq!(reads[0]["answer"]["width"], 72);
+    assert_eq!(reads[1]["repeatOf"], 1);
+    assert_eq!(reads[1]["answer"]["width"], 72);
+    assert_eq!(reads[2]["api"], "ResizeObserver");
+    assert_eq!(reads[2]["answer"]["width"], 61);
+    assert_eq!(bridge["converged"], true);
+}
+
+#[test]
 fn layout_reads_track_removed_and_moved_nodes_and_multiple_blockers() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_fixture(
