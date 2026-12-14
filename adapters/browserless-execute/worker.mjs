@@ -1836,28 +1836,84 @@ function finiteMeasurement(box) {
 // Execution is deterministic, so the previous round reports, for each box lookup in order,
 // the node's read-time and settled XPath. While this round's lookups repeat that prefix
 // exactly, a lookup is the same node and is answered with its settled box (or unknown when
-// the node did not survive to settle). After the first divergence, lookups fall back to the
-// read-time XPath.
+// the node did not survive to settle). An extra rectangle read of an already measured
+// object in the same unchanged document can reuse its answer without consuming the
+// next prior lookup. All other divergences end alignment.
 const MAX_BOX_LOOKUPS = 4096;
 const boxLookups = [];
 let boxLookupCount = 0;
 let boxLookupsAligned = true;
-function measurementBoxFor(element, allowSizeOnly = false) {
+let priorLookupIndex = 0;
+// A displaced or detached target makes the raw read-time path unsafe after
+// divergence. It can now belong to a different, fully measured sibling.
+const unsafeFallbackPaths = new Set(layoutMeasurements.lookups
+  .filter(row => row && row.xpath !== row.settledXpath)
+  .map(row => row.xpath));
+const measuredRectPaths = new Set();
+let repeatedRects = new WeakMap();
+let pendingRepeat;
+let rectObserver;
+function invalidateRepeatedRects() {
+  repeatedRects = new WeakMap();
+}
+function currentRepeat(row) {
+  return row && row.revision === scrollStyleRevision && row.url === window.location.href &&
+    !hasElementScroll && !viewportScroll.x && !viewportScroll.y;
+}
+function measurementBoxFor(element, allowSizeOnly = false, rectApi) {
   const key = xpath(element);
   const index = boxLookupCount;
   boxLookupCount += 1;
   if (index < MAX_BOX_LOOKUPS) boxLookups.push({ element, xpath: key });
   let boxKey = key;
-  const prior = layoutMeasurements.lookups[index];
+  const prior = layoutMeasurements.lookups[priorLookupIndex];
+  // Keep the output index separate from the replay cursor. Do not skip any
+  // occurrence involved in the pre-write snapshot or its companion read.
+  if (rectObserver?.takeRecords().length) invalidateRepeatedRects();
+  if (pendingRepeat && (pendingRepeat.cache !== repeatedRects || !currentRepeat(pendingRepeat.row))) {
+    unsafeFallbackPaths.add(key);
+    boxLookupsAligned = false;
+  }
+  pendingRepeat = undefined;
+  const repeatable = rectApi && boxLookupsAligned && prior && index < MAX_BOX_LOOKUPS &&
+    element.isConnected && !hasElementScroll && !viewportScroll.x && !viewportScroll.y &&
+    measurementReadCount > (layoutMeasurements.readTime?.index ?? -1);
   if (boxLookupsAligned && prior && typeof prior.xpath === 'string' && prior.xpath === key) {
+    priorLookupIndex++;
     boxKey = typeof prior.settledXpath === 'string' ? prior.settledXpath : null;
   } else {
+    const same = repeatable && repeatedRects.get(element);
+    if (currentRepeat(same) && same.key === key && same.api === rectApi) {
+      pendingRepeat = { cache: repeatedRects, row: same };
+      return { key, box: same.box, lookupIndex: index, repeatOf: same.read };
+    }
+    // A rejected repeat must not recover the same stale geometry through a
+    // raw path, even if the old node stayed at that path in the prior run.
+    if (boxLookupsAligned && rectApi && measuredRectPaths.has(key)) unsafeFallbackPaths.add(key);
     boxLookupsAligned = false;
+    rectObserver?.disconnect();
+    rectObserver = undefined;
+    if (unsafeFallbackPaths.has(key) || !element.isConnected) boxKey = null;
   }
   const box = boxKey === null ? null : layoutMeasurements.boxes[boxKey];
   // Partial size evidence has no origin. Never expose it to rect, scroll or intersection reads.
   const usable = box?.sizeOnly === true ? allowSizeOnly && boxLookupsAligned : finiteMeasurement(box);
-  return { key, box: usable ? box : null, lookupIndex: index };
+  return { key, box: usable ? box : null, lookupIndex: index, repeatable: repeatable && boxLookupsAligned };
+}
+function rememberRectangle(element, api, found) {
+  const { key, box } = found;
+  if (found.repeatable && box && !found.readTime && !box.sizeOnly && !box.hidden && !box.inline) {
+    if (!rectObserver) {
+      rectObserver = new window.MutationObserver(invalidateRepeatedRects);
+      rectObserver.observe(window.document, {
+        subtree: true, attributes: true, childList: true, characterData: true,
+      });
+    }
+    measuredRectPaths.add(key);
+    repeatedRects.set(element, {
+      key, box, api, read: measurementReadCount, revision: scrollStyleRevision, url: window.location.href,
+    });
+  }
 }
 function settledBoxLookups() {
   return boxLookups.map(({ element, xpath: readXpath }) => ({
@@ -1878,13 +1934,14 @@ function rectMeasurementAnswer(rect) {
 }
 function recordMeasurementRead(element, api, found, answer) {
   measurementReadCount += 1;
+  rememberRectangle(element, api, found);
   if (!found.box) {
     const prior = unresolvedMeasurementElements.get(element) ?? [];
     if (!prior.includes(api)) prior.push(api);
     unresolvedMeasurementElements.set(element, prior);
   }
   if (measurementReads.length < 1024) {
-    measurementReads.push({ api, readTime: found.readTime, xpath: found.key, status: found.box ? 'known' : 'unknown', answer, lookupIndex: found.lookupIndex, metricUnavailable: found.metricUnavailable });
+    measurementReads.push({ api, repeatOf: found.repeatOf, readTime: found.readTime, xpath: found.key, status: found.box ? 'known' : 'unknown', answer, lookupIndex: found.lookupIndex, metricUnavailable: found.metricUnavailable });
   } else {
     measurementReadsTruncated += 1;
   }
@@ -1934,7 +1991,7 @@ let readTimeSnapshot;
 let readTimeTarget;
 let capturingReadTime = false;
 function rectangleLookup(element, api) {
-  const found = measurementBoxFor(element);
+  const found = measurementBoxFor(element, false, api);
   const request = layoutMeasurements.readTime;
   if (!request || capturingReadTime) return found;
   // Preserve unresolved earlier reads across replay. Later settled answers
