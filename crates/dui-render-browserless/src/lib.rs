@@ -1332,6 +1332,59 @@ if (!('execCommand' in document) && typeof navigator.clipboard.writeText === 'fu
     }
 
     #[test]
+    fn distant_callback_chain_preserves_pending_order_across_drains() {
+        let output = run_timer_fixture(
+            r#"
+const channel = new MessageChannel();
+let ticks = 0;
+function schedule() {
+  setTimeout(() => channel.port2.postMessage('advance'), 30000);
+}
+channel.port1.onmessage = () => {
+  document.body.dataset.ticks = String(++ticks);
+  Promise.resolve().then(schedule);
+};
+schedule();
+setTimeout(() => { document.body.dataset.overtook = 'yes'; }, 30000 * 514);
+"#,
+        );
+        assert_eq!(output["completedWithoutFatalError"], true, "{output}");
+        let html = output["html"].as_str().expect("html");
+        assert!(html.contains(r#"data-ticks="512""#), "{html}");
+        assert!(!html.contains("data-overtook"), "{html}");
+        assert_eq!(output["timerDrain"]["remaining"], 2);
+        assert_eq!(output["timeStates"]["beyondHorizon"], true);
+        assert_eq!(
+            output["timeStates"]["offered"]
+                .as_array()
+                .expect("states")
+                .len(),
+            1
+        );
+    }
+
+    #[test]
+    fn late_one_shot_continuations_and_independent_timers_still_run() {
+        let output = run_timer_fixture(
+            r#"
+setTimeout(() => {
+  document.body.dataset.late = 'yes';
+  setTimeout(() => { document.body.dataset.continued = 'yes'; }, 0);
+  for (let i = 0; i < 640; i++) {
+    setTimeout(() => { document.body.dataset.last = String(i); }, 30000);
+  }
+}, 11000);
+"#,
+        );
+        let html = output["html"].as_str().expect("html");
+        assert!(html.contains(r#"data-late="yes""#), "{html}");
+        assert!(html.contains(r#"data-continued="yes""#), "{html}");
+        assert!(html.contains(r#"data-last="639""#), "{html}");
+        assert_eq!(output["timerDrain"]["remaining"], 0);
+        assert_eq!(output["timeStates"]["beyondHorizon"], true);
+    }
+
+    #[test]
     fn an_endless_one_shot_chain_stops_at_the_backstop() {
         let output =
             run_timer_fixture("function poll() { setTimeout(() => poll(), 1000); }\npoll();");
@@ -1373,6 +1426,70 @@ if (!('execCommand' in document) && typeof navigator.clipboard.writeText === 'fu
                 cancellation: None,
             },
         )
+    }
+
+    #[test]
+    fn server_and_client_share_the_clock_before_module_initialization() {
+        let sample = r#"
+const now = new Date();
+const methods = Object.getOwnPropertyDescriptors(Date);
+class Derived extends Date {}
+const evidence = [
+  now.toISOString(), Date.now(), Date() === now.toString(),
+  new Derived().getTime(), new Date(0).getTime(), new Date("2000-01-01").getUTCFullYear(),
+  methods.parse.value("1970-01-01"), methods.UTC.value(1970, 0, 1), Number.isNaN(new Date(undefined).getTime()),
+  new Derived() instanceof Date, now.constructor === Date,
+].join("|");
+"#;
+        let expected =
+            "2025-01-01T00:00:00.000Z|1735689600000|true|1735689600000|0|2000|0|0|true|true|true";
+        let (_directory, job) = server_fixture(&format!(
+            "{sample}\nexports.handler = (_, res) => res.end('<main>' + evidence + '</main>');"
+        ));
+        let mut renderer = BrowserlessRenderer::new();
+        let output = renderer
+            .render_browserless_server(&job)
+            .expect("server render");
+        assert_eq!(output.output["html"], format!("<main>{expected}</main>"));
+        let client = run_timer_fixture(&format!("{sample}\ndocument.body.textContent = evidence;"));
+        assert_eq!(client["completedWithoutFatalError"], true, "{client}");
+        assert!(
+            client["html"]
+                .as_str()
+                .expect("client html")
+                .contains(&format!("<body>{expected}</body>"))
+        );
+    }
+
+    #[test]
+    fn time_filtered_server_markup_and_client_branch_match_without_hiding_errors() {
+        let (_directory, job) = server_fixture(
+            r#"const cutoff = Date.parse('2025-01-02T00:00:00Z');
+const content = Date.now() < cutoff ? '<p>Open</p>' : '<ul><li>Expired</li></ul>';
+exports.handler = (_, res) => res.end('<main>' + content + '</main>');"#,
+        );
+        let mut renderer = BrowserlessRenderer::new();
+        let output = renderer
+            .render_browserless_server(&job)
+            .expect("server render");
+        let markup = output.output["html"].as_str().expect("markup");
+        assert_eq!(markup, "<main><p>Open</p></main>");
+        for (cutoff, succeeds) in [("2025-01-02", true), ("2024-12-31", false)] {
+            let client = run_timer_fixture(&format!(
+                r#"document.body.innerHTML = '{markup}';
+const branch = new Date() < new Date('{cutoff}') ? 'p' : 'ul';
+if (!document.querySelector('main > ' + branch)) throw new Error('different branch');"#,
+            ));
+            assert_eq!(client["completedWithoutFatalError"], succeeds, "{client}");
+            if !succeeds {
+                assert!(
+                    client["failure"]["error"]["message"]
+                        .as_str()
+                        .expect("error")
+                        .contains("different branch")
+                );
+            }
+        }
     }
 
     #[test]

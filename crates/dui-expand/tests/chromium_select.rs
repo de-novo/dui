@@ -125,3 +125,40 @@ fn native_select_ignores_author_line_height_and_appearance_none_keeps_it() {
         "unproven appearance leaves line-height unresolved: {unknown:?}"
     );
 }
+
+#[test]
+fn native_overflow_drops_inline_priority_while_a_list_box_keeps_it() {
+    let mut overflow = declaration(
+        "overflowX",
+        json!({"kind":"keyword","value":"hidden"}),
+        "overflow-x:hidden !important",
+    );
+    overflow["from"]["syntax"] = json!("inline");
+    overflow["important"] = json!(true);
+    let control = |id: &str, multiple: Value| {
+        let mut node = select(id, vec![overflow.clone()]);
+        node["props"]["multiple"] = json!({"kind":"literal", "value":multiple});
+        node
+    };
+    let controls = expand_selects(vec![
+        control("native", json!(false)),
+        control("multiple", json!(true)),
+    ]);
+    assert_eq!(controls.len(), 2);
+    for (index, node) in controls.iter().enumerate() {
+        let x = node
+            .style
+            .iter()
+            .find(|d| d.property == sm::StyleProperty::OverflowX)
+            .expect("overflow");
+        if index == 0 {
+            assert_eq!(x.from.syntax, sm::StyleSyntax::UserAgent);
+            assert_eq!(x.important, None);
+            assert!(matches!(&x.value,sm::StyleValue::Keyword{value} if value=="clip"));
+        } else {
+            assert_eq!(x.from.syntax, sm::StyleSyntax::Inline);
+            assert_eq!(x.important, Some(true));
+            assert!(matches!(&x.value,sm::StyleValue::Keyword{value} if value=="hidden"));
+        }
+    }
+}

@@ -3,6 +3,7 @@
 import { JSDOM, requestInterceptor } from 'jsdom';
 import { corsDecision, imageResponseDecision, mimeEssence, remoteBodyBytes } from './remote-rules.mjs';
 import vm from 'node:vm';
+import { defaultNow, fixedDate } from './clock.mjs';
 import { getHeapStatistics, promiseHooks, setFlagsFromString } from 'node:v8';
 import { readFileSync, writeFileSync, mkdirSync, existsSync, realpathSync, readdirSync } from 'node:fs';
 import path from 'node:path';
@@ -29,7 +30,7 @@ const out = path.resolve(opt('--out') ?? 'browserless-dom.json');
 const baseUrl = opt('--base-url') ?? 'https://dui.local/';
 const width = num('--width', 1440);
 const height = num('--height', 920);
-const fixedNow = Number(opt('--fixed-now') ?? 1735689600000); // 2025-01-01T00:00:00Z
+const fixedNow = Number(opt('--fixed-now') ?? defaultNow);
 const seed = Number(opt('--seed') ?? 0x762762);
 const statePath = opt('--state-json');
 const entryOverride = opt('--module');
@@ -524,16 +525,7 @@ function installMissingBrowserApiProbes() {
 }
 
 // Deterministic clock and randomness inside the vm context.
-const RealDate = window.Date;
-class FixedDate extends RealDate {
-  constructor(...args) {
-    super(...(args.length === 0 ? [fixedNow] : args));
-  }
-  static now() { return fixedNow; }
-}
-FixedDate.UTC = RealDate.UTC;
-FixedDate.parse = RealDate.parse;
-define('Date', FixedDate);
+define('Date', fixedDate(window.Date, fixedNow));
 let randomState = seed >>> 0;
 function seededUint32() {
   randomState = (randomState + 0x6D2B79F5) >>> 0;
@@ -632,6 +624,7 @@ const SETTLE_QUIET_MS = 500;
 // unknown metadata rather than a guessed screen.
 const TIME_STATE_MAX_COUNT = 8;
 const TIME_STATE_HORIZON_MS = 10000;
+const MAX_DISTANT_TIMER_DEPTH = 512;
 let runningTimeDependentCallback = false;
 // The callback function a virtual timer is running, through its microtask checkpoint.
 let runningTimerCallback = null;
@@ -643,6 +636,11 @@ let runningAnimationFrame = false;
 // not a later time state a reader may or may not reach.
 let dispatchingViewportScroll = false;
 let runningCallbackStateTime = null;
+// A timer can reschedule itself through a fresh closure, a posted message
+// or a microtask. Follow the chain, not callback identity. Only count new
+// delays longer than the entire state horizon after settle, preserving
+// pre-scheduled one-shots and zero-delay continuations at the same time.
+let distantTimerDepth = 0;
 let lastMutationTime = 0;
 let settleTime = null;
 const requestedExecutionTime = state.executionTime && typeof state.executionTime === 'object' ? state.executionTime : { selection: 'combined' };
@@ -791,6 +789,9 @@ function enqueueVirtualTask(callback, options = {}) {
     interval: ms,
     animationFrame: Boolean(options.animationFrame),
     recurring: Boolean(options.recurring),
+    distantTimerDepth: distantTimerDepth + Number(ms > TIME_STATE_HORIZON_MS &&
+      settleTime !== null && runningCallbackStateTime !== null &&
+      runningCallbackStateTime - settleTime > TIME_STATE_HORIZON_MS),
     scrollFrame: Boolean(options.scrollFrame),
     kind: options.kind ?? TASK_KIND_TIMER,
     priority: options.priority ?? TASK_PRIORITY_USER_VISIBLE,
@@ -1588,6 +1589,12 @@ async function drainVirtualTimers(maxRecurringCallbacks = 512, maxCallbacks = 81
   while (virtualTimers.size && recurringFired < maxRecurringCallbacks && fired < maxCallbacks) {
     const chosen = chooseVirtualTask();
     if (!chosen) break;
+    // Leave the earliest unbounded continuation pending across passes.
+    // Skipping it would execute later tasks out of order.
+    if (chosen.timer.distantTimerDepth >= MAX_DISTANT_TIMER_DEPTH) {
+      timeStateBeyondHorizon = true;
+      break;
+    }
     virtualTimers.delete(chosen.id);
     if (settleTime === null && chosen.timer.time - lastMutationTime >= SETTLE_QUIET_MS) {
       settleTime = lastMutationTime + SETTLE_QUIET_MS;
@@ -1604,6 +1611,7 @@ async function drainVirtualTimers(maxRecurringCallbacks = 512, maxCallbacks = 81
     runningTimeDependentCallback = !chosen.timer.scrollFrame && settleTime !== null && virtualNow >= settleTime;
     runningAnimationFrame = Boolean(chosen.timer.animationFrame);
     runningCallbackStateTime = typeof chosen.timer.stateTime === 'number' ? chosen.timer.stateTime : virtualNow;
+    distantTimerDepth = chosen.timer.distantTimerDepth;
     runningTimerCallback = chosen.timer.callback;
     runningMessageTarget = chosen.timer.messageTarget;
     timeObserver.observe(window.document, timeObserverOptions);
@@ -1622,6 +1630,7 @@ async function drainVirtualTimers(maxRecurringCallbacks = 512, maxCallbacks = 81
     }
     runningTimeDependentCallback = false;
     runningAnimationFrame = false;
+    distantTimerDepth = 0;
     runningCallbackStateTime = null;
     runningTimerCallback = null;
     runningMessageTarget = null;

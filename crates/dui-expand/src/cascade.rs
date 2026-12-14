@@ -13930,17 +13930,24 @@ fn adjust_select_line_height(element: &mut sm::Element) {
 }
 
 fn select_list_box(element: &sm::Element) -> bool {
-    let truthy = |expr: Option<&sm::Expr>| match expr {
+    // multiple is a presence attribute, including multiple="" in executed HTML.
+    // An unknown value cannot prove a drop-down.
+    if element
+        .props
+        .get("multiple")
+        .is_some_and(|value| !matches!(react_attr_value("multiple", value), Some(None)))
+    {
+        return true;
+    }
+    match element.props.get("size") {
         Some(sm::Expr::Literal { value }) => match value {
-            Value::Bool(value) => *value,
-            Value::Number(value) => value.as_f64().is_some_and(|value| value > 1.0),
-            Value::String(value) => value.parse::<f64>().ok().is_some_and(|value| value > 1.0),
+            Value::Number(value) => value.as_f64().is_some_and(|size| size > 1.0),
+            Value::String(value) => value.trim().parse::<u64>().is_ok_and(|size| size > 1),
             _ => false,
         },
         Some(_) => true,
         None => false,
-    };
-    truthy(element.props.get("multiple")) || truthy(element.props.get("size"))
+    }
 }
 
 fn native_select_appearance(element: &sm::Element) -> Option<bool> {
@@ -13988,36 +13995,26 @@ fn adjust_select_overflow(element: &mut sm::Element) {
         Some(false) => {}
         Some(true) => {
             for property in [sm::StyleProperty::OverflowX, sm::StyleProperty::OverflowY] {
-                let mut seen = false;
-                for declaration in &mut element.style {
-                    if declaration.property != property {
-                        continue;
-                    }
-                    if seen {
-                        declaration.value = sm::StyleValue::Unresolved {
-                            text: declaration.from.text.clone(),
-                            reason: "duplicate overflow declarations after cascade completion"
-                                .into(),
-                            refinement: None,
-                        };
-                    } else {
-                        declaration.value = clip.clone();
-                        declaration.when = None;
-                        declaration.from = chromium_select_overflow_source();
-                        seen = true;
-                    }
-                }
-                if !seen {
-                    element.style.push(sm::StyleDeclaration {
-                        important: None,
-                        property,
-                        value: clip.clone(),
-                        when: None,
-                        provenance: None,
-                        cascade: None,
-                        font_size_evidence: None,
-                        from: chromium_select_overflow_source(),
-                    });
+                // Replace all winning-declaration evidence together. Inline priority
+                // and cascade proofs do not describe the user-agent adjustment.
+                let adjusted = sm::StyleDeclaration {
+                    important: None,
+                    property,
+                    value: clip.clone(),
+                    when: None,
+                    provenance: None,
+                    cascade: None,
+                    font_size_evidence: None,
+                    from: chromium_select_overflow_source(),
+                };
+                if let Some(slot) = element
+                    .style
+                    .iter_mut()
+                    .find(|entry| entry.property == property)
+                {
+                    *slot = adjusted;
+                } else {
+                    element.style.push(adjusted);
                 }
             }
         }
