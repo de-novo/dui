@@ -245,6 +245,10 @@ A build can independently establish a whole path. Each `screenDiscovery.routeSta
 
 ### Explicit runtime input states
 
+When a route uses a built server handler, the server and client workers install the same fixed `Date` before loading the entry module. The default instant is `2025-01-01T00:00:00Z`. Explicit date arguments keep their native meaning. CPU accounting and virtual task scheduling use separate clocks.
+
+A chain of callbacks can keep scheduling work beyond the 10000 ms state horizon. Once a callback is beyond that horizon, each further delay longer than 10000 ms increases the depth of its own chain. Messages and microtasks carry the depth forward. After 512 such steps the worker leaves the next task pending across drain passes and reports `beyondHorizon`. Later tasks cannot overtake it. Independent one-shot tasks do not share a depth counter.
+
 A source model remains a record of source facts. Runtime fixture values are supplied separately in trusted local project configuration. Set `sourceInputs` in `dui.json` either to this object or to a project-relative JSON file containing it:
 
 ```json

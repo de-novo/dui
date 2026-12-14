@@ -32,6 +32,11 @@ fn main() {
         esbuild.is_file(),
         "Install the project's browserless runtime dependencies with npm ci"
     );
+    println!(
+        "cargo:rerun-if-changed={}",
+        root.join("adapters/browserless-execute/clock.mjs")
+            .display()
+    );
     let bundled = out_dir.join("browserless-worker.js");
     let status = Command::new(&esbuild)
         .arg(&worker)

@@ -7,6 +7,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import Module, { registerHooks } from 'node:module';
 import vm from 'node:vm';
+import { fixedDate } from './clock.mjs';
 import { getHeapStatistics, setFlagsFromString } from 'node:v8';
 
 function opt(name) {
@@ -494,6 +495,7 @@ try {
   if (!contract || typeof contract !== 'object' || typeof contract.export !== 'string') {
     throw new Error('built server entry has no declared construction contract');
   }
+  globalThis.Date = fixedDate(globalThis.Date);
   const mod = await loadServerEntryModule(entry);
   await memoryCheckpoint('entry-loaded');
   let manifest;
