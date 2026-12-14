@@ -1472,6 +1472,33 @@ impl<'a> Context<'a> {
         true
     }
 
+    // Inline size containment changes the intrinsic inline contribution, not
+    // block sizing. An equal border-box width and both clamps leave no room for
+    // that contribution to change the used width. Do not infer the axis from
+    // the viewport or from the current width of a content-sized grid.
+    fn fixed_inline_grid(&self, id: &str, element: &sm::Element) -> bool {
+        use sm::StyleProperty as P;
+        use sm::StyleValue as V;
+        let Some(node) = self.boxes.get(id) else {
+            return false;
+        };
+        self.display(id) == Some("grid")
+            && node.width.is_finite()
+            && node.width > 0.0
+            && matches!(style_value(element, P::BoxSizing), Some(V::Keyword { value }) if value == "border-box")
+            && style_value(element, P::AspectRatio).is_none()
+            && [P::Width, P::MinWidth, P::MaxWidth].into_iter().all(|property| {
+                matches!(style_value(element, property), Some(V::Length { value, unit: sm::LengthUnit::Px }) if *value == node.width)
+            })
+            && self.chain(id).iter().all(|ancestor| {
+                self.elements.get(ancestor).is_some_and(|entry| {
+                    entry.element.unmodeled_style.iter().all(|style| {
+                        !matches!(style.css_property.as_str(), "writing-mode" | "-webkit-writing-mode")
+                    })
+                })
+            })
+    }
+
     fn unmodeled_no_effect_properties(&mut self, id: &str) -> std::collections::BTreeSet<String> {
         if let Some(cached) = self.no_effect_cache.get(id) {
             return cached.clone();
@@ -1483,6 +1510,26 @@ impl<'a> Context<'a> {
         // A name only selects queries. Inline containment still affects layout.
         if self.query_containers.contains(id) {
             out.insert("container-name".to_owned());
+        }
+        let contain = entry
+            .element
+            .unmodeled_style
+            .iter()
+            .filter(|s| s.css_property == "contain");
+        let inline_only = contain.clone().next().is_some()
+            && contain
+                .clone()
+                .all(|s| simple_css_keyword(&s.text).as_deref() == Some("inline-size"));
+        if (inline_only || self.query_containers.contains(id))
+            && self.fixed_inline_grid(id, entry.element)
+        {
+            if inline_only {
+                out.insert("contain".to_owned());
+            }
+            // A query can still change descendants even at a fixed inline size.
+            if self.query_containers.contains(id) {
+                out.insert("container-type".to_owned());
+            }
         }
         if clipped_svg_viewport(entry) {
             out.extend(["stroke-linecap".to_owned(), "stroke-linejoin".to_owned()]);

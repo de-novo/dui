@@ -2159,15 +2159,20 @@ function applyResolvedStyle(
   setKeyword("direction", "writingDirection");
   setKeyword("appearance", "appearance");
   setKeyword("box-sizing", "boxSizing");
-  if (values.gridTemplateColumns?.kind === "tracks") {
-    style.gridTemplateColumns = values.gridTemplateColumns.tracks
-      .map((track: Json | string) => trackCss(track, input))
-      .join(" ");
-  }
-  if (values.gridTemplateRows?.kind === "tracks") {
-    style.gridTemplateRows = values.gridTemplateRows.tracks
-      .map((track: Json | string) => trackCss(track, input))
-      .join(" ");
+  const flow = keywordCss(values.gridAutoFlow);
+  if (flow === "row" || flow === "column") style.gridAutoFlow = flow;
+  for (const property of [
+    "gridTemplateColumns",
+    "gridTemplateRows",
+    "gridAutoColumns",
+    "gridAutoRows",
+  ] as const) {
+    const value = values[property];
+    if (value?.kind === "tracks" && value.tracks.length) {
+      style[property] = value.tracks
+        .map((track: Json | string) => trackCss(track, input))
+        .join(" ");
+    }
   }
   for (const [cssProperty, property] of [
     ["grid-column-start", "gridColumnStart"],

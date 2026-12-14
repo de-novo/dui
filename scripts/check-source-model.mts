@@ -97,7 +97,7 @@ evolved.components[0].root.style = [
 ];
 assert.equal(validate(evolved), true, JSON.stringify(validate.errors));
 
-// The additive v1 gap shapes: all fifteen new properties, `sp`, ordered tracks and
+// The additive v1 gap shapes: new properties, `sp`, ordered tracks and
 // transforms, layer, element roles, and the four motion triggers/easing values.
 const additive = reference();
 const at = additive.components[0].root.location;
@@ -110,6 +110,9 @@ additive.components[0].root.style.push(
   declaration("overflowY", { kind: "keyword", value: "scroll" }),
   declaration("writingDirection", { kind: "keyword", value: "rtl" }),
   declaration("boxSizing", { kind: "keyword", value: "border-box" }),
+  declaration("gridAutoFlow", { kind: "keyword", value: "column" }),
+  declaration("gridAutoColumns", { kind: "tracks", tracks: ["min-content"] }),
+  declaration("gridAutoRows", { kind: "tracks", tracks: ["auto", { value: 24, unit: "px" }] }),
   declaration("gridTemplateColumns", {
     kind: "tracks",
     tracks: [

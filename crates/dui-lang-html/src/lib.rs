@@ -3213,7 +3213,7 @@ html { color: black; }
         fs::write(
             root.join("style.css"),
             r#":root { --pad: clamp(8px, 2vw, 24px); --mix: color-mix(in srgb, #ff0000 50%, transparent); }
-.evidence { display: grid; gap: min(8px, 1rem); grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); grid-template-rows: minmax(20px, 1fr); padding-inline-start: var(--pad); margin-block: 4px; background: var(--mix); }
+.evidence { display: grid; gap: min(8px, 1rem); grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); grid-template-rows: minmax(20px, 1fr); grid-auto-flow: column; grid-auto-columns: 24px 1fr; grid-auto-rows: auto; padding-inline-start: var(--pad); margin-block: 4px; background: var(--mix); }
 "#,
         )
         .expect("css");
@@ -3241,6 +3241,9 @@ html { color: black; }
             "row-gap",
             "column-gap",
             "grid-template-columns",
+            "grid-auto-flow",
+            "grid-auto-columns",
+            "grid-auto-rows",
             "padding-inline-start",
             "margin-top",
             "margin-bottom",

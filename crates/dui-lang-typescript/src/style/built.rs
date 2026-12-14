@@ -2685,6 +2685,15 @@ impl<'a> Sheet<'a> {
                 y
             });
         }
+        if rule.name == "grid" {
+            return None;
+        }
+        if matches!(
+            property,
+            P::GridAutoFlow | P::GridAutoColumns | P::GridAutoRows
+        ) {
+            return dui_css::declaration(rule.name, raw).map(|(_, value)| value);
+        }
         if matches!(property, P::GridTemplateColumns | P::GridTemplateRows) {
             return super::grid_tracks(raw);
         }
@@ -5724,6 +5733,26 @@ mod tests {
             .iter()
             .find(|d| d.property == property)
             .map(|d| d.value.clone())
+    }
+
+    #[test]
+    fn implicit_grid_longhands_use_built_css() {
+        use dui_core::source_model::{StyleProperty as P, StyleValue as V};
+        let el = apply_built(
+            ".x{display:grid;grid-auto-flow:column;grid-auto-columns:2rem 1fr;grid-auto-rows:auto}",
+            r#"export function A() { return <div className="x" />; }"#,
+            "div",
+            Some("x"),
+        );
+        assert!(
+            matches!(length_declaration(&el, P::GridAutoFlow), Some(V::Keyword { value }) if value == "column")
+        );
+        assert!(
+            matches!(length_declaration(&el, P::GridAutoColumns), Some(V::Tracks { tracks }) if tracks.len() == 2)
+        );
+        assert!(
+            matches!(length_declaration(&el, P::GridAutoRows), Some(V::Tracks { tracks }) if tracks.len() == 1)
+        );
     }
 
     #[test]

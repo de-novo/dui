@@ -598,11 +598,16 @@ export function referenceCssFor(
     case "boxSizing":
       pushKeyword(css, "box-sizing", value);
       break;
+    case "gridAutoFlow":
+      if (keywordValue === "row" || keywordValue === "column")
+        push(css, "grid-auto-flow", keywordValue);
+      break;
     case "gridTemplateColumns":
-    case "gridTemplateRows": {
-      if (value.kind === "tracks") {
-        const name =
-          property === "gridTemplateColumns" ? "grid-template-columns" : "grid-template-rows";
+    case "gridTemplateRows":
+    case "gridAutoColumns":
+    case "gridAutoRows": {
+      if (value.kind === "tracks" && value.tracks.length) {
+        const name = property.replace(/[A-Z]/g, (letter) => "-" + letter.toLowerCase());
         push(
           css,
           name,

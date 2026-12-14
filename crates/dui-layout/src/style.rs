@@ -274,7 +274,13 @@ pub fn compute_style(
                 if declaration.property == sm::StyleProperty::FontSize {
                     font_size_evidence = None;
                 }
-                if declaration.property == sm::StyleProperty::WordBreak {
+                if matches!(
+                    declaration.property,
+                    sm::StyleProperty::WordBreak
+                        | sm::StyleProperty::GridAutoFlow
+                        | sm::StyleProperty::GridAutoColumns
+                        | sm::StyleProperty::GridAutoRows
+                ) {
                     values.remove(&declaration.property);
                 }
                 unresolved_values.insert(declaration.property, declaration.value.clone());
@@ -394,6 +400,9 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::BoxSizing => "boxSizing",
             sm::StyleProperty::GridTemplateColumns => "gridTemplateColumns",
             sm::StyleProperty::GridTemplateRows => "gridTemplateRows",
+            sm::StyleProperty::GridAutoFlow => "gridAutoFlow",
+            sm::StyleProperty::GridAutoColumns => "gridAutoColumns",
+            sm::StyleProperty::GridAutoRows => "gridAutoRows",
             sm::StyleProperty::GridColumnStart => "gridColumnStart",
             sm::StyleProperty::GridColumnEnd => "gridColumnEnd",
             sm::StyleProperty::GridColumnSpan => "gridColumnSpan",
@@ -537,6 +546,9 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::BoxSizing
         | sm::StyleProperty::GridTemplateColumns
         | sm::StyleProperty::GridTemplateRows
+        | sm::StyleProperty::GridAutoFlow
+        | sm::StyleProperty::GridAutoColumns
+        | sm::StyleProperty::GridAutoRows
         | sm::StyleProperty::GridColumnStart
         | sm::StyleProperty::GridColumnEnd
         | sm::StyleProperty::GridColumnSpan

@@ -2698,6 +2698,9 @@ impl FeatureScan {
                 | P::BoxSizing
                 | P::GridTemplateColumns
                 | P::GridTemplateRows
+                | P::GridAutoFlow
+                | P::GridAutoColumns
+                | P::GridAutoRows
                 | P::GridColumnStart
                 | P::GridColumnEnd
                 | P::GridColumnSpan
@@ -3201,7 +3204,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
     // CSS Box Sizing: `none` is the initial value of the maximum sizes and means no limit.
     const MAX_SIZE: &[&str] = &["auto", "fill", "fit", "none"];
     match property {
-        P::GridTemplateColumns | P::GridTemplateRows => {
+        P::GridTemplateColumns | P::GridTemplateRows | P::GridAutoColumns | P::GridAutoRows => {
             return matches!(
                 value,
                 StyleValue::Tracks { .. } | StyleValue::Unresolved { .. }
@@ -3591,7 +3594,10 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         P::BoxSizing => (false, false, false, Some(&["content-box", "border-box"])),
         P::Isolation => (false, false, false, Some(&["auto", "isolate"])),
         P::FontOpticalSize => (true, false, false, Some(&["auto"])),
-        P::GridTemplateColumns
+        P::GridAutoFlow => (false, false, false, Some(&["row", "column"])),
+        P::GridAutoRows
+        | P::GridAutoColumns
+        | P::GridTemplateColumns
         | P::GridTemplateRows
         | P::GridColumnStart
         | P::GridColumnEnd

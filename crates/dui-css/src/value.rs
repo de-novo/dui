@@ -731,11 +731,20 @@ fn grid_track(raw: &str) -> Option<m::GridTrack> {
         .and_then(|inner| inner.strip_suffix(')'))
     {
         let (min, max) = inner.split_once(',')?;
+        let min = grid_breadth(min.trim())?;
+        if matches!(min, m::GridTrack::Fraction(_)) {
+            return None;
+        }
         return Some(m::GridTrack::MinMax(m::MinMaxTrack {
-            min: Box::new(grid_track(min)?),
-            max: Box::new(grid_track(max)?),
+            min: Box::new(min),
+            max: Box::new(grid_breadth(max.trim())?),
         }));
     }
+    grid_breadth(raw)
+}
+
+// A minmax bound is a single breadth, never another track function.
+fn grid_breadth(raw: &str) -> Option<m::GridTrack> {
     if raw.eq_ignore_ascii_case("auto") {
         return Some(m::GridTrack::Keyword(m::GridTrackKeyword::Auto));
     }

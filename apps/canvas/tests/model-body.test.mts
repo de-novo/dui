@@ -718,6 +718,135 @@ test("a transform with an unproven origin stays unpainted", () => {
   assert.ok(res.unresolved.some((entry) => entry.includes("transform: translate(10px, 20px);")));
 });
 
+test("grid auto-placement preserves track patterns and each document's length environment", () => {
+  const model = modelWithRoot({
+    id: "columns",
+    kind: "element",
+    tag: "div",
+    style: [
+      { property: "display", value: { kind: "keyword", value: "grid" }, from: { text: "grid" } },
+      {
+        property: "gridAutoFlow",
+        value: { kind: "keyword", value: "column" },
+        from: { text: "column" },
+      },
+      {
+        property: "gridTemplateRows",
+        value: { kind: "tracks", tracks: ["auto", "max-content"] },
+        from: { text: "rows" },
+      },
+      {
+        property: "gridAutoColumns",
+        value: {
+          kind: "tracks",
+          tracks: [
+            { value: 10, unit: "vw" },
+            { min: "min-content", max: { fr: 2 } },
+          ],
+        },
+        from: { text: "columns" },
+      },
+    ],
+    children: [
+      {
+        id: "rows",
+        kind: "element",
+        tag: "div",
+        style: [
+          {
+            property: "display",
+            value: { kind: "keyword", value: "grid" },
+            from: { text: "grid" },
+          },
+          {
+            property: "gridAutoFlow",
+            value: { kind: "keyword", value: "row" },
+            from: { text: "row" },
+          },
+          {
+            property: "gridTemplateColumns",
+            value: { kind: "tracks", tracks: [{ fr: 3 }] },
+            from: { text: "template" },
+          },
+          {
+            property: "gridAutoRows",
+            value: { kind: "tracks", tracks: [{ value: 20, unit: "px" }, "auto"] },
+            from: { text: "sizes" },
+          },
+        ],
+      },
+    ],
+  });
+  const result = withMockDom(() => drawModel(model, "src/Page.tsx#Page", { width: 390 }));
+  for (const output of [result.markup, result.html]) {
+    assert.match(output, /data-model-node="columns"[^>]*grid-auto-flow:column/);
+    assert.match(output, /grid-template-rows:auto max-content/);
+    assert.doesNotMatch(output, /data-model-node="columns"[^>]*grid-template-columns/);
+    assert.match(output, /data-model-node="rows"[^>]*grid-auto-flow:row/);
+    assert.match(output, /grid-template-columns:3fr/);
+    assert.match(output, /grid-auto-rows:20px auto/);
+  }
+  assert.match(result.html, /grid-auto-columns:10vw minmax\(min-content, 2fr\)/);
+  assert.match(result.markup, /grid-auto-columns:39px minmax\(min-content, 2fr\)/);
+  assert.deepEqual(result.unresolved, []);
+});
+
+test("grid spans fill only the missing side of an explicitly placed item", () => {
+  const model = modelWithRoot({
+    id: "item",
+    kind: "element",
+    tag: "div",
+    style: [
+      { property: "gridRowSpan", value: { kind: "number", value: 2 }, from: { text: "span 2" } },
+      { property: "gridColumnEnd", value: { kind: "number", value: 4 }, from: { text: "4" } },
+      { property: "gridColumnSpan", value: { kind: "number", value: 3 }, from: { text: "span 3" } },
+      { property: "gridRowStart", value: { kind: "number", value: 1 }, from: { text: "1" } },
+    ],
+  });
+  const result = withMockDom(() => drawModel(model, "src/Page.tsx#Page"));
+  for (const output of [result.markup, result.html]) {
+    assert.match(output, /grid-column-start:span 3/);
+    assert.match(output, /grid-column-end:4/);
+    assert.match(output, /grid-row-start:1/);
+    assert.match(output, /grid-row-end:span 2/);
+  }
+  assert.deepEqual(result.unresolved, []);
+});
+
+test("implicit grid declarations leave unsupported flow and incomplete tracks unpainted", () => {
+  const model = modelWithRoot({
+    id: "unknown",
+    kind: "element",
+    tag: "div",
+    style: [
+      {
+        property: "gridAutoFlow",
+        value: { kind: "keyword", value: "dense" },
+        from: { text: "dense" },
+      },
+      {
+        property: "gridAutoRows",
+        value: { kind: "tracks", tracks: [] },
+        from: { text: "empty rows" },
+      },
+      {
+        property: "gridAutoColumns",
+        value: {
+          kind: "unresolved",
+          text: "var(--size)",
+          reason: "missing token",
+          refinement: { kind: "tracks", tracks: [{ fr: 1 }] },
+        },
+        from: { text: "unknown columns" },
+      },
+    ],
+  });
+  const result = withMockDom(() => drawModel(model, "src/Page.tsx#Page"));
+  for (const output of [result.markup, result.html])
+    assert.doesNotMatch(output, /data-model-node="unknown"[^>]*grid-(?:auto|template)-/);
+  assert.equal(result.unresolved.length, 3);
+});
+
 test("word-break reaches both canvas documents without inventing an unresolved value", () => {
   const model = modelWithRoot({
     id: "line",

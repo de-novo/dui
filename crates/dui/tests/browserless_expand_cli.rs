@@ -9502,3 +9502,91 @@ host.dataset.result = [screen.width, screen.height,
     assert!(style_entries(main, "gridColumnMinimum").is_empty());
     assert_eq!(report["measurementReads"]["nonFiniteAnswers"]["count"], 0);
 }
+
+fn grid_placement_report(extra: &str) -> Value {
+    let html = r#"<!doctype html><html><head><style>
+body { margin: 0 }
+main { display: grid; box-sizing: border-box; width: 300px; min-width: 300px; max-width: 300px;
+  grid-auto-flow: column; grid-template-rows: 30px 30px; grid-auto-columns: 40px 70px;
+  gap: 5px; justify-content: start; align-content: start }
+EXTRA
+</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#.replace("EXTRA", extra);
+    let script = r#"
+const host = document.querySelector('main');
+host.innerHTML = '<div></div><div></div><div></div><div></div><div></div>';
+host.dataset.result = Array.from(host.children, child => {
+  const r = child.getBoundingClientRect();
+  return [r.x, r.y, r.width, r.height].join(',');
+}).join('|');
+"#;
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_document_app_fixture(root, &html, &html, script, &[]);
+    let path = root.join("report.json");
+    let (response, stderr) = run_document_app_expand(
+        root,
+        "index.html#document",
+        &root.join("expanded.json"),
+        &["--execution-report", path.to_str().expect("path")],
+    );
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    report_json(&path)
+}
+
+#[test]
+fn grid_placement_proves_fixed_inline_axis_without_query_dependencies() {
+    for css in [
+        "",
+        "main{contain:inline-size}",
+        "main{container:panel/inline-size}",
+    ] {
+        let report = grid_placement_report(css);
+        let html = report["html"].as_str().expect("html");
+        assert!(
+            html.contains(
+                r#"data-result="0,0,40,30|0,35,40,30|45,0,70,30|45,35,70,30|120,0,40,30""#
+            ),
+            "{css} {html} {}",
+            report["layoutBridge"]["rounds"]
+                .as_array()
+                .expect("rounds")
+                .last()
+                .expect("round")
+        );
+        assert_eq!(report["measurementReads"]["nonFiniteAnswers"]["count"], 0);
+    }
+}
+
+#[test]
+fn grid_placement_invalid_computed_value_resets_to_auto_not_the_previous_width() {
+    let report = grid_placement_report("main{grid-auto-columns:var(--missing)}");
+    let html = report["html"].as_str().expect("html");
+    assert!(
+        html.contains(r#"data-result="0,0,0,30|0,35,0,30|5,0,0,30|5,35,0,30|10,0,0,30""#),
+        "{html}"
+    );
+}
+
+#[test]
+fn grid_placement_keeps_unsupported_and_query_dependent_geometry_unknown() {
+    for css in [
+        "main{contain:inline-size;max-width:none}",
+        "main{contain:size}",
+        "main{contain:inline-size layout}",
+        "main{container-type:size}",
+        "main{container:panel/inline-size}@container panel (width > 20px){div{width:25px}}",
+        "main{grid-auto-flow:column dense}",
+        "main{grid-auto-columns:fit-content(20px)}",
+        "body{writing-mode:vertical-rl}main{contain:inline-size}",
+    ] {
+        let report = grid_placement_report(css);
+        assert_eq!(
+            report["measurementReads"]["nonFiniteAnswers"]["count"], 5,
+            "{css} {}",
+            report["html"]
+        );
+    }
+}

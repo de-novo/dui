@@ -83,6 +83,15 @@ fn additive_v1_document() -> Value {
             "boxSizing",
             json!({"kind": "keyword", "value": "border-box"}),
         ),
+        declaration("gridAutoFlow", json!({"kind":"keyword","value":"column"})),
+        declaration(
+            "gridAutoRows",
+            json!({"kind":"tracks","tracks":["min-content"]}),
+        ),
+        declaration(
+            "gridAutoColumns",
+            json!({"kind":"tracks","tracks":[{"value":12,"unit":"px"},"auto"]}),
+        ),
         declaration(
             "gridTemplateColumns",
             json!({"kind": "tracks", "tracks": [
@@ -207,6 +216,9 @@ fn additive_v1_properties_layer_role_sp_motion_and_capabilities_round_trip() {
         ReaderFeature::StyleProperty(StyleProperty::WritingDirection),
         ReaderFeature::StyleProperty(StyleProperty::BoxSizing),
         ReaderFeature::StyleProperty(StyleProperty::GridTemplateColumns),
+        ReaderFeature::StyleProperty(StyleProperty::GridAutoFlow),
+        ReaderFeature::StyleProperty(StyleProperty::GridAutoColumns),
+        ReaderFeature::StyleProperty(StyleProperty::GridAutoRows),
         ReaderFeature::StyleProperty(StyleProperty::Transform),
         ReaderFeature::StyleProperty(StyleProperty::LineSpacing),
         ReaderFeature::StyleProperty(StyleProperty::JustifyItems),
@@ -267,6 +279,9 @@ fn strict_base_reader_rejects_additive_features_cleanly() {
         ReaderFeature::StyleProperty(StyleProperty::WritingDirection),
         ReaderFeature::StyleProperty(StyleProperty::BoxSizing),
         ReaderFeature::StyleProperty(StyleProperty::GridTemplateColumns),
+        ReaderFeature::StyleProperty(StyleProperty::GridAutoFlow),
+        ReaderFeature::StyleProperty(StyleProperty::GridAutoColumns),
+        ReaderFeature::StyleProperty(StyleProperty::GridAutoRows),
         ReaderFeature::StyleProperty(StyleProperty::GridTemplateRows),
         ReaderFeature::StyleProperty(StyleProperty::GridColumnStart),
         ReaderFeature::StyleProperty(StyleProperty::GridColumnEnd),
@@ -1186,4 +1201,31 @@ fn redirect_edges_reject_screens_templates_and_old_readers() {
             .any(|error| error.to_string().contains("RedirectEdge")),
         "{errors:?}"
     );
+}
+
+#[test]
+fn implicit_grid_requires_sparse_direction_and_nonempty_track_lists() {
+    for (property, value) in [
+        (
+            "gridAutoFlow",
+            json!({"kind":"keyword","value":"column dense"}),
+        ),
+        ("gridAutoFlow", json!({"kind":"number","value":2})),
+        ("gridAutoColumns", json!({"kind":"keyword","value":"auto"})),
+        ("gridAutoRows", json!({"kind":"tracks","tracks":[]})),
+    ] {
+        let mut document = additive_v1_document();
+        let declarations = document["components"][0]["root"]["style"]
+            .as_array_mut()
+            .expect("style");
+        let target = declarations
+            .iter_mut()
+            .find(|d| d["property"] == property)
+            .expect("implicit grid");
+        target["value"] = value;
+        assert!(
+            SourceModel::from_json(&document.to_string()).is_err(),
+            "{property}"
+        );
+    }
 }
