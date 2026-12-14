@@ -11578,6 +11578,180 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.gridTemplateRows=unresolved"
     },
     {
+      "cell": "style.gridAutoFlow=row",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridAutoFlow",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridAutoFlow--row.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridAutoFlow=row"
+    },
+    {
+      "cell": "style.gridAutoFlow=column",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridAutoFlow",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridAutoFlow--column.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridAutoFlow=column"
+    },
+    {
+      "cell": "style.gridAutoFlow=inherit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridAutoFlow",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridAutoFlow--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridAutoFlow=inherit"
+    },
+    {
+      "cell": "style.gridAutoFlow=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridAutoFlow",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridAutoFlow--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridAutoFlow=token"
+    },
+    {
+      "cell": "style.gridAutoFlow=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridAutoFlow--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridAutoFlow=unresolved"
+    },
+    {
+      "cell": "style.gridAutoColumns=tracks",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridAutoColumns",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridAutoColumns--tracks.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridAutoColumns=tracks"
+    },
+    {
+      "cell": "style.gridAutoColumns=tracks:length",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridAutoColumns",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridAutoColumns--tracks@length.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridAutoColumns=tracks:length"
+    },
+    {
+      "cell": "style.gridAutoColumns=tracks:fr",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridAutoColumns",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridAutoColumns--tracks@fr.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridAutoColumns=tracks:fr"
+    },
+    {
+      "cell": "style.gridAutoColumns=tracks:auto",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridAutoColumns",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridAutoColumns--tracks@auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridAutoColumns=tracks:auto"
+    },
+    {
+      "cell": "style.gridAutoColumns=tracks:min-content",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridAutoColumns",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridAutoColumns--tracks@min-content.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridAutoColumns=tracks:min-content"
+    },
+    {
+      "cell": "style.gridAutoColumns=tracks:max-content",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridAutoColumns",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridAutoColumns--tracks@max-content.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridAutoColumns=tracks:max-content"
+    },
+    {
+      "cell": "style.gridAutoColumns=tracks:minmax",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridAutoColumns",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridAutoColumns--tracks@minmax.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridAutoColumns=tracks:minmax"
+    },
+    {
+      "cell": "style.gridAutoColumns=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.gridAutoColumns=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridAutoColumns",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridAutoColumns--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridAutoColumns=token"
+    },
+    {
+      "cell": "style.gridAutoColumns=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridAutoColumns--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridAutoColumns=unresolved"
+    },
+    {
+      "cell": "style.gridAutoRows=tracks",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridAutoRows",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridAutoRows--tracks.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridAutoRows=tracks"
+    },
+    {
+      "cell": "style.gridAutoRows=tracks:length",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridAutoRows",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridAutoRows--tracks@length.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridAutoRows=tracks:length"
+    },
+    {
+      "cell": "style.gridAutoRows=tracks:fr",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridAutoRows",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridAutoRows--tracks@fr.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridAutoRows=tracks:fr"
+    },
+    {
+      "cell": "style.gridAutoRows=tracks:auto",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridAutoRows",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridAutoRows--tracks@auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridAutoRows=tracks:auto"
+    },
+    {
+      "cell": "style.gridAutoRows=tracks:min-content",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridAutoRows",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridAutoRows--tracks@min-content.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridAutoRows=tracks:min-content"
+    },
+    {
+      "cell": "style.gridAutoRows=tracks:max-content",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridAutoRows",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridAutoRows--tracks@max-content.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridAutoRows=tracks:max-content"
+    },
+    {
+      "cell": "style.gridAutoRows=tracks:minmax",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridAutoRows",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridAutoRows--tracks@minmax.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridAutoRows=tracks:minmax"
+    },
+    {
+      "cell": "style.gridAutoRows=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.gridAutoRows=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridAutoRows",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridAutoRows--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridAutoRows=token"
+    },
+    {
+      "cell": "style.gridAutoRows=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridAutoRows--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridAutoRows=unresolved"
+    },
+    {
       "cell": "style.gridColumnStart=number",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridColumnStart",

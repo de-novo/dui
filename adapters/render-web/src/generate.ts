@@ -244,6 +244,9 @@ function representativeValue(property: string): Json {
     boxSizing: keyword("border-box"),
     gridTemplateColumns: { kind: "tracks", tracks: [bareLength(30), { fr: 1 }] },
     gridTemplateRows: { kind: "tracks", tracks: [bareLength(22), { fr: 1 }] },
+    gridAutoFlow: keyword("column"),
+    gridAutoColumns: { kind: "tracks", tracks: [bareLength(32), bareLength(40)] },
+    gridAutoRows: { kind: "tracks", tracks: [bareLength(24), bareLength(18)] },
     gridColumnStart: number(2),
     gridColumnEnd: number(-1),
     gridColumnSpan: number(2),
@@ -280,6 +283,8 @@ function differentValue(
   test: Json,
   accepted: PropertyAcceptance | undefined,
 ): Json {
+  if (IMPLICIT_GRID.has(property) && test.kind === "token")
+    return differentValue(property, test.resolved, accepted);
   if (property === "overflowWrap" && test.kind === "token") return keyword("normal");
   if (property === "display")
     return keyword(test.kind === "keyword" && test.value === "none" ? "flex" : "none");
@@ -357,6 +362,7 @@ const FLEX_CONTAINER = new Set([
   "gap",
 ]);
 const FLEX_CHILD = new Set(["order", "grow", "shrink", "flexBasis", "alignSelf"]);
+const IMPLICIT_GRID = new Set(["gridAutoFlow", "gridAutoColumns", "gridAutoRows"]);
 const GRID_CONTAINER = new Set(["gridColumnMinimum", "gridTemplateColumns", "gridTemplateRows"]);
 const GRID_CHILD = new Set([
   "gridColumnStart",
@@ -391,6 +397,11 @@ const MULTICOL_CHILD = new Set(["columnSpan", "breakInside"]);
 function sceneFor(property: string): SceneNode {
   if (FLEX_CONTAINER.has(property)) return flexContainerScene();
   if (FLEX_CHILD.has(property)) return flexChildScene();
+  // With no explicit tracks, auto-placement creates tracks along the flow axis.
+  if (IMPLICIT_GRID.has(property))
+    return gridScene(
+      property === "gridAutoColumns" ? [decl("gridAutoFlow", keyword("column"))] : [],
+    );
   if (GRID_CONTAINER.has(property)) return gridScene();
   if (GRID_CHILD.has(property)) return gridScene([], true);
   if (OVERFLOW.has(property)) return overflowScene();
@@ -492,7 +503,7 @@ function assertions(property: string): Json[] {
   const checks: Json[] = [
     { type: "regionEqual", target: TARGET_STAGE, reference: REFERENCE_STAGE, tolerance: 2 },
   ];
-  if (property === "overflowWrap") {
+  if (property === "overflowWrap" || IMPLICIT_GRID.has(property)) {
     checks.push({ type: "regionsDiffer", reference: REFERENCE_STAGE, baseline: BASELINE_STAGE });
   }
   return checks;
