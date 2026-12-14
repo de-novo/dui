@@ -6414,13 +6414,22 @@ fn snapshot_feedback(
     Some(feedback)
 }
 
-// Only scheduled rectangle paths can consume this reply. Unrelated
+// Only scheduled rectangle paths and verified scroll flows consume this reply. Unrelated
 // proven boxes must not exhaust the frame or the cross-round cache.
 fn rectangle_reply(mut boxes: Value, paths: &BTreeSet<String>) -> Option<Value> {
     boxes
         .as_object_mut()?
-        .retain(|path, _| paths.contains(path));
-    (serde_json::to_vec(&boxes).ok()?.len() <= 262_144).then_some(boxes)
+        .retain(|path, entry| paths.contains(path) || entry["scrollFlow"] == true);
+    if serde_json::to_vec(&boxes).ok()?.len() > 262_144 {
+        // Additional scroll results cannot displace a scheduled rectangle.
+        boxes
+            .as_object_mut()?
+            .retain(|path, _| paths.contains(path));
+        if serde_json::to_vec(&boxes).ok()?.len() > 262_144 {
+            return None;
+        }
+    }
+    Some(boxes)
 }
 
 fn snapshot_boxes(
@@ -7988,6 +7997,13 @@ mod tests {
         let boxes = json!({"/current":{"width":0}, "/other":oversized});
         assert_eq!(
             rectangle_reply(boxes, &paths),
+            Some(json!({"/current":{"width":0}}))
+        );
+        let both = json!({"/current":{"width":0}, "/list":{"scrollFlow":true,"scrollHeight":160}});
+        assert_eq!(rectangle_reply(both.clone(), &paths), Some(both));
+        let overflow = json!({"/current":{"width":0},"/list":{"scrollFlow":true,"data":oversized}});
+        assert_eq!(
+            rectangle_reply(overflow, &paths),
             Some(json!({"/current":{"width":0}}))
         );
         assert!(rectangle_reply(json!({"/current":oversized}), &paths).is_none());

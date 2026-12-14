@@ -1903,6 +1903,13 @@ function measurementBoxFor(element, allowSizeOnly = false, rectApi, registration
     return { key, box: usable ? box : null, lookupIndex: index, deliveryTime: true };
   }
   const box = boxKey === null ? null : layoutMeasurements.boxes[boxKey];
+  // A settled scroll flow only schedules a check. Content may still be
+  // inserted or resized between this operation and settle. Use the same
+  // bounded document exchange as live rectangle reads, never a stale limit.
+  if (box?.scrollFlow && registration === undefined) {
+    const live = liveResizeEnabled && currentRectangle(element, key, true);
+    return { key, box: live?.scrollFlow ? live : null, lookupIndex: index, flowRead: true };
+  }
   // Partial size evidence has no origin. Never expose it to rect, scroll or intersection reads.
   const usable = box?.sizeOnly === true ? allowSizeOnly && boxLookupsAligned : finiteMeasurement(box);
   return { key, box: usable ? box : null, lookupIndex: index, repeatable: repeatable && boxLookupsAligned };
@@ -2007,10 +2014,15 @@ let deliveryRectangle;
 function rectangleBytes({ tree, stylesheets, settledUrl }) {
   return JSON.stringify({ rectangle: true, targets: [], tree, stylesheets, settledUrl });
 }
-function currentRectangle(element, key) {
+function currentRectangle(element, key, flowRead = false) {
   const doc = window.document;
   if (++rectangleAttempts > 128 || !element.isConnected || element.ownerDocument !== doc || element.getRootNode() !== doc ||
-      hasElementScroll || viewportScroll.x || viewportScroll.y || capturingReadTime) return null;
+      (hasElementScroll && !flowRead) || viewportScroll.x || viewportScroll.y || capturingReadTime) return null;
+  if (flowRead && hasElementScroll) {
+    for (let p = element.parentElement; p; p = p.parentElement) {
+      if (scrolledElements.has(p) && (p.scrollLeft || p.scrollTop) && !currentScrollEvidence(p)) return null;
+    }
+  }
   try {
     capturingReadTime = true;
     if (doc.getElementsByTagName('*').length > 1024 || doc.documentElement.outerHTML.length > 524288) return null;
@@ -2042,7 +2054,7 @@ function currentRectangle(element, key) {
 function rectangleLookup(element, api) {
   const previousLookup = layoutMeasurements.lookups[priorLookupIndex];
   const found = measurementBoxFor(element, false, api);
-  if (found.deliveryTime) return found;
+  if (found.deliveryTime || found.flowRead) return found;
   const wasMeasured = boxLookupsAligned && previousLookup?.measuredAtRead && previousLookup.xpath === found.key;
   if (liveResizeEnabled && rectanglePaths.has(found.key) && (!found.box || wasMeasured) && !capturingReadTime) {
     const box = currentRectangle(element, found.key);
@@ -2385,7 +2397,8 @@ function installMeasurementBridge() {
           const found = measurementBoxFor(ticket.element, true, undefined, ticket.id);
           lookups.push({ ticket, found });
         }
-        const live = liveResizeEnabled && (requested || !boxLookupsAligned || replayDelivery);
+        const live = liveResizeEnabled && (requested || !boxLookupsAligned || replayDelivery ||
+          lookups.some(({ found }) => found.box?.scrollFlow));
         for (const { ticket, found } of lookups) {
           const entry = this.#measure(ticket, found, live);
           if (entry) entries.push(entry);
@@ -4308,7 +4321,9 @@ function rememberScroll(element, found, left, top, bounds) {
   } else if (scrollObserver.takeRecords().length) {
     invalidateScrollEvidence();
   }
-  if (layoutMeasurements.boxes[found.key] !== found.box ||
+  // A live check proves movement at this instant. Only the snapshot
+  // writer also requires the final bounds to match those at the call.
+  if ((!found.flowRead && layoutMeasurements.boxes[found.key] !== found.box) ||
       (layoutMeasurements.lookups.length && !boxLookupsAligned)) {
     scrollEvidence.delete(element);
     return;
@@ -4318,7 +4333,7 @@ function rememberScroll(element, found, left, top, bounds) {
     offset: { left, top, maxLeft: bounds.left, maxTop: bounds.top },
   });
 }
-function snapshotScroll(element) {
+function currentScrollEvidence(element) {
   const evidence = scrollEvidence.get(element);
   if (!evidence) return undefined;
   if (scrollObserver.takeRecords().length) {
@@ -4328,6 +4343,12 @@ function snapshotScroll(element) {
   const { path, styleRevision, offset } = evidence;
   if (styleRevision !== scrollStyleRevision || xpath(element) !== path ||
       element.scrollLeft !== offset.left || element.scrollTop !== offset.top) return undefined;
+  return evidence;
+}
+function snapshotScroll(element) {
+  const evidence = currentScrollEvidence(element);
+  if (!evidence) return undefined;
+  const { path, offset } = evidence;
   const bounds = localScrollBounds(element, layoutMeasurements.boxes[path]);
   if (bounds?.left !== offset.maxLeft || bounds?.top !== offset.maxTop) return undefined;
   return offset;
@@ -4390,14 +4411,21 @@ for (const api of ['scroll', 'scrollTo', 'scrollBy']) {
         if (!['auto', 'instant', 'smooth'].includes(behavior)) {
           throw new window.TypeError('Invalid scroll behavior');
         }
+        let needsOffset = api === 'scrollBy';
         const coordinate = (value, current) => {
-          if (value === undefined && args.length < 2) return current;
+          if (value === undefined && args.length < 2) {
+            needsOffset = true;
+            return current;
+          }
           return (api === 'scrollBy' ? current : 0) + (+value);
         };
         const left = coordinate(options.left, this.scrollLeft);
         const top = coordinate(options.top, this.scrollTop);
         const found = measurementBoxFor(this);
-        const bounds = localScrollBounds(this, found.box);
+        // Current bounds cannot reconstruct a prior offset after a resize.
+        const staleOffset = found.flowRead && needsOffset && (this.scrollLeft || this.scrollTop) &&
+          !currentScrollEvidence(this);
+        const bounds = staleOffset ? null : localScrollBounds(this, found.box);
         // A non-finite input can itself be an unproven metric from the bridge.
         if (!bounds || behavior === 'smooth' || !Number.isFinite(left) || !Number.isFinite(top)) {
           scrollEvidence.delete(this);

@@ -32,6 +32,7 @@
 
 mod controls;
 mod grid;
+mod scroll_flow;
 
 use dui_core::source_model as sm;
 use dui_layout::{BoxNode, BoxTree, LayoutFacts, NodeLayoutFacts};
@@ -1089,6 +1090,22 @@ fn content_visibility_keyword(element: &sm::Element) -> Option<String> {
     simple_css_keyword(&declaration.text)
 }
 
+fn visibility_evidence(element: &sm::Element) -> Option<Value> {
+    if content_visibility_keyword(element).as_deref() != Some("auto") {
+        return None;
+    }
+    let mut visibility = json!({"declared":"auto", "skipped":"unverified"});
+    if element.unmodeled_style.iter().any(|s| {
+        s.css_property.starts_with("contain-intrinsic-")
+            && declaration_value_text(&s.text)
+                .split_ascii_whitespace()
+                .any(|part| part.eq_ignore_ascii_case("auto"))
+    }) {
+        visibility["rememberedSize"] = json!("unverified");
+    }
+    Some(visibility)
+}
+
 fn inline_size_only(element: &sm::Element) -> bool {
     let mut contain = element
         .unmodeled_style
@@ -1840,18 +1857,11 @@ impl<'a> Context<'a> {
                 let mut group = json!({ "reason": reason, "count": count, "exampleNodeId": node });
                 // The group can mix declarations. Describe only this example,
                 // never the whole group and never as an input to layout.
-                if let Some(entry) = self.elements.get(node)
-                    && content_visibility_keyword(entry.element).as_deref() == Some("auto")
+                if let Some(visibility) = self
+                    .elements
+                    .get(node)
+                    .and_then(|entry| visibility_evidence(entry.element))
                 {
-                    let mut visibility = json!({"declared":"auto", "skipped":"unverified"});
-                    if entry.element.unmodeled_style.iter().any(|s| {
-                        s.css_property.starts_with("contain-intrinsic-")
-                            && declaration_value_text(&s.text)
-                                .split_ascii_whitespace()
-                                .any(|part| part.eq_ignore_ascii_case("auto"))
-                    }) {
-                        visibility["rememberedSize"] = json!("unverified");
-                    }
                     group["exampleContentVisibility"] = visibility;
                 }
                 group
@@ -2218,6 +2228,10 @@ impl<'a> Context<'a> {
     }
 
     fn compute_local_proof(&mut self, id: &str) -> LocalProof {
+        self.check_local_box(id, None)
+    }
+
+    fn check_local_box(&mut self, id: &str, flow: Option<scroll_flow::Contribution>) -> LocalProof {
         let own = |proof: Proof| LocalProof {
             proof,
             taints: Taint::LayoutScope,
@@ -2236,9 +2250,10 @@ impl<'a> Context<'a> {
         let inside_svg = entry.inside_svg;
         let node = self.boxes.get(id).copied();
         let parent_proof = parent.as_deref().map(|key| self.local_proof(key));
-        if parent_proof
-            .as_ref()
-            .is_some_and(|p| p.taints == Taint::ScrollContents)
+        if flow.is_none()
+            && parent_proof
+                .as_ref()
+                .is_some_and(|p| p.taints == Taint::ScrollContents)
         {
             if self.display(id) == Some("none") && !display_unresolved(node) {
                 return inherited(Proof::Hidden);
@@ -2372,6 +2387,13 @@ impl<'a> Context<'a> {
             float_inapplicable,
         );
         if let Some((_, reason)) = unknowns.first() {
+            // During the independent content check only, verify the one
+            // unsupported height against the actual contributions below.
+            if matches!(unknowns.as_slice(), [(Some(sm::StyleProperty::Height), _)])
+                && matches!(flow, Some(scroll_flow::Contribution::MaxContent))
+            {
+                return inherited(Proof::Proven);
+            }
             if self.fixed_scroll_viewport(id, element, node) {
                 let mut outer = ignored_unmodeled.clone();
                 outer.insert("contain".to_owned());
@@ -4335,6 +4357,7 @@ pub(crate) fn measurement_boxes(
             .collect();
         ctx.recheck_grid_dependents();
     }
+    let flow_boxes = ctx.verify_scroll_flows();
     let ids = ctx
         .elements
         .iter()
@@ -4370,7 +4393,10 @@ pub(crate) fn measurement_boxes(
                     continue;
                 };
                 let visual = visuals.get(&id).copied().flatten();
-                let value = proven_box_json(&mut ctx, &id, node, visual);
+                let mut value = proven_box_json(&mut ctx, &id, node, visual);
+                if flow_boxes.contains(&id) {
+                    value["scrollFlow"] = json!(true);
+                }
                 boxes.insert(xpath, value);
             }
             Proof::Unproven(reason) => {
@@ -4381,6 +4407,11 @@ pub(crate) fn measurement_boxes(
                 }
                 if read_targets.contains(xpath.as_str()) {
                     ctx.trace_blockers(&id, &mut row, &mut trace_budget);
+                    if ctx.local_proof(&id).taints == Taint::ScrollContents
+                        && let Some(evidence) = visibility_evidence(ctx.elements[&id].element)
+                    {
+                        row["contentVisibility"] = evidence;
+                    }
                 }
                 unresolved.push(row);
             }
