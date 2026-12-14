@@ -6978,6 +6978,16 @@ fn resolve_custom_properties(
                         refinement: None,
                     }),
                 )
+            } else if matches!(
+                declaration_css_property.as_str(),
+                "grid-auto-flow" | "grid-auto-columns" | "grid-auto-rows"
+            ) {
+                // A custom property's scalar value must still match the consuming grammar.
+                // In particular, a single length becomes a one-track implicit pattern.
+                Some(dui_css::cascade::typed_value(
+                    &declaration_css_property,
+                    &text,
+                ))
             } else {
                 exact_typed
                     .or_else(|| {
@@ -7130,6 +7140,9 @@ fn style_css_property(property: sm::StyleProperty) -> Option<&'static str> {
         P::MarginEnd => "margin-inline-end",
         P::GridColumnMinimum | P::GridTemplateColumns => "grid-template-columns",
         P::GridTemplateRows => "grid-template-rows",
+        P::GridAutoFlow => "grid-auto-flow",
+        P::GridAutoColumns => "grid-auto-columns",
+        P::GridAutoRows => "grid-auto-rows",
         P::GridColumnStart => "grid-column-start",
         P::GridColumnEnd | P::GridColumnSpan => "grid-column-end",
         P::GridRowStart => "grid-row-start",
@@ -7246,6 +7259,9 @@ fn model_property_for_css_property(css_property: &str) -> Option<sm::StyleProper
         "margin-inline-end" => P::MarginEnd,
         "grid-template-columns" => P::GridTemplateColumns,
         "grid-template-rows" => P::GridTemplateRows,
+        "grid-auto-flow" => P::GridAutoFlow,
+        "grid-auto-columns" => P::GridAutoColumns,
+        "grid-auto-rows" => P::GridAutoRows,
         "grid-column-start" => P::GridColumnStart,
         "grid-column-end" => P::GridColumnEnd,
         "grid-row-start" => P::GridRowStart,
@@ -8356,7 +8372,10 @@ fn initial_model_value(
         P::Top | P::Right | P::Bottom | P::Left | P::ZIndex => keyword("auto"),
         P::OverflowX | P::OverflowY => keyword("visible"),
         P::Float | P::Clear => keyword("none"),
-        P::Direction => keyword("row"),
+        P::Direction | P::GridAutoFlow => keyword("row"),
+        P::GridAutoColumns | P::GridAutoRows => Some(sm::StyleValue::Tracks {
+            tracks: vec![sm::GridTrack::Keyword(sm::GridTrackKeyword::Auto)],
+        }),
         P::ColumnCount | P::ColumnWidth => keyword("auto"),
         P::ColumnFill => keyword("balance"),
         P::ColumnSpan => keyword("none"),
@@ -14329,6 +14348,97 @@ mod cascade_determinism_tests {
                 root.style
             );
         }
+    }
+
+    fn implicit_grid_style(declarations: &[(&str, &str, bool)]) -> Vec<sm::StyleDeclaration> {
+        let mut model = expansion_model(0);
+        let table = model.built_css_cascade.as_mut().expect("cascade");
+        for &(name, raw, important) in declarations {
+            let mut rule = table.rules[0].clone();
+            rule.id = format!("rule-{:04}", table.rules.len());
+            rule.source_order = table.rules.len() as u32 + 1;
+            rule.important = important;
+            let mut from = rule.declarations[0].from.clone();
+            from.text = format!("{name}:{raw}");
+            rule.declarations = vec![dui_css::expand_declaration(name, raw, important, from)];
+            table.candidate_sets[0].rule_ids.push(rule.id.clone());
+            table.rules.push(rule);
+        }
+        let expanded = crate::expand_model(
+            &model,
+            &crate::ExpandOptions {
+                component: "root".into(),
+                values: crate::InputValues::default(),
+                viewport: None,
+                root_font_size: None,
+                settled_execution: false,
+            },
+        )
+        .expect("expansion");
+        let sm::Node::Element(root) = &expanded.model.components[0].root else {
+            panic!("element root");
+        };
+        root.style.clone()
+    }
+
+    #[test]
+    fn implicit_grid_winners_use_the_consuming_grammar_after_substitution() {
+        use sm::{StyleProperty as P, StyleValue as V};
+        let style = implicit_grid_style(&[
+            ("--size", "42px", false),
+            ("--flow", "column", false),
+            ("grid-auto-flow", "var(--flow)", true),
+            ("grid-auto-flow", "row", false),
+            ("grid-auto-columns", "var(--size)", false),
+            ("grid-auto-rows", "minmax(0, 1fr) var(--size)", false),
+        ]);
+        let value = |p| {
+            &style
+                .iter()
+                .find(|d| d.property == p)
+                .expect("grid longhand")
+                .value
+        };
+        assert!(matches!(value(P::GridAutoFlow), V::Keyword { value } if value == "column"));
+        assert!(matches!(value(P::GridAutoColumns), V::Tracks { tracks }
+            if matches!(tracks.as_slice(), [sm::GridTrack::Length(length)] if length.value == 42. && length.unit == sm::LengthUnit::Px)));
+        assert!(matches!(value(P::GridAutoRows), V::Tracks { tracks }
+            if matches!(tracks.as_slice(), [sm::GridTrack::MinMax(_), sm::GridTrack::Length(_)])));
+    }
+
+    #[test]
+    fn implicit_grid_opaque_winners_block_prior_values_until_overridden() {
+        use sm::{StyleProperty as P, StyleValue as V};
+        for raw in ["auto-flow 40px / 1fr", "var(--grid)"] {
+            let style = implicit_grid_style(&[
+                ("--grid", "1fr / 2fr", false),
+                ("grid-auto-flow", "column", false),
+                ("grid-auto-columns", "12px", false),
+                ("grid", raw, false),
+                ("grid-auto-rows", "initial", false),
+            ]);
+            for property in [P::GridAutoFlow, P::GridAutoColumns] {
+                assert!(
+                    style
+                        .iter()
+                        .any(|d| d.property == property && matches!(d.value, V::Unresolved { .. })),
+                    "{property:?} via {raw}: {style:?}"
+                );
+            }
+            assert!(style.iter().any(|d| d.property == P::GridAutoRows && matches!(&d.value, V::Tracks { tracks }
+                if matches!(tracks.as_slice(), [sm::GridTrack::Keyword(sm::GridTrackKeyword::Auto)]))), "{style:?}");
+        }
+        let style = implicit_grid_style(&[
+            ("--flow", "dense", false),
+            ("grid-auto-flow", "row", false),
+            ("grid-auto-flow", "var(--flow)", false),
+        ]);
+        assert!(
+            style
+                .iter()
+                .any(|d| d.property == P::GridAutoFlow && matches!(d.value, V::Unresolved { .. })),
+            "{style:?}"
+        );
     }
 
     #[test]

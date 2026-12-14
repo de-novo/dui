@@ -154,6 +154,8 @@ TSX 추출기는 `workspace:` 프로토콜로 선언한 의존성의 설치된 �
 
 **측정이 불확실한 그리드 미리보기.** 실행 중 유한하지 않은 측정값을 받았다면 마지막 레이아웃 계산이 끝난 뒤에만 미확정 `gridTemplateColumns`의 `refinement`에 미리보기를 추가할 수 있습니다. 원문, 사유, 출처와 인라인 속성은 보존합니다. 명시된 열 목록에 변수가 하나 있고 치환된 길이가 유한하지 않으면 작성자가 선언한 단일 열 대체값을 표시합니다. 변수 때문에 계산할 수 없는 `calc()` 열 하나는 미리보기에서 `auto`로 배치합니다. 근사한 항목마다 `unverified-grid-preview` 진단을 남깁니다. 미리보기 값을 앱 측정에 사용하지 않으며 화면은 `layout-read-unknown`으로 유지해 비교에서 제외합니다.
 
+**암시적 그리드 트랙.** `gridAutoFlow`는 항목을 행 또는 열 순서로 배치합니다. `gridAutoColumns`와 `gridAutoRows` 목록은 각 축에서 자동으로 생기는 트랙에 반복 적용됩니다. 명시적 트랙은 위치를 유지합니다. 빈칸을 다시 채우는 밀집 배치와 지원하지 않는 트랙 목록은 미확정으로 남습니다. 가로쓰기 그리드에서 지정 너비, 측정된 테두리 상자 너비, 최소·최대 너비가 모두 같은 양의 픽셀 값이면 인라인 크기 격리만으로는 인라인 크기 기여도가 바뀌지 않습니다. 쿼리 컨테이너는 해당 요소에 의존하는 쿼리가 없다는 근거도 필요합니다.
+
 ## 1. 원칙
 
 1. **관찰이 아니라 선언.** 모델은 코드가 말하는 것을 담는다. 핸들러를 실행하지 않고, API를 부르지 않고, 브라우저를 띄우지 않는다. 캡처 결과는 [캡처 컨텍스트](domain-model.md#2-엔티티-값-객체와-식별자)에 남는다.
@@ -351,6 +353,8 @@ TypeScript 어댑터는 쿼리 슬롯을 결정적인 데이터 샘플로 초기
 | `boxSizing` | keyword: `content-box`, `border-box` | 너비·높이와 크기 한계를 내용 상자 또는 테두리 상자 기준으로 재는 방법 |
 | `aspectRatio` | 양수 또는 키워드 `auto` | 한 축이 자동 크기일 때 사용하는 기본 가로-세로 비율. `auto`는 대체 요소의 고유 비율을 따른다 |
 | `gridTemplateColumns`, `gridTemplateRows` | `tracks` | 열 또는 행 트랙의 순서 있는 목록 |
+| `gridAutoFlow` | `keyword` | `row` 또는 `column` 순서의 희소 배치 |
+| `gridAutoColumns`, `gridAutoRows` | `tracks` | 자동 생성된 열 또는 행에 반복 적용할 크기 |
 | `gridColumnStart`, `gridRowStart` | 1 이상의 정수 number 또는 keyword `auto` 또는 양의 정수 `N`을 쓴 `span N` | 자식이 놓이는 첫 그리드 줄 또는 그 가장자리가 제공하는 span 증거 |
 | `gridColumnEnd`, `gridRowEnd` | 0이 아닌 정수 number 또는 keyword `auto` 또는 양의 정수 `N`을 쓴 `span N` | 자식이 끝나는 그리드 줄. 음수는 명시적 그리드 끝 가장자리에서 거꾸로 센다. `span N`은 그 가장자리가 제공하는 span 증거다 |
 | `gridColumnSpan`, `gridRowSpan` | 1 이상의 정수 number | 자식이 차지하는 그리드 트랙 수 |

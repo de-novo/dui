@@ -69,6 +69,13 @@ type LengthUnit =
   | "vmax"
   | "sp";
 type ModelLength = { value: number; unit: LengthUnit };
+type GridTrack =
+  | ModelLength
+  | "auto"
+  | "min-content"
+  | "max-content"
+  | { fr: number }
+  | { min: GridTrack; max: GridTrack };
 type TransformOperation =
   | { translate: { x: ModelLength; y: ModelLength } }
   | { scale: { x: number; y: number } }
@@ -111,6 +118,7 @@ type Value =
   | { kind: "number"; value: number }
   | { kind: "color"; value: string; css?: string }
   | { kind: "keyword"; value: string }
+  | { kind: "tracks"; tracks: GridTrack[] }
   | { kind: "fillLayers"; layers: FillLayer[] }
   | { kind: "transforms"; operations: TransformOperation[] }
   | { kind: "token"; token: string; resolved?: Value }
@@ -406,6 +414,10 @@ const directCss: Record<string, string> = {
   maxWidth: "max-width",
   minHeight: "min-height",
   maxHeight: "max-height",
+  gridColumnStart: "grid-column-start",
+  gridColumnEnd: "grid-column-end",
+  gridRowStart: "grid-row-start",
+  gridRowEnd: "grid-row-end",
   color: "color",
   background: "background-color",
   borderColor: "border-color",
@@ -528,6 +540,17 @@ function cssLength(length: ModelLength, env: LengthEnvironment): string | undefi
     return String(length.value) + "px";
   const resolved = viewportPx(length, env.width, env.height);
   return resolved === undefined ? undefined : String(resolved) + "px";
+}
+
+function gridTrackCss(track: GridTrack, env: LengthEnvironment): string | undefined {
+  if (typeof track === "string") return track;
+  if ("fr" in track) return `${track.fr}fr`;
+  if ("min" in track) {
+    const min = gridTrackCss(track.min, env);
+    const max = gridTrackCss(track.max, env);
+    return min && max ? `minmax(${min}, ${max})` : undefined;
+  }
+  return cssLength(track, env);
 }
 
 function cssValue(v: Value, env: LengthEnvironment): string | undefined {
@@ -1668,6 +1691,8 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
       const composite = new Map<string, string>();
       let fillLayers: Extract<Value, { kind: "fillLayers" }> | undefined;
       let hasFillLayers = false;
+      let columnSpan: number | undefined;
+      let rowSpan: number | undefined;
       let transformText: string | undefined;
       let transformSource: string | undefined;
       let transformOriginX: string | null | undefined;
@@ -1704,6 +1729,34 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
         if (compositeProperties.has(d.property)) {
           const val = cssValue(d.value, env);
           if (val) composite.set(d.property, val);
+          else note(n, d.from.text);
+          continue;
+        }
+        if (d.property === "gridColumnSpan" || d.property === "gridRowSpan") {
+          const span = d.value.kind === "number" ? d.value.value : undefined;
+          if (d.property === "gridColumnSpan") columnSpan = span;
+          else rowSpan = span;
+          if (span === undefined) note(n, d.from.text);
+          continue;
+        }
+        if (d.property === "gridAutoFlow") {
+          const value = d.value;
+          if (value.kind === "keyword" && (value.value === "row" || value.value === "column"))
+            el.style.gridAutoFlow = value.value;
+          else note(n, d.from.text);
+          continue;
+        }
+        if (
+          d.property === "gridTemplateColumns" ||
+          d.property === "gridTemplateRows" ||
+          d.property === "gridAutoColumns" ||
+          d.property === "gridAutoRows"
+        ) {
+          // A missing track would shift the rest of the pattern. Only emit a complete list.
+          const tracks =
+            d.value.kind === "tracks" ? d.value.tracks.map((t) => gridTrackCss(t, env)) : [];
+          if (tracks.length && tracks.every((track) => track !== undefined))
+            el.style[d.property] = tracks.join(" ");
           else note(n, d.from.text);
           continue;
         }
@@ -1773,6 +1826,22 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
         )
           el.style.display = "flex";
         el.style.setProperty(key, value);
+      }
+      // A span fills only an unspecified side. An explicit line, including
+      // auto, wins regardless of declaration order. Ignore inactive rules.
+      if (columnSpan !== undefined || rowSpan !== undefined) {
+        const hasLine = (key: string) =>
+          declarations.some((d) => d.property === key && conditionStatus(d.when, scope) !== "no");
+        if (columnSpan !== undefined) {
+          if (!hasLine("gridColumnEnd")) el.style.gridColumnEnd = `span ${columnSpan}`;
+          else if (!hasLine("gridColumnStart") && Number(el.style.gridColumnEnd))
+            el.style.gridColumnStart = `span ${columnSpan}`;
+        }
+        if (rowSpan !== undefined) {
+          if (!hasLine("gridRowEnd")) el.style.gridRowEnd = `span ${rowSpan}`;
+          else if (!hasLine("gridRowStart") && Number(el.style.gridRowEnd))
+            el.style.gridRowStart = `span ${rowSpan}`;
+        }
       }
       const insetNames = ["top", "right", "bottom", "left"] as const;
       const positionIssue = positioningUnknown.get("position");

@@ -1606,17 +1606,17 @@ fn grid_track(
     })
 }
 
-fn explicit_grid_tracks(
+fn grid_tracks<T: From<TrackSizingFunction>>(
     value: Option<&sm::StyleValue>,
     env: LayoutEnvironment,
     font_size: f64,
-) -> Option<Vec<taffy::GridTemplateComponent<String>>> {
+) -> Option<Vec<T>> {
     let sm::StyleValue::Tracks { tracks } = value? else {
         return None;
     };
     tracks
         .iter()
-        .map(|track| grid_track(track, env, font_size).map(taffy::GridTemplateComponent::Single))
+        .map(|track| grid_track(track, env, font_size).map(T::from))
         .collect()
 }
 
@@ -1759,7 +1759,37 @@ fn taffy_style(style: &ComputedStyle, env: LayoutEnvironment, tag: &str, leaf: b
         out.flex_direction = FlexDirection::Row;
     }
     if out.display == Display::Grid {
-        if let Some(columns) = explicit_grid_tracks(
+        let implicit_grid = matches!(display, "grid" | "inline-grid")
+            && [
+                sm::StyleProperty::GridAutoFlow,
+                sm::StyleProperty::GridAutoColumns,
+                sm::StyleProperty::GridAutoRows,
+            ]
+            .iter()
+            .any(|property| {
+                style.values.contains_key(property)
+                    || style.unresolved_values.contains_key(property)
+            });
+        if implicit_grid {
+            if keyword(&style.values, sm::StyleProperty::GridAutoFlow) == Some("column") {
+                out.grid_auto_flow = GridAutoFlow::Column;
+            }
+            if let Some(columns) = grid_tracks(
+                style.values.get(&sm::StyleProperty::GridAutoColumns),
+                env,
+                font_size,
+            ) {
+                out.grid_auto_columns = columns;
+            }
+            if let Some(rows) = grid_tracks(
+                style.values.get(&sm::StyleProperty::GridAutoRows),
+                env,
+                font_size,
+            ) {
+                out.grid_auto_rows = rows;
+            }
+        }
+        if let Some(columns) = grid_tracks(
             style.values.get(&sm::StyleProperty::GridTemplateColumns),
             env,
             font_size,
@@ -1772,10 +1802,12 @@ fn taffy_style(style: &ComputedStyle, env: LayoutEnvironment, tag: &str, leaf: b
             )
         }) {
             out.grid_template_columns = columns;
-        } else if out.grid_template_columns.is_empty() {
+        } else if !implicit_grid && out.grid_template_columns.is_empty() {
+            // Keep the legacy single-column approximation only when no auto properties
+            // were supplied. A synthetic explicit column would skip the first auto size.
             out.grid_template_columns = vec![flex(1.0)];
         }
-        if let Some(rows) = explicit_grid_tracks(
+        if let Some(rows) = grid_tracks(
             style.values.get(&sm::StyleProperty::GridTemplateRows),
             env,
             font_size,
@@ -10947,6 +10979,194 @@ mod tests {
             )
         );
     }
+
+    fn fixed_grid_tracks(sizes: &[f64]) -> sm::StyleValue {
+        sm::StyleValue::Tracks {
+            tracks: sizes
+                .iter()
+                .map(|&value| {
+                    sm::GridTrack::Length(sm::Length {
+                        value,
+                        unit: sm::LengthUnit::Px,
+                    })
+                })
+                .collect(),
+        }
+    }
+
+    fn test_grid(items: &[&str]) -> sm::Element {
+        let mut grid = element(
+            "grid",
+            "div",
+            items
+                .iter()
+                .map(|id| sm::Node::Element(element(id, "div", Vec::new())))
+                .collect(),
+        );
+        grid.style.extend([
+            declaration(sm::StyleProperty::Display, keyword("grid")),
+            declaration(sm::StyleProperty::Width, px(300.0)),
+        ]);
+        grid
+    }
+
+    #[test]
+    fn grid_auto_flow_alone_switches_from_one_full_column_to_two_auto_columns() {
+        let mut grid = test_grid(&["a", "b"]);
+        let original = layout_test_tree(grid.clone());
+        assert_eq!(box_by_id(&original, "a").width, 300.0);
+        assert_eq!(box_by_id(&original, "b").x, 0.0);
+
+        grid.style.push(declaration(
+            sm::StyleProperty::GridAutoFlow,
+            keyword("column"),
+        ));
+        let columns = layout_test_tree(grid);
+        assert_eq!(box_by_id(&columns, "a").width, 150.0);
+        assert_eq!(box_by_id(&columns, "b").x, 150.0);
+    }
+
+    #[test]
+    fn grid_auto_column_flow_starts_with_the_first_implicit_track() {
+        let mut grid = test_grid(&["a", "b", "c"]);
+        grid.style.extend([
+            declaration(sm::StyleProperty::GridAutoFlow, keyword("column")),
+            declaration(
+                sm::StyleProperty::GridAutoColumns,
+                fixed_grid_tracks(&[24.0, 40.0]),
+            ),
+            declaration(sm::StyleProperty::ColumnGap, px(6.0)),
+        ]);
+        let tree = layout_test_tree(grid);
+        for (id, x, width) in [("a", 0.0, 24.0), ("b", 30.0, 40.0), ("c", 76.0, 24.0)] {
+            let item = box_by_id(&tree, id);
+            assert_eq!((item.x, item.y, item.width), (x, 0.0, width), "{id}");
+        }
+    }
+
+    #[test]
+    fn grid_auto_column_flow_wraps_at_explicit_rows_and_keeps_explicit_columns() {
+        let mut grid = test_grid(&["a", "b", "c", "d", "e"]);
+        grid.style.extend([
+            declaration(sm::StyleProperty::GridAutoFlow, keyword("column")),
+            declaration(
+                sm::StyleProperty::GridTemplateRows,
+                fixed_grid_tracks(&[10.0, 20.0]),
+            ),
+            declaration(
+                sm::StyleProperty::GridTemplateColumns,
+                fixed_grid_tracks(&[15.0]),
+            ),
+            declaration(
+                sm::StyleProperty::GridAutoColumns,
+                fixed_grid_tracks(&[24.0, 40.0]),
+            ),
+        ]);
+        let tree = layout_test_tree(grid);
+        for (id, x, y, width) in [
+            ("a", 0.0, 0.0, 15.0),
+            ("b", 0.0, 10.0, 15.0),
+            ("c", 15.0, 0.0, 24.0),
+            ("e", 39.0, 0.0, 40.0),
+        ] {
+            let item = box_by_id(&tree, id);
+            assert_eq!((item.x, item.y, item.width), (x, y, width), "{id}");
+        }
+    }
+
+    #[test]
+    fn grid_auto_row_flow_respects_spans_and_cycles_implicit_rows() {
+        let mut grid = test_grid(&["wide", "a", "b", "c"]);
+        let sm::Node::Element(wide) = &mut grid.children[0] else {
+            panic!("expected grid item")
+        };
+        wide.style.push(declaration(
+            sm::StyleProperty::GridColumnSpan,
+            sm::StyleValue::Number { value: 2.0 },
+        ));
+        grid.style.extend([
+            declaration(sm::StyleProperty::GridAutoFlow, keyword("row")),
+            declaration(
+                sm::StyleProperty::GridTemplateColumns,
+                fixed_grid_tracks(&[50.0, 70.0]),
+            ),
+            declaration(
+                sm::StyleProperty::GridAutoRows,
+                fixed_grid_tracks(&[18.0, 30.0]),
+            ),
+            declaration(sm::StyleProperty::Gap, px(4.0)),
+        ]);
+        let tree = layout_test_tree(grid);
+        let wide = box_by_id(&tree, "wide");
+        assert_eq!((wide.width, wide.height), (124.0, 18.0));
+        let b = box_by_id(&tree, "b");
+        assert_eq!((b.x, b.y, b.height), (54.0, 22.0, 30.0));
+        let c = box_by_id(&tree, "c");
+        assert_eq!((c.x, c.y, c.height), (0.0, 56.0, 18.0));
+    }
+
+    #[test]
+    fn grid_auto_intrinsic_columns_use_content_width_before_the_next_item() {
+        let mut grid = test_grid(&["a", "b"]);
+        let sm::Node::Element(first) = &mut grid.children[0] else {
+            panic!("expected grid item")
+        };
+        first
+            .style
+            .push(declaration(sm::StyleProperty::Width, px(48.0)));
+        grid.style.extend([
+            declaration(sm::StyleProperty::GridAutoFlow, keyword("column")),
+            declaration(
+                sm::StyleProperty::GridAutoColumns,
+                sm::StyleValue::Tracks {
+                    tracks: vec![sm::GridTrack::Keyword(sm::GridTrackKeyword::MaxContent)],
+                },
+            ),
+            declaration(sm::StyleProperty::Gap, px(10.0)),
+        ]);
+        let tree = layout_test_tree(grid);
+        assert_eq!(box_by_id(&tree, "b").x, 58.0);
+    }
+
+    #[test]
+    fn grid_auto_unknown_winners_keep_evidence_without_reusing_overridden_values() {
+        let mut grid = test_grid(&["a", "b"]);
+        grid.style.extend([
+            declaration(sm::StyleProperty::GridAutoFlow, keyword("column")),
+            declaration(
+                sm::StyleProperty::GridAutoFlow,
+                sm::StyleValue::Unresolved {
+                    text: "dense".to_owned(),
+                    reason: "unsupported flow".to_owned(),
+                    refinement: None,
+                },
+            ),
+            declaration(
+                sm::StyleProperty::GridAutoColumns,
+                sm::StyleValue::Tracks {
+                    tracks: vec![sm::GridTrack::Length(sm::Length {
+                        value: 3.0,
+                        unit: sm::LengthUnit::Ex,
+                    })],
+                },
+            ),
+            declaration(sm::StyleProperty::GridAutoRows, fixed_grid_tracks(&[18.0])),
+        ]);
+        let tree = layout_test_tree(grid);
+        let grid = box_by_id(&tree, "grid");
+        assert!(
+            grid.unresolved
+                .iter()
+                .any(|s| s == "gridAutoFlow: unsupported flow")
+        );
+        assert!(
+            grid.unresolved
+                .iter()
+                .any(|s| s == "gridAutoColumns: font metric font-relative is unknown")
+        );
+        assert_eq!(box_by_id(&tree, "b").y, 18.0);
+    }
+
     #[test]
     fn grid_span_two_places_wide_and_narrow_items_in_three_tracks() {
         let mut wide = element("wide", "div", Vec::new());

@@ -2053,12 +2053,23 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
             raw_unresolved(raw, "Unsupported word-break value")
         };
     }
+    let implicit_grid = matches!(
+        css_property,
+        "grid-auto-flow" | "grid-auto-columns" | "grid-auto-rows"
+    );
+    if implicit_grid && let Some(keyword) = css_wide_keyword(raw) {
+        return m::StyleValue::Keyword {
+            value: keyword.into(),
+        };
+    }
     let grid_line_property = matches!(
         css_property,
         "grid-column-start" | "grid-column-end" | "grid-row-start" | "grid-row-end"
     );
     if let Some((_, value)) = declaration(css_property, raw)
-        && (!matches!(value, m::StyleValue::Unresolved { .. }) || grid_line_property)
+        && (!matches!(value, m::StyleValue::Unresolved { .. })
+            || grid_line_property
+            || implicit_grid)
     {
         return value;
     }
@@ -2430,6 +2441,14 @@ fn shorthand_targets(name: &str) -> Option<Vec<&'static str>> {
             "background-repeat",
             "background-origin",
             "background-clip",
+        ]),
+        "grid" => Some(vec![
+            "grid-template-columns",
+            "grid-template-rows",
+            "grid-template-areas",
+            "grid-auto-flow",
+            "grid-auto-columns",
+            "grid-auto-rows",
         ]),
         "grid-template" => Some(vec![
             "grid-template-columns",
@@ -3015,14 +3034,18 @@ pub fn expand_declaration(
                 from,
             };
         }
-        if opaque && !fixed_shape_var_shorthand(name, value) {
+        // The grid shorthand resets every implicit track, even when its text only
+        // describes an explicit template. Keep each competing longhand in the cascade.
+        if name == "grid" || (opaque && !fixed_shape_var_shorthand(name, value)) {
+            let reason = if opaque {
+                "CSS custom property substitution is required before shorthand decomposition"
+            } else {
+                "Cannot decompose CSS shorthand locally"
+            };
             for property in targets {
                 longhands.push(m::BuiltCssLonghand {
                     css_property: property.into(),
-                    value: raw_unresolved(
-                        value,
-                        "CSS custom property substitution is required before shorthand decomposition",
-                    ),
+                    value: raw_unresolved(value, reason),
                 });
             }
             return m::BuiltCssDeclaration {
@@ -3719,6 +3742,9 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::MarginEnd => "margin-inline-end",
         P::GridColumnMinimum | P::GridTemplateColumns => "grid-template-columns",
         P::GridTemplateRows => "grid-template-rows",
+        P::GridAutoFlow => "grid-auto-flow",
+        P::GridAutoColumns => "grid-auto-columns",
+        P::GridAutoRows => "grid-auto-rows",
         P::GridColumnStart => "grid-column-start",
         P::GridColumnEnd => "grid-column-end",
         P::GridRowStart => "grid-row-start",
@@ -4090,6 +4116,39 @@ mod tests {
                 end: text.len() as u32,
             },
         }
+    }
+
+    #[test]
+    fn implicit_grid_rejects_dense_and_non_track_patterns() {
+        for (name, raw) in [
+            ("grid-auto-flow", "dense"),
+            ("grid-auto-flow", "column dense"),
+            ("grid-auto-flow", "row column"),
+            ("grid-auto-columns", "repeat(2, 40px)"),
+            ("grid-auto-columns", "[line] 20px"),
+            ("grid-auto-rows", "20px -1px"),
+            ("grid-auto-rows", "minmax(1fr, 30px)"),
+            ("grid-auto-rows", "minmax(0, minmax(0, 1fr))"),
+            ("grid-auto-rows", "calc(20px + 1rem)"),
+            ("grid-auto-rows", "none"),
+            ("grid-auto-rows", ""),
+        ] {
+            assert!(
+                matches!(typed_value(name, raw), m::StyleValue::Unresolved { text, .. } if text == raw),
+                "{name}: {raw}"
+            );
+        }
+        assert!(
+            matches!(typed_value("grid-auto-flow", "COLUMN"), m::StyleValue::Keyword { value } if value == "column")
+        );
+        assert!(matches!(
+            typed_value("grid-auto-columns", "auto 20PX minmax(0, 1fr)"),
+            m::StyleValue::Tracks { tracks } if matches!(tracks.as_slice(), [
+                m::GridTrack::Keyword(m::GridTrackKeyword::Auto),
+                m::GridTrack::Length(_),
+                m::GridTrack::MinMax(_),
+            ])
+        ));
     }
 
     #[test]

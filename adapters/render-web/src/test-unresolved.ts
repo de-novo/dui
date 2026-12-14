@@ -1102,6 +1102,92 @@ async function elementScrollTest(cdp: ChromeCdp, scratch: string): Promise<void>
   await cdp.closePage(page);
 }
 
+async function implicitGridTest(cdp: ChromeCdp, scratch: string): Promise<void> {
+  const tracks = (...sizes: number[]) => ({
+    kind: "tracks",
+    tracks: sizes.map((value) => ({ value, unit: "px" })),
+  });
+  const grid = (id: string, style: SceneDecl[]): SceneNode => ({
+    id,
+    tag: "div",
+    style: [decl("display", keyword("grid")), ...style],
+    children: Array.from({ length: 5 }, (_, i) => ({ id: id + i, tag: "div" })),
+  });
+  const scene: SceneNode = {
+    id: "grids",
+    tag: "div",
+    children: [
+      grid("columns", [
+        decl("gridAutoFlow", keyword("column")),
+        decl("gridTemplateRows", tracks(10, 20)),
+        decl("gridAutoColumns", tracks(40, 50)),
+      ]),
+      grid("rows", [
+        decl("gridAutoFlow", keyword("row")),
+        decl("gridTemplateColumns", tracks(40, 50)),
+        decl("gridAutoRows", tracks(10, 20)),
+      ]),
+      grid("unknown", [
+        decl("gridAutoFlow", { kind: "unresolved", text: "dense", reason: "unsupported flow" }),
+        decl("gridAutoColumns", {
+          kind: "unresolved",
+          text: "var(--size)",
+          reason: "missing token",
+          refinement: tracks(99),
+        }),
+      ]),
+    ],
+  };
+  const reference = sceneHtml(scene, [], { width: 390, height: 844 });
+  assert.match(reference, /grid-auto-flow: column/);
+  assert.match(reference, /grid-auto-columns: 40px 50px/);
+  assert.match(reference, /grid-auto-rows: 10px 20px/);
+
+  const { page } = await openModel(cdp, scratch, "implicit-grid", baseModel(scene), {
+    unresolvedLabels: false,
+  });
+  const result = (await cdp.evaluate(
+    page,
+    `(() => {
+    const result = {};
+    for (const el of document.querySelector('[data-dui-node="grids"]').children) {
+      const parent = el.getBoundingClientRect();
+      result[el.dataset.duiNode] = {
+        flow: el.style.gridAutoFlow, columns: el.style.gridTemplateColumns,
+        autoColumns: el.style.gridAutoColumns, unresolved: el.dataset.duiUnresolved,
+        boxes: Array.from(el.children, child => {
+          const rect = child.getBoundingClientRect();
+          return [rect.x - parent.x, rect.y - parent.y, rect.width, rect.height];
+        }),
+      };
+    }
+    return result;
+  })()`,
+  )) as Json;
+  assert.equal(result.columns.columns, "");
+  assert.equal(result.columns.flow, "column");
+  assert.deepEqual(result.columns.boxes, [
+    [0, 0, 40, 10],
+    [0, 10, 40, 20],
+    [40, 0, 50, 10],
+    [40, 10, 50, 20],
+    [90, 0, 40, 10],
+  ]);
+  assert.equal(result.rows.flow, "row");
+  assert.deepEqual(result.rows.boxes, [
+    [0, 0, 40, 10],
+    [40, 0, 50, 10],
+    [0, 10, 40, 20],
+    [40, 10, 50, 20],
+    [0, 30, 40, 10],
+  ]);
+  assert.equal(result.unknown.flow, "");
+  assert.equal(result.unknown.autoColumns, "");
+  assert.match(result.unknown.unresolved, /gridAutoFlow/);
+  assert.match(result.unknown.unresolved, /gridAutoColumns/);
+  await cdp.closePage(page);
+}
+
 async function overflowWrapTest(cdp: ChromeCdp, scratch: string): Promise<void> {
   const wrap = (value: string) => decl("overflowWrap", keyword(value));
   const row = (id: string, style: SceneDecl[] = [], width = 80): SceneNode => ({
@@ -1180,6 +1266,7 @@ async function main(): Promise<void> {
   const cdp = await ChromeCdp.launch();
   try {
     await elementScrollTest(cdp, scratch);
+    await implicitGridTest(cdp, scratch);
     await overflowWrapTest(cdp, scratch);
     const documentHeightModel: Json = {
       schemaVersion: 1,

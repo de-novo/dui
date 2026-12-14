@@ -191,6 +191,25 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
         (props.to_vec(), spacing_value(name, raw))
     } else {
         match name {
+            "grid-auto-flow" => {
+                let value = raw.trim().to_ascii_lowercase();
+                (
+                    vec![P::GridAutoFlow],
+                    matches!(value.as_str(), "row" | "column").then_some(V::Keyword { value }),
+                )
+            }
+            "grid-auto-columns" | "grid-auto-rows" => {
+                // Implicit tracks cycle as written. They do not accept repeat() or line names.
+                let axis = if name == "grid-auto-columns" {
+                    P::GridAutoColumns
+                } else {
+                    P::GridAutoRows
+                };
+                (
+                    vec![axis],
+                    crate::value::grid_tracks(&raw.to_ascii_lowercase()),
+                )
+            }
             "grid-template-columns" => return grid_template_value(raw),
             "grid-template-rows" => {
                 return grid_tracks(raw).map(|value| (vec![P::GridTemplateRows], value));
