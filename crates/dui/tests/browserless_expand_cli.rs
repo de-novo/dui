@@ -1837,6 +1837,60 @@ document.body.appendChild(other);
 }
 
 #[test]
+fn resize_delivery_measures_the_current_document_after_lookup_divergence() {
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    let html = r#"<!doctype html><html><head><style>
+main{display:block}div{width:72px;height:20px}aside{width:61px;height:20px}
+</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
+    let script = r#"
+const root = document.querySelector('main');
+root.innerHTML = '<div></div><aside></aside><b></b>';
+const target = root.querySelector('aside');
+const first = root.firstChild.getBoundingClientRect().width;
+if (Number.isFinite(first)) {
+  target.style.width = '95px';
+  root.lastChild.getBoundingClientRect();
+}
+let calls = 0;
+const observer = new ResizeObserver(entries => {
+  observer.disconnect();
+  const width = target.getBoundingClientRect().width;
+  document.body.dataset.delivery = [++calls, entries[0].contentRect.width, width].join(',');
+  target.style.width = '122px';
+  const sibling = document.createElement('main');
+  sibling.innerHTML = '<aside style="width:400px"></aside>';
+  document.body.prepend(sibling);
+});
+observer.observe(target);
+observer.unobserve(target);
+observer.observe(target);
+"#;
+    write_document_app_fixture(root, html, html, script, &[]);
+    let path = root.join("report.json");
+    let (response, stderr) = run_document_app_expand(
+        root,
+        "index.html#document",
+        &root.join("expanded.json"),
+        &["--execution-report", path.to_str().expect("report")],
+    );
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&path);
+    let document = report["html"].as_str().expect("html");
+    assert!(document.contains("data-delivery=\"1,95,95\""), "{document}");
+    assert!(document.contains("122px"), "{document}");
+    let reads = &report["layoutBridge"]["rounds"][1]["measurementReads"];
+    assert_eq!(reads["reads"][2]["api"], "ResizeObserver");
+    assert_eq!(reads["reads"][2]["deliveryTime"], true);
+    assert_eq!(reads["reads"][2]["answer"]["width"], 95);
+    assert_eq!(reads["reads"][3]["answer"]["width"], 95);
+    assert_eq!(reads["pendingResizes"], 0);
+}
+
+#[test]
 fn a_conditional_repeat_keeps_resize_delivery_on_the_original_node() {
     let directory = tempfile::tempdir().expect("fixture");
     let root = directory.path();

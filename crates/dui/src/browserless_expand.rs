@@ -4423,6 +4423,7 @@ fn execute_probe_detailed(
     component: &str,
     measurement_feedback: Option<PathBuf>,
     input_provenance: &str,
+    measure: Option<&mut dui_ports::ResizeMeasurement<'_>>,
 ) -> Result<(Value, SourceModel), ProbeFailure> {
     let job = BrowserlessExecutionJob {
         artifact_root: context.artifact_root.clone(),
@@ -4445,17 +4446,18 @@ fn execute_probe_detailed(
     };
     let mut renderer = dui_render_browserless::BrowserlessRenderer::new();
     let mut execution =
-        dui_ports::Renderer::execute_browserless(&mut renderer, &job).map_err(|error| {
-            let reason = error.to_string();
-            let module_error = reason.starts_with("execution-crashed:");
-            ProbeFailure {
-                reason,
-                output: None,
-                evidence: None,
-                observed_routing_mode: None,
-                module_error,
-            }
-        })?;
+        dui_ports::Renderer::execute_browserless_with_resize(&mut renderer, &job, measure)
+            .map_err(|error| {
+                let reason = error.to_string();
+                let module_error = reason.starts_with("execution-crashed:");
+                ProbeFailure {
+                    reason,
+                    output: None,
+                    evidence: None,
+                    observed_routing_mode: None,
+                    module_error,
+                }
+            })?;
     let observed_mode = observed_routing_mode_from_output(&execution.output).map(str::to_owned);
     if let Some(selection_error) = execution
         .output
@@ -4620,6 +4622,7 @@ fn execute_probe(
         component,
         measurement_feedback,
         input_provenance,
+        None,
     )
 }
 
@@ -6362,11 +6365,9 @@ fn rectangle_request(
     Some(request)
 }
 
-/// Run normal cascade and layout on one captured document. Return only
-/// boxes for requested occurrences, never the snapshot itself.
-fn measure_read_time(
+fn snapshot_feedback(
     snapshot: &Value,
-    request: &Value,
+    mut reads: Value,
     context: &ProbeContext,
     model: &SourceModel,
     component: &str,
@@ -6401,8 +6402,6 @@ fn measure_read_time(
         executed_document(snapshot, &context.base_url, &context.artifact_root);
     let expanded = dui_expand::expand_model(&converted, options).ok()?;
     let annotated = annotated_feedback_model(&expanded.model, model_path);
-    let path = request["xpath"].as_str()?;
-    let mut reads = json!({"reads":[{"status":"unknown","xpath":path,"api":request["api"]}]});
     let (feedback, _) = measurement_feedback(
         &mut reads,
         &annotated,
@@ -6412,6 +6411,64 @@ fn measure_read_time(
         options.root_font_size,
     )
     .ok()?;
+    Some(feedback)
+}
+
+fn resize_at_delivery(
+    snapshot: &Value,
+    context: &ProbeContext,
+    model: &SourceModel,
+    component: &str,
+    model_path: &Path,
+    options: &dui_expand::ExpandOptions,
+) -> Option<Value> {
+    let paths = snapshot["targets"].as_array()?;
+    if paths.is_empty() || paths.len() > 256 || snapshot["settledUrl"].as_str()? != context.base_url
+    {
+        return None;
+    }
+    let reads: Vec<_> = paths
+        .iter()
+        .filter_map(Value::as_str)
+        .map(|path| json!({"status":"unknown","xpath":path,"api":"ResizeObserver"}))
+        .collect();
+    let feedback = snapshot_feedback(
+        snapshot,
+        json!({"reads":reads}),
+        context,
+        model,
+        component,
+        model_path,
+        options,
+    )?;
+    // Callbacks can read the observed element or a sibling synchronously.
+    // Return the same proven metrics as ordinary layout, with no style or DOM data.
+    let mut boxes = feedback.get("boxes")?.as_object()?.clone();
+    let targets: BTreeSet<_> = paths.iter().filter_map(Value::as_str).collect();
+    for (path, entry) in &mut boxes {
+        if !targets.contains(path.as_str()) {
+            entry.as_object_mut()?.remove("resize");
+        }
+    }
+    Some(Value::Object(boxes))
+}
+
+/// Run normal cascade and layout on one captured document. Return only
+/// boxes for requested occurrences, never the snapshot itself.
+fn measure_read_time(
+    snapshot: &Value,
+    request: &Value,
+    context: &ProbeContext,
+    model: &SourceModel,
+    component: &str,
+    model_path: &Path,
+    options: &dui_expand::ExpandOptions,
+) -> Option<Value> {
+    let path = request["xpath"].as_str()?;
+    let reads = json!({"reads":[{"status":"unknown","xpath":path,"api":request["api"]}]});
+    let feedback = snapshot_feedback(
+        snapshot, reads, context, model, component, model_path, options,
+    )?;
     let rect = feedback["boxes"].get(path)?;
     if rect["sizeOnly"] == true || rect["hidden"] == true {
         return None;
@@ -7583,12 +7640,26 @@ pub fn prepare_model(
             input_boxes = Some(boxes);
             input_lookups = lookups;
             input_round = round;
-            match execute_probe(
+            let mut measure = |snapshot: &Value| {
+                resize_at_delivery(
+                    snapshot,
+                    &active_context,
+                    model,
+                    component,
+                    model_path,
+                    &execution_expand_options,
+                )
+            };
+            // A pre-write sampling pass still lacks its requested geometry.
+            // Let it establish that input before measuring observer callbacks.
+            let sampling = read_time.as_ref().is_some_and(|r| r.get("box").is_none());
+            match execute_probe_detailed(
                 &active_context,
                 model,
                 component,
                 Some(feedback_path.clone()),
                 input_provenance,
+                if sampling { None } else { Some(&mut measure) },
             ) {
                 Ok((next_output, next_model)) => {
                     collect_execution_dependency_files(&next_output, &mut execution_dependencies);
