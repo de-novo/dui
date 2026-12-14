@@ -10134,3 +10134,121 @@ root.dataset.measured = [child.offsetHeight, child.getBoundingClientRect().heigh
         );
     }
 }
+
+#[test]
+fn contained_scroll_viewport_separates_outer_geometry_from_unknown_contents() {
+    for (parent, pane, inner, expected) in [
+        ("", "", "height:20px", "80,76,80,80"),
+        ("", "", "height:200px", "80,76,80,80"),
+        (
+            "",
+            "",
+            "height:max-content;content-visibility:auto;contain-intrinsic-size:auto 10rem",
+            "80,76,80,80",
+        ),
+        (
+            "",
+            "",
+            "position:fixed;top:500px;height:200px",
+            "80,76,80,80",
+        ),
+        (
+            "",
+            "",
+            "position:absolute;top:500px;height:200px",
+            "80,76,80,80",
+        ),
+        (
+            "display:flex;flex-direction:column;height:60px",
+            "flex-shrink:0",
+            "height:200px",
+            "80,76,80,80",
+        ),
+        (
+            "display:flex;flex-direction:column;height:60px",
+            "",
+            "height:200px",
+            "NaN,NaN,NaN,NaN",
+        ),
+        ("", "height:auto", "height:20px", "NaN,NaN,NaN,NaN"),
+        ("", "overflow:visible", "height:200px", "NaN,NaN,NaN,NaN"),
+        (
+            "",
+            "width:var(--missing)",
+            "height:200px",
+            "NaN,NaN,NaN,NaN",
+        ),
+        (
+            "",
+            "overflow:scroll;scrollbar-gutter:stable",
+            "height:200px",
+            "80,76,80,80",
+        ),
+        ("", "max-height:70px", "height:200px", "NaN,NaN,NaN,NaN"),
+        ("", "height:auto", "height:200px", "NaN,NaN,NaN,NaN"),
+        ("", "height:max-content", "height:20px", "NaN,NaN,NaN,NaN"),
+        ("", "height:100%", "height:200px", "NaN,NaN,NaN,NaN"),
+        ("", "contain:strict", "height:200px", "NaN,NaN,NaN,NaN"),
+        (
+            "",
+            "writing-mode:vertical-lr",
+            "height:200px",
+            "NaN,NaN,NaN,NaN",
+        ),
+    ] {
+        let directory = tempfile::tempdir().expect("tempdir");
+        write_fixture(
+            directory.path(),
+            &format!(
+                r#"
+const style=document.createElement('style');
+style.textContent='body{{margin:0}} main{{display:block;{parent}}} .pane{{display:block;box-sizing:border-box;width:160px;height:80px;border:2px solid black;overflow:auto;contain:content;{pane}}} .inner{{{inner}}} .after{{display:block;height:10px;flex-shrink:0}}';
+document.head.appendChild(style);
+const root=document.createElement('main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+const pane=document.createElement('div'), inner=document.createElement('div'), after=document.createElement('div');
+pane.className='pane';inner.className='inner';after.className='after';
+inner.textContent='long long long long long long long long long long long long long long';
+pane.appendChild(inner);root.appendChild(pane);root.appendChild(after);document.body.appendChild(root);
+root.dataset.outer=[pane.offsetHeight,pane.clientHeight,pane.getBoundingClientRect().height,after.getBoundingClientRect().top].join(',');
+root.dataset.inner=[pane.scrollHeight,pane.scrollWidth,inner.getBoundingClientRect().height].join(',');
+pane.scrollTo(0,100);
+"#
+            ),
+        );
+        let out = directory.path().join("expanded.json");
+        let report = directory.path().join("report.json");
+        let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{stderr} {response}"
+        );
+        let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+        let main = find_element_by_tag(&root, "main").expect("main");
+        let reads = report_json(&report);
+        assert_eq!(
+            main["props"]["data-outer"]["value"], expected,
+            "{parent} {pane} {inner} {}",
+            reads["measurementReads"]
+        );
+        assert_eq!(
+            main["props"]["data-inner"]["value"], "NaN,NaN,NaN",
+            "{parent} {pane} {inner}"
+        );
+        assert!(
+            reads["measurementReads"]["reads"]
+                .as_array()
+                .expect("reads")
+                .iter()
+                .any(|r| r["api"] == "scrollTo" && r["status"] == "unknown")
+        );
+        let port = find_element_by_class(&root, "pane").expect("pane");
+        assert!(
+            port["unmodeledStyle"]
+                .as_array()
+                .expect("styles")
+                .iter()
+                .any(|s| s["cssProperty"] == "contain" && s["affectsLayout"] == true)
+        );
+    }
+}

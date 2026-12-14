@@ -143,6 +143,9 @@ enum Taint {
     /// unresolved transform): transforms do not affect layout (CSS Transforms 1 §3), so
     /// no box outside the subtree moves.
     Subtree,
+    /// A fixed scroll viewport exposes its outer box only. Its descendants
+    /// cannot escape it and remain unproven, including positioned children.
+    ScrollContents,
 }
 
 /// The containing block of an out-of-flow box (CSS 2.1 §10.1).
@@ -1966,7 +1969,8 @@ impl<'a> Context<'a> {
         Some(ContainingBlock::Viewport)
     }
 
-    /// Layout dependency test. Ancestors and descendants always stay dependent: the
+    /// Layout dependency test. After isolating fixed scroll viewports in collect_unknowns,
+    /// remaining ancestors and descendants stay dependent: the
     /// containing-block chain sizes and positions descendants, and content can size an
     /// auto-sized ancestor. Outside that chain, block-flow dependencies follow sibling
     /// order at every ancestor level; flex/grid/table/inline formatting contexts stay
@@ -2034,7 +2038,7 @@ impl<'a> Context<'a> {
                 Proof::NoBox => "display: contents children are not laid out".to_owned(),
                 Proof::Hidden | Proof::Proven => continue,
             };
-            if local.taints != Taint::None {
+            if !matches!(local.taints, Taint::None | Taint::ScrollContents) {
                 self.unknowns.entry(id).or_insert((reason, local.taints));
             }
         }
@@ -2047,6 +2051,83 @@ impl<'a> Context<'a> {
         let proof = self.compute_local_proof(id);
         self.local_proofs.insert(id.to_owned(), proof.clone());
         proof
+    }
+
+    // CSS Containment 2: content establishes layout and paint containment,
+    // but not size containment. Require independent border-box dimensions
+    // and an outer formatting context that cannot negotiate them away.
+    fn fixed_scroll_viewport(&self, id: &str, element: &sm::Element, node: &BoxNode) -> bool {
+        use sm::StyleProperty as P;
+        use sm::StyleValue as V;
+        let mut declarations = element
+            .unmodeled_style
+            .iter()
+            .filter(|s| s.css_property == "contain");
+        let Some(contain) = declarations.next() else {
+            return false;
+        };
+        if declarations.next().is_some()
+            || simple_css_keyword(&contain.text).as_deref() != Some("content")
+            // Ordinary flow containers only. Root/body overflow propagation,
+            // native controls and replaced elements have separate box rules.
+            || !matches!(element.tag.as_str(), "div" | "section" | "main" | "aside" | "article" | "nav" | "header" | "footer")
+            || self.display(id) != Some("block")
+            || !matches!(self.position(id), "static" | "relative")
+            || self.may_float(id)
+            || !horizontal_axis(&self.elements, id)
+            || self
+                .fact(id)
+                .is_none_or(|f| f.inline_item.is_some() || f.moved)
+        {
+            return false;
+        }
+        let (x, y) = self.overflow_values(id);
+        if !matches!(x, "auto" | "scroll" | "hidden")
+            || !matches!(y, "auto" | "scroll" | "hidden")
+            || ![x, y].iter().any(|v| matches!(*v, "auto" | "scroll"))
+        {
+            return false;
+        }
+        let style = |p| style_value(element, p);
+        let fixed = |p, size| {
+            matches!(style(p), Some(V::Length { value, unit: sm::LengthUnit::Px })
+                if *value == size && size > 0.0)
+        };
+        if !matches!(style(P::BoxSizing), Some(V::Keyword { value }) if value == "border-box")
+            || !fixed(P::Width, node.width)
+            || !fixed(P::Height, node.height)
+            || [
+                P::MinWidth,
+                P::MinHeight,
+                P::MaxWidth,
+                P::MaxHeight,
+                P::AspectRatio,
+                P::ColumnCount,
+                P::ColumnWidth,
+            ]
+            .into_iter()
+            .any(|p| style(p).is_some())
+            || element.style.iter().any(|s| s.when.is_some())
+        {
+            return false;
+        }
+        let Some(parent) = self.elements.get(id).and_then(|e| e.parent.as_deref()) else {
+            return false;
+        };
+        if self.box_parents.get(id).map(String::as_str) != Some(parent) {
+            return false;
+        }
+        match self.display(parent) {
+            Some("block" | "flow-root") => true,
+            Some("flex") => {
+                matches!(style(P::Shrink), Some(V::Number { value: 0.0 }))
+                    && matches!(style(P::Grow), None | Some(V::Number { value: 0.0 }))
+                    && keyword_is_auto(style(P::FlexBasis))
+                    && !matches!(self.style_keyword(parent, P::AlignItems), Some("baseline"))
+                    && !matches!(self.style_keyword(id, P::AlignSelf), Some("baseline"))
+            }
+            _ => false,
+        }
     }
 
     fn compute_local_proof(&mut self, id: &str) -> LocalProof {
@@ -2067,11 +2148,26 @@ impl<'a> Context<'a> {
         let parent = entry.parent.clone();
         let inside_svg = entry.inside_svg;
         let node = self.boxes.get(id).copied();
+        let parent_proof = parent.as_deref().map(|key| self.local_proof(key));
+        if parent_proof
+            .as_ref()
+            .is_some_and(|p| p.taints == Taint::ScrollContents)
+        {
+            if self.display(id) == Some("none") && !display_unresolved(node) {
+                return inherited(Proof::Hidden);
+            }
+            return LocalProof {
+                proof: Proof::Unproven(
+                    "inside a contained scroll viewport with unverified contents".to_owned(),
+                ),
+                taints: Taint::ScrollContents,
+            };
+        }
         let ignored_unmodeled = self.unmodeled_no_effect_properties(id);
         let float_inapplicable = self.float_inapplicable(id);
         let vertical_align_unproven = self.vertical_align_length_unproven(id);
-        if let Some(parent) = parent {
-            match self.local_proof(&parent).proof {
+        if let (Some(parent), Some(parent_proof)) = (parent, parent_proof) {
+            match parent_proof.proof {
                 Proof::Hidden => return inherited(Proof::Hidden),
                 Proof::NoBox => {
                     if self.fact(&parent).is_some() || self.boxes.get(&parent).is_some() {
@@ -2177,6 +2273,18 @@ impl<'a> Context<'a> {
             float_inapplicable,
         );
         if let Some((_, reason)) = unknowns.first() {
+            if self.fixed_scroll_viewport(id, element, node) {
+                let mut outer = ignored_unmodeled.clone();
+                outer.insert("contain".to_owned());
+                if own_geometry_unknowns(element, Some(node), true, &outer, float_inapplicable)
+                    .is_empty()
+                {
+                    return LocalProof {
+                        proof: Proof::Proven,
+                        taints: Taint::ScrollContents,
+                    };
+                }
+            }
             if self.query_containers.contains(id) {
                 let mut ignored = ignored_unmodeled;
                 ignored.insert("container-type".to_owned());
@@ -2525,6 +2633,9 @@ impl<'a> Context<'a> {
 
     /// `scrollWidth`/`scrollHeight` (CSSOM View §4) from proven contributions to the scrolling area.
     fn scroll_size(&mut self, id: &str, node: &BoxNode) -> Option<(f64, f64)> {
+        if self.local_proofs.get(id)?.taints == Taint::ScrollContents {
+            return None;
+        }
         let entry = self.elements.get(id)?;
         let tag = entry.element.tag.as_str();
         if entry.parent.is_none()
