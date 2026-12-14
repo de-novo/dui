@@ -10436,3 +10436,71 @@ root.dataset.widths=[table,cell,first,second,blank].map(el=>el.getBoundingClient
         );
     }
 }
+
+#[test]
+fn single_row_grid_isolates_only_proven_sibling_rectangles() {
+    let unknown = "NaN,NaN,NaN,NaN";
+    for (grid, item, expected) in [
+        ("", "", "0,0,100,60"),
+        ("grid-template-rows:120px", "height:auto", "0,0,100,60"),
+        (
+            "grid-template-columns:minmax(0,1fr)",
+            "grid-column-start:1;grid-row-start:1",
+            "0,0,240,60",
+        ),
+        ("height:auto", "", unknown),
+        ("grid-template-columns:1fr 1fr", "", unknown),
+        ("grid-template-columns:minmax(0,1fr)", "", unknown),
+        ("grid-auto-rows:min-content", "", unknown),
+        ("align-items:baseline", "", unknown),
+        ("align-content:center", "", unknown),
+        ("overflow:auto", "", unknown),
+        ("writing-mode:vertical-rl", "", unknown),
+        ("", "min-height:auto", unknown),
+        ("", "grid-column:span 2", unknown),
+        ("", "grid-column-start:4;grid-row-start:1", unknown),
+    ] {
+        let directory = tempfile::tempdir().expect("tempdir");
+        write_fixture(
+            directory.path(),
+            &format!(
+                r#"
+const sheet=document.createElement('style');
+sheet.textContent='body{{margin:0}}main{{display:grid;width:240px;height:120px;overflow:hidden;grid-template-columns:100px minmax(0,1fr);{grid}}}.item{{display:flex;flex-direction:column;min-height:0;min-width:0;height:100%;{item}}}.target{{width:100%;height:50%;flex:none}}.unknown{{flex:none;width:720px;height:600px;content-visibility:auto;contain-intrinsic-size:auto 4rem}}';
+document.head.appendChild(sheet);
+function add(parent,cls,tag='div') {{
+  const n=document.createElement(tag);
+  n.className=cls;parent.appendChild(n);return n;
+}}
+const root=add(document.body,'root','main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+const target=add(add(root,'item'),'target'),sibling=add(root,'item');
+const child=add(sibling,'unknown');
+child.textContent='Details';
+const rect=target.getBoundingClientRect();
+root.dataset.rect=[rect.x,rect.y,rect.width,rect.height].join(',');
+root.dataset.unknown=[root,sibling,child].map(n=>n.getBoundingClientRect().width).join(',');
+"#
+            ),
+        );
+        let out = directory.path().join("expanded.json");
+        let report = directory.path().join("report.json");
+        let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{stderr} {response}"
+        );
+        let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+        let main = find_element_by_tag(&root, "main").expect("main");
+        assert_eq!(
+            main["props"]["data-rect"]["value"],
+            expected,
+            "{grid} {item} {}",
+            report_json(&report)["measurementReads"]
+        );
+        assert_eq!(
+            main["props"]["data-unknown"]["value"], "NaN,NaN,NaN",
+            "{grid} {item}"
+        );
+    }
+}
