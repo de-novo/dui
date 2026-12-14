@@ -10341,3 +10341,48 @@ root.dataset.measured=[box.offsetHeight,child.getBoundingClientRect().height].jo
         }
     }
 }
+
+#[test]
+fn zero_width_flex_text_does_not_expand_a_scroll_table() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const sheet=document.createElement('style');
+sheet.textContent='body{margin:0} main{display:block;width:240px;overflow:auto} .wrap{display:table;min-width:100%} .row{display:flex} .label{flex:none;width:36px} .item{width:0;flex:1 1 0%;overflow:hidden} .single{white-space:nowrap}';
+document.head.appendChild(sheet);
+function add(parent, tag, cls) {
+  const n=document.createElement(tag);
+  n.className=cls;
+  parent.appendChild(n);
+  return n;
+}
+const root=add(document.body,'main','root');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+const boxes=[];
+for (const mode of ['normal','single']) {
+  const wrap=add(root,'div','wrap'), row=add(wrap,'div','row');
+  add(row,'div','label');
+  const item=add(row,'div','item '+mode);
+  item.textContent='long word '.repeat(15);
+  boxes.push(wrap,row,item);
+}
+root.dataset.widths=boxes.map(el=>el.getBoundingClientRect().width).join(',');
+"#,
+    );
+    let out = directory.path().join("expanded.json");
+    let report = directory.path().join("report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let main = find_element_by_tag(&root, "main").expect("main");
+    assert_eq!(
+        main["props"]["data-widths"]["value"],
+        "240,240,204,240,240,204",
+        "{}",
+        report_json(&report)["measurementReads"]
+    );
+}

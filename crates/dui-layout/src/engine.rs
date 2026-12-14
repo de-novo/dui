@@ -303,6 +303,39 @@ struct Record {
     overflow_y: Option<String>,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ItemContext {
+    Flow,
+    FlexRow,
+    OtherItem,
+}
+
+impl ItemContext {
+    fn children_of(parent: &Style) -> Self {
+        match (parent.display, parent.flex_direction) {
+            (Display::Flex, FlexDirection::Row | FlexDirection::RowReverse) => Self::FlexRow,
+            (Display::Flex | Display::Grid, _) => Self::OtherItem,
+            (Display::Block | Display::FlowRoot | Display::None, _) => Self::Flow,
+        }
+    }
+
+    fn resolve_row_basis(self, item: &mut Style) {
+        // During intrinsic sizing, an indefinite row makes a percentage basis
+        // fall back to content. For an explicit zero width the preferred
+        // contribution is already zero, as is the basis once the row is sized.
+        // Keep percentage widths indefinite and let min/max and padding apply.
+        if self == Self::FlexRow
+            && item.size.width == Dimension::length(0.0)
+            && item.flex_basis == Dimension::percent(0.0)
+            && !matches!(item.position, Position::Absolute | Position::Fixed)
+            && !item.item_is_compressible_replaced
+            && item.aspect_ratio.is_none()
+        {
+            item.flex_basis = Dimension::length(0.0);
+        }
+    }
+}
+
 struct Builder<'a> {
     env: LayoutEnvironment,
     tree: TaffyTree<LeafContext>,
@@ -313,7 +346,7 @@ struct Builder<'a> {
     table_row_column: Option<usize>,
     table_roles: BTreeMap<u64, TableRole>,
     table_caption_bottom: BTreeSet<u64>,
-    child_item_context: Vec<bool>,
+    child_item_context: ItemContext,
     root_line_height: Option<f64>,
     root_element_seen: bool,
     inline_facts: LayoutFacts,
@@ -5026,16 +5059,17 @@ impl<'a> Builder<'a> {
         {
             taffy_style.aspect_ratio = Some((natural_width / natural_height) as f32);
         }
+        self.child_item_context.resolve_row_basis(&mut taffy_style);
         let display = keyword(&style.values, sm::StyleProperty::Display)
             .unwrap_or_else(|| default_display(tag.as_deref().unwrap_or("div")));
         let no_wrap = matches!(display, "inline-flex")
             || matches!(text_style.white_space.as_str(), "nowrap" | "pre");
-        let preserve_boundary_space = self.child_item_context.last().copied().unwrap_or(false)
+        let preserve_boundary_space = self.child_item_context != ItemContext::Flow
             && matches!(display, "inline" | "inline-block" | "inline-flex");
         let text =
             collapse_leaf_white_space(&text, &text_style.white_space, preserve_boundary_space);
         if display == "block"
-            && !self.child_item_context.last().copied().unwrap_or(false)
+            && self.child_item_context == ItemContext::Flow
             && style.values.get(&sm::StyleProperty::Width).is_none_or(
                 |value| matches!(value, sm::StyleValue::Keyword { value } if value == "auto"),
             )
@@ -5605,7 +5639,7 @@ impl<'a> Builder<'a> {
     ) -> Vec<NodeId> {
         let mut children = Vec::new();
         let mut inline_run: Vec<FlowInlineNode<'_>> = Vec::new();
-        let child_items = self.child_item_context.last().copied().unwrap_or(false);
+        let child_items = self.child_item_context != ItemContext::Flow;
         let mut index = 0usize;
         while index < element.children.len() {
             let child = &element.children[index];
@@ -5725,7 +5759,7 @@ impl<'a> Builder<'a> {
         let display = keyword(&style.values, sm::StyleProperty::Display)
             .unwrap_or_else(|| default_display(&element.tag));
         if display == "contents" && display_contents_flattens_tag(&element.tag) {
-            let parent_item_context = self.child_item_context.last().copied().unwrap_or(false);
+            let parent_item_context = self.child_item_context != ItemContext::Flow;
             let independent_children = element
                 .children
                 .iter()
@@ -5860,8 +5894,9 @@ impl<'a> Builder<'a> {
             }
         }
         let child_parent_placeholder = None;
-        self.child_item_context
-            .push(matches!(taffy_style.display, Display::Flex | Display::Grid));
+        self.child_item_context.resolve_row_basis(&mut taffy_style);
+        let previous_context = self.child_item_context;
+        self.child_item_context = ItemContext::children_of(&taffy_style);
         if matches!(
             role,
             Some(
@@ -5879,7 +5914,7 @@ impl<'a> Builder<'a> {
         } else {
             children.extend(self.build_children_with_anonymous_tables(element, &style));
         }
-        self.child_item_context.pop();
+        self.child_item_context = previous_context;
         if let Some(previous) = previous_row_column {
             self.table_row_column = previous;
         }
@@ -8518,7 +8553,7 @@ fn layout_impl(
         table_row_column: None,
         table_roles: BTreeMap::new(),
         table_caption_bottom: BTreeSet::new(),
-        child_item_context: Vec::new(),
+        child_item_context: ItemContext::Flow,
         root_line_height: None,
         root_element_seen: false,
         inline_facts: LayoutFacts::new(),
@@ -10495,6 +10530,65 @@ mod tests {
             (height - expected).abs() < 0.001,
             "line-height: normal must keep shaped fallback metrics; expected {expected}, got {height}"
         );
+    }
+
+    #[test]
+    fn flex_row_intrinsic_width_respects_a_definite_zero_preferred_width() {
+        use sm::StyleProperty as P;
+        let percent = |value| length(value, sm::LengthUnit::Percent);
+        for (direction, width, minimum, expected_table, expected_item) in [
+            ("row", px(0.0), 0.0, 240.0, 204.0),
+            ("row-reverse", px(0.0), 340.0, 376.0, 340.0),
+            ("row", keyword("auto"), 0.0, 556.0, 520.0),
+            ("row", percent(0.0), 0.0, 556.0, 520.0),
+            ("column", px(0.0), 0.0, 240.0, 0.0),
+        ] {
+            let mut wide = element("wide", "div", vec![]);
+            wide.style.extend([
+                declaration(P::Width, px(520.0)),
+                declaration(P::Height, px(20.0)),
+            ]);
+            let mut item = element("item", "div", vec![sm::Node::Element(wide)]);
+            item.style.extend([
+                declaration(P::Width, width),
+                declaration(P::MinWidth, px(minimum)),
+                declaration(P::FlexBasis, percent(0.0)),
+                declaration(P::Grow, sm::StyleValue::Number { value: 1.0 }),
+                declaration(P::OverflowX, keyword("hidden")),
+            ]);
+            let mut label = element("label", "div", vec![]);
+            label.style.extend([
+                declaration(P::Width, px(36.0)),
+                declaration(P::Shrink, sm::StyleValue::Number { value: 0.0 }),
+            ]);
+            let mut row = displayed(
+                element(
+                    "row",
+                    "div",
+                    vec![sm::Node::Element(label), sm::Node::Element(item)],
+                ),
+                "flex",
+            );
+            row.style
+                .push(declaration(P::Direction, keyword(direction)));
+            let mut table = displayed(
+                element("table", "div", vec![sm::Node::Element(row)]),
+                "table",
+            );
+            table.style.push(declaration(P::MinWidth, percent(100.0)));
+            let mut root = element("root", "div", vec![sm::Node::Element(table)]);
+            root.style.push(declaration(P::Width, px(240.0)));
+            let tree = layout_test_tree(root);
+            assert_eq!(
+                box_by_id(&tree, "table").width,
+                expected_table,
+                "{direction}"
+            );
+            assert_eq!(box_by_id(&tree, "row").width, expected_table);
+            assert_eq!(box_by_id(&tree, "item").width, expected_item);
+            assert_eq!(box_by_id(&tree, "item").height, 20.0);
+            assert_eq!(box_by_id(&tree, "wide").width, 520.0);
+        }
     }
 
     #[test]
