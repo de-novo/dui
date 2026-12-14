@@ -170,6 +170,8 @@ CLI 对该快照应用构建后的样式级联和共享布局引擎。`deliveryT
 
 执行后的元素可以带有 `data-dui-scroll-left`、`data-dui-scroll-top`、`data-dui-scroll-max-left` 和 `data-dui-scroll-max-top` 字面量属性。转换器会丢弃应用自行设置的同名保留属性。仅当选定状态下两个轴的范围均已测得且位置非零时，才记录局部滚动位置。恢复后会核对两个轴的实际位置。屏幕仍标记为 `layout-read-unknown`，并排除在比较之外。
 
+对于 `height: calc(100% - 1px)` 等常规流中的高度，共享布局使用父元素确定的[内容盒高度](https://www.w3.org/TR/css-sizing-3/#box-sizing)。布局先应用固定的最小和最大高度，再为 `border-box` 减去上下内边距和边框。模型保留层叠胜出的声明。如果父元素高度为自动、所需的边距或约束不确定，或子树被隐藏，计算结果保持未解析。如果布局改变了计算基准，组件会禁用这些计算并重新布局一次。
+
 [遮罩层](https://www.w3.org/TR/css-masking-1/#the-mask-image-rendering-model)影响绘制结果。标准和受支持的带前缀遮罩层声明保留绘制诊断，同时允许测量 CSS 盒子。仅当原始声明列表与模型一致、没有竞争的内联简写或重复声明，且没有未知样式表或可能启用动画的重要规则可以覆盖它时，测量桥才会排除内联 [`animation-name: none`](https://www.w3.org/TR/css-animations-1/#animation-name) 对测量的影响。此判定仅用于几何测量，保留动画证据。
 
 即使 `@keyframes` 可能写入 `--gap`，与该变量无关的 `height: 100%` 仍然有效。展开阶段沿祖先链解析自定义属性时会检查动画可能写入的值。受动画影响的值仍然未知，因此 `width: var(--gap, 42px)` 不能直接使用回退值。通过其他变量间接引用时也遵循此规则。本地声明可以替换继承值。若检查过程中动画名称本身需要变量替换，则保留未确定的依赖关系以避免递归。旧模型的 `propertiesUnknown` 标记仍会阻止确认全部属性。

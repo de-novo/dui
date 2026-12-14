@@ -297,6 +297,7 @@ struct Record {
     column_gap: Option<f64>,
     width_auto: Option<bool>,
     height_auto: Option<bool>,
+    percentage_height_basis: bool,
     border_box: bool,
     overflow_x: Option<String>,
     overflow_y: Option<String>,
@@ -816,7 +817,6 @@ fn parse_calc_length_parts(
     (px.is_finite() && percent.is_finite()).then_some((px, percent))
 }
 
-#[cfg(test)]
 fn parse_calc_length(
     text: &str,
     env: LayoutEnvironment,
@@ -2689,7 +2689,7 @@ fn neutralize_replaced_size(style: &mut ComputedStyle, reason: &str) {
     style.values.remove(&sm::StyleProperty::AspectRatio);
 }
 
-fn vertical_align_length_percent(value: &sm::StyleValue) -> bool {
+fn length_contains_percentage(value: &sm::StyleValue) -> bool {
     match value {
         sm::StyleValue::Length { unit, .. } => *unit == sm::LengthUnit::Percent,
         sm::StyleValue::Clamp {
@@ -2699,12 +2699,12 @@ fn vertical_align_length_percent(value: &sm::StyleValue) -> bool {
         } => [min, preferred, max]
             .iter()
             .any(|length| length.unit == sm::LengthUnit::Percent),
-        sm::StyleValue::Token { resolved, .. } => resolved
-            .as_deref()
-            .is_some_and(vertical_align_length_percent),
+        sm::StyleValue::Token { resolved, .. } => {
+            resolved.as_deref().is_some_and(length_contains_percentage)
+        }
         sm::StyleValue::Unresolved { refinement, .. } => refinement
             .as_deref()
-            .is_some_and(vertical_align_length_percent),
+            .is_some_and(length_contains_percentage),
         _ => false,
     }
 }
@@ -2723,7 +2723,7 @@ fn vertical_align_length_offset(
     if matches!(value, sm::StyleValue::Keyword { .. }) {
         return Ok(0.0);
     }
-    if vertical_align_length_percent(value) && env.font.lh.is_none() {
+    if length_contains_percentage(value) && env.font.lh.is_none() {
         return Err("percentage vertical-align requires a proven line-height".to_owned());
     }
     value_length_px(value, env, font_size, env.font.lh.unwrap_or(0.0))
@@ -5175,6 +5175,7 @@ impl<'a> Builder<'a> {
             .or(Some(font_size)),
             width_auto: css_size_auto(&style.values, sm::StyleProperty::Width),
             height_auto: css_size_auto(&style.values, sm::StyleProperty::Height),
+            percentage_height_basis: height_basis_uses_percentage(&style.values),
             border_box: keyword(&style.values, sm::StyleProperty::BoxSizing) == Some("border-box"),
             overflow_x: keyword(&style.values, sm::StyleProperty::OverflowX).map(str::to_owned),
             overflow_y: keyword(&style.values, sm::StyleProperty::OverflowY).map(str::to_owned),
@@ -5387,6 +5388,7 @@ impl<'a> Builder<'a> {
             column_gap: None,
             width_auto: None,
             height_auto: None,
+            percentage_height_basis: false,
             border_box: false,
             overflow_x: None,
             overflow_y: None,
@@ -5461,6 +5463,7 @@ impl<'a> Builder<'a> {
             column_gap: None,
             width_auto: None,
             height_auto: None,
+            percentage_height_basis: false,
             border_box: false,
             overflow_x: None,
             overflow_y: None,
@@ -6001,6 +6004,7 @@ impl<'a> Builder<'a> {
             .or(Some(font_size)),
             width_auto: css_size_auto(&style.values, sm::StyleProperty::Width),
             height_auto: css_size_auto(&style.values, sm::StyleProperty::Height),
+            percentage_height_basis: height_basis_uses_percentage(&style.values),
             border_box: keyword(&style.values, sm::StyleProperty::BoxSizing) == Some("border-box"),
             overflow_x: keyword(&style.values, sm::StyleProperty::OverflowX).map(str::to_owned),
             overflow_y: keyword(&style.values, sm::StyleProperty::OverflowY).map(str::to_owned),
@@ -7299,6 +7303,170 @@ fn dimension_resolution_is_proven(record: &Record, horizontal: bool) -> bool {
         .any(|entry| prefixes.iter().any(|prefix| entry.starts_with(prefix)))
 }
 
+// Check the original lengths before lowering. A clamp with percentage
+// terms can otherwise look like a fixed length in the layout tree.
+fn height_basis_uses_percentage(values: &BTreeMap<sm::StyleProperty, sm::StyleValue>) -> bool {
+    use sm::StyleProperty as P;
+    [
+        P::Height,
+        P::MinHeight,
+        P::MaxHeight,
+        P::PaddingTop,
+        P::PaddingBottom,
+        P::BorderTopWidth,
+        P::BorderBottomWidth,
+    ]
+    .iter()
+    .any(|property| values.get(property).is_some_and(length_contains_percentage))
+}
+
+// CSS Sizing 3 §3.3. A definite height supplies the content-box basis.
+// Use only independent lengths: an earlier layout of an auto-sized ancestor
+// may already depend on the child whose percentage we are trying to resolve.
+fn independent_content_height(parent: &Record, style: &Style) -> Option<f64> {
+    use taffy::style::{ExpandedLengthPercentage, ExpandedLengthPercentageAuto};
+    if !matches!(
+        parent.display.as_deref(),
+        Some("block" | "inline-block" | "flex" | "inline-flex" | "flow-root")
+    ) || parent.height_auto != Some(false)
+        || parent.percentage_height_basis
+        || parent.column_count.is_some()
+        || parent.column_width.is_some()
+        || parent.unresolved.iter().any(|entry| {
+            crate::unresolved_entry_property(entry).is_none_or(crate::property_affects_geometry)
+        })
+    {
+        return None;
+    }
+    let limit = |v: LengthPercentageAuto, default| match v.expand() {
+        ExpandedLengthPercentageAuto::Auto => Some(default),
+        ExpandedLengthPercentageAuto::Length(px) if px.is_finite() => Some(px),
+        _ => None,
+    };
+    let mut height = style.size.height.into_option()?;
+    if !height.is_finite() {
+        return None;
+    }
+    height = height
+        .min(limit(style.max_size.height, f32::INFINITY)?)
+        .max(limit(style.min_size.height, 0.0)?);
+    if style.box_sizing == BoxSizing::BorderBox {
+        for edge in [
+            style.padding.top,
+            style.padding.bottom,
+            style.border.top,
+            style.border.bottom,
+        ] {
+            let ExpandedLengthPercentage::Length(px) = edge.expand() else {
+                return None;
+            };
+            if !px.is_finite() || px < 0.0 {
+                return None;
+            }
+            height -= px;
+        }
+    }
+    Some(f64::from(height.max(0.0)))
+}
+
+fn pending_flow_height(record: &Record) -> Option<&str> {
+    if record.unresolved_values.is_empty()
+        || matches!(record.position.as_deref(), Some("absolute" | "fixed"))
+        || record
+            .unresolved
+            .iter()
+            .any(|s| s.starts_with("position:") || s.starts_with("display:"))
+    {
+        return None;
+    }
+    let sm::StyleValue::Unresolved { text, reason, .. } =
+        record.unresolved_values.get(&sm::StyleProperty::Height)?
+    else {
+        return None;
+    };
+    (text.contains('%') && reason == sm::PENDING_CSS_CALCULATION).then_some(text)
+}
+
+// Records are built children first. Resolve outer heights first so a nested
+// calculation can use a resolved height without a speculative layout pass.
+fn resolve_flow_heights(builder: &mut Builder<'_>) -> Result<BTreeMap<u64, f64>, LayoutError> {
+    let mut bases = BTreeMap::new();
+    if !builder
+        .records
+        .iter()
+        .any(|record| pending_flow_height(record).is_some())
+    {
+        return Ok(bases);
+    }
+    let indices: BTreeMap<_, _> = builder
+        .records
+        .iter()
+        .enumerate()
+        .map(|(i, r)| (u64::from(r.taffy), i))
+        .collect();
+    for i in (0..builder.records.len()).rev() {
+        let record = &builder.records[i];
+        let Some(text) = pending_flow_height(record) else {
+            continue;
+        };
+        let Some(parent) = record
+            .parent
+            .and_then(|id| indices.get(&u64::from(id)))
+            .map(|&idx| &builder.records[idx])
+        else {
+            continue;
+        };
+        let style_for = |r: &Record| {
+            builder
+                .tree
+                .style(r.taffy)
+                .map_err(|e| LayoutError(e.to_string()))
+        };
+        let Some(basis) = independent_content_height(parent, style_for(parent)?) else {
+            continue;
+        };
+        // Suppressed subtrees have no containing box to compare against.
+        let mut cursor = Some(record);
+        let mut hidden = false;
+        while let Some(ancestor) = cursor {
+            if style_for(ancestor)?.display == Display::None {
+                hidden = true;
+                break;
+            }
+            cursor = ancestor
+                .parent
+                .and_then(|id| indices.get(&u64::from(id)))
+                .map(|&idx| &builder.records[idx]);
+        }
+        if hidden {
+            continue;
+        }
+        let mut env = builder.env;
+        env.font = record.font;
+        let Some(px) = parse_calc_length(text, env, record.font_size, basis) else {
+            continue;
+        };
+        let height = px.max(0.0) as f32;
+        if !height.is_finite() {
+            continue;
+        }
+        bases.insert(u64::from(parent.taffy), basis);
+        let mut style = style_for(record)?.clone();
+        style.size.height = Dimension::length(height);
+        builder
+            .tree
+            .set_style(record.taffy, style)
+            .map_err(|e| LayoutError(e.to_string()))?;
+        let record = &mut builder.records[i];
+        record.height_auto = Some(false);
+        record.unresolved_values.remove(&sm::StyleProperty::Height);
+        record
+            .unresolved
+            .retain(|entry| !entry.starts_with("height:"));
+    }
+    Ok(bases)
+}
+
 // CSS Values 4 resolves a length-percentage calc once its percentage basis is definite:
 // <https://www.w3.org/TR/css-values-4/#calc-computed-value>. For absolutely positioned boxes the
 // containing block is the padding box of the nearest positioned ancestor (CSS Sizing 3 §2.1,
@@ -7345,6 +7513,11 @@ fn resolve_absolute_percentage_calcs(
             let Some(text) = unresolved_calc_text(value) else {
                 continue;
             };
+            // min/max can select a constant branch at zero even if the
+            // actual expression depends on an unknown percentage basis.
+            if !absolute && *property == sm::StyleProperty::Height && text.contains('%') {
+                continue;
+            }
             let basis = if horizontal {
                 basis_width
             } else {
@@ -8261,7 +8434,7 @@ pub fn layout_model_with_facts(
     input: &LayoutInput,
     measurer: &mut dyn TextMeasurer,
 ) -> Result<(BoxTree, LayoutFacts), LayoutError> {
-    layout_impl(model, input, measurer, &BTreeSet::new())
+    layout_impl(model, input, measurer, &BTreeSet::new(), true)
 }
 
 /// Lay out auto-width grids with proven horizontal inline-size containment.
@@ -8273,7 +8446,7 @@ pub fn layout_model_with_inline_containment(
     measurer: &mut dyn TextMeasurer,
     ids: &BTreeSet<String>,
 ) -> Result<(BoxTree, LayoutFacts), LayoutError> {
-    match layout_impl(model, input, measurer, ids) {
+    match layout_impl(model, input, measurer, ids, true) {
         Err(_) if !ids.is_empty() => layout_model_with_facts(model, input, measurer),
         result => result,
     }
@@ -8284,6 +8457,7 @@ fn layout_impl(
     input: &LayoutInput,
     measurer: &mut dyn TextMeasurer,
     ids: &BTreeSet<String>,
+    resolve_flow: bool,
 ) -> Result<(BoxTree, LayoutFacts), LayoutError> {
     let component = model
         .components
@@ -8373,6 +8547,11 @@ fn layout_impl(
         width: AvailableSpace::Definite(input.width as f32),
         height: AvailableSpace::Definite(input.height as f32),
     };
+    let bases = if resolve_flow {
+        resolve_flow_heights(&mut builder)?
+    } else {
+        BTreeMap::new()
+    };
     builder.prepare_containment(ids)?;
     builder.compute_layout(root, available)?;
     if !builder.tables.is_empty() {
@@ -8420,6 +8599,20 @@ fn layout_impl(
     }
     if constrain_multicol_heights(&mut builder)? {
         builder.compute_layout(root, available)?;
+    }
+    // Flex negotiation, intrinsic sizing or a later constraint can change
+    // the used height. Discard the entire dependent layout in that case.
+    // The retry leaves all in-flow percentage calculations unresolved.
+    for (id, basis) in bases {
+        let layout = builder
+            .tree
+            .layout(NodeId::from(id))
+            .map_err(|error| LayoutError(error.to_string()))?;
+        let actual = layout_content_height(layout);
+        if (actual - basis).abs() > 0.0001 || !actual.is_finite() {
+            drop(builder);
+            return layout_impl(model, input, measurer, ids, false);
+        }
     }
     prepare_inline_out_of_flow(&mut builder)?;
     let mut root_box = absolute_root_box(&builder, root)?;
@@ -11587,6 +11780,178 @@ mod tests {
                 .any(|entry| entry.starts_with("maxWidth:")),
             "{child_box:?}"
         );
+    }
+
+    fn flow_calc(text: &str) -> sm::StyleValue {
+        sm::StyleValue::Unresolved {
+            reason: sm::PENDING_CSS_CALCULATION.into(),
+            text: text.into(),
+            refinement: None,
+        }
+    }
+
+    #[test]
+    fn flow_height_uses_constrained_content_box_before_laying_out_descendants() {
+        use sm::StyleProperty as P;
+        for (sizing, min, max, expected) in [
+            ("border-box", 0.0, 100.0, 24.0),
+            ("content-box", 0.0, 100.0, 31.0),
+            ("border-box", 40.0, 100.0, 32.0),
+            ("border-box", 0.0, 30.0, 22.0),
+            ("border-box", 36.0, 30.0, 28.0),
+            ("border-box", 0.0, 5.0, 0.0),
+        ] {
+            let mut inner = element("inner", "div", vec![]);
+            inner
+                .style
+                .push(declaration(P::Height, flow_calc("calc(50% + 1px)")));
+            let mut child = element("child", "div", vec![sm::Node::Element(inner)]);
+            child
+                .style
+                .push(declaration(P::Height, flow_calc("calc(100% - 1px)")));
+            let mut parent = element("parent", "div", vec![sm::Node::Element(child)]);
+            parent.style.extend([
+                declaration(P::BoxSizing, keyword(sizing)),
+                declaration(P::Height, px(32.0)),
+                declaration(P::MinHeight, px(min)),
+                declaration(P::MaxHeight, px(max)),
+                declaration(P::PaddingTop, px(3.0)),
+                declaration(P::PaddingBottom, px(3.0)),
+                declaration(P::BorderBottomWidth, px(1.0)),
+            ]);
+            let tree = layout_test_tree(parent);
+            for (id, h) in [("child", expected), ("inner", expected * 0.5 + 1.0)] {
+                let node = box_by_id(&tree, id);
+                assert!(
+                    node.unresolved.is_empty() && (node.height - h).abs() < 0.01,
+                    "{sizing} {min} {max} {id}: {node:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn flow_height_rejects_unproven_bases_and_unknown_cascade_values() {
+        use sm::StyleProperty as P;
+        let relative_clamp = sm::StyleValue::Clamp {
+            min: sm::Length {
+                value: 10.0,
+                unit: sm::LengthUnit::Px,
+            },
+            preferred: sm::Length {
+                value: 50.0,
+                unit: sm::LengthUnit::Percent,
+            },
+            max: sm::Length {
+                value: 80.0,
+                unit: sm::LengthUnit::Px,
+            },
+        };
+        for (height, extra, child) in [
+            (relative_clamp.clone(), None, flow_calc("calc(100% - 1px)")),
+            (
+                px(50.0),
+                Some(declaration(P::MaxHeight, relative_clamp.clone())),
+                flow_calc("calc(100% - 1px)"),
+            ),
+            (
+                px(50.0),
+                Some(declaration(P::PaddingBottom, relative_clamp)),
+                flow_calc("calc(100% - 1px)"),
+            ),
+            (keyword("auto"), None, flow_calc("calc(100% - 1px)")),
+            (keyword("auto"), None, flow_calc("calc(max(100%, 24px))")),
+            (
+                length(80.0, sm::LengthUnit::Percent),
+                None,
+                flow_calc("calc(100% - 1px)"),
+            ),
+            (
+                px(50.0),
+                Some(declaration(
+                    P::PaddingTop,
+                    length(10.0, sm::LengthUnit::Percent),
+                )),
+                flow_calc("calc(100% - 1px)"),
+            ),
+            (
+                px(50.0),
+                Some(declaration(
+                    P::MaxHeight,
+                    length(75.0, sm::LengthUnit::Percent),
+                )),
+                flow_calc("calc(100% - 1px)"),
+            ),
+            (
+                px(50.0),
+                Some(declaration(
+                    P::BorderBottomWidth,
+                    flow_calc("calc(var(--gap))"),
+                )),
+                flow_calc("calc(100% - 1px)"),
+            ),
+            (px(50.0), None, flow_calc("calc(100% - var(--gap))")),
+            (
+                px(50.0),
+                None,
+                sm::StyleValue::Unresolved {
+                    reason: "unproven cascade".into(),
+                    text: "calc(100% - 1px)".into(),
+                    refinement: None,
+                },
+            ),
+        ] {
+            let mut item = element("item", "div", vec![]);
+            item.style.push(declaration(P::Height, child));
+            let mut parent = element("parent", "div", vec![sm::Node::Element(item)]);
+            parent.style.extend([
+                declaration(P::Height, height),
+                declaration(P::BoxSizing, keyword("border-box")),
+            ]);
+            parent.style.extend(extra);
+            let tree = layout_test_tree(parent);
+            let node = box_by_id(&tree, "item");
+            assert!(
+                node.unresolved.iter().any(|e| e.starts_with("height:")),
+                "{node:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn flow_height_does_not_use_a_flex_items_provisional_main_size() {
+        use sm::StyleProperty as P;
+        for direction in ["row", "column", "column-reverse"] {
+            let mut item = element("item", "div", vec![]);
+            item.style
+                .push(declaration(P::Height, flow_calc("calc(100% - 1px)")));
+            let mut parent = displayed(
+                element("parent", "div", vec![sm::Node::Element(item)]),
+                "inline-flex",
+            );
+            parent.style.push(declaration(P::Height, px(40.0)));
+            let mut outer = displayed(
+                element("outer", "div", vec![sm::Node::Element(parent)]),
+                "flex",
+            );
+            outer.style.extend([
+                declaration(P::Height, px(20.0)),
+                declaration(P::Direction, keyword(direction)),
+            ]);
+            let tree = layout_test_tree(outer);
+            let node = box_by_id(&tree, "item");
+            if direction == "row" {
+                assert!(
+                    node.unresolved.is_empty() && (node.height - 39.0).abs() < 0.01,
+                    "{node:?}"
+                );
+            } else {
+                assert!(
+                    node.unresolved.iter().any(|e| e.starts_with("height:")),
+                    "{node:?}"
+                );
+            }
+        }
     }
 
     #[test]

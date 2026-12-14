@@ -2198,6 +2198,10 @@ pub enum StyleProperty {
     ListStyleType,
 }
 
+/// The winning declaration is known, but CSS math still needs a length basis.
+/// Other unresolved reasons (such as uncertain cascade winners) are not this proof.
+pub const PENDING_CSS_CALCULATION: &str = "CSS calculation requires cascade-time evaluation";
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
 pub enum StyleValue {
