@@ -2916,6 +2916,31 @@ fn screen_media_type_state(query: &str) -> Tri {
     }
 }
 
+/// The stored cascade preserves legacy device features as unsupported tokens.
+/// Only a selected output device can discharge a simple pixel comparison.
+fn device_feature_matches(feature: &str, viewport: Option<Viewport>) -> Option<bool> {
+    let (width, height) = viewport?.media.screen_size?;
+    let (name, raw) = feature.strip_prefix("media-feature:")?.split_once(':')?;
+    let name = name.trim();
+    let value = raw.trim().strip_suffix("px")?;
+    if !value.bytes().all(|b| b.is_ascii_digit() || b == b'.') || value.ends_with('.') {
+        return None;
+    }
+    let threshold = value.parse::<f64>().ok().filter(|v| v.is_finite())?;
+    let (op, axis) = name.split_once("device-")?;
+    let actual = f64::from(match axis {
+        "width" => width,
+        "height" => height,
+        _ => return None,
+    });
+    match op {
+        "min-" => Some(actual >= threshold),
+        "max-" => Some(actual <= threshold),
+        "" => Some(actual == threshold),
+        _ => None,
+    }
+}
+
 pub(crate) fn media_state(
     condition: &sm::BuiltCssMediaCondition,
     viewport: Option<Viewport>,
@@ -3157,12 +3182,17 @@ pub(crate) fn media_state(
         }
     }
     let logic_evidence = format!("media-logic:{}", condition.query);
-    let unsupported: Vec<_> = condition
-        .unsupported
-        .iter()
-        .filter(|item| !(parsed_width.is_some() && **item == logic_evidence))
-        .cloned()
-        .collect();
+    let mut unsupported = Vec::new();
+    for item in &condition.unsupported {
+        if parsed_width.is_some() && *item == logic_evidence {
+            continue;
+        }
+        match device_feature_matches(item, viewport) {
+            Some(true) => {}
+            Some(false) => return (Tri::No, Vec::new()),
+            None => unsupported.push(item.clone()),
+        }
+    }
     if !unsupported.is_empty() {
         // A proven-false conjunct falsifies the whole `and` query even when another
         // conjunct is unknown. Unknown top-level logic itself was not reduced to a
@@ -10332,6 +10362,36 @@ mod tests {
         assert_eq!(media_state(&query, Some(viewport), None).0, Tri::Yes);
         let nested = dui_css::cascade::media_condition("(width: min(20px,30px)),(hover)");
         assert_eq!(media_state(&nested, Some(viewport), None).0, Tri::Maybe);
+    }
+
+    #[test]
+    fn device_media_needs_screen_evidence_and_keeps_viewport_separate() {
+        let mut viewport = crate::Viewport {
+            width: 390.0,
+            height: Some(844.0),
+            initial_font_size: 16.0,
+            color_scheme: None,
+            media: crate::MediaEnvironment::default(),
+        };
+        let evaluate =
+            |query, v| media_state(&dui_css::cascade::media_condition(query), Some(v), None).0;
+        let query = "screen and (min-device-width: 1921px)";
+        assert_eq!(evaluate(query, viewport), Tri::Maybe);
+        viewport.media.screen_size = Some((1921, 1080));
+        for (query, expected) in [
+            (query, Tri::Yes),
+            ("(max-device-width:1920.5px)", Tri::No),
+            ("(device-height:1080px) and (max-width:390px)", Tri::Yes),
+            ("(min-device-height:1081px)", Tri::No),
+            ("(width:1921px)", Tri::No),
+            ("(device-width:1921px) and (unknown:1)", Tri::Maybe),
+            ("(device-height:50vh)", Tri::Maybe),
+            ("(device-width:1.2.3px)", Tri::Maybe),
+            ("not (device-width:1921px)", Tri::Maybe),
+            ("(max-device-height:1079px),(device-width:1921px)", Tri::Yes),
+        ] {
+            assert_eq!(evaluate(query, viewport), expected, "{query}");
+        }
     }
 
     #[test]

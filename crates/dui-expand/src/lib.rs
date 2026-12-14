@@ -22,6 +22,9 @@ use std::rc::Rc;
 /// desktop baseline used by the verification oracle.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct MediaEnvironment {
+    /// Output device dimensions in CSS pixels, independent of the layout viewport.
+    /// A static viewport alone supplies no evidence about the device.
+    pub screen_size: Option<(u32, u32)>,
     pub hover: sm::MediaHover,
     pub pointer: sm::MediaPointer,
     pub prefers_reduced_motion: sm::MediaReducedMotion,
@@ -30,6 +33,7 @@ pub struct MediaEnvironment {
 impl Default for MediaEnvironment {
     fn default() -> Self {
         Self {
+            screen_size: None,
             hover: sm::MediaHover::Hover,
             pointer: sm::MediaPointer::Fine,
             prefers_reduced_motion: sm::MediaReducedMotion::NoPreference,

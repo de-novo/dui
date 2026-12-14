@@ -546,6 +546,29 @@ fn walk<S: Stylesheet + ?Sized>(
 
 type CollectedDeclaration = ((u32, u32), m::BuiltCssDeclaration);
 
+/// CSS Overflow 3 §3.1. Reject a malformed literal as a whole before either
+/// axis competes. Unknown syntax and substitutions remain cascade evidence.
+fn invalid_literal_overflow(property: &str, raw: &str) -> bool {
+    let max_axes = match property {
+        "overflow" => 2,
+        "overflow-x" | "overflow-y" | "overflow-inline" | "overflow-block" => 1,
+        _ => return false,
+    };
+    let Some(words) = crate::syntax::declaration_keywords(raw) else {
+        return false;
+    };
+    let mut invalid = words.len() > max_axes;
+    for word in &words {
+        match word.as_str() {
+            "visible" | "hidden" | "clip" | "scroll" | "auto" | "overlay" => {}
+            "none" => invalid = true,
+            keyword if css_wide_keyword(keyword).is_some() => invalid |= words.len() != 1,
+            _ => return false,
+        }
+    }
+    invalid
+}
+
 fn collect_declarations<S: Stylesheet + ?Sized>(
     file: &S,
     block: Ast<'_>,
@@ -591,6 +614,9 @@ fn collect_declarations<S: Stylesheet + ?Sized>(
         } else {
             crate::properties::canonical_property_name(&parsed_name).to_owned()
         };
+        if !decl_error && invalid_literal_overflow(&name, raw.trim_end_matches(';')) {
+            continue;
+        }
         let from = m::StyleSource {
             syntax: m::StyleSyntax::Stylesheet,
             text: text.into(),
@@ -5253,6 +5279,61 @@ mod tests {
             find_longhand(".flow-bad", "flex-direction"),
             Some(m::StyleValue::Unresolved { .. })
         ));
+    }
+
+    #[test]
+    fn invalid_overflow_literals_do_not_replace_either_axis() {
+        let css = r#".x{overflow:clip scroll;overflow:none;overflow:hidden none!important;
+            overflow-x:NONE;overflow-y:auto hidden;overflow:auto scroll hidden;
+            overflow-inline:none;overflow-block:none;overflow:inherit visible}
+            .y{overflow-x:auto;overflow-y:hidden;overflow:NoNe/**/ !important}"#;
+        let file = crate::StylesheetFile::parse("bundle.css", css.to_owned()).expect("css");
+        let table = parse_file(&file).model;
+        assert_eq!(table.rules.len(), 2, "{:#?}", table.rules);
+        for (rule, expected) in table
+            .rules
+            .iter()
+            .zip([["clip", "scroll"], ["auto", "hidden"]])
+        {
+            let axes: Vec<_> = rule
+                .declarations
+                .iter()
+                .flat_map(|d| &d.longhands)
+                .collect();
+            assert_eq!(axes.len(), 2, "{axes:#?}");
+            for (axis, (name, keyword)) in axes
+                .iter()
+                .zip(["overflow-x", "overflow-y"].into_iter().zip(expected))
+            {
+                assert_eq!(axis.css_property, name);
+                assert!(
+                    matches!(&axis.value, m::StyleValue::Keyword { value } if value == keyword)
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn overflow_preserves_substitution_and_unfamiliar_values() {
+        for value in [
+            "var(--axis, none)",
+            "hidden var(--axis)",
+            "env(custom, none)",
+            "revert-layer",
+            "overlay",
+            "future-keyword",
+            "future(none)",
+        ] {
+            let css = format!(".x{{overflow:hidden;overflow:{value}}}");
+            let file = crate::StylesheetFile::parse("bundle.css", css).expect("css");
+            let table = parse_file(&file).model;
+            assert_eq!(table.rules[0].declarations.len(), 2, "{value}");
+        }
+        assert!(invalid_literal_overflow(
+            "overflow-x",
+            r"n\6f ne ! IMPORTANT"
+        ));
+        assert!(!invalid_literal_overflow("--overflow", "none"));
     }
 
     #[test]

@@ -3689,7 +3689,10 @@ fn media_screen_state(
                     height: viewport_height,
                     initial_font_size: 16.0,
                     color_scheme: None,
-                    media: dui_expand::MediaEnvironment::default(),
+                    media: dui_expand::MediaEnvironment {
+                        screen_size: viewport_height.map(|h| (viewport_width as u32, h as u32)),
+                        ..Default::default()
+                    },
                 };
                 match dui_expand::media_query_match(
                     &dui_css::cascade::media_condition(features),
@@ -7348,6 +7351,9 @@ pub fn prepare_model(
             .unwrap_or_else(|| height.unwrap_or(920.0));
         let mut execution_expand_options = expand_options.clone();
         execution_expand_options.settled_execution = true;
+        if let Some(viewport) = &mut execution_expand_options.viewport {
+            viewport.media.screen_size = Some((active_context.width, active_context.height));
+        }
         let mut read_time: Option<Value> = None;
         let mut input_boxes: Option<Value> = None;
         let mut input_lookups = Value::Array(Vec::new());

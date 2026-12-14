@@ -266,6 +266,24 @@ fn importance_tokens(src: &str) -> Option<Vec<ImportanceToken>> {
     Some(tokens)
 }
 
+/// Decode a list of literal keywords, excluding an optional importance suffix.
+/// Functions, including pending substitutions, are never literal lists.
+pub(crate) fn declaration_keywords(value: &str) -> Option<Vec<String>> {
+    let mut tokens = importance_tokens(value)?;
+    if matches!(tokens.as_slice(), [.., ImportanceToken::Bang { .. }, ImportanceToken::Ident { text }]
+        if text.eq_ignore_ascii_case("important"))
+    {
+        tokens.truncate(tokens.len() - 2);
+    }
+    tokens
+        .into_iter()
+        .map(|token| match token {
+            ImportanceToken::Ident { text } => Some(text.to_ascii_lowercase()),
+            ImportanceToken::Bang { .. } | ImportanceToken::Other => None,
+        })
+        .collect()
+}
+
 /// Split a parsed CSS declaration value into its value part and proven importance.
 /// CSS Cascade counts the last two non-whitespace tokens `!` and `important`
 /// (ASCII case-insensitive, after CSS escape decoding) as declaration metadata.
