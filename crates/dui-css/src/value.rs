@@ -2618,7 +2618,8 @@ mod tests {
     }
 }
 
-pub fn font_family_list(raw: &str) -> Option<String> {
+/// Validated family names in declaration order, retaining quotes and escaped commas.
+pub fn font_family_parts(raw: &str) -> Option<Vec<String>> {
     let mut parts = Vec::new();
     let mut current = String::new();
     let mut quote = None;
@@ -2705,6 +2706,11 @@ pub fn font_family_list(raw: &str) -> Option<String> {
             return None;
         }
     }
+    Some(parts)
+}
+
+pub fn font_family_list(raw: &str) -> Option<String> {
+    let parts = font_family_parts(raw)?;
     let parts: Vec<String> = parts
         .into_iter()
         .map(|part| {
