@@ -170,6 +170,8 @@ CLI 对该快照应用构建后的样式级联和共享布局引擎。`deliveryT
 
 执行后的元素可以带有 `data-dui-scroll-left`、`data-dui-scroll-top`、`data-dui-scroll-max-left` 和 `data-dui-scroll-max-top` 字面量属性。转换器会丢弃应用自行设置的同名保留属性。仅当选定状态下两个轴的范围均已测得且位置非零时，才记录局部滚动位置。恢复后会核对两个轴的实际位置。屏幕仍标记为 `layout-read-unknown`，并排除在比较之外。
 
+即使 `@keyframes` 可能写入 `--gap`，与该变量无关的 `height: 100%` 仍然有效。展开阶段沿祖先链解析自定义属性时会检查动画可能写入的值。受动画影响的值仍然未知，因此 `width: var(--gap, 42px)` 不能直接使用回退值。通过其他变量间接引用时也遵循此规则。本地声明可以替换继承值。若检查过程中动画名称本身需要变量替换，则保留未确定的依赖关系以避免递归。旧模型的 `propertiesUnknown` 标记仍会阻止确认全部属性。
+
 交叉观察器回调尚未触发时，布局反馈会使用回调前的当前属性。实际匹配的动画仍会阻止相关属性的判定。最终发布的展开结果保留执行稳定后的保守判定。内联尺寸与偏移量可使用已证明的继承自定义属性长度。[深度为 0 的平移](https://drafts.csswg.org/css-transforms-2/)仍保留包含块。[滚动锚定](https://drafts.csswg.org/css-scroll-anchoring-1/)不决定盒子尺寸。只有证明没有贡献时，才从[可滚动溢出区域](https://drafts.csswg.org/css-overflow-3/#scrollable)排除被裁剪的内容和固定定位的后代。外露文本和不确定的[包含块](https://drafts.csswg.org/css-position-3/#def-cb)仍可能阻止得出数值。
 
 **测量不确定时的网格预览。** 执行期间收到非有限测量值时，只有在最后一轮布局结束后，才可在未解析的 `gridTemplateColumns` 值的 `refinement` 中加入预览。原文、原因、来源和内联属性均保留。显式列列表中只有一个变量且替换后尺寸为非有限值时，预览可使用作者声明的单列回退值。若唯一含变量的 `calc()` 列无法解析，预览采用 `auto` 内在尺寸。每处近似都会记录 `unverified-grid-preview` 诊断。预览不参与应用测量，整个屏幕仍标记为 `layout-read-unknown` 并排除在比较之外。
