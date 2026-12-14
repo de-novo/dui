@@ -6885,6 +6885,98 @@ fn apply_automatic_table_widths(
     Ok(())
 }
 
+// A flex column may negotiate its auto height before its final inline size is
+// known. A percentage cap on a fit-content item can then wrap the child without
+// updating the height of its ancestors. Replay with the resolved column width
+// once, and discard the replay if it changes the basis itself.
+fn reflow_percentage_caps(
+    builder: &mut Builder<'_>,
+    root: NodeId,
+    available: Size<AvailableSpace>,
+) -> Result<(), LayoutError> {
+    let mut caps = Vec::new();
+    let mut seen = BTreeSet::new();
+    for record in &builder.records {
+        let Some(parent) = record.parent else {
+            continue;
+        };
+        let style = builder
+            .tree
+            .style(record.taffy)
+            .map_err(|e| LayoutError(e.to_string()))?;
+        let max = style.max_size.width;
+        if style.size.width != Dimension::fit_content()
+            || max.into_raw().tag() != LengthPercentageAuto::percent(1.0).into_raw().tag()
+            || style.position == Position::Absolute
+        {
+            continue;
+        }
+        let container = builder
+            .tree
+            .style(parent)
+            .map_err(|e| LayoutError(e.to_string()))?;
+        if !container.size.width.is_auto()
+            || container.box_sizing != BoxSizing::BorderBox
+            || container.display != Display::Flex
+            || !matches!(
+                container.flex_direction,
+                FlexDirection::Column | FlexDirection::ColumnReverse
+            )
+        {
+            continue;
+        }
+        let outer = builder
+            .tree
+            .layout(parent)
+            .map_err(|e| LayoutError(e.to_string()))?;
+        let inner = builder
+            .tree
+            .layout(record.taffy)
+            .map_err(|e| LayoutError(e.to_string()))?;
+        if !container.size.height.is_auto()
+            || !container.max_size.height.is_auto()
+            || inner.size.height <= outer.size.height + 0.001
+        {
+            continue;
+        }
+        let basis = outer.size.width;
+        if basis > 0.0 && basis.is_finite() && seen.insert(u64::from(parent)) {
+            caps.push((parent, basis, container.clone()));
+        }
+    }
+    if caps.is_empty() {
+        return Ok(());
+    }
+    for (id, basis, original) in &caps {
+        let mut style = original.clone();
+        style.size.width = Dimension::length(*basis);
+        builder
+            .tree
+            .set_style(*id, style)
+            .map_err(|e| LayoutError(e.to_string()))?;
+    }
+    builder.compute_layout(root, available)?;
+    for (parent, basis, _) in &caps {
+        let actual = builder
+            .tree
+            .layout(*parent)
+            .map_err(|e| LayoutError(e.to_string()))?
+            .size
+            .width;
+        if (actual - basis).abs() > 0.001 {
+            for (id, _, original) in caps {
+                builder
+                    .tree
+                    .set_style(id, original)
+                    .map_err(|e| LayoutError(e.to_string()))?;
+            }
+            builder.compute_layout(root, available)?;
+            break;
+        }
+    }
+    Ok(())
+}
+
 fn compute_tree_layout(
     tree: &mut TaffyTree<LeafContext>,
     root: NodeId,
@@ -6975,6 +7067,24 @@ fn compute_tree_layout(
                             ascent: fallback_line_height * 0.8,
                         }
                     };
+                    if style.size.width == Dimension::fit_content()
+                        && known_dimensions.width.is_none()
+                        && !min_content
+                        && let Some(limit) = width_limit
+                        && !context.inline_tokens.is_empty()
+                    {
+                        // The longest wrapped line can be shorter than the available
+                        // width. Shrink-to-fit clamps max-content, not that line.
+                        let (natural, _) = measure_inline_tokens(
+                            &context.inline_tokens,
+                            None,
+                            false,
+                            context.no_wrap,
+                            fallback_line_height,
+                            &[],
+                        );
+                        measured.width = measured.width.max(natural.min(limit));
+                    }
                     if min_content && measured.width > 0.0 {
                         measured =
                             measurer.measure(&context.text, &context.style, Some(measured.width));
@@ -8692,6 +8802,7 @@ fn layout_impl(
     if constrain_multicol_heights(&mut builder)? {
         builder.compute_layout(root, available)?;
     }
+    reflow_percentage_caps(&mut builder, root, available)?;
     // Flex negotiation, intrinsic sizing or a later constraint can change
     // the used height. Discard the entire dependent layout in that case.
     // The retry leaves all in-flow percentage calculations unresolved.
@@ -9846,6 +9957,61 @@ mod tests {
         );
         assert_eq!(collapse_leaf_white_space(" · ", "normal", false), "·");
         assert_eq!(collapse_leaf_white_space("\n  a  \n", "normal", true), "a");
+    }
+
+    #[test]
+    fn fit_content_uses_the_available_width_and_reflows_auto_column_height() {
+        use sm::StyleProperty as P;
+        let column = |id: &str, child: sm::Element| {
+            let mut node = displayed(element(id, "div", vec![sm::Node::Element(child)]), "flex");
+            node.style.extend([
+                declaration(P::Direction, keyword("column")),
+                declaration(P::BoxSizing, keyword("border-box")),
+                declaration(P::MinWidth, px(0.0)),
+            ]);
+            node
+        };
+        for (width, label) in [
+            (120.0, "longer words for wrapping in a box"),
+            (
+                180.0,
+                "a compact text sample that fills the parent over two lines",
+            ),
+        ] {
+            let mut leaf = element("label", "div", vec![text("copy", label)]);
+            leaf.style.extend([
+                declaration(P::BoxSizing, keyword("border-box")),
+                declaration(P::Width, keyword("fit")),
+                declaration(P::MaxWidth, length(100., sm::LengthUnit::Percent)),
+                declaration(P::FontSize, px(10.)),
+                declaration(P::LineHeight, px(14.)),
+            ]);
+            let mut bubble = column("bubble", leaf);
+            bubble.style.extend([
+                declaration(P::Width, keyword("fit")),
+                declaration(P::MaxWidth, length(70., sm::LengthUnit::Percent)),
+                declaration(P::AlignSelf, keyword("end")),
+            ]);
+            let mut outer = column("outer", column("row", bubble));
+            outer.style.extend([
+                declaration(P::Width, px(width)),
+                declaration(P::AlignItems, keyword("end")),
+            ]);
+            let tree = layout_test_tree(outer);
+            let row = box_by_id(&tree, "row");
+            let bubble = box_by_id(&tree, "bubble");
+            let label = box_by_id(&tree, "label");
+            assert!(
+                (label.width - width * 0.7).abs() < 0.01,
+                "{} {}",
+                label.width,
+                width
+            );
+            assert!(label.height >= 28.);
+            assert_eq!(bubble.height, label.height);
+            assert_eq!(row.height, bubble.height);
+            assert_eq!(tree.root.height, row.height);
+        }
     }
 
     #[test]

@@ -133,49 +133,62 @@ impl TextMeasurer for DeterministicTextMeasurer {
                 .map(|ch| self.grapheme_width(ch, size) + spacing)
                 .sum()
         };
-        let normalized = if style.white_space.starts_with("pre") {
-            text.to_owned()
-        } else {
-            text.split_whitespace().collect::<Vec<_>>().join(" ")
-        };
-        let mut lines: Vec<String> = Vec::new();
-        let nowrap = style.white_space == "nowrap" || style.white_space == "pre";
-        for hard_line in normalized.split('\n') {
-            if nowrap || available_width.is_none() {
-                lines.push(hard_line.to_owned());
-                continue;
-            }
-            let limit = available_width.unwrap_or(f64::INFINITY);
-            let mut current = String::new();
-            for word in hard_line.split(' ') {
-                let candidate = if current.is_empty() {
-                    word.to_owned()
-                } else {
-                    format!("{current} {word}")
-                };
-                if !current.is_empty() && width_of(&candidate) > limit {
-                    lines.push(current);
-                    current = word.to_owned();
-                } else {
-                    current = candidate;
-                }
-            }
-            lines.push(current);
-        }
-        if lines.is_empty() {
-            lines.push(String::new());
-        }
-        let max_width = lines
-            .iter()
-            .map(|line| width_of(line))
-            .fold(0.0f64, f64::max);
-        let line_height = style.line_height.unwrap_or(size * 1.2).max(size);
-        TextMeasure {
-            width: max_width,
-            height: line_height * lines.len() as f64,
-            ascent: line_height * 0.8,
-        }
+        measure_with_advances(text, style, available_width, |value| Some(width_of(value)))
+            .expect("deterministic widths are always available")
     }
+}
+
+/// Keep whitespace, line heights and greedy word wrapping consistent for callers
+/// supplying their own advances. Missing evidence invalidates the entire run.
+pub fn measure_with_advances(
+    text: &str,
+    style: &TextStyle,
+    available_width: Option<f64>,
+    mut width_of: impl FnMut(&str) -> Option<f64>,
+) -> Option<TextMeasure> {
+    let size = style.font.size.max(0.0);
+    let normalized = if style.white_space.starts_with("pre") {
+        text.to_owned()
+    } else {
+        text.split_whitespace().collect::<Vec<_>>().join(" ")
+    };
+    let mut lines: Vec<String> = Vec::new();
+    let nowrap = style.white_space == "nowrap" || style.white_space == "pre";
+    for hard_line in normalized.split('\n') {
+        if nowrap || available_width.is_none() {
+            lines.push(hard_line.to_owned());
+            continue;
+        }
+        let limit = available_width.unwrap_or(f64::INFINITY);
+        let mut current = String::new();
+        for word in hard_line.split(' ') {
+            let candidate = if current.is_empty() {
+                word.to_owned()
+            } else {
+                format!("{current} {word}")
+            };
+            if !current.is_empty() && width_of(&candidate)? > limit {
+                lines.push(current);
+                current = word.to_owned();
+            } else {
+                current = candidate;
+            }
+        }
+        lines.push(current);
+    }
+    if lines.is_empty() {
+        lines.push(String::new());
+    }
+    let mut max_width = 0.0f64;
+    for line in &lines {
+        max_width = max_width.max(width_of(line)?);
+    }
+    let line_height = style.line_height.unwrap_or(size * 1.2).max(size);
+    Some(TextMeasure {
+        width: max_width,
+        height: line_height * lines.len() as f64,
+        ascent: line_height * 0.8,
+    })
 }
 
 #[cfg(test)]
