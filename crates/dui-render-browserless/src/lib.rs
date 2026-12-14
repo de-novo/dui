@@ -104,9 +104,9 @@ fn posix_locale(language: &str) -> String {
     locale
 }
 
-// Only the host worker can issue this one length-prefixed frame. The normal
+// Only the host worker can issue these length-prefixed frames. The normal
 // completion line starts with JSON and is drained without invoking layout.
-fn resize_exchange(
+fn snapshot_exchange(
     mut from_worker: impl std::io::Read,
     mut to_worker: impl std::io::Write,
     measure: &mut dui_ports::ResizeMeasurement<'_>,
@@ -114,7 +114,11 @@ fn resize_exchange(
     let mut header = [0; 4];
     from_worker.read_exact(&mut header)?;
     let mut output = Vec::new();
-    if header[0] == 0 {
+    // Six read-time documents plus one observer delivery per replay.
+    for _ in 0..7 {
+        if header[0] != 0 {
+            break;
+        }
         let len = u32::from_be_bytes(header) as usize;
         if len > 1_048_576 {
             return Err(std::io::Error::from(ErrorKind::InvalidData));
@@ -129,9 +133,16 @@ fn resize_exchange(
             .unwrap_or_default();
         to_worker.write_all(&(reply.len() as u32).to_be_bytes())?;
         to_worker.write_all(&reply)?;
-    } else {
-        output.extend_from_slice(&header);
+        match from_worker.read_exact(&mut header) {
+            Ok(()) => {}
+            Err(err) if err.kind() == ErrorKind::UnexpectedEof => return Ok(output),
+            Err(err) => return Err(err),
+        }
     }
+    if header[0] == 0 {
+        return Err(std::io::Error::from(ErrorKind::InvalidData));
+    }
+    output.extend_from_slice(&header);
     drop(to_worker);
     from_worker.read_to_end(&mut output)?;
     Ok(output)
@@ -171,7 +182,7 @@ fn run_bounded_process(
         if let (Some(measure), Some(input), Some(output)) = (measure, stdin, stdout.as_mut()) {
             thread::scope(|scope| {
                 let watch = scope.spawn(|| budget::wait_within(&mut child, budget, cancellation));
-                let bytes = resize_exchange(output, input, measure).unwrap_or_default();
+                let bytes = snapshot_exchange(output, input, measure).unwrap_or_default();
                 (watch.join().expect("worker watchdog"), bytes)
             })
         } else {
@@ -464,14 +475,14 @@ mod tests {
         let completion = br#"{"settled":true}"#;
         request.extend_from_slice(completion);
         let mut reply = Vec::new();
-        let stdout = resize_exchange(request.as_slice(), &mut reply, &mut |doc| {
+        let stdout = snapshot_exchange(request.as_slice(), &mut reply, &mut |doc| {
             assert_eq!(doc, &serde_json::json!({}));
             Some(serde_json::json!({"w":72}))
         })
         .expect("exchange");
         assert_eq!(reply, b"\0\0\0\x08{\"w\":72}");
         assert_eq!(stdout, completion);
-        let stdout = resize_exchange(completion.as_slice(), Vec::new(), &mut |_| {
+        let stdout = snapshot_exchange(completion.as_slice(), Vec::new(), &mut |_| {
             panic!("an ordinary completion is not a layout request")
         })
         .expect("ordinary output");
@@ -479,10 +490,28 @@ mod tests {
     }
 
     #[test]
+    fn snapshot_pipe_reserves_delivery_and_rejects_extra_frames() {
+        let frame = b"\0\0\0\x02{}";
+        let completion = br#"{"settled":true}"#;
+        for count in [7, 8] {
+            let mut input = frame.repeat(count);
+            input.extend_from_slice(completion);
+            let mut reply = Vec::new();
+            let output = snapshot_exchange(input.as_slice(), &mut reply, &mut |_| None);
+            assert_eq!(reply, [0; 7 * 4]);
+            if count == 7 {
+                assert_eq!(output.expect("completion"), completion);
+            } else {
+                assert!(output.is_err());
+            }
+        }
+    }
+
+    #[test]
     fn resize_pipe_bounds_both_frames_and_rejects_incomplete_input() {
         for input in [&[0, 16, 0, 1][..], &[0, 0, 0, 2, b'{']] {
             assert!(
-                resize_exchange(input, Vec::new(), &mut |_| {
+                snapshot_exchange(input, Vec::new(), &mut |_| {
                     panic!("oversized or truncated request")
                 })
                 .is_err()
@@ -490,7 +519,7 @@ mod tests {
         }
         for input in [&b"\0\0\0\x02{}"[..], b"\0\0\0\x02xx"] {
             let mut reply = Vec::new();
-            resize_exchange(input, &mut reply, &mut |_| {
+            snapshot_exchange(input, &mut reply, &mut |_| {
                 Some(Value::String("x".repeat(262_144)))
             })
             .expect("withhold reply");

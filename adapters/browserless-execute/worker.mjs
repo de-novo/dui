@@ -1794,6 +1794,7 @@ const layoutMeasurements = (() => {
       boxes: value.boxes && typeof value.boxes === 'object' ? value.boxes : {},
       lookups: Array.isArray(value.lookups) ? value.lookups : [],
       readTime: value.readTime,
+      rectanglePaths: value.rectanglePaths,
     };
   } catch {
     return { round: 0, boxes: {}, lookups: [] };
@@ -1922,8 +1923,8 @@ function rememberRectangle(element, api, found) {
   }
 }
 function settledBoxLookups() {
-  return boxLookups.map(({ element, xpath: readXpath, registration, deliveryTime }) => ({
-    registration, deliveryTime,
+  return boxLookups.map(({ element, xpath: readXpath, registration, deliveryTime, measuredAtRead }) => ({
+    registration, deliveryTime, measuredAtRead,
     xpath: readXpath,
     settledXpath: element?.isConnected ? xpath(element) : null,
   }));
@@ -1997,9 +1998,51 @@ function transformNeedsVisualRect(element) {
 let readTimeSnapshot;
 let readTimeTarget;
 let capturingReadTime = false;
+const rectanglePaths = new Set(layoutMeasurements.rectanglePaths ?? []);
+// A previous path only schedules work. The box must belong to the live
+// document at this call, even if a new element now owns the path.
+const rectangleLayouts = new Map();
+let rectangleAttempts = 0;
+function currentRectangle(element, key) {
+  const doc = window.document;
+  if (++rectangleAttempts > 128 || !element.isConnected || element.ownerDocument !== doc || element.getRootNode() !== doc ||
+      hasElementScroll || viewportScroll.x || viewportScroll.y || capturingReadTime) return null;
+  try {
+    capturingReadTime = true;
+    if (doc.getElementsByTagName('*').length > 1024 || doc.documentElement.outerHTML.length > 524288) return null;
+    const snapshot = { rectangle: true, targets: [], tree: serializeNode(doc.documentElement, false, true),
+      stylesheets: collectStylesheets(), settledUrl: window.location.href };
+    const bytes = JSON.stringify(snapshot);
+    if (Buffer.byteLength(bytes) > 1048576) return null;
+    const digest = createHash('sha256').update(bytes).digest('hex');
+    if (!rectangleLayouts.has(digest)) {
+      const sampling = layoutMeasurements.readTime && !layoutMeasurements.readTime.box;
+      if (rectangleLayouts.size >= (sampling ? 4 : 6)) return null;
+      // Reserve two layouts for branches reached after pre-write sampling.
+      // Count failed exchanges against the frame limit too.
+      rectangleLayouts.set(digest, null);
+      rectangleLayouts.set(digest, requestLayoutSnapshot(bytes));
+    }
+    const box = rectangleLayouts.get(digest)?.[key];
+    return finiteMeasurement(box) && !box.sizeOnly ? box : null;
+  } catch {
+    return null;
+  } finally {
+    capturingReadTime = false;
+  }
+}
 function rectangleLookup(element, api) {
+  const previousLookup = layoutMeasurements.lookups[priorLookupIndex];
   const found = measurementBoxFor(element, false, api);
   if (found.deliveryTime) return found;
+  const wasMeasured = boxLookupsAligned && previousLookup?.measuredAtRead && previousLookup.xpath === found.key;
+  if (liveResizeEnabled && rectanglePaths.has(found.key) && (!found.box || wasMeasured) && !capturingReadTime) {
+    const box = currentRectangle(element, found.key);
+    if (box || wasMeasured) {
+      if (boxLookups[found.lookupIndex]) boxLookups[found.lookupIndex].measuredAtRead = true;
+      return { ...found, box, readTime: box ? true : undefined };
+    }
+  }
   const request = layoutMeasurements.readTime;
   if (!request || capturingReadTime) return found;
   // Preserve unresolved earlier reads across replay. Later settled answers
@@ -2118,8 +2161,8 @@ function measuredClientRects(element) {
 // Ordinary measurements and final output never use this frame.
 let resizeCallbackBox;
 const liveResizeEnabled = process.argv.includes('--resize-measurement');
-function requestResizeDimensions(snapshot) {
-  const bytes = Buffer.from(JSON.stringify(snapshot));
+function requestLayoutSnapshot(serialized) {
+  const bytes = Buffer.from(serialized);
   if (bytes.length > 1048576) return null;
   const frame = Buffer.allocUnsafe(bytes.length + 4);
   frame.writeUInt32BE(bytes.length);
@@ -2133,7 +2176,7 @@ function requestResizeDimensions(snapshot) {
     const buffer = Buffer.allocUnsafe(length);
     for (let offset = 0; offset < length;) {
       const n = readSync(0, buffer, offset, length - offset, null);
-      if (!n) throw new Error('Resize measurement unavailable');
+      if (!n) throw new Error('Layout measurement unavailable');
       offset += n;
     }
     return buffer;
@@ -2213,12 +2256,12 @@ function installMeasurementBridge() {
       };
       try {
         capturingReadTime = true;
-        batch.boxes = requestResizeDimensions({
+        batch.boxes = requestLayoutSnapshot(JSON.stringify({
           targets: [...new Set(targets.values())],
           tree: serializeNode(doc.documentElement, false, true),
           stylesheets: collectStylesheets(),
           settledUrl: batch.url,
-        });
+        }));
       } catch {
         invalidateBatch();
       } finally {
@@ -7048,7 +7091,7 @@ const failureCode = moduleError
 const outputLookups = selectedSnapshot?.boxLookups ?? settledBoxLookups();
 const outputReads = (selectedSnapshot?.measurementReads ?? measurementReads).map(({ lookupIndex, ...read }) => {
   const lookup = outputLookups[lookupIndex];
-  if (read.status === 'unknown' && lookup && lookup.xpath === read.xpath && lookup.settledXpath !== read.xpath) {
+  if ((read.status === 'unknown' || read.readTime) && lookup && lookup.xpath === read.xpath && lookup.settledXpath !== read.xpath) {
     read.settledXpath = lookup.settledXpath;
   }
   return read;

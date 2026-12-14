@@ -279,7 +279,7 @@ impl Default for BrowserlessExecutionJob {
     }
 }
 
-/// Measure one bounded document at observer delivery. Return proven box
+/// Measure a bounded document at a rectangle read or observer delivery. Return proven box
 /// metrics for synchronous reads and resize dimensions for registered targets.
 pub type ResizeMeasurement<'a> = dyn FnMut(&Value) -> Option<Value> + 'a;
 
@@ -301,8 +301,8 @@ pub trait Renderer {
         Err("this renderer does not execute browserless client JavaScript".into())
     }
 
-    /// A client runtime may ask the caller for delivery-time geometry when its
-    /// replay sequence diverges. Other runtimes keep their existing execution.
+    /// A client runtime may request live geometry during bounded replay.
+    /// Other runtimes keep their existing execution.
     fn execute_browserless_with_resize(
         &mut self,
         job: &BrowserlessExecutionJob,
