@@ -109,6 +109,9 @@ pub struct NodeLayoutFacts {
     /// The inline contribution was isolated and the final grid contents were laid out.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub inline_size_contained: bool,
+    /// Resolved metrics of a textarea leaf, before native control sizing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub textarea_style: Option<TextStyle>,
 }
 
 /// Facts for every laid-out node of one layout, keyed by model node id.
@@ -8885,6 +8888,14 @@ fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
                 margin,
                 inline_item: None,
                 inline_size_contained: builder.contained.contains(&record.model_id),
+                textarea_style: if record.tag.as_deref() == Some("textarea") {
+                    builder
+                        .tree
+                        .get_node_context(record.taffy)
+                        .map(|leaf| leaf.style.clone())
+                } else {
+                    None
+                },
             });
         for item in &record.inline_items {
             facts
@@ -8899,6 +8910,7 @@ fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
                     margin: EdgeSizes::default(),
                     inline_item: Some(item.atomic),
                     inline_size_contained: false,
+                    textarea_style: None,
                 });
         }
     }

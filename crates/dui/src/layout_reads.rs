@@ -30,6 +30,7 @@
 //! advances come from an approximate measurer and decide exactly the overflow such reads
 //! test.
 
+mod controls;
 mod grid;
 
 use dui_core::source_model as sm;
@@ -112,6 +113,7 @@ struct Context<'a> {
     box_parents: BTreeMap<String, String>,
     facts: &'a LayoutFacts,
     marker_content_possible: bool,
+    placeholder_metrics_unknown: bool,
     inline_animation_reset_safe: bool,
     size_containment_excluded: bool,
     // Proven inline-size winners with no potentially matching container rules.
@@ -2161,6 +2163,12 @@ impl<'a> Context<'a> {
             return false;
         }
         let (x, y) = self.overflow_values(id);
+        if matches!(y, "auto" | "scroll")
+            && matches!(x, "auto" | "scroll" | "hidden" | "visible")
+            && self.percentage_viewport(id, element, node)
+        {
+            return true;
+        }
         if !matches!(x, "auto" | "scroll" | "hidden")
             || !matches!(y, "auto" | "scroll" | "hidden")
             || ![x, y].iter().any(|v| matches!(*v, "auto" | "scroll"))
@@ -2242,7 +2250,7 @@ impl<'a> Context<'a> {
                 taints: Taint::ScrollContents,
             };
         }
-        let ignored_unmodeled = self.unmodeled_no_effect_properties(id);
+        let mut ignored_unmodeled = self.unmodeled_no_effect_properties(id);
         let float_inapplicable = self.float_inapplicable(id);
         let vertical_align_unproven = self.vertical_align_length_unproven(id);
         if let (Some(parent), Some(parent_proof)) = (parent, parent_proof) {
@@ -2343,6 +2351,18 @@ impl<'a> Context<'a> {
         }
         if let Some(reason) = self.modeled_overflow_wrap_unknown(id) {
             return own(Proof::Unproven(reason));
+        }
+        if element.tag == "textarea" && self.content_sizing_clamped(id, element, node) {
+            ignored_unmodeled.insert("field-sizing".to_owned());
+            // CSS UI: none supplies no user-resize mechanism.
+            if element
+                .unmodeled_style
+                .iter()
+                .filter(|s| s.css_property == "resize")
+                .all(|s| simple_css_keyword(&s.text).as_deref() == Some("none"))
+            {
+                ignored_unmodeled.insert("resize".to_owned());
+            }
         }
         let unknowns = own_geometry_unknowns(
             element,
@@ -4294,6 +4314,7 @@ pub(crate) fn measurement_boxes(
         box_parents: BTreeMap::new(),
         facts,
         marker_content_possible: marker_content_may_override(cascade),
+        placeholder_metrics_unknown: controls::placeholder_metrics_unknown(cascade),
         inline_animation_reset_safe: inline_animation_reset_safe(cascade),
         size_containment_excluded: size_containment_excluded(cascade),
         query_containers: index.query_containers,
@@ -4312,6 +4333,7 @@ pub(crate) fn measurement_boxes(
             .filter(|id| ctx.independent_grid(id))
             .cloned()
             .collect();
+        ctx.recheck_grid_dependents();
     }
     let ids = ctx
         .elements
@@ -4437,6 +4459,7 @@ mod tests {
             box_parents: BTreeMap::new(),
             facts,
             marker_content_possible: false,
+            placeholder_metrics_unknown: false,
             inline_animation_reset_safe: false,
             size_containment_excluded: false,
             query_containers: BTreeSet::new(),

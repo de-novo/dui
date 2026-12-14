@@ -10504,3 +10504,90 @@ root.dataset.unknown=[root,sibling,child].map(n=>n.getBoundingClientRect().width
         );
     }
 }
+
+#[test]
+fn content_sized_field_and_percentage_scrollport_share_column_space() {
+    let unknown = "NaN,NaN,NaN,NaN,NaN,NaN";
+    let known = "56,280,164,164,NaN,NaN";
+    for (field, change, sizing, extra, expected) in [
+        ("", "", "", "", known),
+        ("max-height:56px", "field.value='a\\nb\\nc'", "", "", known),
+        (
+            "max-height:80px",
+            "field.value='a\\nb\\nc'",
+            "",
+            "",
+            unknown,
+        ),
+        ("", "field.value='Hi'", "", "", unknown),
+        ("", "field.textContent='a\\nb\\nc'", "", "", unknown),
+        (
+            "",
+            "field.setAttribute('placeholder','more text '.repeat(12))",
+            "",
+            "",
+            unknown,
+        ),
+        ("padding:20px 0", "", "", "", unknown),
+        ("width:50px", "", "", "", unknown),
+        ("width:auto", "", "", "", unknown),
+        ("font-size:36px;line-height:40px", "", "", "", unknown),
+        ("line-height:normal", "", "", "", unknown),
+        ("resize:both", "", "", "", unknown),
+        ("", "", "", "textarea::placeholder{font-size:40px}", unknown),
+        ("", "", "flex-basis:auto", "", unknown),
+        ("", "", "", ".view{min-height:auto}", unknown),
+        ("", "", "", ".view{width:var(--missing)}", unknown),
+        ("", "", "", "main{height:auto}", unknown),
+        ("", "", "", "main{grid-template-columns:40px 1fr}", unknown),
+    ] {
+        let directory = tempfile::tempdir().expect("tempdir");
+        write_fixture(
+            directory.path(),
+            &format!(
+                r#"
+const sheet=document.createElement('style');
+sheet.textContent=`
+body{{margin:0}} *{{box-sizing:border-box}}
+main{{display:grid;width:320px;height:220px;overflow:hidden;grid-template-columns:40px minmax(0,1fr)}}
+.column{{display:flex;flex-direction:column;min-height:0;min-width:0;height:100%}}
+.middle{{display:flex;flex-direction:column;overflow:hidden;flex:1 1 0%;width:100%;height:100%;min-height:0;{sizing}}}
+.view{{contain:content;overflow-y:auto;width:100%;height:100%;min-width:0;min-height:0}}
+.child{{height:500px;content-visibility:auto;contain-intrinsic-size:auto 20px}}
+.foot{{width:100%;flex:none}}
+textarea{{display:block;field-sizing:content;resize:none;width:100%;padding:10px 12px;min-height:56px;line-height:20px;font-size:14px;border:0;white-space:pre-wrap;{field}}}
+{extra}`;
+document.head.appendChild(sheet);
+function add(parent,cls,tag='div'){{
+  const n=document.createElement(tag);n.className=cls;parent.appendChild(n);return n;
+}}
+const root=add(document.body,'root','main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+add(root,'column');
+const outer=add(root,'column'),middle=add(outer,'middle'),view=add(middle,'view');
+add(middle,'overlay').style.position='absolute';
+const child=add(view,'child'),field=add(add(outer,'foot'),'field','textarea');
+field.setAttribute('placeholder','Write a message');
+{change};
+const rect=view.getBoundingClientRect();
+root.dataset.measured=[field.getBoundingClientRect().height,rect.width,rect.height,view.clientHeight,view.scrollHeight,child.getBoundingClientRect().height].join(',');
+"#
+            ),
+        );
+        let out = directory.path().join("expanded.json");
+        let report = directory.path().join("report.json");
+        let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{stderr} {response}"
+        );
+        let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+        let main = find_element_by_tag(&root, "main").expect("main");
+        assert_eq!(
+            main["props"]["data-measured"]["value"],
+            expected,
+            "{field} {change} {sizing} {extra} {}",
+            report_json(&report)["measurementReads"]
+        );
+    }
+}
