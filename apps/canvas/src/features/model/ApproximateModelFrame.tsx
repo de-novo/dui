@@ -1,4 +1,5 @@
 import { createContext, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { restoreElementScroll } from "../../../../../adapters/render-web/src/element-scroll.ts";
 import type { Model, ModelRenderResult, SourceModelRenderer } from "./modelDocument";
 import type { SourceInputRenderContext } from "./sourceInputs";
 import { measureModelAnchorCandidates, type ModelAnchorCandidate } from "../../model/linkAnchors";
@@ -89,14 +90,28 @@ export function ApproximateModelFrame({
     (element as HTMLElement & { inert: boolean }).inert = true;
     const shadow = element.shadowRoot ?? element.attachShadow({ mode: "open" });
     shadow.innerHTML = render.markup;
-  }, [render.markup]);
+  }, [render.markup, render.scrollPositions]);
   useLayoutEffect(() => {
     const element = host.current;
-    if (!element || !onNavigationAnchors) return;
+    if (!element || (!onNavigationAnchors && !render.scrollPositions)) return;
     let cancelled = false;
     const measure = () => {
       if (cancelled || !element.shadowRoot) return;
-      onNavigationAnchors(
+      if (render.scrollPositions) {
+        for (const target of element.shadowRoot.querySelectorAll<HTMLElement>(
+          "[data-dui-scroll-index]",
+        )) {
+          const offset = render.scrollPositions[Number(target.dataset.duiScrollIndex)];
+          if (!offset) continue;
+          const restored = restoreElementScroll(target, offset);
+          if (!restored && target.dataset.duiScrollStatus === "restored") {
+            // A font or image can invalidate an initially matching scroll range.
+            target.scrollTo({ left: 0, top: 0, behavior: "instant" });
+          }
+          target.dataset.duiScrollStatus = restored ? "restored" : "unresolved";
+        }
+      }
+      onNavigationAnchors?.(
         measureModelAnchorCandidates(element.shadowRoot, element, navigationNodeIds),
       );
     };
@@ -109,15 +124,22 @@ export function ApproximateModelFrame({
     const loadingImages = [...(element.shadowRoot?.querySelectorAll("img") ?? [])].filter(
       (image) => !image.complete,
     );
-    for (const image of loadingImages) image.addEventListener("load", measure, { once: true });
+    for (const image of loadingImages) {
+      image.addEventListener("load", measure, { once: true });
+      image.addEventListener("error", measure, { once: true });
+    }
     return () => {
       cancelled = true;
       cancelAnimationFrame(frame);
       window.clearTimeout(settle);
-      for (const image of loadingImages) image.removeEventListener("load", measure);
+      for (const image of loadingImages) {
+        image.removeEventListener("load", measure);
+        image.removeEventListener("error", measure);
+      }
     };
   }, [
     render.markup,
+    render.scrollPositions,
     render.viewport.width,
     render.viewport.height,
     navigationNodeIds,

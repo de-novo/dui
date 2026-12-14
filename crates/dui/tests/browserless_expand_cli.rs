@@ -9267,7 +9267,7 @@ host.appendChild(view);
 }
 
 #[test]
-fn element_scroll_distinguishes_unmodeled_offsets_from_unresolved_requests() {
+fn element_scroll_distinguishes_measured_offsets_from_unresolved_requests() {
     for behavior in ["instant", "smooth"] {
         let directory = tempfile::tempdir().expect("fixture");
         write_fixture(
@@ -9281,9 +9281,16 @@ root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
 document.body.appendChild(root);
 const port = document.createElement('div');
 port.className = 'port';
+port.id = 'scroll-port';
 root.appendChild(port);
 const child = document.createElement('div');
 child.className = 'child';
+child.id = 'scroll-child';
+for (const node of [port, child]) {
+  for (const axis of ['left', 'top', 'max-left', 'max-top']) {
+    node.setAttribute('data-dui-scroll-' + axis, '999');
+  }
+}
 port.appendChild(child);
 port.scrollTo({top:300,left:30,behavior:'BEHAVIOR'});
 "#.replace("BEHAVIOR", behavior),
@@ -9299,6 +9306,23 @@ port.scrollTo({top:300,left:30,behavior:'BEHAVIOR'});
         assert_eq!(verdict["reason"], "layout-read-unknown", "{response}");
         let measurements = &report_json(&report)["measurementReads"];
         assert_eq!(measurements["nonFiniteAnswers"]["count"], 0);
+        assert!(report_json(&out)["executedDocument"]["url"].is_string());
+        let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+        let port = element_with_id(&root, "scroll-port").expect("scroll port");
+        let child = element_with_id(&root, "scroll-child").expect("scroll child");
+        assert_eq!(literal_prop(port, "data-dui-layout-read"), Some("unknown"));
+        for (key, value) in [
+            ("data-dui-scroll-left", "20"),
+            ("data-dui-scroll-top", "110"),
+            ("data-dui-scroll-max-left", "20"),
+            ("data-dui-scroll-max-top", "110"),
+        ] {
+            assert_eq!(literal_prop(child, key), None);
+            assert_eq!(
+                literal_prop(port, key),
+                (behavior == "instant").then_some(value)
+            );
+        }
         if behavior == "instant" {
             assert_eq!(measurements["unresolvedScrolls"], 0, "{measurements}");
             assert_eq!(measurements["elementScrollMoved"], true);
@@ -9374,5 +9398,56 @@ window.__duiTarget = group;
                 assert_eq!(style["important"], false);
             }
         }
+    }
+}
+
+#[test]
+fn read_time_rectangles_break_grid_feedback_without_rewriting_invalid_css() {
+    let html = r#"<!doctype html><html><head><style>
+body{margin:0}main{display:grid;grid-template-columns:var(--track,auto) 1fr;align-items:start}
+section{display:flex;justify-self:start}aside{display:contents}div{width:46px;height:22px;flex:0 0 auto}
+</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
+    for (assignment, expected) in [
+        ("'minmax('+r.width+'px,'+r.width+'px)'", "minmax(46px,46px)"),
+        ("'minmax(NaNpx,NaNpx)'", "minmax(NaNpx,NaNpx)"),
+    ] {
+        let directory = tempfile::tempdir().expect("fixture");
+        let root = directory.path();
+        let script = r#"
+const host = document.querySelector('main');
+host.innerHTML = '<section><aside><div></div></aside></section>';
+const item = host.firstChild;
+const r = item.getBoundingClientRect();
+const count = item.getClientRects().length;
+host.dataset.result = [r.width,r.height,count].join(',');
+host.style.setProperty('--track', ASSIGNMENT);
+"#
+        .replace("ASSIGNMENT", assignment);
+        write_document_app_fixture(root, html, html, &script, &[]);
+        let path = root.join("report.json");
+        let (response, stderr) = run_document_app_expand(
+            root,
+            "index.html#document",
+            &root.join("expanded.json"),
+            &["--execution-report", path.to_str().expect("path")],
+        );
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{stderr} {response}"
+        );
+        let report = report_json(&path);
+        let document = report["html"].as_str().expect("document");
+        assert!(document.contains(r#"data-result="46,22,1""#), "{document}");
+        assert!(document.contains(expected), "{document}");
+        assert!(report.get("readTimeSnapshot").is_none());
+        assert_eq!(report["layoutBridge"]["converged"], true);
+        let reads = &report["measurementReads"]["reads"];
+        assert_eq!(reads[0]["readTime"], true);
+        assert_eq!(reads[1]["readTime"], true);
+        assert_eq!(
+            report["layoutBridge"]["rounds"][0]["measurementReads"]["nonFiniteDimensions"]["writes"]
+                [0]["precedingNonFiniteRead"],
+            2
+        );
     }
 }

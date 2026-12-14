@@ -327,7 +327,7 @@ export function assess(item: Plan, raw: Raw | undefined, paths: Set<string>, roo
   if (d.errors?.length) blockers.add("runtime-diagnostic");
   if (raw.verification) blockers.add(raw.verification);
   if (layout.unresolvedScrolls) blockers.add("unresolved-scroll");
-  if (layout.elementScrollMoved) blockers.add("unmodeled-scroll-offset");
+  if (layout.elementScrollMoved) blockers.add("unverified-scroll-offset");
   if (
     layout.nonFinite ||
     layout.pending ||

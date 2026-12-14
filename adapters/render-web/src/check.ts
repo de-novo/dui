@@ -13,7 +13,11 @@ import {
   type Json,
 } from "./cells.js";
 import { ChromeCdp, chromeExecutable, type ChromePage } from "./chrome.js";
-import { resolvedRenderColorScheme, SETTLE_STYLE_ANIMATIONS } from "./render-page.js";
+import {
+  elementScrollScript,
+  resolvedRenderColorScheme,
+  SETTLE_STYLE_ANIMATIONS,
+} from "./render-page.js";
 import {
   colorBounds,
   colorDistance,
@@ -100,7 +104,7 @@ html,body{margin:0;padding:0;background:#ffffff;width:100%;height:100%;}
     `<div id="${CAPTURE_TOKEN_ID}" style="position:fixed;right:0;bottom:0;width:1px;height:1px;margin:0;padding:0;border:0;background:#000000;pointer-events:none;z-index:2147483647"></div>` +
     `<script type="application/json" id="dui-model">${jsonScript(model)}</script>` +
     `<script type="application/json" id="dui-input">${jsonScript(input)}</script>` +
-    `<script>${browserJs}</script>` +
+    `<script>${elementScrollScript}</script><script>${browserJs}</script>` +
     "</body></html>"
   );
 }

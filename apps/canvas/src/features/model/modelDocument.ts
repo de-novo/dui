@@ -1,6 +1,10 @@
 // Draw the versioned model in an inert document. Source tags and CSS never pass through.
 // Attributes are written only from supported model props. Reserved viewer attributes stay put.
 import { Ajv2020 } from "ajv/dist/2020.js";
+import {
+  readElementScroll,
+  type ElementScroll,
+} from "../../../../../adapters/render-web/src/element-scroll.ts";
 import schema from "../../../../../schemas/source-model.v1.schema.json" with { type: "json" };
 import {
   SVG_NAMESPACE,
@@ -187,6 +191,7 @@ type Component = {
 };
 type DocumentElementStyle = { style?: Declaration[] };
 export type Model = {
+  executedDocument?: { url: string; servedRoot: string };
   schemaVersion: number;
   documentStyle?: {
     displayClasses?: Record<string, { className: string; declaration: Declaration }[]>;
@@ -288,6 +293,8 @@ export type ModelRenderResult = {
   html: string;
   /** Style and body markup, for mounting in a shadow root inside a map card. */
   markup: string;
+  /** Card-only evidence, indexed by the renderer's reserved markup attributes. */
+  scrollPositions?: ElementScroll[];
   /** Logical viewport used for the isolated card document. */
   viewport: { width: number; height?: number };
   fontCss: string;
@@ -374,6 +381,7 @@ const directCss: Record<string, string> = {
   display: "display",
   order: "order",
   overflowX: "overflow-x",
+  overflowY: "overflow-y",
   direction: "flex-direction",
   alignItems: "align-items",
   justifyContent: "justify-content",
@@ -1541,6 +1549,7 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
     doc.head.append(style);
     const components = new Map(model.components?.map((c) => [c.id, c]));
     const unresolved = new Set<string>();
+    const scrollPositions: ElementScroll[] = [];
     const targetScreens = new Set(
       model.screens
         ?.filter((screen) => screen.component === componentId)
@@ -2285,6 +2294,11 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
       el.dataset.modelNode = n.id;
       applyStyles(el, n, scope);
       applyProps(el, n, scope);
+      const offset = readElementScroll(model.executedDocument, n.props);
+      if (offset && n.tag !== "body" && n.tag !== "html") {
+        note(n, "Element scroll position is unverified");
+        if (isolated) el.dataset.duiScrollIndex = String(scrollPositions.push(offset) - 1);
+      }
       const childrenProp = resolvedPropEntries(n, scope)
         .reverse()
         .find(([name]) => name === "children")?.[1];
@@ -2319,6 +2333,7 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
       viewport: { width, ...(height === undefined ? {} : { height }) },
       fontCss,
       unresolved: [...unresolved],
+      ...(scrollPositions.length ? { scrollPositions } : {}),
     };
   };
 
@@ -2327,6 +2342,7 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
   return {
     html: iframe.html,
     markup: card.markup,
+    ...(card.scrollPositions ? { scrollPositions: card.scrollPositions } : {}),
     viewport: card.viewport,
     fontCss: card.fontCss,
     unresolved: [...new Set([...iframe.unresolved, ...card.unresolved])],

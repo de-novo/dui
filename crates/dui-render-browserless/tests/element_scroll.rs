@@ -89,3 +89,92 @@ document.body.dataset.result = positions.join(',');
     assert!(html.contains(r#"data-sticky="unknown""#), "{html}");
     assert_eq!(output["measurementReads"]["nonFiniteAnswers"]["count"], 1);
 }
+
+fn measured_port(after: &str, execution_time: serde_json::Value) -> serde_json::Value {
+    let dir = tempfile::tempdir().expect("fixture");
+    let html = dir.path().join("index.html");
+    let measurements = dir.path().join("measurements.json");
+    fs::write(
+        &measurements,
+        json!({"round":1,"boxes":{
+            "/html[1]/body[1]/div[1]": {
+                "x":10,"y":15,"width":100,"height":40,
+                "scrollWidth":120,"scrollHeight":150,"clientWidth":100,"clientHeight":40
+            }
+        }})
+        .to_string(),
+    )
+    .expect("measurements");
+    fs::write(
+        &html,
+        format!(
+            r#"<!doctype html><html><head><style>div{{overflow:auto}}</style>
+<script type="module">
+const port = document.querySelector('div');
+port.scrollTo(30, 300);
+{after}
+</script></head><body><div><p>Content</p></div><section></section></body></html>"#
+        ),
+    )
+    .expect("document");
+    let output = BrowserlessRenderer::new()
+        .execute_browserless(&BrowserlessExecutionJob {
+            artifact_root: dir.path().to_owned(),
+            html,
+            width: 800,
+            height: 600,
+            measurement_feedback: Some(measurements),
+            document_scripts: true,
+            state: json!({"environment": {}, "executionTime": execution_time}),
+            ..BrowserlessExecutionJob::default()
+        })
+        .expect("execution")
+        .output;
+    assert_eq!(output["completedWithoutFatalError"], true, "{output}");
+    assert_eq!(output["measurementReads"]["elementScrollMoved"], true);
+    assert!(output["timeStates"]["selectionError"].is_null());
+    output
+}
+
+#[test]
+fn scroll_evidence_belongs_to_the_selected_document_and_adds_no_layout_reads() {
+    let script = "setTimeout(() => port.scrollBy(0, -50), 1000);";
+    for (selection, top, count) in [
+        (json!({"selection":"settle"}), 110, 1),
+        (json!({"selection":"time","timeMs":1000}), 60, 2),
+    ] {
+        let output = measured_port(script, selection);
+        assert_eq!(output["measurementReads"]["count"], count);
+        let port = &output["tree"]["children"][1]["children"][0];
+        assert_eq!(port["tag"], "div");
+        assert_eq!(
+            port["scroll"],
+            json!({"left":20,"top":top,"maxLeft":20,"maxTop":110})
+        );
+    }
+}
+
+#[test]
+fn an_unresolved_or_stale_scroll_cannot_restore_an_earlier_position() {
+    fn has_scroll(node: &serde_json::Value) -> bool {
+        node.get("scroll").is_some()
+            || node["children"]
+                .as_array()
+                .is_some_and(|children| children.iter().any(has_scroll))
+    }
+    for script in [
+        "port.scroll(0,0);",
+        "port.scrollTo({top:20,behavior:'smooth'});",
+        "port.scrollTop = 45;",
+        "port.style.height = '120px';",
+        "document.styleSheets[0].insertRule('div { width: 1000px; }');",
+        "port.firstChild.remove();",
+        "port.dir = 'rtl';",
+        "port.firstChild.scrollIntoView();",
+        "document.querySelector('section').appendChild(port);",
+    ] {
+        let output = measured_port(script, json!({"selection":"combined"}));
+        let tree = &output["tree"];
+        assert!(!has_scroll(tree), "{script} {tree}");
+    }
+}

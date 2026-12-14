@@ -1,4 +1,8 @@
 import type { Json } from "./cells.js";
+import { readElementScroll, restoreElementScroll } from "./element-scroll.js";
+
+export const elementScrollScript = `const readElementScroll = ${readElementScroll.toString()};
+const restoreElementScroll = ${restoreElementScroll.toString()};`;
 
 export type RenderColorScheme = "light" | "dark";
 
@@ -40,6 +44,7 @@ ${unresolvedCss}
 </style></head><body><div id="dui-target"></div>
 <script type="application/json" id="dui-model">${jsonScript(model)}</script>
 <script type="application/json" id="dui-input">${jsonScript(input)}</script>
+<script>${elementScrollScript}</script>
 <script>${browserJs}</script>
 </body></html>`;
 }

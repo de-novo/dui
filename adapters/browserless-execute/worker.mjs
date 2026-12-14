@@ -3,6 +3,7 @@
 import { JSDOM, requestInterceptor } from 'jsdom';
 import { corsDecision, imageResponseDecision, mimeEssence, remoteBodyBytes } from './remote-rules.mjs';
 import vm from 'node:vm';
+import { createHash } from 'node:crypto';
 import { defaultNow, fixedDate } from './clock.mjs';
 import { getHeapStatistics, promiseHooks, setFlagsFromString } from 'node:v8';
 import { readFileSync, writeFileSync, mkdirSync, existsSync, realpathSync, readdirSync } from 'node:fs';
@@ -385,8 +386,12 @@ function stylesheetOwner(node) {
 // text is exactly its rules unless the sheet was changed afterwards through CSSOM. Those
 // CSSOM writes are recorded here; such a sheet's serialization is its only record.
 const cssomModifiedSheets = new WeakSet();
+let scrollStyleRevision = 0;
 function markCssomModified(sheet) {
-  if (sheet && typeof sheet === 'object') cssomModifiedSheets.add(sheet);
+  if (sheet && typeof sheet === 'object') {
+    cssomModifiedSheets.add(sheet);
+    scrollStyleRevision++;
+  }
 }
 function sheetOfRule(rule) {
   let current = rule;
@@ -1779,6 +1784,7 @@ const layoutMeasurements = (() => {
       round: Number.isFinite(value.round) ? value.round : 0,
       boxes: value.boxes && typeof value.boxes === 'object' ? value.boxes : {},
       lookups: Array.isArray(value.lookups) ? value.lookups : [],
+      readTime: value.readTime,
     };
   } catch {
     return { round: 0, boxes: {}, lookups: [] };
@@ -1869,7 +1875,7 @@ function recordMeasurementRead(element, api, found, answer) {
     unresolvedMeasurementElements.set(element, prior);
   }
   if (measurementReads.length < 1024) {
-    measurementReads.push({ api, xpath: found.key, status: found.box ? 'known' : 'unknown', answer, lookupIndex: found.lookupIndex, metricUnavailable: found.metricUnavailable });
+    measurementReads.push({ api, readTime: found.readTime, xpath: found.key, status: found.box ? 'known' : 'unknown', answer, lookupIndex: found.lookupIndex, metricUnavailable: found.metricUnavailable });
   } else {
     measurementReadsTruncated += 1;
   }
@@ -1912,8 +1918,51 @@ function transformNeedsVisualRect(element) {
   }
   return false;
 }
+// A settled grid can depend on the answer to an earlier rectangle read.
+// Capture only the requested occurrence on a subsequent deterministic pass.
+// Never substitute a pre-write box for unrelated reads at the same XPath.
+let readTimeSnapshot;
+let readTimeTarget;
+let capturingReadTime = false;
+function rectangleLookup(element, api) {
+  const found = measurementBoxFor(element);
+  const request = layoutMeasurements.readTime;
+  if (!request || capturingReadTime || found.key !== request.xpath) return found;
+  const first = measurementReadCount + 1 === request.index && api === request.api;
+  const companion = request.pair && measurementReadCount === request.index &&
+    api === 'getClientRects' && element === readTimeTarget;
+  if (!first && !companion) return found;
+  // A later settled box can itself depend on the replayed answer. Do not
+  // substitute that box when the pre-write document stops matching.
+  const unproven = request.box ? { ...found, box: null } : found;
+  if (!boxLookupsAligned || !element.isConnected || hasElementScroll ||
+      viewportScroll.x || viewportScroll.y || dimensionWrites.length) return unproven;
+  try {
+    capturingReadTime = true;
+    const doc = window.document;
+    if (doc.getElementsByTagName('*').length > 1024 || doc.documentElement.outerHTML.length > 524288) return unproven;
+    const tree = serializeNode(doc.documentElement, false, true);
+    const stylesheets = collectStylesheets();
+    const settledUrl = window.location.href;
+    const bytes = JSON.stringify([tree, stylesheets, settledUrl]);
+    if (Buffer.byteLength(bytes) > 1048576) return unproven;
+    const digest = createHash('sha256').update(bytes).digest('hex');
+    if (!request.box) {
+      if (first && !found.box) readTimeSnapshot = { tree, stylesheets, settledUrl, digest };
+      return unproven;
+    }
+    if (request.digest !== digest || !finiteMeasurement(request.box)) return unproven;
+    if (first) readTimeTarget = element;
+    return { ...found, box: request.box, readTime: true };
+  } catch {
+    // An unavailable snapshot cannot authorize a measurement.
+    return unproven;
+  } finally {
+    capturingReadTime = false;
+  }
+}
 function measuredRect(element, api) {
-  return measuredRectFrom(element, api, measurementBoxFor(element));
+  return measuredRectFrom(element, api, rectangleLookup(element, api));
 }
 function measuredRectFrom(element, api, found) {
   if (found.box?.hidden) {
@@ -1966,7 +2015,7 @@ function measuredNumber(element, api) {
 // wrap across lines, and the box tree keeps only its bounding rectangle, so its per-line
 // rects are unknown.
 function measuredClientRects(element) {
-  const found = measurementBoxFor(element);
+  const found = rectangleLookup(element, 'getClientRects');
   if (found.box?.hidden) {
     recordMeasurementRead(element, 'getClientRects', found, undefined);
     return [];
@@ -3909,6 +3958,51 @@ function unsupportedScrollContext(target) {
 const scrolledElements = new WeakSet();
 const queuedElementScrolls = new WeakSet();
 let hasElementScroll = false;
+// A rectangle from the previous round is not a live measurement. Once a
+// scroll succeeds, conservatively discard its evidence on any DOM or rule
+// change. Even a sibling can affect layout through selectors or grid tracks.
+let scrollEvidence = new WeakMap();
+let scrollObserver;
+function invalidateScrollEvidence() {
+  scrollEvidence = new WeakMap();
+}
+function rememberScroll(element, found, left, top, bounds) {
+  if (left === 0 && top === 0) {
+    scrollEvidence.delete(element);
+    return;
+  }
+  if (!scrollObserver) {
+    scrollObserver = new window.MutationObserver(invalidateScrollEvidence);
+    scrollObserver.observe(window.document, {
+      subtree: true, attributes: true, childList: true, characterData: true,
+    });
+  } else if (scrollObserver.takeRecords().length) {
+    invalidateScrollEvidence();
+  }
+  if (layoutMeasurements.boxes[found.key] !== found.box ||
+      (layoutMeasurements.lookups.length && !boxLookupsAligned)) {
+    scrollEvidence.delete(element);
+    return;
+  }
+  scrollEvidence.set(element, {
+    path: found.key, styleRevision: scrollStyleRevision,
+    offset: { left, top, maxLeft: bounds.left, maxTop: bounds.top },
+  });
+}
+function snapshotScroll(element) {
+  const evidence = scrollEvidence.get(element);
+  if (!evidence) return undefined;
+  if (scrollObserver.takeRecords().length) {
+    invalidateScrollEvidence();
+    return undefined;
+  }
+  const { path, styleRevision, offset } = evidence;
+  if (styleRevision !== scrollStyleRevision || xpath(element) !== path ||
+      element.scrollLeft !== offset.left || element.scrollTop !== offset.top) return undefined;
+  const bounds = localScrollBounds(element, layoutMeasurements.boxes[path]);
+  if (bounds?.left !== offset.maxLeft || bounds?.top !== offset.maxTop) return undefined;
+  return offset;
+}
 function elementScrollOffset(element) {
   let x = 0, y = 0;
   if (hasElementScroll) {
@@ -3977,6 +4071,7 @@ for (const api of ['scroll', 'scrollTo', 'scrollBy']) {
         const bounds = localScrollBounds(this, found.box);
         // A non-finite input can itself be an unproven metric from the bridge.
         if (!bounds || behavior === 'smooth' || !Number.isFinite(left) || !Number.isFinite(top)) {
+          scrollEvidence.delete(this);
           unresolvedScrolls++;
           recordMeasurementRead(this, api, { ...found, box: null });
           return;
@@ -3989,6 +4084,7 @@ for (const api of ['scroll', 'scrollTo', 'scrollBy']) {
           this.scrollTop = y;
           hasElementScroll = true;
           scrolledElements.add(this);
+          rememberScroll(this, found, x, y, bounds);
           queueElementScroll(this);
           notifyViewportScroll();
         }
@@ -4030,6 +4126,9 @@ if (!('scrollIntoView' in window.Element.prototype)) {
         const box = found.box;
         if (box?.hidden) return done();
         if (!box || behavior === 'smooth' || unsupportedScrollContext(this)) {
+          for (let parent = this.parentElement; parent; parent = parent.parentElement) {
+            scrollEvidence.delete(parent);
+          }
           unresolvedScrolls++;
           recordMeasurementRead(this, 'scrollIntoView', { ...found, box: null });
           // Like an unanswered request, do not signal completion of an unproven operation.
@@ -5775,6 +5874,7 @@ function serializeNode(node, insertedByTimer = false, exactTimeState = false) {
     tag: node.localName,
     attributes: attrs,
     control: formControlState(node),
+    scroll: snapshotScroll(node),
     xpath: xpath(node),
     measurement: measurementReadsForNode ? { status: 'unresolved', reads: measurementReadsForNode } : undefined,
     provenance: provenanceFor(node),
@@ -6763,6 +6863,7 @@ const outputReads = (selectedSnapshot?.measurementReads ?? measurementReads).map
   return read;
 });
 const result = {
+  readTimeSnapshot: readTimeSnapshot && dimensionWrites.length ? readTimeSnapshot : undefined,
   input: { html: path.resolve(htmlPath), root, projectRoot, baseUrl, isSecureContext: secureContext, width, height, fixedNow, seed, measurementRound: layoutMeasurements.round },
   settledUrl: outputSettledUrl,
   location: outputLocation,

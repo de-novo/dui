@@ -1281,6 +1281,43 @@ fn insert_control_state_props(props: &mut Map<String, Value>, control: &Map<Stri
     }
 }
 
+// Only worker observations may populate these literal props. HTML attribute
+// names are case-insensitive, including when static evidence is reattached.
+const SCROLL_STATE_PROPS: [(&str, &str); 4] = [
+    ("left", "data-dui-scroll-left"),
+    ("top", "data-dui-scroll-top"),
+    ("maxLeft", "data-dui-scroll-max-left"),
+    ("maxTop", "data-dui-scroll-max-top"),
+];
+
+fn reserved_scroll_prop(name: &str) -> bool {
+    SCROLL_STATE_PROPS
+        .iter()
+        .any(|(_, prop)| name.eq_ignore_ascii_case(prop))
+}
+
+fn insert_scroll_state_props(props: &mut Map<String, Value>, scroll: &Map<String, Value>) {
+    let [Some(left), Some(top), Some(max_left), Some(max_top)] =
+        SCROLL_STATE_PROPS.map(|(field, _)| {
+            scroll
+                .get(field)
+                .and_then(Value::as_f64)
+                .filter(|n| n.is_finite() && *n >= 0.0)
+        })
+    else {
+        return;
+    };
+    if left > max_left || top > max_top || (left == 0.0 && top == 0.0) {
+        return;
+    }
+    for ((_, prop), value) in SCROLL_STATE_PROPS
+        .into_iter()
+        .zip([left, top, max_left, max_top])
+    {
+        props.insert(prop.into(), literal(Value::String(value.to_string())));
+    }
+}
+
 fn convert_node(
     node: &Value,
     next_id: &mut u64,
@@ -1457,7 +1494,7 @@ fn convert_node(
             }
             if let Some(attributes) = node.get("attributes").and_then(Value::as_object) {
                 for (name, value) in attributes {
-                    if name == "style" {
+                    if name == "style" || reserved_scroll_prop(name) {
                         continue;
                     }
                     let value = value.as_str().unwrap_or_default();
@@ -1480,6 +1517,9 @@ fn convert_node(
             }
             if let Some(control) = node.get("control").and_then(Value::as_object) {
                 insert_control_state_props(&mut props, control);
+            }
+            if let Some(scroll) = node.get("scroll").and_then(Value::as_object) {
+                insert_scroll_state_props(&mut props, scroll);
             }
             let label = provenance
                 .and_then(|value| value.get("label"))
@@ -2582,7 +2622,10 @@ fn copy_static_document_evidence(
                 node.get_mut("props").and_then(Value::as_object_mut),
             ) {
                 for (name, value) in original_props {
-                    if name != "className" && name.chars().any(char::is_uppercase) {
+                    if name != "className"
+                        && name.chars().any(char::is_uppercase)
+                        && !reserved_scroll_prop(name)
+                    {
                         props.entry(name.clone()).or_insert_with(|| value.clone());
                     }
                 }
@@ -2718,8 +2761,8 @@ fn model_with_executed_root(
         .pointer("/measurementReads/pendingResizes")
         .and_then(Value::as_u64)
         .unwrap_or(0);
-    // The executed model has no per-element scroll offsets. Even proven motion
-    // can change what is visible within the container.
+    // Recorded offsets alone cannot prove that a renderer reproduced the same
+    // scroll geometry or the same visible portion of the container.
     let element_scroll_moved = execution
         .pointer("/measurementReads/elementScrollMoved")
         .and_then(Value::as_bool)
@@ -2807,7 +2850,7 @@ fn model_with_executed_root(
             if !message.is_empty() {
                 message.push(' ');
             }
-            message.push_str("Element scrolling changed the viewport inside a container. Its offset is not represented in the model. The screen is unverified and excluded from comparison.");
+            message.push_str("Element scrolling changed the viewport inside a container. The rendered scroll position is unverified and the screen is excluded from comparison.");
         }
         diagnostics.push(json!({"code": LAYOUT_READ_UNKNOWN, "message": message}));
     }
@@ -6205,6 +6248,92 @@ fn measurement_feedback(
     ))
 }
 
+/// Request at most one pre-write document. A neighboring read is evidence of
+/// order, not data flow. Never repair the CSS string in the settled document.
+fn rectangle_request(reads: &Value, boxes: &Value) -> Option<Value> {
+    let write = reads.pointer("/nonFiniteDimensions/writes/0")?;
+    let index = usize::try_from(write["precedingNonFiniteRead"].as_u64()?)
+        .ok()?
+        .checked_sub(1)?;
+    let rows = reads["reads"].as_array()?;
+    let last = rows.get(index)?;
+    let target = unknown_read_target(last)?;
+    if boxes.get(target).is_some() || write.get("snapshotXpath").is_none() {
+        return None;
+    }
+    let pair = last["api"] == "getClientRects"
+        && index > 0
+        && rows[index - 1]["api"] == "getBoundingClientRect"
+        && rows[index - 1]["xpath"] == last["xpath"]
+        && unknown_read_target(&rows[index - 1]) == Some(target);
+    let first = index - usize::from(pair);
+    let api = rows[first]["api"].as_str()?;
+    if !matches!(api, "getBoundingClientRect" | "getClientRects") {
+        return None;
+    }
+    Some(json!({"index": first + 1, "api": api, "xpath": last["xpath"], "pair": pair}))
+}
+
+/// Run the ordinary cascade and layout proofs on the captured document. Only
+/// one box is returned, never the snapshot or its unrelated measurements.
+fn measure_read_time(
+    snapshot: &Value,
+    request: &Value,
+    context: &ProbeContext,
+    model: &SourceModel,
+    component: &str,
+    model_path: &Path,
+    options: &dui_expand::ExpandOptions,
+) -> Option<Value> {
+    let mut converted = model_with_executed_root(
+        model,
+        component,
+        snapshot,
+        Some(&context.project_root),
+        &context.proof_url(),
+        context.static_document,
+    )
+    .ok()?;
+    let empty = Map::new();
+    let remote = context.state["environment"]["remoteResources"]
+        .as_object()
+        .unwrap_or(&empty);
+    let width = f64::from(context.width);
+    let height = f64::from(context.height);
+    apply_runtime_stylesheet_cascade(
+        &mut converted,
+        snapshot,
+        &context.project_root,
+        &context.html,
+        remote,
+        width,
+        Some(height),
+    );
+    converted.executed_document =
+        executed_document(snapshot, &context.base_url, &context.artifact_root);
+    let expanded = dui_expand::expand_model(&converted, options).ok()?;
+    let annotated = annotated_feedback_model(&expanded.model, model_path);
+    let path = request["xpath"].as_str()?;
+    let mut reads = json!({"reads":[{"status":"unknown","xpath":path,"api":request["api"]}]});
+    let (feedback, _) = measurement_feedback(
+        &mut reads,
+        &annotated,
+        component,
+        width,
+        height,
+        options.root_font_size,
+    )
+    .ok()?;
+    let rect = feedback["boxes"].get(path)?;
+    if rect["sizeOnly"] == true || rect["hidden"] == true {
+        return None;
+    }
+    let mut result = request.clone();
+    result["box"] = rect.clone();
+    result["digest"] = snapshot["digest"].clone();
+    Some(result)
+}
+
 fn feedback_boxes(feedback: &Value) -> Value {
     feedback
         .get("boxes")
@@ -7219,6 +7348,7 @@ pub fn prepare_model(
             .unwrap_or_else(|| height.unwrap_or(920.0));
         let mut execution_expand_options = expand_options.clone();
         execution_expand_options.settled_execution = true;
+        let mut read_time: Option<Value> = None;
         let mut input_boxes: Option<Value> = None;
         let mut input_lookups = Value::Array(Vec::new());
         let mut input_round = 0u32;
@@ -7227,6 +7357,9 @@ pub fn prepare_model(
         let mut stop_reason = None;
         let mut final_canvas_sizes = std::collections::BTreeMap::new();
         for round in 1..=LAYOUT_BRIDGE_MAX_ROUNDS {
+            let snapshot = execution_output
+                .as_object_mut()
+                .and_then(|obj| obj.remove("readTimeSnapshot"));
             let executor_cpu_ms = execution_output
                 .pointer("/metrics/cpuMs")
                 .cloned()
@@ -7297,9 +7430,32 @@ pub fn prepare_model(
             final_canvas_sizes = canvas_sizes;
             let boxes = feedback_boxes(&feedback);
             let lookups = measurement_box_lookups(&execution_output);
-            let fixed_point = read_count == 0
-                || (input_boxes.as_ref() == Some(&boxes) && input_lookups == lookups)
-                || (input_boxes.is_none() && empty_measurement_input(Some(&boxes)));
+            let mut new_feedback = false;
+            if round == 1 && execution_output["settled"] == true {
+                read_time = rectangle_request(&reads, &boxes);
+                new_feedback = read_time.is_some();
+            } else if let Some(request) = read_time.as_ref().filter(|r| r.get("box").is_none()) {
+                read_time = snapshot.as_ref().and_then(|doc| {
+                    let current = rectangle_request(&reads, &boxes)?;
+                    if &current != request {
+                        return None;
+                    }
+                    measure_read_time(
+                        doc,
+                        request,
+                        &active_context,
+                        model,
+                        component,
+                        model_path,
+                        &execution_expand_options,
+                    )
+                });
+                new_feedback = read_time.is_some();
+            }
+            let fixed_point = !new_feedback
+                && (read_count == 0
+                    || (input_boxes.as_ref() == Some(&boxes) && input_lookups == lookups)
+                    || (input_boxes.is_none() && empty_measurement_input(Some(&boxes))));
             rounds.push(json!({
                 "round": round,
                 "measurementInputRound": input_round,
@@ -7318,6 +7474,9 @@ pub fn prepare_model(
             }
             drop(publish);
             let mut next_feedback = feedback;
+            if let Some(request) = &read_time {
+                next_feedback["readTime"] = request.clone();
+            }
             next_feedback["round"] = json!(round);
             next_feedback["lookups"] = lookups.clone();
             let bytes = serde_json::to_vec(&next_feedback)
@@ -7568,6 +7727,61 @@ pub fn label_success(expanded_model: &mut Value, evidence: Option<&Value>) {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn scroll_props_require_complete_bounded_worker_evidence() {
+        let convert = |scroll: Value| {
+            let node = json!({
+                "kind":"element", "tag":"div", "xpath":"/div[1]", "scroll":scroll,
+                "attributes":{
+                    "data-dui-scroll-left":"90", "DATA-DUI-SCROLL-TOP":"91",
+                    "data-dui-scroll-max-left":"92", "data-dui-scroll-max-top":"93",
+                    "data-user-note":"kept"
+                }
+            });
+            let mut next_id = 0;
+            let mut element = convert_node(
+                &node,
+                &mut next_id,
+                None,
+                "https://dui.local/",
+                &Default::default(),
+                &Default::default(),
+                &Default::default(),
+            )
+            .expect("converted element");
+            let original = json!({"props":{
+                "data-user-note":literal(json!("kept")),
+                "DATA-DUI-SCROLL-TOP":literal(json!("99"))
+            }});
+            copy_static_document_evidence(&mut element, &[("/div[1]".into(), original)].into());
+            let props = element["props"].as_object().expect("props");
+            assert_eq!(props["data-user-note"], literal(json!("kept")));
+            assert!(!props.contains_key("DATA-DUI-SCROLL-TOP"));
+            props.clone()
+        };
+        let valid = json!({"left":0,"top":1.5,"maxLeft":0,"maxTop":2});
+        let props = convert(valid);
+        for ((_, key), value) in SCROLL_STATE_PROPS.into_iter().zip(["0", "1.5", "0", "2"]) {
+            assert_eq!(props[key], literal(json!(value)));
+        }
+        for invalid in [
+            Value::Null,
+            json!({"left":1,"top":2,"maxLeft":1}),
+            json!({"left":0,"top":0,"maxLeft":1,"maxTop":2}),
+            json!({"left":0,"top":1,"maxLeft":-1,"maxTop":2}),
+            json!({"left":-1,"top":1,"maxLeft":1,"maxTop":2}),
+            json!({"left":1,"top":1,"maxLeft":0,"maxTop":2}),
+            json!({"left":0,"top":3,"maxLeft":0,"maxTop":2}),
+            json!({"left":0,"top":"1","maxLeft":0,"maxTop":2}),
+        ] {
+            assert!(
+                !convert(invalid)
+                    .keys()
+                    .any(|name| reserved_scroll_prop(name))
+            );
+        }
+    }
 
     fn screens_model(screens: &[(&str, &str)]) -> SourceModel {
         let location = json!({"file":"src/app.ts","line":1,"column":1,"start":0,"end":1});

@@ -1021,6 +1021,87 @@ function styleAnimationSettleTest(): void {
   }
 }
 
+async function elementScrollTest(cdp: ChromeCdp, scratch: string): Promise<void> {
+  const box = (id: string, changes: Json = {}): SceneNode => ({
+    id,
+    props: {
+      "data-dui-layout-read": "unknown",
+      "data-dui-scroll-left": "60",
+      "data-dui-scroll-top": "100",
+      "data-dui-scroll-max-left": "200",
+      "data-dui-scroll-max-top": "160",
+      ...changes,
+    },
+    style: [
+      decl("width", length(120)),
+      decl("height", length(80)),
+      decl("overflowX", keyword("hidden")),
+      decl("overflowY", keyword("hidden")),
+    ],
+    children: [
+      { id: id + "-child", style: [decl("width", length(320)), decl("height", length(240))] },
+    ],
+  });
+  const image = `asset-${"a".repeat(64)}.svg`;
+  writeFileSync(
+    join(scratch, image),
+    '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240"></svg>',
+  );
+  const model = baseModel({
+    id: "root",
+    children: [
+      box("matched"),
+      {
+        ...box("intrinsic"),
+        children: [
+          {
+            id: "loaded-image",
+            tag: "img",
+            props: { assetSrc: image, alt: "" },
+            style: [decl("display", keyword("block"))],
+          },
+        ],
+      },
+      box("mismatch", { "data-dui-scroll-max-left": "201" }),
+      box("unmarked", { "data-dui-layout-read": "known", "data-dui-scroll-status": "restored" }),
+      box("fractional", { "data-dui-scroll-left": "60.25" }),
+    ],
+  });
+  model.executedDocument = {
+    url: "https://example.test/",
+    servedRoot: pathToFileURL(scratch + "/").href,
+  };
+  model.diagnostics = [{ code: "layout-read-unknown", message: "Element position unverified." }];
+  const { page } = await openModel(cdp, scratch, "element-scroll", model, {
+    assetBaseUrl: pathToFileURL(scratch + "/").href,
+    unresolvedLabels: false,
+  });
+  const observed = await cdp.evaluate(
+    page,
+    `window.__duiRenderSettled.then(() => {
+    const position = id => {
+      const el = document.querySelector('[data-dui-node="' + id + '"]');
+      return [el.scrollLeft, el.scrollTop, el.dataset.duiScrollStatus ?? null];
+    };
+    return [
+      position("matched"), position("intrinsic"), position("mismatch"), position("unmarked"), position("fractional"),
+      document.querySelectorAll(".dui-unverified-screen").length, window.scrollY
+    ];
+  })`,
+    true,
+  );
+  assert.deepEqual(observed, [
+    [60, 100, "restored"],
+    [60, 100, "restored"],
+    [0, 0, "unresolved"],
+    [0, 0, null],
+    [0, 0, "unresolved"],
+    1,
+    0,
+  ]);
+  await cdp.closePage(page);
+}
+
 async function overflowWrapTest(cdp: ChromeCdp, scratch: string): Promise<void> {
   const wrap = (value: string) => decl("overflowWrap", keyword(value));
   const row = (id: string, style: SceneDecl[] = [], width = 80): SceneNode => ({
@@ -1098,6 +1179,7 @@ async function main(): Promise<void> {
   const scratch = mkdtempSync(join(tmpdir(), "dui-render-web-unresolved-"));
   const cdp = await ChromeCdp.launch();
   try {
+    await elementScrollTest(cdp, scratch);
     await overflowWrapTest(cdp, scratch);
     const documentHeightModel: Json = {
       schemaVersion: 1,

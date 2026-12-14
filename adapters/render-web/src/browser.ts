@@ -1,5 +1,8 @@
 type Json = Record<string, any>;
 
+declare const readElementScroll: typeof import("./element-scroll.js").readElementScroll;
+declare const restoreElementScroll: typeof import("./element-scroll.js").restoreElementScroll;
+
 type RenderInput = {
   component?: string;
   slots?: Record<string, unknown>;
@@ -2559,7 +2562,11 @@ function applyProps(element: HTMLElement, node: Json, scope: RenderScope): void 
     const value = evaluateExpr(expression as Json, scope);
     if (value === undefined || value === null) continue;
     const attributeName = domAttributeName(element, name);
-    if (attributeName.toLowerCase() === "autofocus") continue;
+    if (
+      attributeName.toLowerCase() === "autofocus" ||
+      /^data-dui-scroll-(?:(?:max-)?(?:left|top)|status)$/i.test(attributeName)
+    )
+      continue;
     if (typeof value === "boolean") {
       if (value) element.setAttribute(attributeName, "");
       if (name === "disabled" && "disabled" in element)
@@ -3469,7 +3476,20 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     imagesSettled,
     fontsSettled,
     ...resourceLoads,
-  ]).then(reapply);
+  ]).then(() => {
+    reapply();
+    // Restore once, after resources settle. Reapplying on scroll would fight the user.
+    if (!(executedDocument instanceof URL)) return;
+    let moved = false;
+    for (const { node, element } of rendered) {
+      const offset = readElementScroll(model.executedDocument, node.props);
+      if (!offset || node.tag === "body" || node.tag === "html") continue;
+      const restored = restoreElementScroll(element, offset);
+      element.dataset.duiScrollStatus = restored ? "restored" : "unresolved";
+      moved ||= restored;
+    }
+    if (moved) positionUnresolvedLabels(rendered, labelLayer, mount);
+  });
   (window as any).__duiRenderReady = true;
 }
 
