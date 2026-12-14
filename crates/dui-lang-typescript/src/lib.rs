@@ -578,12 +578,14 @@ fn is_jsx_event_handler(file: &File, node: Ast<'_>) -> bool {
         .is_some_and(|ch| ch.is_ascii_uppercase())
 }
 
-fn collect_mutated_locals<'a>(
+type MutationSites = BTreeMap<String, m::Location>;
+
+fn collect_mutated_locals(
     file: &File,
-    node: Ast<'a>,
+    node: Ast<'_>,
     scope_id: usize,
     shadowed: &BTreeSet<String>,
-    out: &mut BTreeMap<String, Ast<'a>>,
+    out: &mut MutationSites,
 ) {
     if node.id() != scope_id {
         if is_jsx_event_handler(file, node) || is_effect_hook_call(file, node) {
@@ -604,7 +606,7 @@ fn collect_mutated_locals<'a>(
                 && let Some(name) = mutation_root_name(file, left)
                 && !shadowed.contains(name)
             {
-                out.entry(name.to_owned()).or_insert(node);
+                out.entry(name.to_owned()).or_insert_with(|| file.loc(node));
             }
         }
         "update_expression" => {
@@ -612,7 +614,7 @@ fn collect_mutated_locals<'a>(
                 && let Some(name) = mutation_root_name(file, target)
                 && !shadowed.contains(name)
             {
-                out.entry(name.to_owned()).or_insert(node);
+                out.entry(name.to_owned()).or_insert_with(|| file.loc(node));
             }
         }
         "call_expression" => {
@@ -640,7 +642,7 @@ fn collect_mutated_locals<'a>(
                         && let Some(name) = mutation_root_name(file, object)
                         && !shadowed.contains(name)
                     {
-                        out.entry(name.to_owned()).or_insert(node);
+                        out.entry(name.to_owned()).or_insert_with(|| file.loc(node));
                     }
                 } else if property == "assign"
                     && field(function, "object")
@@ -652,7 +654,7 @@ fn collect_mutated_locals<'a>(
                     && let Some(name) = mutation_root_name(file, first_arg)
                     && !shadowed.contains(name)
                 {
-                    out.entry(name.to_owned()).or_insert(node);
+                    out.entry(name.to_owned()).or_insert_with(|| file.loc(node));
                 }
             }
         }
@@ -663,11 +665,16 @@ fn collect_mutated_locals<'a>(
     }
 }
 
-pub(crate) fn mutated_locals<'a>(file: &File, scope: Ast<'a>) -> BTreeMap<String, Ast<'a>> {
-    let mut out = BTreeMap::new();
-    let shadowed = BTreeSet::new();
-    collect_mutated_locals(file, scope, scope.id(), &shadowed, &mut out);
-    out
+// Each scope has its own shadowing boundary. Retain only owned evidence for
+// the first write to each name, never tree-sitter nodes or a borrow across
+// recursive binding reads. Empty maps are useful negative evidence too.
+fn mutated_locals(file: &File, scope: Ast<'_>) -> Arc<MutationSites> {
+    let mut scopes = file.mutation_cache.borrow_mut();
+    Arc::clone(scopes.entry(scope.id()).or_insert_with(|| {
+        let mut out = BTreeMap::new();
+        collect_mutated_locals(file, scope, scope.id(), &BTreeSet::new(), &mut out);
+        Arc::new(out)
+    }))
 }
 
 pub(crate) fn local_is_mutated(file: &File, scope: Ast<'_>, name: &str) -> bool {
@@ -1777,7 +1784,7 @@ fn slots(
             }
             if pat.kind() == "identifier" {
                 let name = file.text(pat);
-                if let Some(&mutation_node) = mutated.get(name) {
+                if let Some(mutation) = mutated.get(name) {
                     push_unique_diagnostics(
                         sample_diagnostics,
                         vec![m::Diagnostic {
@@ -1785,7 +1792,7 @@ fn slots(
                             message: format!(
                                 "Local `{name}` is mutated during render and cannot be represented in the source model; affected values remain unresolved."
                             ),
-                            location: Some(file.loc(mutation_node)),
+                            location: Some(mutation.clone()),
                         }],
                     );
                     out.push(m::Slot {
@@ -1989,7 +1996,7 @@ fn slots(
                 })
                 .unwrap_or(m::Expr::Undefined),
             )
-        } else if let Some(&mutation_node) = mutated.get(name) {
+        } else if let Some(mutation) = mutated.get(name) {
             push_unique_diagnostics(
                 sample_diagnostics,
                 vec![m::Diagnostic {
@@ -1997,7 +2004,7 @@ fn slots(
                     message: format!(
                         "Local `{name}` is mutated during render and cannot be represented in the source model; affected values remain unresolved."
                     ),
-                    location: Some(file.loc(mutation_node)),
+                    location: Some(mutation.clone()),
                 }],
             );
             None

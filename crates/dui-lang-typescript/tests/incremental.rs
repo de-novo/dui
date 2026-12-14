@@ -725,3 +725,42 @@ export default function NoticePage() {
     assert!(!cold_json.contains("Send notice 09"));
     assert!(page.contains("Send notice 09"));
 }
+
+#[test]
+fn mutation_sites_follow_source_edits_without_crossing_files() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    let root = temp.path();
+    let entry = root.join("src/main.tsx");
+    write(
+        root,
+        "src/main.tsx",
+        r#"import A from "./a"; import B from "./b";
+export default function App() { return <main><A /><B /></main>; }"#,
+    );
+    let source = r#"export default function List() {
+        const rows = [];
+        rows.push(1);
+        return <p>{rows.length}</p>;
+    }"#;
+    let unchanged = source.replace("rows.push(1);", "rows.slice();");
+    let mut cache = ParseCache::default();
+    for (a, b, expected) in [
+        (source, unchanged.as_str(), "src/a.tsx"),
+        (unchanged.as_str(), source, "src/b.tsx"),
+    ] {
+        write(root, "src/a.tsx", a);
+        write(root, "src/b.tsx", b);
+        let (updated, _) = extract_incremental(root, &entry, &mut cache).expect("edited");
+        let (warm, stats) = extract_incremental(root, &entry, &mut cache).expect("warm");
+        assert!(stats.parsed.is_empty());
+        assert_eq!(warm, updated);
+        assert_eq!(updated, extract(root, &entry).expect("fresh"));
+        let writes = updated
+            .diagnostics
+            .iter()
+            .filter(|d| d.code == "unrepresentable-mutation")
+            .map(|d| d.location.as_ref().expect("site").file.as_str())
+            .collect::<Vec<_>>();
+        assert_eq!(writes, [expected]);
+    }
+}
