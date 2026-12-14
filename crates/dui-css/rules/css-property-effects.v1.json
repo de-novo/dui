@@ -761,6 +761,120 @@
       "category": "paint",
       "spec": "CSS 2.1 §11.1.2 (clip): specifies the visible portion of an absolutely positioned element; clipping changes painting and overflow visibility, not the element's CSS boxes or layout."
     },
+    "mask": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Masking Module Level 1 §7.10 (mask image rendering model): mask controls the painted mask, without changing the geometry of the masked CSS boxes."
+    },
+    "mask-image": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Masking Module Level 1 §7.10 (mask image rendering model): mask-image controls the painted mask, without changing the geometry of the masked CSS boxes."
+    },
+    "mask-mode": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Masking Module Level 1 §7.10 (mask image rendering model): mask-mode controls the painted mask, without changing the geometry of the masked CSS boxes."
+    },
+    "mask-repeat": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Masking Module Level 1 §7.10 (mask image rendering model): mask-repeat controls the painted mask, without changing the geometry of the masked CSS boxes."
+    },
+    "mask-position": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Masking Module Level 1 §7.10 (mask image rendering model): mask-position controls the painted mask, without changing the geometry of the masked CSS boxes."
+    },
+    "mask-size": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Masking Module Level 1 §7.10 (mask image rendering model): mask-size controls the painted mask, without changing the geometry of the masked CSS boxes."
+    },
+    "mask-origin": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Masking Module Level 1 §7.10 (mask image rendering model): mask-origin controls the painted mask, without changing the geometry of the masked CSS boxes."
+    },
+    "mask-clip": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Masking Module Level 1 §7.10 (mask image rendering model): mask-clip controls the painted mask, without changing the geometry of the masked CSS boxes."
+    },
+    "mask-composite": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Masking Module Level 1 §7.10 (mask image rendering model): mask-composite controls the painted mask, without changing the geometry of the masked CSS boxes."
+    },
+    "-webkit-mask": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Masking Module Level 1 §7.10 (mask image rendering model): -webkit-mask controls the painted mask, without changing the geometry of the masked CSS boxes."
+    },
+    "-webkit-mask-image": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Masking Module Level 1 §7.10 (mask image rendering model): -webkit-mask-image controls the painted mask, without changing the geometry of the masked CSS boxes."
+    },
+    "-webkit-mask-repeat": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Masking Module Level 1 §7.10 (mask image rendering model): -webkit-mask-repeat controls the painted mask, without changing the geometry of the masked CSS boxes."
+    },
+    "-webkit-mask-position": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Masking Module Level 1 §7.10 (mask image rendering model): -webkit-mask-position controls the painted mask, without changing the geometry of the masked CSS boxes."
+    },
+    "-webkit-mask-size": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Masking Module Level 1 §7.10 (mask image rendering model): -webkit-mask-size controls the painted mask, without changing the geometry of the masked CSS boxes."
+    },
+    "-webkit-mask-origin": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Masking Module Level 1 §7.10 (mask image rendering model): -webkit-mask-origin controls the painted mask, without changing the geometry of the masked CSS boxes."
+    },
+    "-webkit-mask-clip": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Masking Module Level 1 §7.10 (mask image rendering model): -webkit-mask-clip controls the painted mask, without changing the geometry of the masked CSS boxes."
+    },
+    "-webkit-mask-composite": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Masking Module Level 1 §7.10 (mask image rendering model): -webkit-mask-composite controls the painted mask, without changing the geometry of the masked CSS boxes."
+    },
+    "-webkit-mask-position-x": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Masking Module Level 1 §7.10 (mask image rendering model): -webkit-mask-position-x controls the painted mask, without changing the geometry of the masked CSS boxes."
+    },
+    "-webkit-mask-position-y": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Masking Module Level 1 §7.10 (mask image rendering model): -webkit-mask-position-y controls the painted mask, without changing the geometry of the masked CSS boxes."
+    },
     "clip-path": {
       "affectsPaint": true,
       "affectsLayout": false,

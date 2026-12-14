@@ -110,6 +110,7 @@ struct Context<'a> {
     box_parents: BTreeMap<String, String>,
     facts: &'a LayoutFacts,
     marker_content_possible: bool,
+    inline_animation_reset_safe: bool,
     // Proven inline-size winners with no potentially matching container rules.
     query_containers: BTreeSet<String>,
     /// Proofs from the element and its ancestors alone.
@@ -837,6 +838,86 @@ fn selector_has_marker_subject(ast: &sm::CssSelectorAst) -> bool {
             .iter()
             .any(|pseudo| pseudo.element && pseudo.name == "marker")
     })
+}
+
+// CSS Cascade 5 §6.1. A normal inline reset wins over ordinary rules.
+// Keep this check independent of selector matching: even one potentially
+// active important animation anywhere in the sheet prevents the shortcut.
+fn inline_animation_reset_safe(cascade: Option<&sm::BuiltCssCascade>) -> bool {
+    cascade.is_some_and(|table| {
+        table.unknown_sheets.is_empty()
+            && !table.rules.iter().any(|rule| {
+                rule.declarations.iter().any(|declaration| {
+                    if !rule.important && !declaration.important {
+                        return false;
+                    }
+                    match declaration
+                        .css_property
+                        .strip_prefix("-webkit-")
+                        .unwrap_or(&declaration.css_property)
+                    {
+                        "all" => true,
+                        "animation" | "animation-name" => {
+                            !declaration_value_text(&declaration.from.text)
+                                .eq_ignore_ascii_case("none")
+                        }
+                        _ => false,
+                    }
+                })
+            })
+    })
+}
+
+// CSS Animations 1 §3.2. Require the original executed style as well as
+// the winning entry. A style object alone loses duplicates and priorities.
+fn inactive_inline_animation(element: &sm::Element) -> Option<&str> {
+    let mut entries = element.unmodeled_style.iter().filter(|entry| {
+        matches!(
+            entry.css_property.as_str(),
+            "animation" | "animation-name" | "-webkit-animation" | "-webkit-animation-name" | "all"
+        )
+    });
+    let name = entries.next()?;
+    if entries.next().is_some()
+        || name.syntax != sm::StyleSyntax::Inline
+        || !matches!(
+            name.css_property.as_str(),
+            "animation-name" | "-webkit-animation-name"
+        )
+        || !declaration_value_text(&name.text).eq_ignore_ascii_case("none")
+    {
+        return None;
+    }
+    let sm::Expr::Literal {
+        value: Value::String(raw),
+    } = element.props.get("data-dui-execution-inline-style")?
+    else {
+        return None;
+    };
+    if raw.contains("/*") || raw.contains('\\') {
+        return None;
+    }
+    let mut found = false;
+    for part in dui_css::split_declarations(raw) {
+        let (key, value) = part.split_once(':')?;
+        let key = key.trim().to_ascii_lowercase();
+        match key.as_str() {
+            "animation-name" | "-webkit-animation-name"
+                if !found
+                    && key == name.css_property
+                    && value.trim().eq_ignore_ascii_case("none") =>
+            {
+                found = true
+            }
+            "animation-name"
+            | "-webkit-animation-name"
+            | "animation"
+            | "-webkit-animation"
+            | "all" => return None,
+            _ => {}
+        }
+    }
+    found.then_some(name.css_property.as_str())
 }
 
 /// Whether any author `::marker` rule may give the marker contents directly. The cascade
@@ -1570,6 +1651,11 @@ impl<'a> Context<'a> {
         let Some(entry) = self.elements.get(id) else {
             return out;
         };
+        if self.inline_animation_reset_safe
+            && let Some(name) = inactive_inline_animation(entry.element)
+        {
+            out.insert(name.to_owned());
+        }
         // CSS Overflow 4 legacy clamping needs a legacy box. A winning
         // modern flex display disables both legacy properties. Require the
         // cascade and used layout to agree, never a fallback display.
@@ -4018,6 +4104,7 @@ pub(crate) fn measurement_boxes(
         box_parents: BTreeMap::new(),
         facts,
         marker_content_possible: marker_content_may_override(cascade),
+        inline_animation_reset_safe: inline_animation_reset_safe(cascade),
         query_containers: index.query_containers,
         local_proofs: BTreeMap::new(),
         unknowns: BTreeMap::new(),
@@ -4150,6 +4237,7 @@ mod tests {
             box_parents: BTreeMap::new(),
             facts,
             marker_content_possible: false,
+            inline_animation_reset_safe: false,
             query_containers: BTreeSet::new(),
             local_proofs: BTreeMap::new(),
             unknowns: BTreeMap::new(),
@@ -4162,6 +4250,39 @@ mod tests {
         sm::Expr::Literal {
             value: serde_json::Value::String(value.to_owned()),
         }
+    }
+
+    #[test]
+    fn inline_reset_requires_one_unambiguous_original_declaration() {
+        let mut row = element("row", "div", vec![]);
+        row.unmodeled_style.push(sm::UnmodeledStyle {
+            css_property: "animation-name".into(),
+            syntax: sm::StyleSyntax::Inline,
+            text: "animation-name: none;".into(),
+            affects_layout: true,
+            affects_paint: true,
+            location: location(),
+        });
+        assert_eq!(inactive_inline_animation(&row), None);
+        for raw in [
+            "animation-name: var(--name);",
+            "animation-name: none, grow;",
+            "animation: grow 1s; animation-name:none;",
+            "animation-name:grow!important; animation-name:none;",
+            "-webkit-animation-name:grow; animation-name:none;",
+            "animation-name:none; all: revert-layer;",
+            "animation-name:none; /* ambiguity */",
+            r"animation-name:none; animat\69on:grow;",
+        ] {
+            row.props
+                .insert("data-dui-execution-inline-style".into(), literal(raw));
+            assert_eq!(inactive_inline_animation(&row), None, "{raw}");
+        }
+        row.props.insert(
+            "data-dui-execution-inline-style".into(),
+            literal("color:red;animation-name:NONE"),
+        );
+        assert_eq!(inactive_inline_animation(&row), Some("animation-name"));
     }
 
     fn xpath(element: &mut sm::Element, xpath: &str) {
