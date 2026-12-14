@@ -3,7 +3,26 @@ use dui_render_browserless::BrowserlessRenderer;
 use serde_json::{Value, json};
 use std::fs;
 
-fn replay(change: &str, measured: bool) -> Value {
+enum Measurements {
+    Both,
+    SecondOnly,
+    Missing,
+}
+
+fn separate(change: &str) -> Value {
+    replay_observers(change, Measurements::Both, false, None)
+}
+
+fn shared(change: &str) -> Value {
+    replay_observers(change, Measurements::Both, true, None)
+}
+
+fn replay_observers(
+    change: &str,
+    measured: Measurements,
+    shared: bool,
+    feedback: Option<Value>,
+) -> Value {
     let dir = tempfile::tempdir().expect("fixture");
     let html = dir.path().join("index.html");
     fs::write(
@@ -14,19 +33,26 @@ fn replay(change: &str, measured: bool) -> Value {
 const first = document.querySelector('div');
 const second = document.querySelector('aside');
 const events = [];
-const observer = new ResizeObserver(entries => {{
-  events.push(entries[0].contentRect.width);
+const record = entries => {{
+  events.push(entries.map(e => e.contentRect.width).join('+'));
   if (entries[0].target === first) {{ {change} }}
-}});
+}};
+const observer = new ResizeObserver(record);
+const initial = {shared} ? observer : new ResizeObserver(record);
 observer.observe(second);
 observer.disconnect();
-observer.observe(first);
+initial.observe(first);
 observer.observe(second);
 queueMicrotask(() => {{ document.body.dataset.events = events.join(','); }});
 </script></body>"#
         ),
     )
     .expect("html");
+    let measurement_feedback = feedback.map(|data| {
+        let path = dir.path().join("feedback.json");
+        fs::write(&path, data.to_string()).expect("feedback");
+        path
+    });
     let mut requests = 0;
     let mut measure = |doc: &Value| {
         requests += 1;
@@ -37,7 +63,11 @@ queueMicrotask(() => {{ document.body.dataset.events = events.join(','); }});
             json!({"resize":{"contentWidth":w,"contentHeight":20,
             "paddingLeft":0,"paddingTop":0,"borderWidth":w,"borderHeight":20}})
         };
-        measured.then(|| json!({(first):size(72),(second):size(61)}))
+        match measured {
+            Measurements::Both => Some(json!({(first):size(72),(second):size(61)})),
+            Measurements::SecondOnly => Some(json!({(second):size(61)})),
+            Measurements::Missing => None,
+        }
     };
     let result = BrowserlessRenderer::new()
         .execute_browserless_with_resize(
@@ -47,6 +77,7 @@ queueMicrotask(() => {{ document.body.dataset.events = events.join(','); }});
                 width: 800,
                 height: 600,
                 document_scripts: true,
+                measurement_feedback,
                 state: json!({"environment": {}}),
                 ..BrowserlessExecutionJob::default()
             },
@@ -59,8 +90,75 @@ queueMicrotask(() => {{ document.body.dataset.events = events.join(','); }});
 }
 
 #[test]
+fn diverging_second_registration_remeasures_the_whole_list() {
+    let first = "/html[1]/body[1]/div[1]";
+    let second = "/html[1]/body[1]/aside[1]";
+    let prior = json!({
+        "round": 1,
+        "lookups": [
+            {"xpath":first,"settledXpath":first,"registration":2},
+            {"xpath":second,"settledXpath":second,"registration":99}
+        ],
+        "boxes": {(first): {"x":0,"y":0,"width":900,"height":20,
+            "resize":{"contentWidth":900,"contentHeight":20,"paddingLeft":0,
+            "paddingTop":0,"borderWidth":900,"borderHeight":20}}}
+    });
+    let output = replay_observers("", Measurements::Both, true, Some(prior));
+    let html = output["html"].as_str().expect("document");
+    assert!(html.contains("data-events=\"72+61\""), "{html}");
+    for index in 0..2 {
+        assert_eq!(
+            output["measurementReads"]["reads"][index]["deliveryTime"],
+            true
+        );
+    }
+}
+
+#[test]
+fn an_unknown_entry_stays_pending_without_hiding_a_proven_sibling() {
+    let output = replay_observers("", Measurements::SecondOnly, true, None);
+    let html = output["html"].as_str().expect("document");
+    assert!(html.contains("data-events=\"61\""), "{html}");
+    let reads = &output["measurementReads"];
+    assert_eq!(reads["pendingResizes"], 1);
+    assert_eq!(reads["reads"][0]["status"], "unknown");
+    assert_eq!(reads["reads"][1]["answer"]["width"], 61);
+}
+
+#[test]
+fn shared_observer_gathers_in_order_before_callback_writes_or_cancellation() {
+    for change in [
+        "first.setAttribute('data-mode', 'x'); first.setAttribute('data-mode', 'x');",
+        "second.style.width = '95px';",
+        "second.replaceWith(second.cloneNode(true));",
+        "observer.unobserve(second);",
+        "observer.disconnect();",
+    ] {
+        let output = shared(change);
+        let html = output["html"].as_str().expect("document");
+        assert!(html.contains("data-events=\"72+61\""), "{change} {html}");
+        let reads = &output["measurementReads"];
+        assert_eq!(reads["count"], 2);
+        assert_eq!(reads["pendingResizes"], 0);
+        assert_eq!(reads["reads"][0]["answer"]["width"], 72);
+        assert_eq!(reads["reads"][1]["answer"]["width"], 61);
+    }
+}
+
+#[test]
+fn callback_registration_is_a_new_ticket_and_never_joins_the_current_list() {
+    let output = shared("observer.unobserve(second); observer.observe(second);");
+    let html = output["html"].as_str().expect("document");
+    assert!(html.contains("data-events=\"72+61\""), "{html}");
+    let reads = &output["measurementReads"];
+    assert_eq!(reads["count"], 3);
+    assert_eq!(reads["pendingResizes"], 1);
+    assert_eq!(reads["reads"][2]["pendingReason"], "delivery-invalidated");
+}
+
+#[test]
 fn live_delivery_uses_one_snapshot_and_skips_cancelled_tickets() {
-    let output = replay("", true);
+    let output = separate("");
     assert!(
         output["html"]
             .as_str()
@@ -69,7 +167,7 @@ fn live_delivery_uses_one_snapshot_and_skips_cancelled_tickets() {
     );
     assert_eq!(output["measurementReads"]["count"], 2);
     assert_eq!(output["measurementReads"]["pendingResizes"], 0);
-    let output = replay("observer.unobserve(second);", true);
+    let output = separate("observer.unobserve(second);");
     assert_eq!(output["measurementReads"]["count"], 1);
     assert_eq!(output["measurementReads"]["pendingResizes"], 0);
 }
@@ -83,7 +181,7 @@ fn later_targets_stay_pending_when_the_document_or_registration_changes() {
         "second.remove();",
         "observer.unobserve(second); observer.observe(second);",
     ] {
-        let output = replay(change, true);
+        let output = separate(change);
         let html = output["html"].as_str().expect("document");
         assert!(html.contains("data-events=\"72\""), "{change} {html}");
         assert_eq!(output["measurementReads"]["pendingResizes"], 1, "{change}");
@@ -94,7 +192,7 @@ fn later_targets_stay_pending_when_the_document_or_registration_changes() {
             );
         }
     }
-    let output = replay("", false);
+    let output = replay_observers("", Measurements::Missing, false, None);
     assert!(
         output["measurementReads"]["reads"][1]
             .get("pendingReason")
@@ -117,7 +215,7 @@ fn delivery_boundary(before: &str, after: &str, plan_sibling: bool) -> Value {
 <body><div></div><aside></aside><script type="module">
 let item = document.querySelector('div');
 let notified = 0;
-const observer = new ResizeObserver(entries => {{ notified = entries[0].contentRect.width; }});
+const observer = new ResizeObserver(entries => {{ for (const entry of entries) notified = entry.contentRect.width; }});
 observer.observe(item);
 const read = () => item.getBoundingClientRect().width;
 for (let i = 0; i < 6; ++i) {{
