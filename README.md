@@ -55,6 +55,15 @@ dui update --check
 
 Set `DUI_INSTALL_DIR` to change the install directory. [Prebuilt binaries](docs/binary-install.md)
 
+To install a viewer without source editing, run the installer from a checkout that supports the option. Until a compatible release is tagged, select `main` explicitly.
+
+```sh
+DUI_TAG=main DUI_VIEWER_ONLY=1 sh scripts/install
+dui --version
+```
+
+The viewer build omits the `source-edit` command and `source_edit` MCP tool. Check for `"sourceEdit": false` in the version JSON. To upgrade, rerun the same installer command. Only `dui update --check` is available in this build. Archive, cache and export writes remain enabled. A regular build includes source editing by default.
+
 <a id="first-run"></a>
 
 ## First capture with the default installation

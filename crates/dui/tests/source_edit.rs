@@ -1,5 +1,5 @@
 //! Reproduce with cargo test -p dui --test source_edit --locked -- --nocapture
-#![cfg(unix)]
+#![cfg(all(unix, feature = "source-edit"))]
 
 use serde_json::{Value, json};
 use std::{

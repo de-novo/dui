@@ -53,6 +53,15 @@ dui --version
 dui update --check
 ```
 
+如需安装不含源码编辑功能的查看器，请在支持此选项的仓库副本中运行安装脚本。在发布兼容版本前，请显式选择 `main`。
+
+```sh
+DUI_TAG=main DUI_VIEWER_ONLY=1 sh scripts/install
+dui --version
+```
+
+查看器版本不包含 `source-edit` 命令和 `source_edit` MCP 工具。请确认版本 JSON 中包含 `"sourceEdit": false`。如需升级，请重新执行相同的安装命令。此版本的更新命令仅支持 `dui update --check`。仍可写入归档、缓存和导出文件。常规版本默认包含源码编辑功能。
+
 <a id="first-run"></a>
 
 ## 使用默认安装版本捕获第一个界面

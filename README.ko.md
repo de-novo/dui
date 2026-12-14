@@ -55,6 +55,15 @@ dui update --check
 
 설치 경로는 `DUI_INSTALL_DIR`로 바꿀 수 있다. [바이너리 설치 안내](docs/binary-install.md)
 
+소스 편집 기능이 없는 뷰어를 설치하려면 이 옵션을 지원하는 저장소 사본에서 설치 스크립트를 실행한다. 호환 버전이 출시되기 전까지는 `main`을 직접 지정한다.
+
+```sh
+DUI_TAG=main DUI_VIEWER_ONLY=1 sh scripts/install
+dui --version
+```
+
+뷰어 빌드에는 `source-edit` 명령과 `source_edit` MCP 도구가 없다. 버전 JSON에 `"sourceEdit": false`가 있는지 확인한다. 업그레이드할 때는 같은 설치 명령을 다시 실행한다. 이 빌드의 업데이트 명령은 `dui update --check`만 지원한다. 아카이브, 캐시, 내보내기 파일은 계속 쓸 수 있다. 일반 빌드에는 소스 편집 기능이 기본으로 포함된다.
+
 <a id="first-run"></a>
 
 ## 기본 설치판으로 첫 화면 캡처하기
