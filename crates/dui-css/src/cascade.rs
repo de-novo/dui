@@ -2114,7 +2114,16 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
     if let Some(value) = crate::value::length(raw) {
         return value;
     }
-    if let Some(value) = crate::value::color(raw) {
+    // A bare identifier such as "red" can also be a font family, an animation
+    // name or an untyped custom property. Interpret it at the consuming property.
+    let color_property = matches!(css_property, "color" | "fill" | "stroke")
+        || (!css_property.starts_with("--") && css_property.ends_with("-color"));
+    if (color_property
+        || raw.eq_ignore_ascii_case("transparent")
+        || raw.starts_with('#')
+        || raw.contains('('))
+        && let Some(value) = crate::value::color(raw)
+    {
         return value;
     }
     if matches!(css_property, "font-family")
@@ -2467,14 +2476,9 @@ fn shorthand_targets(name: &str) -> Option<Vec<&'static str>> {
     }
 }
 
-fn named_color(word: &str) -> bool {
-    const NAMES: &str = "aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen";
-    NAMES.split_ascii_whitespace().any(|name| name == word)
-}
-
 fn color_like(word: &str) -> bool {
     let lower = word.trim().to_ascii_lowercase();
-    if matches!(lower.as_str(), "transparent" | "currentcolor") || named_color(&lower) {
+    if lower == "currentcolor" {
         return true;
     }
     if crate::value::color(word).is_some() {
@@ -4116,6 +4120,44 @@ mod tests {
                 end: text.len() as u32,
             },
         }
+    }
+
+    #[test]
+    fn named_colors_respect_the_consuming_property_and_shorthands() {
+        for property in [
+            "color",
+            "background-color",
+            "border-left-color",
+            "text-decoration-color",
+        ] {
+            assert_eq!(
+                typed_value(property, "FireBrick"),
+                m::StyleValue::Color {
+                    value: "#b22222".into(),
+                    css: None
+                },
+                "{property}"
+            );
+        }
+        for property in [
+            "--my-color",
+            "font-family",
+            "animation-name",
+            "container-name",
+        ] {
+            assert!(
+                matches!(typed_value(property, "FireBrick"), m::StyleValue::Keyword { value } if value == "FireBrick"),
+                "{property}"
+            );
+        }
+        let border = expand_declaration(
+            "border",
+            "1px solid Snow",
+            false,
+            source("border:1px solid Snow"),
+        );
+        assert!(border.longhands.iter().any(|entry| entry.css_property == "border-top-color"
+            && matches!(&entry.value, m::StyleValue::Color { value, .. } if value == "#fffafa")));
     }
 
     #[test]

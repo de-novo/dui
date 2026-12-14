@@ -718,6 +718,45 @@ test("a transform with an unproven origin stays unpainted", () => {
   assert.ok(res.unresolved.some((entry) => entry.includes("transform: translate(10px, 20px);")));
 });
 
+test("both canvas documents preserve authored box sizing and leave an absent value unset", () => {
+  for (const sizing of ["border-box", "content-box", undefined]) {
+    const model = modelWithRoot({
+      id: "panel",
+      kind: "element",
+      tag: "div",
+      style: [
+        {
+          property: "width",
+          value: { kind: "length", value: 282, unit: "px" },
+          from: { text: "width" },
+        },
+        {
+          property: "paddingStart",
+          value: { kind: "length", value: 8, unit: "px" },
+          from: { text: "padding" },
+        },
+        ...(sizing
+          ? [
+              {
+                property: "boxSizing",
+                value: { kind: "keyword", value: sizing },
+                from: { text: sizing },
+              },
+            ]
+          : []),
+      ],
+    });
+    const result = withMockDom(() => drawModel(model, "src/Page.tsx#Page"));
+    for (const output of [result.markup, result.html]) {
+      const panel = output.match(/data-model-node="panel"[^>]*/)?.[0] ?? "";
+      assert.match(panel, /width:282px/);
+      if (sizing) assert.ok(panel.includes("box-sizing:" + sizing), panel);
+      else assert.doesNotMatch(panel, /box-sizing/);
+    }
+    assert.deepEqual(result.unresolved, []);
+  }
+});
+
 test("grid auto-placement preserves track patterns and each document's length environment", () => {
   const model = modelWithRoot({
     id: "columns",

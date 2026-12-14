@@ -47,6 +47,8 @@ pub struct File {
     pub(crate) build_time_at_rules: Vec<crate::css_source::BuildTimeFinding>,
     pub(crate) build_time_imports: Vec<crate::css_source::BuildTimeFinding>,
     pub(crate) assignment_cache: RefCell<BTreeMap<String, bool>>,
+    /// Scope node IDs are local to this parsed tree.
+    pub(crate) mutation_cache: RefCell<BTreeMap<usize, Arc<crate::MutationSites>>>,
     pub sha256: String,
     /// Storage reads the compiler checked for this file; `None` when the compiler did not
     /// inspect it, so the syntax fallback applies. An empty list is an authoritative answer.
@@ -184,6 +186,12 @@ fn function_is_renderable(file: &File, function: Ast<'_>) -> bool {
 }
 
 impl File {
+    fn replace_tree(&mut self, tree: Tree) {
+        self.tree = tree;
+        self.mutation_cache.get_mut().clear();
+        self.assignment_cache.get_mut().clear();
+    }
+
     pub fn text(&self, n: Ast<'_>) -> &str {
         &self.src[n.byte_range()]
     }
@@ -2057,6 +2065,7 @@ pub(crate) fn parse_file(path: &str, src: String, parser: &mut Parser) -> Result
         build_time_at_rules: Vec::new(),
         build_time_imports: Vec::new(),
         assignment_cache: RefCell::new(BTreeMap::new()),
+        mutation_cache: RefCell::new(BTreeMap::new()),
         sha256: String::new(),
         compiler_session_reads: None,
         compiler_fetch_reads: Vec::new(),
@@ -2212,7 +2221,7 @@ fn apply_syntax_facts(
                 parser
                     .set_language(&parser_language_for(&file.path))
                     .map_err(|e| e.to_string())?;
-                file.tree = parser.parse(&masked, None).ok_or("parse interrupted")?;
+                file.replace_tree(parser.parse(&masked, None).ok_or("parse interrupted")?);
                 for region in &facts.type_only_regions {
                     file.parse_diagnostics.push(Diagnostic {
                         code: "unparsed-type-syntax".into(),
@@ -2545,7 +2554,7 @@ fn load_inner<'a>(
                         && let std::borrow::Cow::Owned(view) =
                             crate::style::directives::parser_input(&parsed.src)
                     {
-                        parsed.tree = parser.parse(&view, None).ok_or("parse interrupted")?;
+                        parsed.replace_tree(parser.parse(&view, None).ok_or("parse interrupted")?);
                         parsed.src =
                             String::from_utf8(view).map_err(|_| "CSS directives are not UTF-8")?;
                     }
@@ -2749,6 +2758,49 @@ fn load_inner<'a>(
 mod tests {
     use super::*;
     use std::fs;
+
+    #[test]
+    fn mutation_evidence_is_shared_per_scope_and_reset_on_reparse() {
+        let mut parser = Parser::new();
+        let source = r#"function outer() {
+            let count = 0, rows = [], stable = 1;
+            function inner({ count }) { count++; rows.push("첫 번째"); rows.push("second"); }
+            function read() { return stable; }
+            useEffect(() => { stable++; });
+            return <button onClick={() => count++} />;
+        }"#;
+        let mut file = parse_file("App.tsx", source.into(), &mut parser).expect("parse");
+        let outer = field(first(file.tree.root_node()).expect("outer"), "body").expect("block");
+        let functions = children(outer)
+            .into_iter()
+            .filter(|node| node.kind() == "function_declaration")
+            .map(|node| field(node, "body").expect("body"))
+            .collect::<Vec<_>>();
+        let writes = crate::mutated_locals(&file, outer);
+        for _ in 0..10 {
+            assert!(!crate::local_is_mutated(&file, outer, "count"));
+            assert!(!crate::local_is_mutated(&file, outer, "stable"));
+            assert!(crate::local_is_mutated(&file, outer, "rows"));
+        }
+        assert!(Arc::ptr_eq(&writes, &crate::mutated_locals(&file, outer)));
+        assert_eq!(file.mutation_cache.borrow().len(), 1);
+        let first_write = &writes["rows"];
+        assert_eq!(
+            &source[first_write.start as usize..first_write.end as usize],
+            r#"rows.push("첫 번째")"#
+        );
+        assert!(crate::local_is_mutated(&file, functions[0], "count"));
+        let empty = crate::mutated_locals(&file, functions[1]);
+        assert!(empty.is_empty());
+        assert!(Arc::ptr_eq(
+            &empty,
+            &crate::mutated_locals(&file, functions[1])
+        ));
+        assert_eq!(file.mutation_cache.borrow().len(), 3);
+
+        file.replace_tree(parser.parse(source, None).expect("reparse"));
+        assert!(file.mutation_cache.borrow().is_empty());
+    }
 
     #[test]
     fn installed_script_resolves_manifest_exports() {

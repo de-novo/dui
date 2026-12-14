@@ -9590,3 +9590,120 @@ fn grid_placement_keeps_unsupported_and_query_dependent_geometry_unknown() {
         );
     }
 }
+
+#[test]
+fn inline_containment_separates_intrinsic_width_and_descendant_geometry() {
+    let html = r#"<!doctype html><html><head><style>
+body{margin:0}main{display:grid;grid-template-columns:auto 1fr;width:300px}
+section{display:flex;flex-direction:column}aside{display:grid;grid-auto-flow:column;CONTAIN}
+header{width:72px;height:12px}div{width:400px;height:34px}
+EXTRA
+</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
+    let script = r#"
+const host = document.querySelector('main');
+host.innerHTML = '<section><header></header><aside><div></div></aside></section><article></article>';
+const panel = host.firstChild.lastChild;
+const a = panel.getBoundingClientRect();
+const b = panel.firstChild.getBoundingClientRect();
+const c = host.lastChild.getBoundingClientRect();
+host.dataset.result = [a.width,a.height,b.width,b.height,c.x,c.width].join(',');
+"#;
+    for (rule, extra, expected) in [
+        ("contain:inline-size", "", "72,34,400,34,72,228"),
+        ("container:panel/inline-size", "", "72,34,400,34,72,228"),
+        ("", "", "400,34,400,34,400,0"),
+        ("contain:size", "", "NaN,NaN,NaN,NaN,NaN,NaN"),
+        (
+            "contain:inline-size",
+            "aside{contain-intrinsic-width:110px}",
+            "NaN,NaN,NaN,NaN,NaN,NaN",
+        ),
+        (
+            "container:panel/inline-size",
+            "@container panel (width > 20px){div{width:25px}}",
+            "NaN,NaN,NaN,NaN,NaN,NaN",
+        ),
+        (
+            "contain:inline-size",
+            "body{writing-mode:vertical-rl}",
+            "NaN,NaN,NaN,NaN,NaN,NaN",
+        ),
+    ] {
+        let html = html.replace("CONTAIN", rule).replace("EXTRA", extra);
+        let directory = tempfile::tempdir().expect("fixture");
+        let root = directory.path();
+        write_document_app_fixture(root, &html, &html, script, &[]);
+        let path = root.join("report.json");
+        let (response, stderr) = run_document_app_expand(
+            root,
+            "index.html#document",
+            &root.join("expanded.json"),
+            &["--execution-report", path.to_str().expect("path")],
+        );
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{stderr} {response}"
+        );
+        let report = report_json(&path);
+        let document = report["html"].as_str().expect("document");
+        assert!(
+            document.contains(&format!("data-result=\"{expected}\"")),
+            "{rule} {extra} {document}"
+        );
+    }
+}
+
+#[test]
+fn read_time_rectangles_prioritize_a_blocked_dimension_after_other_writes() {
+    let html = r#"<!doctype html><html><head><style>
+body{margin:0}main{display:grid;grid-template-columns:var(--track,auto) 1fr}
+section{width:46px;height:22px}aside{width:16px;height:20px}
+</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
+    let script = r#"
+const host = document.querySelector('main');
+host.innerHTML = '<section></section><aside></aside>';
+host.style.setProperty('--unrelated', host.getBoundingClientRect().width + 'px');
+const a = host.firstChild.getBoundingClientRect();
+MUTATION
+const b = host.lastChild.getBoundingClientRect();
+host.style.setProperty('--track', (a.width + b.width) + 'px');
+host.dataset.result = [a.width,b.width].join(',');
+"#;
+    for (mutation, expected) in [
+        ("", "46,16"),
+        ("host.firstChild.style.width='88px';", "NaN,16"),
+    ] {
+        let script = script.replace("MUTATION", mutation);
+        let directory = tempfile::tempdir().expect("fixture");
+        let root = directory.path();
+        write_document_app_fixture(root, html, html, &script, &[]);
+        let path = root.join("report.json");
+        let (response, stderr) = run_document_app_expand(
+            root,
+            "index.html#document",
+            &root.join("expanded.json"),
+            &["--execution-report", path.to_str().expect("path")],
+        );
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{stderr} {response}"
+        );
+        let report = report_json(&path);
+        let document = report["html"].as_str().expect("document");
+        assert!(
+            document.contains(&format!("data-result=\"{expected}\"")),
+            "{document}"
+        );
+        assert!(report.get("readTimeSnapshot").is_none());
+        let reads = &report["measurementReads"]["reads"];
+        assert_eq!(reads[0]["status"], "unknown", "{reads}");
+        assert_eq!(reads[2]["readTime"], true, "{reads}");
+        if mutation.is_empty() {
+            assert!(document.contains("--track: 62px"), "{document}");
+            assert_eq!(reads[1]["readTime"], true);
+        } else {
+            assert!(document.contains("--track: NaNpx"), "{document}");
+            assert_eq!(reads[1]["status"], "unknown");
+        }
+    }
+}

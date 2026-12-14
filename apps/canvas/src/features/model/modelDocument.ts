@@ -414,6 +414,7 @@ const directCss: Record<string, string> = {
   maxWidth: "max-width",
   minHeight: "min-height",
   maxHeight: "max-height",
+  boxSizing: "box-sizing",
   gridColumnStart: "grid-column-start",
   gridColumnEnd: "grid-column-end",
   gridRowStart: "grid-row-start",
