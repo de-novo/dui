@@ -192,6 +192,7 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
         (p.inputsHash == null || digest(p.inputsHash)) &&
         (p.inputAssetsHash == null || (digest(p.inputsHash) && digest(p.inputAssetsHash))) &&
         (p.originHash == null || digest(p.originHash)) &&
+        (p.assetPrefixHash == null || digest(p.assetPrefixHash)) &&
         typeof p.revision === "string" &&
         /^[a-f0-9]{40}$/.test(p.revision) &&
         Array.isArray(p.screens) &&
@@ -208,7 +209,8 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
       source.inputEvidenceVersion === 1 &&
       source.inputsHash === (p.inputsHash ?? null) &&
       source.inputAssetsHash === (p.inputAssetsHash ?? null) &&
-      (source.originHash ?? null) === (p.originHash ?? null);
+      (source.originHash ?? null) === (p.originHash ?? null) &&
+      (source.assetPrefixHash ?? null) === (p.assetPrefixHash ?? null);
     const inventory = new Map<string, RecordData[]>();
     if (bound)
       for (const entry of source.inventory) {

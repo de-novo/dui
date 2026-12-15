@@ -234,6 +234,10 @@ test("release cases require exact effective input and file-backed asset identiti
   delete actual.inputEvidenceVersion;
   assert.equal(evaluate(plan, [report]).replay.unmeasured, 3);
   actual.inputEvidenceVersion = 1;
+  actual.assetPrefixHash = hash("/site/v1/");
+  assert.equal(evaluate(plan, [report]).replay.unmeasured, 3);
+  expected.assetPrefixHash = actual.assetPrefixHash;
+  assert.equal(evaluate(plan, [report]).replay.executed, 3);
   actual.inputsHash = hash("sibling");
   assert.equal(evaluate(plan, [report]).replay.unmeasured, 3);
   expected.inputsHash = actual.inputsHash;

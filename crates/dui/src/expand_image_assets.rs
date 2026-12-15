@@ -410,6 +410,10 @@ fn materialize_node(
                     .map(str::to_owned)
                     .and_then(|path| materializer.materialize_served(&path))
                     .or_else(|| {
+                        if props.contains_key(crate::browserless_expand::EXECUTED_ASSET_PREFIX_PROP)
+                        {
+                            return None;
+                        }
                         let src = props.get("src").and_then(literal_string)?.to_owned();
                         materializer.materialize(&src)
                     })

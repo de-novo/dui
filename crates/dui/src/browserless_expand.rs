@@ -36,6 +36,8 @@ pub struct ExecuteOptions {
     pub media: dui_expand::MediaEnvironment,
     pub enabled: bool,
     pub artifact_root: Option<PathBuf>,
+    /// Explicit public URL directory for local assets. Never changes the selected route.
+    pub asset_prefix: Option<String>,
     pub html: Option<PathBuf>,
     pub module: Option<String>,
     pub virtual_clock: bool,
@@ -573,8 +575,29 @@ fn percent_decode(text: &str) -> Option<String> {
     String::from_utf8(out).ok()
 }
 
+pub(crate) fn valid_asset_prefix(value: &str) -> bool {
+    value.len() <= 1024
+        && value
+            .strip_prefix('/')
+            .and_then(|path| path.strip_suffix('/'))
+            .is_some_and(|path| {
+                path.split('/').all(|part| {
+                    !matches!(part, "" | "." | "..")
+                        && part
+                            .bytes()
+                            .all(|b| b.is_ascii_alphanumeric() || b"-._~".contains(&b))
+                })
+            })
+}
+
+#[derive(Clone, Copy)]
+struct ArtifactAssets<'a> {
+    root: &'a Path,
+    prefix: Option<&'a str>,
+}
+
 fn same_origin_script_file(
-    artifact: &Path,
+    assets: ArtifactAssets<'_>,
     base_url: &str,
     src: &str,
 ) -> Result<Option<PathBuf>, String> {
@@ -602,8 +625,21 @@ fn same_origin_script_file(
     {
         return Err("script URL path escapes the artifact root".to_owned());
     }
-    let candidate = artifact.join(path.trim_start_matches('/'));
-    let artifact = fs::canonicalize(artifact).map_err(|error| error.to_string())?;
+    let relative = if let Some(prefix) = assets.prefix {
+        url.path()
+            .strip_prefix(prefix)
+            .filter(|tail| {
+                !tail.is_empty()
+                    && !tail.contains('%')
+                    && !tail.contains("//")
+                    && !tail.starts_with('/')
+            })
+            .ok_or_else(|| "script URL is outside the declared asset prefix".to_owned())?
+    } else {
+        path.trim_start_matches('/')
+    };
+    let candidate = assets.root.join(relative);
+    let artifact = fs::canonicalize(assets.root).map_err(|error| error.to_string())?;
     let candidate = fs::canonicalize(&candidate)
         .map_err(|_| "same-origin script file is absent from the artifact root".to_owned())?;
     if candidate != artifact && candidate.starts_with(&artifact) && candidate.is_file() {
@@ -691,11 +727,12 @@ fn classify_static_document(
     model: &SourceModel,
     component: &str,
     project: &Path,
-    artifact: &Path,
+    assets: ArtifactAssets<'_>,
     html: &Path,
     base_url: &str,
     explicit_client_entry: bool,
 ) -> DocumentClassification {
+    let artifact = assets.root;
     let document_component = static_document_component(model, component);
     let evidenced_static_html = static_html_evidence_component(model, component, project, html);
     if explicit_client_entry || (!document_component && !evidenced_static_html) {
@@ -746,7 +783,7 @@ fn classify_static_document(
             continue;
         }
         if let Some(src) = attribute_value(&attributes, "src") {
-            match same_origin_script_file(artifact, base_url, src) {
+            match same_origin_script_file(assets, base_url, src) {
                 Ok(Some(_)) => executable_scripts += 1,
                 Ok(None) => {
                     unsupported.push(format!("script src is outside the document origin: {src}"))
@@ -1219,6 +1256,8 @@ fn rewrite_url_value(value: &str, base_url: &str) -> String {
     value.to_owned()
 }
 
+/// Explicit asset binding forbids retrying a missing image from the project source tree.
+pub(crate) const EXECUTED_ASSET_PREFIX_PROP: &str = "data-dui-asset-prefix";
 /// The same-origin path the executor loaded an image from (see `ExecutedDocument`).
 pub(crate) const EXECUTED_IMAGE_PATH_PROP: &str = "data-dui-image-path";
 
@@ -1404,11 +1443,20 @@ fn convert_node(
                     }
                     // The executor resolved and loaded this URL against the document base;
                     // a same-origin one is a path into the served build output.
-                    if let Some(path) = image
-                        .get("url")
-                        .and_then(Value::as_str)
-                        .and_then(|url| same_origin_path(url, base_url))
-                    {
+                    let served_path = if let Some(prefix) = image.get("assetPrefix") {
+                        props.insert(EXECUTED_ASSET_PREFIX_PROP.into(), literal(prefix.clone()));
+                        // Only an actual local-file load can establish a materializable path.
+                        image
+                            .get("servedPath")
+                            .and_then(Value::as_str)
+                            .map(str::to_owned)
+                    } else {
+                        image
+                            .get("url")
+                            .and_then(Value::as_str)
+                            .and_then(|url| same_origin_path(url, base_url))
+                    };
+                    if let Some(path) = served_path {
                         props.insert(
                             EXECUTED_IMAGE_PATH_PROP.into(),
                             literal(Value::String(path)),
@@ -3932,11 +3980,56 @@ impl InlineFontDocument {
     }
 }
 
+// Mounted sheets can reference a different file at the same URL as a source-tree
+// font. Prove the public sheet location and the exact local bytes under this build.
+fn mounted_font_path(
+    input: &Value,
+    project: &Path,
+    sheet: &Value,
+    inline: Option<&InlineFontDocument>,
+    source: &str,
+) -> Option<PathBuf> {
+    let prefix = input.get("assetPrefix")?.as_str()?;
+    let root = Path::new(input.get("root")?.as_str()?)
+        .canonicalize()
+        .ok()?;
+    if !valid_asset_prefix(prefix) || !root.starts_with(project.canonicalize().ok()?) {
+        return None;
+    }
+    let page = url::Url::parse(input.get("baseUrl")?.as_str()?).ok()?;
+    let local = |url: &url::Url| {
+        if url.origin() != page.origin() || !url.username().is_empty() || url.password().is_some() {
+            return None;
+        }
+        let tail = url.path().strip_prefix(prefix)?;
+        if tail.contains('%') || tail.split('/').any(|s| matches!(s, "" | "." | "..")) {
+            return None;
+        }
+        let file = root.join(tail);
+        (file.canonicalize().ok()? == file && file.is_file()).then_some(file)
+    };
+    let base = if let Some(doc) = inline {
+        doc.url.clone()
+    } else {
+        let link = url::Url::parse(sheet.get("resolvedHref")?.as_str()?).ok()?;
+        if local(&link)?
+            != Path::new(sheet.get("file")?.as_str()?)
+                .canonicalize()
+                .ok()?
+        {
+            return None;
+        }
+        link
+    };
+    local(&base.join(source).ok()?)
+}
+
 fn executed_font_asset_hashes(
     sheet: &Value,
     src: &str,
     project: &Path,
     inline: Option<&InlineFontDocument>,
+    mount: Option<&Value>,
 ) -> Option<Vec<String>> {
     let entries = dui_css::fonts::parse_font_src(src);
     if entries.is_empty() {
@@ -3959,7 +4052,9 @@ fn executed_font_asset_hashes(
         if path_text.contains(['\\', ':', '%']) {
             return None;
         }
-        let path = if let Some(doc) = inline {
+        let path = if let Some(input) = mount {
+            mounted_font_path(input, project, sheet, inline, &url)?
+        } else if let Some(doc) = inline {
             let resolved = doc.url.join(&url).ok()?;
             if resolved.origin() != doc.url.origin() {
                 return None;
@@ -4004,6 +4099,7 @@ fn executed_font_face_proofs(
     sheet: &Value,
     project: &Path,
     document: Option<&InlineFontDocument>,
+    mount: Option<&Value>,
 ) -> Vec<ExecutedFontRule> {
     let Some(css) = sheet.get("cssText").and_then(Value::as_str) else {
         return Vec::new();
@@ -4047,7 +4143,7 @@ fn executed_font_face_proofs(
                 None
             };
             let asset_hashes =
-                executed_font_asset_hashes(sheet, src, project, inline.map(|(doc, _)| doc))?;
+                executed_font_asset_hashes(sheet, src, project, inline.map(|(doc, _)| doc), mount)?;
             Some(ExecutedFontRule {
                 owner,
                 proof: ExecutedFontFaceProof {
@@ -4129,6 +4225,9 @@ fn annotate_screen_font_face_evidence(
     {
         return;
     }
+    let mount = execution
+        .get("input")
+        .filter(|input| input.get("assetPrefix").is_some());
     let inline = sheets
         .iter()
         .any(|s| s["kind"] == "style" && s["usesDocumentUrl"] == true)
@@ -4164,7 +4263,7 @@ fn annotate_screen_font_face_evidence(
                     .map(str::to_owned),
                 stylesheet_identity_candidates(sheet, project_root),
                 hashes,
-                executed_font_face_proofs(sheet, project_root, inline.as_ref()),
+                executed_font_face_proofs(sheet, project_root, inline.as_ref(), mount),
             )
         })
         .collect();
@@ -4177,20 +4276,22 @@ fn annotate_screen_font_face_evidence(
         let matches: Vec<(FontSheetApplicability, Option<String>)> = evidence
             .iter()
             .filter(|(_, _, identities, hashes, font_proofs)| {
-                face.stylesheet
-                    .as_ref()
-                    .is_some_and(|stylesheet| identities.contains(stylesheet))
-                    || face
-                        .stylesheet_sha256
+                (mount.is_none()
+                    && (face
+                        .stylesheet
                         .as_ref()
-                        .is_some_and(|sha| hashes.contains(sha))
-                    || face.stylesheet.as_ref().is_some_and(|stylesheet| {
-                        document.stylesheet_containers.iter().any(|proof| {
-                            proof.stylesheet == *stylesheet
-                                && (identities.contains(&proof.artifact)
-                                    || hashes.contains(&proof.artifact_sha256))
-                        })
-                    })
+                        .is_some_and(|stylesheet| identities.contains(stylesheet))
+                        || face
+                            .stylesheet_sha256
+                            .as_ref()
+                            .is_some_and(|sha| hashes.contains(sha))
+                        || face.stylesheet.as_ref().is_some_and(|stylesheet| {
+                            document.stylesheet_containers.iter().any(|proof| {
+                                proof.stylesheet == *stylesheet
+                                    && (identities.contains(&proof.artifact)
+                                        || hashes.contains(&proof.artifact_sha256))
+                            })
+                        })))
                     || model_proof.as_ref().is_some_and(|proof| {
                         font_proofs.iter().any(|rule| {
                             rule.proof == *proof
@@ -4205,7 +4306,8 @@ fn annotate_screen_font_face_evidence(
             })
             .map(|(state, media, _, _, _)| (*state, media.clone()))
             .collect();
-        if matches.is_empty() && face.screen_evidence.is_some() {
+        if mount.is_none() && matches.is_empty() && face.screen_evidence.is_some() {
+            // An explicit deployment changes the asset namespace and requires fresh proof.
             // Static extraction may already prove the owner (for example an unconditional
             // inline stylesheet). An executed document that does not represent that proof
             // cannot revoke it; it can only strengthen an unknown face below.
@@ -5624,7 +5726,8 @@ fn execute_context_with_runtime_resources(
             && active.base_url != context.base_url
             && hash_route_url(&context.base_url).as_ref() == Some(&active.base_url);
         rounds.push(runtime_round_evidence(&output, round, automatic_hash));
-        if round + 1 == RUNTIME_RESOURCE_MAX_ROUNDS {
+        if round + 1 == RUNTIME_RESOURCE_MAX_ROUNDS || active.state.get("_duiAssetPrefix").is_some()
+        {
             attach_runtime_round_evidence(&mut output, &rounds);
             return Ok((active, output, converted));
         }
@@ -7762,11 +7865,31 @@ pub fn prepare_model(
         || execution.get("bootstrapJs").is_some()
         || execution.get("bootData").is_some()
         || shell_classic_scripts;
+    let prefix = options.asset_prefix.as_deref();
+    if let Some(prefix) = prefix {
+        if options.module.is_some() || execution.get("module").is_some() {
+            return Ok(fallback(
+                "execution-input-missing: an asset prefix requires document-owned scripts".into(),
+            ));
+        }
+        // A second physical tree under the public path would give the same URL two owners.
+        let nested = artifact.join(prefix.trim_matches('/'));
+        if !valid_asset_prefix(prefix)
+            || !matches!(fs::symlink_metadata(nested), Err(err) if err.kind() == std::io::ErrorKind::NotFound)
+        {
+            return Ok(fallback(
+                "execution-input-missing: ambiguous or invalid artifact asset prefix".into(),
+            ));
+        }
+    }
     let classification = classify_static_document(
         model,
         component,
         &project,
-        &artifact,
+        ArtifactAssets {
+            root: &artifact,
+            prefix,
+        },
         &html,
         &base_url,
         explicit_client_entry,
@@ -7802,7 +7925,7 @@ pub fn prepare_model(
             .or_else(|| {
                 // A verified route document already identifies its scripts. Other
                 // pages may share this artifact directory and its manifest.
-                if has_archived_document {
+                if has_archived_document || prefix.is_some() {
                     None
                 } else {
                     module_from_client_manifest(&artifact).or_else(|| discover_module(&artifact))
@@ -7827,6 +7950,13 @@ pub fn prepare_model(
         }
     };
     let (_state_name, mut worker_state) = worker_state(inputs, state);
+    // This sandbox setting is an explicit CLI selection, never a boot-data field.
+    if let Some(fields) = worker_state.as_object_mut() {
+        fields.remove("_duiAssetPrefix");
+        if let Some(value) = prefix {
+            fields.insert("_duiAssetPrefix".into(), json!(value));
+        }
+    }
     if let Some(path) = archived_path {
         worker_state["archivedRoute"] = json!(path);
     }
@@ -7860,7 +7990,11 @@ pub fn prepare_model(
     // Remote stylesheets the initial document loads are read here, in the shell, before the
     // confined executor runs (#935). Their bodies are executor input, so they are part of
     // the worker state and therefore of the executed-expansion cache key.
-    let remote = crate::remote_resources::read_document_resources(&html, &artifact, &base_url);
+    let remote = if prefix.is_some() {
+        crate::remote_resources::RemoteDocumentResources::default()
+    } else {
+        crate::remote_resources::read_document_resources(&html, &artifact, &base_url)
+    };
     if !remote.worker.is_empty()
         && let Some(environment) = worker_state
             .get_mut("environment")
@@ -9756,6 +9890,31 @@ mod tests {
     }
 
     #[test]
+    fn mounted_font_assets_require_the_bound_sheet_and_stay_within_the_build() {
+        let project = tempfile::tempdir().expect("fixture");
+        let root = project.path().join("dist");
+        fs::create_dir_all(root.join("css")).expect("css");
+        let sheet_file = root.join("css/page.css");
+        fs::write(&sheet_file, b"").expect("sheet");
+        fs::write(root.join("font.woff2"), b"font").expect("font");
+        fs::write(project.path().join("font.woff2"), b"other").expect("other");
+        let input = json!({"root":root,"baseUrl":"https://dui.local/ko/","assetPrefix":"/app/v3/"});
+        let sheet =
+            json!({"file":sheet_file,"resolvedHref":"https://dui.local/app/v3/css/page.css"});
+        let path = |src| mounted_font_path(&input, project.path(), &sheet, None, src);
+        assert_eq!(
+            path("../font.woff2"),
+            root.join("font.woff2").canonicalize().ok()
+        );
+        assert_eq!(path("/app/v3/font.woff2"), path("../font.woff2"));
+        assert!(path("../../font.woff2").is_none());
+        assert!(path("/font.woff2").is_none());
+        assert!(path("https://other.invalid/app/v3/font.woff2").is_none());
+        let wrong = json!({"file":sheet_file,"resolvedHref":"https://dui.local/css/page.css"});
+        assert!(mounted_font_path(&input, project.path(), &wrong, None, "../font.woff2").is_none());
+    }
+
+    #[test]
     fn an_exact_font_rule_and_asset_in_executed_output_represents_the_face() {
         let directory = tempfile::tempdir().expect("tempdir");
         let project = directory.path();
@@ -9804,5 +9963,38 @@ mod tests {
                 .map(|evidence| &evidence.status),
             Some(&sm::FontFaceScreenApplicability::Applies)
         );
+        // A static match cannot carry over to another public namespace merely
+        // because the sheet and file happen to be present under the old path.
+        let mut mounted = execution;
+        mounted["input"] = json!({"root": project.join("mirror"), "baseUrl":"https://dui.local/", "assetPrefix":"/app/"});
+        for (href, expected) in [
+            (
+                "https://dui.local/sheet.css",
+                sm::FontFaceScreenApplicability::Unknown,
+            ),
+            (
+                "https://dui.local/app/sheet.css",
+                sm::FontFaceScreenApplicability::Applies,
+            ),
+        ] {
+            mounted["stylesheets"][0]["resolvedHref"] = json!(href);
+            annotate_screen_font_face_evidence(
+                &mut model,
+                &mounted,
+                project,
+                &project.join("dist/index.html"),
+                1440.0,
+                Some(920.0),
+            );
+            let faces = &model
+                .document_style
+                .as_ref()
+                .expect("document style")
+                .font_faces;
+            assert_eq!(
+                faces[0].screen_evidence.as_ref().map(|ev| &ev.status),
+                Some(&expected)
+            );
+        }
     }
 }

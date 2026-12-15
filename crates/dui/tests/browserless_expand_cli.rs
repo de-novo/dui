@@ -13414,3 +13414,182 @@ observer.observe(target);
         "{reads:?}"
     );
 }
+#[test]
+fn asset_prefix_preserves_route_and_loads_one_graph_stylesheet_and_image() {
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    let html = r#"<!doctype html><html><head><title>App</title><link rel="stylesheet" href="/site/v1/assets/page.css"><script type="module" src="/site/v1/assets/index.js"></script></head><body><div id="app"></div></body></html>"#;
+    write_document_app_fixture(
+        root,
+        html,
+        html,
+        r#"
+import { label } from './chunk.js';
+import { suffix } from '/site/v1/assets/absolute.js';
+const { marker } = await import(new URL('./lazy.js', import.meta.url));
+const view = document.createElement('main');
+view.id = 'mounted';
+view.textContent = label + suffix + marker + location.pathname + ' ' + new URL(import.meta.url).pathname;
+const picture = document.createElement('img');
+picture.src = new URL('./pic.gif', import.meta.url).href;
+document.getElementById('app').append(view, picture);
+"#,
+        &[],
+    );
+    let assets = root.join("doc-app/dist/assets");
+    for (name, contents) in [
+        ("chunk.js", "export const label = 'hello';"),
+        ("absolute.js", "export const suffix = ' world';"),
+        ("lazy.js", "export const marker = '!';"),
+        ("page.css", "#mounted { margin-top: 23px; }"),
+    ] {
+        fs::write(assets.join(name), contents).expect("asset");
+    }
+    fs::write(
+        assets.join("pic.gif"),
+        b"GIF89a\x03\x00\x02\x00\x00\x00\x00;",
+    )
+    .expect("image");
+    let out = root.join("output.json");
+    let component = "index.html#document";
+    let flags = ["--execute-asset-prefix", "/site/v1/"];
+    let (response, stderr) = run_document_app_expand(root, component, &out, &flags);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let body = fs::read_to_string(&out).expect("output");
+    assert_eq!(
+        expanded_text_by_id(&body, component, "mounted").as_deref(),
+        Some("hello world!/ /site/v1/assets/index.js")
+    );
+    let tree = expanded_root(&out, component);
+    let target = find_element_by_tag(&tree, "main").expect("main");
+    assert_eq!(
+        style_entries(target, "marginTop")
+            .into_iter()
+            .find_map(style_length_px),
+        Some(23.0)
+    );
+    let image = find_element_by_tag(&tree, "img").expect("img");
+    assert_eq!(
+        image["props"]["data-dui-image-path"]["value"],
+        "/assets/pic.gif"
+    );
+    assert!(
+        image["props"]["assetSrc"]["value"]
+            .as_str()
+            .is_some_and(|name| name.ends_with(".gif"))
+    );
+    // A successful cache entry cannot authorize the same page without its binding.
+    for args in [&[][..], &["--execute-asset-prefix", "/site/v10/"]] {
+        let (other, _) = run_document_app_expand(root, component, &out, args);
+        assert_eq!(other["execution"]["status"], "execution-failed", "{other}");
+    }
+    fs::create_dir_all(root.join("doc-app/dist/site/v1")).expect("second tree");
+    let (conflict, _) = run_document_app_expand(root, component, &out, &flags);
+    assert!(
+        conflict["execution"]["reason"]
+            .as_str()
+            .is_some_and(|s| s.contains("ambiguous")),
+        "{conflict}"
+    );
+}
+
+#[test]
+fn asset_prefix_rejects_external_and_unbound_entries_and_ambiguous_arguments() {
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    let source = r#"<!doctype html><html><head><title>App</title></head><body><div id="app"></div></body></html>"#;
+    write_document_app_fixture(
+        root,
+        source,
+        source,
+        "document.getElementById('app').appendChild(document.createElement('main'));",
+        &[],
+    );
+    let out = root.join("output.json");
+    for src in [
+        "https://other.invalid/site/v1/assets/index.js",
+        "//other.invalid/site/v1/assets/index.js",
+        "/site/v11/assets/index.js",
+        "/assets/index.js",
+        "/site/v1/../assets/index.js",
+        "/site/v1/assets%2findex.js",
+    ] {
+        let html = source.replace(
+            "</head>",
+            &format!(r#"<script type="module" src="{src}"></script></head>"#),
+        );
+        fs::write(root.join("doc-app/dist/index.html"), html).expect("page");
+        let (response, _) = run_document_app_expand(
+            root,
+            "index.html#document",
+            &out,
+            &["--execute-asset-prefix", "/site/v1/"],
+        );
+        assert_eq!(
+            response["execution"]["status"], "execution-failed",
+            "{src} {response}"
+        );
+        assert!(
+            response["execution"]["reason"]
+                .as_str()
+                .is_some_and(|s| s.contains("asset prefix")),
+            "{src} {response}"
+        );
+    }
+    for prefix in [
+        "", "/", "/./", "/a/../", "//site/", "/%2f/", "/a//b/", "/a/?q", "v1", "/v1",
+    ] {
+        let (response, stderr) = run_document_app_expand(
+            root,
+            "index.html#document",
+            &out,
+            &["--execute-asset-prefix", prefix],
+        );
+        assert!(
+            stderr.contains("--execute-asset-prefix")
+                || response.to_string().contains("--execute-asset-prefix"),
+            "{prefix} {response} {stderr}"
+        );
+    }
+}
+
+#[test]
+fn asset_prefix_classic_scripts_require_the_same_public_directory() {
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_static_fixture(
+        root,
+        "document.getElementById('tab').textContent = 'Bound script';",
+        r#"<script src="/docs/v2/site.js"></script>"#,
+    );
+    let out = root.join("static.json");
+    let (result, stderr) = run_static_expand(
+        root,
+        &out,
+        &["--execute", "--execute-asset-prefix", "/docs/v2/"],
+    );
+    assert_eq!(
+        result["execution"]["status"], "executed",
+        "{stderr} {result}"
+    );
+    assert!(
+        fs::read_to_string(&out)
+            .expect("output")
+            .contains("Bound script")
+    );
+    let (other, _) = run_static_expand(
+        root,
+        &out,
+        &["--execute", "--execute-asset-prefix", "/docs/v20/"],
+    );
+    assert_eq!(other["execution"]["status"], "execution-failed");
+    assert!(
+        other["execution"]["reason"]
+            .as_str()
+            .is_some_and(|r| r.contains("outside the declared asset prefix")),
+        "{other}"
+    );
+}
