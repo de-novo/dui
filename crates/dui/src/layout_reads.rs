@@ -1810,9 +1810,8 @@ impl<'a> Context<'a> {
             .eq(content.split_ascii_whitespace())
     }
 
-    // Balance and pretty choose among soft breaks, without adding break
-    // opportunities. Use only complete lines of direct text.
-    // A folded inline, a clipped fragment or a descendant can reflow.
+    // Use measured inline bounds for eligible pretty runs. Otherwise only
+    // direct text can establish a single line or a balanced block extent.
     fn wrap_style_preserves_box(&self, id: &str, element: &sm::Element) -> bool {
         let mut styles = element
             .unmodeled_style
@@ -1848,6 +1847,22 @@ impl<'a> Context<'a> {
             || !matches!(&mode.value, sm::StyleValue::Keyword { value } if value == "normal")
         {
             return false;
+        }
+        if self.fact(id).is_some_and(|f| f.pretty_wrapped) {
+            return self.boxes.get(id).is_some_and(|node| {
+                !node.text_lines.is_empty()
+                    && !text_has_line_overflow(node)
+                    && node.unresolved.is_empty()
+                    && node.text_lines.iter().all(|f| {
+                        f.x.is_finite()
+                            && f.y.is_finite()
+                            && f.y + f.height
+                                <= node.height - node.border.bottom - node.padding.bottom + EPSILON
+                            && f.width.is_finite()
+                            && f.height.is_finite()
+                            && f.height > 0.0
+                    })
+            });
         }
         let [sm::Node::Text(text)] = element.children.as_slice() else {
             return false;

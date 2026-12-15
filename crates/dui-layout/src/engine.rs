@@ -1,4 +1,5 @@
 mod containment;
+mod pretty;
 
 use crate::measure::{TextFont, TextMeasure, TextMeasurer, TextStyle};
 use crate::style::{
@@ -109,6 +110,9 @@ pub struct NodeLayoutFacts {
     /// The inline contribution was isolated and the final grid contents were laid out.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub inline_size_contained: bool,
+    /// The leaf used the measured pretty wrapping pass without external exclusions.
+    #[serde(skip)]
+    pub pretty_wrapped: bool,
     /// Complete inline flow for an unresolved block display. Measurement only.
     #[serde(skip)]
     pub unresolved_display_lines: Option<usize>,
@@ -252,6 +256,7 @@ struct InlineToken {
     line_height: f64,
     space: bool,
     preserved_space: bool,
+    pretty: bool,
     unsupported_word_break: bool,
     hard_break: bool,
     replaced: Option<ReplacedInline>,
@@ -3914,6 +3919,7 @@ fn split_break_word_token(token: &InlineToken, width: f64) -> Option<Vec<InlineT
                 line_height: token.line_height,
                 space: false,
                 preserved_space: false,
+                pretty: false,
                 unsupported_word_break: false,
                 hard_break: false,
                 replaced: None,
@@ -4428,6 +4434,7 @@ fn inline_content_for_parts(
                 .map(|part| effective_line_height(&part.style))
                 .fold(measured_normal_line_height, f64::max),
             hard_break: chars.iter().any(|part| part.ch == '\n' || part.ch == '\r'),
+            pretty: false,
             unsupported_word_break: chars
                 .iter()
                 .any(|part| part.break_all && !part.ch.is_ascii()),
@@ -5969,11 +5976,16 @@ impl<'a> Builder<'a> {
         if all_text || no_children || inline_group {
             let text = subtree_text(&element.children);
             let text_style = text_style(&style, self.env);
-            let (items, inline_tokens) = if inline_group || all_text {
+            let (items, mut inline_tokens) = if inline_group || all_text {
                 inline_content_for(&element.children, &style, self.env, self.measurer)
             } else {
                 (Vec::new(), Vec::new())
             };
+            if display == "block" && pretty::eligible(element, &items, &inline_tokens) {
+                for token in &mut inline_tokens {
+                    token.pretty = true;
+                }
+            }
             // A line box holding a replaced box of unknown size has an unknown height.
             if items.iter().any(|item| {
                 item.unresolved
@@ -6475,6 +6487,9 @@ fn layout_inline_tokens(
         line_height = line_height.max(token.line_height);
     }
     close_line!();
+    if !unlimited && floats.is_empty() && tokens[0].pretty {
+        pretty::finish(&mut lines, tokens, fallback_line_height);
+    }
     lines
 }
 
@@ -9344,6 +9359,14 @@ fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
                 margin,
                 inline_item: None,
                 unresolved_display_lines: unresolved_display_lines(builder, record),
+                pretty_wrapped: record.inline_tokens.first().is_some_and(|t| t.pretty)
+                    && record.column_count.is_none()
+                    && record.column_width.is_none()
+                    && !record.inline_no_wrap
+                    && builder
+                        .tree
+                        .get_node_context(record.taffy)
+                        .is_some_and(|leaf| leaf.float_rects.is_empty()),
                 inline_size_contained: builder.contained.contains(&record.model_id),
                 textarea_style: if record.tag.as_deref() == Some("textarea") {
                     builder
@@ -9367,6 +9390,7 @@ fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
                     margin: EdgeSizes::default(),
                     inline_item: Some(item.atomic),
                     unresolved_display_lines: None,
+                    pretty_wrapped: false,
                     inline_size_contained: false,
                     textarea_style: None,
                 });
@@ -9413,6 +9437,7 @@ mod tests {
             line_height: 12.0,
             space,
             preserved_space: false,
+            pretty: false,
             unsupported_word_break: false,
             hard_break: false,
             replaced: None,
@@ -10359,6 +10384,60 @@ mod tests {
             assert_eq!(row.height, bubble.height);
             assert_eq!(tree.root.height, row.height);
         }
+    }
+
+    #[test]
+    fn pretty_wrap_moves_whole_words_and_preserves_their_measured_runs() {
+        let mut tokens = vec![
+            token(None, 20.0, false),
+            token(None, 3.0, true),
+            token(None, 20.0, false),
+            token(None, 3.0, true),
+            token(Some(0), 20.0, false),
+            token(None, 6.0, true),
+            token(None, 20.0, false),
+        ];
+        for t in &mut tokens {
+            t.pretty = true;
+        }
+        tokens[4].segments[0].node_id = Some("word".to_owned());
+        tokens[4].segments[0].layout_ascent = 20.0;
+        tokens[4].line_height = 22.0;
+        let lines = layout_inline_tokens(&tokens, Some(70.0), false, 12.0, &[]);
+        assert_eq!(lines.len(), 2);
+        assert_eq!((lines[0].width, lines[1].width), (43.0, 46.0));
+        assert_eq!(
+            (lines[0].line_height, lines[1].y, lines[1].line_height),
+            (12.0, 12.0, 22.0)
+        );
+        assert_eq!(
+            lines[1]
+                .entries
+                .iter()
+                .filter_map(|e| e.token)
+                .collect::<Vec<_>>(),
+            vec![4, 5, 6]
+        );
+        let fragments = inline_text_fragments(&tokens, 70.0, 12.0, None, false, &[]);
+        let word = fragments
+            .iter()
+            .find(|f| f.node_id.as_deref() == Some("word"))
+            .expect("word");
+        assert_eq!((word.line, word.x, word.y), (1, 0.0, 12.0));
+        assert_eq!(
+            measure_inline_tokens(&tokens, Some(70.0), false, false, 12.0, &[]),
+            (46.0, 34.0)
+        );
+        assert_eq!(
+            layout_inline_tokens(&tokens, Some(70.0), true, 12.0, &[]).len(),
+            1
+        );
+
+        // The removed line break restores the actual separating space.
+        // A wider space can make the candidate overflow.
+        tokens[5].width = 32.0;
+        let unchanged = layout_inline_tokens(&tokens, Some(70.0), false, 12.0, &[]);
+        assert_eq!((unchanged[0].width, unchanged[1].width), (66.0, 20.0));
     }
 
     #[test]

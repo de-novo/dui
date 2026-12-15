@@ -2071,7 +2071,7 @@ function measurementBoxFor(element, allowSizeOnly = false, readApi, registration
   // inserted or resized between this operation and settle. Use the same
   // bounded document exchange as live rectangle reads, never a stale limit.
   if (box?.scrollFlow && registration === undefined) {
-    const live = liveResizeEnabled && currentRectangle(element, key, true);
+    const live = liveResizeEnabled && currentRectangle(element, key, 'flow');
     return { key, box: live?.scrollFlow ? live : null, lookupIndex: index, flowRead: true };
   }
   // Partial size evidence has no origin. Never expose it to rect, scroll or intersection reads.
@@ -2197,7 +2197,10 @@ function snapshotLimit(doc) {
 function rectangleBytes({ tree, stylesheets, settledUrl }) {
   return JSON.stringify({ rectangle: true, targets: [], tree, stylesheets, settledUrl });
 }
-function currentRectangle(element, key, flowRead = false, observation = false) {
+function currentRectangle(element, key, purpose = 'rectangle') {
+  const flowRead = purpose === 'flow';
+  const observation = purpose === 'intersection';
+  const extentOnly = purpose === 'extent';
   const doc = window.document;
   if (++rectangleAttempts > 128 || !element.isConnected || element.ownerDocument !== doc || element.getRootNode() !== doc ||
       (hasElementScroll && !flowRead) || (!observation && (viewportScroll.x || viewportScroll.y)) || capturingReadTime) return null;
@@ -2223,7 +2226,7 @@ function currentRectangle(element, key, flowRead = false, observation = false) {
     if (!rectangleLayouts.has(digest)) {
       const sampling = layoutMeasurements.readTime && !layoutMeasurements.readTime.box;
       if (rectangleLayouts.size >= (sampling ? 4 : 6)) {
-        if (sampling) return null;
+        if (sampling || extentOnly) return null;
         const box = deliveryRectangle(element, key, snapshot, digest);
         return finiteMeasurement(box) && !box.sizeOnly ? box : null;
       }
@@ -2233,6 +2236,7 @@ function currentRectangle(element, key, flowRead = false, observation = false) {
       rectangleLayouts.set(digest, requestLayoutSnapshot(bytes));
     }
     const box = rectangleLayouts.get(digest)?.[key];
+    if (extentOnly) return Number.isFinite(box?.pageExtent) ? box.pageExtent : null;
     return finiteMeasurement(box) && !box.sizeOnly ? box : null;
   } catch {
     return null;
@@ -2846,7 +2850,7 @@ function intersectionRectFor(element, api) {
       !found.disconnected && !found.deliveryTime && !found.flowRead) {
     // A moved observer must not borrow a settled sibling's coordinates.
     // A fixed or sticky ancestor can break the document-to-viewport offset.
-    const current = currentRectangle(element, found.key, false, true);
+    const current = currentRectangle(element, found.key, 'intersection');
     const box = (viewportScroll.x || viewportScroll.y) && current?.viewportAnchored ? null : current;
     found = { ...found, box, readTime: box ? true : undefined };
     if (lookup) lookup.metricAtRead = [api, null];
@@ -4992,8 +4996,8 @@ async function scrollViewportThrough() {
   // those timers. Plan the sweep from the pre-scroll document instead.
   const root = window.document.documentElement;
   const checkpoint = liveResizeEnabled && movedIntersections.size && root
-    ? currentRectangle(root, xpath(root)) : null;
-  const scrollHeight = checkpoint?.pageExtent ?? pageScrollExtent('y', 'height');
+    ? currentRectangle(root, xpath(root), 'extent') : null;
+  const scrollHeight = checkpoint ?? pageScrollExtent('y', 'height');
   const maximum = Math.max(0, scrollHeight - height);
   if (maximum <= 0) return { scrolled: false, positions: 0, scrollHeight };
   const step = Math.max(200, Math.floor(height / 2));

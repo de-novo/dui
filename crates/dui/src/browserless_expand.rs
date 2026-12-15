@@ -6174,6 +6174,26 @@ fn schedule_moved_intersections(paths: &mut BTreeSet<String>, lookups: &Value, b
     }
 }
 
+// A callback can invalidate the very geometry that caused its delivery
+// without moving the target in the DOM. If its known box disappeared,
+// request the current document at the next observation. Never carry a
+// rectangle from the earlier state across that transition.
+fn schedule_lost_intersections(paths: &mut BTreeSet<String>, reads: &Value, boxes: &Value) {
+    for read in reads["reads"].as_array().into_iter().flatten() {
+        if paths.len() >= 127 {
+            break;
+        }
+        if read["api"] == "IntersectionObserver"
+            && read["status"] == "known"
+            && let Some(path) = read["xpath"].as_str().filter(|s| s.len() <= 512)
+            && read.get("settledXpath").is_none()
+            && boxes.get(path).is_none()
+        {
+            paths.insert(path.to_owned());
+        }
+    }
+}
+
 /// Reserve the bounded report for elements the app actually tried to read.
 /// This changes only evidence selection, never the boxes sent to the worker.
 fn limit_measurement_evidence(unresolved: &mut Vec<Value>, reads: &Value) {
@@ -6591,9 +6611,9 @@ fn rectangle_reply(mut boxes: Value, paths: &BTreeSet<String>) -> Option<Value> 
             .filter_map(|b| Some(b["y"].as_f64()? + b["height"].as_f64()?))
             .filter(|end| end.is_finite())
             .fold(0f64, f64::max);
-        if let Some(root) = boxes.get_mut("/html[1]") {
-            root["pageExtent"] = json!(extent);
-        }
+        // An unresolved root has no rectangle, but proven descendants
+        // still define the sweep range for this particular snapshot.
+        boxes["/html[1]"]["pageExtent"] = json!(extent);
     }
     boxes
         .as_object_mut()?
@@ -7883,6 +7903,7 @@ pub fn prepare_model(
                 schedule_moved_metrics(&mut moved_metrics, &reads, &boxes);
                 rectangle_paths.extend(moved_metrics.iter().cloned());
                 schedule_moved_intersections(&mut moved_intersections, &lookups, &boxes);
+                schedule_lost_intersections(&mut moved_intersections, &reads, &boxes);
                 if !moved_intersections.is_empty() {
                     rectangle_paths.insert("/html[1]".to_owned());
                     rectangle_paths.extend(moved_intersections.iter().cloned());
@@ -8328,6 +8349,38 @@ mod tests {
             paths,
             BTreeSet::from(["/first".into(), "/second".into(), "/removed".into()])
         );
+    }
+
+    #[test]
+    fn observer_sweep_extent_does_not_create_a_root_rectangle() {
+        let paths = BTreeSet::from(["/html[1]".to_owned()]);
+        let reply = rectangle_reply(
+            json!({
+                "/known":{"y":900,"height":150},
+                "/unknown":{"height":5000,"sizeOnly":true},
+                "/hidden":{"hidden":true,"y":4000,"height":10}
+            }),
+            &paths,
+        )
+        .expect("sweep evidence");
+        assert_eq!(reply, json!({"/html[1]":{"pageExtent":1050.0}}));
+    }
+
+    #[test]
+    fn lost_intersections_schedule_only_known_targets_without_settled_boxes() {
+        let mut paths = BTreeSet::new();
+        schedule_lost_intersections(
+            &mut paths,
+            &json!({"reads":[
+                {"api":"IntersectionObserver","xpath":"/lost","status":"known"},
+                {"api":"IntersectionObserver","xpath":"/removed","status":"known","settledXpath":null},
+                {"api":"IntersectionObserver","xpath":"/missing","status":"unknown"},
+                {"api":"IntersectionObserver:root","xpath":"/root","status":"known"},
+                {"api":"IntersectionObserver","xpath":"/retained","status":"known"}
+            ]}),
+            &json!({"/retained":{"hidden":true}}),
+        );
+        assert_eq!(paths, BTreeSet::from(["/lost".to_owned()]));
     }
 
     #[test]

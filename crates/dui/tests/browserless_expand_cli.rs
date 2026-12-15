@@ -12366,6 +12366,8 @@ read('abcd');
 
 #[test]
 fn flattened_block_order_uses_the_actual_container_for_measurements() {
+    // Keep "several" wider than the column. Ordinary pretty wrapping now
+    // handles the non-overflowing case and would remove the intended blocker.
     for (layout, content, known) in [
         (
             "",
@@ -12408,7 +12410,7 @@ fn flattened_block_order_uses_the_actual_container_for_measurements() {
         let html = format!(
             r#"<!doctype html><html><head><style>
 main{{width:300px;{layout}}}div{{display:contents}}header{{width:88px;height:20px}}
-article{{width:60px;text-wrap:pretty;font:16px/20px monospace}}
+article{{width:44px;text-wrap:pretty;font:16px/20px monospace}}
 </style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#
         );
         let script = r#"
@@ -12462,7 +12464,8 @@ fn short_balanced_blocks_keep_uniform_line_extents_without_proving_fragments() {
         ("balance", 4, "80"),
         ("balance", 5, "100"),
         ("balance", 6, "NaN"),
-        ("pretty", 2, "NaN"),
+        ("pretty", 2, "40"),
+        ("pretty;column-count:2", 3, "NaN"),
         ("balance;column-count:2", 3, "NaN"),
         ("balance;height:20px;overflow:hidden", 3, "NaN"),
     ] {
@@ -12611,5 +12614,132 @@ new IntersectionObserver(mark, {root:uncertain}).observe(known);
             .as_str()
             .expect("html")
             .contains("data-wrong")
+    );
+}
+
+#[test]
+fn pretty_wrap_moves_the_inline_word_and_preserves_the_next_block() {
+    for (style, text, line) in [
+        ("text-wrap:pretty", "Plan your <span>next</span> trip", "1"),
+        ("text-wrap:wrap", "Plan your <span>next</span> trip", "0"),
+        (
+            "text-wrap:pretty",
+            "Plan your <span>next</span> trip today",
+            "0",
+        ),
+        (
+            "text-wrap:pretty;white-space:nowrap",
+            "Plan your <span>next</span> trip",
+            "unknown",
+        ),
+        (
+            "text-wrap:pretty",
+            "Plan your <span style='display:inline-block'>next</span> trip",
+            "unknown",
+        ),
+        (
+            "text-wrap:pretty",
+            "Plan your <span>next</span><br>trip",
+            "unknown",
+        ),
+        (
+            "text-wrap:pretty;height:20px;overflow:hidden",
+            "Plan your <span>next</span> trip",
+            "unknown",
+        ),
+    ] {
+        let html = format!(
+            r#"<!doctype html><html><head><style>
+body{{margin:0}}p{{display:block;margin:0;width:146px;font:16px/20px monospace;{style}}}
+aside{{height:10px}}</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#
+        );
+        let script = format!(
+            r#"
+const main=document.querySelector('main');
+main.innerHTML="<p>{text}</p><aside></aside>";
+const word=main.querySelector('span').getBoundingClientRect(),p=main.firstChild.getBoundingClientRect();
+main.dataset.line=Number.isFinite(word.top-p.top)?String(Math.round((word.top-p.top)/20)):'unknown';
+main.dataset.top=String(main.lastChild.getBoundingClientRect().top);
+new IntersectionObserver(([e])=>main.dataset.visible=String(e.isIntersecting)).observe(main.lastChild);
+"#
+        );
+        let directory = tempfile::tempdir().expect("fixture");
+        let root = directory.path();
+        write_document_app_fixture(root, &html, &html, &script, &[]);
+        let path = root.join("report.json");
+        let (response, stderr) = run_document_app_expand(
+            root,
+            "index.html#document",
+            &root.join("expanded.json"),
+            &["--execution-report", path.to_str().expect("path")],
+        );
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{stderr} {response}"
+        );
+        let report = report_json(&path);
+        let actual = report["html"].as_str().expect("document");
+        assert!(
+            actual.contains(&format!("data-line=\"{line}\"")),
+            "{style} {text} {actual}"
+        );
+        let top = if line == "unknown" { "NaN" } else { "40" };
+        assert!(actual.contains(&format!("data-top=\"{top}\"")), "{actual}");
+        assert_eq!(
+            actual.contains("data-visible=\"true\""),
+            line != "unknown",
+            "{actual}"
+        );
+        assert_eq!(report["layoutBridge"]["converged"], true);
+    }
+}
+
+#[test]
+fn same_path_observer_measures_before_its_own_late_update() {
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_fixture(
+        root,
+        r#"
+const host = document.body.appendChild(document.createElement('main'));
+host.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+document.body.style.margin='0';
+host.innerHTML='<header style="height:900px"></header><section style="width:140px;height:35px">Start</section><footer style="height:900px"></footer>';
+const target=host.querySelector('section');
+const observer=new IntersectionObserver(([entry])=>{
+  if (!entry.isIntersecting) return;
+  host.dataset.initial=String(entry.boundingClientRect.width);
+  observer.unobserve(target);
+  setTimeout(()=>{target.style.width='200px';target.textContent='Finished'},900);
+});
+observer.observe(target);
+"#,
+    );
+    let path = root.join("report.json");
+    let (response, stderr) = run_execute_with_report(root, &root.join("expanded.json"), &path);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&path);
+    let html = report["html"].as_str().expect("document");
+    assert!(
+        html.contains("data-initial=\"140\"") && html.contains("Finished"),
+        "{html}"
+    );
+    assert_eq!(
+        report["layoutBridge"]["converged"], true,
+        "{}",
+        report["layoutBridge"]["limitEvidence"]
+    );
+    let reads = report["measurementReads"]["reads"]
+        .as_array()
+        .expect("reads");
+    assert!(!reads.is_empty());
+    assert!(
+        reads
+            .iter()
+            .all(|r| r["readTime"] == true && r["answer"]["width"] == 140),
+        "{reads:?}"
     );
 }
