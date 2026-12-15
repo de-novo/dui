@@ -52,6 +52,16 @@ struct DomNode {
     text: Option<String>,
     raw_text_range: Option<(usize, usize)>,
     location: m::Location,
+    occurrence: usize,
+}
+
+impl DomNode {
+    fn offset_key(&self) -> String {
+        match self.occurrence {
+            0 => self.location.start.to_string(),
+            n => format!("{}~{n}", self.location.start),
+        }
+    }
 }
 
 struct Dom {
@@ -111,6 +121,7 @@ fn parse_html_in_site(path: &str, site_path: &str, src: String) -> Result<Dom, S
         match node.kind {
             html_parser::HtmlNodeKind::Document => {
                 nodes.push(DomNode {
+                    occurrence: 0,
                     children: node.children,
                     tag: Some("#document".into()),
                     attrs: BTreeMap::new(),
@@ -141,6 +152,7 @@ fn parse_html_in_site(path: &str, site_path: &str, src: String) -> Result<Dom, S
                     attr_map.insert(qualified_name, value);
                 }
                 nodes.push(DomNode {
+                    occurrence: 0,
                     children: node.children,
                     tag: Some(tag),
                     attrs: attr_map,
@@ -151,6 +163,7 @@ fn parse_html_in_site(path: &str, site_path: &str, src: String) -> Result<Dom, S
             }
             html_parser::HtmlNodeKind::Text { text } => {
                 nodes.push(DomNode {
+                    occurrence: 0,
                     children: Vec::new(),
                     tag: None,
                     attrs: BTreeMap::new(),
@@ -160,6 +173,22 @@ fn parse_html_in_site(path: &str, site_path: &str, src: String) -> Result<Dom, S
                 });
             }
         }
+    }
+    // Implied tags and recovered elements can share a source offset. Give
+    // repeated IDs a deterministic suffix without changing source spans.
+    let mut occurrences = BTreeMap::<(bool, u32), usize>::new();
+    for node in &mut nodes {
+        if matches!(
+            node.tag.as_deref(),
+            Some("#document" | "head" | "script" | "style" | "template")
+        ) {
+            continue;
+        }
+        let count = occurrences
+            .entry((node.tag.is_some(), node.location.start))
+            .or_default();
+        node.occurrence = *count;
+        *count += 1;
     }
     Ok(Dom {
         recovered_errors: parsed.parse_errors,
@@ -653,7 +682,7 @@ impl Build<'_> {
         let node = &self.dom.nodes[index];
         if let Some(text) = &node.text {
             return Some(m::Node::Text(m::Text {
-                id: format!("{}#t{}", self.dom.path, node.location.start),
+                id: format!("{}#t{}", self.dom.path, node.offset_key()),
                 parts: vec![literal(&Value::String(text.clone()))],
                 location: node.location.clone(),
             }));
@@ -712,8 +741,8 @@ impl Build<'_> {
             && let Some(file) = resolve_html_link(self.site_root, &self.dom.site_path, href)
         {
             self.edges.push(m::Edge {
-                id: format!("edge-{}-{}", self.dom.path, node.location.start),
-                from: format!("{}#e{}", self.dom.path, node.location.start),
+                id: format!("edge-{}-{}", self.dom.path, node.offset_key()),
+                from: format!("{}#e{}", self.dom.path, node.offset_key()),
                 kind: m::EdgeKind::Link,
                 to: m::EdgeTarget::Screen {
                     screen: format!("route:{}", route_for_file(&file)),
@@ -724,7 +753,7 @@ impl Build<'_> {
         }
         if tag == "dialog" && !self.overlay_mode {
             let id = element_text_attr(self.dom, index, "id")
-                .unwrap_or_else(|| format!("dialog-{}", node.location.start));
+                .unwrap_or_else(|| format!("dialog-{}", node.offset_key()));
             let slugged = slug(&id);
             self.overlay_screens.push((index, id, slugged));
         }
@@ -746,7 +775,7 @@ impl Build<'_> {
                 },
             };
             vec![m::Node::Text(m::Text {
-                id: format!("{}#e{}/textContent", self.dom.path, node.location.start),
+                id: format!("{}#e{}/textContent", self.dom.path, node.offset_key()),
                 parts: vec![part],
                 location: node.location.clone(),
             })]
@@ -760,7 +789,7 @@ impl Build<'_> {
         let prop_sources = vec![];
         Some(m::Node::Element(m::Element {
             prop_sources,
-            id: format!("{}#e{}", self.dom.path, node.location.start),
+            id: format!("{}#e{}", self.dom.path, node.offset_key()),
             tag,
             role: None,
             role_provenance: None,
@@ -1706,8 +1735,8 @@ fn dialog_trigger_edges(
                     dialogs.iter().find(|(_, dialog_id, _)| dialog_id == id)
                 {
                     out.push(m::Edge {
-                        id: format!("present-{}-{}", dom.path, node.location.start),
-                        from: format!("{}#e{}", dom.path, node.location.start),
+                        id: format!("present-{}-{}", dom.path, node.offset_key()),
+                        from: format!("{}#e{}", dom.path, node.offset_key()),
                         kind: m::EdgeKind::Present,
                         to: m::EdgeTarget::Screen {
                             screen: format!("route:{route}#overlay:{slugged}"),
@@ -1746,7 +1775,7 @@ fn extract_document(
         .copied()
         .map(|index| {
             let id = element_text_attr(dom, index, "id")
-                .unwrap_or_else(|| format!("dialog-{}", dom.nodes[index].location.start));
+                .unwrap_or_else(|| format!("dialog-{}", dom.nodes[index].offset_key()));
             let slugged = slug(&id);
             (index, id, slugged)
         })
@@ -1962,8 +1991,15 @@ fn extract_entries<P: AsRef<Path>>(
     if include_declared && entry_site_rel == "index.html" {
         match declared::additional(&site_root, &doms[&entry_site_rel], &seen) {
             Ok(extra) => {
-                html_paths.extend(extra.keys().cloned());
-                doms.extend(extra);
+                if extra.from_sitemap > 0 {
+                    diagnostics.push(m::Diagnostic {
+                        code: "static-sitemap-documents".into(),
+                        message: format!("{} additional local HTML documents match the sitemap. File routes do not establish public URLs, navigation or execution.", extra.from_sitemap),
+                        location: None,
+                    });
+                }
+                html_paths.extend(extra.documents.keys().cloned());
+                doms.extend(extra.documents);
             }
             Err(reason) => diagnostics.push(m::Diagnostic {
                 code: "static-page-inventory-limit".into(),
@@ -2178,7 +2214,7 @@ pub fn extract_with_assets_in_root(
 ///
 /// `entry` may be project-relative or absolute. Linked same-project `.html` documents are read
 /// breadth-first from literal anchors. At the site root, matching document URLs can additionally
-/// identify unlinked directory indexes. Page scripts are analysed with the bounded first-visit
+/// identify unlinked directory indexes and anchor a local sitemap. Page scripts are analysed with the bounded first-visit
 /// semantics documented for the source model; no browser or page process runs. Stylesheet facts come from local
 /// `<link rel="stylesheet">` files and media conditions remain symbolic model conditions.
 pub fn extract_with_assets(project: &Path, entry: &Path) -> Result<Extraction, String> {
@@ -2193,6 +2229,34 @@ pub fn extract(project: &Path, entry: &Path) -> Result<m::SourceModel, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn implied_parents_and_first_anchor_have_distinct_ids_at_the_same_offset() {
+        let d = tempfile::tempdir().expect("site");
+        let root = d.path();
+        fs::write(root.join("index.html"), "<a href='other.html'>Go</a>").expect("entry");
+        fs::write(root.join("other.html"), "<main>Other</main>").expect("page");
+        let read = || extract(root, Path::new("index.html")).expect("model");
+        let model = read();
+        assert_eq!(
+            serde_json::to_vec(&model).expect("json"),
+            serde_json::to_vec(&read()).expect("json")
+        );
+        let document = &model
+            .components
+            .iter()
+            .find(|c| c.id == "index.html#document")
+            .expect("entry")
+            .root;
+        let html = find_tag(document, "html").expect("html");
+        let body = find_tag(document, "body").expect("body");
+        let anchor = find_tag(document, "a").expect("anchor");
+        assert_eq!(html.id, "index.html#e0");
+        assert_eq!(BTreeSet::from([&html.id, &body.id, &anchor.id]).len(), 3);
+        assert_eq!(anchor.location.start, 0);
+        assert_eq!(model.edges.len(), 1);
+        assert_eq!(model.edges[0].from, anchor.id);
+    }
 
     fn font_bytes() -> Vec<u8> {
         let mut bytes = b"wOF2".to_vec();

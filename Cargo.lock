@@ -323,6 +323,7 @@ dependencies = [
  "dui-built-css",
  "dui-core",
  "dui-css",
+ "roxmltree",
  "serde_json",
  "sha2",
  "tempfile",
