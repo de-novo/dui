@@ -543,8 +543,8 @@ fn collect_script_start_tags(
 }
 
 fn html_script_start_tags(source: &str) -> Result<Vec<String>, String> {
-    let doc = dui_core::html_parser::parse(source);
-    if doc.parse_errors {
+    let (doc, recovery) = dui_core::html_parser::parse_with_recovery(source);
+    if recovery == dui_core::html_parser::HtmlRecovery::Incomplete {
         return Err("cannot parse HTML document completely".to_owned());
     }
     let mut tags = Vec::new();
@@ -9557,6 +9557,30 @@ mod tests {
             tags,
             vec!["<script type=\"module\" crossorigin src=\"/assets/index.js\">"]
         );
+    }
+
+    #[test]
+    fn html_script_start_tags_keep_order_and_origin_after_redundant_markers() {
+        let src = concat!(
+            "<!doctype html><main data-a data-a>",
+            "<script src='/local.js'></script>",
+            "<template><script src='hidden.js'></script></template>",
+            "<script async src='https://example.invalid/app.js'></script></main>"
+        );
+        assert_eq!(
+            html_script_start_tags(src).expect("ordered tags"),
+            [
+                "<script src='/local.js'>",
+                "<script async src='https://example.invalid/app.js'>"
+            ]
+        );
+        for suffix in [
+            "<i data-a=1 data-a=2></i>",
+            "<script src=a src=a></script>",
+            "<div>",
+        ] {
+            assert!(html_script_start_tags(&format!("{src}{suffix}")).is_err());
+        }
     }
 
     #[test]

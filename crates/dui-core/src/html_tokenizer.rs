@@ -268,6 +268,7 @@ pub struct HtmlTokenizer {
     return_state: HtmlTokenizerState,
     queue: VecDeque<HtmlTokenizerToken>,
     errors: Vec<HtmlTokenizerError>,
+    redundant_data_attributes: usize,
     finished: bool,
     last_start_tag: Option<String>,
     foreign_content: bool,
@@ -316,6 +317,7 @@ impl HtmlTokenizer {
             return_state: state,
             queue: VecDeque::new(),
             errors,
+            redundant_data_attributes: 0,
             finished: false,
             last_start_tag: last_start_tag.map(str::to_owned),
             foreign_content: false,
@@ -341,6 +343,11 @@ impl HtmlTokenizer {
 
     pub fn errors(&self) -> &[HtmlTokenizerError] {
         &self.errors
+    }
+
+    // Each count corresponds to one retained duplicate-attribute error.
+    pub(crate) fn only_redundant_data_attributes(&self) -> bool {
+        self.redundant_data_attributes != 0 && self.redundant_data_attributes == self.errors.len()
     }
 
     pub fn next_token(&mut self) -> Option<HtmlTokenizerToken> {
@@ -464,7 +471,22 @@ impl HtmlTokenizer {
         };
         let mut attrs: Vec<HtmlTokenizerAttribute> = Vec::new();
         for attr in tag.attrs {
-            if attrs.iter().any(|existing| existing.name == attr.name) {
+            if let Some(first) = attrs.iter().find(|existing| existing.name == attr.name) {
+                // Compare against the delivered first attribute, including value
+                // presence. A foreign root still has an HTML parent at this point.
+                if !tag.is_end
+                    && !self.foreign_content
+                    && !matches!(tag.name.as_str(), "svg" | "math")
+                    && first == &attr
+                    && attr.name.strip_prefix("data-").is_some_and(|suffix| {
+                        !suffix.is_empty()
+                            && suffix.bytes().all(|b| {
+                                b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.')
+                            })
+                    })
+                {
+                    self.redundant_data_attributes += 1;
+                }
                 self.error("duplicate-attribute", end);
             } else {
                 attrs.push(attr);

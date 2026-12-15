@@ -133,8 +133,8 @@ struct ParsedElement {
 }
 
 fn parse_html_elements(path: &str, src: &str) -> Vec<ParsedElement> {
-    let doc = html_parser::parse(src);
-    if doc.parse_errors {
+    let (doc, recovery) = html_parser::parse_with_recovery(src);
+    if recovery == html_parser::HtmlRecovery::Incomplete {
         return Vec::new();
     }
     let mut out = Vec::new();
@@ -246,6 +246,18 @@ pub(crate) fn mount_ancestors(
 #[cfg(test)]
 mod tests {
     use super::{MountTarget, mount_ancestors, mount_argument_target};
+
+    #[test]
+    fn mount_facts_require_unambiguous_document_recovery() {
+        let valid = "<!doctype html><main id=root data-scope data-scope></main>";
+        let parsed = super::parse_html_elements("index.html", valid);
+        assert!(parsed.iter().any(|p| p.fact.tag == "main"));
+        for suffix in ["<div>", "<p data-x=1 data-x=2>"] {
+            assert!(
+                super::parse_html_elements("index.html", &format!("{valid}{suffix}")).is_empty()
+            );
+        }
+    }
 
     #[test]
     fn direct_mount_arguments_are_recognized() {

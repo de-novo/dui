@@ -143,8 +143,8 @@ struct StylesheetLink {
 }
 
 fn scan_html(src: &str) -> (Vec<StylesheetLink>, Vec<String>) {
-    let doc = dui_core::html_parser::parse(src);
-    if doc.parse_errors {
+    let (doc, recovery) = dui_core::html_parser::parse_with_recovery(src);
+    if recovery == dui_core::html_parser::HtmlRecovery::Incomplete {
         return (vec![], vec![]);
     }
     let mut stylesheets = Vec::new();

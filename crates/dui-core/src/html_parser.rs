@@ -22,8 +22,9 @@
 //! browser-equivalent trees. Structural evidence such as misnested formatting elements, stray or
 //! non-whitespace content in table contexts, and foreign-content breakout is recorded in
 //! `parse_errors`; tokenizer-level parse errors and malformed/truncated markup are recorded there
-//! too. Downstream extraction turns that evidence into `incomplete-document`, so affected style
-//! values stay unresolved instead of following a wrong tree. Valid bare `>` and unambiguous `&`
+//! too. Downstream extraction records `incomplete-document` for unsupported recovery. A document
+//! with only identical repeated HTML data attributes retains its original parse diagnostics.
+//! Valid bare `>` and unambiguous `&`
 //! remain accepted, and well-formed tables do not produce recovery evidence.
 
 use crate::html_tokenizer::{
@@ -1290,7 +1291,7 @@ impl Parser {
         }
     }
 
-    fn run(mut self) -> HtmlDocument {
+    fn run(mut self) -> (HtmlDocument, HtmlRecovery) {
         loop {
             let foreign = self.current_namespace() != Namespace::Html;
             self.tokenizer.set_foreign_content(foreign);
@@ -1302,22 +1303,32 @@ impl Parser {
         self.flush_text();
         self.finish_document_structure();
         self.finish_raw_capture(self.input_len);
-        let tokenizer_errors = self.tokenizer.errors().to_vec();
-        for error in tokenizer_errors {
-            self.note_error(error.byte);
-        }
         while let Some(entry) = self.stack.pop() {
             if !is_optional_end_tag(&entry.tag) {
                 self.note_error(self.nodes[entry.index].start);
             }
             self.nodes[entry.index].end = self.input_len;
         }
-        HtmlDocument {
+        // Include late structural errors (notably unclosed elements) before
+        // deciding whether every error was an identical data attribute.
+        let redundant_only = !self.parse_errors && self.tokenizer.only_redundant_data_attributes();
+        if let Some(first) = self.tokenizer.errors().iter().map(|error| error.byte).min() {
+            self.note_error(first);
+        }
+        let recovery = if redundant_only {
+            HtmlRecovery::RedundantDataAttributes
+        } else if self.parse_errors {
+            HtmlRecovery::Incomplete
+        } else {
+            HtmlRecovery::None
+        };
+        let document = HtmlDocument {
             nodes: self.nodes,
             parse_errors: self.parse_errors,
             first_error_byte: self.first_error_byte,
             document_mode: self.document_mode.unwrap_or(HtmlDocumentMode::Quirks),
-        }
+        };
+        (document, recovery)
     }
 }
 
@@ -1449,12 +1460,74 @@ fn doctype_mode(token: &DoctypeToken) -> HtmlDocumentMode {
 
 /// Parse an HTML document according to the HTML Standard tokenization and tree rules.
 pub fn parse(src: &str) -> HtmlDocument {
+    parse_with_recovery(src).0
+}
+
+/// Classify the effect of recovery without clearing any parse diagnostics.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum HtmlRecovery {
+    None,
+    /// Only repeated HTML data attributes with identical decoded values and presence.
+    RedundantDataAttributes,
+    /// The document cannot supply complete structural evidence.
+    Incomplete,
+}
+
+/// Return the same document as `parse` together with its recovery classification.
+pub fn parse_with_recovery(src: &str) -> (HtmlDocument, HtmlRecovery) {
     Parser::new(src).run()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn redundant_data_attributes_preserve_diagnostics_and_exact_tag_spans() {
+        let html = r#"<!doctype html><main>한글<i DATA-id="a&amp;b" data-id="a&#38;b" data-x data-x data-x></i></main>"#;
+        let (doc, recovery) = parse_with_recovery(html);
+        assert_eq!(recovery, HtmlRecovery::RedundantDataAttributes);
+        assert_eq!(doc, parse(html));
+        assert!(doc.parse_errors);
+        let start = html.find("<i ").expect("start");
+        let end = html.find("</i>").expect("end");
+        assert_eq!(doc.first_error_byte, Some(end));
+        let node = doc.nodes.iter().find(|n| n.tag() == Some("i")).expect("i");
+        assert_eq!(node.start, start);
+        assert_eq!(node.attrs().len(), 2);
+        assert_eq!(node.attr("data-id"), Some(Some("a&b")));
+        assert_eq!(node.attr("data-x"), Some(None));
+        assert_eq!(parse_with_recovery("<i data-x></i>").1, HtmlRecovery::None);
+    }
+
+    #[test]
+    fn a_redundant_marker_never_hides_other_recovery() {
+        for fragment in [
+            "<p data-x=a data-x=b>",
+            "<p data-x=a data-x=a data-x=b>",
+            "<p data-x data-x=''>",
+            "<p data- data->",
+            "<p data-x:y data-x:y>",
+            "<p class=a class=a>",
+            "<script src=a src=a></script>",
+            "<svg data-x data-x></svg>",
+            "<svg><path data-x data-x /></svg>",
+            "<math data-x data-x></math>",
+            "<math><mrow data-x data-x></mrow></math>",
+            "<div></div data-x data-x>",
+            "<article>",
+            "<div",
+            "<div></span></div>",
+            "<b><i></b></i>",
+            "<table>stray</table>",
+            "<span>\u{0001}</span>",
+        ] {
+            let src = format!("<!doctype html><div data-marker data-marker></div>{fragment}");
+            let (doc, recovery) = parse_with_recovery(&src);
+            assert!(doc.parse_errors);
+            assert_eq!(recovery, HtmlRecovery::Incomplete, "{fragment}");
+        }
+    }
 
     #[test]
     fn parses_bare_gt_and_unambiguous_ampersand_without_errors() {
