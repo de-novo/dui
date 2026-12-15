@@ -1,0 +1,222 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import test from "node:test";
+import { evaluate } from "./viewer-readiness.mts";
+
+type Raw = Record<string, any>;
+const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
+function row(payload: Raw) {
+  const evidenceKey = hash(payload);
+  return { ...payload, evidenceKey, checksum: hash([evidenceKey, payload]), reused: false };
+}
+function example(apps = 1, screens = 1) {
+  const plan: Raw = { version: 1, binaryHash: hash("binary"), projects: [] };
+  const report: Raw = { version: 1, binaryHash: plan.binaryHash, projects: [], rows: [] };
+  for (let i = 0; i < apps; i++) {
+    const app = "app" + i;
+    const project = {
+      app,
+      revision: hash(app).slice(0, 40),
+      build: hash([app, 1]),
+      modelHash: hash([app, 2]),
+    };
+    const inventory = [],
+      targets = [];
+    for (let n = 0; n < screens; n++) {
+      const route = "/" + n,
+        screen = "screen" + n,
+        locale = n % 2 ? "ko" : "en";
+      targets.push({ id: screen, route, locale });
+      inventory.push({ screen, route, component: screen });
+      for (const [width, height] of [
+        [390, 844],
+        [768, 1024],
+        [1440, 920],
+      ]) {
+        report.rows.push(
+          row({
+            app,
+            build: project.build,
+            route,
+            screen,
+            component: screen,
+            locale,
+            width,
+            height,
+            state: "combined",
+            execution: "executed",
+            content: "observed",
+            expectations: ["heading"],
+            expectationMatch: "matched",
+            stateMatch: "matched",
+            localeMatch: "matched",
+            blockers: [],
+          }),
+        );
+      }
+    }
+    plan.projects.push({ ...project, repository: "org/" + app, screens: targets });
+    report.projects.push({ ...project, inventory });
+  }
+  const initial = evaluate(plan, [report]);
+  const proof: Raw = {
+    version: 1,
+    campaign: initial.campaign,
+    cases: initial.cases.map(({ evidenceKey }) => ({
+      evidenceKey,
+      rendered: true,
+      ssim: 0.95,
+      localeMatched: true,
+      criticalMissing: 0,
+      falseVerified: 0,
+      geometryErrorsPx: [4],
+      dynamic: { scroll: true, lazyLoad: true, stateChange: true },
+    })),
+    benchmark: {
+      machine: "test",
+      platform: "test",
+      firstMapMs: [3000],
+      hundredScreensMs: [30000],
+      switchMs: [100],
+      reloadMs: [...Array(19).fill(500), 700],
+      missedUpdates: 0,
+      panZoomFps: 60,
+      normalPeakBytes: 1e9,
+      largePeakBytes: 3e9,
+      largeProjectScreens: 1000,
+      elementsOnScreen: 10000,
+      runs: 1000,
+      crashes: 0,
+      sourceWrites: 0,
+      unauthorizedRequests: 0,
+      sensitiveDataLeaks: 0,
+      defaultBrowserLaunches: 0,
+    },
+  };
+  return { plan, report, proof, initial };
+}
+
+test("6,000 cases cover 2,000 unique screens and exact threshold boundaries", () => {
+  const { plan, report, proof } = example(50, 40);
+  const result = evaluate(plan, [report], proof);
+  assert.equal(result.replay.executed, 6000);
+  assert.equal(result.checks.screens.actual, 2000);
+  assert.equal(result.checks.reloadP95Ms.actual, 500);
+  assert.equal(result.ready, true);
+  proof.cases[0].criticalMissing = 1;
+  proof.cases[1].falseVerified = 1;
+  proof.benchmark.sourceWrites = 1;
+  proof.benchmark.reloadMs[0] = 501;
+  proof.benchmark.runs = 999;
+  const failed = evaluate(plan, [report], proof);
+  assert.equal(failed.ready, false);
+  assert.deepEqual(failed.failed.sort(), [
+    "criticalMissing",
+    "falseVerified",
+    "reloadP95Ms",
+    "runs",
+    "sourceWrites",
+  ]);
+});
+
+test("an execution alone never proves rendering, safety or performance", () => {
+  const { initial } = example();
+  assert.equal(initial.checks.discovery.status, "pass");
+  assert.equal(initial.checks.rendering.status, "unmeasured");
+  assert.equal(initial.checks.geometry.status, "unmeasured");
+  assert.equal(initial.checks.crashes.status, "unmeasured");
+  assert.equal(initial.checks.criticalMissing.status, "unmeasured");
+  assert.equal(initial.ready, false);
+});
+
+test("one failing viewport fails the screen, missing evidence cannot earn credit", () => {
+  const { plan, report, proof } = example(1, 2);
+  proof.cases[1].ssim = 0.949;
+  proof.cases[2].geometryErrorsPx = [4.01, null];
+  proof.cases[1].dynamic.scroll = false;
+  const result = evaluate(plan, [report], proof);
+  assert.equal(result.checks.visual.passed, 1);
+  assert.equal(result.checks.visual.total, 2);
+  assert.equal(result.checks.scroll.status, "fail");
+  assert.equal(result.checks.geometry.passed, 5);
+  assert.equal(result.checks.geometry.total, 7);
+  assert.equal(result.checks.geometry.missing, 1);
+  proof.cases.pop();
+  assert.equal(evaluate(plan, [report], proof).checks.rendering.status, "unmeasured");
+});
+
+test("unmapped, blocked, untested and stale inputs remain in the denominator", () => {
+  const { plan, report } = example(1, 3);
+  report.projects[0].inventory.pop();
+  report.rows[0].reused = true;
+  report.rows[1].execution = "blocked";
+  report.rows[2].execution = "untested";
+  report.rows[3].localeMatch = "mismatch";
+  const result = evaluate(plan, [report]);
+  assert.equal(result.checks.discovery.total, 3);
+  assert.equal(result.checks.discovery.passed, 2);
+  assert.equal(result.replay.planned, 9);
+  assert.equal(result.replay.failed, 4);
+  assert.equal(result.replay.unmeasured, 3);
+  assert.equal(result.replay.executed, 2);
+  assert.equal(result.replay.causes["unbound-case"], 1);
+  assert.equal(result.replay.causes["missing-screen"], 3);
+  for (const field of ["revision", "build", "modelHash"]) {
+    const stale = structuredClone(report);
+    stale.projects[0][field] = "stale";
+    assert.equal(evaluate(plan, [stale]).replay.unmeasured, 9);
+  }
+  delete report.binaryHash;
+  assert.equal(evaluate(plan, [report]).replay.unmeasured, 9);
+});
+
+test("extra states and locale variants add checks without multiplying screens", () => {
+  const { plan, report } = example();
+  const original = plan.projects[0].screens[0];
+  original.times = [500];
+  plan.projects[0].screens.push({ ...original, route: "/ko", locale: "ko", times: [] });
+  const result = evaluate(plan, [report]);
+  assert.equal(result.replay.planned, 9);
+  assert.equal(result.checks.screens.actual, 1);
+  assert.equal(result.checks.discovery.status, "fail");
+  assert.equal(result.checks.discovery.total, 1);
+});
+
+test("reject duplicated identities, mismatched campaigns and unrelated measurements", () => {
+  const { plan, report, proof } = example(2);
+  const project = plan.projects[0];
+  const copy = structuredClone(plan);
+  copy.projects[1].repository = project.repository.toUpperCase();
+  assert.throws(() => evaluate(copy, [report]), /Duplicate repository/);
+  assert.throws(() => evaluate(plan, [report, report]), /Duplicate project/);
+  const dup = structuredClone(report);
+  dup.rows.push(dup.rows[0]);
+  assert.throws(() => evaluate(plan, [dup]), /Duplicate replay/);
+  const foreign = structuredClone(proof);
+  foreign.cases[0].evidenceKey = "foreign";
+  assert.throws(() => evaluate(plan, [report], foreign), /Unbound measurement/);
+  proof.cases.push(proof.cases[0]);
+  assert.throws(() => evaluate(plan, [report], proof), /Duplicate measurement/);
+  report.rows.pop();
+  assert.throws(() => evaluate(plan, [report], proof), /does not match/);
+  project.screens.push(project.screens[0]);
+  assert.throws(() => evaluate(plan, [report]), /Duplicate planned/);
+});
+
+test("observer and time diagnostics keep the screen uncertain without inventing missing pixels", () => {
+  const { plan, report, proof } = example();
+  const { evidenceKey: _key, checksum: _checksum, reused: _reused, ...payload } = report.rows[0];
+  const changed = row({ ...payload, blockers: ["intersection-unknown"], truncatedStates: true });
+  report.rows[0] = changed;
+  const initial = evaluate(plan, [report]);
+  assert.equal(initial.replay.withDiagnostics, 1);
+  assert.equal(initial.checks.rendering.status, "unmeasured");
+  proof.campaign = initial.campaign;
+  proof.cases[0].evidenceKey = changed.evidenceKey;
+  const result = evaluate(plan, [report], proof);
+  assert.equal(result.checks.rendering.status, "unmeasured");
+  assert.equal(result.checks.visual.status, "pass");
+  assert.equal(result.checks.criticalMissing.actual, 0);
+  proof.cases[0].criticalMissing = 6;
+  assert.equal(evaluate(plan, [report], proof).checks.criticalMissing.status, "fail");
+});

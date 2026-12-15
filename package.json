@@ -17,6 +17,8 @@
     "check:recheck": "tsc --project scripts && cargo test --locked -p dui recheck && cargo build --locked && node scripts/check-recheck.mts",
     "check:diff": "tsc --project scripts && cargo build --locked && node scripts/check-diff.mts",
     "check:example": "tsc --project scripts && cargo build --locked && node scripts/check-dispatch.mts",
+    "check:viewer-readiness": "node scripts/viewer-readiness.mts",
+    "test:viewer-readiness": "node --test scripts/viewer-coverage.test.mts scripts/viewer-readiness.test.mts",
     "check:viewer": "tsc --project scripts && cargo build --locked && node scripts/check-viewer.mts",
     "check:viewer-renders": "tsc --project scripts && cargo build --locked && node scripts/check-viewer-renders.mts",
     "check:transitions": "tsc --project scripts && cargo build --locked && node scripts/check-transitions.mts",

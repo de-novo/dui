@@ -109,6 +109,57 @@ node scripts/viewer-coverage.mts --summary coverage.json
 
 브라우저 없이 레이아웃을 측정할 때, 컴파일된 CSS에서 최종 적용된 세로 방향의 `display: -webkit-box`가 명확하고 넘침이 숨겨져 있으면 단일 인라인 흐름의 모든 줄이 `-webkit-line-clamp` 이내인지 확인합니다. 뷰어가 계산한 줄 수에는 인라인 객체와 `<br>` 등의 강제 줄바꿈이 포함됩니다. 줄이 잘리거나 레이아웃이 불명확하거나 블록 요소가 섞이면 미확정으로 유지하며 원래 스타일 진단도 보존합니다.
 
+### 읽기 전용 뷰어 출시 기준
+
+탐색 전에 원본 프로젝트에서 예상 경로, 언어, 상태와 화면 ID를 확인하고 지도와 독립적으로 고정합니다. 같은 화면의 변형은 ID를 공유합니다. 390×844, 768×1024, 1440×920에서 뷰어 검증을 새로 실행하고 보고서는 로컬에 보관합니다. 목록 파일에는 이 파일 기준의 보고서 경로, 실행한 dui 바이너리의 SHA-256, 원본 커밋, 빌드와 모델의 해시를 기록합니다. 사용한 경우 `inputsHash`와 `originHash`를 포함합니다. 재사용한 행이나 실행 파일을 식별할 수 없는 이전 보고서는 출시 근거로 인정하지 않습니다.
+
+```sh
+npm run --silent check:viewer-readiness -- inventory.json > assessment.json
+npm run --silent check:viewer-readiness -- inventory.json --proof=proof.json > decision.json
+```
+
+첫 명령은 목록과 보고서로 `campaign` 해시를 만듭니다. 두 번째 명령에는 같은 실행에서 별도로 측정한 결과를 입력합니다. 종료 코드 1은 미달 또는 미측정 항목이 있음을 뜻합니다. 잘못된 자료는 오류를 발생시킵니다. 모든 기준을 충족해야 0으로 종료합니다. 신뢰하는 로컬 측정 자료를 사용하세요. 해시는 자료 불일치를 감지하며 작성자 신원은 인증하지 않습니다. 다음은 형식 예시입니다.
+
+```json
+{
+  "version": 1,
+  "binaryHash": "<sha256>",
+  "reports": ["coverage.json"],
+  "projects": [{
+    "app": "shop",
+    "repository": "owner/repository",
+    "revision": "<commit>",
+    "build": "<sha256>",
+    "modelHash": "<sha256>",
+    "screens": [{"id": "checkout", "route": "/en/checkout", "locale": "en", "times": [500]}]
+  }]
+}
+```
+
+```json
+{
+  "version": 1,
+  "campaign": "<assessment.campaign>",
+  "cases": [{
+    "evidenceKey": "<assessment.cases[i].evidenceKey>",
+    "rendered": true,
+    "ssim": 0.96,
+    "geometryErrorsPx": [1, 3, null],
+    "criticalMissing": 0,
+    "falseVerified": 0,
+    "localeMatched": true,
+    "dynamic": {"lazyLoad": true, "scroll": true, "stateChange": true}
+  }],
+  "benchmark": {"machine": "<machine>", "platform": "<platform>"}
+}
+```
+
+각 사례에서 렌더링, 언어, 주요 콘텐츠와 검증 판정을 독립적으로 확인합니다. 미리 지정한 주요 요소마다 x, y, 너비, 높이의 절대 오차 중 최댓값을 기록합니다. 측정하지 못한 요소는 `null`로 둡니다. 같은 조건의 원본과 뷰어 이미지를 정렬해 SSIM을 측정합니다. 화면 단위 기준은 필수 변형이 모두 통과해야 충족됩니다. 차단된 사례도 분모에 남습니다. 실행 성공과 제목 일치만으로는 가시성을 증명할 수 없습니다.
+
+독립적인 오픈소스 저장소 50개, 화면 2,000개, 언어 두 가지 이상에서 탐색률 99%, 렌더링 성공률 99%, 언어 대응률 99%를 요구합니다. 위치와 크기 측정의 98%가 4 px 이내이고 화면의 95%에서 SSIM ≥ 0.95여야 합니다. 주요 항목 누락과 잘못된 검증 판정은 모두 0건이어야 하며 지연 로딩, 스크롤, 상태 전환이 통과해야 합니다.
+
+`benchmark`에 첫 지도, 화면 100개 분석, 전환, 새로고침 시간을 밀리초 배열로 기록합니다. `firstMapMs`, `hundredScreensMs`, `switchMs`의 최댓값은 각각 3,000, 30,000, 100 이하여야 합니다. `reloadMs`의 최근접 순위 p95는 500 이하여야 하고 `missedUpdates`는 0이어야 합니다. `panZoomFps` ≥ 60, 십진 단위로 `normalPeakBytes` ≤ 1 GB, `largePeakBytes` ≤ 3 GB를 요구합니다. `largeProjectScreens` ≥ 1,000, `elementsOnScreen` ≥ 10,000, `runs` ≥ 1,000이어야 합니다. `crashes`, `sourceWrites`, `unauthorizedRequests`, `sensitiveDataLeaks`, `defaultBrowserLaunches`는 각각 0이어야 합니다. 실제로 확인한 값만 기록하고 측정하지 않은 값은 생략합니다.
+
 ### 경로별 언어 계획
 
 웹 매니페스트(`dui.json`) 최상위의 `routeLocales`는 정확히 일치하는 경로마다 언어 하나를 선택한다. 새 경로를 만들지 않는다. 쿼리 문자열과 프래그먼트는 연결에 영향을 주지 않는다. 값은 언어 태그여야 하며 `locales` 목록이 비어 있지 않으면 그 목록에 있어야 한다. 연결하지 않은 경로는 기존 언어 선택지를 유지한다.
