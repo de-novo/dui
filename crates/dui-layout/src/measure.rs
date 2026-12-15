@@ -127,10 +127,19 @@ impl TextMeasurer for DeterministicTextMeasurer {
     ) -> TextMeasure {
         let size = style.font.size.max(0.0);
         let spacing = style.font.letter_spacing;
+        // A generic fixed-pitch face gives an ASCII space the same advance
+        // as an ASCII glyph. This is still the deterministic estimate, never
+        // evidence for any particular local or archived font.
+        let family = style.font.family.split(',').next().unwrap_or("").trim();
+        let fixed_pitch =
+            family.eq_ignore_ascii_case("monospace") || family.eq_ignore_ascii_case("ui-monospace");
         let width_of = |value: &str| -> f64 {
             value
                 .chars()
-                .map(|ch| self.grapheme_width(ch, size) + spacing)
+                .map(|ch| {
+                    let glyph = if fixed_pitch && ch == ' ' { '0' } else { ch };
+                    self.grapheme_width(glyph, size) + spacing
+                })
                 .sum()
         };
         measure_with_advances(text, style, available_width, |value| Some(width_of(value)))
