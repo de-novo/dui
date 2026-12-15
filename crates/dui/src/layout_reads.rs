@@ -6186,6 +6186,84 @@ mod tests {
     }
 
     #[test]
+    fn only_proven_full_width_flex_lines_isolate_a_later_descendant() {
+        use sm::{LengthUnit::Percent, StyleProperty as P};
+        for (wrap, constraint, dependent) in [
+            ("wrap", "", false),
+            ("nowrap", "", true),
+            ("wrap-reverse", "", true),
+            ("wrap", "order", true),
+            ("wrap", "height", true),
+            ("wrap", "cap", true),
+            ("wrap", "margin", true),
+            ("wrap", "basis", true),
+            ("wrap", "partial", true),
+        ] {
+            let mut first = element("first", "section", vec![]);
+            let mut later = element(
+                "later",
+                "section",
+                vec![sm::Node::Element(element("unknown", "div", vec![]))],
+            );
+            for item in [&mut first, &mut later] {
+                let width = if constraint == "partial" { 50.0 } else { 100.0 };
+                length_style(item, P::Width, "width", width, Percent);
+            }
+            match constraint {
+                "order" => {
+                    keyword_style(&mut later, P::Order, "order", "1");
+                    later.style.last_mut().expect("order").value =
+                        sm::StyleValue::Number { value: 1.0 };
+                }
+                "cap" => px_style(&mut later, P::MaxWidth, 100.0),
+                "margin" => px_style(&mut later, P::MarginStart, -40.0),
+                "basis" => px_style(&mut later, P::FlexBasis, 0.0),
+                _ => {}
+            }
+            let mut row = element(
+                "row",
+                "main",
+                vec![sm::Node::Element(first), sm::Node::Element(later)],
+            );
+            display(&mut row, "flex");
+            keyword_style(&mut row, P::Wrap, "flex-wrap", wrap);
+            if constraint == "height" {
+                px_style(&mut row, P::Height, 320.0);
+            }
+            let root = sm::Node::Element(element("root", "html", vec![sm::Node::Element(row)]));
+            let mut facts = LayoutFacts::new();
+            for id in ["root", "row", "first", "later", "unknown"] {
+                facts.insert(
+                    id.to_owned(),
+                    fact(if id == "row" { "flex" } else { "block" }),
+                );
+            }
+            let children = vec![
+                test_box("first", "section", 0.0, 0.0, 320.0, 64.0, vec![]),
+                test_box("later", "section", 0.0, 64.0, 320.0, 64.0, vec![]),
+            ];
+            let row_box = test_box("row", "main", 0.0, 0.0, 320.0, 128.0, children);
+            let tree = test_box("root", "html", 0.0, 0.0, 320.0, 128.0, vec![row_box]);
+            let mut ctx = dependency_context(&root, &facts);
+            collect_boxes(&tree, None, &mut ctx.boxes, &mut ctx.box_parents);
+            ctx.collect_unknowns();
+            ctx.unknowns.insert(
+                "unknown".into(),
+                ("unresolved descendant".into(), Taint::LayoutScope),
+            );
+            ctx.flow_rows = ctx.ordered_flow_rows();
+            assert_eq!(
+                ctx.unknown_affects_read("unknown", "first", Taint::LayoutScope),
+                dependent,
+                "{wrap} {constraint}"
+            );
+            assert!(ctx.unknown_affects_read("unknown", "later", Taint::LayoutScope));
+            assert!(ctx.unknown_affects_read("later", "first", Taint::LayoutScope));
+            assert!(ctx.unknown_affects_read("first", "unknown", Taint::LayoutScope));
+        }
+    }
+
+    #[test]
     fn fixed_box_with_definite_insets_depends_only_on_the_viewport() {
         use sm::StyleProperty::{Bottom, Left, Top};
         let (root, facts) = fixed_panel_document(&[Top, Bottom, Left], false);

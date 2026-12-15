@@ -11829,6 +11829,58 @@ new IntersectionObserver(([entry])=>host.dataset.visible=String(entry.isIntersec
 }
 
 #[test]
+fn wrapping_lines_keep_independent_visibility_but_not_ambiguous_placement() {
+    for (container, item, separator, proven) in [
+        ("", "", "\\n  ", true),
+        ("flex-wrap:wrap-reverse", "", " ", false),
+        ("height:300px;align-content:space-between", "", " ", false),
+        ("", "width:50%", " ", false),
+        ("", "order:1", " ", false),
+        ("", "flex-basis:0", " ", false),
+        ("", "", "&nbsp;", false),
+    ] {
+        let html = format!(
+            r#"<!doctype html><html><head><style>
+body{{margin:0}}article{{display:flex;flex-wrap:wrap;{container}}}
+section,aside{{width:100%;max-width:100%;box-sizing:border-box;padding:12px;{item}}}
+header{{height:100px}}p{{text-wrap:pretty;font:15px/22px monospace}}
+</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#
+        );
+        let script = format!(
+            r#"
+const main=document.querySelector('main');
+main.innerHTML='<article><section><header></header></section>{separator}<aside><p>Plan your <span>next</span><br>trip</p></aside></article>';
+const banner=main.querySelector('header');
+main.dataset.first=String(banner.offsetHeight);
+main.dataset.last=String(main.querySelector('p').offsetHeight);
+new IntersectionObserver(([e])=>main.dataset.seen=String(e.isIntersecting)).observe(banner);
+"#
+        );
+        let directory = tempfile::tempdir().expect("fixture");
+        let root = directory.path();
+        write_document_app_fixture(root, &html, &html, &script, &[]);
+        let path = root.join("report.json");
+        let (response, stderr) = run_document_app_expand(
+            root,
+            "index.html#document",
+            &root.join("expanded.json"),
+            &["--execution-report", path.to_str().expect("path")],
+        );
+        assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+        let report = report_json(&path);
+        let actual = report["html"].as_str().expect("document");
+        let size = if proven { "100" } else { "NaN" };
+        assert!(
+            actual.contains(&format!("data-first=\"{size}\"")),
+            "{container} {item} {separator} {actual}"
+        );
+        assert!(actual.contains("data-last=\"NaN\""), "{actual}");
+        assert_eq!(actual.contains("data-seen=\"true\""), proven, "{actual}");
+        assert_eq!(report["layoutBridge"]["converged"], true);
+    }
+}
+
+#[test]
 fn later_rows_do_not_taint_independent_observers_or_resolve_their_own_unknowns() {
     let columns = "grid-template-columns:repeat(2,minmax(0,1fr))";
     for (stack, grid, first, later, expected) in [
