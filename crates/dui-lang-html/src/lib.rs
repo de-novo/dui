@@ -17,6 +17,7 @@ use std::{
 use tree_sitter::Parser;
 
 mod declared;
+mod directory;
 mod fonts;
 mod scripts;
 
@@ -1191,6 +1192,7 @@ fn ordered_css_inputs(
     doms: &BTreeMap<String, Dom>,
     html_paths: &[String],
     site_prefix: &str,
+    local_only: bool,
 ) -> (
     Vec<OrderedCssInput>,
     BTreeMap<String, RemoteCssState>,
@@ -1220,6 +1222,9 @@ fn ordered_css_inputs(
                         continue;
                     };
                     let Some(site_path) = normalize_relative(&dom.site_path, href) else {
+                        if local_only {
+                            continue;
+                        }
                         let Some(url) = external_stylesheet_url(href) else {
                             continue;
                         };
@@ -2000,6 +2005,42 @@ fn extract_entries<P: AsRef<Path>>(
         }
     }
 
+    finish_documents(
+        site_root,
+        site_prefix,
+        html_paths,
+        doms,
+        Some(entry_site_rel),
+        diagnostics,
+    )
+}
+
+/// Map only standalone HTML documents under an explicit project-relative directory.
+/// The project remains the root for asset paths and file routes. A directory has
+/// no single entry document from which to inherit global styles.
+pub fn extract_directory(project: &Path, directory: &Path) -> Result<Extraction, String> {
+    let root = project.canonicalize().map_err(|e| e.to_string())?;
+    let doms = directory::documents(&root, directory)?;
+    let paths = doms.keys().cloned().collect::<Vec<_>>();
+    let diagnostics = vec![m::Diagnostic {
+        code: "static-html-directory".into(),
+        message: format!(
+            "{} local HTML documents were selected by directory. File routes do not establish public URLs, navigation or execution.",
+            paths.len()
+        ),
+        location: None,
+    }];
+    finish_documents(root, String::new(), paths, doms, None, diagnostics)
+}
+
+fn finish_documents(
+    site_root: PathBuf,
+    site_prefix: String,
+    html_paths: Vec<String>,
+    doms: BTreeMap<String, Dom>,
+    entry_site_rel: Option<String>,
+    mut diagnostics: Vec<m::Diagnostic>,
+) -> Result<Extraction, String> {
     // Report recovery for every selected document, including sitemap entries.
     for path in &html_paths {
         let dom = &doms[path];
@@ -2022,7 +2063,7 @@ fn extract_entries<P: AsRef<Path>>(
     // Link and style-element order across the breadth-first documents is extraction evidence.
     // The shared CSS crate parses and records that order; it does not decide the cascade here.
     let (ordered_css, remote_css, remote_records) =
-        ordered_css_inputs(&doms, &html_paths, &site_prefix);
+        ordered_css_inputs(&doms, &html_paths, &site_prefix, entry_site_rel.is_none());
     let mut css_files = BTreeMap::new();
     for remote in remote_css.values() {
         if let (Some(path), Some(hash)) = (&remote.cascade_path, &remote.sha256) {
@@ -2041,15 +2082,26 @@ fn extract_entries<P: AsRef<Path>>(
         }
     }
     let unknown_sheets = scan_static_unknown_sheets(&doms, &html_paths, &site_root, &remote_css);
-    let shared_cascade = build_shared_cascade(
-        &ordered_css,
-        &site_root,
-        &doms,
-        &mut diagnostics,
-        unknown_sheets,
-    );
-    let mut font_intake = doms
-        .get(&entry_site_rel)
+    let shared_cascade = if entry_site_rel.is_none() && !directory::same_sheet_sequence(&doms) {
+        diagnostics.push(m::Diagnostic {
+            code: "html-directory-distinct-styles".into(),
+            message: "The documents have different stylesheets. A shared cascade is unverified."
+                .into(),
+            location: None,
+        });
+        None
+    } else {
+        build_shared_cascade(
+            &ordered_css,
+            &site_root,
+            &doms,
+            &mut diagnostics,
+            unknown_sheets,
+        )
+    };
+    let mut font_intake = entry_site_rel
+        .as_ref()
+        .and_then(|entry| doms.get(entry))
         .map(|entry_dom| fonts::intake(&site_root, &site_prefix, entry_dom))
         .unwrap_or_default();
     diagnostics.append(&mut font_intake.diagnostics);
@@ -2088,7 +2140,7 @@ fn extract_entries<P: AsRef<Path>>(
             let target = document_style.get_or_insert_with(m::DocumentStyle::default);
             target.style_evidence.extend(evidence);
         }
-        if site_path == &entry_site_rel
+        if Some(site_path) == entry_site_rel.as_ref()
             && let Some(document) = document
         {
             let target = document_style.get_or_insert_with(m::DocumentStyle::default);

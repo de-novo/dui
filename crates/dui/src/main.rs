@@ -1157,8 +1157,27 @@ fn run_with(mut args: Vec<std::ffi::OsString>) -> Reply {
                 Err(failure(2, "expected map attach SOURCE_RUN RECORDINGS_JSON"))
             }
             [] => screen_map::capture(Path::new("."), capture),
-            [root] if root != "--url" && root != "--entry" && root != "--build-dir" => {
+            [root]
+                if root != "--url"
+                    && root != "--entry"
+                    && root != "--build-dir"
+                    && root != "--html-dir" =>
+            {
                 screen_map::capture(Path::new(root), capture)
+            }
+            [flag, raw] | [_, flag, raw] if flag == "--html-dir" => {
+                if capture {
+                    return Err(failure(
+                        2,
+                        "--html-dir selects local documents and cannot be used with --capture",
+                    ));
+                }
+                let project = if rest.len() == 3 {
+                    Path::new(&rest[0])
+                } else {
+                    Path::new(".")
+                };
+                html_map::publish_directory(project, Path::new(raw))
             }
             [flag, raw] | [_, flag, raw] if flag == "--entry" => {
                 if capture {
@@ -1192,7 +1211,7 @@ fn run_with(mut args: Vec<std::ffi::OsString>) -> Reply {
             }
             _ => Err(failure(
                 2,
-                "expected map [PROJECT] [--entry ENTRY.tsx | --url URL | --build-dir DIR] [--capture]",
+                "expected map [PROJECT] [--entry ENTRY.tsx | --html-dir DIR | --url URL | --build-dir DIR] [--capture]",
             )),
         };
     }

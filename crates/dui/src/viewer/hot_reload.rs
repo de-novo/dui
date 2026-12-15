@@ -666,11 +666,22 @@ fn html_entry(entries: &[PathBuf]) -> Option<&Path> {
     }
 }
 
+fn html_directory<'a>(model: &SourceModel, discovery: &'a Value) -> Option<&'a str> {
+    if model.extractor.name != "dui-lang-html" || discovery["kind"] != "html-source" {
+        return None;
+    }
+    discovery["htmlDirectory"].as_str()
+}
+
 fn projected_state(
     inner: &Inner,
     model: &SourceModel,
     entries: &[PathBuf],
+    discovery: &Value,
 ) -> tsx_map::SourceProjection {
+    if let Some(directory) = html_directory(model, discovery) {
+        return crate::html_map::project_directory(model, directory);
+    }
     if html_entry(entries).is_some() && model.extractor.name != "dui-astro-static" {
         return crate::html_map::project_model(model);
     }
@@ -692,7 +703,7 @@ fn extract_current<'a>(
     previous: &mut dui_lang_typescript::WatchedEntries,
     changed: &[String],
     dependency_structure_changed: bool,
-    compose_next_routes: bool,
+    discovery: &Value,
     astro_state: &mut Option<Value>,
     previous_model: &SourceModel,
     oracle: Option<&mut (dyn dui_ports::TypeOracleSession + 'a)>,
@@ -711,7 +722,9 @@ fn extract_current<'a>(
             },
         ));
     }
-    let model = if let Some(entry) = html_entry(entries) {
+    let model = if let Some(directory) = html_directory(previous_model, discovery) {
+        Some(dui_lang_html::extract_directory(project, Path::new(directory))?.model)
+    } else if let Some(entry) = html_entry(entries) {
         Some(dui_lang_html::extract(project, entry)?)
     } else if crate::vue::is_vue_project(project) {
         Some(
@@ -760,7 +773,7 @@ fn extract_current<'a>(
             dependency_structure_changed,
         )?
     };
-    if !compose_next_routes {
+    if discovery["sourceModel"]["kind"] != "next-app-router" {
         return Ok((extracted, stats));
     }
     let routes = crate::nextjs::model_routes(project)?;
@@ -913,7 +926,7 @@ fn watch_loop(
     let mut scan = scan_sources(&source_root);
     // A Next project can also archive an explicit component entry. Reuse its original
     // mapping mode so hot edits keep that component screen and its invalidation signal.
-    let compose_next_routes = state_discovery(&inner)["sourceModel"]["kind"] == "next-app-router";
+    let discovery = state_discovery(&inner);
     let mut semantic_service = tsx_map::start_semantic_service(&project);
     let mut semantic_rows = BTreeMap::new();
     let mut previous = archive_model;
@@ -926,7 +939,7 @@ fn watch_loop(
             &mut roots,
             &[],
             true,
-            compose_next_routes,
+            &discovery,
             &mut astro_state,
             previous.as_ref(),
             semantic_service.as_deref_mut(),
@@ -946,7 +959,7 @@ fn watch_loop(
                     inner.executions.cancel_stale();
                     let (patch, model_changed) =
                         diff_model(&previous, &model, 0, &changed_scan, &stats.parsed);
-                    let projection = projected_state(&inner, &model, &entries);
+                    let projection = projected_state(&inner, &model, &entries, &discovery);
                     let (graph_patch, nodes, edges, discovery) = {
                         (
                             diff_graph(
@@ -1040,7 +1053,7 @@ fn watch_loop(
                 &mut roots,
                 &changed,
                 structure_changed,
-                compose_next_routes,
+                &discovery,
                 &mut astro_state,
                 previous.as_ref(),
                 semantic_service.as_deref_mut(),
@@ -1065,7 +1078,7 @@ fn watch_loop(
                         continue;
                     }
                     let projection_started = Instant::now();
-                    let projection = projected_state(&inner, &model, &entries);
+                    let projection = projected_state(&inner, &model, &entries, &discovery);
                     let graph_patch = diff_graph(
                         &state_nodes(&inner),
                         &state_edges(&inner),
@@ -1129,6 +1142,48 @@ mod tests {
     };
 
     #[test]
+    fn html_directory_reload_reselects_new_files_without_widening_the_scope() {
+        let dir = tempfile::tempdir().expect("fixture");
+        let project = dir.path();
+        std::fs::create_dir(project.join("pages")).expect("folder");
+        let write = |file: &str| {
+            std::fs::write(
+                project.join(file),
+                "<html><head><title>X</title></head><body><main>X</main></body></html>",
+            )
+            .expect("html")
+        };
+        write("pages/first.html");
+        write("outside.html");
+        let baseline = dui_lang_html::extract_directory(project, Path::new("pages"))
+            .expect("directory")
+            .model;
+        let discovery = crate::html_map::project_directory(&baseline, "pages").discovery;
+        write("pages/next.html");
+        let (updated, _) = extract_current(
+            project,
+            project,
+            &[PathBuf::from("pages/first.html")],
+            &mut ParseCache::default(),
+            &mut dui_lang_typescript::WatchedEntries::default(),
+            &["pages/next.html".into()],
+            true,
+            &discovery,
+            &mut None,
+            &baseline,
+            None,
+        )
+        .expect("reload");
+        assert_eq!(updated.screens.len(), 2);
+        assert!(
+            updated
+                .screens
+                .iter()
+                .all(|s| s.location.file.starts_with("pages/"))
+        );
+    }
+
+    #[test]
     fn an_explicit_entry_in_a_next_project_keeps_its_screen_after_a_save() {
         let dir = tempfile::tempdir().expect("fixture");
         let project = dir.path();
@@ -1156,7 +1211,7 @@ mod tests {
                 &mut roots,
                 &[String::from("Panel.tsx")],
                 true,
-                false,
+                &Value::Null,
                 &mut None,
                 &baseline,
                 None,
@@ -1200,7 +1255,7 @@ mod tests {
             &mut roots,
             &[],
             true,
-            false,
+            &Value::Null,
             &mut None,
             &baseline,
             None,
