@@ -12092,6 +12092,21 @@ fn compute_inherited_value(
     }
 }
 
+fn is_box_spacing(property: sm::StyleProperty) -> bool {
+    use sm::StyleProperty as P;
+    matches!(
+        property,
+        P::MarginStart
+            | P::MarginEnd
+            | P::MarginTop
+            | P::MarginBottom
+            | P::PaddingStart
+            | P::PaddingEnd
+            | P::PaddingTop
+            | P::PaddingBottom
+    )
+}
+
 /// Whether passing `value` on as declared would make a descendant resolve it against its own
 /// font metrics instead of the declaring element's.
 fn value_compounds_on_inheritance(
@@ -12103,21 +12118,27 @@ fn value_compounds_on_inheritance(
         // An unbounded token chain proves nothing about its unit.
         return true;
     }
-    if !inherits_font_relative_length(property) {
+    if !inherits_font_relative_length(property) && !is_box_spacing(property) {
         return false;
     }
+    // Percentages on margins and padding stay percentages at computed-value
+    // time, unlike font-relative dimensions that depend on the parent.
+    let compounds = |unit| {
+        length_unit_compounds_on_inheritance(unit)
+            && (unit != sm::LengthUnit::Percent || !is_box_spacing(property))
+    };
     match value {
         sm::StyleValue::Token { resolved, .. } => resolved
             .as_deref()
             .is_some_and(|inner| value_compounds_on_inheritance(property, inner, depth + 1)),
-        sm::StyleValue::Length { unit, .. } => length_unit_compounds_on_inheritance(*unit),
+        sm::StyleValue::Length { unit, .. } => compounds(*unit),
         sm::StyleValue::Clamp {
             min,
             preferred,
             max,
         } => [min.unit, preferred.unit, max.unit]
             .into_iter()
-            .any(length_unit_compounds_on_inheritance),
+            .any(compounds),
         sm::StyleValue::Number { .. }
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Color { .. }
@@ -13775,110 +13796,109 @@ fn proven_parent_style_value(
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
 ) -> Option<sm::StyleValue> {
-    parent_style
-        .iter()
-        .filter(|declaration| declaration.property == property)
-        .filter(|declaration| {
-            style_condition_state(declaration.when.as_ref(), viewport, color_scheme) == Tri::Yes
-        })
-        .filter_map(|declaration| match &declaration.value {
-            value if accepts_style_value(property, value) => Some(value.clone()),
-            _ => None,
-        })
-        .last()
+    let active =
+        |d: &sm::StyleDeclaration| style_condition_state(d.when.as_ref(), viewport, color_scheme);
+    let mut candidates = parent_style.iter().filter(|d| d.property == property);
+    if is_box_spacing(property) && candidates.clone().any(|d| active(d) == Tri::Maybe) {
+        return None;
+    }
+    let winner = candidates.rfind(|d| active(d) == Tri::Yes)?;
+    if !accepts_style_value(property, &winner.value) {
+        return None;
+    }
+    // Freeze an em spacing value at the parent's font size. Reusing the
+    // declaration would scale it again when the child changes font size.
+    if is_box_spacing(property)
+        && let sm::StyleValue::Length {
+            value,
+            unit: sm::LengthUnit::Em,
+        } = &winner.value
+    {
+        let mut fonts = parent_style
+            .iter()
+            .filter(|d| d.property == sm::StyleProperty::FontSize && active(d) != Tri::No);
+        let font = fonts.next()?;
+        if fonts.next().is_some() || active(font) != Tri::Yes {
+            return None;
+        }
+        let px = value * font.font_size_evidence.as_ref()?.specified_px;
+        return px.is_finite().then_some(sm::StyleValue::Length {
+            value: px,
+            unit: sm::LengthUnit::Px,
+        });
+    }
+    Some(winner.value.clone())
 }
 
 fn resolve_explicit_inherit_node(
     node: &mut sm::Node,
-    parent_style: Option<&[sm::StyleDeclaration]>,
+    parent: Option<(&str, &[sm::StyleDeclaration])>,
+    spacing_default: &dyn Fn(&str, sm::StyleProperty) -> Option<sm::StyleValue>,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
 ) {
-    match node {
-        sm::Node::Element(element) => {
+    if let sm::Node::Element(element) = node {
+        for declaration in &mut element.style {
+            if declaration.property == sm::StyleProperty::TextAlign
+                && matches!(
+                    &declaration.value,
+                    sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case("match-parent")
+                )
+            {
+                declaration.value = unresolved_match_parent();
+            }
+        }
+        if let Some((id, parent_style)) = parent {
             for declaration in &mut element.style {
-                if declaration.property == sm::StyleProperty::TextAlign
-                    && matches!(
-                        &declaration.value,
-                        sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case("match-parent")
-                    )
-                {
-                    declaration.value = unresolved_match_parent();
+                let is_explicit_inherit = matches!(
+                    &declaration.value,
+                    sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case("inherit")
+                );
+                if !is_explicit_inherit {
+                    continue;
                 }
-            }
-            if let Some(parent_style) = parent_style {
-                for declaration in &mut element.style {
-                    let is_explicit_inherit = matches!(
-                        &declaration.value,
-                        sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case("inherit")
-                    );
-                    if !is_explicit_inherit {
-                        continue;
+                // The parent's declared value is its computed value only when it does
+                // not depend on the parent's own font metrics; a declared `2em` would
+                // scale again on this element.
+                declaration.value = proven_parent_style_value(
+                    parent_style,
+                    declaration.property,
+                    viewport,
+                    color_scheme,
+                )
+                .or_else(|| {
+                    // A missing computed value is not proof of absence. A
+                    // competing or unresolved parent declaration still wins
+                    // over the initial value.
+                    if parent_style
+                        .iter()
+                        .any(|d| d.property == declaration.property)
+                    {
+                        return None;
                     }
-                    // The parent's declared value is its computed value only when it does
-                    // not depend on the parent's own font metrics; a declared `2em` would
-                    // scale again on this element.
-                    declaration.value = proven_parent_style_value(
-                        parent_style,
-                        declaration.property,
-                        viewport,
-                        color_scheme,
-                    )
-                    .filter(|value| !value_compounds_on_inheritance(declaration.property, value, 0))
-                    .unwrap_or_else(|| sm::StyleValue::Unresolved {
-                        text: "inherit".into(),
-                        reason: "Cannot prove the parent computed value for explicit inherit"
-                            .into(),
-                        refinement: None,
-                    });
-                }
-            }
-            let own_style = element.style.clone();
-            for child in &mut element.children {
-                resolve_explicit_inherit_node(child, Some(&own_style), viewport, color_scheme);
+                    spacing_default(id, declaration.property)
+                })
+                .filter(|value| !value_compounds_on_inheritance(declaration.property, value, 0))
+                .unwrap_or_else(|| sm::StyleValue::Unresolved {
+                    text: "inherit".into(),
+                    reason: "Cannot prove the parent computed value for explicit inherit".into(),
+                    refinement: None,
+                });
             }
         }
-        sm::Node::Layer(layer) => {
-            for child in &mut layer.children {
-                resolve_explicit_inherit_node(child, parent_style, viewport, color_scheme);
-            }
+        for child in &mut element.children {
+            resolve_explicit_inherit_node(
+                child,
+                Some((&element.id, &element.style)),
+                spacing_default,
+                viewport,
+                color_scheme,
+            );
         }
-        sm::Node::Fragment(fragment) => {
-            for child in &mut fragment.children {
-                resolve_explicit_inherit_node(child, parent_style, viewport, color_scheme);
-            }
+    } else {
+        for child in node.children_mut() {
+            resolve_explicit_inherit_node(child, parent, spacing_default, viewport, color_scheme);
         }
-        sm::Node::Instance(instance) => {
-            for child in &mut instance.children {
-                resolve_explicit_inherit_node(child, parent_style, viewport, color_scheme);
-            }
-        }
-        sm::Node::Branch(branch) => {
-            for arm in &mut branch.arms {
-                for child in &mut arm.children {
-                    resolve_explicit_inherit_node(child, parent_style, viewport, color_scheme);
-                }
-            }
-        }
-        sm::Node::List(list) => {
-            for child in &mut list.children {
-                resolve_explicit_inherit_node(child, parent_style, viewport, color_scheme);
-            }
-        }
-        sm::Node::RenderFunction(function) => {
-            for child in &mut function.children {
-                resolve_explicit_inherit_node(child, parent_style, viewport, color_scheme);
-            }
-        }
-        sm::Node::CreateElement(create) => {
-            for child in &mut create.children {
-                resolve_explicit_inherit_node(child, parent_style, viewport, color_scheme);
-            }
-        }
-        sm::Node::Text(_)
-        | sm::Node::Outlet(_)
-        | sm::Node::Invoke(_)
-        | sm::Node::Placeholder(_) => {}
     }
 }
 
@@ -14202,6 +14222,7 @@ fn decide_with_merged_table(
     root: &mut sm::Node,
     source_model: &sm::SourceModel,
     merged_table: sm::BuiltCssCascade,
+    complete_web_input: bool,
     viewport: Option<Viewport>,
     base_initial_font_size: f64,
     color_scheme: Option<sm::ColorScheme>,
@@ -14375,7 +14396,41 @@ fn decide_with_merged_table(
         &mut report.unmodeled_winners_by_property,
         &mut report.elements_degraded_by_unmodeled,
     );
-    resolve_explicit_inherit_node(root, None, viewport, color_scheme);
+    // Completion can omit both absent and undecidable properties. Ask the
+    // merged author + user-agent cascade which it was, only on demand.
+    let spacing_default = |id: &str, property: sm::StyleProperty| {
+        if !complete_web_input || !is_box_spacing(property) || !table.unknown_sheets.is_empty() {
+            return None;
+        }
+        let index = *tree.by_id.get(id)?;
+        let record = tree.element(index);
+        if record.attrs_open
+            || record.opaque_component
+            || record.inline_style_possible
+            || record.svg_namespace
+        {
+            return None;
+        }
+        let (reference, css) = inferred_reference(property)?;
+        let candidates = inferred_candidate_rule_ids(table, tree.table_identity, &css);
+        let decision = decide_declaration(
+            table,
+            direction_rule_ids.clone(),
+            writing_mode_rule_ids.clone(),
+            property,
+            &reference,
+            Some(candidates),
+            &tree,
+            index,
+            viewport,
+            color_scheme,
+            settled_execution,
+        );
+        matches!(decision, Decision::Absent)
+            .then(|| initial_model_value(property, viewport))
+            .flatten()
+    };
+    resolve_explicit_inherit_node(root, None, &spacing_default, viewport, color_scheme);
     compose_grid_placement_node(root);
     compute_border_widths_node(root, viewport, color_scheme);
     let unknown_sheets = applicable_unknown_sheets(table, viewport, color_scheme);
@@ -14934,6 +14989,7 @@ pub(crate) fn decide_built_css_cascade(
         root,
         source_model,
         merged_table,
+        web_input && !missing_evidence,
         viewport,
         base_initial_font_size,
         color_scheme,

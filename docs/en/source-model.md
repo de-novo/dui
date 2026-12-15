@@ -315,6 +315,8 @@ For flat layout reads, literal `visible` and `hidden` values of `backface-visibi
 
 Inherited `direction` and `writing-mode` follow the parent chain to the nearest decisive declaration or the root. The walk is bounded by the number of elements. Uncertain winners and cycles remain unresolved.
 
+For explicit `inherit` on margin and padding, web expansion uses zero only when the combined author and user-agent cascade proves that the parent has no applicable declaration. A parent value in `em` uses the parent’s proven font size before inheritance. Unknown stylesheets, undecided conditions and missing font metrics can leave the value unresolved.
+
 Physical `overflow-x` and `overflow-y` declarations, including longhands of `overflow`, can retain their winners without resolving the writing direction. This requires a closed element without potential inline styles, no unreadable sheets, and no possible competing `overflow-inline`, `overflow-block`, `all` or relevant animation. The proof does not infer a direction or extend to logical sizes. See [CSS Overflow 3 §3.1](https://drafts.csswg.org/css-overflow-3/#overflow-properties).
 
 Widget `accent-color` remains paint evidence and does not size boxes. When more than 256 boxes lack measurements, the report prioritizes unknown read targets in first-read order, then keeps the original order for the remaining slots. This limit never changes the total or the measurement input. An unknown read whose nonempty path is absent from the settled component carries `xpathAbsentFromSettledModel: true` in the round report. This does not establish why the path disappeared or identify a replacement.

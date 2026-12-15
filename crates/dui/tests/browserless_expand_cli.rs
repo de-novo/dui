@@ -4433,6 +4433,37 @@ if (probe.getBoundingClientRect().left === probe.getBoundingClientRect().left) {
 }
 
 #[test]
+fn inherited_spacing_from_an_undeclared_parent_unblocks_nested_geometry() {
+    let directory = tempfile::tempdir().expect("fixture");
+    write_fixture(
+        directory.path(),
+        r#"
+const sheet = document.createElement('style');
+sheet.textContent = 'html,body{margin:0;padding:0} main{display:flex;flex-direction:column;width:180px} section{display:flex;flex-direction:column;margin-bottom:inherit;padding-left:inherit} p{margin:0;margin-bottom:inherit;padding-left:inherit;width:100px;height:24px} aside{height:14px}';
+document.head.appendChild(sheet);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+root.className = 'host';
+root.innerHTML = '<section><p></p><aside></aside></section>';
+document.body.appendChild(root);
+const p = root.querySelector('p');
+const next = root.querySelector('aside');
+root.dataset.probe = [p.getBoundingClientRect().x,p.offsetWidth,next.getBoundingClientRect().y,root.clientHeight].join(',');
+"#,
+    );
+    let out = directory.path().join("expanded.json");
+    let report = directory.path().join("report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let host = find_element_by_class(&root, "host").expect("host");
+    assert_eq!(host["props"]["data-probe"]["value"], "0,100,24,38");
+}
+
+#[test]
 fn box_resets_preserve_physical_spacing_and_paint_uncertainty() {
     let directory = tempfile::tempdir().expect("fixture");
     write_fixture(
