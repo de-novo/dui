@@ -1829,9 +1829,11 @@ Object.defineProperties(window.screen, {
   width: { value: width, configurable: true },
   height: { value: height, configurable: true },
 });
+const preferredColorScheme = state.media?.['prefers-color-scheme'] === 'dark' ? 'dark' : 'light';
 if (!window.matchMedia) {
   // Standalone probes use the same baseline as MediaEnvironment::default.
   const selectedMedia = {
+    'prefers-color-scheme': preferredColorScheme,
     hover: state.media?.hover ?? 'hover',
     pointer: state.media?.pointer ?? 'fine',
     'prefers-reduced-motion': state.media?.['prefers-reduced-motion'] ?? 'no-preference',
@@ -1845,13 +1847,12 @@ if (!window.matchMedia) {
       const px = Number(raw);
       matches &&= bound === 'min' ? actual >= px : bound === 'max' ? actual <= px : actual === px;
     }
-    for (const [, feature, expected] of q.matchAll(/\(\s*(hover|pointer|prefers-reduced-motion)\s*(?::\s*([^()]*?))?\s*\)/g)) {
+    for (const [, feature, expected] of q.matchAll(/\(\s*(hover|pointer|prefers-reduced-motion|prefers-color-scheme)\s*(?::\s*([^()]*?))?\s*\)/g)) {
       const selected = selectedMedia[feature];
       matches &&= expected === undefined
         ? selected !== 'none' && selected !== 'no-preference'
         : selected === expected;
     }
-    if (/prefers-color-scheme\s*:\s*dark/.test(q)) matches = false;
     return negate ? !matches : matches;
   }
   define('matchMedia', (query) => {
@@ -8099,6 +8100,7 @@ const result = {
   mount: mountEvidence(),
   storageReads: runtimeStorageReads,
   html: outputHtml,
+  preferredColorScheme,
   scriptAnimationCount: selectedSnapshot?.scriptAnimationCount ?? scriptAnimationCount,
   images,
   canvases,

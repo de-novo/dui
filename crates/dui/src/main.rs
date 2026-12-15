@@ -511,6 +511,12 @@ fn expand_command_with_os_language(
                     media.pointer = dui_core::source_model::MediaPointer::Coarse
                 }
                 ("pointer", "fine") => media.pointer = dui_core::source_model::MediaPointer::Fine,
+                ("prefers-color-scheme", "light") => {
+                    media.prefers_color_scheme = Some(dui_core::source_model::ColorScheme::Light)
+                }
+                ("prefers-color-scheme", "dark") => {
+                    media.prefers_color_scheme = Some(dui_core::source_model::ColorScheme::Dark)
+                }
                 ("prefers-reduced-motion", "no-preference") => {
                     media.prefers_reduced_motion =
                         dui_core::source_model::MediaReducedMotion::NoPreference
@@ -522,7 +528,7 @@ fn expand_command_with_os_language(
                 _ => {
                     return Err(failure(
                         2,
-                        "unsupported --media-env; expected hover=none|hover, pointer=none|coarse|fine, or prefers-reduced-motion=no-preference|reduce",
+                        "unsupported --media-env; expected hover=none|hover, pointer=none|coarse|fine, prefers-color-scheme=light|dark, or prefers-reduced-motion=no-preference|reduce",
                     ));
                 }
             }

@@ -1177,6 +1177,24 @@ fn document_root_dark_class_and_colour_scheme_media_participate() {
         matches!(width(&target(&expanded.model)), Some(sm::StyleValue::Length { value, .. }) if *value == 44.0),
         "proven document dark evidence must complete the html ancestor and media condition"
     );
+    let selected = expand_with_media(
+        &source,
+        Some(800.0),
+        false,
+        MediaEnvironment {
+            prefers_color_scheme: Some(sm::ColorScheme::Light),
+            ..MediaEnvironment::default()
+        },
+    );
+    assert!(width(&target(&selected.model)).is_none());
+    assert_eq!(
+        selected
+            .model
+            .document_style
+            .as_ref()
+            .and_then(|doc| doc.color_scheme),
+        Some(sm::ColorScheme::Dark)
+    );
 }
 
 #[test]

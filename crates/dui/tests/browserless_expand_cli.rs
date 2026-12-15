@@ -397,6 +397,70 @@ panel.animate([{opacity:0},{opacity:1}],250).finished.then(() => panel.textConte
 }
 
 #[test]
+fn executed_color_preference_agrees_with_css_and_live_geometry_across_cache_changes() {
+    let directory = tempfile::tempdir().expect("fixture");
+    write_fixture(
+        directory.path(),
+        r#"
+const sheet = document.createElement('style');
+sheet.textContent = `
+  html { color-scheme:dark }
+  :root { --size:44px }
+  @media (prefers-color-scheme:dark) { :root { --size:72px } }
+  main { width:var(--size); height:20px }
+  @media not (prefers-color-scheme:dark) { main {height:36px} }
+`;
+document.head.appendChild(sheet);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+root.className = 'host';
+document.body.appendChild(root);
+const matches = ['(prefers-color-scheme)','(prefers-color-scheme:light)','( PREFERS-COLOR-SCHEME : DARK )','not (prefers-color-scheme:dark)','(prefers-color-scheme:sepia)','(prefers-color-scheme:light) and (prefers-color-scheme:dark)'].map(q=>Number(matchMedia(q).matches)).join('');
+root.dataset.values = [matches,root.offsetWidth,root.offsetHeight].join(',');
+"#,
+    );
+    let out = directory.path().join("expanded.json");
+    let report = directory.path().join("report.json");
+    for (selected, expected) in [
+        (None, "110100,44,36"),
+        (Some("dark"), "101000,72,20"),
+        (Some("light"), "110100,44,36"),
+        (None, "110100,44,36"),
+    ] {
+        let mut args = vec![
+            "--execute",
+            "--execution-report",
+            report.to_str().expect("path"),
+        ];
+        let option = selected.map(|v| format!("prefers-color-scheme={v}"));
+        if let Some(text) = option.as_deref() {
+            args.extend(["--media-env", text]);
+        }
+        let (response, stderr) = run_expand(directory.path(), &out, &args);
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{stderr} {response}"
+        );
+        let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+        let host = find_element_by_class(&root, "host").expect("host");
+        let info = report_json(&report);
+        assert_eq!(info["preferredColorScheme"], selected.unwrap_or("light"));
+        assert_eq!(
+            host["props"]["data-values"]["value"], expected,
+            "{selected:?} {} {}",
+            host["style"], info["measurementReads"]
+        );
+    }
+    let (response, stderr) = run_expand(
+        directory.path(),
+        &out,
+        &["--execute", "--media-env", "prefers-color-scheme=sepia"],
+    );
+    assert_ne!(response["status"], "ok");
+    assert!(format!("{response}{stderr}").contains("prefers-color-scheme=light|dark"));
+}
+
+#[test]
 fn executed_media_branches_follow_the_selected_viewport_across_cache_changes() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_fixture(
