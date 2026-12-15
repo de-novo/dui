@@ -519,11 +519,18 @@ enum DocumentClassification {
     UnsupportedStaticDocument(String),
 }
 
+#[derive(Debug, Default)]
+struct DocumentScripts {
+    tags: Vec<String>,
+    // The first href only affects subsequent parser-inserted classic scripts.
+    base: Option<(usize, String)>,
+}
+
 fn collect_script_start_tags(
     doc: &dui_core::html_parser::HtmlDocument,
     index: usize,
     source: &str,
-    tags: &mut Vec<String>,
+    scripts: &mut DocumentScripts,
 ) {
     let node = &doc.nodes[index];
     if let dui_core::html_parser::HtmlNodeKind::Element {
@@ -533,27 +540,38 @@ fn collect_script_start_tags(
         ..
     } = &node.kind
     {
-        if tag == "template" {
+        if matches!(tag.as_str(), "template" | "noscript") {
             return;
         }
+        if tag == "base"
+            && scripts.base.is_none()
+            && let Some(href) = node.attr("href")
+        {
+            scripts.base = Some((
+                scripts.tags.len(),
+                crate::remote_resources::decode_attribute(href.unwrap_or_default()),
+            ));
+        }
         if tag == "script" {
-            tags.push(source[*start_tag_start..*start_tag_end].to_owned());
+            scripts
+                .tags
+                .push(source[*start_tag_start..*start_tag_end].to_owned());
             return;
         }
     }
     for &child in &node.children {
-        collect_script_start_tags(doc, child, source, tags);
+        collect_script_start_tags(doc, child, source, scripts);
     }
 }
 
-fn html_script_start_tags(source: &str) -> Result<Vec<String>, String> {
+fn html_script_start_tags(source: &str) -> Result<DocumentScripts, String> {
     let (doc, recovery) = dui_core::html_parser::parse_with_recovery(source);
     if recovery == dui_core::html_parser::HtmlRecovery::Incomplete {
         return Err("cannot parse HTML document completely".to_owned());
     }
-    let mut tags = Vec::new();
-    collect_script_start_tags(&doc, 0, source, &mut tags);
-    Ok(tags)
+    let mut scripts = DocumentScripts::default();
+    collect_script_start_tags(&doc, 0, source, &mut scripts);
+    Ok(scripts)
 }
 
 fn percent_decode(text: &str) -> Option<String> {
@@ -601,14 +619,21 @@ struct ArtifactAssets<'a> {
 fn same_origin_script_file(
     assets: ArtifactAssets<'_>,
     base_url: &str,
+    href: Option<&str>,
     src: &str,
 ) -> Result<Option<PathBuf>, String> {
     if src.trim().is_empty() {
         return Err("empty script src".to_owned());
     }
     let base = url::Url::parse(base_url).map_err(|error| error.to_string())?;
-    let url = base
-        .join(src)
+    let resolution_base = match href {
+        Some(href) => base
+            .join(href.trim())
+            .map_err(|_| "invalid document base URL")?,
+        None => base.clone(),
+    };
+    let url = resolution_base
+        .join(&crate::remote_resources::decode_attribute(src))
         .map_err(|error| format!("invalid script src: {error}"))?;
     if url.origin() != base.origin() {
         return Ok(None);
@@ -802,7 +827,7 @@ fn classify_static_document(
             "the static document HTML is unreadable".to_owned(),
         );
     };
-    let tags = match html_script_start_tags(&source) {
+    let scripts = match html_script_start_tags(&source) {
         Ok(tags) => tags,
         Err(error) => {
             return DocumentClassification::UnsupportedStaticDocument(format!(
@@ -813,8 +838,8 @@ fn classify_static_document(
     let mut executable_scripts = 0usize;
     let mut module_scripts = 0usize;
     let mut unsupported = Vec::new();
-    for tag in tags {
-        let attributes = html_attributes(&tag);
+    for (index, tag) in scripts.tags.iter().enumerate() {
+        let attributes = html_attributes(tag);
         let type_value = attribute_value(&attributes, "type")
             .unwrap_or_default()
             .trim()
@@ -842,7 +867,12 @@ fn classify_static_document(
             continue;
         }
         if let Some(src) = attribute_value(&attributes, "src") {
-            match same_origin_script_file(assets, base_url, src) {
+            let href = scripts
+                .base
+                .as_ref()
+                .filter(|(first, _)| index >= *first)
+                .map(|(_, href)| href.as_str());
+            match same_origin_script_file(assets, base_url, href, src) {
                 Ok(Some(_)) => executable_scripts += 1,
                 Ok(None) => {
                     unsupported.push(format!("script src is outside the document origin: {src}"))
@@ -9892,7 +9922,9 @@ mod tests {
             "<template><script src=\"/inert.js\"></script></template>",
             "</body></html>"
         );
-        let tags = html_script_start_tags(html).expect("valid HTML must parse completely");
+        let tags = html_script_start_tags(html)
+            .expect("valid HTML must parse completely")
+            .tags;
         assert_eq!(
             tags,
             vec!["<script type=\"module\" crossorigin src=\"/assets/index.js\">"]
@@ -9908,7 +9940,7 @@ mod tests {
             "<script async src='https://example.invalid/app.js'></script></main>"
         );
         assert_eq!(
-            html_script_start_tags(src).expect("ordered tags"),
+            html_script_start_tags(src).expect("ordered tags").tags,
             [
                 "<script src='/local.js'>",
                 "<script async src='https://example.invalid/app.js'>"

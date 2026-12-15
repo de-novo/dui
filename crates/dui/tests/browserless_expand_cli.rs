@@ -1104,6 +1104,163 @@ document.body.appendChild(main);
 }
 
 #[test]
+fn static_document_classic_scripts_use_the_first_preceding_base_href() {
+    for (label, tags, expected) in [
+        (
+            "first",
+            r#"<base target="_self"><template><base href="/ignored/"></template><base href="./assets/"><base href="/later/"><script src="site.js"></script>"#,
+            "Bound to assets",
+        ),
+        (
+            "root",
+            r#"<base href="./assets/"><script src="/site.js"></script>"#,
+            "Bound to root",
+        ),
+        (
+            "late",
+            r#"<script src="site.js"></script><base href="./assets/">"#,
+            "Bound to root",
+        ),
+        (
+            "empty",
+            r#"<base href=""><base href="./assets/"><script src="site.js"></script>"#,
+            "Bound to root",
+        ),
+        (
+            "encoded",
+            r#"<base href="&#47;assets/"><script src="site.js"></script>"#,
+            "Bound to assets",
+        ),
+        (
+            "mounted",
+            r#"<base href="/site/v1/assets/"><script src="site.js"></script>"#,
+            "Bound to assets",
+        ),
+    ] {
+        let dir = tempfile::tempdir().expect("fixture");
+        write_static_fixture(
+            dir.path(),
+            "document.querySelector('#tab').textContent='Bound to root';",
+            tags,
+        );
+        let project = dir.path().join("static-project");
+        fs::create_dir(project.join("assets")).expect("assets");
+        fs::write(
+            project.join("assets/site.js"),
+            "document.querySelector('#tab').textContent='Bound to assets';",
+        )
+        .expect("script");
+        let report = dir.path().join("report.json");
+        let out = dir.path().join("out.json");
+        let mut args = vec![
+            "--execute",
+            "--execution-report",
+            report.to_str().expect("report"),
+        ];
+        if label == "mounted" {
+            args.extend(["--execute-asset-prefix", "/site/v1/"]);
+        }
+        let (response, stderr) = run_static_expand(dir.path(), &out, &args);
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{label} {stderr} {}",
+            response["execution"]["reason"]
+        );
+        let expanded = fs::read_to_string(&out).expect("expanded");
+        assert!(expanded.contains(expected), "{label} {expected}");
+        let evidence: Value =
+            serde_json::from_slice(&fs::read(report).expect("report")).expect("json");
+        let script = evidence["network"]["answered"]
+            .as_array()
+            .expect("network")
+            .iter()
+            .find(|row| row["type"] == "script")
+            .expect("script answer");
+        let path = if label == "mounted" {
+            "/site/v1/assets/site.js"
+        } else if expected == "Bound to assets" {
+            "/assets/site.js"
+        } else {
+            "/site.js"
+        };
+        assert_eq!(
+            url::Url::parse(script["url"].as_str().expect("url"))
+                .expect("resolved")
+                .path(),
+            path,
+            "{label} {script}"
+        );
+    }
+}
+
+#[test]
+fn static_document_base_never_licenses_external_or_missing_classic_scripts() {
+    for (href, reason) in [
+        (
+            "https://other.invalid/assets/",
+            "outside the document origin",
+        ),
+        ("./missing/", "absent from the artifact root"),
+        ("https://user@dui.local/", "credentialed script URL"),
+    ] {
+        let dir = tempfile::tempdir().expect("fixture");
+        write_static_fixture(
+            dir.path(),
+            "throw new Error('wrong local copy');",
+            &format!(r#"<base href="{href}"><script src="site.js"></script>"#),
+        );
+        let out = dir.path().join("out.json");
+        let (response, stderr) = run_static_expand(dir.path(), &out, &["--execute"]);
+        let execution = &response["execution"];
+        assert_eq!(
+            execution["status"], "execution-failed",
+            "{href} {stderr} {execution}"
+        );
+        assert!(
+            execution["reason"]
+                .as_str()
+                .is_some_and(|s| s.contains(reason)),
+            "{href} {execution}"
+        );
+        assert_eq!(execution["fallback"], "static-labelled");
+    }
+}
+
+#[test]
+fn static_document_base_change_cannot_substitute_another_local_script() {
+    let dir = tempfile::tempdir().expect("fixture");
+    write_static_fixture(
+        dir.path(),
+        "document.querySelector('#tab').textContent='Original';",
+        r#"<base href="./"><script>document.querySelector('base').href='./other/'</script><script src="site.js"></script>"#,
+    );
+    let other = dir.path().join("static-project/other");
+    fs::create_dir(&other).expect("other directory");
+    fs::write(
+        other.join("site.js"),
+        "document.querySelector('#tab').textContent='Substitution';",
+    )
+    .expect("decoy");
+    let report = dir.path().join("report.json");
+    let (result, _) = run_static_expand(
+        dir.path(),
+        &dir.path().join("out.json"),
+        &[
+            "--execute",
+            "--execution-report",
+            report.to_str().expect("report"),
+        ],
+    );
+    assert_eq!(result["execution"]["status"], "execution-failed");
+    let value: Value = serde_json::from_slice(&fs::read(report).expect("report")).expect("json");
+    assert_eq!(value["documentScripts"]["executedExternalScriptCount"], 0);
+    assert_eq!(
+        value["documentScripts"]["failures"][0]["reason"],
+        "script-url-changed"
+    );
+}
+
+#[test]
 fn static_document_executes_same_origin_classic_scripts_without_boot_data() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_static_fixture(
