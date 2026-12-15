@@ -16,6 +16,7 @@ use std::{
 };
 use tree_sitter::Parser;
 
+mod declared;
 mod fonts;
 mod scripts;
 
@@ -1883,6 +1884,15 @@ pub fn extract_with_assets_in_root_entries<P: AsRef<Path>>(
     site_root: &Path,
     entries: &[P],
 ) -> Result<Extraction, String> {
+    extract_entries(project, site_root, entries, false)
+}
+
+fn extract_entries<P: AsRef<Path>>(
+    project: &Path,
+    site_root: &Path,
+    entries: &[P],
+    include_declared: bool,
+) -> Result<Extraction, String> {
     if entries.is_empty() {
         return Err("at least one HTML entry is required".into());
     }
@@ -1946,6 +1956,21 @@ pub fn extract_with_assets_in_root_entries<P: AsRef<Path>>(
             }
         }
         doms.insert(site_path, dom);
+    }
+
+    // Preserve the original crawl order and do not recursively crawl unlinked pages.
+    if include_declared && entry_site_rel == "index.html" {
+        match declared::additional(&site_root, &doms[&entry_site_rel], &seen) {
+            Ok(extra) => {
+                html_paths.extend(extra.keys().cloned());
+                doms.extend(extra);
+            }
+            Err(reason) => diagnostics.push(m::Diagnostic {
+                code: "static-page-inventory-limit".into(),
+                message: reason.into(),
+                location: None,
+            }),
+        }
     }
 
     // Link and style-element order across the breadth-first documents is extraction evidence.
@@ -2152,11 +2177,12 @@ pub fn extract_with_assets_in_root(
 /// Extract a source model and bounded local media assets from a static HTML entry.
 ///
 /// `entry` may be project-relative or absolute. Linked same-project `.html` documents are read
-/// breadth-first from literal anchors. Page scripts are analysed with the bounded first-visit
+/// breadth-first from literal anchors. At the site root, matching document URLs can additionally
+/// identify unlinked directory indexes. Page scripts are analysed with the bounded first-visit
 /// semantics documented for the source model; no browser or page process runs. Stylesheet facts come from local
 /// `<link rel="stylesheet">` files and media conditions remain symbolic model conditions.
 pub fn extract_with_assets(project: &Path, entry: &Path) -> Result<Extraction, String> {
-    extract_with_assets_in_root(project, project, entry)
+    extract_entries(project, Path::new("."), &[entry], true)
 }
 
 /// Extract only the schema-v1 model. Use [`extract_with_assets`] when writing an archive.

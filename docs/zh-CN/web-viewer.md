@@ -33,6 +33,10 @@
 
 运行 `dui map . --entry src/App.tsx` 从 TSX 源模型提取界面和导航关系。归档保存 `source-model.json`、查看器图、源码位置和未解析的导航。该路径无需服务器、构建产物或浏览器。没有 `dui.json` 时，自动选择 `src/App.tsx` 或 `App.tsx` 中唯一存在的入口。若均不存在，则选择项目根目录及 `src/` 直属目录中唯一的 TSX 模块。在可运行的应用上使用 `dui map . --capture` 获取像素证据。`source-model.json`、`source-inputs.json`、`graph.json` 和 `report.json` 使用紧凑 JSON；`dui show RUN_DIR FILE` 可以按易读形式打印其中任意文件。
 
+对静态 HTML 站点，`dui map .` 先跟踪文档中的字面链接。如果根目录的 `index.html` 通过 canonical 链接或 `og:url` 指明本站的公开根 URL，dui 还会检查未链接的目录索引。文档 head 直属的所有此类声明必须指向同一 HTTP(S) 来源，并匹配本地目录路径，末尾斜杠可选。只添加静态文档，不推断导航关系、实际部署或像素一致性。框架明确指定的入口列表保持原有范围。无浏览器执行时，若目录路由与其 `index.html` 唯一匹配，则保留末尾斜杠，以便在该目录内解析相对资源。
+
+补充扫描跳过隐藏目录、依赖目录、符号链接，以及含 ASCII 字母、数字、点、连字符和下划线以外字符的路径段。超过 1 MiB 的候选文件也会跳过。如果目录条目超过 16,384 个或读取的候选 HTML 超过 16 MiB，dui 会保留原链接抓取结果并报告 `static-page-inventory-limit`。
+
 每个截图还有一张缩略图 `thumb-IMAGE`：宽 200 px 的副本，在截图结束后写入，缺失时重新写入。地图卡片在屏幕上不超过 200 设备像素宽时绘制缩略图，更宽时绘制 PNG，因此缩小查看的数百个屏幕的地图不会加载每张原尺寸截图。卡片只在接近视口时加载图片。验证依据仍是 PNG。
 
 使用 `dui map . --url http://localhost:4200/` 为运行中的本地 Web 应用生成地图。dui 从指定地址开始，沿服务器发送的 HTML 中的同源链接导航。使用 `--capture` 时，它在 Chromium 中渲染每个页面，沿渲染后页面的链接导航并执行布局检查。Angular 等 Web 框架共享此流程。在 Vite 项目中，dui 还会先读取路由器，因此没有链接可达的路由也会进入地图，`screenDiscovery.mode` 为 `router+links`。需要开发服务器的应用（例如 `configureServer` 中间件或 `server.proxy`）应使用此方式。内置主机把这类应用渲染为空白时，报告会在 `screenDiscovery.devServerHint` 中说明。从源码分析框架的路由、守卫、组件输入和状态需要适配项目编译器和路由器的规则。
