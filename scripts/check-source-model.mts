@@ -106,7 +106,17 @@ const source = { syntax: "modifier", text: "additive fixture", location: at };
 const declaration = (property: string, value: unknown) => ({ property, value, from: source });
 const length = (value: number, unit: string) => ({ kind: "length", value, unit });
 additive.components[0].root.role = "container";
+const spacing = {
+  cssProperty: "border-spacing",
+  syntax: "stylesheet",
+  text: "border-spacing: var(--gap)",
+  affectsPaint: true,
+  affectsLayout: true,
+  location: at,
+};
+additive.components[0].root.unmodeledStyle = [spacing, { ...spacing, substitutedValue: "2px" }];
 additive.components[0].root.style.push(
+  declaration("backgroundClip", { kind: "keyword", value: "padding-box" }),
   declaration("overflowY", { kind: "keyword", value: "scroll" }),
   declaration("writingDirection", { kind: "keyword", value: "rtl" }),
   declaration("boxSizing", { kind: "keyword", value: "border-box" }),
@@ -199,6 +209,18 @@ for (const role of [
 }
 
 const additiveRejected: [string, (model: Json) => void][] = [
+  ...[123, "x".repeat(513)].map((value): [string, (model: Json) => void] => [
+    "invalid spacing substitution",
+    (m) => {
+      m.components[0].root.unmodeledStyle = [{ ...spacing, substitutedValue: value }];
+    },
+  ]),
+  [
+    "unknown evidence field",
+    (m) => {
+      m.components[0].root.unmodeledStyle = [{ ...spacing, unknown: true }];
+    },
+  ],
   ["unknown role", (m) => (m.components[0].root.role = "field")],
   [
     "layer with two children",

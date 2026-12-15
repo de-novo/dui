@@ -1986,6 +1986,7 @@
         "alignSelf",
         "alignContent",
         "fillLayers",
+        "backgroundClip",
         "appearance",
         "visibility",
         "tabSize",
@@ -2968,6 +2969,10 @@
         },
         "text": {
           "$ref": "#/$defs/text"
+        },
+        "substitutedValue": {
+          "type": "string",
+          "maxLength": 512
         },
         "affectsPaint": {
           "type": "boolean"

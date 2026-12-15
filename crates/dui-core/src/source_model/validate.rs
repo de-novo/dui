@@ -1424,6 +1424,16 @@ impl<'a> Check<'a> {
                 }
                 for (index, style) in element.unmodeled_style.iter().enumerate() {
                     let style_pointer = format!("{pointer}/unmodeledStyle/{index}");
+                    if style
+                        .substituted_value
+                        .as_ref()
+                        .is_some_and(|v| v.chars().count() > 512)
+                    {
+                        self.error(
+                            format!("{style_pointer}/substitutedValue"),
+                            "substituted value exceeds 512 characters",
+                        );
+                    }
                     self.non_empty(format!("{style_pointer}/cssProperty"), &style.css_property);
                     self.non_empty(format!("{style_pointer}/text"), &style.text);
                     self.location(&format!("{style_pointer}/location"), &style.location);
@@ -2717,6 +2727,7 @@ impl FeatureScan {
                 | P::JustifyItems
                 | P::JustifySelf
                 | P::AlignSelf
+                | P::BackgroundClip
                 | P::WordBreak
                 | P::AlignContent
                 | P::Float
@@ -2927,6 +2938,16 @@ impl FeatureScan {
                     self.mark(
                         ReaderFeature::ElementRole,
                         &format!("{pointer}/roleProvenance"),
+                    );
+                }
+                if let Some(index) = element
+                    .unmodeled_style
+                    .iter()
+                    .position(|s| s.substituted_value.is_some())
+                {
+                    self.mark(
+                        ReaderFeature::SubstitutedStyleValue,
+                        &format!("{pointer}/unmodeledStyle/{index}/substitutedValue"),
                     );
                 }
                 if !element.prop_sources.is_empty() {

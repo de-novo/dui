@@ -426,6 +426,8 @@ TypeScript 适配器可以用确定性的示例数据初始化查询槽位。它
 
 当编译后的 `table-layout: fixed` 声明胜出且表格宽度为显式长度或百分比时，布局引擎采用首行单元格的非百分比宽度，将剩余宽度平均分给自动列。后续行即使内容溢出也使用相同的列宽。分离边框时，在单元格之间及表格外沿预留水平和垂直 `border-spacing`，合并边框时间距为 0。可选字段 `unmodeledStyle[].substitutedValue` 在保留原始声明的同时记录有界变量替换后的间距值。非继承的已注册 `<length>` 必须在替换后通过校验。相对长度在布局时计算。该近似结果保留未验证证据。间距未知、合并单元格、显式列元素或不支持的宽度仍采用固有尺寸计算。参见 [CSS 2 表格布局](https://www.w3.org/TR/CSS22/tables.html#fixed-table-layout)。
 
+v1 架构接受 `backgroundClip` 和最多 512 个字符的可选字符串 `unmodeledStyle[].substitutedValue`。对应的读取功能为 `StyleProperty(BackgroundClip)` 和 `SubstitutedStyleValue`。未提供替换值时无需额外功能。架构检查会将所有样式属性和未建模声明的字段名称与 Rust 读取器逐一核对。
+
 遇到 `display: contents` 包装元素时，在实际盒树中检查兄弟顺序。如果两条分支通过已证实不生成盒的包装元素到达同一普通水平块容器，后面的块不会移动前面的常规流块。浮动、脱离常规流的兄弟、多栏、flex、grid 以及未完全扁平化的情形仍保留依赖。
 
 共享布局在允许换行的行内文本中，对相邻的 ASCII 字母和数字应用 `word-break: break-all`（CSS Text 3 §5.1）。这些换行机会可以利用当前行的剩余空间，缩小最小内容宽度。后代元素可用 `normal` 恢复默认行为。`white-space: pre` 和 `nowrap` 不会增加此类换行机会。标点遵循原有规则。非 ASCII 字符的 `break-all` 换行和其他 `word-break` 值仍未确定。逐字测量可能影响字距调整和连字。Web 渲染器和画布将模型中的关键字传给 CSS，由渲染引擎使用自身的字体度量和换行规则。这些结果与共享布局的估算分开记录。
