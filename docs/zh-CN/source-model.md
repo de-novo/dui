@@ -92,6 +92,8 @@
 
 运行 `dui model PROJECT ENTRY.tsx`，从 TSX 入口及其相对导入生成 schema v1 JSON。可用 `dui model fixtures/source-model src/App.tsx` 运行示例。适配器读取具名函数和箭头函数组件、解构的 props、本地状态、已声明的调用返回类型、JSX 分支和列表模板、React Router 路由和链接、内联样式，以及 class 证据。Web 样式值只能由 compiled 或 built CSS 证明，不得把样式库源码当作构建后的样式表解析。运行时 class 列表和其他 runtime-computed 值来自按 #762 执行应用构建后的 client JS。CSS Modules、未支持的类和动态表达式保留原文。无需安装项目依赖、类型检查器或浏览器。
 
+在 `dui expand --out FILE` 中添加 `--omit-expansion-report` 可从标准输出中省略详细的 `report` 字段。查看器在回放时使用此选项，避免大型级联报告占满输出缓冲区。展开的模型、执行状态、回退原因以及通过 `--execution-report` 或 `--cascade-report` 请求的文件保持不变。
+
 字面量的 URL 查询选择也是源码证据。当严格的 `URLSearchParams` 相等判断控制一个能解析为单个组件的分支时，适配器会记录 `/` 或 `/?name=value` 屏幕。选择这些组件的字面量动态导入也会作为源码读取。`?name=value` 或 `?` 这类仅含查询串的链接，只有在源屏幕是根查询屏幕且目标存在时才解析；运行时条件和 `history` 写入保持为不透明或未解析。
 
 对于 React 类组件，适配器读取实例 `render()` 方法。它会保留在 `if` 块中赋值一次并用于返回 JSX 的条件子元素。`componentDidMount()` 中已初始化的字面量 `Router({...})` 表，只有在其中的路径也出现在类屏幕可达的字面量哈希链接中时，才能识别哈希视图。位置指向路由键和链接，条件链接在模型中仍保持有条件。单个类字段，或构造函数中一次无条件赋值，若其值是闭合字面量记录，则为初始 `state`。`render` 中对 `this.state` 及其静态字段的读取使用该记录作为本地槽位，作用在这些读取上的 `in` 会被记录。另一个初始化器、构造函数中的条件写入、通过 `this.state` 的字段或下标写入、可能改变构造该记录所用对象或数组别名的修改或调用、prop 或回退值，以及记录之外的键，都保持未知。之后的 `setState` 和错误生命周期更新不会执行；显式槽位覆盖才会选中它们。

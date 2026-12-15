@@ -266,6 +266,7 @@ export async function replay(
         report,
         "--out",
         out,
+        "--omit-expansion-report",
       ],
       {
         env: {

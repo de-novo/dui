@@ -312,6 +312,75 @@ fn run_expand(root: &Path, out: &Path, extra: &[&str]) -> (Value, String) {
     )
 }
 
+#[test]
+fn compact_expansion_keeps_the_model_summary_and_explicit_cascade_report() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    let root = directory.path();
+    write_fixture(root, "");
+    let out = root.join("model.json");
+    let cascade = root.join("cascade.json");
+    let flags = ["--cascade-report", cascade.to_str().expect("path")];
+    let (mut full, stderr) = run_expand(root, &out, &flags);
+    assert_eq!(full["status"], "ok", "{stderr}");
+    assert!(
+        full.as_object_mut()
+            .expect("summary")
+            .remove("report")
+            .is_some_and(|r| r.is_object())
+    );
+    let original_model = fs::read(&out).expect("model");
+    let original_cascade = fs::read(&cascade).expect("cascade");
+    fs::remove_file(&out).expect("remove model");
+    fs::remove_file(&cascade).expect("remove cascade");
+    let (compact, stderr) =
+        run_expand(root, &out, &[flags[0], flags[1], "--omit-expansion-report"]);
+    assert_eq!(compact, full, "{stderr}");
+    assert_eq!(fs::read(out).expect("compact model"), original_model);
+    assert_eq!(
+        fs::read(cascade).expect("explicit cascade"),
+        original_cascade
+    );
+}
+
+#[test]
+fn compact_expansion_requires_output_and_preserves_labelled_failure() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    let root = directory.path();
+    write_fixture(root, "throw new Error('fixture failure');");
+    let invalid = Command::new(env!("CARGO_BIN_EXE_dui"))
+        .arg("expand")
+        .arg(root.join("model/source-model.json"))
+        .args([
+            "--component",
+            "src/routes/login.tsx#LoginCard",
+            "--omit-expansion-report",
+        ])
+        .output()
+        .expect("expand");
+    assert_eq!(invalid.status.code(), Some(2));
+    let error: Value = serde_json::from_slice(&invalid.stdout).expect("structured error");
+    assert_eq!(error["reason"], "--omit-expansion-report requires --out");
+    let details = root.join("execution.json");
+    let out = root.join("expanded.json");
+    let (compact, stderr) = run_expand(
+        root,
+        &out,
+        &[
+            "--execute",
+            "--omit-expansion-report",
+            "--execution-report",
+            details.to_str().expect("path"),
+        ],
+    );
+    assert_eq!(compact["status"], "ok", "{stderr}");
+    assert!(compact.get("report").is_none());
+    assert_eq!(compact["execution"]["status"], "execution-failed");
+    assert_eq!(compact["execution"]["fallback"], "static-labelled");
+    assert!(compact["execution"]["reason"].is_string());
+    assert!(out.is_file());
+    assert!(details.is_file());
+}
+
 fn successful_script() -> &'static str {
     r#"
 const main = document.createElement('main');
