@@ -7037,10 +7037,10 @@ function asFileUrl(file) {
 function asWebUrl(file) {
   const normalized = path.normalize(file);
   if (insideRoot(normalized)) {
-    const relative = path.relative(root, normalized).split(path.sep).join('/');
+    const relative = path.relative(root, normalized).split(path.sep).map(encodeURIComponent).join('/');
     return new URL(`/${relative}`, baseUrl).href;
   }
-  return asFileUrl(file);
+  throw new Error('module URL lies outside the artifact root');
 }
 function resolveSpecifier(specifier, referrerFile) {
   if (specifier.startsWith('file:')) {
@@ -7097,7 +7097,9 @@ function instantiateModule(specifier, referrerFile = null) {
     context,
     identifier: asFileUrl(file),
     initializeImportMeta(meta) {
-      meta.url = asFileUrl(file);
+      // VM identifiers are private filesystem keys. Built client code resolves
+      // assets against the public module URL, including at nested routes.
+      meta.url = asWebUrl(file);
       meta.resolve = (spec) => {
         const r = resolveSpecifier(spec, file);
         return /^[a-z]+:/.test(r) ? r : asWebUrl(r);
@@ -7152,6 +7154,15 @@ async function finishDynamicModule(dynamic) {
   return dynamic;
 }
 async function loadDynamicModule(spec, referrerFile) {
+  // import(new URL("./chunk.js", import.meta.url)) now supplies a web URL.
+  // Resolve only same-origin build files through the normal local module loader.
+  if (/^https?:/.test(spec)) {
+    const url = new URL(spec);
+    if (!url.username && !url.password && !url.search && !url.hash &&
+        url.origin === new URL(baseUrl).origin) {
+      return finishDynamicModule(instantiateResolvedModule(resolveHtmlModuleSpecifier(spec, referrerFile)));
+    }
+  }
   return finishDynamicModule(instantiateModule(spec, referrerFile));
 }
 async function loadDynamicHtmlModule(spec, htmlFile) {
@@ -7529,7 +7540,7 @@ try {
         context,
         identifier,
         initializeImportMeta(meta) {
-          meta.url = identifier;
+          meta.url = window.document.baseURI || baseUrl;
           meta.resolve = (spec) => {
             const resolved = resolveSpecifier(spec, path.resolve(htmlPath));
             return /^[a-z]+:/.test(resolved) ? resolved : asWebUrl(resolved);

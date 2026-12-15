@@ -576,6 +576,69 @@ mod tests {
     }
 
     #[test]
+    fn client_modules_resolve_assets_against_web_urls_without_exposing_local_files() {
+        let directory = tempfile::tempdir().expect("fixture");
+        let build = directory.path().join("build");
+        fs::create_dir_all(build.join("assets")).expect("build");
+        let html = build.join("index.html");
+        fs::write(
+            &html,
+            r#"<!doctype html><html><body>
+<script type="module">document.body.dataset.inline = import.meta.url;</script>
+<script type="module" src="/assets/Main.js"></script></body></html>"#,
+        )
+        .expect("html");
+        fs::write(
+            build.join("assets/Main.js"),
+            r#"
+document.body.dataset.image = new URL('./My Icon.SVG', import.meta.url).href;
+const chunk = await import(new URL('./chunk.js', import.meta.url).href);
+document.body.dataset.chunk = chunk.url;
+try { await import('https://elsewhere.example/assets/chunk.js') }
+catch { document.body.dataset.external = 'blocked' }
+"#,
+        )
+        .expect("module");
+        fs::write(
+            build.join("assets/chunk.js"),
+            "export const url = import.meta.url",
+        )
+        .expect("chunk");
+        let job = BrowserlessExecutionJob {
+            artifact_root: build.clone(),
+            html,
+            module: None,
+            project_root: None,
+            base_url: "https://site.example/catalog/start/".into(),
+            width: 800,
+            height: 600,
+            state: serde_json::json!({"environment":{"resources":{}}}),
+            bootstrap_js: None,
+            measurement_feedback: None,
+            probe_global: None,
+            document_scripts: true,
+            shell_classic_scripts: false,
+            timeout: Duration::from_secs(10),
+            memory_cap_bytes: 512 * 1024 * 1024,
+            output_size_cap_bytes: 64 * 1024 * 1024,
+            cancellation: None,
+        };
+        let mut renderer = BrowserlessRenderer::new();
+        let output = renderer.execute_browserless(&job).expect("execution");
+        assert_eq!(output.output["settled"], true, "{}", output.output);
+        let document = output.output["html"].as_str().expect("html");
+        for expected in [
+            "data-inline=\"https://site.example/catalog/start/\"",
+            "data-image=\"https://site.example/assets/My%20Icon.SVG\"",
+            "data-chunk=\"https://site.example/assets/chunk.js\"",
+            "data-external=\"blocked\"",
+        ] {
+            assert!(document.contains(expected), "{document}");
+        }
+        assert!(!document.contains("file://"));
+    }
+
+    #[test]
     fn stylesheet_load_and_error_handlers_execute_and_settle_media() {
         let directory = tempfile::tempdir().expect("fixture");
         let build = directory.path().join("build");

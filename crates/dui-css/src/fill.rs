@@ -74,26 +74,57 @@ pub fn parse_layers(raw: &str) -> Option<Vec<m::FillLayer>> {
     Some(layers)
 }
 
+// The CSS function and URL scheme are case insensitive. Paths, queries and
+// fragments can be case sensitive. Unsupported tokens stay unresolved.
+fn image_reference(argument: &str) -> Option<m::FillImageReference> {
+    let token = argument.trim();
+    let url = match token.chars().next()? {
+        quote @ ('\'' | '"') => {
+            let quoted = token.strip_prefix(quote)?.strip_suffix(quote)?;
+            if quoted.contains(quote) {
+                return None;
+            }
+            quoted
+        }
+        _ if token.contains(['\'', '"', '(', ')']) || token.chars().any(char::is_whitespace) => {
+            return None;
+        }
+        _ => token,
+    };
+    if url.is_empty() || url.contains('\\') || url.chars().any(char::is_control) {
+        return None;
+    }
+    if let Some((scheme, rest)) = url.split_once("://")
+        && (scheme.eq_ignore_ascii_case("https") || scheme.eq_ignore_ascii_case("http"))
+    {
+        let authority = rest.split(['/', '?', '#']).next()?;
+        if authority.is_empty()
+            || authority.contains('@')
+            || authority.chars().any(char::is_whitespace)
+        {
+            return None;
+        }
+        return Some(m::FillImageReference::External {
+            url: format!("{}://{rest}", scheme.to_ascii_lowercase()),
+        });
+    }
+    let path = url.split(['?', '#']).next()?.trim_start_matches("./");
+    if path.contains(':') || path.split('/').any(|part| matches!(part, "" | "." | "..")) {
+        return None;
+    }
+    Some(m::FillImageReference::Project { path: path.into() })
+}
+
 fn parse_paint(raw: &str) -> Option<m::FillPaint> {
     let lower = raw.to_ascii_lowercase();
     if lower == "none" {
         return None;
     }
-    if let Some(url) = lower.strip_prefix("url(").and_then(|s| s.strip_suffix(')')) {
-        let url = url.trim().trim_matches(['"', '\'']);
-        if url.is_empty() || url.starts_with("data:") {
-            return None;
-        }
-        let reference = if url.starts_with("https://") || url.starts_with("http://") {
-            m::FillImageReference::External { url: url.into() }
-        } else {
-            let path = url.split(['?', '#']).next()?.trim_start_matches("./");
-            if path.is_empty() || path.starts_with('/') || path.split('/').any(|p| p == "..") {
-                return None;
-            }
-            m::FillImageReference::Project { path: path.into() }
-        };
-        return Some(m::FillPaint::Image { reference });
+    if lower.starts_with("url(") {
+        let argument = raw.get(4..)?.strip_suffix(')')?;
+        return Some(m::FillPaint::Image {
+            reference: image_reference(argument)?,
+        });
     }
     for (prefix, repeating) in [
         ("repeating-linear-gradient(", true),
@@ -750,6 +781,80 @@ pub fn parse_context(raw: &str) -> Option<Vec<m::FillLayer>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn image_urls_preserve_case_and_supported_layer_order() {
+        let actual = parse_layers(r#"URL("./Media/Brand Logo.SVG?v=A#B"), url(HTTPS://cdn.example/Path/Logo.png?Sig=X#Y)"#).expect("layers");
+        assert_eq!(actual.len(), 2);
+        assert_eq!(
+            actual[0].paint,
+            m::FillPaint::Image {
+                reference: m::FillImageReference::External {
+                    url: "https://cdn.example/Path/Logo.png?Sig=X#Y".into()
+                }
+            }
+        );
+        assert_eq!(
+            actual[1].paint,
+            m::FillPaint::Image {
+                reference: m::FillImageReference::Project {
+                    path: "Media/Brand Logo.SVG".into()
+                }
+            }
+        );
+        let shorthand = parse_shorthand("UrL('Icons/Light.SVG') no-repeat").expect("background");
+        assert_eq!(
+            shorthand[0].paint,
+            m::FillPaint::Image {
+                reference: m::FillImageReference::Project {
+                    path: "Icons/Light.SVG".into()
+                }
+            }
+        );
+    }
+
+    #[test]
+    fn unsupported_image_tokens_cannot_create_invalid_project_paths() {
+        for arg in [
+            "",
+            "''",
+            "images//logo.png",
+            "images/./a.svg",
+            "images/../a.svg",
+            "images/",
+            "/images/a",
+            "//remote.example/img",
+            ".",
+            "..",
+            "./",
+            "foo\\bar",
+            "a b",
+            "var(--image)",
+            "'unterminated",
+            "http://",
+            "http:///no-host",
+            "blob:opaque",
+            "data:image/png;base64,AAAA",
+            "file:///tmp/asset",
+            "#anchor",
+            "?v=1",
+        ] {
+            let url = format!("url({arg})");
+            assert!(parse_layers(&url).is_none(), "{arg}");
+            assert!(parse_shorthand(&url).is_none(), "{arg}");
+            assert!(
+                parse_layers(&format!("url(valid.png), {url}")).is_none(),
+                "{arg}"
+            );
+            assert!(
+                matches!(
+                    crate::declaration::declaration("background-image", &url),
+                    Some((_, V::Unresolved { .. }))
+                ),
+                "{arg}"
+            );
+        }
+    }
 
     #[test]
     fn parses_dotted_radial_tile() {
