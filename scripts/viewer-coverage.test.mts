@@ -372,6 +372,10 @@ test("a separate build is explicitly selected and misspelled expectations fail b
   const file = join(dir, "spec.json");
   for (const bad of [
     { headings: "Title" },
+    { headings: [] },
+    { headings: ["A", "  "] },
+    { headings: ["A", 4] },
+    { heading: "A", headings: ["A"] },
     { controls: [] },
     { links: "/start" },
     { locale: " " },
@@ -773,4 +777,32 @@ test("input bundles have portable content identities and reject links escaping t
   rmSync(blob);
   symlinkSync(join(root, "one", "blob"), blob);
   assert.throws(() => inputEvidence(b), /inside its archive/);
+});
+
+test("ordered headings preserve inline boundaries, order and duplicates without leaking text", () => {
+  const text = (value: string) => ({ kind: "text", value });
+  const first = {
+    tag: "h1",
+    children: [text("Re"), { tag: "em", children: [text("play")] }, text("  now")],
+  };
+  const next = { tag: "h1", children: [text("Next")] };
+  const hidden = { ...next, attributes: { hidden: "" } };
+  const tree = { ...details.tree, children: [first, hidden, next, next] };
+  const check = (headings: string[]) => row({ tree }, { ...item, expected: { headings } });
+  const matched = check(["Replay now", "Next", "Next"]);
+  assert.equal(matched.expectationMatch, "matched");
+  assert.equal(summarize([matched]).projects[0].matchedScreenChecks, 1);
+  assert.ok(!JSON.stringify(matched).includes("Replay now"));
+  assert.equal(
+    row({ tree }, { ...item, expected: { heading: "Next" } }).expectationMatch,
+    "matched",
+  );
+  for (const expected of [
+    ["Replay nowNextNext"],
+    ["Replay now", "Next"],
+    ["Next", "Replay now", "Next"],
+    ["Replay now", "Next", "Next", "Next"],
+  ]) {
+    assert.deepEqual(check(expected).blockers, ["heading-mismatch"]);
+  }
 });

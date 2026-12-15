@@ -247,3 +247,15 @@ test("release cases require exact effective input and file-backed asset identiti
   delete expected.inputsHash;
   assert.throws(() => evaluate(plan, [report]), /Expected project/);
 });
+
+test("a checked heading sequence supplies content evidence only", () => {
+  const { plan, report } = example();
+  report.rows = report.rows.map(
+    ({ checksum: _checksum, evidenceKey: _key, reused: _reused, ...payload }: Raw) =>
+      row({ ...payload, expectations: ["headings"] }),
+  );
+  const checked = evaluate(plan, [report]);
+  assert.ok(checked.cases.every((c) => !c.problems.includes("missing-screen-proof")));
+  assert.equal(checked.checks.visual.status, "unmeasured");
+  assert.equal(checked.checks.rendering.status, "unmeasured");
+});

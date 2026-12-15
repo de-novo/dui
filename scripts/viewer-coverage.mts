@@ -8,6 +8,7 @@ import { digest, replay, selectedInputs, type Job } from "./viewer-replay.mts";
 type Raw = Record<string, any>;
 type Expectation = {
   heading?: string;
+  headings?: string[];
   links?: string[];
   source?: string;
   controls?: string[];
@@ -110,9 +111,12 @@ function content(tree: Raw, path: string, paths: Set<string>, hashMode: boolean)
     controls = new Set<string>(),
     headings = new Set<string>();
   const tokens: string[] = [];
+  // Keep heading boundaries and repeated labels. Inline markup can split
+  // a word across multiple text nodes without adding any whitespace.
+  const headingParts: string[][] = [];
   let textNodes = 0,
     unmappedLinks = 0;
-  function visit(n: Raw) {
+  function visit(n: Raw, heading?: string[]) {
     const a = n.attributes ?? {};
     if (
       ["head", "style", "script", "template", "noscript"].includes(n.tag) ||
@@ -122,6 +126,7 @@ function content(tree: Raw, path: string, paths: Set<string>, hashMode: boolean)
     )
       return;
     if (n.kind === "text" && typeof n.value === "string") {
+      heading?.push(n.value);
       const value = normalize(n.value);
       if (value) {
         tokens.push(value);
@@ -153,12 +158,17 @@ function content(tree: Raw, path: string, paths: Set<string>, hashMode: boolean)
       controls.add(n.tag);
       tokens.push("<" + n.tag + ">");
     }
-    for (const child of n.children ?? []) visit(child);
+    if (n.tag === "h1") {
+      heading = [];
+      headingParts.push(heading);
+    }
+    for (const child of n.children ?? []) visit(child, heading);
     if (n.tag === "h1") headings.add(normalize(tokens.slice(start).join(" ")));
   }
   visit(tree);
   return {
     headings,
+    orderedHeadings: headingParts.map((parts) => normalize(parts.join(""))),
     controls,
     links,
     unmappedLinks,
@@ -387,6 +397,12 @@ export function assess(item: Plan, raw: Raw | undefined, paths: Set<string>, roo
   const unmet = new Set<string>();
   if (expected.heading && !dom.headings.has(normalize(expected.heading)))
     unmet.add("heading-mismatch");
+  if (
+    expected.headings &&
+    (expected.headings.length !== dom.orderedHeadings.length ||
+      expected.headings.some((text, index) => normalize(text) !== dom.orderedHeadings[index]))
+  )
+    unmet.add("heading-mismatch");
   if (expected.links?.some((link) => !dom.links.has(link))) unmet.add("missing-link");
   if (expected.controls?.some((tag) => !dom.controls.has(tag))) unmet.add("missing-control");
   for (const reason of unmet) blockers.add(reason);
@@ -425,7 +441,9 @@ function projectEvidence(rows: Raw[], projects: Raw[]) {
   return [...groups].map(([app, cases]) => {
     const executed = cases.filter((r) => r.execution === "executed");
     const checked = executed.filter((r) =>
-      r.expectations?.some((key: string) => ["heading", "links", "controls"].includes(key)),
+      r.expectations?.some((key: string) =>
+        ["heading", "headings", "links", "controls"].includes(key),
+      ),
     );
     return {
       app,
@@ -647,8 +665,9 @@ export async function collect(file: string, filter: Filter = {}, execute: typeof
         !expected ||
         Array.isArray(expected) ||
         typeof expected !== "object" ||
+        ("heading" in expected && "headings" in expected) ||
         Object.entries(expected).some(([key, value]) => {
-          if (key === "links" || key === "controls")
+          if (key === "links" || key === "controls" || key === "headings")
             return (
               !Array.isArray(value) ||
               !value.length ||
