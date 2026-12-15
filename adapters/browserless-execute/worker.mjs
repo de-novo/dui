@@ -2211,6 +2211,9 @@ let readTimeSnapshot;
 let readTimeTarget;
 let capturingReadTime = false;
 const rectanglePaths = new Set(layoutMeasurements.rectanglePaths ?? []);
+// Reading a real box can make a virtualized list mount more children.
+// This set schedules work only. It never supplies coordinates.
+const measuredParents = new WeakSet();
 const movedIntersections = new Set(layoutMeasurements.movedIntersections ?? []);
 const movedMetrics = new Set(layoutMeasurements.movedMetrics ?? []);
 // A previous path only schedules work. The box must belong to the live
@@ -2276,14 +2279,47 @@ function saveSweepLayout(doc, digest, limited) {
   sweepBatch = { observer, digest, limited, revision: scrollStyleRevision,
     url: window.location.href, x: viewportScroll.x, y: viewportScroll.y };
 }
+// Synchronous sibling reads can share one live layout until the first
+// mutation, stylesheet change, navigation, scroll or microtask boundary.
+// A byte-identical replacement is still a different element.
+let siblingBatch;
+function saveSiblingLayout(doc, parent, boxes) {
+  siblingBatch?.observer.disconnect();
+  siblingBatch = undefined;
+  if (!boxes || parent.children.length > 256) return;
+  const clear = () => {
+    batch.observer.disconnect();
+    if (siblingBatch === batch) siblingBatch = undefined;
+  };
+  const batch = {
+    parent, elements: new WeakSet(parent.children), boxes, revision: scrollStyleRevision,
+    url: window.location.href, x: viewportScroll.x, y: viewportScroll.y,
+    observer: new window.MutationObserver(clear),
+  };
+  batch.observer.observe(doc, { attributes: true, childList: true, subtree: true, characterData: true });
+  siblingBatch = batch;
+  queueMicrotask(clear);
+}
 let checkingSweep = false;
 function currentRectangle(element, key, purpose = 'rectangle') {
+  const siblings = purpose === 'siblings';
   const flowRead = purpose === 'flow';
   const observation = purpose === 'intersection';
   const extentOnly = purpose === 'extent';
   const doc = window.document;
   if (!element.isConnected || element.ownerDocument !== doc || element.getRootNode() !== doc ||
-      (hasElementScroll && !flowRead) || (!observation && (viewportScroll.x || viewportScroll.y)) || capturingReadTime) return null;
+      (hasElementScroll && !flowRead) || (!observation && !siblings && (viewportScroll.x || viewportScroll.y)) || capturingReadTime) return null;
+  if (siblings && siblingBatch) {
+    const batch = siblingBatch;
+    if (batch.parent === element.parentElement && batch.elements.has(element) &&
+        batch.revision === scrollStyleRevision && batch.url === window.location.href &&
+        batch.x === viewportScroll.x && batch.y === viewportScroll.y && !batch.observer.takeRecords().length) {
+      const box = batch.boxes[key];
+      return finiteMeasurement(box) && !box.sizeOnly ? box : null;
+    }
+    batch.observer.disconnect();
+    siblingBatch = undefined;
+  }
   if (observation && sweepBatch) {
     if (sweepBatch.observer.takeRecords().length || sweepBatch.revision !== scrollStyleRevision ||
         sweepBatch.url !== window.location.href || sweepBatch.x !== viewportScroll.x || sweepBatch.y !== viewportScroll.y) {
@@ -2347,6 +2383,7 @@ function currentRectangle(element, key, purpose = 'rectangle') {
       rectangleLayouts.set(digest, null);
       rectangleLayouts.set(digest, requestLayoutSnapshot(bytes));
     }
+    if (siblings) saveSiblingLayout(doc, element.parentElement, rectangleLayouts.get(digest));
     if (observation) saveSweepLayout(doc, digest, false);
     const box = rectangleLayouts.get(digest)?.[key];
     if (extentOnly) return Number.isFinite(box?.pageExtent) ? box.pageExtent : null;
@@ -2467,6 +2504,21 @@ function rectangleLookup(element, api) {
     if (box || wasMeasured) {
       if (boxLookups[found.lookupIndex]) boxLookups[found.lookupIndex].measuredAtRead = true;
       return { ...found, box, readTime: box ? true : undefined };
+    }
+  }
+  if (liveResizeEnabled && api === 'getBoundingClientRect' && !capturingReadTime &&
+      element.parentElement && element.isConnected && !layoutMeasurements.readTime) {
+    if (found.box && !found.box.hidden && !found.box.inline) measuredParents.add(element.parentElement);
+    // Reserve the live layout budget for the flow. Transient out-of-flow
+    // probes can create an extra document for every item in a long list.
+    if (!found.box && measuredParents.has(element.parentElement) &&
+        !['absolute', 'fixed'].includes(element.style?.position)) {
+      const box = currentRectangle(element, found.key, 'siblings');
+      // Viewport offsets are subtracted exactly once by measuredRectFrom.
+      // Fixed or sticky ancestors can make that subtraction unsafe.
+      if (box && !((viewportScroll.x || viewportScroll.y) && box.viewportAnchored)) {
+        return { ...found, box, readTime: true, repeatable: false };
+      }
     }
   }
   const request = layoutMeasurements.readTime;

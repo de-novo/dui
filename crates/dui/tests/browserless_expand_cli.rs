@@ -2847,6 +2847,104 @@ root.dataset.values = answers.join(',');
 }
 
 #[test]
+fn new_sibling_rectangles_follow_live_nodes_after_a_measured_branch() {
+    let html = r#"<!doctype html><html><head><style>body{margin:0}div{height:20px}</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
+    let script = r#"
+const root = document.querySelector('main');
+const first = document.createElement('div');
+first.style.width = '75px';
+root.append(first);
+const initial = first.getBoundingClientRect().width;
+const values = [initial];
+if (Number.isFinite(initial)) {
+  for (const width of [54, 82]) {
+    const row = document.createElement('div');
+    row.style.width = width + 'px';
+    root.append(row);
+    const rect = row.getBoundingClientRect();
+    values.push(rect.width, rect.y);
+    row.remove();
+  }
+  const item = document.createElement('div');
+  item.style.cssText = 'contain:size;width:100px';
+  root.append(item);
+  values.push(item.getBoundingClientRect().width);
+  item.remove();
+}
+root.dataset.values = values.join(',');
+"#;
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_document_app_fixture(root, html, html, script, &[]);
+    let path = root.join("report.json");
+    let (response, stderr) = run_document_app_expand(
+        root,
+        "index.html#document",
+        &root.join("expanded.json"),
+        &["--execution-report", path.to_str().expect("report")],
+    );
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&path);
+    let document = report["html"].as_str().expect("html");
+    assert!(
+        document.contains("data-values=\"75,54,20,82,20,NaN\""),
+        "{document}"
+    );
+    assert_eq!(report["measurementReads"]["nonFiniteAnswers"]["count"], 1);
+    assert_eq!(report["layoutBridge"]["converged"], true);
+}
+
+#[test]
+fn sibling_reads_share_one_synchronous_layout_and_invalidate_after_changes() {
+    let html = r#"<!doctype html><html><head><style>body{margin:0}div{height:20px}</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
+    let script = r#"
+const root = document.querySelector('main');
+const first = document.createElement('div');
+first.style.width = '75px';
+root.append(first);
+const initial = first.getBoundingClientRect().width;
+const values = [initial];
+if (Number.isFinite(initial)) {
+  const rows = Array.from({length: 140}, () => document.createElement('div'));
+  root.append(...rows);
+  const rects = rows.map(row => row.getBoundingClientRect());
+  values.push(rects.every((r, i) => r.height === 20 && r.y === (i + 1) * 20));
+  rows[0].style.height = '41px';
+  values.push(rows[1].getBoundingClientRect().y);
+  document.styleSheets[0].insertRule('main > div { height: 26px; }', document.styleSheets[0].cssRules.length);
+  values.push(rows[1].getBoundingClientRect().height);
+  for (const row of rows) row.remove();
+}
+root.dataset.values = values.join(',');
+"#;
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_document_app_fixture(root, html, html, script, &[]);
+    let path = root.join("report.json");
+    let (response, stderr) = run_document_app_expand(
+        root,
+        "index.html#document",
+        &root.join("expanded.json"),
+        &["--execution-report", path.to_str().expect("report")],
+    );
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&path);
+    let document = report["html"].as_str().expect("html");
+    assert!(
+        document.contains("data-values=\"75,true,61,26\""),
+        "{document}"
+    );
+    assert_eq!(report["measurementReads"]["nonFiniteAnswers"]["count"], 0);
+    assert_eq!(report["layoutBridge"]["converged"], true);
+}
+
+#[test]
 fn detached_or_unproven_rectangles_do_not_borrow_replacement_geometry() {
     let html = r#"<!doctype html><html><head><style>body{margin:0}div{height:20px}</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
     let script = r#"
