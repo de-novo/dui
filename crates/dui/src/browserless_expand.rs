@@ -3038,11 +3038,33 @@ fn execution_base_url(
         }
         return Ok((absolute_base_url(url), false));
     }
-    if let Some(route) = options.route.as_deref() {
-        return Ok((absolute_route_url(route, explicit_hash), false));
-    }
-    if let Some(route) = concrete_route_for_component(model, component) {
-        return Ok((absolute_route_url(&route, explicit_hash), false));
+    if let Some(route) = options
+        .route
+        .clone()
+        .or_else(|| concrete_route_for_component(model, component))
+    {
+        let mut url = absolute_route_url(&route, explicit_hash);
+        // Screen matching normalizes a trailing slash. A directory index
+        // needs it back on the document URL for relative resource resolution.
+        if !explicit_hash && !url.ends_with('/') {
+            let path = normalize_route_path(&route);
+            let directory = format!("{path}/");
+            let file = format!("{}index.html", directory.trim_start_matches('/'));
+            let mut matches = model.screens.iter().filter(|s| {
+                s.component == component
+                    && s.route
+                        .as_deref()
+                        .is_some_and(|r| r == path || r == directory)
+            });
+            if let Some(screen) = matches.next()
+                && matches.next().is_none()
+                && screen.route.as_deref() == Some(directory.as_str())
+                && screen.location.file == file
+            {
+                url.push('/');
+            }
+        }
+        return Ok((url, false));
     }
     if let Some(template) = route_template_for_component(model, component) {
         if let Some(route) = deterministic_template_route_input(&template) {
@@ -8594,6 +8616,54 @@ mod tests {
         assert_eq!(model.components.len(), 2);
         assert_eq!(model.files.len(), 2);
         assert_eq!(model.diagnostics.len(), 1);
+    }
+
+    #[test]
+    fn directory_index_keeps_its_base_for_relative_resources() {
+        let component = "guide/start/index.html#document";
+        let mut model = screens_model(&[("/guide/start/", component)]);
+        model.screens[0].location.file = "guide/start/index.html".into();
+        let mut options = ExecuteOptions::default();
+        let mut execution = Map::new();
+        for requested in [None, Some("/guide/start/")] {
+            if requested.is_some() {
+                options.route =
+                    selected_route_for_component(&model, component, requested).expect("selected");
+            }
+            let (url, _) =
+                execution_base_url(&options, &execution, &model, component).expect("url");
+            assert_eq!(url, "https://dui.local/guide/start/");
+            assert_eq!(
+                url::Url::parse(&url)
+                    .expect("base")
+                    .join("sample.js")
+                    .expect("asset")
+                    .path(),
+                "/guide/start/sample.js"
+            );
+        }
+        execution.insert("routingMode".into(), json!("hash"));
+        assert_eq!(
+            execution_base_url(&options, &execution, &model, component)
+                .expect("hash")
+                .0,
+            "https://dui.local/#/guide/start"
+        );
+        execution.clear();
+        model.screens[0].location.file = "other/index.html".into();
+        assert_eq!(
+            execution_base_url(&options, &execution, &model, component)
+                .expect("other")
+                .0,
+            "https://dui.local/guide/start"
+        );
+        options.base_url = Some("https://site.example/custom".into());
+        assert_eq!(
+            execution_base_url(&options, &execution, &model, component)
+                .expect("explicit")
+                .0,
+            "https://site.example/custom"
+        );
     }
 
     #[test]
