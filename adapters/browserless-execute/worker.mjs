@@ -2484,7 +2484,39 @@ function requestLayoutSnapshot(serialized, delivery) {
   return length && length <= 262144 ? JSON.parse(receive(length).toString()) : null;
 }
 
+// A Range covers fragments of text or nodes, not its container's border box.
+// Use the same unknown rectangle sentinel as a wrapping inline element. Only
+// a detached tree proves the absence of fragments without text layout.
+const rangeAncestor = Object.getOwnPropertyDescriptor(window.Range.prototype, 'commonAncestorContainer').get;
+function rangeGeometry(range, list) {
+  const node = rangeAncestor.call(range);
+  const element = node.nodeType === 1 ? node : node.parentElement ?? node;
+  const api = list ? 'Range.getClientRects' : 'Range.getBoundingClientRect';
+  const detached = !nodeConnected.call(node) && nodeDocument.call(node) === window.document &&
+    !(nodeRoot.call(node) instanceof window.ShadowRoot);
+  const found = { key: xpath(element), box: detached ? { hidden: true } : null };
+  const rect = detached ? rectObject(0, 0, 0, 0) : unknownRect();
+  recordMeasurementRead(element, api, found, detached && !list ? rectMeasurementAnswer(rect) : undefined);
+  if (!detached) noteNonFiniteLayoutAnswer(element, api);
+  if (!list) return rect;
+  const rects = detached ? [] : [rect];
+  Object.defineProperty(rects, 'item', {
+    value(index) { return this[index >>> 0] ?? null; },
+  });
+  return rects;
+}
+
 function installMeasurementBridge() {
+  Object.defineProperties(window.Range.prototype, {
+    getBoundingClientRect: {
+      configurable: true, writable: true,
+      value() { return rangeGeometry(this, false); },
+    },
+    getClientRects: {
+      configurable: true, writable: true,
+      value() { return rangeGeometry(this, true); },
+    },
+  });
   const prototypes = [
     window.Element?.prototype,
     window.HTMLElement?.prototype,

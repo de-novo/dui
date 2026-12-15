@@ -1052,6 +1052,43 @@ setTimeout(() => {}, 600);
     }
 
     #[test]
+    fn range_geometry_is_empty_only_for_proven_detached_content() {
+        let result = run_timer_fixture(
+            r#"
+const container = document.createElement('div');
+container.textContent = 'abc';
+const range = document.createRange();
+range.selectNodeContents(container.firstChild);
+const read = () => {
+  const rects = range.getClientRects();
+  return [range.getBoundingClientRect().width,rects.length,rects.item(0)?.width ?? 'empty'];
+};
+const rows = [read()];
+document.body.append(container);
+rows.push(read());
+range.collapse(true);
+rows.push(read());
+container.remove();
+range.selectNodeContents(container.firstChild);
+rows.push(read());
+document.body.dataset.track = rows.map(row => row.join(',')).join('|');
+"#,
+        );
+        let html = result["html"].as_str().expect("html");
+        assert!(
+            html.contains("0,0,empty|NaN,1,NaN|NaN,1,NaN|0,0,empty"),
+            "{html}"
+        );
+        let reads = &result["measurementReads"];
+        assert_eq!(reads["count"], 8);
+        assert_eq!(reads["lookupCount"], 0);
+        assert_eq!(reads["nonFiniteAnswers"]["count"], 4);
+        assert_eq!(reads["reads"][0]["api"], "Range.getClientRects");
+        assert_eq!(reads["reads"][1]["answer"]["width"], 0);
+        assert_eq!(reads["reads"][2]["status"], "unknown");
+    }
+
+    #[test]
     fn detached_html_metrics_use_the_live_receiver_without_requesting_layout() {
         let result = run_timer_fixture(
             r#"
