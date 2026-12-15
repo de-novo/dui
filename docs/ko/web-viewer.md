@@ -101,7 +101,7 @@ node scripts/viewer-coverage.mts --summary coverage.json
 
 `layout.pendingResizeGroups`는 마지막 회차에서 크기를 증명하지 못한 첫 사유별로 대기 중인 등록 건수를 집계합니다. 미확정 스타일과 크기 격리도 포함합니다. 대상이 사라진 경우, 콜백 이후 측정 시점의 정보가 무효화되거나 등록이 교체된 경우(`delivery-invalidated`), 그 밖의 실시간 측정 미확정, 기록 한도 초과는 구분합니다. 요약에서는 사유별로 각 사례를 한 번만 셉니다. 이 집계로 관찰자가 숫자 쓰기를 일으켰다고 판단하지 않습니다.
 
-실시간 크기 측정용 스냅샷이 한도를 넘으면 `pendingReason`과 `layout.pendingResizeGroups`에 처음 초과한 한도를 표시합니다. 한도는 대기 중인 등록 256건(`delivery-registration-limit`), 문서 요소 1,024개(`delivery-element-limit`), HTML 코드 단위 524,288개(`delivery-html-limit`), 직렬화한 요청 1 MiB(`delivery-byte-limit`)입니다. 요약에서는 대상 누락을 우선합니다. 구체적인 사유를 알 수 없는 실시간 측정은 계속 `delivery-unproven`으로 표시합니다.
+실시간 크기 측정용 스냅샷이 한도를 넘으면 `pendingReason`과 `layout.pendingResizeGroups`에 처음 초과한 한도를 표시합니다. 한도는 대기 중인 등록 256건(`delivery-registration-limit`), 문서 요소 16,384개(`delivery-element-limit`), HTML 코드 단위 524,288개(`delivery-html-limit`), UTF-8 HTML과 전송 요청 각각 1 MiB, 압축 해제한 요청 8 MiB(`delivery-byte-limit`)입니다. 요약에서는 대상 누락을 우선합니다. 구체적인 사유를 알 수 없는 실시간 측정은 계속 `delivery-unproven`으로 표시합니다.
 
 브라우저 없이 레이아웃을 측정할 때 컴파일된 CSS에 조건 없는 `text-indent: 0` 또는 `text-indent: 0px` 선언이 하나만 있고 실행된 HTML 요소에 최종 적용된 선언과 출처가 일치하면 들여쓰기가 없음을 확인할 수 있습니다. 원래 스타일 진단은 모델에 남습니다. 출처가 여럿이거나 불분명한 경우와 다른 레이아웃 불확실성이 있는 경우에는 해당 측정을 계속 보류합니다.
 

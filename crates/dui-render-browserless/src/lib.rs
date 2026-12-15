@@ -104,6 +104,18 @@ fn posix_locale(language: &str) -> String {
     locale
 }
 
+// The frame cap also applies to compressed requests. Never allocate an
+// unbounded decoded document, even when the compressed frame is tiny.
+fn decode_snapshot(request: &[u8]) -> Option<Value> {
+    if let Some(payload) = request.strip_prefix(&[0]) {
+        let decoded =
+            miniz_oxide::inflate::decompress_to_vec_zlib_with_limit(payload, 8 * 1_048_576).ok()?;
+        serde_json::from_slice(&decoded).ok()
+    } else {
+        serde_json::from_slice(request).ok()
+    }
+}
+
 // Only the host worker can issue these length-prefixed frames. The normal
 // completion line starts with JSON and is drained without invoking layout.
 fn snapshot_exchange(
@@ -125,8 +137,7 @@ fn snapshot_exchange(
         }
         let mut request = vec![0; len];
         from_worker.read_exact(&mut request)?;
-        let reply = serde_json::from_slice(&request)
-            .ok()
+        let reply = decode_snapshot(&request)
             .and_then(|snapshot| measure(&snapshot))
             .and_then(|answer| serde_json::to_vec(&answer).ok())
             .filter(|bytes| bytes.len() <= 262_144)
@@ -467,6 +478,24 @@ impl Renderer for BrowserlessRenderer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn compressed_snapshot_rejects_corruption_and_excess_decoded_data() {
+        use miniz_oxide::deflate::compress_to_vec_zlib;
+        let mut bytes = b"{}".to_vec();
+        bytes.resize(8 * 1_048_576, b' ');
+        let frame = |raw: &[u8]| {
+            let mut frame = vec![0];
+            frame.extend(compress_to_vec_zlib(raw, 1));
+            frame
+        };
+        assert_eq!(decode_snapshot(&frame(&bytes)), Some(serde_json::json!({})));
+        bytes.push(b' ');
+        assert!(decode_snapshot(&frame(&bytes)).is_none());
+        let mut broken = frame(b"{}");
+        broken.pop();
+        assert!(decode_snapshot(&broken).is_none());
+    }
 
     #[test]
     fn resize_pipe_accepts_one_frame_and_preserves_the_completion_line() {
