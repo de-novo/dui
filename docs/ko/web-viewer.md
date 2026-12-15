@@ -143,7 +143,9 @@ node scripts/viewer-coverage.mts --summary coverage.json
 
 탐색 전에 원본 프로젝트에서 예상 경로, 언어, 상태와 화면 ID를 확인하고 지도와 독립적으로 고정합니다. 같은 화면의 변형은 ID를 공유합니다. 390×844, 768×1024, 1440×920에서 뷰어 검증을 새로 실행하고 보고서는 로컬에 보관합니다. 목록 파일에는 이 파일 기준의 보고서 경로, 실행한 dui 바이너리의 SHA-256, 원본 커밋, 빌드와 모델의 해시를 기록합니다. 사용한 경우 `inputsHash`와 `originHash`를 포함합니다. 재사용한 행이나 실행 파일을 식별할 수 없는 이전 보고서는 출시 근거로 인정하지 않습니다.
 
-커버리지 보고서는 프로젝트별로 `inputEvidenceVersion: 1`을 기록합니다. 직접 지정한 입력 파일의 SHA-256을 `inputsHash`로 고정합니다. 파일을 지정하지 않으면 모델과 같은 폴더의 `source-inputs.json`을 사용합니다. 외부 파일을 참조하는 에셋은 중복을 제거한 `[relativeFile, sha256]` 쌍을 JavaScript 문자열 순서로 파일명에 따라 정렬하고 JSON으로 인코딩한 뒤 SHA-256을 `inputAssetsHash`로 고정합니다. `scripts/viewer-coverage.mts`의 `inputEvidence`로 검토한 파일에서 두 해시를 계산할 수 있습니다. 대응하는 입력이 없을 때만 해시를 생략합니다. 이전 보고서는 입력 없음과 자동 선택을 구별할 수 없어 새로 실행해야 합니다.
+커버리지 보고서는 기본적으로 `inputEvidenceVersion: 1`을 사용합니다. 직접 지정한 입력 파일의 SHA-256을 `inputsHash`로 고정합니다. 파일을 지정하지 않으면 모델과 같은 폴더의 `source-inputs.json`을 사용합니다. 외부 파일을 참조하는 에셋은 중복을 제거한 `[relativeFile, sha256]` 쌍을 JavaScript 문자열 순서로 파일명에 따라 정렬하고 JSON으로 인코딩한 뒤 SHA-256을 `inputAssetsHash`로 고정합니다. `scripts/viewer-coverage.mts`의 `inputEvidence`로 검토한 파일에서 두 해시를 계산할 수 있습니다. 대응하는 입력이 없을 때만 해시를 생략합니다. 이전 보고서는 입력 없음과 자동 선택을 구별할 수 없어 새로 실행해야 합니다.
+
+외부에서 컴파일된 CSS를 오프라인으로 재생하려면 프로젝트의 `stylesheetCache`에 커버리지 명세 파일 기준의 전용 디렉터리 경로를 지정합니다. v1 원격 캐시의 `entries/`와 `blobs/`에 성공한 `text/css` 응답 1–32개만 넣습니다. 응답당 메타데이터는 최대 64 KiB, CSS는 최대 1 MiB입니다. 관련 없는 파일과 심볼릭 링크는 거부합니다. `scripts/viewer-replay.mts`의 `stylesheetSnapshot(directory).hash`로 독립 검증 목록의 `stylesheetCacheHash`를 고정합니다. 보고서는 `inputEvidenceVersion: 2`와 해시를 기록합니다. 각 작업은 별도 복사본을 사용합니다. 바이트가 바뀌면 이전 결과를 재사용하지 않습니다. 옵션을 생략하면 캐시는 비어 있습니다. 빠진 글꼴과 측정하지 않은 픽셀은 미검증 상태로 남습니다.
 
 빌드의 공개 자산이 하위 경로에 있으면 빌드 루트를 선택하고 `dui expand --execute --execute-asset-prefix /site/v1/`를 실행합니다. `/site/v1/assets/page.js`는 해당 루트 아래의 `assets/page.js`에 대응합니다. 페이지 URL, 경로와 컴포넌트 증명 조건은 그대로 유지합니다. 이스케이프하지 않은 ASCII 경로 조각으로 이루어지고 슬래시로 끝나는 절대 디렉터리 하나를 지정합니다. 스크립트는 문서가 직접 지정해야 합니다. 빌드 내부에 같은 접두어의 디렉터리가 따로 있거나 실행할 모듈을 별도로 지정하면 실행을 차단합니다. 같은 출처에서 접두어 아래에 있는 파일만 로컬 모듈, 스타일시트와 이미지에 사용합니다. 이 모드에서는 원격 자원을 가져오지 않습니다. 대응이 확인되지 않으면 미검증으로 유지합니다. 정적 탐색은 그대로입니다.
 

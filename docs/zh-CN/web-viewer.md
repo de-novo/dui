@@ -143,7 +143,9 @@ node scripts/viewer-coverage.mts --summary coverage.json
 
 在发现页面之前，独立检查原始项目并固定预期的路由、语言、状态和屏幕 ID。同一屏幕的各个变体共用一个 ID。在 390×844、768×1024 和 1440×920 下重新执行查看器覆盖检查，并将报告保存在本地。清单中记录相对于清单的报告路径、实际使用的 dui 二进制文件的 SHA-256、上游提交、构建和模型哈希。若使用了 `inputsHash` 和 `originHash`，也要提供。复用的行和缺少可执行文件标识的旧报告不能作为发布依据。
 
-覆盖率报告为每个项目记录 `inputEvidenceVersion: 1`。将 `inputsHash` 固定为显式指定的输入文件的 SHA-256。未指定时使用模型同目录的 `source-inputs.json`。对于引用文件的资源，将去重后的 `[relativeFile, sha256]` 对按文件名以 JavaScript 字符串顺序排序，计算其 JSON 编码的 SHA-256 并固定为 `inputAssetsHash`。使用 `scripts/viewer-coverage.mts` 中的 `inputEvidence` 从已审核的文件计算两项哈希。仅在对应输入不存在时省略哈希。旧报告无法区分无输入与自动选择，需要重新运行。
+覆盖率报告默认使用 `inputEvidenceVersion: 1`。将 `inputsHash` 固定为显式指定的输入文件的 SHA-256。未指定时使用模型同目录的 `source-inputs.json`。对于引用文件的资源，将去重后的 `[relativeFile, sha256]` 对按文件名以 JavaScript 字符串顺序排序，计算其 JSON 编码的 SHA-256 并固定为 `inputAssetsHash`。使用 `scripts/viewer-coverage.mts` 中的 `inputEvidence` 从已审核的文件计算两项哈希。仅在对应输入不存在时省略哈希。旧报告无法区分无输入与自动选择，需要重新运行。
+
+要离线回放外部编译的 CSS，请将项目的 `stylesheetCache` 设为相对于覆盖率规范文件的专用目录。只使用 v1 远程缓存的 `entries/` 和 `blobs/`，其中仅含 1–32 个成功的 `text/css` 响应，每个响应的元数据上限为 64 KiB，CSS 上限为 1 MiB。无关文件和符号链接会被拒绝。使用 `scripts/viewer-replay.mts` 中的 `stylesheetSnapshot(directory).hash` 在独立清单中固定 `stylesheetCacheHash`。报告使用 `inputEvidenceVersion: 2` 并记录摘要。每个任务使用独立副本。字节发生变化后不能复用旧结果。省略此选项时缓存为空。缺失的字体和未测量的像素仍未验证。
 
 当构建的公开资源位于子目录时，选择构建根目录并运行 `dui expand --execute --execute-asset-prefix /site/v1/`。这会将 `/site/v1/assets/page.js` 映射到该根目录下的 `assets/page.js`，并保持页面 URL、路由和组件证明条件不变。请指定一个以斜杠结尾、由未转义的 ASCII 路径段组成的绝对目录。脚本必须由文档直接指定。若构建内存在同一前缀的另一个目录，或另行指定了入口模块，则会阻止执行。只有该前缀下的同源文件可用作本地模块、样式表和图片。此模式禁用远程读取。无法确定的映射保持未验证状态。静态发现保持不变。
 

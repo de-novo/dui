@@ -3,7 +3,14 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, realpathSync, readdirSync, statSync } from "node:fs";
 import { delimiter, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { digest, knownExecutionCause, replay, selectedInputs, type Job } from "./viewer-replay.mts";
+import {
+  digest,
+  knownExecutionCause,
+  replay,
+  selectedInputs,
+  stylesheetSnapshot,
+  type Job,
+} from "./viewer-replay.mts";
 
 type Raw = Record<string, any>;
 type Expectation = {
@@ -29,6 +36,7 @@ type App = {
   assetPrefix?: string;
   sitePrefix?: string;
   inputs?: string;
+  stylesheetCache?: string;
   build?: string;
   language: string;
   routeLocales?: Record<string, string>;
@@ -773,6 +781,13 @@ export async function collect(file: string, filter: Filter = {}, execute: typeof
       throw new Error("Expected an HTTP(S) origin without credentials, path or query");
     if (app.inputs !== undefined && (typeof app.inputs !== "string" || !app.inputs.trim()))
       throw new Error("Expected an inputs file");
+    if (
+      app.stylesheetCache !== undefined &&
+      (typeof app.stylesheetCache !== "string" || !app.stylesheetCache.trim())
+    )
+      throw new Error("Expected a stylesheet cache directory");
+    const cacheRoot = app.stylesheetCache && resolve(dir, app.stylesheetCache);
+    const stylesheetCache = cacheRoot ? stylesheetSnapshot(cacheRoot) : undefined;
     const override = app.inputs && realpathSync(resolve(dir, app.inputs));
     const report = read(resolve(dir, app.map));
     const archive = resolve(dirname(resolve(dir, app.map)), report.output);
@@ -812,7 +827,8 @@ export async function collect(file: string, filter: Filter = {}, execute: typeof
       revision: report.snapshot?.commit,
       build,
       modelHash,
-      inputEvidenceVersion: 1,
+      inputEvidenceVersion: stylesheetCache ? 2 : 1,
+      stylesheetCacheHash: stylesheetCache?.hash ?? null,
       inputsHash,
       inputAssetsHash,
       originHash: origin ? hash(origin) : null,
@@ -838,6 +854,7 @@ export async function collect(file: string, filter: Filter = {}, execute: typeof
           inputs,
           inputsHash,
           inputAssetsHash,
+          stylesheetCache?.hash ?? null,
           origin,
           ...(sitePrefix ? ["site", sitePrefix] : assetPrefix ? [assetPrefix] : []),
           build,
@@ -867,6 +884,7 @@ export async function collect(file: string, filter: Filter = {}, execute: typeof
                 assetPrefix: app.assetPrefix,
                 sitePrefix,
                 inputs,
+                stylesheetCache,
               })
             : undefined;
         if (
@@ -901,6 +919,7 @@ export async function collect(file: string, filter: Filter = {}, execute: typeof
       build &&
       (digest(root) !== build ||
         hash(readFileSync(model)) !== modelHash ||
+        (cacheRoot && stylesheetSnapshot(cacheRoot).hash !== stylesheetCache?.hash) ||
         after.inputsHash !== inputsHash ||
         after.inputAssetsHash !== inputAssetsHash ||
         (assets && sidecars(archive) !== assets))
