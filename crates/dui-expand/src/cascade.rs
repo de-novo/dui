@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::borrow::Cow;
-use std::cell::RefCell;
+use std::cell::{OnceCell, RefCell};
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Deref;
 use std::rc::Rc;
@@ -147,6 +147,8 @@ struct ElementTree {
     evaluation_scope: usize,
     #[serde(skip)]
     subject_index: Option<SubjectIndex>,
+    #[serde(skip)]
+    autofocus: OnceCell<Vec<AutofocusEvidence>>,
 }
 
 #[derive(Debug)]
@@ -1743,6 +1745,7 @@ fn build_tree(
     }
     ElementTree {
         subject_index: None,
+        autofocus: Default::default(),
         elements,
         by_id,
         table_identity: 0,
@@ -2004,39 +2007,65 @@ fn autofocus_presence(element: &ElementRecord) -> Tri {
     attr_presence_state(element, "autofocus")
 }
 
-fn autofocus_candidate(tree: &ElementTree, index: usize) -> Tri {
-    autofocus_presence(tree.element(index)).and(focusable_state(tree, index))
+// Only trees queried for focus allocate this index. It belongs to a single
+// immutable element tree, including when uncertain attributes create a new one.
+struct AutofocusEvidence {
+    target: Tri,
+    subtree: [OnceCell<Tri>; MAX_SELECTOR_DEPTH + 1],
+}
+
+fn autofocus_evidence(tree: &ElementTree, index: usize) -> &AutofocusEvidence {
+    &tree.autofocus.get_or_init(|| {
+        // Candidates are in document order. An earlier possible target
+        // makes a later definite candidate uncertain, not definitely absent.
+        let mut earlier = Tri::No;
+        tree.elements
+            .iter()
+            .enumerate()
+            .map(|(i, record)| {
+                let present = autofocus_presence(record);
+                let candidate = if earlier == Tri::Yes || present == Tri::No {
+                    Tri::No
+                } else {
+                    present.and(focusable_state(tree, i))
+                };
+                let target = candidate.and(earlier.not());
+                earlier = earlier.or(candidate);
+                AutofocusEvidence {
+                    target,
+                    subtree: Default::default(),
+                }
+            })
+            .collect()
+    })[index]
 }
 
 fn autofocus_target_state(tree: &ElementTree, index: usize) -> Tri {
-    let mut state = autofocus_candidate(tree, index);
-    if state == Tri::No {
-        return Tri::No;
-    }
-    for candidate in 0..index {
-        match autofocus_candidate(tree, candidate) {
-            Tri::Yes => return Tri::No,
-            Tri::Maybe => state = Tri::Maybe,
-            Tri::No => {}
-        }
-    }
-    state
+    autofocus_evidence(tree, index).target
 }
 
 fn subtree_autofocus_state(tree: &ElementTree, index: usize, depth: usize) -> Tri {
-    if depth > 24 {
+    if depth > MAX_SELECTOR_DEPTH {
         return Tri::Maybe;
     }
-    let element = tree.element(index);
-    let mut state = autofocus_target_state(tree, index);
-    for child in &element.children {
-        state = state.or(subtree_autofocus_state(tree, *child, depth + 1));
-    }
-    if state != Tri::Yes && element.children_unknown {
-        Tri::Maybe
-    } else {
-        state
-    }
+    // A selector entered near the recursion limit must not borrow a
+    // shallower lookup's answer about descendants it cannot inspect.
+    let evidence = autofocus_evidence(tree, index);
+    *evidence.subtree[depth].get_or_init(|| {
+        let element = tree.element(index);
+        let mut state = evidence.target;
+        for child in &element.children {
+            if state == Tri::Yes {
+                break;
+            }
+            state = state.or(subtree_autofocus_state(tree, *child, depth + 1));
+        }
+        if state != Tri::Yes && element.children_unknown {
+            Tri::Maybe
+        } else {
+            state
+        }
+    })
 }
 
 fn is_descendant(tree: &ElementTree, mut index: usize, ancestor: usize) -> bool {
@@ -9431,6 +9460,7 @@ fn animation_override_evidence_uncached(
         record.attrs_open = true;
         uncertain_tree = ElementTree {
             subject_index: None,
+            autofocus: Default::default(),
             elements,
             by_id: tree.by_id.clone(),
             table_identity: tree.table_identity,
@@ -11237,6 +11267,7 @@ mod tests {
             table_identity: super::next_table_identity(),
             evaluation_scope: super::next_evaluation_scope(),
             subject_index: None,
+            autofocus: Default::default(),
         };
         let check = |tree: &ElementTree, index, selector: &str, expected| {
             let (ast, _, _) = dui_css::parse_selector(selector);
@@ -11352,6 +11383,7 @@ mod tests {
                 .collect();
             let tree = ElementTree {
                 subject_index: None,
+                autofocus: Default::default(),
                 elements,
                 by_id: Default::default(),
                 table_identity: super::next_table_identity(),
@@ -11390,6 +11422,7 @@ mod tests {
         assert!(!elements[2].svg_namespace);
         let tree = ElementTree {
             subject_index: None,
+            autofocus: Default::default(),
             elements,
             by_id: std::collections::BTreeMap::new(),
             table_identity: 0,
@@ -15328,6 +15361,7 @@ mod cascade_determinism_tests {
         ]);
         ElementTree {
             subject_index: None,
+            autofocus: Default::default(),
             elements: vec![ElementRecord {
                 tag: "div".into(),
                 opaque_component: false,
@@ -15353,6 +15387,101 @@ mod cascade_determinism_tests {
             table_identity,
             evaluation_scope: next_evaluation_scope(),
         }
+    }
+
+    #[test]
+    fn focus_evidence_matches_preorder_scan_at_every_remaining_depth() {
+        fn scan(tree: &ElementTree, index: usize, depth: usize) -> Tri {
+            if depth > MAX_SELECTOR_DEPTH {
+                return Tri::Maybe;
+            }
+            let candidate = |i| autofocus_presence(tree.element(i)).and(focusable_state(tree, i));
+            let mut state = candidate(index);
+            if state != Tri::No {
+                for earlier in 0..index {
+                    match candidate(earlier) {
+                        Tri::Yes => {
+                            state = Tri::No;
+                            break;
+                        }
+                        Tri::Maybe => state = Tri::Maybe,
+                        Tri::No => {}
+                    }
+                }
+            }
+            let node = tree.element(index);
+            for child in &node.children {
+                state = state.or(scan(tree, *child, depth + 1));
+            }
+            if state != Tri::Yes && node.children_unknown {
+                Tri::Maybe
+            } else {
+                state
+            }
+        }
+        // Every permutation of absent, uncertain and present on four buttons,
+        // including a blocked control, a sibling and a nested candidate.
+        for pattern in 0..81_usize {
+            let mut tree = measured_tree(1);
+            let template = tree.elements[0].clone();
+            for i in 1..=4 {
+                let mut child = template.clone();
+                child.tag = "button".into();
+                child.attrs.clear();
+                let parent = usize::from(i == 2 || i == 3);
+                child.parent = Some(parent);
+                match (pattern / 3_usize.pow(i - 1)) % 3 {
+                    1 => {
+                        child.unknown_attrs.insert("autofocus".into());
+                    }
+                    2 => {
+                        child.attrs.insert("autofocus".into(), String::new());
+                    }
+                    _ => {}
+                }
+                if i == 2 {
+                    child.attrs.insert("disabled".into(), String::new());
+                }
+                child.children_unknown = i == 3 && pattern % 2 == 1;
+                let index = tree.elements.len();
+                tree.elements[parent].children.push(index);
+                tree.elements.push(child);
+            }
+            assert!(tree.autofocus.get().is_none());
+            for depth in (0..=MAX_SELECTOR_DEPTH + 1).rev() {
+                for index in 0..tree.elements.len() {
+                    let expected = scan(&tree, index, depth);
+                    for _ in 0..2 {
+                        assert_eq!(
+                            subtree_autofocus_state(&tree, index, depth),
+                            expected,
+                            "pattern={pattern}, index={index}, depth={depth}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn focus_evidence_bounds_wide_tree_work_and_preserves_unknown_depth() {
+        let mut tree = measured_tree(1);
+        let mut child = tree.elements[0].clone();
+        child.parent = Some(0);
+        tree.elements[0].children = (1..=16_384).collect();
+        tree.elements.resize(16_385, child);
+        assert_eq!(subtree_autofocus_state(&tree, 0, 0), Tri::No);
+        assert_eq!(
+            subtree_autofocus_state(&tree, 0, MAX_SELECTOR_DEPTH),
+            Tri::Maybe
+        );
+        let evidence = tree.autofocus.get().expect("focus index");
+        assert!(
+            evidence[1..]
+                .iter()
+                .all(|e| e.subtree[1].get() == Some(&Tri::No))
+        );
+        assert_eq!(subtree_autofocus_state(&tree, 0, 0), Tri::No);
     }
 
     #[test]
