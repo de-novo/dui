@@ -3068,6 +3068,59 @@ fn vertical_align_length_offset(
         .ok_or_else(|| "vertical-align is not a proven length".to_owned())
 }
 
+// When a replaced element lacks a natural width, a percentage can still
+// be resolved in a definite block. Reject a circular basis and any padding
+// or border we cannot subtract before the line's used width is available.
+fn definite_block_content_width(
+    parent: &ComputedStyle,
+    child: &ComputedStyle,
+    env: LayoutEnvironment,
+    child_font: f64,
+) -> Option<f64> {
+    use sm::StyleProperty as P;
+    if !matches!(
+        keyword(&parent.values, P::Display),
+        Some("block" | "inline-block")
+    ) || definite_extreme_size_constraint(parent)
+        || definite_extreme_size_constraint(child)
+        || matches!(
+            keyword(&child.values, P::Position),
+            Some("absolute" | "fixed")
+        )
+        || physical_float_side(child).is_some()
+    {
+        return None;
+    }
+    let parent_font = specified_font_size_of(parent, env, env.root_font_size);
+    let mut width = non_percent_style_length_px(parent.values.get(&P::Width), env, parent_font)?;
+    for (style, font) in [(parent, parent_font), (child, child_font)] {
+        if style.unresolved.iter().any(|reason| {
+            crate::unresolved_entry_property(reason).is_none_or(crate::property_affects_geometry)
+        }) {
+            return None;
+        }
+        for prop in [
+            P::PaddingStart,
+            P::PaddingEnd,
+            P::BorderLeftWidth,
+            P::BorderRightWidth,
+            P::PaddingTop,
+            P::PaddingBottom,
+            P::BorderTopWidth,
+            P::BorderBottomWidth,
+        ] {
+            if let Some(value) = style.values.get(&prop) {
+                non_percent_style_length_px(Some(value), env, font)?;
+            }
+        }
+    }
+    if keyword(&parent.values, P::BoxSizing) == Some("border-box") {
+        let (start, end, _, _) = inline_box_extras(parent, env, parent_font);
+        width -= start + end;
+    }
+    Some(width.max(0.0))
+}
+
 /// Used content size of an inline-level replaced element (CSS 2.1 §10.3.2, §10.4, §10.6.2,
 /// §10.7; CSS Sizing 4 `aspect-ratio`). Percentages of the containing block width stay
 /// symbolic for line layout. Anything that cannot be proven returns the reason.
@@ -3076,10 +3129,11 @@ fn replaced_inline_size(
     style: &ComputedStyle,
     env: LayoutEnvironment,
     font_size: f64,
-    horizontal_extras: f64,
-    vertical_extras: f64,
+    extras: (f64, f64),
     vertical_offset: f64,
+    block_parent: Option<&ComputedStyle>,
 ) -> Result<ReplacedInline, String> {
+    let (horizontal_extras, vertical_extras) = extras;
     let tag = element.tag.as_str();
     if matches!(tag, "input" | "textarea")
         && style
@@ -3202,6 +3256,15 @@ fn replaced_inline_size(
                     .or(Some(150.0));
             }
         }
+    }
+    // Keep percent_width for final fitting. This initial width is only the
+    // basis for measurement before the line is fitted to its containing block.
+    if width.is_none()
+        && !height_auto
+        && let (Some(fraction), Some(parent)) = (percent_width, block_parent)
+        && let Some(basis) = definite_block_content_width(parent, style, env, font_size)
+    {
+        width = Some(content(fraction * basis, horizontal_extras));
     }
     let (Some(mut width), Some(mut height)) = (width, height) else {
         return Err("no natural size and no definite CSS size".to_owned());
@@ -3751,15 +3814,23 @@ fn can_extract_atomic_sized_float(
     border_width.is_finite() && margin + border_width <= 1e-6
 }
 
+enum ReplacedParent<'a> {
+    Block(&'a ComputedStyle),
+    Inline { index: usize, direct: bool },
+}
+
 fn append_replaced(
     element: &sm::Element,
     style: &ComputedStyle,
     env: LayoutEnvironment,
     items: &mut Vec<InlineItem>,
     chars: &mut Vec<InlineChar>,
-    containing_item: Option<usize>,
-    direct_child_of_item: bool,
+    parent: ReplacedParent<'_>,
 ) {
+    let (containing_item, direct_child_of_item, block_parent) = match parent {
+        ReplacedParent::Block(style) => (None, false, Some(style)),
+        ReplacedParent::Inline { index, direct } => (Some(index), direct, None),
+    };
     let display = keyword(&style.values, sm::StyleProperty::Display)
         .unwrap_or_else(|| default_display(&element.tag));
     if display == "none" {
@@ -3795,9 +3866,12 @@ fn append_replaced(
             style,
             env,
             font_size,
-            horizontal_start + horizontal_end,
-            vertical_start + vertical_end,
+            (
+                horizontal_start + horizontal_end,
+                vertical_start + vertical_end,
+            ),
             vertical_offset,
+            block_parent,
         )
     } else {
         Err(format!("display {display} inside inline content"))
@@ -4241,15 +4315,14 @@ fn inline_content_for_parts(
                         push_float_inside_inline_unknown(&mut items[container].unresolved);
                     }
                     if inline_replaced_element(element) {
-                        append_replaced(
-                            element,
-                            &style,
-                            env,
-                            items,
-                            chars,
-                            containing_item,
-                            direct_child_of_item,
-                        );
+                        let parent = match containing_item {
+                            Some(index) => ReplacedParent::Inline {
+                                index,
+                                direct: direct_child_of_item,
+                            },
+                            None => ReplacedParent::Block(inherited),
+                        };
+                        append_replaced(element, &style, env, items, chars, parent);
                         continue;
                     }
                     let element_display = keyword(&style.values, sm::StyleProperty::Display)
@@ -14840,6 +14913,105 @@ mod tests {
             assert!(image_box.unresolved.is_empty(), "{image_box:?}");
         }
     }
+    fn inline_percent_control(
+        parent_width: Option<sm::StyleValue>,
+        child_height: Option<sm::StyleValue>,
+        child_sizing: &str,
+        extra: Vec<sm::StyleDeclaration>,
+    ) -> BoxTree {
+        use sm::StyleProperty as P;
+        let mut input = element("field", "input", vec![]);
+        input.style.extend([
+            declaration(P::Display, keyword("inline-block")),
+            declaration(P::BoxSizing, keyword(child_sizing)),
+            declaration(P::Width, length(50.0, sm::LengthUnit::Percent)),
+            declaration(P::BorderLeftWidth, px(1.)),
+            declaration(P::BorderRightWidth, px(1.)),
+            declaration(P::PaddingStart, px(10.0)),
+            declaration(P::PaddingEnd, px(6.0)),
+            declaration(P::PaddingTop, px(3.0)),
+            declaration(P::PaddingBottom, px(1.0)),
+        ]);
+        if let Some(height) = child_height {
+            input.style.push(declaration(P::Height, height));
+        }
+        input.style.extend(extra);
+        let mut host = element("host", "div", vec![sm::Node::Element(input)]);
+        host.style.extend([
+            declaration(P::Display, keyword("block")),
+            declaration(P::BoxSizing, keyword("border-box")),
+            declaration(P::PaddingStart, px(12.0)),
+            declaration(P::PaddingEnd, px(8.0)),
+        ]);
+        if let Some(width) = parent_width {
+            host.style.push(declaration(P::Width, width));
+        }
+        layout_test_tree(element("root", "div", vec![sm::Node::Element(host)]))
+    }
+
+    #[test]
+    fn inline_percent_width_uses_the_definite_content_box_without_a_natural_size() {
+        for (sizing, width, height) in [("border-box", 110., 32.), ("content-box", 128., 36.)] {
+            let tree = inline_percent_control(Some(px(240.)), Some(px(32.)), sizing, vec![]);
+            let host = box_by_id(&tree, "host");
+            let field = box_by_id(&tree, "field");
+            assert!(
+                (field.width - width).abs() < 0.01 && (field.height - height).abs() < 0.01,
+                "{field:?}"
+            );
+            assert!((field.x - host.x - 12.).abs() < 0.01, "{field:?}");
+            assert!(
+                host.unresolved.is_empty() && field.unresolved.is_empty(),
+                "{host:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn inline_percent_width_keeps_unproven_bases_and_constraints_unknown() {
+        use sm::StyleProperty as P;
+        for (basis, height, extra) in [
+            (None, Some(px(32.)), vec![]),
+            (
+                Some(length(80., sm::LengthUnit::Percent)),
+                Some(px(32.)),
+                vec![],
+            ),
+            (Some(px(240.)), None, vec![]),
+            (
+                Some(px(240.)),
+                Some(px(32.)),
+                vec![declaration(
+                    P::PaddingBottom,
+                    length(10., sm::LengthUnit::Percent),
+                )],
+            ),
+            (
+                Some(px(240.)),
+                Some(px(32.)),
+                vec![declaration(P::MinWidth, px(160.))],
+            ),
+            (
+                Some(px(240.)),
+                Some(px(32.)),
+                vec![declaration(
+                    P::PaddingEnd,
+                    length(10., sm::LengthUnit::Percent),
+                )],
+            ),
+        ] {
+            let tree = inline_percent_control(basis, height, "border-box", extra);
+            let field = box_by_id(&tree, "field");
+            assert!(
+                field
+                    .unresolved
+                    .iter()
+                    .any(|s| s.starts_with(REPLACED_SIZE_UNKNOWN)),
+                "{field:?}"
+            );
+        }
+    }
+
     #[test]
     fn percentage_width_replaced_child_of_definite_atomic_inline_resolves_against_it() {
         fn literal_number(value: u64) -> sm::Expr {
