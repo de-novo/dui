@@ -950,6 +950,58 @@ define('clearInterval', (id) => cancelVirtualTask(id, [TASK_KIND_TIMER]));
 define('requestAnimationFrame', (callback) => scheduleVirtual(callback, 16, [], false, true));
 define('cancelAnimationFrame', (id) => cancelVirtualTask(id, [TASK_KIND_ANIMATION_FRAME]));
 
+// The DOM reflects dialog.open but lacks the non-modal close algorithm.
+// Closing an already closed dialog is common during initial rendering.
+const dialogPrototype = window.HTMLDialogElement?.prototype;
+if (dialogPrototype && typeof dialogPrototype.close !== 'function') {
+  const open = Object.getOwnPropertyDescriptor(dialogPrototype, 'open').get;
+  const values = new WeakMap();
+  const pendingToggle = new WeakMap();
+  const dialogTask = { kind: 'dialog' };
+  function closingToggle(type) {
+    const init = { oldState: 'open', newState: 'closed', source: null };
+    return typeof window.ToggleEvent === 'function'
+      ? new window.ToggleEvent(type, init)
+      : Object.assign(new window.Event(type), init);
+  }
+  if (!('returnValue' in dialogPrototype)) {
+    Object.defineProperty(dialogPrototype, 'returnValue', {
+      configurable: true,
+      enumerable: true,
+      get() {
+        open.call(this);
+        return values.get(this) ?? '';
+      },
+      set(value) {
+        open.call(this);
+        values.set(this, `${value}`);
+      },
+    });
+  }
+  Object.defineProperty(dialogPrototype, 'close', {
+    configurable: true,
+    enumerable: true,
+    writable: true,
+    value: function close(result = undefined) {
+      const value = result === undefined ? undefined : `${result}`;
+      if (!open.call(this)) return;
+      this.dispatchEvent(closingToggle('beforetoggle'));
+      if (!open.call(this)) return;
+      // Coalesce only the pending toggle for this dialog. Each completed
+      // close still dispatches its own event on the virtual task queue.
+      const previous = pendingToggle.get(this);
+      if (previous !== undefined) virtualTimers.delete(previous);
+      pendingToggle.set(this, enqueueVirtualTask(() => {
+        pendingToggle.delete(this);
+        this.dispatchEvent(closingToggle('toggle'));
+      }, dialogTask));
+      this.removeAttribute('open');
+      if (value !== undefined) this.returnValue = value;
+      enqueueVirtualTask(() => this.dispatchEvent(new window.Event('close')), dialogTask);
+    },
+  });
+}
+
 // Posted messages are tasks on the same virtual event loop as timers. They are
 // deliberately implemented here rather than bridged to Node's MessageChannel:
 // host task ordering is nondeterministic relative to the virtual clock.
