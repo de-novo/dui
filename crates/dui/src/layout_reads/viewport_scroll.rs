@@ -6,6 +6,49 @@ use super::{
 };
 
 impl Context<'_> {
+    /// Exclude inner scroll contents from the page sweep estimate only.
+    /// A positioned descendant can escape a static overflow boundary.
+    /// The boundary's own box still contributes to the document.
+    pub(super) fn inside_scrollport(&self, id: &str) -> bool {
+        let mut current = id;
+        let mut absolute = false;
+        loop {
+            match self.position(current) {
+                "fixed" => return false,
+                "absolute" => absolute = true,
+                _ => {}
+            }
+            let Some(parent) = self.elements.get(current).and_then(|e| e.parent.as_deref()) else {
+                return false;
+            };
+            if matches!(self.tag(parent), "body" | "html") {
+                return false;
+            }
+            if self.position(parent) != "static" {
+                absolute = false;
+            }
+            if !absolute
+                && self.clips(parent) == Some(true)
+                && self.boxes.contains_key(parent)
+                && matches!(
+                    self.display(parent),
+                    Some(
+                        "block"
+                            | "flex"
+                            | "grid"
+                            | "inline-block"
+                            | "inline-flex"
+                            | "inline-grid"
+                            | "flow-root"
+                    )
+                )
+            {
+                return true;
+            }
+            current = parent;
+        }
+    }
+
     pub(super) fn viewport_scroll(&mut self, tree: &BoxTree, out: &mut Value) -> Option<()> {
         let root = &tree.root.id;
         let html = self.elements.get(root)?;

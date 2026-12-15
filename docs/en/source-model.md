@@ -353,6 +353,8 @@ If a rectangle target moved or disappeared in the first settled execution and ha
 
 After one child returns a complete rectangle, `getBoundingClientRect` may measure newly mounted siblings against the current document. Inline absolute and fixed probes do not trigger this extra work. A group of up to 256 siblings can share a reply synchronously. A DOM or stylesheet change, navigation, scroll or microtask ends reuse. During viewport scrolling, only boxes independent of fixed or sticky positioning qualify. Optional boxes never displace scheduled measurements.
 
+When estimating how far to scroll the page for observers, dui counts the outer box of a measured nested scroll container and excludes the content it contains. Absolutely positioned descendants can escape a static overflow boundary. This estimate does not establish the scrolling dimensions returned to scripts.
+
 Each replay allows 128 attempts, 16,384 elements, 524,288 HTML code units, 1 MiB per request and 256 KiB per reply. The expansion allows six distinct live rectangle layouts across all four rounds. A pre-write sampling pass can request up to four, leaving room for later branches. Missing proof or an exhausted budget leaves the answer unknown.
 
 The first 1,024 measurement samples appear in `measurementReads.reads`. Additional samples still increment `count` and `truncated`. Canvas text metrics keep per-surface totals and contribute one sample if the first deterministic call is on a connected HTML canvas. Text discovery follows the first 4,096 box lookups independently of the sample limit. Later transient rectangles stay unknown instead of using the settled string’s width.

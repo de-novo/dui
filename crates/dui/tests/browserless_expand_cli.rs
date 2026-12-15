@@ -2440,6 +2440,73 @@ setTimeout(() => transient.remove(), 40);
 }
 
 #[test]
+fn page_sweep_excludes_only_contents_that_cannot_escape_a_scrollport() {
+    for (container, content, should_scroll) in [
+        ("overflow:auto;height:100px", "height:1800px", false),
+        (
+            "overflow:hidden;height:100px;position:relative",
+            "position:absolute;top:1600px;left:0;height:20px",
+            false,
+        ),
+        (
+            "overflow:hidden;height:100px",
+            "position:absolute;top:1600px;left:0;height:20px",
+            true,
+        ),
+        ("overflow:hidden;height:1300px", "height:2200px", true),
+        ("overflow:visible;height:100px", "height:1800px", true),
+    ] {
+        let html = format!(
+            r#"<!doctype html><html><head><style>
+body{{margin:0}}section{{{container}}}div{{{content}}}
+</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#
+        );
+        let directory = tempfile::tempdir().expect("fixture");
+        let root = directory.path();
+        write_document_app_fixture(
+            root,
+            &html,
+            &html,
+            r#"
+const host = document.querySelector('main');
+host.innerHTML = '<section><div></div></section>';
+const watcher = new IntersectionObserver(() => {});
+watcher.observe(host.firstChild);
+document.addEventListener('scroll',()=> { host.dataset.moved='yes' });
+"#,
+            &[],
+        );
+        let path = root.join("report.json");
+        let (response, stderr) = run_document_app_expand(
+            root,
+            "index.html#document",
+            &root.join("expanded.json"),
+            &["--execution-report", path.to_str().expect("path")],
+        );
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{stderr} {response}"
+        );
+        let report = report_json(&path);
+        let scroll = &report["viewportScrollThrough"];
+        assert_eq!(
+            scroll["scrolled"], should_scroll,
+            "{container} {content}: {scroll}"
+        );
+        assert_eq!(
+            report["html"]
+                .as_str()
+                .expect("html")
+                .contains("data-moved=\"yes\""),
+            should_scroll
+        );
+        if container.contains("1300px") {
+            assert_eq!(scroll["scrollHeight"].as_f64(), Some(1300.));
+        }
+    }
+}
+
+#[test]
 fn intersection_delivery_tracks_sorted_threshold_crossings_not_ratio_drift() {
     let directory = tempfile::tempdir().expect("fixture");
     let root = directory.path();

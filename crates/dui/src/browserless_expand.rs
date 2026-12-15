@@ -6998,7 +6998,7 @@ fn rectangle_reply(mut boxes: Value, paths: &BTreeSet<String>) -> Option<Value> 
         let extent = boxes
             .as_object()?
             .values()
-            .filter(|b| b["hidden"] != true)
+            .filter(|b| b["hidden"] != true && b["insideScrollport"] != true)
             .filter_map(|b| Some(b["y"].as_f64()? + b["height"].as_f64()?))
             .filter(|end| end.is_finite())
             .fold(0f64, f64::max);
@@ -8942,6 +8942,7 @@ mod tests {
         let boxes = json!({
             "/html[1]":{"y":0,"height":844},
             "/tail":{"y":1000,"height":380},
+            "/nested":{"y":2500,"height":900,"insideScrollport":true},
             "/hidden":{"hidden":true,"y":0,"height":3000},
             "/size":{"sizeOnly":true,"height":4000}
         });

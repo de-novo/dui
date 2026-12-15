@@ -4959,7 +4959,7 @@ function collectCanvases() {
 function pageScrollExtent(axis, size) {
   let extent = 0;
   for (const box of Object.values(layoutMeasurements.boxes)) {
-    if (!box?.hidden && Number.isFinite(box?.[axis]) && Number.isFinite(box?.[size])) {
+    if (!box?.hidden && !box?.insideScrollport && Number.isFinite(box?.[axis]) && Number.isFinite(box?.[size])) {
       extent = Math.max(extent, box[axis] + box[size]);
     }
   }
