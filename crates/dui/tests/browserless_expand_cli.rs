@@ -2440,6 +2440,73 @@ setTimeout(() => transient.remove(), 40);
 }
 
 #[test]
+fn page_sweep_excludes_only_contents_that_cannot_escape_a_scrollport() {
+    for (container, content, should_scroll) in [
+        ("overflow:auto;height:100px", "height:1800px", false),
+        (
+            "overflow:hidden;height:100px;position:relative",
+            "position:absolute;top:1600px;left:0;height:20px",
+            false,
+        ),
+        (
+            "overflow:hidden;height:100px",
+            "position:absolute;top:1600px;left:0;height:20px",
+            true,
+        ),
+        ("overflow:hidden;height:1300px", "height:2200px", true),
+        ("overflow:visible;height:100px", "height:1800px", true),
+    ] {
+        let html = format!(
+            r#"<!doctype html><html><head><style>
+body{{margin:0}}section{{{container}}}div{{{content}}}
+</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#
+        );
+        let directory = tempfile::tempdir().expect("fixture");
+        let root = directory.path();
+        write_document_app_fixture(
+            root,
+            &html,
+            &html,
+            r#"
+const host = document.querySelector('main');
+host.innerHTML = '<section><div></div></section>';
+const watcher = new IntersectionObserver(() => {});
+watcher.observe(host.firstChild);
+document.addEventListener('scroll',()=> { host.dataset.moved='yes' });
+"#,
+            &[],
+        );
+        let path = root.join("report.json");
+        let (response, stderr) = run_document_app_expand(
+            root,
+            "index.html#document",
+            &root.join("expanded.json"),
+            &["--execution-report", path.to_str().expect("path")],
+        );
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{stderr} {response}"
+        );
+        let report = report_json(&path);
+        let scroll = &report["viewportScrollThrough"];
+        assert_eq!(
+            scroll["scrolled"], should_scroll,
+            "{container} {content}: {scroll}"
+        );
+        assert_eq!(
+            report["html"]
+                .as_str()
+                .expect("html")
+                .contains("data-moved=\"yes\""),
+            should_scroll
+        );
+        if container.contains("1300px") {
+            assert_eq!(scroll["scrollHeight"].as_f64(), Some(1300.));
+        }
+    }
+}
+
+#[test]
 fn intersection_delivery_tracks_sorted_threshold_crossings_not_ratio_drift() {
     let directory = tempfile::tempdir().expect("fixture");
     let root = directory.path();
@@ -2844,6 +2911,104 @@ root.dataset.values = answers.join(',');
         response["execution"]["verification"]["reason"],
         "layout-read-unknown"
     );
+}
+
+#[test]
+fn new_sibling_rectangles_follow_live_nodes_after_a_measured_branch() {
+    let html = r#"<!doctype html><html><head><style>body{margin:0}div{height:20px}</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
+    let script = r#"
+const root = document.querySelector('main');
+const first = document.createElement('div');
+first.style.width = '75px';
+root.append(first);
+const initial = first.getBoundingClientRect().width;
+const values = [initial];
+if (Number.isFinite(initial)) {
+  for (const width of [54, 82]) {
+    const row = document.createElement('div');
+    row.style.width = width + 'px';
+    root.append(row);
+    const rect = row.getBoundingClientRect();
+    values.push(rect.width, rect.y);
+    row.remove();
+  }
+  const item = document.createElement('div');
+  item.style.cssText = 'contain:size;width:100px';
+  root.append(item);
+  values.push(item.getBoundingClientRect().width);
+  item.remove();
+}
+root.dataset.values = values.join(',');
+"#;
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_document_app_fixture(root, html, html, script, &[]);
+    let path = root.join("report.json");
+    let (response, stderr) = run_document_app_expand(
+        root,
+        "index.html#document",
+        &root.join("expanded.json"),
+        &["--execution-report", path.to_str().expect("report")],
+    );
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&path);
+    let document = report["html"].as_str().expect("html");
+    assert!(
+        document.contains("data-values=\"75,54,20,82,20,NaN\""),
+        "{document}"
+    );
+    assert_eq!(report["measurementReads"]["nonFiniteAnswers"]["count"], 1);
+    assert_eq!(report["layoutBridge"]["converged"], true);
+}
+
+#[test]
+fn sibling_reads_share_one_synchronous_layout_and_invalidate_after_changes() {
+    let html = r#"<!doctype html><html><head><style>body{margin:0}div{height:20px}</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
+    let script = r#"
+const root = document.querySelector('main');
+const first = document.createElement('div');
+first.style.width = '75px';
+root.append(first);
+const initial = first.getBoundingClientRect().width;
+const values = [initial];
+if (Number.isFinite(initial)) {
+  const rows = Array.from({length: 140}, () => document.createElement('div'));
+  root.append(...rows);
+  const rects = rows.map(row => row.getBoundingClientRect());
+  values.push(rects.every((r, i) => r.height === 20 && r.y === (i + 1) * 20));
+  rows[0].style.height = '41px';
+  values.push(rows[1].getBoundingClientRect().y);
+  document.styleSheets[0].insertRule('main > div { height: 26px; }', document.styleSheets[0].cssRules.length);
+  values.push(rows[1].getBoundingClientRect().height);
+  for (const row of rows) row.remove();
+}
+root.dataset.values = values.join(',');
+"#;
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_document_app_fixture(root, html, html, script, &[]);
+    let path = root.join("report.json");
+    let (response, stderr) = run_document_app_expand(
+        root,
+        "index.html#document",
+        &root.join("expanded.json"),
+        &["--execution-report", path.to_str().expect("report")],
+    );
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&path);
+    let document = report["html"].as_str().expect("html");
+    assert!(
+        document.contains("data-values=\"75,true,61,26\""),
+        "{document}"
+    );
+    assert_eq!(report["measurementReads"]["nonFiniteAnswers"]["count"], 0);
+    assert_eq!(report["layoutBridge"]["converged"], true);
 }
 
 #[test]
@@ -4430,6 +4595,37 @@ if (probe.getBoundingClientRect().left === probe.getBoundingClientRect().left) {
     );
     let expanded = fs::read_to_string(&out).expect("expanded output");
     assert!(!expanded.contains("data-left"), "{expanded}");
+}
+
+#[test]
+fn inherited_spacing_from_an_undeclared_parent_unblocks_nested_geometry() {
+    let directory = tempfile::tempdir().expect("fixture");
+    write_fixture(
+        directory.path(),
+        r#"
+const sheet = document.createElement('style');
+sheet.textContent = 'html,body{margin:0;padding:0} main{display:flex;flex-direction:column;width:180px} section{display:flex;flex-direction:column;margin-bottom:inherit;padding-left:inherit} p{margin:0;margin-bottom:inherit;padding-left:inherit;width:100px;height:24px} aside{height:14px}';
+document.head.appendChild(sheet);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+root.className = 'host';
+root.innerHTML = '<section><p></p><aside></aside></section>';
+document.body.appendChild(root);
+const p = root.querySelector('p');
+const next = root.querySelector('aside');
+root.dataset.probe = [p.getBoundingClientRect().x,p.offsetWidth,next.getBoundingClientRect().y,root.clientHeight].join(',');
+"#,
+    );
+    let out = directory.path().join("expanded.json");
+    let report = directory.path().join("report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let host = find_element_by_class(&root, "host").expect("host");
+    assert_eq!(host["props"]["data-probe"]["value"], "0,100,24,38");
 }
 
 #[test]

@@ -7916,6 +7916,125 @@ fn custom_property_color_mix_keeps_interpolation_space() {
 }
 
 #[test]
+fn inherited_spacing_requires_proven_parent_absence_or_computed_value() {
+    use sm::StyleProperty as P;
+    let scenario =
+        |tag: &str, css: &str, prop: P, specified: Option<&str>, web: bool, unknown: bool| {
+            let inner = element("target@0", "div", "card", vec![], vec![]);
+            let parent = element("root@0", tag, "shell", vec![inner], vec![]);
+            let mut rules = vec![grid_rule("c", 1, css, "inherit")];
+            if let Some(value) = specified {
+                let mut rule = grid_rule("p", 2, css, value);
+                rule["selector"] = json!(".shell");
+                rule["selectorAst"] = json!({"compounds":[class(&["shell"])]});
+                rules.push(rule);
+            }
+            let mut source = model(parent, rules, vec![]);
+            if web {
+                source.extractor.name = "dui-lang-html".to_owned();
+            }
+            if unknown {
+                source = with_unknown_sheets(source, unbounded_unknown_sheet());
+            }
+            let child = target(&expand(&source, Some(800.)).model);
+            style_value(&child, prop).cloned()
+        };
+    for (css, prop) in [
+        ("margin-bottom", P::MarginBottom),
+        ("margin-top", P::MarginTop),
+        ("margin-left", P::MarginStart),
+        ("margin-right", P::MarginEnd),
+        ("padding-top", P::PaddingTop),
+        ("padding-bottom", P::PaddingBottom),
+        ("padding-left", P::PaddingStart),
+        ("padding-right", P::PaddingEnd),
+    ] {
+        let value = scenario("div", css, prop, None, true, false);
+        assert!(
+            matches!(
+                value,
+                Some(sm::StyleValue::Length {
+                    value: 0.,
+                    unit: sm::LengthUnit::Px
+                })
+            ),
+            "{css}: {value:?}"
+        );
+    }
+    for (tag, raw, web, unknown, expected) in [
+        ("div", Some("13px"), true, false, Some(13.)),
+        ("body", None, true, false, Some(8.)),
+        ("div", Some("2em"), true, false, Some(32.)),
+        ("div", Some("2ch"), true, false, None),
+        ("div", None, true, true, None),
+        ("div", None, false, false, None),
+        ("p", None, true, false, Some(16.)),
+    ] {
+        let value = scenario(tag, "margin-bottom", P::MarginBottom, raw, web, unknown);
+        match (&value, expected) {
+            (
+                Some(sm::StyleValue::Length {
+                    value,
+                    unit: sm::LengthUnit::Px,
+                }),
+                Some(px),
+            ) => assert_eq!(*value, px),
+            (Some(sm::StyleValue::Unresolved { .. }), None) => {}
+            _ => panic!("{tag} {raw:?} web={web} unknown={unknown}: {value:?}"),
+        }
+    }
+}
+
+#[test]
+fn inherited_spacing_uses_the_parent_font_and_keeps_conditional_spacing_unknown() {
+    let parent_rule = |id, order, css, raw| {
+        let mut rule = grid_rule(id, order, css, raw);
+        rule["selector"] = json!(".shell");
+        rule["selectorAst"] = json!({"compounds":[class(&["shell"])]});
+        rule
+    };
+    for conditional in [false, true] {
+        let child = element("target@0", "div", "card", vec![], vec![]);
+        let parent = element("root@0", "section", "shell", vec![child], vec![]);
+        let mut padding = parent_rule("r1", 1, "padding-bottom", "1.5em");
+        if conditional {
+            padding["when"] =
+                json!([{"query":"(prefers-color-scheme: dark)","colorScheme":"dark"}]);
+        }
+        let mut source = model(
+            parent,
+            vec![
+                padding,
+                parent_rule("r2", 2, "font-size", "20px"),
+                grid_rule("r3", 3, "font-size", "10px"),
+                grid_rule("r4", 4, "padding-bottom", "inherit"),
+            ],
+            vec![],
+        );
+        source.extractor.name = "dui-lang-html".to_owned();
+        let child = target(&expand(&source, Some(800.)).model);
+        let result = style_value(&child, sm::StyleProperty::PaddingBottom);
+        if conditional {
+            assert!(
+                matches!(result, Some(sm::StyleValue::Unresolved { .. })),
+                "{result:?}"
+            );
+        } else {
+            assert!(
+                matches!(
+                    result,
+                    Some(sm::StyleValue::Length {
+                        value: 30.,
+                        unit: sm::LengthUnit::Px
+                    })
+                ),
+                "{result:?}"
+            );
+        }
+    }
+}
+
+#[test]
 fn box_resets_require_an_explicit_winning_initial_or_unset() {
     use sm::StyleProperty as P;
     for reset in ["initial", "unset"] {

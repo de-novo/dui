@@ -6998,13 +6998,27 @@ fn rectangle_reply(mut boxes: Value, paths: &BTreeSet<String>) -> Option<Value> 
         let extent = boxes
             .as_object()?
             .values()
-            .filter(|b| b["hidden"] != true)
+            .filter(|b| b["hidden"] != true && b["insideScrollport"] != true)
             .filter_map(|b| Some(b["y"].as_f64()? + b["height"].as_f64()?))
             .filter(|end| end.is_finite())
             .fold(0f64, f64::max);
         // An unresolved root has no rectangle, but proven descendants
         // still define the sweep range for this particular snapshot.
         boxes["/html[1]"]["pageExtent"] = json!(extent);
+    }
+    // A newly mounted sibling may be measured in this same live document.
+    // Keep complete rectangles only if they fit alongside all scheduled
+    // geometry. Never discard a scheduled box to fit an optional sibling.
+    boxes.as_object_mut()?.retain(|path, entry| {
+        paths.contains(path)
+            || entry["scrollFlow"] == true
+            || (entry["sizeOnly"] != true
+                && ["x", "y", "width", "height"]
+                    .iter()
+                    .all(|key| entry[*key].is_number()))
+    });
+    if serde_json::to_vec(&boxes).ok()?.len() <= 262_144 {
+        return Some(boxes);
     }
     boxes
         .as_object_mut()?
@@ -8928,6 +8942,7 @@ mod tests {
         let boxes = json!({
             "/html[1]":{"y":0,"height":844},
             "/tail":{"y":1000,"height":380},
+            "/nested":{"y":2500,"height":900,"insideScrollport":true},
             "/hidden":{"hidden":true,"y":0,"height":3000},
             "/size":{"sizeOnly":true,"height":4000}
         });
@@ -8948,6 +8963,27 @@ mod tests {
             Some(json!({"/target":{"resize":{"contentWidth":72}}}))
         );
         assert!(delivery_reply(json!({"/target":"x".repeat(262_144)}), &targets).is_none());
+    }
+
+    #[test]
+    fn live_reply_keeps_complete_optional_rectangles_within_budget() {
+        let paths = BTreeSet::from(["/current".to_owned()]);
+        let boxes = json!({
+            "/current":{"width":17},
+            "/row":{"x":1,"y":2,"width":30,"height":14},
+            "/partial":{"width":3,"height":1,"sizeOnly":true},
+            "/missing":{"y":5}
+        });
+        let reply = rectangle_reply(boxes, &paths).expect("reply");
+        assert_eq!(reply["/row"]["height"], 14);
+        assert_eq!(reply["/current"]["width"], 17);
+        assert!(reply.get("/partial").is_none() && reply.get("/missing").is_none());
+        let mut large = reply;
+        large["/row"]["data"] = json!("x".repeat(262_144));
+        assert_eq!(
+            rectangle_reply(large, &paths),
+            Some(json!({"/current":{"width":17}}))
+        );
     }
 
     #[test]

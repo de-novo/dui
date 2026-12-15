@@ -3826,6 +3826,9 @@ fn rectangle_fields(
     visual: Option<VisualRect>,
 ) -> Map<String, Value> {
     let mut out = Map::new();
+    if ctx.inside_scrollport(id) {
+        out.insert("insideScrollport".to_owned(), json!(true));
+    }
     // A translated viewport cannot be subtracted from the document
     // rectangle of a fixed or sticky subtree without additional evidence.
     let mut ancestor = Some(id);
