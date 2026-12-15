@@ -5256,6 +5256,7 @@ mod tests {
         let mut target = element("target", "div", vec![]);
         xpath(&mut target, "/div[1]");
         target.unmodeled_style.push(sm::UnmodeledStyle {
+            substituted_value: None,
             css_property: "text-indent".into(),
             syntax: from.syntax,
             text: from.text.clone(),
@@ -5345,6 +5346,7 @@ mod tests {
     fn inline_reset_requires_one_unambiguous_original_declaration() {
         let mut row = element("row", "div", vec![]);
         row.unmodeled_style.push(sm::UnmodeledStyle {
+            substituted_value: None,
             css_property: "animation-name".into(),
             syntax: sm::StyleSyntax::Inline,
             text: "animation-name: none;".into(),
@@ -5732,6 +5734,7 @@ mod tests {
         for property in ["stroke-linecap", "stroke-linejoin"] {
             let text = format!("{property}:round;");
             svg.unmodeled_style.push(sm::UnmodeledStyle {
+                substituted_value: None,
                 css_property: property.to_owned(),
                 syntax: sm::StyleSyntax::Inline,
                 text: text.clone(),
@@ -5753,6 +5756,7 @@ mod tests {
         assert_eq!(unresolved[0]["xpath"], "/svg[1]/svg[1]");
         let mut transformed = svg.clone();
         transformed.unmodeled_style.push(sm::UnmodeledStyle {
+            substituted_value: None,
             css_property: "transform-box".to_owned(),
             syntax: sm::StyleSyntax::Inline,
             text: "transform-box:stroke-box;".to_owned(),
@@ -5825,6 +5829,7 @@ mod tests {
             ("-webkit-box-orient", "vertical"),
         ] {
             label.unmodeled_style.push(sm::UnmodeledStyle {
+                substituted_value: None,
                 css_property: name.to_owned(),
                 syntax: sm::StyleSyntax::Stylesheet,
                 text: format!("{name}:{value}"),
@@ -5875,6 +5880,7 @@ mod tests {
             ] {
                 let text = format!("{name}:{value}");
                 label.unmodeled_style.push(sm::UnmodeledStyle {
+                    substituted_value: None,
                     css_property: name.into(),
                     syntax: sm::StyleSyntax::Stylesheet,
                     text: text.clone(),
@@ -6527,6 +6533,7 @@ mod tests {
         let mut circle = element("c", "circle", Vec::new());
         circle.props.insert("r".to_owned(), literal("4"));
         circle.unmodeled_style.push(sm::UnmodeledStyle {
+            substituted_value: None,
             css_property: "r".to_owned(),
             syntax: sm::StyleSyntax::Inline,
             text: "r:4;".to_owned(),

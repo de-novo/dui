@@ -5782,6 +5782,7 @@ impl<'a> Expander<'a> {
                         let effect = dui_css::property_effects::classify(&css_key);
                         if !unmodeled.iter().any(|entry| entry.css_property == css_key) {
                             unmodeled.push(sm::UnmodeledStyle {
+                                substituted_value: None,
                                 css_property: css_key.clone(),
                                 syntax: sm::StyleSyntax::Inline,
                                 text: text.clone(),
