@@ -243,6 +243,99 @@ fn additive_v1_properties_layer_role_sp_motion_and_capabilities_round_trip() {
 }
 
 #[test]
+fn schema_lists_every_serialized_style_property_and_evidence_field() {
+    use serde::de::value::{MapDeserializer, StrDeserializer};
+
+    // Ask the derived reader for its wire names. This catches additions on
+    // either side without parsing Rust source or maintaining a third list.
+    #[derive(Debug)]
+    struct Names(&'static [&'static str]);
+    impl std::fmt::Display for Names {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            write!(f, "{:?}", self.0)
+        }
+    }
+    impl std::error::Error for Names {}
+    impl serde::de::Error for Names {
+        fn custom<T: std::fmt::Display>(message: T) -> Self {
+            panic!("unexpected schema probe failure {message}")
+        }
+        fn unknown_variant(_: &str, expected: &'static [&'static str]) -> Self {
+            Self(expected)
+        }
+        fn unknown_field(_: &str, expected: &'static [&'static str]) -> Self {
+            Self(expected)
+        }
+    }
+    let schema: Value = serde_json::from_str(include_str!(
+        "../../../../schemas/source-model.v1.schema.json"
+    ))
+    .expect("v1 schema");
+    let definitions = &schema["$defs"];
+    let properties = StyleProperty::deserialize(StrDeserializer::<Names>::new("__probe__"))
+        .expect_err("unknown property")
+        .0;
+    let fields = UnmodeledStyle::deserialize(MapDeserializer::<_, Names>::new(
+        [("__probe__", "")].into_iter(),
+    ))
+    .expect_err("unknown field")
+    .0;
+    let names = definitions["styleProperty"]["enum"]
+        .as_array()
+        .expect("style enum");
+    let keys = definitions["unmodeledStyle"]["properties"]
+        .as_object()
+        .expect("evidence fields");
+    assert_eq!(
+        properties.iter().copied().collect::<BTreeSet<_>>(),
+        names
+            .iter()
+            .filter_map(Value::as_str)
+            .collect::<BTreeSet<_>>()
+    );
+    assert_eq!(
+        fields.iter().copied().collect::<BTreeSet<_>>(),
+        keys.keys().map(String::as_str).collect::<BTreeSet<_>>()
+    );
+}
+
+#[test]
+fn background_clip_and_substituted_spacing_require_aware_readers() {
+    let mut doc = reference();
+    let root = &mut doc["components"][0]["root"];
+    root["style"][0]["property"] = json!("backgroundClip");
+    root["style"][0]["value"] = json!({"kind":"keyword","value":"padding-box"});
+    root["unmodeledStyle"] = json!([{
+        "cssProperty":"border-spacing","text":"border-spacing:var(--gap)",
+        "syntax":"stylesheet","affectsPaint":true,"affectsLayout":true,
+        "location":root["location"]
+    }]);
+    let legacy = SourceModel::from_json(&doc.to_string()).expect("no spacing substitution");
+    assert!(
+        !legacy
+            .required_features()
+            .contains(&ReaderFeature::SubstitutedStyleValue)
+    );
+    let field = &mut doc["components"][0]["root"]["unmodeledStyle"][0]["substitutedValue"];
+    *field = json!("2px");
+    let serialized = doc.to_string();
+    let model = SourceModel::from_json(&serialized).expect("current reader");
+    let features = model.required_features();
+    assert!(features.contains(&ReaderFeature::StyleProperty(StyleProperty::BackgroundClip)));
+    assert!(features.contains(&ReaderFeature::SubstitutedStyleValue));
+    let errors = SourceModel::from_json_with_capabilities(&serialized, &ReaderCapabilities::base())
+        .expect_err("base reader");
+    assert!(errors.iter().any(|e| e.message.contains("BackgroundClip")));
+    assert!(
+        errors
+            .iter()
+            .any(|e| e.pointer.ends_with("/unmodeledStyle/0/substitutedValue"))
+    );
+    doc["components"][0]["root"]["unmodeledStyle"][0]["substitutedValue"] = json!("x".repeat(513));
+    assert!(!rust_errors(&doc).is_empty());
+}
+
+#[test]
 fn word_break_requires_an_aware_reader_and_its_own_keywords() {
     let mut doc = reference();
     let style = &mut doc["components"][0]["root"]["style"][0];

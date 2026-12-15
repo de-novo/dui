@@ -11,6 +11,10 @@ on:
       - "fixtures/source-preview-native/recordings/**"
       - "fixtures/home-assistant-ios/**"
       - "apps/canvas/**"
+      # These imports are bundled into the viewer from outside apps/canvas.
+      - "schemas/source-model.v1.schema.json"
+      - "adapters/render-web/src/canvas-frame.ts"
+      - "adapters/render-web/src/element-scroll.ts"
       - "scripts/build-pages-demo.mts"
       - "scripts/*showcase*"
       - "fixtures/showcase/**"
@@ -28,6 +32,10 @@ on:
       - "fixtures/source-preview-native/recordings/**"
       - "fixtures/home-assistant-ios/**"
       - "apps/canvas/**"
+      # These imports are bundled into the viewer from outside apps/canvas.
+      - "schemas/source-model.v1.schema.json"
+      - "adapters/render-web/src/canvas-frame.ts"
+      - "adapters/render-web/src/element-scroll.ts"
       - "scripts/build-pages-demo.mts"
       - "scripts/*showcase*"
       - "fixtures/showcase/**"
