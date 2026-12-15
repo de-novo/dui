@@ -2181,9 +2181,12 @@ function measuredClientRects(element) {
 // Ordinary measurements and final output never use this frame.
 let resizeCallbackBox;
 const liveResizeEnabled = process.argv.includes('--resize-measurement');
-function requestLayoutSnapshot(serialized) {
+function requestLayoutSnapshot(serialized, delivery) {
   const bytes = Buffer.from(serialized);
-  if (bytes.length > 1048576) return null;
+  if (bytes.length > 1048576) {
+    if (delivery) delivery.pendingReason = 'delivery-byte-limit';
+    return null;
+  }
   const frame = Buffer.allocUnsafe(bytes.length + 4);
   frame.writeUInt32BE(bytes.length);
   bytes.copy(frame, 4);
@@ -2263,7 +2266,7 @@ function installMeasurementBridge() {
     for (let i = 0; i < elements.length; i++) positions.set(elements[i], i);
     // Reserve the frame even on a failed exchange. Retain no DOM references.
     saved = { digest, positions, tickets: new WeakSet(queued), cancelled: new WeakSet(), registration };
-    saved.boxes = requestLayoutSnapshot(JSON.stringify({ targets: [...paths], ...snapshot }));
+    saved.boxes = requestLayoutSnapshot(JSON.stringify({ targets: [...paths], ...snapshot }), saved);
   }
   function sameElement(node) {
     // A byte-identical replacement or a swap of identical siblings must not
@@ -2301,14 +2304,24 @@ function installMeasurementBridge() {
     }
     return batch.elements.has(node) && node.isConnected ? batch.boxes?.[key] : null;
   }
-  function deliverySize(ticket) {
+  // Admission failures belong to the registrations at this checkpoint.
+  // A later observer or a replacement ticket cannot inherit that diagnosis.
+  let rejected;
+  function deliverySize(ticket, found) {
     const doc = window.document;
     if (!ticket.element.isConnected || ticket.element.ownerDocument !== doc ||
         hasElementScroll || viewportScroll.x || viewportScroll.y || capturingReadTime) return null;
     if (!requested) {
       requested = true;
-      if (queued.size > 256 || doc.getElementsByTagName('*').length > 1024 ||
-          doc.documentElement.outerHTML.length > 524288) return null;
+      let reason;
+      if (queued.size > 256) reason = 'delivery-registration-limit';
+      else if (doc.getElementsByTagName('*').length > 1024) reason = 'delivery-element-limit';
+      else if (doc.documentElement.outerHTML.length > 524288) reason = 'delivery-html-limit';
+      if (reason) {
+        rejected = { reason, through: registration };
+        found.pendingReason = reason;
+        return null;
+      }
       const targets = connectedTargets(doc);
       const observer = new window.MutationObserver(invalidateBatch);
       observer.observe(doc, { subtree: true, childList: true, attributes: true, characterData: true });
@@ -2335,9 +2348,10 @@ function installMeasurementBridge() {
                 targets.delete(entry);
             }
             batch.boxes = saved.boxes;
+            batch.pendingReason = saved.pendingReason;
           }
         } else {
-          batch.boxes = requestLayoutSnapshot(JSON.stringify({ targets: [...new Set(targets.values())], ...snapshot }));
+          batch.boxes = requestLayoutSnapshot(JSON.stringify({ targets: [...new Set(targets.values())], ...snapshot }), batch);
         }
       } catch {
         invalidateBatch();
@@ -2345,8 +2359,12 @@ function installMeasurementBridge() {
         capturingReadTime = false;
       }
     }
+    if (rejected && ticket.id <= rejected.through) found.pendingReason = rejected.reason;
     const path = batch?.targets.get(ticket);
-    return path && path === xpath(ticket.element) ? currentBox(ticket.element, path)?.resize : null;
+    if (!path || path !== xpath(ticket.element)) return null;
+    const box = currentBox(ticket.element, path);
+    if (batch?.pendingReason) found.pendingReason = batch.pendingReason;
+    return box?.resize;
   }
   class LayoutResizeObserver {
     #observed = new Map();
@@ -2422,7 +2440,7 @@ function installMeasurementBridge() {
     #measure(ticket, found, live) {
       const { element } = ticket;
       if (live) {
-        const resize = deliverySize(ticket);
+        const resize = deliverySize(ticket, found);
         found.deliveryTime = true;
         // The settled tree cannot explain a lost delivery checkpoint. A
         // subsequent ticket may have been replaced or its snapshot discarded.

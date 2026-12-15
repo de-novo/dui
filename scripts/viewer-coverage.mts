@@ -179,6 +179,13 @@ function settledEvidence(read: Raw | undefined, round: Raw | undefined) {
   return { moved, missingAtSettle, evidence };
 }
 
+const deliveryLimits = new Set([
+  "delivery-registration-limit",
+  "delivery-element-limit",
+  "delivery-html-limit",
+  "delivery-byte-limit",
+]);
+
 // Count registrations, including repeated targets. The proof's own first reason
 // is authoritative. blockingBoxes is sorted by reason, not dependency order.
 function pendingResizeGroups(m: Raw | undefined, round: Raw | undefined) {
@@ -191,6 +198,8 @@ function pendingResizeGroups(m: Raw | undefined, round: Raw | undefined) {
     let reason: string;
     if (missingAtSettle) reason = "missing-target";
     else if (read.pendingReason === "delivery-invalidated") reason = "delivery-invalidated";
+    else if (read.deliveryTime && deliveryLimits.has(read.pendingReason))
+      reason = read.pendingReason;
     else if (read.deliveryTime) reason = "delivery-unproven";
     else reason = evidence?.reasons?.[0] ?? "geometry-unproven";
     counts.set(reason, (counts.get(reason) ?? 0) + 1);
