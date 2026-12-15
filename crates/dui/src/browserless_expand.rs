@@ -1942,6 +1942,10 @@ fn entry_mount_proof(
                     == Some(true)
                     && (element.get("parentInitiallyEmpty").and_then(Value::as_bool) == Some(true)
                         || element
+                            .get("parentInitiallyScriptOnly")
+                            .and_then(Value::as_bool)
+                            == Some(true)
+                        || element
                             .get("parentInitialMarkupReplaced")
                             .and_then(Value::as_bool)
                             == Some(true))
@@ -7399,6 +7403,7 @@ pub fn prepare_model(
     let archive = model_path.parent().unwrap_or_else(|| Path::new("."));
     let mut route_shell = false;
     let mut archived_document = None;
+    let mut archived_path = None;
     let mut server_evidence = None;
     if let Some(route) = selected_route
         && let Some(shells) = execution.get("routeShells").and_then(Value::as_object)
@@ -7439,6 +7444,9 @@ pub fn prepare_model(
                     ));
                 }
                 archived_document = Some(file);
+                if execution.get("routingMode").is_none() {
+                    archived_path = Some(route.clone());
+                }
             }
             let html = entry.get("html").and_then(Value::as_str).map(str::to_owned);
             let root = entry
@@ -7503,6 +7511,7 @@ pub fn prepare_model(
         &project
     };
     let mut shell_discovery: Option<crate::declared_shell::ResolvedDeclaredShell> = None;
+    let has_archived_document = archived_document.is_some();
     let (artifact, html) = if let Some(html) = server_html.or(archived_document) {
         let Some(artifact) = discover_artifact_root(
             &project,
@@ -7622,8 +7631,15 @@ pub fn prepare_model(
                     .and_then(Value::as_str)
                     .map(str::to_owned)
             })
-            .or_else(|| module_from_client_manifest(&artifact))
-            .or_else(|| discover_module(&artifact));
+            .or_else(|| {
+                // A verified route document already identifies its scripts. Other
+                // pages may share this artifact directory and its manifest.
+                if has_archived_document {
+                    None
+                } else {
+                    module_from_client_manifest(&artifact).or_else(|| discover_module(&artifact))
+                }
+            });
         if let Some(module) = module {
             if !module_inside_artifact(&artifact, &module) {
                 return Ok(fallback(
@@ -7643,6 +7659,9 @@ pub fn prepare_model(
         }
     };
     let (_state_name, mut worker_state) = worker_state(inputs, state);
+    if let Some(path) = archived_path {
+        worker_state["archivedRoute"] = json!(path);
+    }
     if options.virtual_clock {
         worker_state["virtualClock"] = Value::Bool(true);
     }

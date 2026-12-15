@@ -554,6 +554,106 @@ fn html_shell_module_scripts_execute_in_document_order() {
 }
 
 #[test]
+fn concurrent_graphs_share_transitive_links_and_nested_evaluation_stays_live() {
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_fixture(
+        root,
+        r#"
+const main=document.body.appendChild(document.createElement('main'));
+main.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+Promise.all([
+  import('./a.js'),import('./b.js'),import('./common.js'),
+  import('./bad.js').then(()=>false,()=>true),import('./nested.js')
+]).then(([a,b,c,failed,nested])=>{
+  main.textContent = [a.value,b.value,c.read(),failed,nested.value,globalThis.initCount].join('|');
+}).catch(err=>{main.textContent='failed '+err.message;});
+"#,
+    );
+    for (file, contents) in [
+        (
+            "a.js",
+            "import {read} from './common.js'; export const value='a'+read();",
+        ),
+        (
+            "b.js",
+            "import {read} from './extra.js'; export const value='b'+read();",
+        ),
+        ("extra.js", "export {read} from './common.js';"),
+        (
+            "common.js",
+            "import {child} from './child.js'; globalThis.initCount=(globalThis.initCount??0)+1; export const suffix='!'; export function read(){return child();}",
+        ),
+        (
+            "child.js",
+            "import {suffix} from './common.js'; export function child(){return 'shared'+suffix;}",
+        ),
+        (
+            "bad.js",
+            "import {absent} from './common.js'; export const x=absent;",
+        ),
+        (
+            "nested.js",
+            "export const value=(await import('./final.js')).value;",
+        ),
+        ("final.js", "export const value='done';"),
+    ] {
+        fs::write(root.join("project/dist/assets").join(file), contents).expect("chunk");
+    }
+    let path = root.join("report.json");
+    let (response, stderr) = run_execute_with_report(root, &root.join("expanded.json"), &path);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&path);
+    let html = report["html"].as_str().expect("html");
+    assert!(
+        html.contains("ashared!|bshared!|shared!|true|done|1"),
+        "{html}"
+    );
+}
+
+#[test]
+fn detached_svg_factories_transform_points_without_layout_reads() {
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_fixture(
+        root,
+        r#"
+const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+const matrix=svg.createSVGMatrix();
+const point=svg.createSVGPoint();
+point.x='4'; point.y=5;
+matrix.e=3; matrix.f=-2;
+const scaled=matrix.multiply(svg.createSVGMatrix().scale(2,3));
+const mapped=point.matrixTransform(scaled);
+const original=mapped.matrixTransform(scaled.inverse());
+const independent=svg.createSVGPoint();
+const results=[matrix instanceof DOMMatrix, svg.createSVGMatrix().isIdentity,
+ point instanceof DOMPoint, mapped instanceof DOMPointReadOnly, point.x===4,
+ independent.x===0, independent.w===1, mapped.x===11, mapped.y===13,
+ original.x===4, Math.abs(original.y-5)<1e-9,
+ DOMPoint.fromPoint(point).matrixTransform(matrix).x===7,
+ matrix.transformPoint({x:4,y:5,w:0}).x===4];
+const main=document.body.appendChild(document.createElement('main'));
+main.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+main.textContent=results.every(Boolean)?'factories passed':results.join(',');
+"#,
+    );
+    let path = root.join("report.json");
+    let (response, stderr) = run_execute_with_report(root, &root.join("expanded.json"), &path);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&path);
+    let html = report["html"].as_str().expect("html");
+    assert!(html.contains("factories passed"), "{html}");
+    assert_eq!(report["measurementReads"]["count"], 0);
+}
+
+#[test]
 fn circular_module_chunks_finish_linking_and_execute() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_fixture(directory.path(), "// replaced below");
