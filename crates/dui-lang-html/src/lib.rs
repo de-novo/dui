@@ -2448,6 +2448,58 @@ mod tests {
     }
 
     #[test]
+    fn empty_inline_declaration_values_keep_the_model_valid() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let root = temp.path();
+        fs::write(
+            root.join("index.html"),
+            r#"<!doctype html><html><body><div class="bar" style="width:;transform:translateX(0%);"></div><div class="thumb" style="height: !important;--gap:;margin:;color:red"></div></body></html>"#,
+        )
+        .expect("html");
+        let extraction = extract_with_assets(root, Path::new("index.html")).expect("extract");
+        m::validate(&extraction.model).expect("empty inline values must not invalidate the model");
+        let root_node = &extraction
+            .model
+            .components
+            .iter()
+            .find(|component| component.id.ends_with("#document"))
+            .expect("document")
+            .root;
+        let unresolved_text = |class: &str, property: m::StyleProperty| {
+            find_class(root_node, class)
+                .expect(class)
+                .style
+                .iter()
+                .find(|declaration| declaration.property == property)
+                .map(|declaration| {
+                    if let m::StyleValue::Unresolved { text, .. } = &declaration.value {
+                        Some(text.clone())
+                    } else {
+                        None
+                    }
+                })
+        };
+        assert_eq!(
+            unresolved_text("bar", m::StyleProperty::Width),
+            Some(Some("width: ;".into()))
+        );
+        let thumb = find_class(root_node, "thumb").expect("thumb");
+        assert!(
+            thumb.style.iter().any(
+                |declaration| declaration.property == m::StyleProperty::Color
+                    && !matches!(declaration.value, m::StyleValue::Unresolved { .. })
+            ),
+            "a later supported declaration survives: {thumb:#?}"
+        );
+        assert!(
+            thumb.style.iter().all(|declaration| {
+                !matches!(&declaration.value, m::StyleValue::Unresolved { text, .. } if text.trim().is_empty())
+            }),
+            "{thumb:#?}"
+        );
+    }
+
+    #[test]
     fn inline_style_declarations_track_parsed_importance() {
         let location = m::Location {
             file: "index.html".into(),
