@@ -398,6 +398,10 @@ fn expand_command_with_os_language(
                 return Err(failure(2, "missing value for --execute-module"));
             };
             execute.module = Some(value.to_owned());
+        } else if arg == "--execute-virtual-clock" {
+            execute.virtual_clock = true;
+        } else if arg == "--execute-canvas-frame" {
+            execute.canvas_frame = true;
         } else if arg == "--execute-bootstrap-js" {
             let Some(value) = iter.next() else {
                 return Err(failure(2, "missing value for --execute-bootstrap-js"));

@@ -5,6 +5,7 @@ import { corsDecision, imageResponseDecision, mimeEssence, remoteBodyBytes } fro
 import vm from 'node:vm';
 import { deflateSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
+import { CanvasFrame, observeCanvasCalls, observePaths } from './canvas-frame.mjs';
 import { defaultNow, fixedDate } from './clock.mjs';
 import { getHeapStatistics, promiseHooks, setFlagsFromString } from 'node:v8';
 import { readSync, writeSync, readFileSync, writeFileSync, mkdirSync, existsSync, realpathSync, readdirSync } from 'node:fs';
@@ -574,7 +575,8 @@ function installMissingBrowserApiProbes() {
 }
 
 // Deterministic clock and randomness inside the vm context.
-define('Date', fixedDate(window.Date, fixedNow));
+let virtualNow = 0;
+define('Date', fixedDate(window.Date, state.virtualClock === true ? () => fixedNow + virtualNow : fixedNow));
 let randomState = seed >>> 0;
 function seededUint32() {
   randomState = (randomState + 0x6D2B79F5) >>> 0;
@@ -659,7 +661,7 @@ define('crypto', deterministicCrypto);
 // Virtual timers inside the application context. The host event loop stays real;
 // application-visible callbacks are queued and drained in increasing virtual time.
 let nextTimerId = 1;
-let virtualNow = 0;
+
 const virtualTimers = new Map();
 // The screen is settled once the document has been quiet for SETTLE_QUIET_MS of virtual
 // time. A timer still pending at that moment changes the document at a time a reader may
@@ -1489,7 +1491,7 @@ function resolvePerformanceMarkTime(markOrTime, fallback) {
 }
 Object.defineProperty(deterministicPerformance, 'now', { value: () => virtualNow, configurable: true });
 if (window.performance?.timeOrigin !== undefined) {
-  Object.defineProperty(deterministicPerformance, 'timeOrigin', { value: window.performance.timeOrigin, configurable: true });
+  Object.defineProperty(deterministicPerformance, 'timeOrigin', { value: state.virtualClock === true ? fixedNow : window.performance.timeOrigin, configurable: true });
 }
 Object.defineProperty(deterministicPerformance, 'getEntries', {
   configurable: true,
@@ -3958,11 +3960,12 @@ class RecordingPath2D {
   rect() {}
   roundRect() {}
 }
-if (!window.Path2D) define('Path2D', RecordingPath2D);
+if (!window.Path2D) define('Path2D', state.canvasFrame === true ? observePaths(RecordingPath2D) : RecordingPath2D);
 
 const canvasRecords = new WeakMap();
 const trackedCanvases = [];
 const contextInternals = new WeakMap();
+let frameSurfaces = 0;
 
 function ensureCanvasRecord(canvas, kind = 'html-canvas') {
   let record = canvasRecords.get(canvas);
@@ -4060,6 +4063,10 @@ function resetCanvasContextBitmap(context) {
   if (!internal) return;
   internal.stack.length = 0;
   internal.state = defaultCanvasState();
+  if (internal.frame) {
+    internal.dimensions.takeRecords();
+    internal.frame = new CanvasFrame(defaultCanvasState());
+  }
 }
 
 function createRecordingContext2DClass(tagName) {
@@ -4073,6 +4080,15 @@ function createRecordingContext2DClass(tagName) {
         state: defaultCanvasState(),
         stack: [],
       });
+      if (state.canvasFrame === true && record.kind === 'html-canvas' && frameSurfaces < 8) {
+        const internal = contextInternals.get(this);
+        if (!internal.attributes.alpha || internal.attributes.colorSpace !== 'srgb') return;
+        frameSurfaces++;
+        internal.frame = new CanvasFrame(defaultCanvasState());
+        // Attribute writes bypass the IDL reset hook. Fail closed even on a same-size write.
+        internal.dimensions = new window.MutationObserver(() => internal.frame.reject('attribute-resize'));
+        internal.dimensions.observe(canvas, { attributes: true, attributeFilter: ['width', 'height'] });
+      }
     }
     get [Symbol.toStringTag]() { return tagName; }
     get canvas() { return contextInternals.get(this).canvas; }
@@ -4228,8 +4244,7 @@ function createRecordingContext2DClass(tagName) {
     reset() {
       const internal = contextInternals.get(this);
       recordCanvasCall(internal.record, 'state', 'reset');
-      internal.stack.length = 0;
-      internal.state = defaultCanvasState();
+      resetCanvasContextBitmap(this);
     }
 
     scale(x, y) {
@@ -4454,6 +4469,7 @@ function createRecordingContext2DClass(tagName) {
 
 const CanvasRenderingContext2D = createRecordingContext2DClass('CanvasRenderingContext2D');
 const OffscreenCanvasRenderingContext2D = createRecordingContext2DClass('OffscreenCanvasRenderingContext2D');
+if (state.canvasFrame === true) observeCanvasCalls(CanvasRenderingContext2D.prototype, contextInternals);
 define('CanvasRenderingContext2D', CanvasRenderingContext2D);
 define('OffscreenCanvasRenderingContext2D', OffscreenCanvasRenderingContext2D);
 
@@ -4590,11 +4606,20 @@ function serializedCanvasEvidence(element) {
   const record = canvasRecords.get(element);
   const w = normalizeCanvasLength(element.width, 300);
   const h = normalizeCanvasLength(element.height, 150);
+  const internal = contextInternals.get(record?.context2d);
+  let evidence;
+  if (internal?.frame && element.isConnected) {
+    if (internal.dimensions.takeRecords().length) internal.frame.reject('attribute-resize');
+    evidence = record.exports.length || record.textMetrics.unresolved
+      ? { frameUnavailable: 'unresolved-read' }
+      : internal.frame.evidence(w, h);
+  }
   return {
     kind: record?.kind ?? 'html-canvas',
     connected: element.nodeType === 1 ? Boolean(element.isConnected) : false,
     status: 'unrenderable',
-    reason: 'canvas drawing not rasterized',
+    ...(evidence?.frame ? {} : { reason: 'canvas drawing not rasterized' }),
+    ...evidence,
     intrinsicSize: { width: w, height: h },
     contextType: record?.contextType ?? null,
     contextRequests: record ? [...record.contextRequests] : [],
@@ -7638,7 +7663,10 @@ if (repeatedProbePaths.size && probeTexts.size) {
 const result = {
   textProbes: repeatedProbePaths.size ? { paths: [...repeatedProbePaths], texts: [...probeTexts] } : undefined,
   readTimeSnapshot: readTimeSnapshot && dimensionWrites.length ? readTimeSnapshot : undefined,
-  input: { html: path.resolve(htmlPath), root, projectRoot, baseUrl, isSecureContext: secureContext, width, height, fixedNow, seed, measurementRound: layoutMeasurements.round },
+  input: { html: path.resolve(htmlPath), root, projectRoot, baseUrl, isSecureContext: secureContext, width, height, fixedNow, seed,
+    ...(state.virtualClock === true ? { virtualClock: true } : {}),
+    ...(state.canvasFrame === true ? { canvasFrame: true } : {}),
+    measurementRound: layoutMeasurements.round },
   settledUrl: outputSettledUrl,
   location: outputLocation,
   routing: {
