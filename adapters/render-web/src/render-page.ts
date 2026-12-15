@@ -1,10 +1,12 @@
 import { replayCanvasFrame } from "./canvas-frame.js";
+import { settleStyleAnimations } from "./style-animations.js";
 import type { Json } from "./cells.js";
 import { readElementScroll, restoreElementScroll } from "./element-scroll.js";
 
 export const elementScrollScript = `const replayCanvasFrame = ${replayCanvasFrame.toString()};
 const readElementScroll = ${readElementScroll.toString()};
-const restoreElementScroll = ${restoreElementScroll.toString()};`;
+const restoreElementScroll = ${restoreElementScroll.toString()};
+window.__duiSettleStyleAnimations = () => (${settleStyleAnimations.toString()})(true);`;
 
 export type RenderColorScheme = "light" | "dark";
 
@@ -53,7 +55,7 @@ ${unresolvedCss}
 
 /**
  * Page expression that finishes app-declared CSS transitions and finite CSS animations before
- * a capture (see `settleStyleAnimations` in browser.ts). Resolves to its report.
+ * a capture (see `settleStyleAnimations` in style-animations.ts). Resolves to its report.
  */
 export const SETTLE_STYLE_ANIMATIONS =
   "window.__duiSettleStyleAnimations ? window.__duiSettleStyleAnimations() : Promise.resolve({})";

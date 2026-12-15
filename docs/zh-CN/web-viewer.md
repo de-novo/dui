@@ -196,6 +196,10 @@ GitHub 的 **Compare base and head captures** 检查在 PR 打开或更新时运
 
 只有 `matched` 表示上述字段一致。将行变化归因于回归前，先检查参考的有效性及现有验证排除项。对于 `inconsistent` 或 `insufficient`，原始行仅供探索。查看 `conflicts` 和 `missing`，再重新采集兼容的证据。缺少 `provenance` 的旧报告也仅供探索。
 
+显式采集 Chrome 几何数据时，先构建 Web 渲染器，从 `adapters/render-web/dist/style-animations.js` 导入 `settleStyleAnimations`。页面稳定后，在测量前执行 `dump.settle.styleAnimations = await page.evaluate(settleStyleAnimations)`。渲染器使用同一函数。它会结束正在运行的有限 CSS 动画和过渡，将无限 CSS 动画固定在时间 0，保留滚动时间线和脚本动画。参考模式不会为所属元素添加属性。
+
+两份报告均在 `provenance.chrome.styleAnimations` 中保留模式与计数。检查 `failed` 和 `running` 是否均为 0。固定的循环动画没有稳定的结束状态。缩放为 0 时可能没有可见框，因此除了误差数量还需检查比较总数。旧数据缺少此证据。动画时间信息不改变来源判定、排除或计分规则。
+
 ### 查看器设计系统
 
 预览使用 Tailwind CSS 4.3.5 和 shadcn/ui 的 Base UI 预设（`base-nova`）。通用按钮与对话框由 shadcn CLI 4.23.0 生成，运行时使用 `@base-ui/react` 1.9.0。Tailwind 与屏幕地图共用主题变量。

@@ -1,3 +1,4 @@
+import { settleStyleAnimations } from "./style-animations.js";
 import { controlClipping } from "./control-clipping.js";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -1006,6 +1007,9 @@ function styleAnimationSettleTest(): void {
       },
     ]);
     assert.equal(first.report.styleAnimations.running, 0, JSON.stringify(first.report));
+    assert.equal(first.report.styleAnimations.mode, "finish-finite-hold-infinite-at-zero");
+    assert.equal(first.report.styleAnimations.heldAtStart, 1);
+    assert.equal(first.report.styleAnimations.failed, 0);
     const scroll = boxes.get("moving-scroll");
     assert.equal(scroll?.width, 40, "a scroll-driven animation shows its state at scroll 0");
     assert.notEqual(scroll?.styleAnimation, "unresolved", JSON.stringify(scroll));
@@ -1019,6 +1023,50 @@ function styleAnimationSettleTest(): void {
     assert.ok(second.png.equals(first.png), "two renders paint identical pixels");
   } finally {
     rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
+async function referenceStyleAnimationTest(cdp: ChromeCdp, scratch: string) {
+  const file = join(scratch, "reference-animations.html");
+  writeFileSync(
+    file,
+    `<!doctype html><style>
+    @keyframes rotate { from { transform: rotate(0deg) } to { transform: rotate(90deg) } }
+    @keyframes expand { from { width: 10px } to { width: 80px } }
+    #loop{width:32px;height:32px;animation:rotate 2s infinite linear}
+    #once{animation:expand 10s linear forwards}
+    </style><div data-dui-node="original" id="loop"></div><div id="once"></div>`,
+  );
+  const page = await cdp.page(390, 844, "light");
+  try {
+    await cdp.navigate(page, pathToFileURL(file).href);
+    const result = await cdp.evaluate(
+      page,
+      `(async()=>{
+      const loop=document.querySelector("#loop"), once=document.querySelector("#once");
+      const motion=loop.getAnimations()[0]; motion.currentTime=1000;
+      const report=await (${settleStyleAnimations.toString()})();
+      await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+      return [report.mode,report.heldAtStart,report.failed,report.running,
+        report.unresolved[0]?.node,loop.hasAttribute("data-dui-style-animation"),
+        motion.currentTime,motion.playState,loop.getBoundingClientRect().width,once.offsetWidth];
+    })()`,
+      true,
+    );
+    assert.deepEqual(result, [
+      "finish-finite-hold-infinite-at-zero",
+      1,
+      0,
+      0,
+      null,
+      false,
+      0,
+      "paused",
+      32,
+      80,
+    ]);
+  } finally {
+    await cdp.closePage(page);
   }
 }
 
@@ -1266,6 +1314,7 @@ async function main(): Promise<void> {
   const scratch = mkdtempSync(join(tmpdir(), "dui-render-web-unresolved-"));
   const cdp = await ChromeCdp.launch();
   try {
+    await referenceStyleAnimationTest(cdp, scratch);
     await elementScrollTest(cdp, scratch);
     await implicitGridTest(cdp, scratch);
     await overflowWrapTest(cdp, scratch);

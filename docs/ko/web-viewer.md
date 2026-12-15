@@ -196,6 +196,10 @@ GitHub의 **Compare base and head captures** 검사는 PR이 열리거나 갱신
 
 `matched`일 때만 이 필드들의 일치가 확인된다. 행의 변화를 회귀로 판단하기 전에 참조 유효성과 기존 검증 제외 항목을 확인한다. `inconsistent` 또는 `insufficient`이면 원본 행은 탐색에만 쓴다. `conflicts`와 `missing`을 확인하고 조건이 맞는 근거를 다시 수집한다. `provenance`가 없는 이전 보고서도 탐색에만 쓴다.
 
+선택적으로 Chrome 위치 측정 자료를 수집할 때는 웹 렌더러를 빌드하고 `adapters/render-web/dist/style-animations.js`에서 `settleStyleAnimations`를 가져온다. 페이지가 안정된 뒤 측정 직전에 `dump.settle.styleAnimations = await page.evaluate(settleStyleAnimations)`로 기록한다. 렌더러도 같은 함수를 쓴다. 실행 중인 유한 CSS 애니메이션과 전환은 끝내고 무한 CSS 애니메이션은 시간 0에 고정한다. 스크롤 타임라인과 스크립트 애니메이션은 그대로 둔다. 참조 모드에서는 소유 요소에 속성을 추가하지 않는다.
+
+두 보고서는 `provenance.chrome.styleAnimations`에 모드와 집계를 담는다. `failed`와 `running`이 모두 0인지 확인한다. 고정된 반복 애니메이션에는 안정된 종료 상태가 없다. 배율이 0이면 보이는 상자가 없을 수 있으므로 오차 개수와 비교 대상 수를 함께 확인한다. 이전 자료에는 이 근거가 없다. 애니메이션 시점 정보는 출처 판정, 제외 규칙이나 채점 방식을 바꾸지 않는다.
+
 ### 뷰어 디자인 시스템
 
 웹 뷰어는 Tailwind CSS 4.3.5와 shadcn/ui의 Base UI 프리셋(`base-nova`)을 쓴다. 공통 버튼과 대화상자는 shadcn CLI 4.23.0으로 생성하고 `@base-ui/react` 1.9.0으로 동작한다. Tailwind와 화면 지도는 같은 테마 토큰을 쓴다.
