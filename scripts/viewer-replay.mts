@@ -117,14 +117,46 @@ const prefixes = [
   ],
 ] as const;
 
-export function executionCause(reason: unknown) {
-  return typeof reason === "string"
-    ? prefixes.find(([prefix]) => reason.startsWith(prefix))?.[1]
-    : undefined;
+const missingModuleCauses = ["missing-module-entry", "missing-module-dependency"] as const;
+
+export function executionCause(reason: unknown, evidence?: unknown) {
+  // Module messages can be thrown by application code. Only the worker's
+  // structured loader evidence identifies a missing entry or import.
+  if (typeof reason !== "string") return;
+  const failure = ["execution-module-error", "execution-runtime-error"].find((code) =>
+    reason.startsWith(code + ":"),
+  );
+  if (failure) {
+    if (
+      !evidence ||
+      typeof evidence !== "object" ||
+      !("code" in evidence) ||
+      evidence.code !== failure ||
+      !("error" in evidence)
+    )
+      return;
+    const error = evidence.error;
+    if (
+      !error ||
+      typeof error !== "object" ||
+      !("phase" in error) ||
+      error.phase !== "module-load" ||
+      !("missingModule" in error)
+    )
+      return;
+    if (error.missingModule === "entry" && failure === "execution-module-error")
+      return missingModuleCauses[0];
+    if (error.missingModule === "dependency") return missingModuleCauses[1];
+    return;
+  }
+  return prefixes.find(([prefix]) => reason.startsWith(prefix))?.[1];
 }
 
 export function knownExecutionCause(code: unknown) {
-  return prefixes.find(([, name]) => name === code)?.[1];
+  return (
+    missingModuleCauses.find((name) => name === code) ??
+    prefixes.find(([, name]) => name === code)?.[1]
+  );
 }
 
 export async function replay(
@@ -179,7 +211,7 @@ export async function replay(
       summary.execution?.resourceLimit ?? summary.execution?.reason?.match(/^([a-z-]+):/)?.[1];
     const cause =
       summary.execution?.status === "execution-failed" && !summary.execution.resourceLimit
-        ? executionCause(summary.execution.reason)
+        ? executionCause(summary.execution.reason, summary.execution.evidence)
         : undefined;
     return {
       job,

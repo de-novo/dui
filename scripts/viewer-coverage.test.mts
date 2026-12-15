@@ -479,6 +479,58 @@ test("CLI execution causes stay bounded, independent of untrusted script paths",
   assert.ok(!JSON.stringify([result, summary]).includes("private"));
 });
 
+test("only structured loader evidence distinguishes missing entries and imports", () => {
+  const reason = "execution-module-error: Error: module not found: /private (from entry)";
+  const code = "execution-module-error";
+  const phase = "module-load";
+  const evidence = { code, error: { phase, missingModule: "entry", message: reason } };
+  assert.equal(executionCause(reason), undefined);
+  for (const bad of [
+    null,
+    {},
+    { code, error: null },
+    { code, error: { phase } },
+    { code, error: { missingModule: "entry" } },
+    { code, error: { phase, missingModule: "private" } },
+    { ...evidence, code: "execution-runtime-error" },
+  ])
+    assert.equal(executionCause(reason, bad), undefined);
+  assert.equal(executionCause("execution-runtime-error: " + reason, evidence), undefined);
+  const runtime = "execution-runtime-error";
+  assert.equal(
+    executionCause(runtime + ": rejected import", {
+      code: runtime,
+      error: { phase, missingModule: "dependency" },
+    }),
+    "missing-module-dependency",
+  );
+  assert.equal(executionCause(runtime + ": failed", { ...evidence, code: runtime }), undefined);
+  const rows = (["entry", "dependency"] as const).map((role) => {
+    const cause = executionCause(reason, {
+      code,
+      error: { ...evidence.error, missingModule: role },
+    });
+    assert.equal(cause, "missing-module-" + role);
+    const result = assess(
+      item,
+      { ...raw, status: "execution-failed", failure: code, executionCause: cause },
+      paths,
+      "build",
+    );
+    assert.equal(result.execution, "blocked");
+    assert.equal("reason" in result && result.reason, code);
+    return result;
+  });
+  const summary = summarize(rows);
+  for (const role of ["entry", "dependency"]) {
+    assert.equal(
+      summary.blockers.find((b) => b.reason === "execution:missing-module-" + role)?.cases,
+      1,
+    );
+  }
+  assert.ok(!JSON.stringify([rows, summary]).includes("private"));
+});
+
 test("only declared expectations count, independently of execution and layout", () => {
   const wrong = row(
     {},
