@@ -145,6 +145,8 @@ struct ElementTree {
     table_identity: usize,
     #[serde(skip)]
     evaluation_scope: usize,
+    #[serde(skip)]
+    subject_index: Option<SubjectIndex>,
 }
 
 #[derive(Debug)]
@@ -1731,6 +1733,7 @@ fn build_tree(
         element.presentation_rule = rule.map(Rc::new);
     }
     ElementTree {
+        subject_index: None,
         elements,
         by_id,
         table_identity: 0,
@@ -2587,6 +2590,10 @@ fn match_compound(
     index: usize,
     depth: usize,
 ) -> Tri {
+    // Simple requirements are cheaper to test than to intern per element.
+    if depth == 1 || (compound.pseudo_classes.is_empty() && compound.namespace.is_none()) {
+        return match_compound_uncached(compound, compound_identity, tree, index, depth);
+    }
     let key = (
         tree.evaluation_scope,
         compound_identity,
@@ -2788,6 +2795,10 @@ fn match_complex(
     index: usize,
     depth: usize,
 ) -> Tri {
+    // Top-level matches are already memoized by rule or complete state row.
+    if depth == 0 {
+        return match_complex_uncached(selector, selector_identity, tree, index, depth);
+    }
     let key = (
         tree.evaluation_scope,
         selector_identity,
@@ -3442,13 +3453,89 @@ fn contribution<'a>(
     best
 }
 
+// Each rule belongs to one bucket. Only a directly required class can
+// exclude a rule here. Alternatives and negative conditions stay in the matcher.
+struct SubjectIndex {
+    unconditional: Vec<usize>,
+    by_class: BTreeMap<String, Vec<usize>>,
+}
+
+impl SubjectIndex {
+    fn new(table: &sm::BuiltCssCascade) -> Self {
+        let mut index = Self {
+            unconditional: Vec::new(),
+            by_class: BTreeMap::new(),
+        };
+        for (position, rule) in table.rules.iter().enumerate() {
+            if dui_css::rule_targets_pseudo_element(rule) {
+                continue;
+            }
+            match rule
+                .selector_ast
+                .compounds
+                .last()
+                .and_then(|c| c.classes.first())
+            {
+                Some(class) => index
+                    .by_class
+                    .entry(class.clone())
+                    .or_default()
+                    .push(position),
+                None => index.unconditional.push(position),
+            }
+        }
+        index
+    }
+
+    fn candidates(&self, classes: &ClassEvidence) -> Option<Vec<usize>> {
+        let (yes, maybe) = match classes {
+            ClassEvidence::Closed(names) => (names, None),
+            ClassEvidence::Finite { yes, maybe } => (yes, Some(maybe)),
+            ClassEvidence::PartiallyKnown(_) => return None,
+        };
+        let mut indices = self.unconditional.clone();
+        for class in yes.iter().chain(
+            maybe
+                .into_iter()
+                .flatten()
+                .filter(|name| !yes.contains(*name)),
+        ) {
+            if let Some(bucket) = self.by_class.get(class) {
+                indices.extend_from_slice(bucket);
+            }
+        }
+        // State rows are searched by rule index. Keep source order across buckets.
+        indices.sort_unstable();
+        Some(indices)
+    }
+}
+
 fn rightmost_positive_definitely_no(
     rule: &sm::BuiltCssRule,
     tree: &ElementTree,
     element: usize,
 ) -> bool {
     // match_complex starts at zero and calls match_compound one level deeper.
-    subject_mismatch(&rule.selector_ast, tree, element, 1)
+    let selector = &rule.selector_ast;
+    if subject_mismatch(selector, tree, element, 1) {
+        return true;
+    }
+    // The full matcher first checks the left compound at depth one too.
+    // Unknown sibling positions must still reach the structural matcher.
+    let Some(left) = selector.compounds.iter().rev().nth(1) else {
+        return false;
+    };
+    let parent = tree.element(element).parent;
+    let impossible = |index| compound_mismatch(left, tree, index, 1);
+    match selector.combinators.get(selector.compounds.len() - 2) {
+        Some(sm::CssCombinator::Child) => parent.is_none_or(impossible),
+        Some(sm::CssCombinator::Descendant) => {
+            std::iter::successors(parent, |&i| tree.element(i).parent).all(impossible)
+        }
+        Some(sm::CssCombinator::AdjacentSibling | sm::CssCombinator::GeneralSibling) | None => {
+            false
+        }
+    }
 }
 
 // Reject only when a required compound is impossible. A positive list is a
@@ -3463,9 +3550,18 @@ fn subject_mismatch(
     if compound_depth > MAX_SELECTOR_DEPTH {
         return false;
     }
-    let Some(compound) = selector.compounds.last() else {
-        return false;
-    };
+    selector
+        .compounds
+        .last()
+        .is_some_and(|compound| compound_mismatch(compound, tree, element, compound_depth))
+}
+
+fn compound_mismatch(
+    compound: &sm::CssSelectorCompound,
+    tree: &ElementTree,
+    element: usize,
+    compound_depth: usize,
+) -> bool {
     let record = tree.element(element);
     if let Some(tag) = &compound.tag
         && &record.tag != tag
@@ -4114,6 +4210,19 @@ fn rule_state(
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
 ) -> (Tri, Vec<String>) {
+    // A completed row is exhaustive for this evaluation scope. Missing
+    // rules are definite negatives, whose diagnostics are never consumed.
+    if let Some(row) = ELEMENT_STATE_ROWS.with(|cache| {
+        cache
+            .borrow()
+            .get(&(tree.evaluation_scope, element))
+            .cloned()
+    }) {
+        return match row.binary_search_by_key(&rule_index, |(i, _, _)| *i) {
+            Ok(i) => (row[i].1, row[i].2.as_ref().clone()),
+            Err(_) => (Tri::No, Vec::new()),
+        };
+    }
     let key = (
         tree.evaluation_scope,
         rule_selector_identity(tree.table_identity, rule_index),
@@ -4137,7 +4246,21 @@ fn rule_state(
     state
 }
 
-type ElementStateRows = Rc<Vec<(usize, Tri, Vec<String>)>>;
+type ElementStateRows = Rc<Vec<(usize, Tri, Rc<Vec<String>>)>>;
+
+// Thousands of uncertain selectors often report the same reason. Retain
+// each distinct ordered list once per pass, without merging rule identities.
+fn shared_reasons(reasons: Vec<String>) -> Rc<Vec<String>> {
+    STATE_REASONS.with(|cache| {
+        let mut cache = cache.borrow_mut();
+        if let Some(existing) = cache.get(&reasons) {
+            return existing.clone();
+        }
+        let shared = Rc::new(reasons);
+        cache.insert(shared.clone());
+        shared
+    })
+}
 
 #[derive(Debug, Eq, PartialEq)]
 struct ElementCascadeSignature {
@@ -4161,7 +4284,7 @@ fn signature_fingerprint(signature: &ElementCascadeSignature) -> u64 {
         hash_bytes(&mut hash, &(*rule_index as u64).to_le_bytes());
         hash_bytes(&mut hash, &[*state as u8]);
         hash_bytes(&mut hash, &(reasons.len() as u64).to_le_bytes());
-        for reason in reasons {
+        for reason in reasons.iter() {
             hash_bytes(&mut hash, &(reason.len() as u64).to_le_bytes());
             hash_bytes(&mut hash, reason.as_bytes());
         }
@@ -4205,14 +4328,14 @@ fn signature_fingerprint(signature: &ElementCascadeSignature) -> u64 {
     hash
 }
 
-fn intern_element_signature(signature: ElementCascadeSignature) -> usize {
+fn intern_element_signature(signature: ElementCascadeSignature) -> (usize, ElementStateRows) {
     let fingerprint = signature_fingerprint(&signature);
     if let Some(existing) = SIGNATURE_INTERNS.with(|cache| {
         cache.borrow().get(&fingerprint).and_then(|entries| {
             entries
                 .iter()
                 .find(|(_, cached)| cached.as_ref() == &signature)
-                .map(|(id, _)| *id)
+                .map(|(id, cached)| (*id, cached.rule_states.clone()))
         })
     }) {
         return existing;
@@ -4222,6 +4345,7 @@ fn intern_element_signature(signature: ElementCascadeSignature) -> usize {
         next.set(id + 1);
         id
     });
+    let states = signature.rule_states.clone();
     SIGNATURE_INTERNS.with(|cache| {
         cache
             .borrow_mut()
@@ -4229,7 +4353,7 @@ fn intern_element_signature(signature: ElementCascadeSignature) -> usize {
             .or_default()
             .push((id, Rc::new(signature)));
     });
-    id
+    (id, states)
 }
 
 fn intern_context(own_signature: usize, parent_context: usize) -> usize {
@@ -4311,6 +4435,9 @@ fn reset_identity_interns(current_table: Option<([u8; 32], usize)>) {
             cache.insert(digest, table_id);
         }
     });
+    // No context can reference a signature from an abandoned environment.
+    SIGNATURE_INTERNS.with(|cache| cache.borrow_mut().clear());
+    CONTEXT_INTERNS.with(|cache| cache.borrow_mut().clear());
     CANDIDATE_CONTENT_IDS.with(|cache| cache.borrow_mut().clear());
     SELECTOR_NODE_INTERNS.with(|cache| cache.borrow_mut().clear());
 }
@@ -4385,25 +4512,40 @@ fn element_context_id(
         current = tree.element(index).parent;
     }
     for index in chain.into_iter().rev() {
-        let rule_states: ElementStateRows = Rc::new(
-            table
-                .rules
-                .iter()
-                .enumerate()
-                .filter_map(|(rule_index, rule)| {
-                    if rightmost_positive_definitely_no(rule, tree, index) {
-                        return None;
-                    }
-                    let (state, reasons) =
-                        rule_state(rule, rule_index, table, tree, index, viewport, color_scheme);
-                    (state != Tri::No).then_some((rule_index, state, reasons))
-                })
-                .collect(),
-        );
-        ELEMENT_STATE_ROWS.with(|cache| {
-            cache
-                .borrow_mut()
-                .insert((tree.evaluation_scope, index), rule_states.clone());
+        let candidates = tree
+            .subject_index
+            .as_ref()
+            .and_then(|indexer| indexer.candidates(&tree.element(index).classes));
+        let evaluate = |rule_index: usize| {
+            let rule = &table.rules[rule_index];
+            if rightmost_positive_definitely_no(rule, tree, index) {
+                return None;
+            }
+            // Preserve any prepass result, but avoid copying a complete row
+            // into a second per-rule cache while constructing it.
+            let key = (
+                tree.evaluation_scope,
+                rule_selector_identity(tree.table_identity, rule_index),
+                index,
+            );
+            let (state, reasons) = RULE_STATE_CACHE
+                .with(|cache| cache.borrow_mut().remove(&key))
+                .unwrap_or_else(|| {
+                    rule_state_uncached(
+                        rule,
+                        rule_index,
+                        table,
+                        tree,
+                        index,
+                        viewport,
+                        color_scheme,
+                    )
+                });
+            (state != Tri::No).then(|| (rule_index, state, shared_reasons(reasons)))
+        };
+        let rule_states: ElementStateRows = Rc::new(match candidates {
+            Some(indices) => indices.into_iter().filter_map(evaluate).collect(),
+            None => (0..table.rules.len()).filter_map(evaluate).collect(),
         });
         let signature = ElementCascadeSignature {
             rule_states,
@@ -4413,7 +4555,13 @@ fn element_context_id(
             inline_custom_properties: tree.element(index).inline_custom_properties.clone(),
             presentation_attributes: presentation_attribute_signature(tree.element(index)),
         };
-        context = intern_context(intern_element_signature(signature), context);
+        let (identity, states) = intern_element_signature(signature);
+        ELEMENT_STATE_ROWS.with(|cache| {
+            cache
+                .borrow_mut()
+                .insert((tree.evaluation_scope, index), states);
+        });
+        context = intern_context(identity, context);
         ELEMENT_CONTEXT_CACHE.with(|cache| {
             cache
                 .borrow_mut()
@@ -4540,6 +4688,7 @@ thread_local! {
         RefCell::new(BTreeMap::new());
     static ELEMENT_CONTEXT_CACHE: RefCell<BTreeMap<(usize, usize), usize>> =
         RefCell::new(BTreeMap::new());
+    static STATE_REASONS: RefCell<BTreeSet<Rc<Vec<String>>>> = const { RefCell::new(BTreeSet::new()) };
     static ELEMENT_STATE_ROWS: RefCell<BTreeMap<(usize, usize), ElementStateRows>> =
         RefCell::new(BTreeMap::new());
     static SIGNATURE_INTERNS: RefCell<
@@ -4705,7 +4854,7 @@ fn decide_simple_uncached(
             continue;
         };
         let (state, reasons) = match cached_state {
-            Some((_, state, reasons)) => (*state, reasons.clone()),
+            Some((_, state, reasons)) => (*state, reasons.as_ref().clone()),
             None => rule_state(
                 rule,
                 rule_index,
@@ -5853,6 +6002,7 @@ fn clear_custom_value_cache(preserve_cross_round_decisions: bool, preserve_tree_
     // Negative matches are valid only for the tree that produced the row.
     // A speculative tree can share a table and indices but have open attributes.
     ELEMENT_STATE_ROWS.with(|cache| cache.borrow_mut().clear());
+    STATE_REASONS.with(|cache| cache.borrow_mut().clear());
     if !preserve_cross_round_decisions {
         DECISION_CACHE.with(|cache| cache.borrow_mut().clear());
         FILL_LONGHAND_DECISION_CACHE.with(|cache| cache.borrow_mut().clear());
@@ -9048,6 +9198,7 @@ fn animation_override_evidence_uncached(
         record.unknown_attrs.extend(attribute_names);
         record.attrs_open = true;
         uncertain_tree = ElementTree {
+            subject_index: None,
             elements,
             by_id: tree.by_id.clone(),
             table_identity: tree.table_identity,
@@ -10843,6 +10994,7 @@ mod tests {
                 })
                 .collect();
             let tree = ElementTree {
+                subject_index: None,
                 elements,
                 by_id: Default::default(),
                 table_identity: super::next_table_identity(),
@@ -10880,6 +11032,7 @@ mod tests {
         assert!(elements[1].svg_namespace);
         assert!(!elements[2].svg_namespace);
         let tree = ElementTree {
+            subject_index: None,
             elements,
             by_id: std::collections::BTreeMap::new(),
             table_identity: 0,
@@ -13735,6 +13888,7 @@ fn decide_with_merged_table(
         dom_attrs_closed,
         mount_ancestors,
     );
+    tree.subject_index = Some(SubjectIndex::new(table));
     tree.table_identity = table_id;
     tree.evaluation_scope = next_evaluation_scope();
     let relevant_attrs = cascade_relevant_attribute_names(table);
@@ -13900,6 +14054,8 @@ fn decide_with_merged_table(
     report.decided_absent = counts.1;
     report.still_unresolved = counts.2;
     report.still_unresolved_by_reason = residue;
+    // Only cross-round proof and context caches can be reused after this pass.
+    clear_custom_value_cache(true, true);
     report
 }
 
@@ -14725,6 +14881,7 @@ mod cascade_determinism_tests {
             ),
         ]);
         ElementTree {
+            subject_index: None,
             elements: vec![ElementRecord {
                 tag: "div".into(),
                 opaque_component: false,
@@ -14749,6 +14906,102 @@ mod cascade_determinism_tests {
             by_id: BTreeMap::from([("target".to_owned(), 0)]),
             table_identity,
             evaluation_scope: next_evaluation_scope(),
+        }
+    }
+
+    #[test]
+    fn indexed_subjects_and_ancestor_filters_preserve_exhaustive_rule_states() {
+        let mut table = animation_table();
+        let example = table.rules[0].clone();
+        table.rules = [
+            ".absent",
+            ".hit",
+            "div",
+            "div.hit.extra",
+            ".maybe",
+            ".hit.maybe",
+            ".ancestor > .hit",
+            ".ancestor .hit",
+            "section .hit",
+            "[data-open] > div",
+            ":where(.absent, .ancestor) > :is(.hit, .maybe)",
+            ":not(.absent)",
+            ":has(.hit)",
+            "div ~ .hit",
+            ".absent + .hit",
+            "div::before",
+            "*",
+            "#unknown .hit",
+            ".absent :is(.maybe, .hit)",
+            ".ancestor > div > .hit",
+        ]
+        .into_iter()
+        .enumerate()
+        .map(|(i, selector)| {
+            let mut rule = example.clone();
+            rule.id = format!("r{i}");
+            rule.selector = selector.into();
+            rule.selector_ast = dui_css::parse_selector(selector).0;
+            rule
+        })
+        .collect();
+        let index = SubjectIndex::new(&table);
+        for open in [false, true] {
+            for classes in [
+                ClassEvidence::Closed(BTreeSet::new()),
+                ClassEvidence::Closed(BTreeSet::from(["hit".into()])),
+                ClassEvidence::Finite {
+                    yes: BTreeSet::from(["hit".into()]),
+                    maybe: BTreeSet::from(["maybe".into(), "hit".into()]),
+                },
+                ClassEvidence::PartiallyKnown(BTreeSet::new()),
+            ] {
+                let mut tree = measured_tree(1);
+                let mut parent = tree.elements[0].clone();
+                parent.classes = if open {
+                    ClassEvidence::PartiallyKnown(BTreeSet::new())
+                } else {
+                    ClassEvidence::Closed(BTreeSet::new())
+                };
+                parent.opaque_component = open;
+                parent.attrs_open = open;
+                parent.parent = Some(0);
+                parent.children = vec![2];
+                let mut leaf = tree.elements[0].clone();
+                leaf.classes = classes;
+                leaf.parent = Some(1);
+                leaf.positional_unknown = open;
+                tree.elements[0].classes =
+                    ClassEvidence::Closed(BTreeSet::from(["ancestor".into()]));
+                tree.elements[0].children = vec![1];
+                tree.elements.extend([parent, leaf]);
+                for element in 0..3 {
+                    let evaluate = |i: usize| {
+                        let state = rule_state_uncached(
+                            &table.rules[i],
+                            i,
+                            &table,
+                            &tree,
+                            element,
+                            None,
+                            None,
+                        );
+                        (state.0 != Tri::No).then_some((i, state))
+                    };
+                    let full: Vec<_> = (0..table.rules.len()).filter_map(evaluate).collect();
+                    let candidates = index
+                        .candidates(&tree.element(element).classes)
+                        .unwrap_or_else(|| (0..table.rules.len()).collect());
+                    let filtered: Vec<_> = candidates
+                        .into_iter()
+                        .filter(|i| {
+                            !rightmost_positive_definitely_no(&table.rules[*i], &tree, element)
+                        })
+                        .filter_map(evaluate)
+                        .collect();
+                    assert_eq!(filtered, full, "element {element}, open {open}");
+                }
+            }
         }
     }
 
@@ -15135,6 +15388,19 @@ mod cascade_determinism_tests {
     }
 
     #[test]
+    fn equal_reasons_share_storage_only_within_a_pass() {
+        let first = shared_reasons(vec!["a".into(), "b".into()]);
+        let same = shared_reasons(vec!["a".into(), "b".into()]);
+        let reversed = shared_reasons(vec!["b".into(), "a".into()]);
+        assert!(Rc::ptr_eq(&first, &same));
+        assert_ne!(first, reversed);
+        clear_custom_value_cache(true, true);
+        let later = shared_reasons(vec!["a".into(), "b".into()]);
+        assert_eq!(first, later);
+        assert!(!Rc::ptr_eq(&first, &later));
+    }
+
+    #[test]
     fn identity_interns_reset_without_reusing_ids() {
         let mut table_ids = BTreeSet::new();
         let mut candidate_ids = BTreeSet::new();
@@ -15157,7 +15423,11 @@ mod cascade_determinism_tests {
                 TABLE_CONTENT_IDS.with(|cache| cache.borrow().len()),
                 CANDIDATE_CONTENT_IDS.with(|cache| cache.borrow().len()),
                 SELECTOR_NODE_INTERNS.with(|cache| cache.borrow().len()),
+                SIGNATURE_INTERNS.with(|cache| cache.borrow().len()),
+                CONTEXT_INTERNS.with(|cache| cache.borrow().len()),
             );
+            assert!(ELEMENT_STATE_ROWS.with(|cache| cache.borrow().is_empty()));
+            assert!(STATE_REASONS.with(|cache| cache.borrow().is_empty()));
             assert_eq!(shape.0, 1, "only the current table may remain interned");
             if let Some(expected) = expected_shape {
                 assert_eq!(shape, expected, "interner shape grows across expansions");
