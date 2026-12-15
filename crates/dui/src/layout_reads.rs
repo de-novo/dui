@@ -141,6 +141,33 @@ struct LocalProof {
     taints: Taint,
 }
 
+// Keep the original example and count even after the supplementary
+// identities run out. Bounds on dependency checks are independent.
+struct BlockerGroup<'a> {
+    example: &'a str,
+    count: usize,
+    additional: Vec<&'a str>,
+}
+
+impl<'a> BlockerGroup<'a> {
+    fn new(example: &'a str) -> Self {
+        Self {
+            example,
+            count: 1,
+            additional: Vec::new(),
+        }
+    }
+
+    fn add(&mut self, id: &'a str, remaining: &mut usize) {
+        // Retain a deterministic prefix, even if a later ID would fit.
+        if self.count < 32 && self.additional.len() + 1 == self.count && id.len() <= *remaining {
+            *remaining -= id.len();
+            self.additional.push(id);
+        }
+        self.count += 1;
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Taint {
     None,
@@ -2251,8 +2278,8 @@ impl<'a> Context<'a> {
 
     // Use the same dependency predicate as proof(), but group all contributing
     // boxes by their first local reason. Bound both work and serialized output.
-    fn trace_blockers(&self, id: &str, row: &mut Value, budget: &mut usize) {
-        let mut groups = BTreeMap::new();
+    fn trace_blockers(&self, id: &str, row: &mut Value, budget: &mut usize, id_bytes: &mut usize) {
+        let mut groups = BTreeMap::<_, BlockerGroup>::new();
         for (other, (reason, taint)) in &self.unknowns {
             if *budget == 0 {
                 row["blockersTruncated"] = json!(true);
@@ -2266,12 +2293,22 @@ impl<'a> Context<'a> {
                 row["blockersTruncated"] = json!(true);
                 continue;
             }
-            let (_, count) = groups.entry(reason).or_insert((other, 0usize));
-            *count += 1;
+            groups
+                .entry(reason)
+                .and_modify(|group| group.add(other, id_bytes))
+                .or_insert_with(|| BlockerGroup::new(other));
         }
         if !groups.is_empty() {
-            let entries = groups.into_iter().map(|(reason, (node, count))| {
-                let mut group = json!({ "reason": reason, "count": count, "exampleNodeId": node });
+            let entries = groups.into_iter().map(|(reason, evidence)| {
+                let node = evidence.example;
+                let mut group =
+                    json!({ "reason": reason, "count": evidence.count, "exampleNodeId": node });
+                if !evidence.additional.is_empty() {
+                    group["additionalNodeIds"] = json!(evidence.additional);
+                }
+                if evidence.count > evidence.additional.len() + 1 {
+                    group["nodeIdsTruncated"] = json!(true);
+                }
                 // The group can mix declarations. Describe only this example,
                 // never the whole group and never as an input to layout.
                 if let Some(visibility) = self
@@ -5036,6 +5073,7 @@ pub(crate) fn measurement_boxes(
     let mut boxes = Map::new();
     let mut unresolved = Vec::new();
     let mut trace_budget = 16_384usize;
+    let mut id_bytes = 64 * 1024;
     for (id, xpath) in ids {
         if boxes.contains_key(&xpath) {
             continue;
@@ -5076,7 +5114,7 @@ pub(crate) fn measurement_boxes(
                     row["sizeOnly"] = json!(true);
                 }
                 if read_targets.contains(xpath.as_str()) {
-                    ctx.trace_blockers(&id, &mut row, &mut trace_budget);
+                    ctx.trace_blockers(&id, &mut row, &mut trace_budget, &mut id_bytes);
                     if ctx.local_proof(&id).taints == Taint::ScrollContents
                         && let Some(evidence) = visibility_evidence(ctx.elements[&id].element)
                     {
@@ -5093,6 +5131,20 @@ pub(crate) fn measurement_boxes(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn blocker_identity_budget_preserves_counts_and_order_across_groups() {
+        let mut remaining = 5;
+        let mut a = BlockerGroup::new("first");
+        a.add("한", &mut remaining);
+        a.add("large", &mut remaining);
+        a.add("b", &mut remaining);
+        assert_eq!((a.example, a.count, a.additional), ("first", 4, vec!["한"]));
+        let mut b = BlockerGroup::new("next");
+        b.add("xy", &mut remaining);
+        b.add("z", &mut remaining);
+        assert_eq!((b.count, b.additional, remaining), (3, vec!["xy"], 0));
+    }
 
     fn location() -> sm::Location {
         sm::Location {
