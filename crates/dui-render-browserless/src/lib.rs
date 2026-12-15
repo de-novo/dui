@@ -1052,6 +1052,50 @@ setTimeout(() => {}, 600);
     }
 
     #[test]
+    fn detached_html_metrics_use_the_live_receiver_without_requesting_layout() {
+        let result = run_timer_fixture(
+            r#"
+const e = document.createElement('div');
+e.style.cssText = 'width:120px;height:48px;padding:4px;overflow:scroll';
+const read = () => [e.getBoundingClientRect().width,e.getClientRects().length,
+  e.clientWidth,e.clientHeight,e.clientLeft,e.clientTop,e.offsetWidth,e.offsetHeight,
+  e.offsetLeft,e.offsetTop,e.scrollWidth,e.scrollHeight];
+const a = read();
+document.body.append(e);
+const live = e.offsetWidth;
+e.remove();
+const b = read();
+document.createDocumentFragment().append(e);
+const c = read();
+document.body.append(e);
+document.body.dataset.track = [a,b,c].map(row => row.every(x => x === 0)).concat(live).join(',');
+"#,
+        );
+        let html = result["html"].as_str().expect("html");
+        assert!(html.contains("true,true,true,NaN"), "{html}");
+        assert_eq!(result["measurementReads"]["count"], 37);
+        assert_eq!(result["measurementReads"]["nonFiniteAnswers"]["count"], 1);
+    }
+
+    #[test]
+    fn detached_box_proof_excludes_shadow_trees_svg_and_foreign_documents() {
+        let result = run_timer_fixture(
+            r#"
+const host = document.createElement('div');
+const shadow = host.attachShadow({mode:'open'}).appendChild(document.createElement('span'));
+const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+const foreign = document.implementation.createHTMLDocument('').createElement('div');
+const connected = document.body.appendChild(document.createElement('span'));
+Object.defineProperty(connected, 'isConnected', {value:false});
+document.body.dataset.track = [shadow,svg,foreign,connected].map(e => e.getBoundingClientRect().width).join(',');
+"#,
+        );
+        let html = result["html"].as_str().expect("html");
+        assert!(html.contains("NaN,NaN,NaN,NaN"), "{html}");
+        assert_eq!(result["measurementReads"]["nonFiniteAnswers"]["count"], 4);
+    }
+
+    #[test]
     fn finite_script_effects_follow_virtual_time_and_do_not_install_keyframes() {
         let result = run_timer_fixture(
             r#"

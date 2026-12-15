@@ -134,6 +134,8 @@ TSX 추출기는 `workspace:` 프로토콜로 선언한 의존성의 설치된 �
 
 위젯의 `accent-color`는 페인트 근거로 남고 상자 크기를 바꾸지 않습니다. 측정할 수 없는 상자가 256개를 넘으면 보고서는 앱이 처음 읽은 순서대로 미확정 대상을 먼저 표시하고 남은 자리는 기존 순서대로 채웁니다. 전체 개수와 측정 입력은 그대로 유지합니다. 미확정 읽기의 비어 있지 않은 경로가 최종 컴포넌트에 없으면 해당 라운드에 `xpathAbsentFromSettledModel: true`를 기록합니다. 경로가 사라진 이유나 대체 요소는 추정하지 않습니다.
 
+읽는 시점에 현재 문서 소유의 HTML 요소가 문서에 연결되어 있지 않고 섀도 트리 밖에 있으면 CSS 상자가 없습니다. 이때 client, offset, scroll 크기와 정수 오프셋은 0입니다. `getBoundingClientRect()`는 원점의 빈 사각형을, `getClientRects()`는 빈 목록을 반환합니다. 재생할 때 읽기 순서를 기록하며 최종 배치 정보는 사용하지 않습니다. 나중에 요소를 삽입해도 결과는 바뀌지 않습니다. 이 규칙은 관찰자 항목, SVG 측정값, 다른 문서의 기하 정보에는 적용되지 않습니다.
+
 미확정 읽기는 원래의 `xpath`를 보존합니다. 바뀐 `settledXpath`는 DOM 변경 뒤 같은 요소의 경로입니다. 명시적인 `null`은 요소가 분리되었음을 뜻합니다. 필드가 없다는 사실만으로 동일성을 증명할 수 없습니다. 정수 읽기에서 `metricUnavailable: true`는 상자는 있지만 요청한 값을 증명하지 못했다는 뜻입니다. 측정 대상이 미확정이면 `blockingBoxes`는 영향을 주는 상자를 각 상자의 첫 번째 `reason`으로 묶고 `count`와 `exampleNodeId`를 기록합니다. 대상당 최대 16개 그룹, 라운드당 최대 16384번의 의존성 검사로 제한하며 불완전한 경우 `blockersTruncated: true`를 표시합니다. 이 진단 정보로 측정값을 채우지 않습니다.
 
 스타일시트에 [`content-visibility: auto`](https://www.w3.org/TR/css-contain-2/#content-visibility)가 있으면 위치만으로 콘텐츠가 생략됐는지 판단할 수 없습니다. 최종 마크업이 같아도 포커스, 표시 이력, [기억된 크기](https://drafts.csswg.org/css-sizing-4/#last-remembered-size)에 따라 결과가 달라집니다. 차단 항목의 선택 필드 `exampleContentVisibility`는 예시 노드에만 적용됩니다. `declared: auto`, `skipped: unverified`를 기록하며 고유 크기 대체값에 명시적으로 `auto`가 있으면 `rememberedSize: unverified`도 기록합니다. 측정 브리지는 대체값을 임의로 적용하지 않습니다. 빌드된 CSS에서 다른 크기 격리 가능성이 없고 숨김 속성과 인라인 스타일이 없으며 나머지 배치가 확정되면 스타일시트에서 선택된 `content-visibility: visible`에 따라 `contain-intrinsic-size`가 측정에 영향을 주지 않는 것으로 처리할 수 있습니다. 브라우저에서 뷰포트 변경 후 같은 마크업으로 돌아오는 사례를 검증하려면 `node scripts/check-content-visibility.mts`를 별도로 실행합니다.
