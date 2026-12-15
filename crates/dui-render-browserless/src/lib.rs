@@ -1051,6 +1051,62 @@ setTimeout(() => {}, 600);
             .output
     }
 
+    #[test]
+    fn svg_font_size_presentation_yields_to_css_and_tracks_mutations() {
+        let result = run_timer_fixture(
+            r#"
+document.body.innerHTML = '<style>svg{font-size:12px}.label{font:17px sans-serif}</style><svg><text font-size="11"><tspan>sample</tspan></text></svg>';
+const text = document.querySelector('text');
+const child = text.firstElementChild;
+const size = getComputedStyle(child);
+const values = [getComputedStyle(text).fontSize, size.getPropertyValue('font-size')];
+text.setAttribute('font-size', '13.5px');
+values.push(size.fontSize);
+text.classList.add('label');
+values.push(size.fontSize);
+child.setAttribute('font-size', '14');
+values.push(size.fontSize);
+child.style.fontSize = '19px';
+values.push(size.fontSize);
+child.style.removeProperty('font-size');
+document.styleSheets[0].insertRule('tspan { font-size: 20px !important }', 0);
+values.push(size.fontSize);
+document.styleSheets[0].deleteRule(0);
+values.push(size.fontSize);
+child.removeAttribute('font-size');
+text.classList.remove('label');
+values.push(size.fontSize);
+text.removeAttribute('font-size');
+values.push(size.fontSize);
+document.body.dataset.sizes = values.join(',');
+"#,
+        );
+        let html = result["html"].as_str().expect("html");
+        assert!(
+            html.contains("data-sizes=\"11px,11px,13.5px,17px,14px,19px,20px,14px,13.5px,12px\""),
+            "{html}"
+        );
+    }
+
+    #[test]
+    fn svg_font_size_resolves_relative_attributes_without_mutating_the_document() {
+        let result = run_timer_fixture(
+            r#"
+document.body.innerHTML = '<svg style="font-size:12px"><text font-size="1.5em">a<tspan font-size="50%">c</tspan></text><text font-size="0">b</text><text font-size="2rem">d</text><text font-size="bogus">e</text></svg><div font-size="11">c</div>';
+const before = document.body.innerHTML;
+const values = [...document.querySelectorAll('text,tspan,div')].map(e => getComputedStyle(e).fontSize);
+document.body.dataset.unchanged = String(before === document.body.innerHTML);
+document.body.dataset.sizes = values.join(',');
+"#,
+        );
+        let html = result["html"].as_str().expect("html");
+        assert!(html.contains("data-unchanged=\"true\""), "{html}");
+        assert!(
+            html.contains("data-sizes=\"18px,9px,0px,32px,12px,16px\""),
+            "{html}"
+        );
+    }
+
     fn order_recorder(script: &str) -> String {
         format!(
             "function mark(name){{document.body.setAttribute('data-order',(document.body.getAttribute('data-order')||'')+name+';');}}\n{script}"
