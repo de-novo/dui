@@ -176,6 +176,32 @@ npm run --silent check:viewer-readiness -- inventory.json --proof=proof.json > d
 
 각 사례에서 렌더링, 언어, 주요 콘텐츠와 검증 판정을 독립적으로 확인합니다. 미리 지정한 주요 요소마다 x, y, 너비, 높이의 절대 오차 중 최댓값을 기록합니다. 측정하지 못한 요소는 `null`로 둡니다. 같은 조건의 원본과 뷰어 이미지를 정렬해 SSIM을 측정합니다. 화면 단위 기준은 필수 변형이 모두 통과해야 충족됩니다. 차단된 사례도 분모에 남습니다. 실행 성공과 제목 일치만으로는 가시성을 증명할 수 없습니다.
 
+픽셀과 위치를 오프라인으로 비교하려면 평가 전에 대상 화면의 목록에 `"probes": ["title", "toolbar"]`처럼 순서가 정해진 측정 항목을 추가합니다. 같은 경로, 상태, 언어, 시점, 뷰포트에서 CSS 픽셀당 한 픽셀로 양쪽 화면을 각각 캡처합니다. 비교 파일이 있는 디렉터리 안에 각각 16 MiB 이하인 불투명 8비트 RGB 또는 RGBA PNG를 두고 뷰포트 기준의 상자를 CSS 픽셀 단위로 기록합니다.
+
+```sh
+npm run --silent measure:viewer -- assessment.json pairs.json > pixels.json
+```
+
+```json
+{
+  "version": 1,
+  "campaign": "<assessment.campaign>",
+  "cases": [{
+    "evidenceKey": "<assessment.cases[i].evidenceKey>",
+    "reference": {
+      "image": "reference.png", "sha256": "<reference SHA-256>",
+      "boxes": [{"id": "title", "x": 32, "y": 20, "width": 240, "height": 48}]
+    },
+    "viewer": {
+      "image": "viewer.png", "sha256": "<viewer SHA-256>",
+      "boxes": [{"id": "title", "x": 33, "y": 22, "width": 240, "height": 48}]
+    }
+  }]
+}
+```
+
+도구는 이미지 해시와 크기를 확인하고 단색 이미지를 거부합니다. 브라우저를 실행하지 않습니다. 유효한 11×11 가우스 창(σ = 1.5, RGB 가중치 0.299/0.587/0.114, 모집단 모멘트, 상수 2.55² 및 7.65²)에서 휘도 SSIM을 평균하고 결과를 [0, 1]로 제한합니다. 일부 색상 차이는 감지하지 못합니다. 상자가 없거나 모호하거나 유효하지 않으면 목록 순서에 따라 `null`을 기록합니다. 출력 필드를 `evidenceKey`로 해당 증거 사례에 병합합니다. `rendered` 등 독립적으로 관찰할 값은 별도로 제공합니다. 캡처 출처와 상태, 의미상 대응은 도구가 확인할 수 없습니다.
+
 독립적인 오픈소스 저장소 50개, 화면 2,000개, 언어 두 가지 이상에서 탐색률 99%, 렌더링 성공률 99%, 언어 대응률 99%를 요구합니다. 위치와 크기 측정의 98%가 4 px 이내이고 화면의 95%에서 SSIM ≥ 0.95여야 합니다. 주요 항목 누락과 잘못된 검증 판정은 모두 0건이어야 하며 지연 로딩, 스크롤, 상태 전환이 통과해야 합니다.
 
 `benchmark`에 첫 지도, 화면 100개 분석, 전환, 새로고침 시간을 밀리초 배열로 기록합니다. `firstMapMs`, `hundredScreensMs`, `switchMs`의 최댓값은 각각 3,000, 30,000, 100 이하여야 합니다. `reloadMs`의 최근접 순위 p95는 500 이하여야 하고 `missedUpdates`는 0이어야 합니다. `panZoomFps` ≥ 60, 십진 단위로 `normalPeakBytes` ≤ 1 GB, `largePeakBytes` ≤ 3 GB를 요구합니다. `largeProjectScreens` ≥ 1,000, `elementsOnScreen` ≥ 10,000, `runs` ≥ 1,000이어야 합니다. `crashes`, `sourceWrites`, `unauthorizedRequests`, `sensitiveDataLeaks`, `defaultBrowserLaunches`는 각각 0이어야 합니다. 실제로 확인한 값만 기록하고 측정하지 않은 값은 생략합니다.

@@ -259,3 +259,25 @@ test("a checked heading sequence supplies content evidence only", () => {
   assert.equal(checked.checks.visual.status, "unmeasured");
   assert.equal(checked.checks.rendering.status, "unmeasured");
 });
+
+test("preselected geometry probes bind the exact order, count and absent cases", () => {
+  const { plan, report, proof } = example();
+  const screen = plan.projects[0].screens[0];
+  screen.probes = ["title", "toolbar", "title"];
+  assert.throws(() => evaluate(plan, [report]), /unique geometry/);
+  screen.probes.pop();
+  const fresh = evaluate(plan, [report]);
+  assert.equal(fresh.checks.geometry.missing, 6);
+  assert.deepEqual(fresh.cases[0].probes, screen.probes);
+  proof.campaign = fresh.campaign;
+  assert.throws(() => evaluate(plan, [report], proof), /Geometry probes/);
+  for (const item of proof.cases) {
+    item.probes = ["toolbar", "title"];
+    item.geometryErrorsPx = [0, 4];
+  }
+  assert.throws(() => evaluate(plan, [report], proof), /Geometry probes/);
+  for (const item of proof.cases) item.probes = screen.probes;
+  assert.equal(evaluate(plan, [report], proof).checks.geometry.passed, 6);
+  proof.cases[1].geometryErrorsPx.pop();
+  assert.throws(() => evaluate(plan, [report], proof), /Geometry probes/);
+});

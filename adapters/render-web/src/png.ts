@@ -55,7 +55,13 @@ export function decodePng(bytes: Uint8Array): PngImage {
   }
   const channels = colorType === 6 ? 4 : 3;
   const stride = width * channels;
-  const inflated = inflateSync(Buffer.concat(compressed.map((part) => Buffer.from(part))));
+  const expected = height * (stride + 1);
+  if (!width || !height || !Number.isSafeInteger(expected))
+    throw new Error("invalid PNG dimensions");
+  const inflated = inflateSync(Buffer.concat(compressed.map((part) => Buffer.from(part))), {
+    maxOutputLength: expected,
+  });
+  if (inflated.length !== expected) throw new Error("incomplete PNG scanlines");
   const raw = new Uint8Array(height * stride);
   let input = 0;
   for (let y = 0; y < height; y += 1) {

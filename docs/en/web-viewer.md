@@ -161,6 +161,32 @@ The first command produces a `campaign` digest over the inventory and reports. T
 
 Every case needs independent render, language, critical-content and verification checks. Record the absolute maximum error across x, y, width and height for each preselected key element. Use `null` for a missing probe. Collect SSIM from aligned reference and viewer images. A screen passes each screen-level check only when every required variant passes. Blocked cases stay in the denominator. Execution and matched headings alone cannot establish visibility.
 
+To calculate pixel and geometry evidence offline, add an ordered list such as `"probes": ["title", "toolbar"]` to each relevant inventory screen before assessment. Capture both sides independently at the same route, state, locale, time and viewport, with one pixel per CSS pixel. Supply opaque 8-bit RGB or RGBA PNGs up to 16 MiB each inside the pairs directory. Record viewport-relative boxes in CSS pixels.
+
+```sh
+npm run --silent measure:viewer -- assessment.json pairs.json > pixels.json
+```
+
+```json
+{
+  "version": 1,
+  "campaign": "<assessment.campaign>",
+  "cases": [{
+    "evidenceKey": "<assessment.cases[i].evidenceKey>",
+    "reference": {
+      "image": "reference.png", "sha256": "<reference SHA-256>",
+      "boxes": [{"id": "title", "x": 32, "y": 20, "width": 240, "height": 48}]
+    },
+    "viewer": {
+      "image": "viewer.png", "sha256": "<viewer SHA-256>",
+      "boxes": [{"id": "title", "x": 33, "y": 22, "width": 240, "height": 48}]
+    }
+  }]
+}
+```
+
+The tool checks image hashes and dimensions, rejects uniform images and never launches a browser. It averages luminance SSIM over valid 11×11 Gaussian windows (σ = 1.5, RGB weights 0.299/0.587/0.114, population moments, constants 2.55² and 7.65²) and clamps the result to [0, 1]. This does not detect every color difference. Missing, ambiguous or invalid boxes produce `null` in inventory order. Merge the resulting fields into the corresponding proof cases by `evidenceKey`. Supply `rendered` and other independent observations separately. The tool cannot confirm capture origin, state or semantic alignment.
+
 Require 50 independent open-source repositories, 2,000 screens, at least two languages, 99% discovery, 99% successful rendering, 99% locale correspondence, 98% of geometry probes within 4 px and 95% of screens with SSIM ≥ 0.95. Require zero missing critical items or false verifications and passing evidence for lazy loading, scrolling and state changes.
 
 In `benchmark`, record millisecond arrays for first map, analysis of 100 screens, switching and reload. Maximums for `firstMapMs`, `hundredScreensMs` and `switchMs` are 3,000, 30,000 and 100. The nearest-rank p95 of `reloadMs` must be ≤ 500 with zero `missedUpdates`. Require `panZoomFps` ≥ 60, `normalPeakBytes` ≤ 1 GB and `largePeakBytes` ≤ 3 GB in decimal units. Require `largeProjectScreens` ≥ 1,000, `elementsOnScreen` ≥ 10,000 and `runs` ≥ 1,000. Record zero `crashes`, `sourceWrites`, `unauthorizedRequests`, `sensitiveDataLeaks` and `defaultBrowserLaunches`. Record only observed counts. Leave missing measurements absent.

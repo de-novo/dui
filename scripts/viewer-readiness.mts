@@ -218,7 +218,15 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
     const planned = new Set<string>();
     const mappedIds = new Map<string, string>();
     for (const screen of p.screens) {
-      const { route, locale, id } = screen;
+      const { route, locale, id, probes } = screen;
+      if (probes !== undefined)
+        requireValue(
+          Array.isArray(probes) &&
+            probes.length > 0 &&
+            probes.every(nonempty) &&
+            new Set(probes).size === probes.length,
+          "Expected unique geometry probes",
+        );
       requireValue(
         nonempty(id) &&
           nonempty(route) &&
@@ -323,6 +331,13 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
           else criticalMissing++;
           if (count(o.falseVerified)) unsafe += o.falseVerified;
           else unknownSafety++;
+          if (probes && (o.geometryErrorsPx !== undefined || o.probes !== undefined))
+            requireValue(
+              Array.isArray(o.geometryErrorsPx) &&
+                o.geometryErrorsPx.length === probes.length &&
+                JSON.stringify(o.probes) === JSON.stringify(probes),
+              "Geometry probes differ from the inventory",
+            );
           if (Array.isArray(o.geometryErrorsPx) && o.geometryErrorsPx.length) {
             for (const error of o.geometryErrorsPx) {
               geometry++;
@@ -330,8 +345,8 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
               else if (error <= 4) near++;
             }
           } else {
-            geometry++;
-            missingGeometry++;
+            geometry += probes?.length ?? 1;
+            missingGeometry += probes?.length ?? 1;
           }
           for (const name of ["lazyLoad", "scroll", "stateChange"]) {
             const ok = o.dynamic?.[name];
@@ -341,6 +356,7 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
           for (const reason of problems) causes.set(reason, (causes.get(reason) ?? 0) + 1);
           cases.push({
             ...labels,
+            ...(probes ? { probes } : {}),
             problems: [...problems].sort(),
             evidenceKey: eligible ? r.evidenceKey : null,
           });
