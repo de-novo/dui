@@ -10202,6 +10202,59 @@ main.dataset.width = main.firstChild.offsetWidth;
 }
 
 #[test]
+fn static_offsets_before_unresolved_table_require_an_independent_block_chain() {
+    for (body, main, spacing, expected) in [
+        ("margin:0", "", 0, "19,13"),
+        ("margin:0", "", 32, "19,13"),
+        ("margin:8px", "", 32, "NaN,NaN"),
+        ("margin:0", "position:relative", 32, "NaN,NaN"),
+        ("margin:0", "overflow:auto", 32, "NaN,NaN"),
+        ("margin:0", "display:flex", 32, "NaN,NaN"),
+        ("margin:0", "display:inline-block", 0, "NaN,NaN"),
+        ("margin:0", "display:inline-block", 32, "NaN,NaN"),
+    ] {
+        let html = format!(
+            r#"<!doctype html><html><head><style>
+body{{{body}}}main{{display:block;padding:13px 19px;{main}}}
+section{{width:100%;height:144px}}
+table{{width:320px;table-layout:fixed;border-collapse:separate;border-spacing:{spacing}px;min-width:640px}}
+td{{width:320px;height:40px;padding:0}}
+</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#
+        );
+        let script = r#"
+const host = document.querySelector('main');
+host.innerHTML = '<section></section><table><tbody><tr><td></td><td></td></tr></tbody></table>';
+const first = host.firstChild;
+host.dataset.result = [first.offsetLeft,first.offsetTop].join(',');
+host.dataset.table = String(host.lastChild.offsetWidth);
+"#;
+        let directory = tempfile::tempdir().expect("fixture");
+        let root = directory.path();
+        write_document_app_fixture(root, &html, &html, script, &[]);
+        let path = root.join("report.json");
+        let out = root.join("expanded.json");
+        let (response, stderr) = run_document_app_expand(
+            root,
+            "index.html#document",
+            &out,
+            &["--execution-report", path.to_str().expect("path")],
+        );
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{stderr} {response}"
+        );
+        let report = report_json(&path);
+        let settled = report["html"].as_str().expect("html");
+        assert!(
+            settled.contains(&format!("data-result=\"{expected}\"")),
+            "{body} {main} {spacing} {settled}"
+        );
+        assert!(settled.contains("data-table=\"NaN\""), "{settled}");
+        assert_eq!(report["layoutBridge"]["converged"], true);
+    }
+}
+
+#[test]
 fn inline_grid_tracks_preserve_measurable_siblings_and_important_winners() {
     for (rule, expected) in [
         (
