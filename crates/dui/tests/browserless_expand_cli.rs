@@ -11582,6 +11582,125 @@ main.dataset.width = main.lastChild.getBoundingClientRect().width;
 }
 
 #[test]
+fn query_container_in_a_definite_column_is_local_to_its_panel() {
+    let columns = "repeat(2,minmax(0,1fr))";
+    for (tracks, panel, figure, query, expected) in [
+        (columns, "", "", "visibility:visible", "160,0"),
+        (columns, "", "", "visibility:hidden", "160,0"),
+        (columns, "", "", "visibility:collapse", "NaN,NaN"),
+        (
+            columns,
+            "visibility:collapse",
+            "",
+            "visibility:visible",
+            "NaN,NaN",
+        ),
+        (
+            columns,
+            "flex-wrap:wrap",
+            "",
+            "visibility:visible",
+            "NaN,NaN",
+        ),
+        (
+            columns,
+            "",
+            "container-type:size",
+            "visibility:visible",
+            "NaN,NaN",
+        ),
+        (
+            columns,
+            "",
+            "max-width:42rem",
+            "visibility:visible",
+            "160,0",
+        ),
+        (columns, "", "", "visibility:visible;width:240px", "NaN,NaN"),
+        (columns, "", "", "visibility:var(--state)", "NaN,NaN"),
+        ("1fr 1fr", "", "", "visibility:visible", "NaN,NaN"),
+        (
+            columns,
+            "overflow:visible",
+            "",
+            "visibility:visible",
+            "NaN,NaN",
+        ),
+        (
+            columns,
+            "justify-self:start",
+            "",
+            "visibility:visible",
+            "NaN,NaN",
+        ),
+        (columns, "", "width:auto", "visibility:visible", "NaN,NaN"),
+        (
+            columns,
+            "",
+            "writing-mode:vertical-rl",
+            "visibility:visible",
+            "NaN,NaN",
+        ),
+        (
+            columns,
+            "",
+            "aspect-ratio:1",
+            "visibility:visible",
+            "NaN,NaN",
+        ),
+    ] {
+        let html = format!(
+            r#"<!doctype html><html><head><style>
+body{{margin:0}}main{{display:flex;flex-direction:column;width:320px}}
+article{{display:grid;grid-template-columns:{tracks}}}
+section,aside{{display:flex;flex-direction:column;overflow:hidden}}
+aside{{{panel}}}header{{height:32px}}
+figure{{display:block;box-sizing:border-box;margin:0;container-type:inline-size;width:100%;{figure}}}
+figcaption{{position:absolute;width:1px;height:1px}}
+.label{{display:block;width:600px;height:80px;visibility:hidden}}
+@container (width > 100px){{.label{{{query}}}}}
+</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#
+        );
+        let script = r#"
+const host=document.querySelector('main');
+host.innerHTML='<article><section><header></header></section><aside><figure><figcaption></figcaption><div class="label"></div></figure></aside></article>';
+const target=document.querySelector('header'),rect=target.getBoundingClientRect();
+host.dataset.rect=[rect.width,rect.left].join(',');
+host.dataset.inside=String(document.querySelector('figure').offsetWidth);
+new IntersectionObserver(([entry])=>host.dataset.visible=String(entry.isIntersecting)).observe(target);
+"#;
+        let directory = tempfile::tempdir().expect("fixture");
+        let root = directory.path();
+        write_document_app_fixture(root, &html, &html, script, &[]);
+        let path = root.join("report.json");
+        let out = root.join("expanded.json");
+        let (response, stderr) = run_document_app_expand(
+            root,
+            "index.html#document",
+            &out,
+            &["--execution-report", path.to_str().expect("path")],
+        );
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{stderr} {response}"
+        );
+        let report = report_json(&path);
+        let settled = report["html"].as_str().expect("html");
+        assert!(
+            settled.contains(&format!("data-rect=\"{expected}\"")),
+            "{tracks} {panel} {figure} {query} {settled}"
+        );
+        assert!(settled.contains("data-inside=\"NaN\""), "{settled}");
+        assert_eq!(
+            settled.contains("data-visible=\"true\""),
+            expected == "160,0",
+            "{settled}"
+        );
+        assert_eq!(report["layoutBridge"]["converged"], true);
+    }
+}
+
+#[test]
 fn later_rows_do_not_taint_independent_observers_or_resolve_their_own_unknowns() {
     let columns = "grid-template-columns:repeat(2,minmax(0,1fr))";
     for (stack, grid, first, later, expected) in [
