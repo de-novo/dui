@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Sandboxed browserless execution worker. Generic: project-specific bootstrap data is an explicit input.
 import { JSDOM, requestInterceptor } from 'jsdom';
+import parseDataUrl from 'data-urls';
 import { corsDecision, imageResponseDecision, mimeEssence, remoteBodyBytes } from './remote-rules.mjs';
 import vm from 'node:vm';
 import { deflateSync } from 'node:zlib';
@@ -5754,11 +5755,12 @@ function resolveLocal(urlText) {
   }
   return null;
 }
-function withResponseUrl(response, url) {
+function withResponseUrl(response, url, type) {
+  if (type) defineResponseFacts(response, { type });
   Object.defineProperty(response, 'url', { value: url, configurable: true, enumerable: true });
   const originalClone = response.clone.bind(response);
   Object.defineProperty(response, 'clone', {
-    value: () => withResponseUrl(originalClone(), url),
+    value: () => withResponseUrl(originalClone(), url, type),
     configurable: true,
     writable: true,
   });
@@ -5808,10 +5810,55 @@ function answerDeclaredResource(urlText) {
   }
   return {};
 }
+// These bytes travel in the request itself. Keep them inside the worker,
+// including on failure, and never enqueue a payload as a remote candidate.
+let inlineFetchBytes = 0;
+function inlineFetch(absolute, input, init) {
+  const record = { url: 'data:', type: 'fetch', source: 'inline' };
+  const fail = (reason) => {
+    network.failed.push({ ...record, reason });
+    throw new TypeError(reason);
+  };
+  const pending = (reason) => {
+    network.pending.push({ ...record, reason });
+    return new Promise(() => {});
+  };
+  const signal = init?.signal ?? input?.signal;
+  if (signal?.aborted) {
+    network.failed.push({ ...record, reason: 'aborted' });
+    throw signal.reason;
+  }
+  const facts = fetchRequestFacts(input, init);
+  if (facts.method !== 'GET' || facts.hasBody || (init?.integrity ?? input?.integrity)) {
+    return pending('unsupported inline request');
+  }
+  const bytes = Buffer.byteLength(absolute);
+  if (bytes > 1_048_576 || inlineFetchBytes + bytes > 8_388_608) {
+    return pending('inline request byte limit');
+  }
+  inlineFetchBytes += bytes;
+  const resources = state.environment?.resources ?? state.resources ?? {};
+  const exact = Object.hasOwn(resources, absolute) ? resources[absolute] : undefined;
+  if (exact === 'failed') return fail('declared inline resource failure');
+  if (exact === 'unknown') return pending('declared inline resource unknown');
+  if (exact && typeof exact === 'object' && 'body' in exact) {
+    const response = declaredResponse(exact, absolute);
+    network.answered.push({ ...record, source: 'declared', provenance: 'mock' });
+    return response;
+  }
+  const data = parseDataUrl(absolute);
+  if (!data) return fail('invalid data URL');
+  const response = new globalThis.Response(data.body, {
+    statusText: 'OK', headers: { 'content-type': data.mimeType.toString() },
+  });
+  network.answered.push({ ...record, bytes: data.body.byteLength });
+  return withResponseUrl(response, absolute, 'basic');
+}
 async function controlledFetch(input, init = {}) {
   const urlText = typeof input === 'string' ? input : input?.url ?? String(input);
   const absolute = absoluteRequestUrl(urlText);
   if (!absolute) throw new TypeError(`fetch URL cannot be parsed: ${urlText}`);
+  if (absolute.startsWith('data:')) return inlineFetch(absolute, input, init);
   const declared = answerDeclaredResource(absolute);
   const local = resolveLocal(urlText);
   if (declared.response) {
