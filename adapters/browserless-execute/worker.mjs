@@ -6100,14 +6100,22 @@ async function controlledFetch(input, init = {}) {
 }
 define('fetch', controlledFetch);
 if (typeof window.EventTarget !== 'undefined') {
+  const { Blob: XhrBlob, Uint8Array: XhrBytes, DOMException: XhrError } = window;
+  const parseResponseJson = window.JSON.parse;
   class ControlledXHR extends window.EventTarget {
+    #text = '';
+    get responseText() {
+      if (this.responseType !== '' && this.responseType !== 'text') {
+        throw new XhrError('The response is not text.', 'InvalidStateError');
+      }
+      return this.#text;
+    }
     constructor() {
       super();
       this.readyState = 0;
       this.status = 0;
       this.statusText = '';
       this.response = null;
-      this.responseText = '';
       this.responseType = '';
       this.timeout = 0;
       this.withCredentials = false;
@@ -6117,6 +6125,8 @@ if (typeof window.EventTarget !== 'undefined') {
       this.upload = new window.EventTarget();
     }
     open(method, url) {
+      this.response = null;
+      this.#text = '';
       this.__duiMethod = String(method ?? 'GET');
       this.__duiUrl = String(url);
       this.readyState = 1;
@@ -6136,11 +6146,28 @@ if (typeof window.EventTarget !== 'undefined') {
       const handler = this[`on${type}`];
       if (typeof handler === 'function') handler.call(this, event);
     }
-    __complete(status, text, contentType) {
+    #complete(bytes, contentType) {
       this.readyState = 4;
-      this.status = status;
-      this.responseText = text;
-      this.response = this.responseType === 'json' && text ? JSON.parse(text) : text;
+      this.status = 200;
+      // Copy only the visible bytes into the document realm. A file or
+      // cached response can be a short view over a larger Node buffer.
+      if (this.responseType === 'arraybuffer') {
+        this.response = new XhrBytes(bytes).buffer;
+      } else if (this.responseType === 'blob') {
+        this.response = new XhrBlob([new XhrBytes(bytes)], { type: contentType ?? '' });
+      } else {
+        const text = new TextDecoder().decode(bytes);
+        if (this.responseType === 'json') {
+          try {
+            this.response = parseResponseJson(text);
+          } catch {
+            this.response = null;
+          }
+        } else {
+          this.#text = text;
+          this.response = text;
+        }
+      }
       this.__duiContentType = contentType;
       this.__dispatch('readystatechange');
       this.__dispatch('load');
@@ -6156,12 +6183,12 @@ if (typeof window.EventTarget !== 'undefined') {
       const local = resolveLocal(urlText);
       if (declared.response) {
         network.answered.push({ url: absolute, type: 'XMLHttpRequest', source: 'declared', provenance: 'mock' });
-        queueMicrotask(async () => this.__complete(200, await declared.response.text(), declared.response.headers.get('content-type')));
+        queueMicrotask(async () => this.#complete(new Uint8Array(await declared.response.arrayBuffer()), declared.response.headers.get('content-type')));
         return;
       }
       if (local) {
         network.answered.push({ url: absolute, type: 'XMLHttpRequest', source: 'local-file', file: local });
-        queueMicrotask(() => this.__complete(200, readFileSync(local).toString('utf8'), servedContentType(local)));
+        queueMicrotask(() => this.#complete(readFileSync(local), servedContentType(local)));
         return;
       }
       if (declared.failed) {
@@ -6193,7 +6220,7 @@ if (typeof window.EventTarget !== 'undefined') {
         if (decision.outcome === 'accepted') {
           const bytes = remoteBodyBytes(remote) ?? Buffer.alloc(0);
           network.answered.push({ url: absolute, type: 'XMLHttpRequest', source: 'remote-resource', sha256: remote.sha256, finalUrl: remote.finalUrl });
-          queueMicrotask(() => this.__complete(200, bytes.toString('utf8'), remote.contentType));
+          queueMicrotask(() => this.#complete(bytes, remote.contentType));
           return;
         }
         if (decision.outcome === 'refused') {
