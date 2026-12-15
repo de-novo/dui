@@ -229,7 +229,7 @@ impl Context<'_> {
     // its contents can turn a later contribution into negative free space.
     // Require an auto-height path back to the root. A viewport minimum on
     // the outer stack can add space, but cannot shrink earlier items.
-    fn content_height_path(&self, id: &str) -> bool {
+    fn content_height_path(&self, id: &str, wrapping_row: bool) -> bool {
         for key in self.chain(id) {
             let entry = &self.elements[&key];
             let style = |p| style_value(entry.element, p);
@@ -243,7 +243,8 @@ impl Context<'_> {
                 return false;
             }
             if self.display(&key) == Some("flex")
-                && (!matches!(self.style_keyword(&key, P::Wrap), None | Some("nowrap"))
+                && (!(wrapping_row && key == id
+                    || matches!(self.style_keyword(&key, P::Wrap), None | Some("nowrap")))
                     || !matches!(
                         self.style_keyword(&key, P::JustifyContent),
                         None | Some("normal" | "start" | "flex-start")
@@ -276,19 +277,61 @@ impl Context<'_> {
         false
     }
 
+    // CSS Flexbox §9.3 collects lines before distributing free space. A
+    // 100% outer hypothetical width consumes the entire positive line.
+    // Refuse a cap, negative margin or different basis that could let a
+    // second item fit, even if the current boxes happen to be on two lines.
+    fn full_line_item(&self, item: &sm::Element) -> bool {
+        let field = |p| style_value(item, p);
+        let full = |p| {
+            matches!(
+                field(p),
+                Some(V::Length {
+                    value: 100.0,
+                    unit: LengthUnit::Percent,
+                })
+            )
+        };
+        full(P::Width)
+            && (field(P::MaxWidth).is_none() || full(P::MaxWidth))
+            && [P::MarginStart, P::MarginEnd]
+                .into_iter()
+                .all(|p| field(p).is_none() || zero(field(p)))
+    }
+
+    fn wrapping_row(&self, id: &str) -> bool {
+        let element = self.elements[id].element;
+        self.display(id) == Some("flex")
+            && self.style_keyword(id, P::Wrap) == Some("wrap")
+            && matches!(self.style_keyword(id, P::Direction), None | Some("row"))
+            && keyword_is_auto(style_value(element, P::MinHeight))
+            && matches!(
+                self.style_keyword(id, P::AlignContent),
+                None | Some("normal" | "stretch" | "start" | "flex-start")
+            )
+            && stretch(style_value(element, P::AlignItems))
+            && self.boxes.get(id).is_some_and(|b| {
+                let width =
+                    b.width - b.border.left - b.border.right - b.padding.left - b.padding.right;
+                width.is_finite() && width > 0.0
+            })
+    }
+
     // CSS Grid §8.5 and §11. With independent columns and auto rows,
     // row-major, non-spanning items contribute only to their own row.
-    // A regular flex column uses the same ordering, one item per row.
+    // A regular flex column and full-width wrapping items have one item per row.
     fn flow_rows_for(&self, id: &str) -> Option<Vec<(String, usize)>> {
         let entry = &self.elements[id];
         let style = |p| style_value(entry.element, p);
         let grid = self.display(id) == Some("grid");
+        let wrapping_row = self.wrapping_row(id);
         if !(grid
+            || wrapping_row
             || self.display(id) == Some("flex")
                 && self.style_keyword(id, P::Direction) == Some("column"))
             || entry.has_text
             || entry.element.children.len() < 2
-            || !self.content_height_path(id)
+            || !self.content_height_path(id, wrapping_row)
             || [P::Gap, P::RowGap].into_iter().any(|p| {
                 matches!(
                     style(p),
@@ -349,6 +392,19 @@ impl Context<'_> {
         let mut rows = Vec::new();
         let (mut row, mut col) = (0, 0);
         for child in &entry.element.children {
+            // A whitespace-only text sequence between flex items does
+            // not form an anonymous item. Never discard non-breaking spaces.
+            if wrapping_row
+                && let sm::Node::Text(text) = child
+                && matches!(
+                    self.style_keyword(id, P::WhiteSpace),
+                    None | Some("normal" | "nowrap")
+                )
+                && super::literal_text(&text.parts)
+                    .is_some_and(|s| s.bytes().all(|b| matches!(b, b' ' | b'\n' | b'\r' | b'\t')))
+            {
+                continue;
+            }
             let sm::Node::Element(item) = child else {
                 return None;
             };
@@ -361,6 +417,7 @@ impl Context<'_> {
             }
             let field = |p| style_value(item, p);
             if !self.grid_flow_box(&item.id)
+                || wrapping_row && !self.full_line_item(item)
                 || self.box_parents.get(&item.id).map(String::as_str) != Some(id)
                 || [P::Order, P::GridRowStart, P::GridRowEnd, P::GridRowSpan]
                     .into_iter()
