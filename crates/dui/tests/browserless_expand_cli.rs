@@ -1483,7 +1483,7 @@ fn static_document_removing_same_tag_sibling_preserves_the_survivor_source() {
     write_static_fixture(
         dir.path(),
         "document.querySelector('p').remove();",
-        r#"<p style="margin-top: 5px">first</p><p style="margin-top: 5px" data-dui-execution-xpath="/html[1]/body[1]/p[9]">second</p><script src="./site.js"></script>"#,
+        r#"<style>p:first-of-type{width:73px}</style><p style="margin-top: 5px">first</p><p style="margin-top: 5px" data-dui-execution-xpath="/html[1]/body[1]/p[9]">second</p><script src="./site.js"></script>"#,
     );
     let out = dir.path().join("result.json");
     let report = dir.path().join("report.json");
@@ -1511,6 +1511,12 @@ fn static_document_removing_same_tag_sibling_preserves_the_survivor_source() {
         p["xpath"]
     );
     let html = fs::read_to_string(dir.path().join("static-project/index.html")).expect("original");
+    assert!(
+        style_entries(live, "width")
+            .iter()
+            .any(|d| d["value"]["value"].as_f64() == Some(73.0)),
+        "{live}"
+    );
     let second = html.rfind("<p ").expect("second p");
     assert!(
         live["style"]
@@ -1522,6 +1528,102 @@ fn static_document_removing_same_tag_sibling_preserves_the_survivor_source() {
                 .is_some_and(|v| v >= second as u64)),
         "{live}"
     );
+}
+
+#[test]
+fn static_document_script_counts_follow_the_selected_time() {
+    for (before, after, present) in [
+        ("document.head.append(sheet);", "sheet.remove()", true),
+        ("", "document.head.append(sheet)", false),
+    ] {
+        let dir = tempfile::tempdir().expect("dir");
+        let script = format!(
+            "const sheet = document.createElement('style'); sheet.textContent='#tab{{width:37px}}'; {before} setTimeout(()=>{{{after}}},1500);"
+        );
+        write_static_fixture(dir.path(), &script, r#"<script src="./site.js"></script>"#);
+        for (time, visible) in [("500", present), ("1500", !present)] {
+            let report = dir.path().join(format!("{time}.json"));
+            let out = dir.path().join(format!("out-{time}.json"));
+            let (response, stderr) = run_static_expand(
+                dir.path(),
+                &out,
+                &[
+                    "--execute",
+                    "--execute-time-ms",
+                    time,
+                    "--execution-report",
+                    report.to_str().expect("path"),
+                ],
+            );
+            assert_eq!(
+                response["execution"]["status"], "executed",
+                "{time} {script} {response} {stderr}"
+            );
+            let raw: Value =
+                serde_json::from_slice(&fs::read(&report).expect("report")).expect("json");
+            assert_eq!(
+                raw["documentScripts"]["connectedGeneratedCount"],
+                u64::from(visible)
+            );
+            assert_eq!(
+                raw["documentScripts"]["addedElementCount"],
+                u64::from(present || visible)
+            );
+            let expanded = expanded_root(&out, "index.html#document");
+            let tab = find_element_by_tag(&expanded, "button").expect("tab");
+            assert_eq!(
+                style_entries(tab, "width")
+                    .iter()
+                    .any(|x| x["value"]["value"].as_f64() == Some(37.0)),
+                visible,
+                "{time} {tab}"
+            );
+        }
+    }
+}
+
+#[test]
+fn static_document_cssom_changes_replace_selector_results_but_keep_inline_style() {
+    for (script, width) in [
+        (
+            "document.styleSheets[0].insertRule('#tab {width: 81px}', 1)",
+            Some(81.0),
+        ),
+        ("document.styleSheets[0].disabled=true", None),
+        (
+            "const adopted = new CSSStyleSheet(); adopted.insertRule('#tab {width: 52px}', 0); document.adoptedStyleSheets = [adopted]",
+            Some(52.0),
+        ),
+        ("document.body.classList.add('active')", Some(27.0)),
+    ] {
+        let dir = tempfile::tempdir().expect("dir");
+        write_static_fixture(
+            dir.path(),
+            script,
+            r#"<style>#tab{width:27px}</style><script src="./site.js"></script>"#,
+        );
+        let out = dir.path().join("out.json");
+        let (response, stderr) = run_static_expand(dir.path(), &out, &["--execute"]);
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{response} {stderr}"
+        );
+        let expanded = expanded_root(&out, "index.html#document");
+        let tab = find_element_by_tag(&expanded, "button").expect("tab");
+        let widths = style_entries(tab, "width");
+        assert_eq!(widths.len(), usize::from(width.is_some()), "{script} {tab}");
+        assert_eq!(
+            widths.first().and_then(|d| d["value"]["value"].as_f64()),
+            width,
+            "{script} {tab}"
+        );
+        assert!(
+            style_entries(tab, "marginTop")
+                .iter()
+                .any(|d| d["value"]["value"].as_f64() == Some(10.0)),
+            "{script} {tab}"
+        );
+    }
 }
 
 #[test]

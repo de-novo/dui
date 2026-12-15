@@ -3065,7 +3065,16 @@ fn model_with_executed_root(
         ]
         .iter()
         .all(|key| execution["documentScripts"][key].as_u64() == Some(0))
-            && paths.iter().all(|(current, original)| current == original);
+            && paths.iter().all(|(current, original)| current == original)
+            && execution["stylesheets"].as_array().is_some_and(|sheets| {
+                sheets.iter().all(|sheet| {
+                    matches!(sheet["kind"].as_str(), Some("style" | "link"))
+                        && sheet["initial"] == true
+                        && sheet["runtimeModified"] == false
+                        && sheet["disabled"] == false
+                        && sheet["status"] == "readable"
+                })
+            });
         copy_static_document_evidence(&mut root, &evidence, &paths, stable_context);
     }
     // Hash the same wire representation as before decoding the untrusted root.
@@ -3103,6 +3112,37 @@ fn model_with_executed_root(
     };
     append_file_if_missing(&mut converted.files, &execution_bytes);
     dui_expand::select_page_styles(&mut converted, &selected.id).map_err(|e| e.to_string())?;
+    // A proven static document can deliberately disable every sheet. The
+    // empty runtime cascade then accounts for those map-time observations.
+    // Keep incomplete documents and unreadable or missing sheets conservative.
+    if static_document
+        && !fragment_static_root
+        && execution["stylesheets"].as_array().is_some_and(|sheets| {
+            !sheets.is_empty()
+                && sheets.iter().all(|sheet| {
+                    sheet["initial"] == true
+                        && sheet["disabled"] == true
+                        && sheet["status"] == "readable"
+                })
+        })
+        && let Some(document) = &mut converted.document_style
+    {
+        for evidence in &mut document.style_evidence {
+            if converted
+                .screens
+                .iter()
+                .any(|screen| screen.component == component && screen.id == evidence.screen)
+            {
+                evidence.observed.retain(|kind| {
+                    matches!(
+                        kind,
+                        sm::StyleEvidenceKind::IncompleteDocument
+                            | sm::StyleEvidenceKind::StyleAttribute
+                    )
+                });
+            }
+        }
+    }
     converted.diagnostics.push(sm::Diagnostic {
         code: "browserless-execution".to_owned(),
         message: "Component root replaced by the settled browserless DOM; per-element data-dui-provenance attributes carry source-map/component-marker confidence.".to_owned(),

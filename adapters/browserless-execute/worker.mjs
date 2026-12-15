@@ -478,8 +478,9 @@ process.on('uncaughtException', (error) => {
 process.on('unhandledRejection', (reason) => {
   recordUncaughtError('unhandledRejection', reason);
 });
-const initialStylesheetOwners = new WeakSet(
-  [...window.document.querySelectorAll('style, link')].filter((node) => stylesheetOwner(node)),
+const initialStylesheetOwners = new WeakMap(
+  [...window.document.querySelectorAll('style, link')].filter(stylesheetOwner)
+    .map((node) => [node, Boolean(node.sheet?.disabled ?? node.disabled)]),
 );
 
 function stylesheetOwner(node) {
@@ -804,6 +805,7 @@ function captureExecutionTimeSnapshot(kind, timeMs) {
     images: media.images,
     canvases: collectCanvases(),
     tree: serializeDocumentTree(true),
+    documentMutations: documentMutationEvidence(),
     stylesheets: collectStylesheets(),
     measurementReadCount,
     measurementReadsTruncated,
@@ -7150,6 +7152,7 @@ function declaredStylesheetText(href) {
 }
 
 function linkedStylesheetEvidence(node, sheet) {
+  if (cssomModifiedSheets.has(sheet)) return cssomStylesheetText(sheet);
   const href = node.getAttribute('href') ?? '';
   const file = href ? resolveLocal(href) : null;
   if (file) {
@@ -7214,12 +7217,12 @@ function collectStylesheets() {
     const evidence = kind === 'link' ? linkedStylesheetEvidence(node, sheet) : styleElementEvidence(node, sheet);
     const initialEvidence = initialStyleEvidence.get(node);
     const initial = initialStylesheetOwners.has(node);
-    const runtimeModified = Boolean(
-      initial
-        && kind === 'style'
-        && initialEvidence
-        && initialEvidence.cssText !== evidence.cssText,
-    );
+    const disabled = Boolean(sheet?.disabled ?? node.disabled);
+    const runtimeModified = Boolean(initial && (
+      cssomModifiedSheets.has(sheet)
+      || initialStylesheetOwners.get(node) !== disabled
+      || (kind === 'style' && initialEvidence && initialEvidence.cssText !== evidence.cssText)
+    ));
     out.push({
       order: index,
       kind,
@@ -7227,7 +7230,7 @@ function collectStylesheets() {
       resolvedHref: kind === 'link' && node.getAttribute('href') ? new URL(node.getAttribute('href'), baseUrl).href : undefined,
       ownerXpath: xpath(node),
       media: stylesheetMedia(sheet, node),
-      disabled: Boolean(sheet?.disabled ?? node.disabled),
+      disabled,
       initial,
       runtimeModified,
       initialCssText: initialEvidence?.cssText,
@@ -7686,6 +7689,20 @@ function countElements(node) {
 // held since parsing can prove that the inserted element came from the shell.
 const generatedInsertions = new WeakSet();
 let distinctGeneratedCount = 0;
+function documentMutationEvidence() {
+  if (!documentScriptsMode) return undefined;
+  let connectedGeneratedCount = 0;
+  if (distinctGeneratedCount) {
+    for (const element of window.document.querySelectorAll('*')) {
+      if (generatedInsertions.has(element)) connectedGeneratedCount += 1;
+    }
+  }
+  return {
+    ...documentScriptMutations,
+    connectedGeneratedCount,
+    detachedGeneratedCount: distinctGeneratedCount - connectedGeneratedCount,
+  };
+}
 // A detached, passive layout probe must already be gone when the observer
 // sees the insertion. A node surviving even one checkpoint cannot qualify
 // later merely by disappearing. Live generated CSS is verified by the host.
@@ -8111,12 +8128,6 @@ await hostTaskBoundary();
 await memoryCheckpoint('before-serialization');
 documentScriptObserver?.disconnect();
 for (const timer of virtualTimers.values()) notePostSettleTime(timer.stateTime);
-let connectedGeneratedCount = 0;
-if (distinctGeneratedCount) {
-  for (const element of window.document.querySelectorAll('*')) {
-    if (generatedInsertions.has(element)) connectedGeneratedCount += 1;
-  }
-}
 const finalMedia = serializeMediaEvidence();
 const finalStylesheets = collectStylesheets();
 const finalCanvases = collectCanvases();
@@ -8319,9 +8330,7 @@ const result = {
     : undefined,
   documentScripts: documentScriptsMode
     ? {
-        ...documentScriptMutations,
-        connectedGeneratedCount,
-        detachedGeneratedCount: distinctGeneratedCount - connectedGeneratedCount,
+        ...(selectedSnapshot?.documentMutations ?? documentMutationEvidence()),
         executedInlineScriptCount: documentScriptCounts.inline,
         executedExternalScriptCount: documentScriptCounts.external,
         failures: documentScriptFailures,
