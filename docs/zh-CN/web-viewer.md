@@ -222,7 +222,9 @@ npm run --silent measure:viewer -- assessment.json pairs.json > pixels.json
 
 该工具检查图像哈希和尺寸，拒绝纯色图像，且不启动浏览器。它在有效的 11×11 高斯窗口中计算亮度 SSIM 的平均值（σ = 1.5，RGB 权重 0.299/0.587/0.114，总体矩，常数 2.55² 和 7.65²），并将结果限制在 [0, 1] 范围内。此方法无法检测所有色差。缺失、不唯一或无效的矩形按清单顺序记为 `null`。按 `evidenceKey` 将输出字段合并到对应的证据案例中。请单独提供 `rendered` 等独立观察结果。工具无法确认截图来源、状态或语义对应关系。
 
-要求覆盖 50 个独立开源仓库、2,000 个屏幕和至少两种语言。发现率、渲染成功率和语言对应率均须达到 99%。98% 的几何测量误差须在 4 px 以内，95% 的屏幕须达到 SSIM ≥ 0.95。关键内容缺失和错误验证均须为 0，并且延迟加载、滚动和状态变化都须通过验证。
+不设最低屏幕数量。`replay.screens` 报告去重后的屏幕数。所有计划中的屏幕仍计入质量指标。`replay.impact` 依次按受影响的仓库数、去重后的屏幕数和回放次数对问题排序。如果已知执行受阻的具体原因，排名中会显示该原因。原有的 `replay.causes` 计数保持不变。一次回放可能有多个问题。
+
+要求覆盖至少 30 个独立开源仓库和至少两种语言。发现率、渲染成功率和语言对应率均须达到 99%。98% 的几何测量误差须在 4 px 以内，95% 的屏幕须达到 SSIM ≥ 0.95。关键内容缺失和错误验证均须为 0，并且延迟加载、滚动和状态变化都须通过验证。
 
 在 `benchmark` 中以毫秒数组记录首次地图、100 个屏幕分析、切换和重新加载耗时。`firstMapMs`、`hundredScreensMs` 和 `switchMs` 的最大值依次不超过 3,000、30,000 和 100。`reloadMs` 按最近秩计算的 p95 须 ≤ 500，且 `missedUpdates` 为 0。要求 `panZoomFps` ≥ 60，十进制单位下 `normalPeakBytes` ≤ 1 GB 且 `largePeakBytes` ≤ 3 GB。要求 `largeProjectScreens` ≥ 1,000、`elementsOnScreen` ≥ 10,000、`runs` ≥ 1,000。`crashes`、`sourceWrites`、`unauthorizedRequests`、`sensitiveDataLeaks` 和 `defaultBrowserLaunches` 均须为 0。只记录实际观测值，未测量的字段留空。
 

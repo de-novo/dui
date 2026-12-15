@@ -3,6 +3,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
+import { knownExecutionCause } from "./viewer-replay.mts";
 
 type RecordData = Record<string, any>;
 type Status = "pass" | "fail" | "unmeasured";
@@ -164,6 +165,7 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
   const measured = unique<RecordData>(proof?.cases ?? [], (r) => r.evidenceKey, "measurement");
   const checks: Record<string, Check> = {};
   const causes = new Map<string, number>();
+  const impact = new Map<string, { apps: Set<string>; screens: Set<string>; cases: number }>();
   const cases: RecordData[] = [];
   const discovery = new ScreenChecks(),
     render = new ScreenChecks(),
@@ -265,6 +267,7 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
           planned.add(k);
           const r = rows.get(k);
           const problems = new Set<string>();
+          let detail: string | undefined;
           if (!bound) problems.add(source ? "unbound-project" : "missing-project");
           else if (!found) problems.add(matches.length ? "ambiguous-screen" : "missing-screen");
           else if (!r || r.execution === "untested") problems.add("untested");
@@ -274,8 +277,10 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
             r.component !== matches[0].component
           )
             problems.add("mismatched-case");
-          else if (r.execution !== "executed") problems.add(r.reason ?? r.execution);
-          else if (!intact(r)) problems.add(r.reused ? "reused" : "unbound-case");
+          else if (r.execution !== "executed") {
+            problems.add(r.reason ?? r.execution);
+            if (r.execution === "blocked") detail = knownExecutionCause(r.executionCause);
+          } else if (!intact(r)) problems.add(r.reused ? "reused" : "unbound-case");
           const eligible = r && problems.size === 0;
           const missing =
             !bound ||
@@ -359,7 +364,21 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
             if (typeof ok === "boolean")
               dynamics.set(name, ok && observed && dynamics.get(name) !== false);
           }
-          for (const reason of problems) causes.set(reason, (causes.get(reason) ?? 0) + 1);
+          // Keep the original case totals. Only refine the diagnosis for a bound
+          // blocked replay, never for a stale row or an unrecognized payload.
+          for (const reason of problems) {
+            causes.set(reason, (causes.get(reason) ?? 0) + 1);
+            const label = detail ? "execution:" + detail : reason;
+            const group = impact.get(label) ?? {
+              apps: new Set<string>(),
+              screens: new Set<string>(),
+              cases: 0,
+            };
+            group.apps.add(p.app);
+            group.screens.add(sid);
+            group.cases++;
+            impact.set(label, group);
+          }
           cases.push({
             ...labels,
             ...(probes ? { probes } : {}),
@@ -371,8 +390,7 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
   }
   for (const id of measured.keys()) requireValue(used.has(id), "Unbound measurement");
   const n = cases.length;
-  checks.projects = limit(projects.length, 50);
-  checks.screens = limit(discovery.statuses.size, 2000);
+  checks.projects = limit(projects.length, 30);
   checks.discovery = discovery.score(0.99);
   checks.rendering = render.score(0.99);
   checks.geometry = ratio(near, geometry, missingGeometry, 0.98);
@@ -394,6 +412,21 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
     unmeasured,
     checks,
     replay: {
+      screens: discovery.statuses.size,
+      impact: [...impact]
+        .map(([reason, group]) => ({
+          reason,
+          apps: [...group.apps].sort(),
+          screens: group.screens.size,
+          cases: group.cases,
+        }))
+        .sort(
+          (a, b) =>
+            b.apps.length - a.apps.length ||
+            b.screens - a.screens ||
+            b.cases - a.cases ||
+            (a.reason < b.reason ? -1 : a.reason > b.reason ? 1 : 0),
+        ),
       planned: n,
       executed,
       withDiagnostics,

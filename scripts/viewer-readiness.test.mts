@@ -102,11 +102,11 @@ function example(apps = 1, screens = 1) {
   return { plan, report, proof, initial };
 }
 
-test("6,000 cases cover 2,000 unique screens and exact threshold boundaries", () => {
+test("a large inventory keeps one vote per screen and exact quality boundaries", () => {
   const { plan, report, proof } = example(50, 40);
   const result = evaluate(plan, [report], proof);
   assert.equal(result.replay.executed, 6000);
-  assert.equal(result.checks.screens.actual, 2000);
+  assert.equal(result.replay.screens, 2000);
   assert.equal(result.checks.reloadP95Ms.actual, 500);
   assert.equal(result.ready, true);
   proof.cases[0].criticalMissing = 1;
@@ -123,6 +123,48 @@ test("6,000 cases cover 2,000 unique screens and exact threshold boundaries", ()
     "runs",
     "sourceWrites",
   ]);
+});
+
+test("30 independent repositories suffice without a screen quota, 29 do not", () => {
+  for (const n of [29, 30, 31]) {
+    const { plan, report, proof, initial } = example(n, 2);
+    const result = evaluate(plan, [report], proof);
+    assert.equal(result.checks.projects.target, 30);
+    assert.equal(result.ready, n >= 30);
+    assert.deepEqual(result.failed, n < 30 ? ["projects"] : []);
+    assert.equal(result.replay.screens, n * 2);
+    assert.equal("screens" in result.checks, false);
+    assert.equal(initial.ready, false);
+    proof.benchmark.largeProjectScreens = 999;
+    assert.equal(evaluate(plan, [report], proof).checks.largeProjectScreens.status, "fail");
+  }
+});
+
+test("shared causes rank by distinct repositories then screens, retaining raw case totals", () => {
+  const { plan, report } = example(2, 4);
+  for (const r of report.rows) {
+    if (r.route === "/0" || r.app === "app0") {
+      r.execution = "blocked";
+      r.reason = "execution-input-missing";
+      r.executionCause = r.route === "/0" ? "script-origin" : "script-file";
+    }
+  }
+  const result = evaluate(plan, [report]);
+  assert.equal(result.replay.causes["execution-input-missing"], 15);
+  assert.deepEqual(result.replay.impact, [
+    { reason: "execution:script-origin", apps: ["app0", "app1"], screens: 2, cases: 6 },
+    { reason: "execution:script-file", apps: ["app0"], screens: 3, cases: 9 },
+  ]);
+  report.rows[0].executionCause = "private/untrusted";
+  report.rows[1].build = hash("stale");
+  const changed = evaluate(plan, [report]).replay.impact;
+  assert.equal(changed[0].cases, 4);
+  assert.equal(
+    changed.some((g) => g.reason.includes("private")),
+    false,
+  );
+  assert.equal(changed.find((g) => g.reason === "mismatched-case")?.cases, 1);
+  assert.equal(changed.find((g) => g.reason === "execution-input-missing")?.cases, 1);
 });
 
 test("an execution alone never proves rendering, safety or performance", () => {
@@ -183,7 +225,7 @@ test("extra states and locale variants add checks without multiplying screens", 
   plan.projects[0].screens.push({ ...original, route: "/ko", locale: "ko", times: [] });
   const result = evaluate(plan, [report]);
   assert.equal(result.replay.planned, 9);
-  assert.equal(result.checks.screens.actual, 1);
+  assert.equal(result.replay.screens, 1);
   assert.equal(result.checks.discovery.status, "fail");
   assert.equal(result.checks.discovery.total, 1);
 });
