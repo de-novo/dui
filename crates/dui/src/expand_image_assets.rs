@@ -1,3 +1,4 @@
+use dui_core::source_model::{Node, SourceModel};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
@@ -196,6 +197,10 @@ fn served_image_path(served_root: &Path, url_path: &str) -> Option<(PathBuf, &'s
 
 fn served_root_of(model: &Value) -> Option<PathBuf> {
     let root = model.get("executedDocument")?.get("servedRoot")?.as_str()?;
+    served_root_path(root)
+}
+
+fn served_root_path(root: &str) -> Option<PathBuf> {
     url::Url::parse(root).ok()?.to_file_path().ok()
 }
 
@@ -457,12 +462,15 @@ fn project_root_near_model(model_path: &Path) -> Option<PathBuf> {
 /// deterministic layout feedback needs the same intrinsic evidence before it can
 /// answer those measurements. Resolution, containment, digest, size, and magic
 /// validation are identical to materialization; only the file copies are skipped.
-pub fn annotate_intrinsic_dimensions(model: &mut Value, model_path: &Path) {
+pub fn annotate_intrinsic_dimensions(model: &mut SourceModel, model_path: &Path) {
     let Some(archive) = parent_directory(model_path) else {
         return;
     };
     let project = project_root_near_model(model_path);
-    let served_root = served_root_of(model);
+    let served_root = model
+        .executed_document
+        .as_ref()
+        .and_then(|doc| served_root_path(&doc.served_root));
     let mut materializer = Materializer {
         project,
         served_root,
@@ -476,11 +484,32 @@ pub fn annotate_intrinsic_dimensions(model: &mut Value, model_path: &Path) {
         written_names: BTreeSet::new(),
     };
     let mut outcome = MaterializeOutcome::default();
-    if let Some(components) = model.get_mut("components").and_then(Value::as_array_mut) {
-        for component in components {
-            if let Some(root) = component.get_mut("root") {
-                materialize_node(root, &mut materializer, &mut outcome);
-            }
+    for component in &mut model.components {
+        annotate_node(&mut component.root, &mut materializer, &mut outcome);
+    }
+}
+
+// Share all validation and ordering with publication. Only give the JSON
+// materializer the props it can update, never the node's styles or descendants.
+fn annotate_node(
+    node: &mut Node,
+    materializer: &mut Materializer,
+    outcome: &mut MaterializeOutcome,
+) {
+    if let Node::Element(element) = node
+        && (element.tag == "img" || element.props.contains_key("assetSrc"))
+        && let Ok(props) = serde_json::to_value(&element.props)
+    {
+        let mut image = serde_json::json!({"kind":"element", "tag":element.tag, "props":props});
+        materialize_node(&mut image, materializer, outcome);
+        if let Ok(updated) = serde_json::from_value(image["props"].take()) {
+            element.props = updated;
+        }
+    }
+    // Like materialize_node, follow direct children only, never unresolved arms.
+    if !matches!(node, Node::Branch(_)) {
+        for child in node.children_mut() {
+            annotate_node(child, materializer, outcome);
         }
     }
 }
@@ -608,6 +637,44 @@ mod tests {
 
     fn model(src: &str) -> Value {
         json!({"components":[{"root":{"kind":"element","tag":"img","props":{"src":{"kind":"literal","value":src}},"children":[]}}]})
+    }
+
+    #[test]
+    fn feedback_matches_published_image_props_without_writing_assets() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let project = dir.path().join("public");
+        fs::create_dir(&project).expect("project");
+        fs::write(project.join("image.png"), png(31, 17)).expect("image");
+        let served = url::Url::from_directory_path(&project).expect("served root");
+        let location = json!({"file":"src/app.ts","line":1,"column":1,"start":0,"end":1});
+        let mut wire = json!({
+            "schemaVersion":1, "extractor":{"name":"test","version":"0"},
+            "files":[], "screens":[], "motion":[], "itemSchemas":[], "tokens":[],
+            "edges":[], "diagnostics":[], "mockValues":[],
+            "executedDocument":{"url":"https://example.test/","servedRoot":served.as_str()},
+            "components":[{"id":"x","name":"X","location":location,
+                "root":{"kind":"fragment","id":"root","location":location,"children":[
+                    {"kind":"element","id":"image","tag":"img","location":location,"props":{
+                        (crate::browserless_expand::EXECUTED_IMAGE_PATH_PROP):{"kind":"literal","value":"/image.png"},
+                        "alt":{"kind":"literal","value":"sample"}}},
+                    {"kind":"element","id":"broken","tag":"div","location":location,"props":{
+                        "assetSrc":{"kind":"literal","value":"missing.png"}}}
+                ]}}]
+        });
+        let mut typed: SourceModel = serde_json::from_value(wire.clone()).expect("typed model");
+        let path = dir.path().join("source-model.json");
+        annotate_intrinsic_dimensions(&mut typed, &path);
+        assert_eq!(fs::read_dir(dir.path()).expect("archive").count(), 1);
+        let measured = serde_json::to_value(&typed).expect("feedback");
+        let children = &measured["components"][0]["root"]["children"];
+        assert_eq!(children[0]["props"]["intrinsicWidth"]["value"], 31);
+        assert_eq!(children[0]["props"]["intrinsicHeight"]["value"], 17);
+        assert!(children[1]["props"].get("assetSrc").is_none());
+        materialize_expanded_model(&mut wire, &path, Some(&dir.path().join("out.json")));
+        assert_eq!(
+            typed,
+            serde_json::from_value::<SourceModel>(wire).expect("published")
+        );
     }
 
     #[test]
