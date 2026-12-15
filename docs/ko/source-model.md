@@ -454,7 +454,7 @@ v1 스키마는 `backgroundClip`과 최대 512자의 선택 문자열 `unmodeled
 | --- | --- | --- |
 | Layout | `direction` | `row`, `column`, `row-reverse`, `column-reverse`, `overlay` |
 | | `alignItems` | `start`, `center`, `end`, `stretch`, `baseline` |
-| | `justifyContent` | `start`, `center`, `end`, `spaceBetween`, `spaceAround`, `spaceEvenly` |
+| | `justifyContent` | `start`, `center`, `end`, `stretch`, `spaceBetween`, `spaceAround`, `spaceEvenly` |
 | | `wrap` | `wrap`, `nowrap` |
 | | `grow` | number |
 | Spacing | `gap`, `paddingTop`, `paddingBottom`, `paddingStart`, `paddingEnd` | length |
@@ -469,6 +469,8 @@ v1 스키마는 `backgroundClip`과 최대 512자의 선택 문자열 `unmodeled
 | | `lineHeight` | length 또는 number |
 | | `textAlign` | `start`, `center`, `end`, `justify` |
 | Radius and border | `borderRadius`, `borderWidth` | length |
+
+`justifyContent`의 `stretch` 키워드는 리더가 `JustifyContentStretch`를 지원해야 한다. 플렉스 항목은 역방향을 포함해 주축 시작점에 모이고, 그리드에서는 남는 공간을 늘릴 수 있는 자동 트랙에 분배한다.
 
 추가 v1 스타일 어휘는 다음 속성을 더한다. 기존 어휘와 같이 모든 속성이 `unresolved`를 받고 `inherit`은 공통 keyword다. 속성이 없으면 "명시 없음"이며 새 기본값은 없다.
 

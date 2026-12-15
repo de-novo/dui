@@ -5335,7 +5335,9 @@ impl<'a> Builder<'a> {
             match keyword(&style.values, property) {
                 Some("center") => Some("center".to_owned()),
                 Some("end" | "flex-end") => (!reversed_row).then(|| "right".to_owned()),
-                Some("start" | "flex-start") | None if reversed_row => Some("right".to_owned()),
+                Some("start" | "flex-start" | "stretch") | None if reversed_row => {
+                    Some("right".to_owned())
+                }
                 _ => None,
             }
         } else {
@@ -5353,7 +5355,9 @@ impl<'a> Builder<'a> {
                 Some("end" | "flex-end") => {
                     Some(if reversed_column { "start" } else { "end" }.to_owned())
                 }
-                Some("start" | "flex-start") | None if reversed_column => Some("end".to_owned()),
+                Some("start" | "flex-start" | "stretch") | None if reversed_column => {
+                    Some("end".to_owned())
+                }
                 other => other.map(str::to_owned),
             }
         } else {
@@ -12745,6 +12749,67 @@ mod tests {
             let (tree, facts) = contained_layout(root, &ids);
             assert_eq!(tree, normal, "{mode}");
             assert!(!facts["contained"].inline_size_contained, "{mode}");
+        }
+    }
+
+    #[test]
+    fn content_stretch_distributes_grid_space_but_keeps_flex_main_start() {
+        use sm::StyleProperty as P;
+        let mut grid = test_grid(&["a", "b"]);
+        grid.style.extend([
+            declaration(P::GridAutoFlow, keyword("column")),
+            declaration(P::JustifyContent, keyword("stretch")),
+        ]);
+        let tree = layout_test_tree(grid);
+        assert_eq!(box_by_id(&tree, "a").width, 150.0);
+        assert_eq!(box_by_id(&tree, "b").x, 150.0);
+        for (direction, x, y) in [
+            ("row", 0., 0.),
+            ("row-reverse", 160., 0.),
+            ("column", 0., 0.),
+            ("column-reverse", 0., 80.),
+        ] {
+            let mut child = element("item", "div", vec![]);
+            child.style.extend([
+                declaration(P::Width, px(40.)),
+                declaration(P::Height, px(20.)),
+            ]);
+            let mut parent = element("parent", "div", vec![sm::Node::Element(child)]);
+            parent.style.extend([
+                declaration(P::Display, keyword("flex")),
+                declaration(P::Direction, keyword(direction)),
+                declaration(P::Width, px(200.)),
+                declaration(P::Height, px(100.)),
+                declaration(P::JustifyContent, keyword("stretch")),
+            ]);
+            let tree = layout_test_tree(parent);
+            let item = box_by_id(&tree, "item");
+            assert_eq!(
+                (item.x, item.y, item.width, item.height),
+                (x, y, 40., 20.),
+                "{direction}"
+            );
+
+            let mut text = sized_text_root("text", "aa", 100.);
+            text.style.extend([
+                declaration(P::Display, keyword("inline-flex")),
+                declaration(P::Direction, keyword(direction)),
+                declaration(P::Height, px(40.)),
+                declaration(P::LineHeight, px(20.)),
+                declaration(P::JustifyContent, keyword("stretch")),
+            ]);
+            let tree = layout_test_tree(text);
+            let line = &box_by_id(&tree, "text").text_lines[0];
+            let left = if direction == "row-reverse" { 89.6 } else { 0. };
+            let top = if direction == "column-reverse" {
+                20.
+            } else {
+                0.
+            };
+            assert!(
+                (line.x - left).abs() < 0.01 && (line.y - top).abs() < 0.01,
+                "{direction} {line:?}"
+            );
         }
     }
 

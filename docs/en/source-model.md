@@ -543,7 +543,7 @@ An element's `style` is a list of declarations. Each has a `property`, a `value`
 | --- | --- | --- |
 | Layout | `direction` | `row`, `column`, `row-reverse`, `column-reverse`, `overlay` |
 | | `alignItems` | `start`, `center`, `end`, `stretch`, `baseline` |
-| | `justifyContent` | `start`, `center`, `end`, `spaceBetween`, `spaceAround`, `spaceEvenly` |
+| | `justifyContent` | `start`, `center`, `end`, `stretch`, `spaceBetween`, `spaceAround`, `spaceEvenly` |
 | | `wrap` | `wrap`, `nowrap` |
 | | `grow` | number |
 | Spacing | `gap`, `paddingTop`, `paddingBottom`, `paddingStart`, `paddingEnd` | length |
@@ -559,6 +559,8 @@ An element's `style` is a list of declarations. Each has a `property`, a `value`
 | | `lineHeight` | length, number or `normal` |
 | | `textAlign` | `start`, `center`, `end`, `justify` |
 | Radius and border | `borderRadius`, `borderWidth` | length |
+
+The keyword `stretch` for `justifyContent` requires the `JustifyContentStretch` reader feature. It packs flex items at the main start, including reversed directions, and distributes spare space to eligible automatic grid tracks.
 
 `display` accepts `grid`, `flex`, `inline-flex`, `block`, `inline`, `inline-block`, `inline-grid`, `contents`, `table`, `table-cell`, `table-row`, `table-row-group`, `table-header-group`, `table-footer-group`, `table-caption`, `list-item` and `none`. The table display keywords are neutral box roles; native renderers may approximate unsupported table internals but must not treat absence as evidence of one.
 

@@ -2236,7 +2236,7 @@ pub fn alignment_keyword(name: &str, value: &str) -> Option<&'static str> {
         ("justify-content" | "align-content", "start" | "flex-start") => Some("start"),
         ("justify-content" | "align-content", "end" | "flex-end") => Some("end"),
         ("justify-content" | "align-content", "center") => Some("center"),
-        ("align-content", "stretch") => Some("stretch"),
+        ("justify-content" | "align-content", "stretch") => Some("stretch"),
         ("align-content", "baseline") => Some("baseline"),
         ("justify-content" | "align-content", "space-between") => Some("spaceBetween"),
         ("justify-content" | "align-content", "space-around") => Some("spaceAround"),
