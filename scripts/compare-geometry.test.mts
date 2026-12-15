@@ -353,6 +353,16 @@ test("an unverified (layout-read-unknown) screen has no compared geometry, not e
       assert.equal(row.unverified, "never-settled time-dependent", JSON.stringify(row));
       assert.equal(row.renderer, undefined, JSON.stringify(row));
     }
+
+    const animated = geometry([
+      { code: "script-animation-unverified", message: "unplayed keyframes" },
+    ]);
+    assert.deepEqual(animated.verification, {
+      status: "unverified",
+      reason: "script-animation-unverified",
+    });
+    assert.equal(animated.summary.compared, 0);
+    assert.equal(animated.summary.unverifiedScriptAnimation, report.rows.length);
   } finally {
     rmSync(stage, { recursive: true, force: true });
   }

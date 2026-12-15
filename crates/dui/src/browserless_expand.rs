@@ -2857,6 +2857,16 @@ fn model_with_executed_root(
             location: None,
         });
     }
+    if let Some(count) = execution["scriptAnimationCount"]
+        .as_u64()
+        .filter(|n| *n > 0)
+    {
+        converted.diagnostics.push(sm::Diagnostic {
+            code: SCRIPT_ANIMATION_UNVERIFIED.to_owned(),
+            message: format!("The executor tracked {count} script animation(s) without interpolating keyframes. Intermediate reads and their effects are unverified. No row of this screen is compared."),
+            location: None,
+        });
+    }
     Ok(converted)
 }
 
@@ -2866,6 +2876,7 @@ fn model_with_executed_root(
 const LAYOUT_READ_TAINT_ATTRIBUTE: &str = "data-dui-layout-read";
 /// Diagnostic code and `unverified` reason of a layout-read-tainted settled screen.
 const LAYOUT_READ_UNKNOWN: &str = "layout-read-unknown";
+const SCRIPT_ANIMATION_UNVERIFIED: &str = "script-animation-unverified";
 /// Diagnostic code and `unverified` reason of the combined output of an execution that never
 /// reached the quiet-settle condition. The per-element `time-dependent` markers still explain
 /// which observed mutations participate, but timer chains can change text, attributes, structure,
@@ -8031,7 +8042,11 @@ pub fn executed_verification(expanded_model: &Value) -> Option<Value> {
         .find(|diagnostic| {
             matches!(
                 diagnostic.get("code").and_then(Value::as_str),
-                Some(LAYOUT_READ_UNKNOWN | NEVER_SETTLED_TIME_DEPENDENT)
+                Some(
+                    LAYOUT_READ_UNKNOWN
+                        | NEVER_SETTLED_TIME_DEPENDENT
+                        | SCRIPT_ANIMATION_UNVERIFIED
+                )
             )
         })?;
     let reason = diagnostic.get("code").and_then(Value::as_str)?;

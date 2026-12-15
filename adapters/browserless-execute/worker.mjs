@@ -734,6 +734,7 @@ function captureExecutionTimeSnapshot(kind, timeMs) {
     },
     html: window.document.documentElement.outerHTML,
     elementCount: countDocumentElements(),
+    scriptAnimationCount,
     images: media.images,
     canvases: collectCanvases(),
     tree: serializeDocumentTree(true),
@@ -1827,20 +1828,103 @@ if (!window.matchMedia) {
     };
   });
 }
-// Web Animations query (Web Animations 1, Animatable.getAnimations). The sandbox never plays
-// CSS transitions, CSS animations or script animations, so no element or document has a running
-// animation: the honest answer is an empty list. Code that feature-detects this query before
-// running its enter or leave hooks, or that waits for running animations to finish, then takes
-// the same path it takes in a browser once those animations are done. `Element.animate` stays
-// absent because answering it would mean playing keyframes.
-for (const prototype of [window.Element?.prototype, window.Document?.prototype]) {
-  if (prototype && typeof prototype.getAnimations !== 'function') {
-    Object.defineProperty(prototype, 'getAnimations', {
-      configurable: true,
-      writable: true,
-      value: function getAnimations() { return []; },
-    });
+// Drive finite script effects on the existing virtual clock.
+// Keyframes never write inline styles. The missing interpolation can affect
+// application reads, so even completed effects mark this execution unverified.
+const activeEffects = new Map();
+let scriptAnimationCount = 0;
+const effectTask = 'script-animation';
+const effectToken = Symbol();
+const maxScriptAnimations = 512;
+class ScriptAnimation extends window.EventTarget {
+  #task;
+  #state = 'running';
+  #completion;
+  #start = virtualNow;
+  #end;
+  #retain;
+  constructor(token, target, duration, id, retain) {
+    super();
+    if (token !== effectToken) throw new window.TypeError('Illegal constructor');
+    this.id = id;
+    this.onfinish = null;
+    this.oncancel = null;
+    this.#end = duration;
+    this.#retain = retain;
+    activeEffects.set(this, target);
+    this.#task = enqueueVirtualTask(() => this.#complete(false), { delay: duration, kind: effectTask });
   }
+  get playState() { return this.#state; }
+  get playbackRate() { return 1; }
+  get currentTime() {
+    if (this.#state === 'idle') return null;
+    return this.#state === 'finished' ? this.#end : virtualNow - this.#start;
+  }
+  get finished() {
+    if (!this.#completion) {
+      this.#completion = window.Promise.withResolvers();
+      if (this.#state === 'finished') this.#completion.resolve(this);
+    }
+    return this.#completion.promise;
+  }
+  #complete(cancelled) {
+    cancelVirtualTask(this.#task, [effectTask]);
+    if (cancelled || !this.#retain) activeEffects.delete(this);
+    this.#state = cancelled ? 'idle' : 'finished';
+    if (cancelled) {
+      this.#completion?.reject(new window.DOMException('Animation cancelled', 'AbortError'));
+      this.#completion = undefined;
+    } else {
+      this.#completion?.resolve(this);
+    }
+    const type = cancelled ? 'cancel' : 'finish';
+    enqueueVirtualTask(() => {
+      const event = new window.Event(type);
+      this.dispatchEvent(event);
+      if (typeof this['on' + type] === 'function') this['on' + type](event);
+    }, { kind: effectTask });
+  }
+  finish() {
+    if (this.#state !== 'finished') this.#complete(false);
+  }
+  cancel() {
+    if (this.#state !== 'idle') this.#complete(true);
+  }
+}
+Object.defineProperty(window.Element.prototype, 'animate', {
+  configurable: true, writable: true,
+  value: function animate(keyframes, options = {}) {
+    if (!(this instanceof window.Element)) throw new window.TypeError('Illegal invocation');
+    const timing = typeof options === 'number' ? { duration: options } : options ?? {};
+    const duration = timing.duration === 'auto' ? 0 : Number(timing.duration ?? 0);
+    const iterations = Number(timing.iterations ?? 1);
+    const end = Math.max(0, Number(timing.delay ?? 0) + duration * iterations + Number(timing.endDelay ?? 0));
+    if (!Number.isFinite(duration) || duration < 0 || Number.isNaN(iterations) || iterations < 0) {
+      throw new window.TypeError('Invalid animation duration or iteration count');
+    }
+    const fill = timing.fill ?? 'auto';
+    if (!Number.isFinite(end) || end > TIME_STATE_HORIZON_MS ||
+        !['none', 'auto', 'forwards', 'backwards', 'both'].includes(fill) || timing.timeline !== undefined ||
+        timing.pseudoElement != null || scriptAnimationCount >= maxScriptAnimations) {
+      throw new window.DOMException('Unsupported script animation timing or budget', 'NotSupportedError');
+    }
+    scriptAnimationCount++;
+    return new ScriptAnimation(effectToken, this, end, String(timing.id ?? ''), fill === 'both' || fill === 'forwards');
+  },
+});
+for (const prototype of [window.Element.prototype, window.Document.prototype]) {
+  Object.defineProperty(prototype, 'getAnimations', {
+    configurable: true, writable: true,
+    value: function getAnimations(options) {
+      const result = [];
+      for (const [animation, target] of activeEffects) {
+        if (target === this || ((this.nodeType === 9 || options?.subtree) && this.contains(target))) {
+          result.push(animation);
+        }
+      }
+      return result;
+    },
+  });
 }
 const layoutMeasurements = (() => {
   if (!measurementsPath) return { round: 0, boxes: {}, lookups: [] };
@@ -7456,6 +7540,7 @@ const result = {
   mount: mountEvidence(),
   storageReads: runtimeStorageReads,
   html: outputHtml,
+  scriptAnimationCount: selectedSnapshot?.scriptAnimationCount ?? scriptAnimationCount,
   images,
   canvases,
   tree: outputTree,

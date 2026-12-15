@@ -1395,6 +1395,7 @@ function main(): void {
     dropped: 0,
     unverifiedLayoutReadUnknown: 0,
     unverifiedNeverSettledTimeDependent: 0,
+    unverifiedScriptAnimation: 0,
   };
   const targetScreens = new Set(
     (model.screens ?? [])
@@ -1872,7 +1873,7 @@ ${dom.computed.backgroundSize}`
   const output = JSON.stringify(report, null, 2);
   if (options.out) writeFileSync(options.out, `${output}\n`);
   console.log(
-    `match ${counts.match}; wrong ${counts.wrong}; unresolved ${counts.unresolved}; unverified (layout read unknown) ${counts.unverifiedLayoutReadUnknown}; unverified (never-settled time-dependent) ${counts.unverifiedNeverSettledTimeDependent}; styleEvidenceMissing ${counts.styleEvidenceMissing}; styleEvidenceIncomplete ${counts.styleEvidenceIncomplete}; not-comparable ${counts.notComparable}; missing ${counts.missing}; dropped ${counts.dropped}; paired ${alignment.paired}/${modelWithParents.length}; unpaired model ${alignment.unpairedModel}, chrome ${alignment.unpairedChrome}; tag mismatches ${alignment.tagMismatches.length}; low confidence ${alignment.lowConfidence.length}; mean confidence ${alignment.meanConfidence.toFixed(2)}`,
+    `match ${counts.match}; wrong ${counts.wrong}; unresolved ${counts.unresolved}; unverified (layout read unknown) ${counts.unverifiedLayoutReadUnknown}; unverified (never-settled time-dependent) ${counts.unverifiedNeverSettledTimeDependent}; unverified (script animation) ${counts.unverifiedScriptAnimation}; styleEvidenceMissing ${counts.styleEvidenceMissing}; styleEvidenceIncomplete ${counts.styleEvidenceIncomplete}; not-comparable ${counts.notComparable}; missing ${counts.missing}; dropped ${counts.dropped}; paired ${alignment.paired}/${modelWithParents.length}; unpaired model ${alignment.unpairedModel}, chrome ${alignment.unpairedChrome}; tag mismatches ${alignment.tagMismatches.length}; low confidence ${alignment.lowConfidence.length}; mean confidence ${alignment.meanConfidence.toFixed(2)}`,
   );
   for (const row of report.wrong.slice(0, 80)) {
     console.log(

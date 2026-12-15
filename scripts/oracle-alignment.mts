@@ -66,10 +66,22 @@ export const NEVER_SETTLED_TIME_DEPENDENT = "never-settled-time-dependent";
 /** Row reason for every oracle row of such a screen. */
 export const NEVER_SETTLED_TIME_DEPENDENT_REASON = "never-settled time-dependent";
 
+export const SCRIPT_ANIMATION_UNVERIFIED = "script-animation-unverified";
+export const SCRIPT_ANIMATION_REASON = "script animation not interpolated";
+
 export type UnverifiedExecutionScreen = {
-  reason: typeof LAYOUT_READ_UNKNOWN | typeof NEVER_SETTLED_TIME_DEPENDENT;
-  rowReason: typeof LAYOUT_READ_UNKNOWN_REASON | typeof NEVER_SETTLED_TIME_DEPENDENT_REASON;
-  countKey: "unverifiedLayoutReadUnknown" | "unverifiedNeverSettledTimeDependent";
+  reason:
+    | typeof LAYOUT_READ_UNKNOWN
+    | typeof NEVER_SETTLED_TIME_DEPENDENT
+    | typeof SCRIPT_ANIMATION_UNVERIFIED;
+  rowReason:
+    | typeof LAYOUT_READ_UNKNOWN_REASON
+    | typeof NEVER_SETTLED_TIME_DEPENDENT_REASON
+    | typeof SCRIPT_ANIMATION_REASON;
+  countKey:
+    | "unverifiedLayoutReadUnknown"
+    | "unverifiedNeverSettledTimeDependent"
+    | "unverifiedScriptAnimation";
 };
 
 export type MeasurementColorScheme = "light" | "dark";
@@ -144,7 +156,7 @@ function stampedLayoutReadUnknown(node: Json): boolean {
 
 /** Screen-level execution evidence that makes every oracle row unverified. A layout-read-tainted
  * document may put any node on a branch Chrome never takes; a never-settled combined document
- * keeps values that depend on where the drain bound fell. In both cases oracle comparisons
+ * keeps values that depend on where the drain bound fell. Missing animation samples can also affect later reads. Oracle comparisons
  * exclude every row: none is compared, within 4px, wrong or unresolved. */
 export function unverifiedExecutionScreen(
   model: Json,
@@ -156,6 +168,13 @@ export function unverifiedExecutionScreen(
         reason: LAYOUT_READ_UNKNOWN,
         rowReason: LAYOUT_READ_UNKNOWN_REASON,
         countKey: "unverifiedLayoutReadUnknown",
+      };
+    }
+    if (diagnostic?.code === SCRIPT_ANIMATION_UNVERIFIED) {
+      return {
+        reason: SCRIPT_ANIMATION_UNVERIFIED,
+        rowReason: SCRIPT_ANIMATION_REASON,
+        countKey: "unverifiedScriptAnimation",
       };
     }
     if (diagnostic?.code === NEVER_SETTLED_TIME_DEPENDENT) {

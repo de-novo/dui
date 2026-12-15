@@ -1780,6 +1780,22 @@ async function main(): Promise<void> {
     assert.equal(neverSettled.label, "unverified (never-settled-time-dependent)");
     await cdp.closePage(neverSettledPage.page);
 
+    const animatedPage = await openModel(
+      cdp,
+      scratch,
+      "unverified-script-animation",
+      unverifiedScreenModel([{ code: "script-animation-unverified", message: "No interpolation" }]),
+      { component: "root", unresolvedLabels: false },
+    );
+    assert.equal(
+      await cdp.evaluate(
+        animatedPage.page,
+        "document.querySelector('.dui-unverified-screen')?.dataset.duiVerificationReason",
+      ),
+      "script-animation-unverified",
+    );
+    await cdp.closePage(animatedPage.page);
+
     const verifiedPage = await openModel(
       cdp,
       scratch,

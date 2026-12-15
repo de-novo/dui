@@ -1570,6 +1570,16 @@ test("audit excludes every row of an unverified (layout-read-unknown) screen fro
     assert.equal(neverSettled.counts.unverifiedNeverSettledTimeDependent, neverRows.length);
     assert.equal(neverSettled.counts.unverifiedLayoutReadUnknown, 0);
     assert.equal(neverSettled.counts.wrong, 0);
+
+    const animated = audit([
+      { code: "script-animation-unverified", message: "unplayed keyframes" },
+    ]);
+    assert.deepEqual(animated.verification, {
+      status: "unverified",
+      reason: "script-animation-unverified",
+    });
+    assert.equal(animated.counts.wrong, 0);
+    assert.equal(animated.counts.unverifiedScriptAnimation, neverRows.length);
   } finally {
     rmSync(stage, { recursive: true, force: true });
   }
