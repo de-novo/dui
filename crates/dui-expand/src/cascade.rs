@@ -3080,6 +3080,23 @@ pub(crate) fn media_state(
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
 ) -> (Tri, Vec<String>) {
+    // Only negate one complete preference feature. Do not reverse a
+    // partial result for compound or unsupported media logic.
+    if condition.unsupported == [format!("media-logic:{}", condition.query)]
+        && let Some((negation, arm)) = condition.query.trim().split_once(char::is_whitespace)
+        && negation.eq_ignore_ascii_case("not")
+        && let Some(inner) = arm
+            .trim()
+            .strip_prefix('(')
+            .and_then(|s| s.strip_suffix(')'))
+        && !inner.contains(['(', ')', ','])
+    {
+        let single = dui_css::cascade::media_condition(arm.trim());
+        if single.color_scheme.is_some() && single.unsupported.is_empty() {
+            let (state, evidence) = media_state(&single, viewport, color_scheme);
+            return (state.not(), evidence);
+        }
+    }
     // A bare negated media type needs no viewport dimensions on screen.
     if condition.unsupported == [format!("media-logic:{}", condition.query)] {
         let mut words = condition.query.split_ascii_whitespace();
@@ -3314,7 +3331,10 @@ pub(crate) fn media_state(
         }
     }
     if let Some(expected) = condition.color_scheme {
-        match color_scheme {
+        match viewport
+            .and_then(|v| v.media.prefers_color_scheme)
+            .or(color_scheme)
+        {
             Some(actual) => {
                 state = state.and(if actual == expected {
                     Tri::Yes
@@ -10982,6 +11002,49 @@ mod tests {
             "not all and (min-width:calc(10px + 1em))",
         ] {
             assert_eq!(evaluate(query, Some(390.0)), Tri::Maybe, "{query}");
+        }
+    }
+
+    #[test]
+    fn media_preference_is_separate_from_document_scheme_and_unknown_logic() {
+        use dui_core::source_model::ColorScheme::{Dark, Light};
+        let mut viewport = crate::Viewport {
+            width: 390.,
+            height: Some(844.),
+            initial_font_size: 16.,
+            color_scheme: None,
+            media: Default::default(),
+        };
+        let query = |text: &str| dui_css::cascade::media_condition(text);
+        let dark = query("(prefers-color-scheme:dark)");
+        assert_eq!(media_state(&dark, Some(viewport), None).0, Tri::Maybe);
+        viewport.media.prefers_color_scheme = Some(Light);
+        assert_eq!(media_state(&dark, Some(viewport), Some(Dark)).0, Tri::No);
+        assert_eq!(
+            media_state(
+                &query("not (prefers-color-scheme:dark)"),
+                Some(viewport),
+                Some(Dark)
+            )
+            .0,
+            Tri::Yes
+        );
+        viewport.media.prefers_color_scheme = Some(Dark);
+        assert_eq!(media_state(&dark, Some(viewport), Some(Light)).0, Tri::Yes);
+        assert_eq!(
+            media_state(
+                &query("(prefers-color-scheme:dark) and (unknown-feature:1)"),
+                Some(viewport),
+                None
+            )
+            .0,
+            Tri::Maybe
+        );
+        for text in [
+            "(prefers-color-scheme:light) and (prefers-color-scheme:dark)",
+            "(prefers-color-scheme:dark) and (prefers-color-scheme:light)",
+        ] {
+            assert_ne!(media_state(&query(text), Some(viewport), None).0, Tri::Yes);
         }
     }
 

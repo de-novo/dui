@@ -1179,10 +1179,18 @@ pub fn media_condition(query: &str) -> m::BuiltCssMediaCondition {
                     out.unsupported.push(format!("media-feature:{inner}"));
                 }
             } else if name == "prefers-color-scheme" {
-                match value {
-                    "light" => out.color_scheme = Some(m::ColorScheme::Light),
-                    "dark" => out.color_scheme = Some(m::ColorScheme::Dark),
-                    _ => out.unsupported.push(format!("media-feature:{inner}")),
+                let selected = match value {
+                    "light" => Some(m::ColorScheme::Light),
+                    "dark" => Some(m::ColorScheme::Dark),
+                    _ => None,
+                };
+                if selected.is_none()
+                    || (out.color_scheme.is_some() && out.color_scheme != selected)
+                {
+                    // Conflicting conjuncts cannot be reduced to the last one.
+                    out.unsupported.push(format!("media-feature:{inner}"));
+                } else {
+                    out.color_scheme = selected;
                 }
             } else if name == "hover" {
                 match value {

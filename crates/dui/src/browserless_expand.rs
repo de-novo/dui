@@ -3826,6 +3826,7 @@ fn media_screen_state(
     media: Option<&str>,
     viewport_width: f64,
     viewport_height: Option<f64>,
+    preference: Option<sm::ColorScheme>,
 ) -> FontMediaState {
     let Some(media) = media else {
         return FontMediaState::Yes;
@@ -3876,6 +3877,7 @@ fn media_screen_state(
                     color_scheme: None,
                     media: dui_expand::MediaEnvironment {
                         screen_size: viewport_height.map(|h| (viewport_width as u32, h as u32)),
+                        prefers_color_scheme: preference,
                         ..Default::default()
                     },
                 };
@@ -3912,6 +3914,7 @@ fn font_sheet_applicability(
     sheet: &Value,
     viewport_width: f64,
     viewport_height: Option<f64>,
+    preference: Option<sm::ColorScheme>,
 ) -> FontSheetApplicability {
     if sheet.get("disabled").and_then(Value::as_bool) == Some(true)
         || sheet.get("status").and_then(Value::as_str) == Some("failed")
@@ -3925,6 +3928,7 @@ fn font_sheet_applicability(
         sheet.get("media").and_then(Value::as_str),
         viewport_width,
         viewport_height,
+        preference,
     ) {
         FontMediaState::Yes => FontSheetApplicability::Applies,
         FontMediaState::No => FontSheetApplicability::DoesNotApply,
@@ -4341,7 +4345,16 @@ fn annotate_screen_font_face_evidence(
                 }
             }
             (
-                font_sheet_applicability(sheet, viewport_width, viewport_height),
+                font_sheet_applicability(
+                    sheet,
+                    viewport_width,
+                    viewport_height,
+                    match execution["preferredColorScheme"].as_str() {
+                        Some("dark") => Some(sm::ColorScheme::Dark),
+                        Some("light") => Some(sm::ColorScheme::Light),
+                        _ => None,
+                    },
+                ),
                 sheet
                     .get("media")
                     .and_then(Value::as_str)
@@ -8096,7 +8109,9 @@ pub fn prepare_model(
     let media = expand_options
         .and_then(|options| options.viewport)
         .map_or(options.media, |viewport| viewport.media);
+    let preference = media.prefers_color_scheme.unwrap_or(sm::ColorScheme::Light);
     worker_state["media"] = json!({
+        "prefers-color-scheme": preference,
         "hover": media.hover,
         "pointer": media.pointer,
         "prefers-reduced-motion": media.prefers_reduced_motion,
@@ -8285,6 +8300,7 @@ pub fn prepare_model(
         execution_expand_options.settled_execution = true;
         if let Some(viewport) = &mut execution_expand_options.viewport {
             viewport.media.screen_size = Some((active_context.width, active_context.height));
+            viewport.media.prefers_color_scheme = Some(preference);
         }
         let mut read_time: Option<Value> = None;
         let mut rectangle_cache = std::collections::BTreeMap::<_, Option<Value>>::new();
@@ -9548,6 +9564,18 @@ mod tests {
     fn screen_font_evidence_follows_settled_media_and_load_outcome() {
         let cases = [
             (
+                "selected dark preference applies",
+                "readable",
+                "(prefers-color-scheme:dark)",
+                sm::FontFaceScreenApplicability::Applies,
+            ),
+            (
+                "opposite preference excludes the sheet",
+                "readable",
+                "(prefers-color-scheme:light)",
+                sm::FontFaceScreenApplicability::DoesNotApply,
+            ),
+            (
                 "a print sheet whose executed load handler made it screen-applicable",
                 "readable",
                 "",
@@ -9594,6 +9622,7 @@ mod tests {
             }))
             .expect("valid test source model");
             let execution = json!({
+                "preferredColorScheme":"dark",
                 "stylesheets":[{
                     "kind":"link","status":status,"initial":true,"media":media,
                     "href":remote,"resolvedHref":remote,

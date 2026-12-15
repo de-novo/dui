@@ -536,6 +536,7 @@ mod tests {
             hover: dui_core::source_model::MediaHover::Hover,
             pointer: dui_core::source_model::MediaPointer::Fine,
             prefers_reduced_motion: dui_core::source_model::MediaReducedMotion::NoPreference,
+            prefers_color_scheme: None,
         },
     };
 

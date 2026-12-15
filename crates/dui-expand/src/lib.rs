@@ -32,6 +32,8 @@ pub struct MediaEnvironment {
     pub hover: sm::MediaHover,
     pub pointer: sm::MediaPointer,
     pub prefers_reduced_motion: sm::MediaReducedMotion,
+    /// Selected media preference, independent of the document's color-scheme.
+    pub prefers_color_scheme: Option<sm::ColorScheme>,
 }
 
 impl Default for MediaEnvironment {
@@ -41,6 +43,7 @@ impl Default for MediaEnvironment {
             hover: sm::MediaHover::Hover,
             pointer: sm::MediaPointer::Fine,
             prefers_reduced_motion: sm::MediaReducedMotion::NoPreference,
+            prefers_color_scheme: None,
         }
     }
 }
@@ -2237,7 +2240,11 @@ fn media_feature_matches(feature: &str, viewport: Viewport) -> Option<bool> {
                 "dark" => sm::ColorScheme::Dark,
                 _ => return None,
             };
-            return viewport.color_scheme.map(|actual| actual == wanted);
+            return viewport
+                .media
+                .prefers_color_scheme
+                .or(viewport.color_scheme)
+                .map(|actual| actual == wanted);
         }
         let length = media_length_px(value, viewport.initial_font_size)?;
         let actual = if name.ends_with("width") || name == "width" {
