@@ -1077,9 +1077,20 @@ setTimeout(() => {}, 600);
     }
 
     fn run_timer_fixture(script: &str) -> serde_json::Value {
+        run_resource_fixture(script, serde_json::json!({"resources": {}}), &[])
+    }
+
+    fn run_resource_fixture(
+        script: &str,
+        environment: serde_json::Value,
+        files: &[(&str, &[u8])],
+    ) -> serde_json::Value {
         let directory = tempfile::tempdir().expect("fixture");
         let build = directory.path().join("build");
         fs::create_dir_all(&build).expect("build");
+        for (name, bytes) in files {
+            fs::write(build.join(name), bytes).expect("resource");
+        }
         let html = build.join("index.html");
         fs::write(
             &html,
@@ -1096,7 +1107,7 @@ setTimeout(() => {}, 600);
             base_url: "https://dui.local/".into(),
             width: 800,
             height: 600,
-            state: serde_json::json!({"environment": {"resources": {}}}),
+            state: serde_json::json!({"environment": environment}),
             bootstrap_js: None,
             measurement_feedback: None,
             probe_global: None,
@@ -1112,6 +1123,82 @@ setTimeout(() => {}, 600);
             .execute_browserless(&job)
             .expect("execution")
             .output
+    }
+
+    #[test]
+    fn xhr_preserves_response_types_bytes_and_resource_boundaries() {
+        let result = run_resource_fixture(
+            r#"
+function request(path, kind) {
+  return new Promise(resolve => {
+    const x = new XMLHttpRequest();
+    x.open("GET", path);
+    x.responseType = kind;
+    x.onload = () => resolve(x);
+    x.onerror = () => resolve(null);
+    x.send();
+  });
+}
+const [local, buffer, declared, remote, denied, json, bad, empty, plain] = await Promise.all([
+  request('/raw.png','blob'), request('/raw.png','arraybuffer'),
+  request('/label','blob'), request('https://assets.example/raw','arraybuffer'),
+  request('https://assets.example/denied','blob'), request('/valid','json'),
+  request('/malformed','json'), request('/empty','json'), request('/label',''),
+]);
+let guard = '';
+try { void local.responseText; } catch (e) { guard = e.name; }
+const bytes = b => new Uint8Array(b).join(',');
+const checks = [
+  local.response instanceof Blob, local.response?.type === 'image/png',
+  local.response instanceof Blob && bytes(await local.response.arrayBuffer()) === '0,255,254,117',
+  buffer.response instanceof ArrayBuffer && bytes(buffer.response) === '0,255,254,117',
+  declared.response instanceof Blob && await declared.response.text() === '안녕',
+  declared.response?.type === 'text/plain',
+  remote.response instanceof ArrayBuffer && bytes(remote.response) === '255,0,128',
+  denied === null, json.response?.count === 7, bad.response === null, empty.response === null,
+  plain.response === '안녕' && plain.responseText === plain.response,
+  guard === 'InvalidStateError',
+];
+document.body.textContent = checks.every(Boolean) ? 'verified responses' : checks.join(',');
+request('/unknown','blob');
+"#,
+            serde_json::json!({
+                "resources":{
+                    "/label":{"body":"안녕","contentType":"text/plain"},
+                    "/valid":{"body":{"count":7}},
+                    "/malformed":{"body":"{"},
+                    "/empty":{"body":""}
+                },
+                "remoteResources":{
+                    "https://assets.example/raw":{"status":"fetched","bodyBase64":"/wCA","contentType":"application/octet-stream","accessControlAllowOrigin":"*"},
+                    "https://assets.example/denied":{"status":"fetched","body":"hidden","contentType":"text/plain"}
+                }
+            }),
+            &[("raw.png", &[0, 255, 254, 117])],
+        );
+        assert!(
+            result["html"]
+                .as_str()
+                .is_some_and(|h| h.contains("<body>verified responses</body>")),
+            "{} {}",
+            result["html"],
+            result["errors"]
+        );
+        assert_eq!(
+            result["network"]["answered"]
+                .as_array()
+                .expect("answered")
+                .len(),
+            8
+        );
+        assert_eq!(
+            result["network"]["failed"][0]["url"],
+            "https://assets.example/denied"
+        );
+        assert_eq!(
+            result["network"]["pending"][0]["url"],
+            "https://dui.local/unknown"
+        );
     }
 
     #[test]
