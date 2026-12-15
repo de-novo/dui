@@ -11507,7 +11507,7 @@ root.dataset.widths=[table,cell,first,second,blank].map(el=>el.getBoundingClient
 }
 
 #[test]
-fn text_wrap_keeps_multiline_and_inherited_breaks_unverified() {
+fn text_wrap_keeps_overflow_pretty_and_inherited_breaks_unverified() {
     for (css, content, expected) in [
         ("text-wrap:balance", "Short heading", "40"),
         ("text-wrap:pretty", "Short heading", "40"),
@@ -12184,4 +12184,145 @@ read('abcd');
     assert_eq!(evidence["lookupCount"], 4098);
     assert_eq!(evidence["lookups"].as_array().expect("lookups").len(), 4096);
     assert_eq!(evidence["nonFiniteAnswers"]["count"], 2);
+}
+
+#[test]
+fn flattened_block_order_uses_the_actual_container_for_measurements() {
+    for (layout, content, known) in [
+        (
+            "",
+            "<div><div><header></header></div></div><article>Many words need several lines</article>",
+            true,
+        ),
+        (
+            "",
+            "<div><header></header><div><article>Many words need several lines</article></div></div>",
+            true,
+        ),
+        (
+            "",
+            "<div><article>Many words need several lines</article></div><header></header>",
+            false,
+        ),
+        (
+            "display:flex",
+            "<div><header></header><article>Many words need several lines</article></div>",
+            false,
+        ),
+        (
+            "display:grid",
+            "<div><header></header><article>Many words need several lines</article></div>",
+            false,
+        ),
+        (
+            "",
+            "<div><header style='float:left'></header></div><article>Many words need several lines</article>",
+            false,
+        ),
+        (
+            "",
+            "<div><header style='position:absolute'></header></div><article>Many words need several lines</article>",
+            false,
+        ),
+    ] {
+        let directory = tempfile::tempdir().expect("fixture");
+        let root = directory.path();
+        let html = format!(
+            r#"<!doctype html><html><head><style>
+main{{width:300px;{layout}}}div{{display:contents}}header{{width:88px;height:20px}}
+article{{width:60px;text-wrap:pretty;font:16px/20px monospace}}
+</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#
+        );
+        let script = r#"
+const host=document.querySelector("main");
+host.innerHTML=MARKUP;
+const probe=document.querySelector("header");
+host.dataset.probe=String(probe.getBoundingClientRect().width);
+host.dataset.later=String(document.querySelector("article").getBoundingClientRect().width);
+new IntersectionObserver(entries=>{host.dataset.observed=String(entries[0].boundingClientRect.width)}).observe(probe);
+"#;
+        write_document_app_fixture(
+            root,
+            &html,
+            &html,
+            &script.replace("MARKUP", &serde_json::json!(content).to_string()),
+            &[],
+        );
+        let path = root.join("report.json");
+        let (response, stderr) = run_document_app_expand(
+            root,
+            "index.html#document",
+            &root.join("expanded.json"),
+            &["--execution-report", path.to_str().expect("path")],
+        );
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{stderr} {response}"
+        );
+        let report = report_json(&path);
+        let actual = report["html"].as_str().expect("html");
+        let expected = if known { "88" } else { "NaN" };
+        assert!(
+            actual.contains(&format!("data-probe=\"{expected}\"")),
+            "{layout} {actual}"
+        );
+        assert_eq!(
+            actual.contains("data-observed=\"88\""),
+            known,
+            "{layout} {actual}"
+        );
+        assert!(actual.contains("data-later=\"NaN\""), "{actual}");
+    }
+}
+
+#[test]
+fn short_balanced_blocks_keep_uniform_line_extents_without_proving_fragments() {
+    for (style, words, expected) in [
+        ("balance", 2, "40"),
+        ("balance;width:140px", 4, "40"),
+        ("balance", 3, "60"),
+        ("balance", 4, "80"),
+        ("balance", 5, "100"),
+        ("balance", 6, "NaN"),
+        ("pretty", 2, "NaN"),
+        ("balance;column-count:2", 3, "NaN"),
+        ("balance;height:20px;overflow:hidden", 3, "NaN"),
+    ] {
+        let directory = tempfile::tempdir().expect("fixture");
+        let root = directory.path();
+        let html = format!(
+            r#"<!doctype html><html><head><style>
+body{{margin:0}}section{{width:54px;font:16px/20px monospace;text-wrap:{style}}}
+aside{{height:10px}}</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#
+        );
+        let script = format!(
+            r#"
+const host=document.querySelector("main");
+host.innerHTML="<section>{}</section><aside></aside>";
+host.dataset.extent=String(host.firstChild.getBoundingClientRect().height);
+host.dataset.top=String(host.lastChild.getBoundingClientRect().top);
+"#,
+            vec!["word"; words].join(" ")
+        );
+        write_document_app_fixture(root, &html, &html, &script, &[]);
+        let path = root.join("report.json");
+        let (response, stderr) = run_document_app_expand(
+            root,
+            "index.html#document",
+            &root.join("expanded.json"),
+            &["--execution-report", path.to_str().expect("path")],
+        );
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{stderr} {response}"
+        );
+        let report = report_json(&path);
+        let actual = report["html"].as_str().expect("html");
+        for attr in ["extent", "top"] {
+            assert!(
+                actual.contains(&format!("data-{attr}=\"{expected}\"")),
+                "{style} {words} {actual}"
+            );
+        }
+    }
 }
