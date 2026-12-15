@@ -3337,6 +3337,19 @@ fn proven_box_json(
     fn put(out: &mut Map<String, Value>, key: &str, value: f64) {
         out.insert(key.to_owned(), json!(value));
     }
+    // A translated viewport cannot be subtracted from the document
+    // rectangle of a fixed or sticky subtree without additional evidence.
+    let mut ancestor = Some(id);
+    while let Some(key) = ancestor {
+        if matches!(ctx.position(key), "fixed" | "sticky") {
+            out.insert("viewportAnchored".to_owned(), json!(true));
+            break;
+        }
+        ancestor = ctx
+            .elements
+            .get(key)
+            .and_then(|entry| entry.parent.as_deref());
+    }
     put(&mut out, "x", node.x);
     put(&mut out, "y", node.y);
     put(&mut out, "width", node.width);
