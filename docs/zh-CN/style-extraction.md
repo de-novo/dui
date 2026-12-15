@@ -45,6 +45,8 @@ flowchart LR
 
 当 compiled CSS 或执行无法证明某个样式或值时，它保持 unresolved 或 placeholder。代理不得开发不必要的 parser 来填补它。
 
+对于编译后的 CSS，级联从元素自身沿已证实的祖先链查找最近的显式 HTML `lang` 声明，判断 [`:lang()`](https://www.w3.org/TR/selectors-4/#the-lang-pseudo)。请求的界面语言和路由不能证明内容语言。未转义的 ASCII 范围、列表和引号内的通配符按不区分大小写的子标签匹配，并遵守[扩展边界](https://www.rfc-editor.org/rfc/rfc4647#section-3.3.2)。显式空值会终止继承。语言证据缺失、属性未确定、XML 或 SVG 存在歧义以及不支持的标记均保持未确定。此范围不包括注册表别名转换。
+
 ## 开发流程
 
 1. 使用应用自己的 toolchain build 或 compile 应用。

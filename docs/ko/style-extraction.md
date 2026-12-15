@@ -45,6 +45,8 @@ flowchart LR
 
 compiled CSS 또는 실행이 스타일이나 값을 증명하지 못하면 unresolved 또는 placeholder로 남긴다. 에이전트는 그것을 채우기 위한 불필요한 parser를 개발하면 안 된다.
 
+컴파일된 CSS의 [`:lang()`](https://www.w3.org/TR/selectors-4/#the-lang-pseudo)는 해당 요소부터 확인된 조상까지 가장 가까운 HTML `lang` 선언으로 판정합니다. 요청한 UI 언어와 경로는 콘텐츠 언어의 근거로 쓰지 않습니다. 이스케이프하지 않은 ASCII 범위, 목록과 따옴표로 감싼 와일드카드는 대소문자를 구분하지 않고 [확장 경계](https://www.rfc-editor.org/rfc/rfc4647#section-3.3.2)를 지켜 하위 태그와 대조합니다. 명시한 빈 값은 상속을 중단합니다. 언어 근거 누락, 확정되지 않은 속성, XML 또는 SVG의 모호함과 미지원 토큰은 미확정으로 남깁니다. 레지스트리 별칭 변환은 지원 범위에서 제외합니다.
+
 ## 개발 흐름
 
 1. 앱 자체 toolchain으로 앱을 build 또는 compile한다.
