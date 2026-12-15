@@ -1654,6 +1654,67 @@ impl<'a> Context<'a> {
         value
     }
 
+    // Balance and pretty choose among soft breaks, without adding break
+    // opportunities. Only use the layout engine's own direct, complete line.
+    // A folded inline, a clipped fragment or a descendant can reflow.
+    fn single_line_wrap_style(&self, id: &str, element: &sm::Element) -> bool {
+        let mut styles = element
+            .unmodeled_style
+            .iter()
+            .filter(|s| s.css_property == "text-wrap");
+        let Some(style) = styles.next() else {
+            return false;
+        };
+        if styles.next().is_some()
+            || !matches!(
+                simple_css_keyword(&style.text).as_deref(),
+                Some("balance" | "pretty")
+            )
+            || self.display(id) != Some("block")
+            || !horizontal_axis(&self.elements, id)
+        {
+            return false;
+        }
+        // The resolved wrapping mode must come from this very shorthand.
+        // A raw declaration alone does not establish cascade priority.
+        let mut modes = element
+            .style
+            .iter()
+            .filter(|s| s.property == sm::StyleProperty::WhiteSpace);
+        let Some(mode) = modes.next() else {
+            return false;
+        };
+        if modes.next().is_some()
+            || mode.when.is_some()
+            || mode.from.location != style.location
+            || mode.from.syntax != style.syntax
+            || mode.from.text != style.text
+            || !matches!(&mode.value, sm::StyleValue::Keyword { value } if value == "normal")
+        {
+            return false;
+        }
+        let [sm::Node::Text(text)] = element.children.as_slice() else {
+            return false;
+        };
+        let Some(content) = literal_text(&text.parts) else {
+            return false;
+        };
+        let Some(node) = self.boxes.get(id) else {
+            return false;
+        };
+        if node.text_lines.is_empty()
+            || text_has_line_overflow(node)
+            || node
+                .text_lines
+                .iter()
+                .any(|f| f.line != 0 || !f.width.is_finite() || !f.x.is_finite())
+        {
+            return false;
+        }
+        let rendered: String = node.text_lines.iter().map(|f| f.text.as_str()).collect();
+        !rendered.is_empty() && rendered == content.trim_matches([' ', '\t', '\r', '\n', '\x0c'])
+    }
+
     fn wrapping_allows_wrap(&self, id: &str) -> bool {
         !matches!(
             self.style_keyword(id, sm::StyleProperty::WhiteSpace),
@@ -1900,6 +1961,9 @@ impl<'a> Context<'a> {
         let Some(entry) = self.elements.get(id) else {
             return out;
         };
+        if self.single_line_wrap_style(id, entry.element) {
+            out.insert("text-wrap".to_owned());
+        }
         // Never infer skipping from coordinates. Only an explicit visible
         // winner makes the intrinsic fallback inert without rendering history.
         if self.size_containment_excluded
