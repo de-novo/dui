@@ -2181,6 +2181,34 @@ const movedMetrics = new Set(layoutMeasurements.movedMetrics ?? []);
 // A previous path only schedules work. The box must belong to the live
 // document at this call, even if a new element now owns the path.
 const rectangleLayouts = new Map();
+// Once the layout budget is full, a different attribute count rules out
+// every recorded document without rebuilding paths, provenance or CSS.
+// Equal counts never establish a hit. Only the full digest can do that.
+const rectangleAttributeCounts = new Set();
+function snapshotAttributeCount(tree) {
+  let count = 0;
+  const pending = [tree];
+  while (pending.length) {
+    const node = pending.pop();
+    if (node.kind !== 'element') continue;
+    count += Object.keys(node.attributes).length;
+    for (const child of node.children) pending.push(child);
+  }
+  return count;
+}
+function liveAttributeCount(doc) {
+  const walker = doc.createTreeWalker(doc.documentElement, 1 /* SHOW_ELEMENT */);
+  let count = 0;
+  for (let node = walker.currentNode; node; node = walker.nextNode()) {
+    // serializeNode writes qualified names to a plain object. Namespaced
+    // attributes may collide and the prototype setter stores no string.
+    const names = new Set(node.getAttributeNames());
+    names.delete('__proto__');
+    count += names.size;
+  }
+  return count;
+}
+let deliveryPossible;
 let rectangleAttempts = 0;
 let deliveryRectangle;
 let deliveredRectangle;
@@ -2249,6 +2277,15 @@ function currentRectangle(element, key, purpose = 'rectangle') {
   try {
     capturingReadTime = true;
     if (snapshotLimit(doc)) return null;
+    const sampling = layoutMeasurements.readTime && !layoutMeasurements.readTime.box;
+    const full = rectangleLayouts.size >= (sampling ? 4 : 6);
+    if (observation && full && !deliveryPossible() &&
+        !rectangleAttributeCounts.has(liveAttributeCount(doc))) {
+      saveSweepLayout(doc, null, true);
+      liveIntersections.layoutLimit++;
+      liveIntersections.skippedSerialization = (liveIntersections.skippedSerialization ?? 0) + 1;
+      return null;
+    }
     const snapshot = { tree: serializeNode(doc.documentElement, false, true),
       stylesheets: collectStylesheets(), settledUrl: window.location.href };
     const bytes = rectangleBytes(snapshot);
@@ -2261,8 +2298,7 @@ function currentRectangle(element, key, purpose = 'rectangle') {
       if (finiteMeasurement(delivered) && !delivered.sizeOnly) return delivered;
     }
     if (!rectangleLayouts.has(digest)) {
-      const sampling = layoutMeasurements.readTime && !layoutMeasurements.readTime.box;
-      if (rectangleLayouts.size >= (sampling ? 4 : 6)) {
+      if (full) {
         if (extentOnly) return null;
         const box = sampling ? null : deliveryRectangle(element, key, snapshot, digest);
         if (observation) saveSweepLayout(doc, digest, true);
@@ -2272,6 +2308,7 @@ function currentRectangle(element, key, purpose = 'rectangle') {
       }
       // Reserve two layouts for branches reached after pre-write sampling.
       // Count failed exchanges against the frame limit too.
+      rectangleAttributeCounts.add(snapshotAttributeCount(snapshot.tree));
       rectangleLayouts.set(digest, null);
       rectangleLayouts.set(digest, requestLayoutSnapshot(bytes));
     }
@@ -2675,8 +2712,10 @@ function installMeasurementBridge() {
   }
   deliveredRectangle = (node, key, digest) =>
     saved?.digest === digest && sameElement(node) ? saved.boxes?.[key] : null;
+  const canRequestDelivery = () => !requested && !saved && previousDelivery.size && queued.size && queued.size <= 256;
+  deliveryPossible = () => saved != null || canRequestDelivery();
   deliveryRectangle = (node, key, snapshot, digest) => {
-    if (!requested && !saved && previousDelivery.size && queued.size && queued.size <= 256) {
+    if (canRequestDelivery()) {
       const targets = connectedTargets(window.document);
       if (!targets.size || targets.size !== queued.size) return null;
       for (const [entry, path] of targets) {

@@ -13035,6 +13035,54 @@ for(const el of host.querySelectorAll('section')) observer.observe(el);
 }
 
 #[test]
+fn observer_limit_rejects_new_attributes_and_rechecks_restored_documents() {
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_fixture(
+        root,
+        r#"
+const host=document.body.appendChild(document.createElement('main'));
+host.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+document.body.style.margin='0';
+host.innerHTML='<section style="height:100px;width:130px"></section><footer style="height:4000px"></footer>';
+const target=host.firstChild;
+const widths=[];
+const observer=new IntersectionObserver(([e])=>widths.push(e.boundingClientRect.width));
+observer.observe(target);
+for(let i=0;i<10;i++){
+  target.style.width=(140+i)+'px';
+  if(i===8) target.setAttribute('data-extra','');
+  window.scrollTo(0,i%2===0?1:300);
+}
+target.removeAttribute('data-extra');
+target.style.width='140px';
+window.scrollTo(0,300);
+window.scrollTo(0,1);
+observer.disconnect();
+if(widths.length) target.remove();
+host.dataset.widths=widths.join(',');
+"#,
+    );
+    let path = root.join("report.json");
+    let (response, stderr) = run_execute_with_report(root, &root.join("expanded.json"), &path);
+    assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+    let report = report_json(&path);
+    let checks = &report["measurementReads"]["intersections"];
+    let live = &checks["liveLayout"];
+    assert_eq!(live["skippedSerialization"], 2, "{checks}");
+    assert!(
+        live["layoutLimit"].as_u64().is_some_and(|n| n > 2),
+        "{checks}"
+    );
+    let html = report["html"].as_str().expect("document");
+    assert!(
+        html.contains("data-widths=\"140,141,142,143,144,145,140\""),
+        "{html}"
+    );
+    assert_eq!(report["layoutBridge"]["converged"], true);
+}
+
+#[test]
 fn observer_sweep_rechecks_after_callback_changes_the_next_target() {
     let directory = tempfile::tempdir().expect("fixture");
     let root = directory.path();
