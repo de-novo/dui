@@ -9,7 +9,7 @@ import { createHash } from 'node:crypto';
 import { CanvasFrame, observeCanvasCalls, observePaths } from './canvas-frame.mjs';
 import { defaultNow, fixedDate } from './clock.mjs';
 import { getHeapStatistics, promiseHooks, setFlagsFromString } from 'node:v8';
-import { readSync, writeSync, readFileSync, writeFileSync, mkdirSync, existsSync, realpathSync, readdirSync, statSync } from 'node:fs';
+import { readSync, writeSync, readFileSync, writeFileSync, mkdirSync, existsSync, realpathSync, readdirSync, statSync, lstatSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 // jsdom keeps the parser's document mode (no-quirks, limited-quirks or quirks) on the
@@ -108,7 +108,7 @@ if (assetPrefix !== undefined && (typeof assetPrefix !== 'string' || assetPrefix
 
 // The public asset directory is independent of the selected page URL. A missing
 // binding must never retry against dist, a suffix match, or a different origin.
-function mountedAsset(url) {
+function mountedAsset(url, moduleRole) {
   if (url.origin !== new URL(baseUrl).origin || !['http:', 'https:'].includes(url.protocol) ||
       url.username || url.password || !url.pathname.startsWith(assetPrefix)) return null;
   const relative = url.pathname.slice(assetPrefix.length);
@@ -117,7 +117,10 @@ function mountedAsset(url) {
   try {
     if (!insideRoot(file) || realpathSync(file) !== file || !statSync(file).isFile()) return null;
     return file;
-  } catch { return null; }
+  } catch (error) {
+    if (moduleRole && error.code === 'ENOENT') throw moduleFileError(file, moduleRole);
+    return null;
+  }
 }
 
 function insideRoot(file, base = rootReal) {
@@ -250,11 +253,35 @@ async function memoryCheckpoint(checkpoint) {
 // Errors the module loader raises itself because a requested module file cannot be
 // loaded (missing, or outside the artifact root). They carry a structured phase so the
 // host never classifies failures by message text.
-const moduleLoadErrors = new WeakSet();
-function moduleLoadError(message) {
+const moduleLoadErrors = new WeakMap();
+function moduleLoadError(message, missing = null) {
   const error = new Error(message);
-  moduleLoadErrors.add(error);
+  moduleLoadErrors.set(error, missing);
   return error;
+}
+// A nonexistent leaf cannot be canonicalized. The selected root itself
+// may have an alias (e.g. macOS temporary directories). Check from its real
+// directory, without following links or changing what the loader can read.
+function missingArtifactFile(file) {
+  const base = [root, rootReal].find(dir => file.startsWith(dir + path.sep));
+  if (!base) return false;
+  let current = rootReal;
+  try {
+    for (const part of path.relative(base, file).split(path.sep)) {
+      current = path.join(current, part);
+      const info = lstatSync(current, { throwIfNoEntry: false });
+      if (!info) return true;
+      if (!info.isDirectory()) return false;
+    }
+  } catch { /* Unreadable paths do not establish absence. */ }
+  return false;
+}
+function moduleFileError(file, role) {
+  if (!missingArtifactFile(file)) return moduleLoadError('module unavailable under the artifact root');
+  const message = role === 'entry'
+    ? 'Client entry file missing. Select the matching compiled output directory.'
+    : 'Imported module missing. Check that the compiled output includes all dependencies.';
+  return moduleLoadError(message, { role, message });
 }
 
 // Event handler content attributes are input JavaScript, so the confined worker compiles
@@ -422,6 +449,12 @@ if (window.History?.prototype) {
   }
 }
 function serializeError(error, extra = {}) {
+  // Only the loader can bind this evidence. Application errors and rethrows
+  // can supply arbitrary messages, stacks and properties.
+  const missing = moduleLoadErrors.get(error);
+  if (missing) {
+    return { ...extra, phase: 'module-load', missingModule: missing.role, name: 'Error', message: missing.message };
+  }
   const isObject = error !== null && typeof error === 'object';
   const name = isObject && typeof error.name === 'string' && error.name ? error.name : undefined;
   const message = isObject && typeof error.message === 'string' ? error.message : String(error);
@@ -7230,7 +7263,7 @@ function asWebUrl(file) {
   }
   throw new Error('module URL lies outside the artifact root');
 }
-function resolveSpecifier(specifier, referrerFile) {
+function resolveSpecifier(specifier, referrerFile, moduleRole = 'dependency') {
   if (assetPrefix) {
     const referrer = referrerFile && referrerFile !== path.resolve(htmlPath)
       ? asWebUrl(referrerFile) : window.document.baseURI || baseUrl;
@@ -7238,7 +7271,7 @@ function resolveSpecifier(specifier, referrerFile) {
       throw moduleLoadError('unsupported mounted module specifier');
     }
     const url = new URL(specifier, referrer);
-    const file = !url.search && !url.hash && mountedAsset(url);
+    const file = !url.search && !url.hash && mountedAsset(url, moduleRole);
     if (!file) throw moduleLoadError('module unavailable under the declared asset prefix');
     return file;
   }
@@ -7279,14 +7312,15 @@ function registerModule(file, mod) {
   moduleRecords.set(mod, record);
   return record;
 }
-function instantiateModule(specifier, referrerFile = null) {
-  const resolved = resolveSpecifier(specifier, referrerFile);
+// An import resolved to an absolute file can also lack a referrer. Only
+// the document entry loop can designate a request as an entry.
+function instantiateModule(specifier, referrerFile = null, role = 'dependency') {
+  const resolved = resolveSpecifier(specifier, referrerFile, role);
   if (/^(node:|https?:|data:|blob:)/.test(resolved)) throw new Error(`unsupported external module ${resolved}`);
   const file = path.normalize(resolved);
   const cached = moduleCache.get(file);
   if (cached) return cached.mod;
-  if (!insideRoot(file)) throw moduleLoadError(`module escapes the artifact root: ${file}`);
-  if (!existsSync(file)) throw moduleLoadError(`module not found: ${file} (from ${referrerFile ?? 'entry'})`);
+  if (!insideRoot(file) || !existsSync(file)) throw moduleFileError(file, role);
   if (/\.css($|\?)/.test(file)) {
     const mod = new vm.SourceTextModule('export default {};', { context, identifier: asFileUrl(file) });
     registerModule(file, mod);
@@ -7780,7 +7814,7 @@ try {
   for (const entry of entries) {
     let mod;
     if (entry.inline === null) {
-      mod = instantiateModule(entry.src);
+      mod = instantiateModule(entry.src, null, 'entry');
       await linkModule(mod);
     } else {
       const identifier = `${asFileUrl(path.resolve(htmlPath))}#inline-module-${entry.index}`;

@@ -9441,6 +9441,123 @@ document.body.appendChild(main);
 }
 
 #[test]
+fn missing_module_roles_come_from_the_loader_and_keep_static_fallback() {
+    for (label, script, role) in [
+        ("entry", "", Some("entry")),
+        ("mounted-entry", "", Some("entry")),
+        ("import", "import './absent.js';", Some("dependency")),
+        (
+            "dynamic",
+            "await import(new URL('./absent.js', import.meta.url));",
+            Some("dependency"),
+        ),
+        ("inline", "import './absent.js';", Some("dependency")),
+        ("async", "void import('./absent.js');", Some("dependency")),
+        (
+            "rethrow",
+            "try { await import('./absent.js'); } catch (e) { e.message = 'private path'; e.missingModule = 'entry'; throw e; }",
+            Some("dependency"),
+        ),
+        (
+            "application",
+            "throw Object.assign(new Error('module not found: /private (from entry)'), {phase: 'module-load', missingModule: 'entry'});",
+            None,
+        ),
+    ] {
+        let dir = tempfile::tempdir().expect("tempdir");
+        write_fixture(dir.path(), script);
+        let build = dir.path().join("project/dist");
+        let mut args = vec!["--execute"];
+        if matches!(label, "entry" | "mounted-entry") {
+            fs::remove_file(build.join("assets/index.js")).expect("remove only the fixture entry");
+        }
+        if label == "mounted-entry" {
+            args.extend(["--execute-asset-prefix", "/static/"]);
+            let shell = build.join("index.html");
+            let html = fs::read_to_string(&shell).expect("fixture html");
+            fs::write(
+                shell,
+                html.replace("/assets/index.js", "/static/assets/index.js"),
+            )
+            .expect("mount");
+        }
+        if label == "inline" {
+            let shell = build.join("index.html");
+            let html = fs::read_to_string(&shell).expect("fixture html");
+            fs::write(
+                shell,
+                html.replace(" src=\"/assets/index.js\">", &format!(">{script}")),
+            )
+            .expect("inline");
+        }
+        let out = dir.path().join("out.json");
+        let (result, stderr) = run_expand(dir.path(), &out, &args);
+        let execution = &result["execution"];
+        assert_eq!(
+            execution["status"], "execution-failed",
+            "{label} {stderr} {execution}"
+        );
+        assert_eq!(
+            execution["fallback"], "static-labelled",
+            "{label} {execution}"
+        );
+        let evidence = &execution["evidence"];
+        let expected_code = if label == "async" {
+            "execution-runtime-error"
+        } else {
+            "execution-module-error"
+        };
+        assert_eq!(evidence["code"], expected_code, "{label} {execution}");
+        let error = &evidence["error"];
+        assert_eq!(error["missingModule"].as_str(), role, "{label} {error}");
+        if role.is_some() {
+            assert_eq!(error["phase"], "module-load");
+            assert!(error.get("stack").is_none());
+            let reason = execution["reason"].as_str().expect("failure");
+            assert!(reason.contains("compiled output"), "{label} {reason}");
+            for private in [
+                "private path",
+                "absent.js",
+                "index.js",
+                "assets/",
+                "://",
+                dir.path().to_str().expect("path"),
+            ] {
+                assert!(
+                    !reason.contains(private) && !error.to_string().contains(private),
+                    "{label} {execution}"
+                );
+            }
+        } else {
+            assert!(error.get("phase").is_none(), "{error}");
+        }
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn missing_module_does_not_follow_a_directory_link_to_diagnose_absence() {
+    let dir = tempfile::tempdir().expect("fixture");
+    write_fixture(dir.path(), "import './linked/unknown.js';");
+    let elsewhere = dir.path().join("outside");
+    fs::create_dir(&elsewhere).expect("sibling");
+    std::os::unix::fs::symlink(&elsewhere, dir.path().join("project/dist/assets/linked"))
+        .expect("fixture link");
+    let (result, _) = run_expand(dir.path(), &dir.path().join("out.json"), &["--execute"]);
+    let execution = &result["execution"];
+    assert_eq!(execution["status"], "execution-failed", "{execution}");
+    let error = &execution["evidence"]["error"];
+    assert_eq!(error["phase"], "module-load", "{execution}");
+    assert!(error.get("missingModule").is_none(), "{error}");
+    assert!(
+        !execution["reason"]
+            .as_str()
+            .expect("reason")
+            .contains("unknown.js")
+    );
+}
+
+#[test]
 fn uncaught_render_errors_return_structured_failure_with_partial_dom_and_static_fallback() {
     let cases = [
         (
