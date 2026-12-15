@@ -2161,6 +2161,10 @@ watcher.observe(target);
         document.contains("initial/original/163,restart/original/163,replacement/copy/197"),
         "{document}"
     );
+    let checks = &report["measurementReads"]["intersections"];
+    assert_eq!(checks["targets"], 2, "{checks}");
+    assert_eq!(checks["unknownTargets"], 0);
+    assert_eq!(checks["mixedTargets"], 0);
     assert_eq!(report["layoutBridge"]["converged"], true);
 }
 
@@ -12325,4 +12329,113 @@ host.dataset.top=String(host.lastChild.getBoundingClientRect().top);
             );
         }
     }
+}
+
+#[test]
+fn intersection_evidence_outlives_the_sample_and_stops_at_the_selected_time() {
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_fixture(
+        root,
+        r#"
+const host = document.body.appendChild(document.createElement('main'));
+host.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+const svg = document.createElementNS('http://www.w3.org/2000/svg','text');
+svg.textContent='x';
+host.appendChild(svg);
+for(let i=0;i<1030;i++) svg.getComputedTextLength();
+const target=host.appendChild(document.createElement('div'));
+target.style.cssText='width:64px;height:32px';
+const late=host.appendChild(document.createElement('div'));
+late.style.cssText='width:64px;height:32px';
+const cancel = new IntersectionObserver(()=>{});
+cancel.observe(late);cancel.disconnect();
+setTimeout(()=>{
+  new IntersectionObserver(()=>{host.dataset.seen='yes'}).observe(target);
+  new IntersectionObserver(()=>{}, {rootMargin:'1em'}).observe(target);
+},1000);
+setTimeout(()=>{new IntersectionObserver(()=>{}, {rootMargin:'1em'}).observe(late)},2000);
+"#,
+    );
+    for (time, targets) in [("500", 0), ("1000", 1), ("2000", 2)] {
+        let path = root.join("report.json");
+        let (response, stderr) = run_expand(
+            root,
+            &root.join("expanded.json"),
+            &[
+                "--execute",
+                "--execute-time-ms",
+                time,
+                "--execution-report",
+                path.to_str().expect("report"),
+            ],
+        );
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{stderr} {response}"
+        );
+        let report = report_json(&path);
+        let reads = &report["measurementReads"];
+        assert_eq!(reads["reads"].as_array().expect("rows").len(), 1024);
+        if targets == 0 {
+            assert!(reads.get("intersections").is_none());
+            continue;
+        }
+        let stats = &reads["intersections"];
+        assert_eq!(stats["targets"], targets, "{stats}");
+        assert_eq!(stats["unknownTargets"], targets, "{stats}");
+        assert_eq!(stats["mixedTargets"], 1, "{stats}");
+        assert_eq!(
+            stats["unknownByReason"]["margin"], stats["unknownChecks"],
+            "{stats}"
+        );
+        assert!(stats["unknownChecks"].as_i64().expect("count") >= targets);
+        assert!(
+            report["html"]
+                .as_str()
+                .expect("html")
+                .contains("data-seen=\"yes\"")
+        );
+    }
+}
+
+#[test]
+fn intersection_evidence_groups_unproven_targets_and_roots_separately() {
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_fixture(
+        root,
+        r#"
+const host = document.body.appendChild(document.createElement('main'));
+host.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+const uncertain = host.appendChild(document.createElement('div'));
+uncertain.style.cssText='width:20px;height:20px;zoom:2';
+const known = host.appendChild(document.createElement('div'));
+known.style.display = 'none';
+const mark = () => host.dataset.wrong='yes';
+new IntersectionObserver(mark).observe(uncertain);
+new IntersectionObserver(mark, {root:uncertain}).observe(known);
+"#,
+    );
+    let path = root.join("report.json");
+    let (response, stderr) = run_execute_with_report(root, &root.join("expanded.json"), &path);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&path);
+    let stats = &report["measurementReads"]["intersections"];
+    assert_eq!(stats["unknownTargets"], 2, "{stats}");
+    assert_eq!(stats["mixedTargets"], 0);
+    assert_eq!(stats["checks"], stats["unknownChecks"]);
+    let reasons = &stats["unknownByReason"];
+    assert_eq!(reasons["margin"], 0);
+    assert!(reasons["root"].as_u64().is_some_and(|n| n > 0), "{stats}");
+    assert_eq!(reasons["root"], reasons["target"]);
+    assert!(
+        !report["html"]
+            .as_str()
+            .expect("html")
+            .contains("data-wrong")
+    );
 }
