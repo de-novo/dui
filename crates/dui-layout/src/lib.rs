@@ -10,7 +10,7 @@ mod style;
 pub use engine::{
     BoxNode, BoxTree, EdgeSizes, LayoutError, LayoutFacts, LayoutInput, LayoutMeasurer,
     NodeLayoutFacts, Size2, TextLineFragment, layout_model, layout_model_with_facts,
-    layout_model_with_inline_containment,
+    layout_model_with_inline_containment, resolved_text_style,
 };
 pub use measure::{
     DeterministicTextMeasurer, FontMetrics, TextFont, TextMeasure, TextMeasurer, TextStyle,

@@ -502,6 +502,31 @@ fn own_geometry_unknowns(
     out
 }
 
+/// A content-sized, absolutely positioned run has no in-flow dependency,
+/// but unresolved declarations on it or either ancestor still matter.
+pub(crate) fn text_probe_style_proven(element: &sm::Element) -> bool {
+    use sm::StyleProperty as P;
+    own_geometry_unknowns(element, None, false, &Default::default(), false).is_empty()
+        && element.style.iter().all(|declaration| {
+            !matches!(declaration.value, sm::StyleValue::Unresolved { .. })
+                || !dui_layout::property_affects_geometry(declaration.property)
+                || (declaration.property == P::BorderWidth
+                    && [
+                        P::BorderTopWidth,
+                        P::BorderBottomWidth,
+                        P::BorderLeftWidth,
+                        P::BorderRightWidth,
+                    ]
+                    .into_iter()
+                    .all(|edge| {
+                        matches!(
+                            style_value(element, edge),
+                            Some(sm::StyleValue::Length { value: 0.0, .. })
+                        )
+                    }))
+        })
+}
+
 fn declaration_value_text(text: &str) -> &str {
     let value = text
         .split_once(':')

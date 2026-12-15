@@ -1118,6 +1118,42 @@ fn text_style(style: &ComputedStyle, env: LayoutEnvironment) -> TextStyle {
     }
 }
 
+/// Resolve a single text run from an already cascaded element ancestry.
+/// This uses the same inherited font metrics as ordinary box layout.
+pub fn resolved_text_style(
+    ancestors: &[&sm::Element],
+    input: &LayoutInput,
+    measurer: &mut dyn TextMeasurer,
+) -> TextStyle {
+    let mut env = LayoutEnvironment {
+        width: input.width,
+        height: input.height,
+        root_font_size: input.root_font_size.unwrap_or(16.0),
+        font_scale: input.font_scale.unwrap_or(1.0),
+        dark: input.color_scheme.as_deref() == Some("dark"),
+        font: FontUnitMetrics::default(),
+    };
+    let mut parent = ComputedStyle::default();
+    let mut root_line_height = None;
+    for (index, element) in ancestors.iter().enumerate() {
+        let mut style = compute_style(&element.style, &parent, env);
+        let (next, line_height) = font_environment(
+            &mut style,
+            &parent,
+            env,
+            measurer,
+            root_line_height,
+            index == 0,
+        );
+        if index == 0 {
+            root_line_height = line_height;
+        }
+        env = next;
+        parent = style;
+    }
+    text_style(&parent, env)
+}
+
 fn font_environment(
     style: &mut ComputedStyle,
     inherited: &ComputedStyle,

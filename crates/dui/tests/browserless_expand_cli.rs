@@ -2030,6 +2030,113 @@ root.dataset.values = [detached, uncertain].join(',');
     );
 }
 
+fn transient_text_report(script: &str) -> Value {
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    let html = r#"<!doctype html><html><head><style>body {font-size:10px;line-height:1.5}</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
+    let setup = r#"
+document.querySelector('main').setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+let item = document.body.appendChild(document.createElement('span'));
+item.style.cssText = 'position:absolute;top:-10000px;left:7px;white-space:pre';
+function read(text) {
+  item.textContent = text;
+  return item.getBoundingClientRect().width;
+}
+"#;
+    write_fixture(root, &format!("{setup}{script}"));
+    fs::write(root.join("project/dist/index.html"), html).expect("html");
+    let path = root.join("report.json");
+    let (response, stderr) = run_execute_with_report(root, &root.join("expanded.json"), &path);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    report_json(&path)
+}
+
+#[test]
+fn transient_text_uses_each_string_and_the_current_inherited_or_inline_font() {
+    let report = transient_text_report(
+        r#"
+read('ab'); read('abcd'); read('a');
+item.style.fontSize = '20px';
+read('a'); read('ab'); read('abc');
+"#,
+    );
+    assert_eq!(report["layoutBridge"]["converged"], true);
+    assert!(report.get("textProbes").is_none());
+    let reads = report["measurementReads"]["reads"]
+        .as_array()
+        .expect("reads");
+    assert_eq!(reads.len(), 6);
+    for (i, width) in [10.4, 20.8, 5.2, 10.4, 20.8, 31.2].into_iter().enumerate() {
+        let read = &reads[i];
+        assert_eq!(read["readTime"], true, "{read}");
+        assert_eq!(read["answer"]["width"], width);
+        assert_eq!(read["answer"]["height"], if i < 3 { 15.0 } else { 30.0 });
+        assert_eq!(read["answer"]["x"], 7.0);
+        assert_eq!(read["answer"]["y"], -10000.0);
+    }
+}
+
+#[test]
+fn transient_text_does_not_transfer_across_stylesheet_changes_replacement_or_constraints() {
+    let report = transient_text_report(
+        r#"
+read('abc');
+document.styleSheets[0].insertRule('span {font-size:20px}',0);
+read('abc');
+const fresh = item.cloneNode(true);
+item.replaceWith(fresh); item = fresh;
+item.style.fontSize = '30px';
+read('abc');
+item.style.maxWidth = '5px';
+read('abc');
+"#,
+    );
+    let reads = &report["measurementReads"]["reads"];
+    assert_eq!(reads[0]["answer"]["width"], 15.6, "{reads}");
+    assert_eq!(reads[1]["answer"]["width"], 31.2);
+    assert_eq!(reads[2]["answer"]["width"], 46.8);
+    assert_eq!(reads[3]["status"], "unknown");
+    assert!(reads[3].get("answer").is_none());
+}
+
+#[test]
+fn transient_text_distinguishes_empty_words_and_unsupported_geometry() {
+    let report = transient_text_report(
+        r#"
+read('a b'); read(''); read('a');
+item.style.transform = 'scale(2)';
+read('a');
+item.style.transform = '';
+item.style.paddingLeft = '2px';
+read('ab');
+"#,
+    );
+    let reads = &report["measurementReads"]["reads"];
+    assert_eq!(reads[0]["answer"]["width"], 13.2, "{reads}");
+    assert_eq!(reads[1]["answer"]["width"], 0);
+    assert_eq!(reads[1]["answer"]["height"], 0);
+    assert_eq!(reads[2]["answer"]["width"], 5.2);
+    for i in [3, 4] {
+        assert_eq!(reads[i]["status"], "unknown", "{reads}");
+    }
+}
+
+#[test]
+fn one_off_positioned_text_stays_on_ordinary_feedback() {
+    let report = transient_text_report("read('single');");
+    let read = &report["measurementReads"]["reads"][0];
+    assert_eq!(read["status"], "known", "{read}");
+    assert!(read.get("readTime").is_none());
+    assert!(
+        report["measurementReads"]["lookups"][0]
+            .get("textRun")
+            .is_none()
+    );
+}
+
 #[test]
 fn resize_delivery_measures_the_current_document_after_lookup_divergence() {
     let directory = tempfile::tempdir().expect("fixture");
