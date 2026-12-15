@@ -2838,6 +2838,43 @@ impl<'a> Context<'a> {
                 .any(|unmodeled| self.property_may_contain_positioned(id, &unmodeled.css_property))
     }
 
+    /// CSSOM View §7. A proven normal-flow box can precede content that
+    /// makes its ancestors' overall sizes unknown. In a static block chain
+    /// only the identity of the offset parent and its origin are needed.
+    /// Never promote the ancestors themselves to proven boxes.
+    fn static_body_offset(&mut self, id: &str, node: &BoxNode) -> Option<(f64, f64)> {
+        let chain = self.chain(id);
+        let [.., body, root] = chain.as_slice() else {
+            return None;
+        };
+        if chain.len() < 3
+            || self.tag(root) != "html"
+            || self.tag(body) != "body"
+            || !horizontal_axis(&self.elements, id)
+        {
+            return None;
+        }
+        for current in &chain {
+            if self.position(current) != "static"
+                || self.display(current) != Some("block")
+                || self.may_float(current)
+                || self.may_scroll(current)
+                || self.may_contain_positioned(current)
+                || matches!(self.tag(current), "table" | "td" | "th")
+                || self.local_proof(current).proof != Proof::Proven
+            {
+                return None;
+            }
+        }
+        let origin = self.boxes.get(body)?;
+        if (origin.x + origin.border.left).abs() > EPSILON
+            || (origin.y + origin.border.top).abs() > EPSILON
+        {
+            return None;
+        }
+        Some((round_half_up(node.x), round_half_up(node.y)))
+    }
+
     /// `offsetLeft`/`offsetTop` (CSSOM View §7) when the offset parent and both boxes are
     /// proven; `None` otherwise.
     fn offset_position(&mut self, id: &str, node: &BoxNode) -> Option<(f64, f64)> {
@@ -2873,7 +2910,9 @@ impl<'a> Context<'a> {
             }
         }
         let offset_parent = loop {
-            let ancestor_box = self.proven_box(&ancestor)?;
+            let Some(ancestor_box) = self.proven_box(&ancestor) else {
+                return self.static_body_offset(id, node);
+            };
             let ancestor_tag = self.tag(&ancestor);
             // A positioned ancestor is the offset parent whatever else it is; a static one
             // that may contain positioned descendants by other means could be too.
