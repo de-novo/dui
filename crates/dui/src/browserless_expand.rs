@@ -3835,7 +3835,7 @@ struct ExecutedFontFaceProof {
     stretch: String,
     display: String,
     unicode_range: String,
-    asset_hashes: BTreeSet<String>,
+    asset_hashes: Vec<String>,
 }
 
 fn font_value_norm(value: &str) -> String {
@@ -3866,14 +3866,83 @@ fn font_family_norm(value: &str) -> String {
     unquoted.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-fn executed_font_asset_hashes(sheet: &Value, src: &str) -> Option<BTreeSet<String>> {
-    let file = sheet.get("file").and_then(Value::as_str)?;
-    let parent = Path::new(file).parent()?;
+// Inline declarations share the document path, but not necessarily its
+// applicability. Bind only the unchanged, unique byte range of the actual
+// embedded sheet. A different style tag must never lend its media evidence.
+struct InlineFontDocument {
+    file: String,
+    text: String,
+    root: PathBuf,
+    url: url::Url,
+}
+
+impl InlineFontDocument {
+    fn verified(
+        model: &SourceModel,
+        execution: &Value,
+        project: &Path,
+        html: &Path,
+    ) -> Option<Self> {
+        let input = execution.get("input")?;
+        let root = Path::new(input.get("root")?.as_str()?)
+            .canonicalize()
+            .ok()?;
+        let html = html.canonicalize().ok()?;
+        if !root.starts_with(project.canonicalize().ok()?)
+            || Path::new(input.get("html")?.as_str()?)
+                .canonicalize()
+                .ok()?
+                != html
+            || !html.starts_with(&root)
+            || !html.is_file()
+            || html.metadata().ok()?.len() > 8 * 1024 * 1024
+        {
+            return None;
+        }
+        let file = project_relative_evidence_path(html.to_str()?, project)?;
+        let source = model.files.iter().find(|source| source.path == file)?;
+        let text = fs::read_to_string(&html).ok()?;
+        if source.sha256 != sha256_hex(text.as_bytes()) {
+            return None;
+        }
+        let url = url::Url::parse(input.get("baseUrl")?.as_str()?).ok()?;
+        if !matches!(url.scheme(), "http" | "https") {
+            return None;
+        }
+        Some(Self {
+            file,
+            text,
+            root,
+            url,
+        })
+    }
+
+    fn start(&self, sheet: &Value, css: &str) -> Option<u32> {
+        let start = numeric_u32(sheet.get("sourceStartByte"))?;
+        let end = numeric_u32(sheet.get("sourceEndByte"))?;
+        (sheet["initial"] == true
+            && sheet["runtimeModified"] == false
+            && sheet["usesDocumentUrl"] == true
+            && sheet["initialText"] == css
+            && sheet["initialCssText"] == css
+            && !css.is_empty()
+            && self.text.get(start as usize..end as usize) == Some(css)
+            && self.text.match_indices(css).take(2).count() == 1)
+            .then_some(start)
+    }
+}
+
+fn executed_font_asset_hashes(
+    sheet: &Value,
+    src: &str,
+    project: &Path,
+    inline: Option<&InlineFontDocument>,
+) -> Option<Vec<String>> {
     let entries = dui_css::fonts::parse_font_src(src);
     if entries.is_empty() {
         return None;
     }
-    let mut hashes = BTreeSet::new();
+    let mut hashes = Vec::new();
     for (url, _) in entries {
         let url = url?;
         if url.starts_with("data:")
@@ -3887,15 +3956,76 @@ fn executed_font_asset_hashes(sheet: &Value, src: &str) -> Option<BTreeSet<Strin
         if path_text.is_empty() || path_text.contains('\0') {
             return None;
         }
-        let bytes = fs::read(parent.join(path_text)).ok()?;
-        hashes.insert(sha256_hex(&bytes));
+        if path_text.contains(['\\', ':', '%']) {
+            return None;
+        }
+        let path = if let Some(doc) = inline {
+            let resolved = doc.url.join(&url).ok()?;
+            if resolved.origin() != doc.url.origin() {
+                return None;
+            }
+            let path = doc
+                .root
+                .join(resolved.path().strip_prefix('/')?)
+                .canonicalize()
+                .ok()?;
+            if !path.starts_with(&doc.root) {
+                return None;
+            }
+            path
+        } else {
+            // Linked sheets have their own directory. Absolute web paths
+            // must not be interpreted as host filesystem paths.
+            if Path::new(path_text).is_absolute() {
+                return None;
+            }
+            let file = Path::new(sheet.get("file")?.as_str()?);
+            let path = file.parent()?.join(path_text).canonicalize().ok()?;
+            if !path.starts_with(project.canonicalize().ok()?) {
+                return None;
+            }
+            path
+        };
+        let meta = path.metadata().ok()?;
+        if !meta.is_file() || meta.len() > dui_built_css::remote::MAX_FONT_BYTES {
+            return None;
+        }
+        hashes.push(file_sha256(&path)?);
     }
     (!hashes.is_empty()).then_some(hashes)
 }
 
-fn executed_font_face_proofs(sheet: &Value) -> Vec<ExecutedFontFaceProof> {
+struct ExecutedFontRule {
+    owner: Option<(String, u32, u32)>,
+    proof: ExecutedFontFaceProof,
+}
+
+fn executed_font_face_proofs(
+    sheet: &Value,
+    project: &Path,
+    document: Option<&InlineFontDocument>,
+) -> Vec<ExecutedFontRule> {
     let Some(css) = sheet.get("cssText").and_then(Value::as_str) else {
         return Vec::new();
+    };
+    // Most stylesheets have no font rules. Avoid searching the full
+    // document for each style tag or parsing unrelated CSS twice.
+    if !css
+        .as_bytes()
+        .windows(b"@font-face".len())
+        .any(|s| s.eq_ignore_ascii_case(b"@font-face"))
+    {
+        return Vec::new();
+    }
+    let inline = if sheet["kind"] == "style" {
+        let Some(binding) =
+            document.and_then(|doc| doc.start(sheet, css).map(|start| (doc, start)))
+        else {
+            return Vec::new();
+        };
+        Some(binding)
+    } else {
+        None
     };
     let Ok(parsed) = dui_css::StylesheetFile::parse("executed-font-sheet.css", css.to_owned())
     else {
@@ -3907,42 +4037,55 @@ fn executed_font_face_proofs(sheet: &Value) -> Vec<ExecutedFontFaceProof> {
         .filter_map(|rule| {
             let descriptors = &rule.descriptors;
             let src = descriptors.get("src")?;
-            let asset_hashes = executed_font_asset_hashes(sheet, src)?;
-            Some(ExecutedFontFaceProof {
-                family: font_family_norm(descriptors.get("font-family")?),
-                style: font_value_norm(
-                    descriptors
-                        .get("font-style")
-                        .map_or("normal", String::as_str),
-                ),
-                weight: font_value_norm(
-                    descriptors
-                        .get("font-weight")
-                        .map_or("normal", String::as_str),
-                ),
-                stretch: font_value_norm(
-                    descriptors
-                        .get("font-stretch")
-                        .map_or("normal", String::as_str),
-                ),
-                display: font_value_norm(
-                    descriptors
-                        .get("font-display")
-                        .map_or("auto", String::as_str),
-                ),
-                unicode_range: font_value_norm(
-                    descriptors
-                        .get("unicode-range")
-                        .map_or("u+0-10ffff", String::as_str),
-                ),
-                asset_hashes,
+            let owner = if let Some((doc, start)) = inline {
+                Some((
+                    doc.file.clone(),
+                    start.checked_add(rule.location.start)?,
+                    start.checked_add(rule.location.end)?,
+                ))
+            } else {
+                None
+            };
+            let asset_hashes =
+                executed_font_asset_hashes(sheet, src, project, inline.map(|(doc, _)| doc))?;
+            Some(ExecutedFontRule {
+                owner,
+                proof: ExecutedFontFaceProof {
+                    family: font_family_norm(descriptors.get("font-family")?),
+                    style: font_value_norm(
+                        descriptors
+                            .get("font-style")
+                            .map_or("normal", String::as_str),
+                    ),
+                    weight: font_value_norm(
+                        descriptors
+                            .get("font-weight")
+                            .map_or("normal", String::as_str),
+                    ),
+                    stretch: font_value_norm(
+                        descriptors
+                            .get("font-stretch")
+                            .map_or("normal", String::as_str),
+                    ),
+                    display: font_value_norm(
+                        descriptors
+                            .get("font-display")
+                            .map_or("auto", String::as_str),
+                    ),
+                    unicode_range: font_range_norm(
+                        descriptors
+                            .get("unicode-range")
+                            .map_or("u+0-10ffff", String::as_str),
+                    ),
+                    asset_hashes,
+                },
             })
         })
         .collect()
 }
 
 fn model_font_face_proof(face: &sm::FontFace) -> Option<ExecutedFontFaceProof> {
-    let asset_hashes: BTreeSet<String> = face
+    let asset_hashes: Vec<String> = face
         .sources
         .iter()
         .filter_map(|source| match source {
@@ -3972,18 +4115,31 @@ fn annotate_screen_font_face_evidence(
     model: &mut SourceModel,
     execution: &Value,
     project_root: &Path,
+    html: &Path,
     viewport_width: f64,
     viewport_height: Option<f64>,
 ) {
     let Some(sheets) = execution.get("stylesheets").and_then(Value::as_array) else {
         return;
     };
+    if model
+        .document_style
+        .as_ref()
+        .is_none_or(|doc| doc.font_faces.is_empty())
+    {
+        return;
+    }
+    let inline = sheets
+        .iter()
+        .any(|s| s["kind"] == "style" && s["usesDocumentUrl"] == true)
+        .then(|| InlineFontDocument::verified(model, execution, project_root, html))
+        .flatten();
     let evidence: Vec<(
         FontSheetApplicability,
         Option<String>,
         BTreeSet<String>,
         BTreeSet<String>,
-        Vec<ExecutedFontFaceProof>,
+        Vec<ExecutedFontRule>,
     )> = sheets
         .iter()
         .map(|sheet| {
@@ -4008,7 +4164,7 @@ fn annotate_screen_font_face_evidence(
                     .map(str::to_owned),
                 stylesheet_identity_candidates(sheet, project_root),
                 hashes,
-                executed_font_face_proofs(sheet),
+                executed_font_face_proofs(sheet, project_root, inline.as_ref()),
             )
         })
         .collect();
@@ -4017,6 +4173,7 @@ fn annotate_screen_font_face_evidence(
     };
     let mut unknown = Vec::new();
     for face in &mut document.font_faces {
+        let model_proof = model_font_face_proof(face);
         let matches: Vec<(FontSheetApplicability, Option<String>)> = evidence
             .iter()
             .filter(|(_, _, identities, hashes, font_proofs)| {
@@ -4034,7 +4191,17 @@ fn annotate_screen_font_face_evidence(
                                     || hashes.contains(&proof.artifact_sha256))
                         })
                     })
-                    || model_font_face_proof(face).is_some_and(|proof| font_proofs.contains(&proof))
+                    || model_proof.as_ref().is_some_and(|proof| {
+                        font_proofs.iter().any(|rule| {
+                            rule.proof == *proof
+                                && rule.owner.as_ref().is_none_or(|(file, start, end)| {
+                                    face.stylesheet.as_ref() == Some(file)
+                                        && face.location.file == *file
+                                        && face.location.start == *start
+                                        && face.location.end == *end
+                                })
+                        })
+                    })
             })
             .map(|(state, media, _, _, _)| (*state, media.clone()))
             .collect();
@@ -4120,6 +4287,7 @@ fn apply_runtime_stylesheet_cascade(
         model,
         execution,
         project_root,
+        html,
         viewport_width,
         viewport_height,
     );
@@ -9466,6 +9634,101 @@ mod tests {
             Some(&sm::FontFaceScreenApplicability::Applies),
             "exact container bytes represent the proven constituent"
         );
+    }
+
+    #[test]
+    fn inline_font_evidence_requires_the_exact_initial_owner_and_ordered_local_bytes() {
+        let temp = tempfile::tempdir().expect("project");
+        let root = temp.path();
+        let dist = root.join("dist");
+        let nested = dist.join("docs");
+        fs::create_dir_all(&nested).expect("output");
+        let html = nested.join("index.html");
+        let first = b"wOF2first";
+        let second = b"wOFFsecond";
+        fs::write(dist.join("font.woff2"), first).expect("root font");
+        fs::write(nested.join("font.woff"), second).expect("relative font");
+        let css =
+            "@font-face{font-family:Example;font-weight:600;src:url(/font.woff2),url(font.woff)}";
+        let prefix = "<!doctype html><!-- 한 --><style>";
+        let text = format!("{prefix}{css}</style><style>body{{color:black}}</style>");
+        fs::write(&html, &text).expect("page");
+        let file = "dist/docs/index.html";
+        let loc = json!({"file":file,"line":1,"column":1,"start":prefix.len(),"end":prefix.len()+css.len()});
+        let model:SourceModel=serde_json::from_value(json!({
+            "schemaVersion":1,"extractor":{"name":"test","version":"0"},
+            "files":[{"path":file,"language":"html","sha256":sha256_hex(text.as_bytes())}],
+            "screens":[],"components":[],
+            "documentStyle":{"fontFaces":[{
+                "id":"font","family":"Example","weight":"600","stylesheet":file,
+                "sources":[{"kind":"asset","path":"dist/font.woff2","asset":"asset-a.woff2","sha256":sha256_hex(first),"bytes":first.len()},
+                {"kind":"asset","path":"dist/docs/font.woff","asset":"asset-b.woff","sha256":sha256_hex(second),"bytes":second.len()}],
+                "origin":"syntax","location":loc
+            }]}
+        })).expect("model");
+        let execution = json!({"input":{"root":dist,"html":html,"baseUrl":"https://dui.local/docs/"},"stylesheets":[{
+            "kind":"style","initial":true,"usesDocumentUrl":true,"runtimeModified":false,"status":"readable",
+            "sourceStartByte":prefix.len(),"sourceEndByte":prefix.len()+css.len(),
+            "cssText":css,"initialText":css,"initialCssText":css
+        }]});
+        let status = |mut m: SourceModel, e: &Value| {
+            annotate_screen_font_face_evidence(&mut m, e, root, &html, 390.0, Some(844.0));
+            m.document_style.expect("doc").font_faces[0]
+                .screen_evidence
+                .as_ref()
+                .expect("evidence")
+                .status
+        };
+        use sm::FontFaceScreenApplicability::{Applies, DoesNotApply, Unknown};
+        assert_eq!(status(model.clone(), &execution), Applies);
+        for (key, value, expected) in [
+            ("media", json!("print"), DoesNotApply),
+            ("disabled", json!(true), DoesNotApply),
+            ("media", json!("(min-width: 800px)"), DoesNotApply),
+            ("initial", json!(false), Unknown),
+            ("runtimeModified", json!(true), Unknown),
+            ("usesDocumentUrl", json!(false), Unknown),
+            ("sourceStartByte", json!(0), Unknown),
+            ("initialText", json!("changed"), Unknown),
+            ("cssText", json!(""), Unknown),
+        ] {
+            let mut other = execution.clone();
+            other["stylesheets"][0][key] = value;
+            assert_eq!(status(model.clone(), &other), expected, "{key}");
+        }
+        let mut mismatched = execution.clone();
+        mismatched["input"]["html"] = json!(dist.join("font.woff2"));
+        assert_eq!(status(model.clone(), &mismatched), Unknown);
+        let mut wrong = model.clone();
+        wrong.document_style.as_mut().expect("doc").font_faces[0]
+            .location
+            .start += 1;
+        assert_eq!(status(wrong, &execution), Unknown);
+        let mut reversed = model.clone();
+        reversed.document_style.as_mut().expect("doc").font_faces[0]
+            .sources
+            .reverse();
+        assert_eq!(status(reversed, &execution), Unknown);
+        let mut other = model.clone();
+        other.document_style.as_mut().expect("doc").font_faces[0].weight = Some("400".to_owned());
+        assert_eq!(status(other, &execution), Unknown);
+        let mut duplicate = model.clone();
+        let twice = format!("{text}<style>{css}</style>");
+        fs::write(&html, &twice).expect("second sheet");
+        duplicate.files[0].sha256 = sha256_hex(twice.as_bytes());
+        assert_eq!(status(duplicate, &execution), Unknown);
+        assert_eq!(status(model.clone(), &execution), Unknown);
+        fs::write(&html, &text).expect("restore");
+        fs::write(dist.join("font.woff2"), b"changed").expect("changed font");
+        assert_eq!(status(model.clone(), &execution), Unknown);
+        #[cfg(unix)]
+        {
+            fs::write(root.join("outside.woff2"), first).expect("outside");
+            fs::remove_file(dist.join("font.woff2")).expect("fixture");
+            std::os::unix::fs::symlink(root.join("outside.woff2"), dist.join("font.woff2"))
+                .expect("link");
+            assert_eq!(status(model, &execution), Unknown);
+        }
     }
 
     #[test]

@@ -541,6 +541,7 @@ for (const node of window.document.querySelectorAll('style')) {
   initialStyleEvidence.set(node, {
     cssText: evidence.status === 'readable' ? evidence.cssText : undefined,
     textContent,
+    baseURI: node.baseURI,
     sourceStartByte,
     sourceEndByte,
   });
@@ -7086,6 +7087,8 @@ function collectStylesheets() {
       runtimeModified,
       initialCssText: initialEvidence?.cssText,
       initialText: initialEvidence?.textContent,
+      ...(initialEvidence?.baseURI === node.baseURI && node.baseURI === baseUrl
+        ? { usesDocumentUrl: true } : {}),
       sourceStartByte: initialEvidence?.sourceStartByte,
       sourceEndByte: initialEvidence?.sourceEndByte,
       ...evidence,
