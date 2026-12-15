@@ -437,6 +437,60 @@ impl Context<'_> {
         rows
     }
 
+    // The ordered row proof also establishes definite, content-independent
+    // tracks when explicit columns are present. A clipped stretching column
+    // then supplies a definite width to the full-width block. Inline-size
+    // containment changes neither that width nor the resulting block height.
+    // Only cut the dependency across items, never inside the container.
+    pub(super) fn independent_panel_width(
+        &self,
+        grid: &str,
+        panel: &str,
+        child: &str,
+        sibling: &str,
+    ) -> bool {
+        let item = self.elements[panel].element;
+        let container = self.elements[child].element;
+        let parent = self.elements[grid].element;
+        self.flow_rows.contains_key(panel)
+            && self.flow_rows.contains_key(sibling)
+            && self.display(grid) == Some("grid")
+            && style_value(parent, P::GridTemplateColumns).is_some()
+            && stretch(style_value(parent, P::JustifyItems))
+            && self.display(panel) == Some("flex")
+            && self.style_keyword(panel, P::Direction) == Some("column")
+            && matches!(self.style_keyword(panel, P::Wrap), None | Some("nowrap"))
+            && self.overflow_values(panel) == ("hidden", "hidden")
+            && [P::Width, P::MinWidth, P::MaxWidth, P::JustifySelf]
+                .into_iter()
+                .all(|p| keyword_is_auto(style_value(item, p)))
+            && [P::MarginStart, P::MarginEnd]
+                .into_iter()
+                .all(|p| style_value(item, p).is_none_or(|v| zero(Some(v))))
+            && self.box_parents.get(child).is_some_and(|p| p == panel)
+            && self.in_flow(child)
+            && self.display(child) == Some("block")
+            && horizontal_axis(&self.elements, child)
+            && self.style_keyword(child, P::BoxSizing) == Some("border-box")
+            && matches!(
+                style_value(container, P::Width),
+                Some(V::Length {
+                    unit: LengthUnit::Percent,
+                    value: 100.0
+                })
+            )
+            && keyword_is_auto(style_value(container, P::MinWidth))
+            && matches!(
+                style_value(container, P::MaxWidth),
+                None | Some(V::Length {
+                    unit: LengthUnit::Rem | LengthUnit::Px,
+                    ..
+                })
+            )
+            && style_value(container, P::AspectRatio).is_none()
+            && container.style.iter().all(|s| s.when.is_none())
+    }
+
     pub(super) fn later_flow_row(&self, parent: &str, later: &str, earlier: &str) -> bool {
         let (Some(a), Some(b)) = (self.flow_rows.get(earlier), self.flow_rows.get(later)) else {
             return false;

@@ -1113,6 +1113,43 @@ fn missing_required_class(selector: &sm::CssSelectorAst, classes: &BTreeSet<Stri
         })
 }
 
+// CSS Display §4. Visibility preserves geometry except for collapse. Do not
+// infer which branch paints, or allow a query to override a possible collapse.
+fn paints_visibility_only(d: &sm::BuiltCssDeclaration) -> bool {
+    d.css_property == "visibility"
+        && d.longhands.len() == 1
+        && d.longhands[0].css_property == "visibility"
+        && matches!(&d.longhands[0].value, sm::StyleValue::Keyword { value }
+            if matches!(value.as_str(), "visible" | "hidden"))
+}
+
+// A query can leave the winning visibility unresolved. Check the competing
+// element-attached declarations as well as the compiled rules in that case.
+fn possible_visibility_collapse(el: &sm::Element) -> bool {
+    let safe = |v: &str| matches!(v.trim(), "visible" | "hidden");
+    if let Some(style) = el.props.get("style") {
+        let sm::Expr::Literal {
+            value: Value::Object(props),
+        } = style
+        else {
+            return true;
+        };
+        if props.iter().any(|(name, value)| {
+            name.eq_ignore_ascii_case("all")
+                || (name.eq_ignore_ascii_case("visibility") && !value.as_str().is_some_and(safe))
+        }) {
+            return true;
+        }
+    }
+    el.style.iter().any(|d| {
+        d.property == sm::StyleProperty::Visibility
+            && !matches!(&d.value,
+            sm::StyleValue::Keyword { value } if safe(value))
+            && !(d.from.syntax == sm::StyleSyntax::Stylesheet
+                && matches!(&d.value, sm::StyleValue::Unresolved { .. }))
+    })
+}
+
 fn independent_query_containers(
     elements: &BTreeMap<String, ElementEntry<'_>>,
     cascade: Option<&sm::BuiltCssCascade>,
@@ -1157,16 +1194,22 @@ fn independent_query_containers(
             }
         }
     }
+    let mut visibility_query = false;
     let mut inline_sizes = BTreeSet::new();
     for rule in &table.rules {
         if rule
             .match_limits
             .iter()
             .any(|limit| limit.starts_with("@container"))
-            || (!rule.containers.is_empty()
-                && !missing_required_class(&rule.selector_ast, &classes))
         {
             return BTreeSet::new();
+        }
+        if !rule.containers.is_empty() && !missing_required_class(&rule.selector_ast, &classes) {
+            if rule.declarations.is_empty() || !rule.declarations.iter().all(paints_visibility_only)
+            {
+                return BTreeSet::new();
+            }
+            visibility_query = true;
         }
         for declaration in &rule.declarations {
             if declaration.longhands.iter().any(|longhand| {
@@ -1177,6 +1220,18 @@ fn independent_query_containers(
                 inline_sizes.insert((&loc.file, loc.start, loc.end, &declaration.from.text));
             }
         }
+    }
+    if visibility_query
+        && (table.rules.iter().any(|rule| {
+            rule.declarations.iter().any(|d| {
+                d.css_property == "all"
+                    || (d.css_property == "visibility" && !paints_visibility_only(d))
+            }) && !missing_required_class(&rule.selector_ast, &classes)
+        }) || elements
+            .values()
+            .any(|entry| possible_visibility_collapse(entry.element)))
+    {
+        return BTreeSet::new();
     }
     // Use the winning declaration's compiled longhand, including shorthand expansion.
     targets
@@ -2527,6 +2582,11 @@ impl<'a> Context<'a> {
             if taint == Taint::LayoutScope
                 && unknown_item != unknown
                 && self.independent_grids.contains(&parent)
+            {
+                continue;
+            }
+            if taint == Taint::InlineContainment
+                && self.independent_panel_width(&parent, &unknown_item, unknown, read_item)
             {
                 continue;
             }
