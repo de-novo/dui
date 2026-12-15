@@ -275,6 +275,16 @@ pub fn canonical_property_name(name: &str) -> &str {
         .map_or(name, |(_, standard)| standard)
 }
 
+/// A fixed track list already represents the entire declaration. The
+/// auto-fit minimum is an alternative representation, not a second value.
+/// Keep both candidates for unknown values until the cascade can decide.
+pub fn projected(name: &str, value: &V) -> Vec<P> {
+    if name == "grid-template-columns" && matches!(value, V::Tracks { .. }) {
+        return vec![P::GridTemplateColumns];
+    }
+    affected(name)
+}
+
 pub fn affected(name: &str) -> Vec<P> {
     let name = canonical_property_name(name);
     match name {

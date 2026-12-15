@@ -9771,6 +9771,29 @@ fn collect_decisions(
                 {
                     continue;
                 }
+                // Both projections belong to the same CSS property. Completing
+                // the auto-fit minimum from a losing rule would undo an
+                // explicit inline track list. Keep potential important rivals.
+                if property == sm::StyleProperty::GridColumnMinimum
+                    && let Some(inline) = element.style.iter().rev().find(|d| {
+                        d.property == sm::StyleProperty::GridTemplateColumns
+                            && d.from.syntax == sm::StyleSyntax::Inline
+                    })
+                    && inline.when.is_none()
+                    && matches!(inline.value, sm::StyleValue::Tracks { .. })
+                    && !important_element_attached_challenger(
+                        table,
+                        &rule_ids,
+                        &css_property,
+                        inline.important == Some(true),
+                        tree,
+                        element_index,
+                        viewport,
+                        color_scheme,
+                    )
+                {
+                    continue;
+                }
                 let decision = decide_declaration(
                     table,
                     direction_rule_ids.clone(),
@@ -13357,7 +13380,8 @@ fn compose_grid_placement_node(node: &mut sm::Node) {
 /// to author important rules, and inline important declarations lose only to user-agent
 /// important rules. When a rule-table winner outranks the inline declaration, the winner
 /// is appended after it so render order (last wins) produces the correct computed value.
-/// The inline declaration itself is preserved as evidence.
+/// Inline declarations remain as evidence except for explicit columns
+/// displaced by the mutually exclusive auto-fit representation.
 #[allow(clippy::too_many_arguments)]
 fn apply_inline_cascade_competition(
     node: &mut sm::Node,
@@ -13511,6 +13535,32 @@ fn apply_inline_cascade_competition(
                         winner_from,
                         ..
                     } => {
+                        // An important auto-fit winner can only be represented
+                        // by its minimum. Keeping losing explicit tracks would
+                        // give them precedence in every consumer of this model.
+                        if property == sm::StyleProperty::GridTemplateColumns
+                            && reason == crate::UNREPRESENTABLE_CSS_WINNER
+                            && let Some(source) = &winner_from
+                            && element.style.iter().any(|d| {
+                                d.property == sm::StyleProperty::GridColumnMinimum
+                                    && d.when.is_none()
+                                    && d.from == *source
+                                    && matches!(d.value, sm::StyleValue::Length { .. })
+                            })
+                            && element
+                                .style
+                                .iter()
+                                .filter(|d| d.property == property)
+                                .all(|d| {
+                                    d.from.syntax == sm::StyleSyntax::Inline
+                                        && d.when.is_none()
+                                        && d.important == Some(false)
+                                        && matches!(d.value, sm::StyleValue::Tracks { .. })
+                                })
+                        {
+                            element.style.retain(|d| d.property != property);
+                            continue;
+                        }
                         let (text, from) = if let Some(winner_from) = winner_from {
                             (winner_from.text.clone(), winner_from)
                         } else {

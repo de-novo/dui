@@ -218,6 +218,8 @@ CLI 对该快照应用构建后的样式级联和共享布局引擎。`deliveryT
 
 交叉观察器回调尚未触发时，布局反馈会使用回调前的当前属性。实际匹配的动画仍会阻止相关属性的判定。最终发布的展开结果保留执行稳定后的保守判定。内联尺寸与偏移量可使用已证明的继承自定义属性长度。[深度为 0 的平移](https://drafts.csswg.org/css-transforms-2/)仍保留包含块。[滚动锚定](https://drafts.csswg.org/css-scroll-anchoring-1/)不决定盒子尺寸。只有证明没有贡献时，才从[可滚动溢出区域](https://drafts.csswg.org/css-overflow-3/#scrollable)排除被裁剪的内容和固定定位的后代。外露文本和不确定的[包含块](https://drafts.csswg.org/css-position-3/#def-cb)仍可能阻止得出数值。
 
+对于 `grid-template-columns`，已确定类型的显式轨道列表（包括固定次数的 `repeat()`）只提供 `gridTemplateColumns`。另一种表示 `gridColumnMinimum` 描述 auto-fit 的最小值。编译后的规则、内联 CSS 和已解析的样式对象均遵循这一区分。显式内联列表优先时，不应用优先级更低的 auto-fit 最小值。若重要规则胜出且 auto-fit 最小值已确定，则该值替代内联轨道。 未知值仍保持未确定状态。
+
 **测量不确定时的网格预览。** 执行期间收到非有限测量值时，只有在最后一轮布局结束后，才可在未解析的 `gridTemplateColumns` 值的 `refinement` 中加入预览。原文、原因、来源和内联属性均保留。显式列列表中只有一个变量且替换后尺寸为非有限值时，预览可使用作者声明的单列回退值。若唯一含变量的 `calc()` 列无法解析，预览采用 `auto` 内在尺寸。每处近似都会记录 `unverified-grid-preview` 诊断。预览不参与应用测量，整个屏幕仍标记为 `layout-read-unknown` 并排除在比较之外。
 
 **隐式网格轨道。** `gridAutoFlow` 按行或按列放置项目。`gridAutoColumns` 和 `gridAutoRows` 列表在各自轴的隐式轨道上循环使用。显式轨道保留原位。密集放置和不支持的轨道列表仍未解析。对于水平书写的网格，当指定宽度、实测边框盒宽度和宽度上下限均为同一正像素值时，仅行内尺寸包含不会改变行内尺寸贡献。查询容器还需证明没有适用的查询依赖它。
