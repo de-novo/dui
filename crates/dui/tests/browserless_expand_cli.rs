@@ -10275,6 +10275,65 @@ fn remote_resource_urls(model: &Value) -> Vec<String> {
 }
 
 #[test]
+fn new_resource_inputs_recheck_automatic_hash_routing_from_the_original_request() {
+    for (always_hash, explicit_url) in [(false, false), (true, false), (true, true)] {
+        let directory = tempfile::tempdir().expect("tempdir");
+        let root = directory.path();
+        let script = runtime_remote_fallback_script()
+            + &format!(
+                r#"
+window.addEventListener('popstate', () => {{}});
+setTimeout(() => {{
+  if ({always_hash} || !primarySettled) window.addEventListener('hashchange', () => {{}});
+  main.dataset.address = location.pathname + location.hash;
+}}, 1);
+"#
+            );
+        write_fixture(root, &script);
+        let cache = root.join("remote-cache");
+        seed_remote_cache(
+            &cache,
+            REMOTE_RUNTIME_PRIMARY,
+            "application/json",
+            br#"{"primary":true}"#,
+        );
+        let home = root.join("home");
+        fs::create_dir_all(&home).expect("home");
+        let report = root.join("report.json");
+        let mut args = vec!["--execution-report", report.to_str().expect("path")];
+        if explicit_url {
+            args.extend(["--execute-base-url", "https://dui.local/demo"]);
+        }
+        let (reply, stderr) =
+            run_expand_offline_with_home(root, &root.join("out.json"), &cache, &home, &args);
+        assert_eq!(reply["execution"]["status"], "executed", "{reply} {stderr}");
+        let raw = report_json(&report);
+        let rounds = raw["metrics"]["runtimeResourceRounds"]
+            .as_array()
+            .expect("rounds");
+        assert_eq!(rounds.len(), 2, "{rounds:?}");
+        assert_eq!(rounds[0]["automaticHashRoute"], !explicit_url, "{rounds:?}");
+        assert_eq!(rounds[0]["observedRoutingMode"], "hash");
+        assert_eq!(
+            rounds[1]["automaticHashRoute"],
+            always_hash && !explicit_url,
+            "{rounds:?}"
+        );
+        assert_eq!(
+            rounds[1]["observedRoutingMode"],
+            if always_hash { "hash" } else { "path" }
+        );
+        let expected = if always_hash && !explicit_url {
+            "https://dui.local/#/demo"
+        } else {
+            "https://dui.local/demo"
+        };
+        assert_eq!(raw["input"]["baseUrl"], expected);
+        assert_eq!(raw["location"]["href"], expected);
+    }
+}
+
+#[test]
 fn runtime_remote_provenance_replay_and_execution_cache_are_exact() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_fixture(directory.path(), &runtime_remote_fallback_script());
