@@ -2115,6 +2115,169 @@ setTimeout(() => transient.remove(), 40);
 }
 
 #[test]
+fn intersection_registrations_discard_cancelled_callbacks_and_reset_history() {
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_fixture(
+        root,
+        r#"
+const host = document.body.appendChild(document.createElement('main'));
+host.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+const target = host.appendChild(document.createElement('div'));
+target.style.cssText = 'width:163px;height:30px';
+const clone = target.cloneNode(true);
+clone.style.width = '197px';
+const events = [];
+let phase = 'cancelled';
+const watcher = new IntersectionObserver(([entry]) => {
+  events.push([phase, entry.target === target ? 'original' : 'copy', entry.boundingClientRect.width].join('/'));
+  host.dataset.events = events.join(',');
+  if (events.length === 1) {
+    watcher.disconnect();
+    phase = 'restart';
+    watcher.observe(target);
+  } else if (events.length === 2) {
+    watcher.unobserve(target);
+    target.replaceWith(clone);
+    phase = 'replacement';
+    watcher.observe(clone);
+  }
+});
+watcher.observe(target);
+watcher.unobserve(target);
+queueMicrotask(() => { phase = 'initial'; });
+watcher.observe(target);
+"#,
+    );
+    let path = root.join("report.json");
+    let (response, stderr) = run_execute_with_report(root, &root.join("expanded.json"), &path);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&path);
+    let document = report["html"].as_str().expect("document");
+    assert!(
+        document.contains("initial/original/163,restart/original/163,replacement/copy/197"),
+        "{document}"
+    );
+    assert_eq!(report["layoutBridge"]["converged"], true);
+}
+
+#[test]
+fn intersection_unobserve_preserves_the_sweep_for_scroll_listeners() {
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_fixture(
+        root,
+        r#"
+const host = document.body.appendChild(document.createElement('main'));
+host.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+host.style.height='1800px';
+// Trigger a layout replay independently of the cancelled observation.
+host.dataset.measured = String(host.clientHeight);
+let peak = 0;
+window.addEventListener('scroll', () => {
+  peak = Math.max(peak,scrollY);
+  if (peak > 0 && scrollY === 0) host.dataset.returned = 'yes';
+});
+const observer = new IntersectionObserver(() => { host.dataset.late = 'yes'; });
+observer.observe(host);
+observer.unobserve(host);
+"#,
+    );
+    let path = root.join("report.json");
+    let (response, stderr) = run_execute_with_report(root, &root.join("expanded.json"), &path);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&path);
+    let document = report["html"].as_str().expect("document");
+    assert!(!document.contains("data-late"), "{document}");
+    assert!(document.contains("data-returned"), "{document}");
+}
+
+#[test]
+fn moved_observers_keep_scroll_geometry_across_late_timer_mutations() {
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_fixture(
+        root,
+        r#"
+const spacer = document.body.appendChild(document.createElement('main'));
+const host = document.body.appendChild(document.createElement('main'));
+host.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+document.body.style.margin='0';
+const item = host.appendChild(document.createElement('div'));
+item.style.cssText='width:142px;height:30px';
+const section = host.appendChild(document.createElement('section'));
+section.style.cssText='width:180px;height:50px';
+const tail = host.appendChild(document.createElement('footer'));
+tail.style.height='1300px';
+new ResizeObserver(([entry]) => {
+  host.dataset.values = [entry.contentRect.width,item.clientWidth].join(',');
+  setTimeout(()=>{item.style.opacity = '0.8';}, 900);
+}).observe(item);
+const observer = new IntersectionObserver(([entry]) => {
+  if (entry.isIntersecting) {
+    setTimeout(()=>{section.style.opacity='0.5';}, 900);
+  }
+});
+observer.observe(section);
+setTimeout(() => spacer.remove(), 40);
+"#,
+    );
+    let path = root.join("report.json");
+    let (response, stderr) = run_execute_with_report(root, &root.join("expanded.json"), &path);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&path);
+    let reads = report["measurementReads"]["reads"]
+        .as_array()
+        .expect("reads");
+    assert_eq!(report["layoutBridge"]["converged"], true, "{reads:?}");
+    assert_eq!(
+        report["viewportScrollThrough"]["scrolled"], true,
+        "{reads:?}"
+    );
+    assert!(
+        reads
+            .iter()
+            .any(|r| r["api"] == "clientWidth" && r["answer"] == 142),
+        "{reads:?}"
+    );
+    assert_eq!(
+        report["viewportScrollThrough"]["scrollHeight"].as_f64(),
+        Some(1380.0)
+    );
+    assert!(report["html"].as_str().expect("html").contains("142,142"));
+    let observations = reads
+        .iter()
+        .filter(|r| r["api"] == "IntersectionObserver")
+        .collect::<Vec<_>>();
+    assert!(observations.len() >= 3, "{observations:?}");
+    assert!(
+        observations
+            .iter()
+            .all(|r| r["readTime"] == true && r["answer"]["width"] == 180),
+        "{observations:?}"
+    );
+    assert_eq!(observations[0]["answer"]["top"], 30);
+    assert!(
+        observations
+            .iter()
+            .any(|r| r["answer"]["top"].as_f64().is_some_and(|v| v < 0.0))
+    );
+    assert_eq!(
+        observations.last().expect("return to origin")["answer"]["top"],
+        30
+    );
+}
+
+#[test]
 fn layout_bridge_answers_a_read_with_the_same_nodes_settled_box() {
     // At read time a transient sibling precedes the root, so the measured node's read-time
     // XPath is `main[2]/div[1]`. At settle the transient is gone and another node sits at

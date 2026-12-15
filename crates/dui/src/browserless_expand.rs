@@ -6128,6 +6128,32 @@ fn schedule_moved_metrics(paths: &mut BTreeSet<String>, reads: &Value, boxes: &V
     }
 }
 
+// A callback can remove or move an observed element before settle.
+// Notifications may straddle the move. Paths only schedule measurements
+// of the current document and never establish identity.
+fn schedule_moved_intersections(paths: &mut BTreeSet<String>, lookups: &Value, boxes: &Value) {
+    for row in lookups.as_array().into_iter().flatten() {
+        if paths.len() + 2 > 128 {
+            break;
+        }
+        if row["intersection"] != true || row["disconnected"] == true {
+            continue;
+        }
+        let Some(path) = row["xpath"].as_str().filter(|path| path.len() <= 512) else {
+            continue;
+        };
+        if let Some(settled) = row["settledXpath"].as_str() {
+            if path == settled || settled.len() > 512 || boxes.get(settled).is_some() {
+                continue;
+            }
+            paths.insert(settled.to_owned());
+        } else if row.get("settledXpath") != Some(&Value::Null) {
+            continue;
+        }
+        paths.insert(path.to_owned());
+    }
+}
+
 /// Reserve the bounded report for elements the app actually tried to read.
 /// This changes only evidence selection, never the boxes sent to the worker.
 fn limit_measurement_evidence(unresolved: &mut Vec<Value>, reads: &Value) {
@@ -6535,6 +6561,20 @@ fn snapshot_feedback(
 // Only scheduled rectangle paths and verified scroll flows consume this reply. Unrelated
 // proven boxes must not exhaust the frame or the cross-round cache.
 fn rectangle_reply(mut boxes: Value, paths: &BTreeSet<String>) -> Option<Value> {
+    // Match pageScrollExtent before filtering the reply. A viewport-sized
+    // root box can have descendants far below its own bottom edge.
+    if paths.contains("/html[1]") {
+        let extent = boxes
+            .as_object()?
+            .values()
+            .filter(|b| b["hidden"] != true)
+            .filter_map(|b| Some(b["y"].as_f64()? + b["height"].as_f64()?))
+            .filter(|end| end.is_finite())
+            .fold(0f64, f64::max);
+        if let Some(root) = boxes.get_mut("/html[1]") {
+            root["pageExtent"] = json!(extent);
+        }
+    }
     boxes
         .as_object_mut()?
         .retain(|path, entry| paths.contains(path) || entry["scrollFlow"] == true);
@@ -7701,6 +7741,7 @@ pub fn prepare_model(
         let mut probe_paths = BTreeSet::new();
         let mut rectangle_paths = BTreeSet::new();
         let mut moved_metrics = BTreeSet::new();
+        let mut moved_intersections = BTreeSet::new();
         let mut input_boxes: Option<Value> = None;
         let mut input_lookups = Value::Array(Vec::new());
         let mut input_round = 0u32;
@@ -7811,10 +7852,15 @@ pub fn prepare_model(
                     }
                 }
             }
-            let scheduled_before = moved_metrics.len();
+            let scheduled_before = moved_metrics.len() + moved_intersections.len();
             if execution_output["settled"] == true && round < LAYOUT_BRIDGE_MAX_ROUNDS {
                 schedule_moved_metrics(&mut moved_metrics, &reads, &boxes);
                 rectangle_paths.extend(moved_metrics.iter().cloned());
+                schedule_moved_intersections(&mut moved_intersections, &lookups, &boxes);
+                if !moved_intersections.is_empty() {
+                    rectangle_paths.insert("/html[1]".to_owned());
+                    rectangle_paths.extend(moved_intersections.iter().cloned());
+                }
             }
             let previous_counts = (probe_paths.len(), probe_texts.len());
             if let Some(samples) = execution_output
@@ -7836,7 +7882,7 @@ pub fn prepare_model(
                 }
             }
             let mut new_feedback = (round == 1 && !rectangle_paths.is_empty())
-                || scheduled_before != moved_metrics.len()
+                || scheduled_before != moved_metrics.len() + moved_intersections.len()
                 || (probe_paths.len(), probe_texts.len()) != previous_counts;
             if round == 1 && execution_output["settled"] == true {
                 read_time = rectangle_request(&reads, &boxes, feedback_model, component);
@@ -7898,6 +7944,9 @@ pub fn prepare_model(
             }
             if !moved_metrics.is_empty() {
                 next_feedback["movedMetrics"] = json!(moved_metrics);
+            }
+            if !moved_intersections.is_empty() {
+                next_feedback["movedIntersections"] = json!(moved_intersections);
             }
             if !probe_paths.is_empty() {
                 next_feedback["probeTexts"] = json!(probe_texts);
@@ -8230,6 +8279,42 @@ mod tests {
         schedule_moved_metrics(&mut paths, &json!({"reads":many}), &boxes);
         assert_eq!(paths.len(), 128);
         assert!(paths.contains("/moved"));
+    }
+
+    #[test]
+    fn moved_intersections_schedule_both_checkpoints_without_using_replacement_boxes() {
+        let lookups = json!([
+            {"intersection":true,"xpath":"/first","settledXpath":"/second"},
+            {"intersection":true,"xpath":"/removed","settledXpath":null},
+            {"intersection":true,"xpath":"/no-identity"},
+            {"intersection":true,"xpath":"/hidden","settledXpath":"/known"},
+            {"intersection":true,"xpath":"/same","settledXpath":"/same"},
+            {"intersection":true,"xpath":"/detached","settledXpath":null,"disconnected":true},
+            {"xpath":"/other","settledXpath":"/different"}
+        ]);
+        let mut paths = BTreeSet::new();
+        schedule_moved_intersections(
+            &mut paths,
+            &lookups,
+            &json!({"/known":{"hidden":true},"/first":{"width":123}}),
+        );
+        assert_eq!(
+            paths,
+            BTreeSet::from(["/first".into(), "/second".into(), "/removed".into()])
+        );
+    }
+
+    #[test]
+    fn observer_sweep_includes_unscheduled_descendants_before_filtering() {
+        let boxes = json!({
+            "/html[1]":{"y":0,"height":844},
+            "/tail":{"y":1000,"height":380},
+            "/hidden":{"hidden":true,"y":0,"height":3000},
+            "/size":{"sizeOnly":true,"height":4000}
+        });
+        let reply = rectangle_reply(boxes, &BTreeSet::from(["/html[1]".into()])).expect("extent");
+        assert_eq!(reply["/html[1]"]["pageExtent"], 1380.0);
+        assert!(reply.get("/tail").is_none());
     }
 
     #[test]

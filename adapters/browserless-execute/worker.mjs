@@ -1937,6 +1937,7 @@ const layoutMeasurements = (() => {
       readTime: value.readTime,
       rectanglePaths: value.rectanglePaths,
       movedMetrics: value.movedMetrics,
+      movedIntersections: value.movedIntersections,
       probeTexts: value.probeTexts,
       probePaths: value.probePaths,
     };
@@ -2089,11 +2090,17 @@ function rememberRectangle(element, api, found) {
   }
 }
 function settledBoxLookups() {
-  return boxLookups.map(({ element, xpath: readXpath, registration, disconnected, deliveryTime, measuredAtRead, metricAtRead, textRun }) => ({
-    disconnected, registration, deliveryTime, measuredAtRead, metricAtRead, textRun,
-    xpath: readXpath,
-    settledXpath: element?.isConnected ? xpath(element) : null,
-  }));
+  return boxLookups.map(({ element, xpath: readXpath, registration, disconnected,
+    deliveryTime, measuredAtRead, metricAtRead, intersection, afterResize, textRun }) => {
+    const settledXpath = element?.isConnected ? xpath(element) : null;
+    return {
+      disconnected, registration, deliveryTime, measuredAtRead, metricAtRead, textRun,
+      // A removed target with no delivered observation cannot have
+      // invalidated its own final box. Do not retry those pending reads.
+      intersection: settledXpath !== readXpath && (intersection || (afterResize && settledXpath !== null)) || undefined,
+      xpath: readXpath, settledXpath,
+    };
+  });
 }
 function roundedMeasurement(value) {
   return Number.isFinite(value) ? Math.round(value * 1000) / 1000 : undefined;
@@ -2165,12 +2172,14 @@ let readTimeSnapshot;
 let readTimeTarget;
 let capturingReadTime = false;
 const rectanglePaths = new Set(layoutMeasurements.rectanglePaths ?? []);
+const movedIntersections = new Set(layoutMeasurements.movedIntersections ?? []);
 const movedMetrics = new Set(layoutMeasurements.movedMetrics ?? []);
 // A previous path only schedules work. The box must belong to the live
 // document at this call, even if a new element now owns the path.
 const rectangleLayouts = new Map();
 let rectangleAttempts = 0;
 let deliveryRectangle;
+let deliveredRectangle;
 // Bound both the source document and the expanded metadata. Repeated paths
 // and provenance can dwarf the HTML. Only the pipe representation is compressed.
 const snapshotFrameLimit = 1_048_576;
@@ -2184,10 +2193,10 @@ function snapshotLimit(doc) {
 function rectangleBytes({ tree, stylesheets, settledUrl }) {
   return JSON.stringify({ rectangle: true, targets: [], tree, stylesheets, settledUrl });
 }
-function currentRectangle(element, key, flowRead = false) {
+function currentRectangle(element, key, flowRead = false, observation = false) {
   const doc = window.document;
   if (++rectangleAttempts > 128 || !element.isConnected || element.ownerDocument !== doc || element.getRootNode() !== doc ||
-      (hasElementScroll && !flowRead) || viewportScroll.x || viewportScroll.y || capturingReadTime) return null;
+      (hasElementScroll && !flowRead) || (!observation && (viewportScroll.x || viewportScroll.y)) || capturingReadTime) return null;
   if (flowRead && hasElementScroll) {
     for (let p = element.parentElement; p; p = p.parentElement) {
       if (scrolledElements.has(p) && (p.scrollLeft || p.scrollTop) && !currentScrollEvidence(p)) return null;
@@ -2201,6 +2210,12 @@ function currentRectangle(element, key, flowRead = false) {
     const bytes = rectangleBytes(snapshot);
     if (Buffer.byteLength(bytes) > snapshotDecodedLimit) return null;
     const digest = createHash('sha256').update(bytes).digest('hex');
+    // Resize delivery may already have measured this exact document.
+    // Check both the digest and element identity before spending a layout.
+    if (observation && !rectangleLayouts.has(digest)) {
+      const delivered = deliveredRectangle(element, key, digest);
+      if (finiteMeasurement(delivered) && !delivered.sizeOnly) return delivered;
+    }
     if (!rectangleLayouts.has(digest)) {
       const sampling = layoutMeasurements.readTime && !layoutMeasurements.readTime.box;
       if (rectangleLayouts.size >= (sampling ? 4 : 6)) {
@@ -2456,6 +2471,7 @@ function measuredClientRects(element) {
 // One synchronous exchange per replay. Only the host worker owns the pipe.
 // Ordinary measurements and final output never use this frame.
 let resizeCallbackBox;
+let resizeDelivered = false;
 const liveResizeEnabled = process.argv.includes('--resize-measurement');
 function requestLayoutSnapshot(serialized, delivery) {
   const lengthInBytes = Buffer.byteLength(serialized);
@@ -2600,6 +2616,8 @@ function installMeasurementBridge() {
     const index = saved.positions.get(node);
     return index !== undefined && window.document.getElementsByTagName('*')[index] === node;
   }
+  deliveredRectangle = (node, key, digest) =>
+    saved?.digest === digest && sameElement(node) ? saved.boxes?.[key] : null;
   deliveryRectangle = (node, key, snapshot, digest) => {
     if (!requested && !saved && previousDelivery.size && queued.size && queued.size <= 256) {
       const targets = connectedTargets(window.document);
@@ -2614,7 +2632,7 @@ function installMeasurementBridge() {
       if (paths.size > 256) return null;
       requestDelivery(snapshot, paths, digest);
     }
-    return saved?.digest === digest && sameElement(node) ? saved.boxes?.[key] : null;
+    return deliveredRectangle(node, key, digest);
   };
   function invalidateBatch() {
     batch?.observer.disconnect();
@@ -2673,6 +2691,10 @@ function installMeasurementBridge() {
             batch.boxes = saved.boxes;
             batch.pendingReason = saved.pendingReason;
           }
+        } else if (movedIntersections.size) {
+          requestDelivery(snapshot, new Set(targets.values()), createHash('sha256').update(rectangleBytes(snapshot)).digest('hex'));
+          batch.boxes = saved.boxes;
+          batch.pendingReason = saved.pendingReason;
         } else {
           batch.boxes = requestLayoutSnapshot(JSON.stringify({ targets: [...new Set(targets.values())], ...snapshot }), batch);
         }
@@ -2748,6 +2770,7 @@ function installMeasurementBridge() {
           if (entry) entries.push(entry);
         }
         if (!entries.length) return;
+        resizeDelivered = true;
         if (live) {
           deliveredFromBatch = true;
           resizeCallbackBox = currentBox;
@@ -2802,7 +2825,20 @@ function installMeasurementBridge() {
 installMeasurementBridge();
 
 function intersectionRectFor(element, api) {
-  const found = measurementBoxFor(element);
+  let found = measurementBoxFor(element);
+  const lookup = boxLookups[found.lookupIndex];
+  // An earlier resize callback may invalidate the settled box even
+  // before the first intersection notification could be delivered.
+  if (lookup && api === 'IntersectionObserver' && resizeDelivered) lookup.afterResize = true;
+  if (liveResizeEnabled && api === 'IntersectionObserver' && movedIntersections.has(found.key) &&
+      !found.disconnected && !found.deliveryTime && !found.flowRead) {
+    // A moved observer must not borrow a settled sibling's coordinates.
+    // A fixed or sticky ancestor can break the document-to-viewport offset.
+    const current = currentRectangle(element, found.key, false, true);
+    const box = (viewportScroll.x || viewportScroll.y) && current?.viewportAnchored ? null : current;
+    found = { ...found, box, readTime: box ? true : undefined };
+    if (lookup) lookup.metricAtRead = [api, null];
+  }
   if (found.box?.hidden) {
     // A proven display:none subtree has no layout box, so it cannot intersect any root.
     // Keep the read proven instead of conflating it with an unknown layout box.
@@ -2825,7 +2861,11 @@ function intersectionRectFor(element, api) {
     visual ? (box.visualWidth ?? box.width) : box.width,
     visual ? (box.visualHeight ?? box.height) : box.height,
   );
-  recordMeasurementRead(element, api, { ...found, box }, rectMeasurementAnswer(rect));
+  // The intersection callback itself can also move or replace a target.
+  if (lookup && api === 'IntersectionObserver') lookup.intersection = true;
+  const answer = rectMeasurementAnswer(rect);
+  if (lookup && found.readTime) lookup.metricAtRead = [api, answer];
+  recordMeasurementRead(element, api, { ...found, box }, answer);
   return rect;
 }
 function parseIntersectionMargin(text, rootRect) {
@@ -2915,14 +2955,19 @@ class LayoutIntersectionObserver {
       ? options.threshold.map(Number).filter(Number.isFinite)
       : [Number(options?.threshold ?? 0)].filter(Number.isFinite);
     if (!this.thresholds.length) this.thresholds = [0];
-    this.observed = new Set();
-    this.signatures = new Map();
+    this.observed = new Map();
+    // The viewport sweep also drives scroll listeners when there are no
+    // active targets. Keep the observer enrolled until explicit disconnect.
     intersectionObservers.add(this);
   }
   observe(element) {
     if (!element || this.observed.has(element)) return;
-    this.observed.add(element);
-    queueMicrotask(() => this.deliver(element));
+    // A registration owns its pending delivery and threshold history.
+    // Reobserving the same element cannot reactivate a cancelled callback.
+    const ticket = {};
+    this.observed.set(element, ticket);
+    intersectionObservers.add(this);
+    queueMicrotask(() => this.deliver(element, ticket));
   }
   unobserve(element) {
     this.observed.delete(element);
@@ -2932,15 +2977,15 @@ class LayoutIntersectionObserver {
     intersectionObservers.delete(this);
   }
   takeRecords() { return []; }
-  deliver(element, force = false) {
-    if (!this.observed.has(element)) return;
+  deliver(element, ticket) {
+    if (this.observed.get(element) !== ticket) return;
     const result = computeIntersection(element, this.root, this.rootMargin, 'IntersectionObserver');
     if (result.status === 'unknown') return;
     const isIntersecting = result.isIntersecting;
     const thresholdIndex = this.thresholds.filter((threshold) => result.intersectionRatio >= threshold).at(-1) ?? -1;
     const signature = `${isIntersecting}:${thresholdIndex}:${Math.round(result.intersectionRatio * 1000)}`;
-    if (!force && this.signatures.get(element) === signature) return;
-    this.signatures.set(element, signature);
+    if (ticket.signature === signature) return;
+    ticket.signature = signature;
     const entry = {
       time: 0,
       target: element,
@@ -4595,8 +4640,11 @@ function pageScrollExtent(axis, size) {
   return extent;
 }
 function notifyViewportScroll() {
-  for (const observer of intersectionObservers) {
-    for (const element of observer.observed) observer.deliver(element);
+  // Callbacks can disconnect or resubscribe while this notification runs.
+  // Newly registered targets have their own queued initial delivery.
+  const pending = Array.from(intersectionObservers, observer => [observer, [...observer.observed]]);
+  for (const [observer, entries] of pending) {
+    for (const [element, ticket] of entries) observer.deliver(element, ticket);
   }
 }
 function setViewportScroll(x, y) {
@@ -4856,7 +4904,12 @@ Object.defineProperty(window, 'pageXOffset', { configurable: true, get: () => vi
 Object.defineProperty(window, 'pageYOffset', { configurable: true, get: () => viewportScroll.y });
 async function scrollViewportThrough() {
   if (!intersectionObservers.size) return { scrolled: false, positions: 0, scrollHeight: 0 };
-  const scrollHeight = pageScrollExtent('y', 'height');
+  // Late timers can make the final document lose the boxes that caused
+  // those timers. Plan the sweep from the pre-scroll document instead.
+  const root = window.document.documentElement;
+  const checkpoint = liveResizeEnabled && movedIntersections.size && root
+    ? currentRectangle(root, xpath(root)) : null;
+  const scrollHeight = checkpoint?.pageExtent ?? pageScrollExtent('y', 'height');
   const maximum = Math.max(0, scrollHeight - height);
   if (maximum <= 0) return { scrolled: false, positions: 0, scrollHeight };
   const step = Math.max(200, Math.floor(height / 2));
