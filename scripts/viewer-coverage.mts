@@ -3,7 +3,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, realpathSync, readdirSync, statSync } from "node:fs";
 import { delimiter, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { digest, replay, selectedInputs, type Job } from "./viewer-replay.mts";
+import { digest, knownExecutionCause, replay, selectedInputs, type Job } from "./viewer-replay.mts";
 
 type Raw = Record<string, any>;
 type Expectation = {
@@ -356,6 +356,8 @@ export function assess(item: Plan, raw: Raw | undefined, paths: Set<string>, roo
     return {
       ...stop(reason, raw.status === "unsupported" ? "unsupported" : "blocked"),
       diagnostic,
+      executionCause:
+        raw.status === "execution-failed" ? knownExecutionCause(raw.executionCause) : undefined,
     };
   }
   const d = raw.details;
@@ -505,6 +507,8 @@ export function summarize(rows: Raw[], projects: Raw[] = []) {
     if (r.layout?.precedingRead?.missingAtSettle) reasons.add("read-target-not-in-settled-model");
     if (r.reason && r.execution !== "untested") reasons.add(r.reason);
     if (r.diagnostic) reasons.add("diagnostic:" + r.diagnostic);
+    const cause = knownExecutionCause(r.executionCause);
+    if (r.execution === "blocked" && cause) reasons.add("execution:" + cause);
     for (const reason of reasons) {
       if (!causes.has(reason)) causes.set(reason, { apps: new Set(), flows: new Set(), cases: 0 });
       const c = causes.get(reason)!;
