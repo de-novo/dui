@@ -668,6 +668,7 @@ fn expand_command_with_os_language(
     let execution_model_sha256 = execute
         .enabled
         .then(|| format!("{:x}", sha2::Sha256::digest(&model_bytes)));
+    drop(model_bytes);
     let mut execution_preparation = browserless_expand::prepare_model(
         &model,
         model_path,
@@ -680,28 +681,28 @@ fn expand_command_with_os_language(
         &execute,
         execute.enabled.then_some(&expand_options),
     )?;
-    let prepared_expansion = execution_preparation.expanded.take();
-    let expansion_model = &execution_preparation.model;
-    let (mut expanded_model, expanded_report, typed_expanded) = match prepared_expansion {
-        Some(browserless_expand::PreparedExpansion::Expanded(expanded)) => {
-            let expanded_model =
+    // The prepared model owns the selected tree. Avoid retaining several
+    // full typed copies while materializing its JSON and diagnostic report.
+    drop(model);
+    let prepared = match execution_preparation.expanded.take() {
+        Some(prepared) => prepared,
+        None => browserless_expand::PreparedExpansion::Expanded(
+            dui_expand::expand_model(&execution_preparation.model, &expand_options)
+                .map_err(|e| failure(3, &e.to_string()))?,
+        ),
+    };
+    drop(execution_preparation.model);
+    let (mut expanded_model, expanded_report, typed_cascade) = match prepared {
+        browserless_expand::PreparedExpansion::Expanded(expanded) => {
+            let model =
                 serde_json::to_value(&expanded.model).map_err(|e| failure(3, &e.to_string()))?;
-            let expanded_report =
+            drop(expanded.model);
+            let report =
                 serde_json::to_value(&expanded.report).map_err(|e| failure(3, &e.to_string()))?;
-            (expanded_model, expanded_report, Some(expanded))
+            let cascade = cascade_report_path.map(|_| expanded.report.built_css_cascade);
+            (model, report, cascade)
         }
-        Some(browserless_expand::PreparedExpansion::Cached { model, report }) => {
-            (model, report, None)
-        }
-        None => {
-            let expanded = dui_expand::expand_model(expansion_model, &expand_options)
-                .map_err(|e| failure(3, &e.to_string()))?;
-            let expanded_model =
-                serde_json::to_value(&expanded.model).map_err(|e| failure(3, &e.to_string()))?;
-            let expanded_report =
-                serde_json::to_value(&expanded.report).map_err(|e| failure(3, &e.to_string()))?;
-            (expanded_model, expanded_report, Some(expanded))
-        }
+        browserless_expand::PreparedExpansion::Cached { model, report } => (model, report, None),
     };
     if let Some(reason) = execution_preparation.failure.as_deref() {
         browserless_expand::label_fallback(&mut expanded_model, reason);
@@ -723,12 +724,9 @@ fn expand_command_with_os_language(
         expand_font_assets::materialize_font_assets(&expanded_model, model_path, out_path);
     let materialized_remote =
         remote_resources::materialize_remote_assets(&expanded_model, out_path);
-    let model_json =
-        serde_json::to_vec_pretty(&expanded_model).map_err(|e| failure(3, &e.to_string()))?;
     if let Some(cascade_report_path) = cascade_report_path {
-        let report_json = if let Some(expanded) = typed_expanded.as_ref() {
-            serde_json::to_vec_pretty(&expanded.report.built_css_cascade)
-                .map_err(|e| failure(3, &e.to_string()))?
+        let report_json = if let Some(cascade) = typed_cascade {
+            serde_json::to_vec_pretty(&cascade).map_err(|e| failure(3, &e.to_string()))?
         } else {
             let typed_report: dui_expand::ExpandReport =
                 serde_json::from_value(expanded_report.clone())
@@ -744,7 +742,12 @@ fn expand_command_with_os_language(
         fs::write(cascade_report_path, report_json).map_err(|e| failure(3, &e.to_string()))?;
     }
     if let Some(out_path) = out_path {
-        fs::write(out_path, model_json).map_err(|e| failure(3, &e.to_string()))?;
+        use std::io::Write;
+        let file = fs::File::create(out_path).map_err(|e| failure(3, &e.to_string()))?;
+        let mut writer = std::io::BufWriter::with_capacity(128 * 1024, file);
+        serde_json::to_writer_pretty(&mut writer, &expanded_model)
+            .map_err(|e| failure(3, &e.to_string()))?;
+        writer.flush().map_err(|e| failure(3, &e.to_string()))?;
         Ok(json!({
             "status": "ok",
             "component": component,
@@ -779,9 +782,12 @@ fn expand_command_with_os_language(
             "materializedRemoteResources": materialized_remote,
         }))
     } else {
-        Ok(json!({
-            "__rawStdout": String::from_utf8_lossy(&model_json),
-        }))
+        let text = serde_json::to_string_pretty(&expanded_model)
+            .map_err(|e| failure(3, &e.to_string()))?;
+        Ok(Value::Object(serde_json::Map::from_iter([(
+            "__rawStdout".into(),
+            Value::String(text),
+        )])))
     }
 }
 
@@ -1840,6 +1846,17 @@ export default function Screen({flag}: any) {
             args
         };
         let before = run_with(args(&[])).expect("expand without report");
+        let bytes = std::fs::read(&out).expect("streamed model");
+        let mut stdout_args = args(&[]);
+        stdout_args.truncate(stdout_args.len() - 2);
+        let stdout = run_with(stdout_args).expect("expand to stdout");
+        assert_eq!(
+            stdout["__rawStdout"]
+                .as_str()
+                .expect("raw model")
+                .as_bytes(),
+            bytes
+        );
         assert!(!report.exists());
         let after = run_with(args(&[
             "--cascade-report",
@@ -1847,6 +1864,7 @@ export default function Screen({flag}: any) {
         ]))
         .expect("expand with report");
         assert_eq!(before, after, "the opt-in report must not change stdout");
+        assert_eq!(std::fs::read(&out).expect("model with report"), bytes);
         let report_json: serde_json::Value =
             serde_json::from_slice(&std::fs::read(&report).expect("cascade report"))
                 .expect("report json");
