@@ -1,3 +1,4 @@
+import { controlClipping } from "./control-clipping.js";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -79,10 +80,11 @@ async function main(): Promise<void> {
     if (boxesOut) {
       const boxes = await cdp.evaluate(
         page,
-        `[...document.querySelectorAll("[data-dui-node]")].map((element) => {
+        `((clipping) => [...document.querySelectorAll("[data-dui-node]")].map((element) => {
           const rect = element.getBoundingClientRect();
           const computed = getComputedStyle(element);
           return {
+            controlClipping: clipping(element),
             id: element.getAttribute("data-dui-node"),
             tag: element.localName,
             x: rect.x,
@@ -127,7 +129,7 @@ async function main(): Promise<void> {
               color: computed.backgroundColor,
             },
           };
-        })`,
+        }))(${controlClipping.toString()})`,
         false,
       );
       mkdirSync(dirname(boxesOut), { recursive: true });

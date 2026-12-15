@@ -1,5 +1,6 @@
 type Json = Record<string, any>;
 
+declare const replayCanvasFrame: typeof import("./canvas-frame.js").replayCanvasFrame;
 declare const readElementScroll: typeof import("./element-scroll.js").readElementScroll;
 declare const restoreElementScroll: typeof import("./element-scroll.js").restoreElementScroll;
 
@@ -2557,6 +2558,9 @@ function recordedRemoteImageUrl(node: Json, scope: RenderScope): string | undefi
 function applyProps(element: HTMLElement, node: Json, scope: RenderScope): void {
   for (const [name, expression] of Object.entries(node.props ?? {})) {
     if (
+      (node.tag === "canvas" &&
+        /^(width|height|data-dui-canvas-frame)$/i.test(name) &&
+        node.props?.["data-dui-canvas-status"]?.value === "recorded") ||
       name.startsWith("on") ||
       name === "assetSrc" ||
       name === "intrinsicWidth" ||
@@ -3070,6 +3074,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
   }
   const scope: RenderScope = { component, slots, input, remoteResourceUrls: remoteCopyUrls(model) };
   const rendered: RenderedElement[] = [];
+  const canvasBudget = { remaining: 8 };
   const targets = new Map<string, HTMLElement>();
   const motions: MotionRecord[] = [];
   let pendingImageLoads = 0;
@@ -3322,27 +3327,41 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
           scope.input.assetBaseUrl.length > 0) ||
         recordedRemoteImageUrl(node, scope) !== undefined
       );
-    const canvasReason = unrenderableCanvasReason(node, scope);
+    const recorded =
+      node.tag === "canvas" && node.props?.["data-dui-canvas-status"]?.value === "recorded";
+    const frame = recorded ? replayCanvasFrame(document, node.props, canvasBudget) : undefined;
+    const canvasReason =
+      recorded && !frame ? CANVAS_UNRENDERABLE_REASON : unrenderableCanvasReason(node, scope);
     const childlessPackageBoundary =
       typeof node.module === "string" &&
       node.module.length > 0 &&
       !node.role &&
       !(node.children?.length ?? 0) &&
       parentNamespace === "html";
-    const element = missingImageBytes
-      ? placeholder("image bytes were not materialized", String(node.location?.file ?? ""), "image")
-      : canvasReason
-        ? placeholder(`unrenderable (${canvasReason})`, String(node.location?.file ?? ""), "canvas")
-        : childlessPackageBoundary
+    const element =
+      frame ??
+      (missingImageBytes
+        ? placeholder(
+            "image bytes were not materialized",
+            String(node.location?.file ?? ""),
+            "image",
+          )
+        : canvasReason
           ? placeholder(
-              "package component implementation is not described",
+              `unrenderable (${canvasReason})`,
               String(node.location?.file ?? ""),
-              typeof node.tag === "string" && node.tag ? node.tag : "component",
+              "canvas",
             )
-          : createElementForTag(
-              node.kind === "layer" ? "div" : roleTag(node, parentNamespace),
-              parentNamespace,
-            );
+          : childlessPackageBoundary
+            ? placeholder(
+                "package component implementation is not described",
+                String(node.location?.file ?? ""),
+                typeof node.tag === "string" && node.tag ? node.tag : "component",
+              )
+            : createElementForTag(
+                node.kind === "layer" ? "div" : roleTag(node, parentNamespace),
+                parentNamespace,
+              ));
     element.dataset.duiNode = node.id;
     if (typeof node.module === "string" && node.module) element.dataset.duiModule = node.module;
     if (missingImageBytes && typeof node.tag === "string")
@@ -3409,7 +3428,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     const childTextOnlyHost = textOnlyHost ?? (textOnlyElement(element) ? element : undefined);
     const childNamespace = childNamespaceContext(element);
     // Canvas children are fallback content that a browser with canvas support never paints.
-    if (!canvasReason)
+    if (!canvasReason && !frame)
       for (const child of node.children ?? [])
         element.append(renderNode(child, childValues, childTextOnlyHost, childNamespace));
     if (element instanceof HTMLSelectElement) {

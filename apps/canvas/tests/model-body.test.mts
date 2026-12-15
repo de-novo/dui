@@ -484,6 +484,28 @@ test("html/head/script wrappers unwrap body children safely and createElement bo
   assert.match(ceRes.html, /<body><div data-model-node="Ce@0\.1" data-shell="app">/);
 });
 
+test("only an executed custom host with a node path exposes its inert light DOM", () => {
+  const root: ModelNode = {
+    id: "Host",
+    kind: "element",
+    tag: "x-series",
+    props: { "data-dui-execution-xpath": { kind: "literal", value: "/html/body/x-series" } },
+    children: [{ id: "label", kind: "text", parts: [{ kind: "literal", value: "Known value" }] }],
+  };
+  const model = modelWithRoot(root);
+  const render = () => withMockDom(() => drawModel(model, "src/Page.tsx#Page", { width: 390 }));
+  assert.doesNotMatch(render().markup, /Known value/);
+  model.executedDocument = { url: "https://dui.local/", servedRoot: "file:///build/" };
+  const result = render();
+  for (const content of [result.markup, result.html]) {
+    assert.match(content, /Known value/);
+    assert.doesNotMatch(content, /<x-series/);
+  }
+  assert.ok(result.unresolved.some((reason) => reason.includes("Custom element host")));
+  delete root.props;
+  assert.doesNotMatch(render().markup, /Known value/);
+});
+
 test("unknown and unsafe elements keep documented placeholder fallback without leaking children", () => {
   const model = modelWithRoot({
     id: "Neg@0",

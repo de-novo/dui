@@ -1,3 +1,4 @@
+import { controlClipping } from "./control-clipping.js";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -2237,6 +2238,98 @@ async function main(): Promise<void> {
       "canvas fallback content is never painted",
     );
     await cdp.closePage(canvasPage.page);
+    // Compare a direct browser drawing with an independently encoded frame.
+    const frameCommands = [
+      ["set", "fillStyle", "#357"],
+      ["fillRect", 0, 0, 96, 60],
+      ["save"],
+      ["beginPath"],
+      ["rect", 10, 0, 30, 50],
+      ["clip"],
+      ["clearRect", 0, 0, 96, 60],
+      ["restore"],
+      ["setTransform", 1, 0, 0, 1, 20, 10],
+      ["setLineDash", 4, 2],
+      ["beginPath"],
+      ["arc", 20, 15, 12, 0, Math.PI * 2],
+      ["stroke"],
+      ["path2D"],
+      ["rect", 4, 1, 5, 9],
+      ["fillPath"],
+      ["stroke"],
+      ["set", "font", "12px sans-serif"],
+      ["fillText", "D", 0, 0],
+    ];
+    canvasModel.components[0].root.children = [
+      frameCommands,
+      [...frameCommands, ["drawImage", "remote", 0, 0]],
+      [...frameCommands, ["set", "filter", "url(x)"]],
+      [...frameCommands, ["save"]],
+      [...frameCommands, ["constructor"]],
+      [...frameCommands, ["set", "__proto__", 0]],
+      [...frameCommands, ["lineTo", "1", 0]],
+      [...frameCommands, ["set", "lineWidth", false]],
+    ].map((commands, index) => ({
+      kind: "element",
+      tag: "canvas",
+      id: "frame-" + index,
+      location,
+      props: {
+        width: { kind: "literal", value: "96" },
+        height: { kind: "literal", value: "60" },
+        "data-dui-canvas-status": { kind: "literal", value: "recorded" },
+        "data-dui-canvas-frame": {
+          kind: "literal",
+          value: { version: 1, width: 96, height: 60, commands },
+        },
+      },
+    }));
+    for (const [width, height] of [
+      [390, 844],
+      [1440, 920],
+    ]) {
+      const replay = await openModel(cdp, scratch, "canvas-frame-" + width, canvasModel, {
+        ...input,
+        width,
+        height,
+      });
+      const parity = await cdp.evaluate(
+        replay.page,
+        `(() => {
+        const ref=document.createElement("canvas");
+        ref.width=96;ref.height=60;
+        const c=ref.getContext("2d");
+        c.fillStyle="#357";c.fillRect(0,0,96,60);c.save();c.beginPath();c.rect(10,0,30,50);
+        c.clip();c.clearRect(0,0,96,60);c.restore();c.translate(20,10);c.setLineDash([4,2]);
+        c.beginPath();c.arc(20,15,12,0,Math.PI*2);c.stroke();const sub=new Path2D();sub.rect(4,1,5,9);c.fill(sub);
+        c.arc(30,20,5,NaN,NaN);c.stroke();c.font="12px sans-serif";c.fillText("D",0,0);
+        const canvas=document.querySelector('canvas[data-dui-node="frame-0"]');
+        return [canvas?.toDataURL()===ref.toDataURL(),document.querySelectorAll('.dui-placeholder[data-dui-node^="frame-"]').length];
+      })()`,
+      );
+      assert.deepEqual(parity, [true, 7]);
+      const edges = await cdp.evaluate(
+        replay.page,
+        `((clip) => {
+        const ancestor=document.createElement("div");
+        ancestor.style.cssText="position:relative;width:100px;height:40px;overflow:hidden;border:1px solid;";
+        document.body.replaceChildren(ancestor);
+        const button=document.createElement("button");
+        button.style.cssText="display:block;box-sizing:border-box;width:80px;height:24px;margin-left:40px";
+        ancestor.append(button);
+        const clipped=clip(button);
+        ancestor.style.overflow="auto";
+        const scroll=clip(button);
+        ancestor.style.overflow="hidden";
+        button.style.marginLeft="0";
+        const fits=clip(button);
+        button.style.marginLeft="110px";
+        return [clipped,scroll,fits,clip(button),document.documentElement.scrollWidth<=innerWidth];
+      })(${controlClipping.toString()})`,
+      );
+      assert.deepEqual(edges, [{ left: 0, right: 20, top: 0, bottom: 0 }, null, null, null, true]);
+      await cdp.closePage(replay.page);
+    }
 
     const focusModel = fixtureModel(resolvedBackground);
     focusModel.components[0].root.children = [

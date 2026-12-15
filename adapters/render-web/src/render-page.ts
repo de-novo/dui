@@ -1,7 +1,9 @@
+import { replayCanvasFrame } from "./canvas-frame.js";
 import type { Json } from "./cells.js";
 import { readElementScroll, restoreElementScroll } from "./element-scroll.js";
 
-export const elementScrollScript = `const readElementScroll = ${readElementScroll.toString()};
+export const elementScrollScript = `const replayCanvasFrame = ${replayCanvasFrame.toString()};
+const readElementScroll = ${readElementScroll.toString()};
 const restoreElementScroll = ${restoreElementScroll.toString()};`;
 
 export type RenderColorScheme = "light" | "dark";

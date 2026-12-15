@@ -38,6 +38,8 @@ pub struct ExecuteOptions {
     pub artifact_root: Option<PathBuf>,
     pub html: Option<PathBuf>,
     pub module: Option<String>,
+    pub virtual_clock: bool,
+    pub canvas_frame: bool,
     pub bootstrap_js: Option<PathBuf>,
     pub base_url: Option<String>,
     /// The route whose screen to execute when the component is the screen of several routes.
@@ -1427,10 +1429,16 @@ fn convert_node(
                         "data-dui-canvas-status".into(),
                         literal(Value::String(status.to_owned())),
                     );
-                    props.insert(
-                        "data-dui-canvas-reason".into(),
-                        literal(Value::String(reason.to_owned())),
-                    );
+                    if status == "recorded"
+                        && let Some(frame) = canvas.and_then(|entry| entry.get("frame"))
+                    {
+                        props.insert("data-dui-canvas-frame".into(), literal(frame.clone()));
+                    } else {
+                        props.insert(
+                            "data-dui-canvas-reason".into(),
+                            literal(Value::String(reason.to_owned())),
+                        );
+                    }
                     if let Some(context_type) = canvas
                         .and_then(|entry| entry.get("contextType"))
                         .and_then(Value::as_str)
@@ -1496,7 +1504,11 @@ fn convert_node(
             }
             if let Some(attributes) = node.get("attributes").and_then(Value::as_object) {
                 for (name, value) in attributes {
-                    if name == "style" || reserved_scroll_prop(name) {
+                    if name == "style"
+                        || reserved_scroll_prop(name)
+                        || (node.get("tag").and_then(Value::as_str) == Some("canvas")
+                            && name.starts_with("data-dui-canvas-"))
+                    {
                         continue;
                     }
                     let value = value.as_str().unwrap_or_default();
@@ -6075,6 +6087,14 @@ fn attach_canvas_layout_evidence(
                     .unwrap_or(0);
                 format!("for {kind} ({width}x{height})")
             };
+            if object.get("status").and_then(Value::as_str) == Some("recorded") {
+                diagnostics.push(sm::Diagnostic {
+                    code: "recorded-canvas".to_owned(),
+                    message: format!("Approximate Canvas 2D frame {size_label}"),
+                    location: None,
+                });
+                continue;
+            }
             let mut message = format!("unrenderable ({reason}) {size_label}");
             if !unsupported.is_empty() {
                 message.push_str(&format!("; unsupported context requests: {unsupported}"));
@@ -7557,6 +7577,12 @@ pub fn prepare_model(
         }
     };
     let (_state_name, mut worker_state) = worker_state(inputs, state);
+    if options.virtual_clock {
+        worker_state["virtualClock"] = Value::Bool(true);
+    }
+    if options.canvas_frame {
+        worker_state["canvasFrame"] = Value::Bool(true);
+    }
     // Use the same media facts for executed branches and the CSS cascade.
     // The complete worker state is already part of the execution cache key.
     let media = expand_options

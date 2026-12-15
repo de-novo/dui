@@ -1,5 +1,6 @@
 // Draw the versioned model in an inert document. Source tags and CSS never pass through.
 // Attributes are written only from supported model props. Reserved viewer attributes stay put.
+import { replayCanvasFrame } from "../../../../../adapters/render-web/src/canvas-frame.ts";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import {
   readElementScroll,
@@ -1573,6 +1574,7 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
     doc.head.append(style);
     const components = new Map(model.components?.map((c) => [c.id, c]));
     const unresolved = new Set<string>();
+    const canvasBudget = { remaining: 8 };
     const scrollPositions: ElementScroll[] = [];
     const targetScreens = new Set(
       model.screens
@@ -2357,7 +2359,40 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
         }
         return el;
       }
-      const tag = safeModelElementTag(n.tag);
+      const canvasStatus = n.props?.["data-dui-canvas-status"];
+      if (
+        n.tag === "canvas" &&
+        canvasStatus?.kind === "literal" &&
+        canvasStatus.value === "recorded"
+      ) {
+        const frame = replayCanvasFrame(doc, n.props, canvasBudget);
+        if (frame) {
+          // Both inert documents are serialized. Only locally generated PNG bytes survive.
+          const image = doc.createElement("img");
+          image.dataset.modelNode = n.id;
+          applyStyles(image, n, scope);
+          applyProps(image, n, scope);
+          image.width = frame.width;
+          image.height = frame.height;
+          image.alt = image.getAttribute("aria-label") ?? "Canvas 2D";
+          image.src = frame.toDataURL("image/png");
+          return image;
+        }
+        return placeholder("canvas drawing not rasterized", "canvas");
+      }
+      // An executed custom host can contain ordinary light DOM. Keep the box
+      // and its proven children without registering or mounting the source tag.
+      const xpath = n.props?.["data-dui-execution-xpath"];
+      const customHost =
+        model.executedDocument &&
+        xpath?.kind === "literal" &&
+        typeof xpath.value === "string" &&
+        xpath.value.startsWith("/") &&
+        n.tag &&
+        /^[a-z][a-z0-9._]*-[a-z0-9._-]+$/.test(n.tag) &&
+        n.children?.length;
+      const tag = customHost ? "span" : safeModelElementTag(n.tag);
+      if (customHost) note(n, "Custom element host is approximate");
       if (!tag)
         return placeholder(n.reason ?? n.tag ?? n.kind, n.subject ?? n.tag ?? "placeholder");
       const el = doc.createElement(tag);

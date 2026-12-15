@@ -9068,6 +9068,134 @@ fn find_expanded_element<'a>(node: &'a Value, id: &str) -> Option<&'a Value> {
 }
 
 #[test]
+fn canvas_frame_requires_complete_bounded_evidence_at_the_checkpoint() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const main = document.createElement('main');
+main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+document.getElementById('root').appendChild(main);
+function surface(id) {
+ const canvas = document.createElement('canvas');
+ canvas.id = id;
+ canvas.setAttribute('data-dui-canvas-frame', 'spoof');
+ main.appendChild(canvas);
+ return canvas.getContext('2d');
+}
+const ctx = surface('chart');
+const start = Date.now();
+setTimeout(() => {
+ ctx.canvas.setAttribute('data-elapsed',String(new Date().getTime() - start));
+}, 16);
+ctx.fillStyle = '#357';
+ctx.translate(3, 4);
+for (let i=0;i<5000;i++) {
+  ctx.save(); ctx.resetTransform(); ctx.clearRect(0,0,300,150); ctx.restore();
+  ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(9,9); ctx.stroke();
+  ctx.fillText('actual',2,3,undefined);
+}
+cancelAnimationFrame(requestAnimationFrame(() => ctx.drawImage({},0,0)));
+const clip = surface('clipped');
+const cycle = {}; cycle.self = cycle;
+clip.save(cycle); clip.restore(cycle);
+clip.fillRect(1,1,2,2); clip.save(); clip.beginPath(); clip.rect(0,0,1,1);
+clip.clip(); clip.clearRect(0,0,300,150); clip.restore();
+const separate = new Path2D();
+separate.arc(20,30,1,NaN,NaN);
+separate.rect(2,2,4,5);
+clip.stroke(separate);
+separate.lineTo(0,0);
+const path = surface('old-path');
+path.rect(1,2,3,4); path.clearRect(0,0,300,150); path.fill();
+const image = surface('image');
+image.fillRect(1,2,3,4); image.drawImage({},0,0);
+const read = surface('read');
+read.getImageData(0,0,1,1); read.fillRect(1,2,3,4);
+const large = surface('large');
+for(let i=0;i<4200;i++) large.fillRect(i,0,1,1);
+const reset = surface('reset');
+reset.fillRect(1,2,3,4); reset.canvas.width = 123; reset.fillRect(7,8,9,10);
+const attr = surface('attribute');
+attr.fillRect(1,2,3,4); attr.canvas.setAttribute('width','300');
+const extra = surface('extra');
+extra.fillRect(1,2,3,4);
+"#,
+    );
+    let out = directory.path().join("frame.json");
+    for enabled in [false, true, false] {
+        let mut args = vec!["--execute"];
+        if enabled {
+            args.extend(["--execute-canvas-frame", "--execute-virtual-clock"]);
+        }
+        let (response, stderr) = run_expand(directory.path(), &out, &args);
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{stderr} {response}"
+        );
+        let model: Value = serde_json::from_slice(&fs::read(&out).expect("read")).expect("model");
+        let root = &model["components"]
+            .as_array()
+            .expect("components")
+            .iter()
+            .find(|item| item["id"] == "src/routes/login.tsx#LoginCard")
+            .expect("component")["root"];
+        let props = |id: &str| &find_expanded_element(root, id).expect("canvas")["props"];
+        assert_eq!(
+            props("chart")["data-elapsed"]["value"],
+            if enabled { "16" } else { "0" }
+        );
+        for id in ["old-path", "image", "read", "large", "attribute", "extra"] {
+            assert_eq!(
+                props(id)["data-dui-canvas-status"]["value"],
+                "unrenderable",
+                "{id}"
+            );
+            assert!(props(id).get("data-dui-canvas-frame").is_none());
+        }
+        if !enabled {
+            assert!(props("chart").get("data-dui-canvas-frame").is_none());
+            continue;
+        }
+        let frame = |id: &str| &props(id)["data-dui-canvas-frame"]["value"];
+        assert_eq!(
+            props("chart")["data-dui-canvas-status"]["value"],
+            "recorded"
+        );
+        assert_eq!(
+            frame("chart")["commands"],
+            serde_json::json!([
+                ["set", "fillStyle", "#357"],
+                ["setTransform", 1.0, 0.0, 0.0, 1.0, 3.0, 4.0],
+                ["save"],
+                ["setTransform", 1.0, 0.0, 0.0, 1.0, 0.0, 0.0],
+                ["restore"],
+                ["beginPath"],
+                ["moveTo", 0.0, 0.0],
+                ["lineTo", 9.0, 9.0],
+                ["stroke"],
+                ["fillText", "actual", 2.0, 3.0]
+            ])
+        );
+        assert_eq!(frame("clipped")["commands"][2][0], "fillRect");
+        let commands = frame("clipped")["commands"].as_array().expect("commands");
+        assert_eq!(
+            &commands[commands.len() - 3..],
+            &[
+                serde_json::json!(["path2D"]),
+                serde_json::json!(["rect", 2.0, 2.0, 4.0, 5.0]),
+                serde_json::json!(["strokePath"])
+            ]
+        );
+        assert_eq!(frame("reset")["width"], 123.0);
+        assert_eq!(
+            frame("reset")["commands"],
+            serde_json::json!([["fillRect", 7.0, 8.0, 9.0, 10.0]])
+        );
+    }
+}
+
+#[test]
 fn canvas_chart_widget_keeps_card_title_legend_and_reports_unrenderable_with_size() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_fixture(

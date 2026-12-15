@@ -34,6 +34,11 @@ fn main() {
     );
     println!(
         "cargo:rerun-if-changed={}",
+        root.join("adapters/browserless-execute/canvas-frame.mjs")
+            .display()
+    );
+    println!(
+        "cargo:rerun-if-changed={}",
         root.join("adapters/browserless-execute/clock.mjs")
             .display()
     );
