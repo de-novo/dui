@@ -275,7 +275,9 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
             executed++;
             if (
               r.expectationMatch !== "matched" ||
-              !r.expectations?.some((v: string) => ["heading", "links", "controls"].includes(v))
+              !r.expectations?.some((v: string) =>
+                ["heading", "headings", "links", "controls"].includes(v),
+              )
             )
               problems.add("missing-screen-proof");
             if (
