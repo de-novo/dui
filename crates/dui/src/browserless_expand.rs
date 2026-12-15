@@ -6775,6 +6775,7 @@ fn measurement_feedback(
         &tree,
         &facts,
         &visuals,
+        measurer.estimated_advances_only(),
         model.built_css_cascade.as_ref(),
         &reads["reads"]
             .as_array()

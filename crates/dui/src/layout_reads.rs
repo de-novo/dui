@@ -97,6 +97,7 @@ struct ElementEntry<'a> {
     xpath: Option<String>,
     inside_svg: bool,
     has_text: bool,
+    manual_hyphen_possible: bool,
 }
 
 #[derive(Default)]
@@ -113,6 +114,7 @@ struct Context<'a> {
     boxes: BTreeMap<String, &'a BoxNode>,
     box_parents: BTreeMap<String, String>,
     facts: &'a LayoutFacts,
+    estimated_advances_only: bool,
     marker_content_possible: bool,
     placeholder_metrics_unknown: bool,
     inline_animation_reset_safe: bool,
@@ -215,51 +217,68 @@ fn collect_elements<'a>(
     parent: Option<&str>,
     inside_svg: bool,
     ctx: &mut MeasurementElements<'a>,
-) {
+) -> bool {
+    // Accumulate once, including across inline boundaries. A descendant with an
+    // override is checked independently, and cannot make the parent proof stronger.
+    if let sm::Node::Text(text) = node {
+        return text.parts.iter().any(|part| match part {
+            sm::Expr::Literal {
+                value: Value::String(text),
+            } => text.contains('\u{ad}'),
+            sm::Expr::Literal {
+                value: Value::Number(_) | Value::Bool(_),
+            } => false,
+            _ => true,
+        });
+    }
     if let sm::Node::Element(element) = node {
-        {
-            let xpath = element
-                .props
-                .get("data-dui-execution-xpath")
-                .and_then(|expr| {
-                    if let sm::Expr::Literal { value } = expr {
-                        value.as_str().map(str::to_owned)
-                    } else {
-                        None
-                    }
-                });
-            let has_text = node.children().iter().any(|child| {
-                if let sm::Node::Text(text) = child {
-                    literal_text(&text.parts).is_none_or(|content| !content.trim().is_empty())
+        let xpath = element
+            .props
+            .get("data-dui-execution-xpath")
+            .and_then(|expr| {
+                if let sm::Expr::Literal { value } = expr {
+                    value.as_str().map(str::to_owned)
                 } else {
-                    false
+                    None
                 }
             });
-            ctx.elements.insert(
-                element.id.clone(),
-                ElementEntry {
-                    element,
-                    parent: parent.map(str::to_owned),
-                    xpath,
-                    inside_svg,
-                    has_text,
-                },
-            );
-            if let Some(parent) = parent {
-                ctx.children
-                    .entry(parent.to_owned())
-                    .or_default()
-                    .push(element.id.clone());
+        let has_text = node.children().iter().any(|child| {
+            if let sm::Node::Text(text) = child {
+                literal_text(&text.parts).is_none_or(|content| !content.trim().is_empty())
+            } else {
+                false
             }
-            let child_inside_svg = inside_svg || element.tag.eq_ignore_ascii_case("svg");
-            for child in node.children() {
-                collect_elements(child, Some(&element.id), child_inside_svg, ctx);
-            }
+        });
+        if let Some(parent) = parent {
+            ctx.children
+                .entry(parent.to_owned())
+                .or_default()
+                .push(element.id.clone());
         }
-    } else {
+        let child_inside_svg = inside_svg || element.tag.eq_ignore_ascii_case("svg");
+        let mut manual_hyphen_possible = false;
         for child in node.children() {
-            collect_elements(child, parent, inside_svg, ctx);
+            manual_hyphen_possible |=
+                collect_elements(child, Some(&element.id), child_inside_svg, ctx);
         }
+        ctx.elements.insert(
+            element.id.clone(),
+            ElementEntry {
+                element,
+                parent: parent.map(str::to_owned),
+                xpath,
+                inside_svg,
+                has_text,
+                manual_hyphen_possible,
+            },
+        );
+        manual_hyphen_possible
+    } else {
+        let mut possible = !matches!(node, sm::Node::Fragment(_));
+        for child in node.children() {
+            possible |= collect_elements(child, parent, inside_svg, ctx);
+        }
+        possible
     }
 }
 
@@ -614,6 +633,50 @@ fn simple_css_keyword(text: &str) -> Option<String> {
             .bytes()
             .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_')))
     .then_some(value)
+}
+
+// Only a unique, literal cascade winner can participate. Keep the model's
+// paint and layout evidence intact for renderers with real font metrics.
+fn typography_no_effect(
+    entry: &ElementEntry<'_>,
+    property: &str,
+    estimated_advances_only: bool,
+) -> bool {
+    let mut styles = entry
+        .element
+        .unmodeled_style
+        .iter()
+        .filter(|s| s.css_property == property);
+    let Some(style) = styles.next() else {
+        return false;
+    };
+    if styles.next().is_some()
+        || style.syntax != sm::StyleSyntax::Stylesheet
+        || style.substituted_value.is_some()
+        || !style
+            .text
+            .split_once(':')
+            .is_some_and(|(name, _)| name.trim().eq_ignore_ascii_case(property))
+    {
+        return false;
+    }
+    let value = simple_css_keyword(&style.text);
+    match (property, value.as_deref()) {
+        // The approximate measurer selects neither an optical axis nor a
+        // synthesized face. This says nothing about browser glyph advances.
+        ("font-optical-sizing", Some("auto" | "none"))
+        | ("font-synthesis", Some("style" | "weight" | "none"))
+        | (
+            "text-rendering",
+            Some("auto" | "optimizelegibility" | "optimizespeed" | "geometricprecision"),
+        ) => estimated_advances_only,
+        ("word-spacing", Some("normal")) => true,
+        // Neither value requests a dictionary. Manual opportunities still
+        // need independent evidence even for none, since a soft hyphen can
+        // also affect the advance used by the approximate measurer.
+        ("hyphens", Some("none" | "manual")) => !entry.manual_hyphen_possible,
+        _ => false,
+    }
 }
 
 fn apply_css_wide_keyword(
@@ -2260,6 +2323,20 @@ impl<'a> Context<'a> {
         let Some(entry) = self.elements.get(id) else {
             return out;
         };
+        for property in [
+            "font-optical-sizing",
+            "font-synthesis",
+            "text-rendering",
+            "word-spacing",
+            "hyphens",
+        ] {
+            if !entry.inside_svg
+                && !entry.element.tag.eq_ignore_ascii_case("svg")
+                && typography_no_effect(entry, property, self.estimated_advances_only)
+            {
+                out.insert(property.to_owned());
+            }
+        }
         if self.wrap_style_preserves_box(id, entry.element) {
             out.insert("text-wrap".to_owned());
         }
@@ -5247,6 +5324,7 @@ pub(crate) fn measurement_boxes(
     tree: &BoxTree,
     facts: &LayoutFacts,
     visuals: &BTreeMap<String, Option<VisualRect>>,
+    estimated_advances_only: bool,
     cascade: Option<&sm::BuiltCssCascade>,
     read_targets: &std::collections::BTreeSet<&str>,
 ) -> (Map<String, Value>, Vec<Value>) {
@@ -5256,6 +5334,7 @@ pub(crate) fn measurement_boxes(
         boxes: BTreeMap::new(),
         box_parents: BTreeMap::new(),
         facts,
+        estimated_advances_only,
         marker_content_possible: marker_content_may_override(cascade),
         placeholder_metrics_unknown: controls::placeholder_metrics_unknown(cascade),
         inline_animation_reset_safe: inline_animation_reset_safe(cascade),
@@ -5440,6 +5519,7 @@ mod tests {
             boxes: BTreeMap::new(),
             box_parents: BTreeMap::new(),
             facts,
+            estimated_advances_only: true,
             marker_content_possible: false,
             placeholder_metrics_unknown: false,
             inline_animation_reset_safe: false,
@@ -5677,6 +5757,7 @@ mod tests {
             &tree,
             &facts,
             &visuals,
+            true,
             None,
             &Default::default(),
         )
@@ -6480,6 +6561,42 @@ mod tests {
         let root = sm::Node::Element(element("root", "main", vec![sm::Node::Element(frame)]));
         let context = dependency_context(&root, &facts);
         assert!(context.unknown_affects_read("late", "badge", Taint::LayoutScope));
+    }
+
+    #[test]
+    fn typography_evidence_stays_local_to_the_measurer_and_winner() {
+        for (property, value) in [
+            ("font-optical-sizing", "auto"),
+            ("font-synthesis", "style"),
+            ("text-rendering", "optimizeLegibility"),
+        ] {
+            let mut el = element("label", "span", vec![]);
+            let mut style = sm::UnmodeledStyle {
+                substituted_value: None,
+                css_property: property.to_owned(),
+                syntax: sm::StyleSyntax::Stylesheet,
+                text: format!("{property}:{value}"),
+                location: location(),
+                affects_layout: true,
+                affects_paint: true,
+            };
+            let proven = |el: &sm::Element, estimated| {
+                let root = sm::Node::Element(el.clone());
+                let facts = LayoutFacts::default();
+                let mut ctx = dependency_context(&root, &facts);
+                ctx.estimated_advances_only = estimated;
+                ctx.unmodeled_no_effect_properties("label")
+                    .contains(property)
+            };
+            el.unmodeled_style.push(style.clone());
+            assert!(proven(&el, true));
+            assert!(!proven(&el, false));
+            el.unmodeled_style.push(style.clone());
+            assert!(!proven(&el, true));
+            style.text = format!("{property}:var(--setting)");
+            el.unmodeled_style = vec![style];
+            assert!(!proven(&el, true));
+        }
     }
 
     #[test]
