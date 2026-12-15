@@ -744,6 +744,7 @@ function captureExecutionTimeSnapshot(kind, timeMs) {
     measurementReadCount,
     measurementReadsTruncated,
     measurementReads: measurementReads.slice(),
+    intersections: intersectionEvidence(),
     dimensionWrites: dimensionWriteEvidence(),
     nonFiniteAnswers: { ...nonFiniteLayoutAnswers, apis: { ...nonFiniteLayoutAnswers.apis } },
     pendingResizes,
@@ -2914,16 +2915,16 @@ function rectangleIntersection(target, root) {
 }
 function computeIntersection(element, root, rootMargin, api) {
   const targetRect = intersectionRectFor(element, api);
-  if (!targetRect) return { status: 'unknown' };
+  if (!targetRect) return { status: 'unknown', reason: 'target' };
   let rootRect;
   if (root && root.nodeType === 1 && root !== window.document.documentElement) {
     rootRect = intersectionRectFor(root, `${api}:root`);
   } else {
     rootRect = rectObject(0, 0, width, height);
   }
-  if (!rootRect) return { status: 'unknown' };
+  if (!rootRect) return { status: 'unknown', reason: 'root' };
   const margin = parseIntersectionMargin(rootMargin, rootRect);
-  if (!margin) return { status: 'unknown' };
+  if (!margin) return { status: 'unknown', reason: 'margin' };
   const expandedRoot = rectObject(
     rootRect.x - margin.left,
     rootRect.y - margin.top,
@@ -2956,6 +2957,34 @@ function computeIntersection(element, root, rootMargin, api) {
     isIntersecting: edgeIntersecting,
   };
 }
+// A scroll sweep can revisit one target many times. Count by DOM identity,
+// including across registrations and past the diagnostic row limit. Weak
+// membership never holds a removed target alive or publishes its identity.
+const knownIntersections = new WeakSet();
+const unknownIntersections = new WeakSet();
+const intersectionCounts = { checks: 0, targets: 0, unknownChecks: 0, unknownTargets: 0, mixedTargets: 0 };
+const unknownByReason = { target: 0, root: 0, margin: 0 };
+
+function recordIntersectionCheck(element, result) {
+  intersectionCounts.checks++;
+  const unknown = result.status === 'unknown';
+  if (unknown) {
+    intersectionCounts.unknownChecks++;
+    unknownByReason[result.reason]++;
+  }
+  const current = unknown ? unknownIntersections : knownIntersections;
+  if (current.has(element)) return;
+  current.add(element);
+  if (unknown) intersectionCounts.unknownTargets++;
+  if ((unknown ? knownIntersections : unknownIntersections).has(element)) intersectionCounts.mixedTargets++;
+  else intersectionCounts.targets++;
+}
+
+function intersectionEvidence() {
+  if (!intersectionCounts.checks) return undefined;
+  return { ...intersectionCounts, unknownByReason: { ...unknownByReason } };
+}
+
 const intersectionObservers = new Set();
 class LayoutIntersectionObserver {
   constructor(callback, options = {}) {
@@ -2991,6 +3020,7 @@ class LayoutIntersectionObserver {
   deliver(element, ticket) {
     if (this.observed.get(element) !== ticket) return;
     const result = computeIntersection(element, this.root, this.rootMargin, 'IntersectionObserver');
+    recordIntersectionCheck(element, result);
     if (result.status === 'unknown') return;
     const isIntersecting = result.isIntersecting;
     const thresholdIndex = this.thresholds.filter((threshold) => result.intersectionRatio >= threshold).at(-1) ?? -1;
@@ -7737,6 +7767,7 @@ const result = {
     count: selectedSnapshot?.measurementReadCount ?? measurementReadCount,
     truncated: selectedSnapshot?.measurementReadsTruncated ?? measurementReadsTruncated,
     reads: outputReads,
+    intersections: selectedSnapshot ? selectedSnapshot.intersections : intersectionEvidence(),
     lookupCount: selectedSnapshot?.boxLookupCount ?? boxLookupCount,
     lookups: outputLookups,
     unresolvedScrolls: selectedSnapshot?.unresolvedScrolls ?? unresolvedScrolls,
