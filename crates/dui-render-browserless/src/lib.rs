@@ -1202,6 +1202,64 @@ request('/unknown','blob');
     }
 
     #[test]
+    fn dialog_close_preserves_results_and_queues_events_only_for_open_dialogs() {
+        let result = run_timer_fixture(
+            r#"
+const d = document.body.appendChild(document.createElement("dialog"));
+const other = document.createElement("dialog");
+const order = [];
+d.onbeforetoggle = e => {
+  order.push([e.type, e.oldState, e.newState, e.source === null, e.cancelable, d.open, d.returnValue].join('/'));
+  e.preventDefault();
+};
+d.ontoggle = e => order.push(e.type + '/' + e.oldState + '/' + e.newState);
+d.onclose = e => order.push(e.type + '/' + e.bubbles + '/' + d.returnValue);
+d.close("ignored");
+d.open = true;
+d.close(42);
+d.close("ignored again");
+order.push([d.hasAttribute("open"), d.returnValue, other.returnValue === ""].join('/'));
+Promise.resolve().then(() => order.push("microtask"));
+setTimeout(() => { document.body.textContent = order.join("|"); }, 5);
+"#,
+        );
+        let html = result["html"].as_str().expect("html");
+        assert!(
+            html.contains("<body>beforetoggle/open/closed/true/false/true/|false/42/true|microtask|toggle/open/closed|close/false/42</body>"),
+            "{html} {}", result["errors"]
+        );
+    }
+
+    #[test]
+    fn dialog_close_rechecks_open_state_and_coalesces_only_pending_toggles() {
+        let result = run_timer_fixture(
+            r#"
+const d = document.createElement('dialog');
+const log = [];
+d.returnValue = 'initial';
+d.addEventListener('beforetoggle', () => d.removeAttribute('open'), {once:true});
+d.addEventListener('toggle', () => log.push('toggle'));
+d.addEventListener('close', () => log.push('close'));
+d.open = true;
+d.close('discard');
+log.push(d.returnValue);
+d.open = true;
+d.close('kept');
+d.open = true;
+d.close();
+log.push(d.returnValue);
+setTimeout(() => { document.body.textContent = log.join('|'); }, 5);
+"#,
+        );
+        let html = result["html"].as_str().expect("html");
+        assert!(
+            html.contains("<body>initial|kept|close|toggle|close</body>"),
+            "{html} {}",
+            result["errors"]
+        );
+    }
+
+    #[test]
     fn range_geometry_is_empty_only_for_proven_detached_content() {
         let result = run_timer_fixture(
             r#"
