@@ -176,6 +176,32 @@ npm run --silent check:viewer-readiness -- inventory.json --proof=proof.json > d
 
 每个案例都需要独立检查渲染、语言、关键内容和验证结论。为每个预先选定的关键元素记录 x、y、宽度和高度的最大绝对误差。缺少的测量值使用 `null`。对齐参考图像和查看器图像后测量 SSIM。屏幕级标准要求所有必需的变体都通过。受阻的案例保留在分母中。仅执行成功和标题匹配无法证明内容可见。
 
+如需离线计算像素和几何证据，请在评估前为清单中相应的屏幕添加有序列表，例如 `"probes": ["title", "toolbar"]`。在相同的路由、状态、语言、时间和视口下，按每个 CSS 像素对应一个像素独立截取两张图。将每张不超过 16 MiB 的不透明 8 位 RGB 或 RGBA PNG 放在配对文件所在目录内。以 CSS 像素记录相对于视口的矩形。
+
+```sh
+npm run --silent measure:viewer -- assessment.json pairs.json > pixels.json
+```
+
+```json
+{
+  "version": 1,
+  "campaign": "<assessment.campaign>",
+  "cases": [{
+    "evidenceKey": "<assessment.cases[i].evidenceKey>",
+    "reference": {
+      "image": "reference.png", "sha256": "<reference SHA-256>",
+      "boxes": [{"id": "title", "x": 32, "y": 20, "width": 240, "height": 48}]
+    },
+    "viewer": {
+      "image": "viewer.png", "sha256": "<viewer SHA-256>",
+      "boxes": [{"id": "title", "x": 33, "y": 22, "width": 240, "height": 48}]
+    }
+  }]
+}
+```
+
+该工具检查图像哈希和尺寸，拒绝纯色图像，且不启动浏览器。它在有效的 11×11 高斯窗口中计算亮度 SSIM 的平均值（σ = 1.5，RGB 权重 0.299/0.587/0.114，总体矩，常数 2.55² 和 7.65²），并将结果限制在 [0, 1] 范围内。此方法无法检测所有色差。缺失、不唯一或无效的矩形按清单顺序记为 `null`。按 `evidenceKey` 将输出字段合并到对应的证据案例中。请单独提供 `rendered` 等独立观察结果。工具无法确认截图来源、状态或语义对应关系。
+
 要求覆盖 50 个独立开源仓库、2,000 个屏幕和至少两种语言。发现率、渲染成功率和语言对应率均须达到 99%。98% 的几何测量误差须在 4 px 以内，95% 的屏幕须达到 SSIM ≥ 0.95。关键内容缺失和错误验证均须为 0，并且延迟加载、滚动和状态变化都须通过验证。
 
 在 `benchmark` 中以毫秒数组记录首次地图、100 个屏幕分析、切换和重新加载耗时。`firstMapMs`、`hundredScreensMs` 和 `switchMs` 的最大值依次不超过 3,000、30,000 和 100。`reloadMs` 按最近秩计算的 p95 须 ≤ 500，且 `missedUpdates` 为 0。要求 `panZoomFps` ≥ 60，十进制单位下 `normalPeakBytes` ≤ 1 GB 且 `largePeakBytes` ≤ 3 GB。要求 `largeProjectScreens` ≥ 1,000、`elementsOnScreen` ≥ 10,000、`runs` ≥ 1,000。`crashes`、`sourceWrites`、`unauthorizedRequests`、`sensitiveDataLeaks` 和 `defaultBrowserLaunches` 均须为 0。只记录实际观测值，未测量的字段留空。
