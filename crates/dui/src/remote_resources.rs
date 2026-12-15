@@ -38,7 +38,7 @@ pub struct RemoteDocumentResources {
 /// Decode the character references an attribute value may carry. Only the references a URL
 /// can contain are decoded; anything else stays literal, so a mismatch leaves the resource
 /// unread rather than misread.
-fn decode_attribute(raw: &str) -> String {
+pub(crate) fn decode_attribute(raw: &str) -> String {
     let mut out = String::with_capacity(raw.len());
     let mut rest = raw;
     while let Some(index) = rest.find('&') {

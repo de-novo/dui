@@ -5899,7 +5899,7 @@ function remoteScriptResponse(entry, url) {
     redirected: finalUrl !== url,
   });
 }
-function resolveLocal(urlText) {
+function resolveLocal(urlText, exactRoot = false) {
   let url;
   const documentBase = windowForResources?.document?.baseURI || baseUrl;
   try { url = new URL(urlText, documentBase); } catch { return null; }
@@ -5916,10 +5916,8 @@ function resolveLocal(urlText) {
   try { pathname = decodeURIComponent(url.pathname); } catch { return null; }
   if (pathname.includes('\0')) return null;
   const relative = pathname.replace(/^\/+/, '');
-  const candidates = [
-    path.join(root, relative),
-    path.join(root, 'dist', relative),
-  ];
+  const candidates = [path.join(root, relative)];
+  if (!exactRoot) candidates.push(path.join(root, 'dist', relative));
   for (const candidate of candidates) {
     const normalized = path.normalize(candidate);
     if (!insideRoot(normalized)) continue;
@@ -7456,18 +7454,28 @@ function executeInlineScript(script) {
     if (documentScriptsMode) documentScriptFailures.push({ ...serialized, type: 'inline-script-error' });
   }
 }
-function executeExternalClassicScript(script) {
+function classicScriptUrl(script, base) {
+  // A later base cannot affect an earlier parser-inserted script.
+  const beforeBase = base && (script.compareDocumentPosition(base) & window.Node.DOCUMENT_POSITION_FOLLOWING);
+  try { return new URL(script.getAttribute('src'), beforeBase ? baseUrl : window.document.baseURI); }
+  catch { return null; }
+}
+function executeExternalClassicScript(script, initialUrl) {
   if (executedScripts.has(script) || !executableClassicScript(script)) return;
   executedScripts.add(script);
   const src = script.getAttribute('src') ?? '';
-  let url = null;
-  try { url = new URL(src, baseUrl); } catch { /* recorded below */ }
-  if (!url || url.origin !== new URL(baseUrl).origin) {
+  const base = initialUrl === undefined ? null : window.document.querySelector('base[href]');
+  const url = classicScriptUrl(script, base);
+  if (documentScriptsMode && initialUrl !== undefined && url?.href !== initialUrl) {
+    documentScriptFailures.push({ type: 'external-script-unavailable', reason: 'script-url-changed' });
+    return;
+  }
+  if (!url || url.username || url.password || url.origin !== new URL(baseUrl).origin) {
     network.pending.push({ url: src, type: 'script', source: 'unavailable' });
     documentScriptFailures.push({ type: 'external-script-unavailable', src, reason: 'not-same-origin' });
     return;
   }
-  const file = resolveLocal(src);
+  const file = resolveLocal(url.href, documentScriptsMode);
   if (!file) {
     network.pending.push({ url: url.href, type: 'script', source: 'unavailable' });
     documentScriptFailures.push({ type: 'external-script-unavailable', src, reason: 'no-local-artifact-file' });
@@ -7506,10 +7514,20 @@ function executableClassicScript(script) {
   ].includes(type);
 }
 function executeInitialClassicScripts() {
-  for (const script of window.document.querySelectorAll('script')) {
+  const scripts = [...window.document.querySelectorAll('script')];
+  const base = window.document.querySelector('base[href]');
+  // Earlier scripts can change the base or a later src. Never substitute a
+  // different file for the static document input that passed preflight.
+  const initialUrls = new Map();
+  for (const script of scripts) {
+    if (script.hasAttribute('src') && executableClassicScript(script)) {
+      initialUrls.set(script, classicScriptUrl(script, base)?.href ?? null);
+    }
+  }
+  for (const script of scripts) {
     if (!executableClassicScript(script)) continue;
     if (script.hasAttribute('src')) {
-      if (documentScriptsMode || shellClassicScriptsMode) executeExternalClassicScript(script);
+      if (documentScriptsMode || shellClassicScriptsMode) executeExternalClassicScript(script, initialUrls.get(script) ?? null);
     } else {
       executeInlineScript(script);
     }
