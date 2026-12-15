@@ -6249,6 +6249,9 @@ enum Substitution {
     Value {
         text: String,
         exact_typed: Option<sm::StyleValue>,
+        // Every substitution in this chain consumed a whole value. Adjacent
+        // tokens may not be concatenated and reparsed as one CSS token.
+        standalone: bool,
     },
     Invalid,
     Unknown,
@@ -6272,6 +6275,7 @@ fn substitute_vars(
     let mut rest = text;
     let mut exact_typed = None;
     let mut first_replacement: Option<(String, String)> = None;
+    let mut standalone = true;
     while let Some(start) = rest.find("var(") {
         out.push_str(&rest[..start]);
         let content_start = start + 4;
@@ -6346,6 +6350,7 @@ fn substitute_vars(
                     Substitution::Value {
                         text: raw,
                         exact_typed: Some(typed),
+                        standalone: true,
                     }
                 };
                 active.remove(name);
@@ -6387,7 +6392,15 @@ fn substitute_vars(
             CustomEnvironmentValue::Unknown => Substitution::Unknown,
         };
         let (replacement_text, replacement_typed) = match replacement {
-            Substitution::Value { text, exact_typed } => (text, exact_typed),
+            Substitution::Value {
+                text,
+                exact_typed,
+                standalone: nested,
+            } => {
+                standalone &=
+                    nested && rest[..start].trim().is_empty() && rest[end + 1..].trim().is_empty();
+                (text, exact_typed)
+            }
             Substitution::Invalid => return Substitution::Invalid,
             Substitution::Unknown => return Substitution::Unknown,
         };
@@ -6411,6 +6424,7 @@ fn substitute_vars(
     Substitution::Value {
         text: out,
         exact_typed,
+        standalone,
     }
 }
 
@@ -7390,7 +7404,9 @@ fn resolve_custom_properties(
             rule_id,
             declaration_css_property,
         },
-        Substitution::Value { text, exact_typed } => {
+        Substitution::Value {
+            text, exact_typed, ..
+        } => {
             // `!important` is declaration metadata, not part of the declaration value
             // (CSS Cascading 5 §4.3). Extraction can retain it in opaque shorthand text;
             // remove a trailing flag before substitution-time parsing.
@@ -13985,6 +14001,26 @@ fn compose_grid_placement_node(node: &mut sm::Node) {
     }
 }
 
+fn inline_text_value(css: &str, raw: &str) -> Option<sm::StyleValue> {
+    let text = raw.trim();
+    match css {
+        "color" => dui_css::value::color(text),
+        "font-family" => {
+            normalize_font_family_list(text).map(|value| sm::StyleValue::Keyword { value })
+        }
+        "font-weight" if text.eq_ignore_ascii_case("normal") => {
+            Some(sm::StyleValue::Number { value: 400.0 })
+        }
+        "font-weight" if text.eq_ignore_ascii_case("bold") => {
+            Some(sm::StyleValue::Number { value: 700.0 })
+        }
+        "font-weight" => dui_css::declaration(css, text)
+            .map(|(_, value)| value)
+            .filter(|value| matches!(value, sm::StyleValue::Number { .. })),
+        _ => None,
+    }
+}
+
 /// After the cascade pipeline, compete element-attached (inline) declarations against
 /// important rule-table winners. Per CSS Cascade 5 §6.1, inline normal declarations lose
 /// to author important rules, and inline important declarations lose only to user-agent
@@ -14006,7 +14042,7 @@ fn apply_inline_cascade_competition(
     if let sm::Node::Element(element) = node {
         if let Some(element_index) = tree.by_id.get(&element.id).copied() {
             // The inline declaration uses the same inherited custom-property
-            // environment as a stylesheet winner. Resolve only single lengths
+            // environment as a stylesheet winner. Resolve supported values
             // before the existing !important competition and unknown-sheet checks.
             for declaration in &mut element.style {
                 if declaration.from.syntax != sm::StyleSyntax::Inline
@@ -14027,7 +14063,9 @@ fn apply_inline_cascade_competition(
                     continue;
                 };
                 let inset = matches!(css, "top" | "bottom" | "left" | "right");
+                let text_property = matches!(css, "font-weight" | "font-family" | "color");
                 if !inset
+                    && !text_property
                     && !matches!(
                         css,
                         "height"
@@ -14051,7 +14089,9 @@ fn apply_inline_cascade_competition(
                 ) {
                     continue;
                 }
-                if let Substitution::Value { text, .. } = substitute_vars(
+                let Substitution::Value {
+                    text, standalone, ..
+                } = substitute_vars(
                     text,
                     table,
                     tree,
@@ -14060,7 +14100,15 @@ fn apply_inline_cascade_competition(
                     color_scheme,
                     &mut BTreeSet::new(),
                     0,
-                ) && let Some(length) = dui_css::value::numeric_length(&text)
+                )
+                else {
+                    continue;
+                };
+                if text_property {
+                    if standalone && let Some(value) = inline_text_value(css, &text) {
+                        declaration.value = value;
+                    }
+                } else if let Some(length) = dui_css::value::numeric_length(&text)
                     && (inset || length.value >= 0.0)
                 {
                     declaration.value = sm::StyleValue::Length {
