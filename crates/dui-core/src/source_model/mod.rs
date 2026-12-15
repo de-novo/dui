@@ -1100,7 +1100,7 @@ pub struct StylesheetContainerProof {
 }
 
 /// Local compiled sheets for HTML documents with different cascade orders.
-/// Inline sources are masked outside the original style range, retaining byte offsets.
+/// Inline sources store their CSS slice plus optional source offsets, or legacy masked text.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct PageStyles {
@@ -1108,11 +1108,21 @@ pub struct PageStyles {
     pub groups: Vec<PageStyleGroup>,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PageStyleOffset {
+    pub byte: u32,
+    pub line: u32,
+    pub column: u32,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct PageStyleSource {
     pub file: String,
     pub css: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub offset: Option<PageStyleOffset>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

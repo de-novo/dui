@@ -2083,8 +2083,12 @@ fn finish_documents(
 
     // Link and style-element order across the breadth-first documents is extraction evidence.
     // The shared CSS crate parses and records that order; it does not decide the cascade here.
-    let (ordered_css, remote_css, remote_records) =
-        ordered_css_inputs(&doms, &html_paths, &site_prefix, entry_site_rel.is_none());
+    let separate = entry_site_rel.is_none() && !directory::same_sheet_sequence(&doms);
+    let (ordered_css, remote_css, remote_records) = if separate {
+        (Vec::new(), BTreeMap::new(), BTreeMap::new())
+    } else {
+        ordered_css_inputs(&doms, &html_paths, &site_prefix, entry_site_rel.is_none())
+    };
     let mut css_files = BTreeMap::new();
     for remote in remote_css.values() {
         if let (Some(path), Some(hash)) = (&remote.cascade_path, &remote.sha256) {
@@ -2102,7 +2106,6 @@ fn finish_documents(
             css_files.insert(project_path.clone(), sha256(&bytes));
         }
     }
-    let separate = entry_site_rel.is_none() && !directory::same_sheet_sequence(&doms);
     let shared_cascade = if separate {
         diagnostics.push(m::Diagnostic {
             code: "html-directory-distinct-styles".into(),

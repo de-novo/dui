@@ -8363,8 +8363,24 @@ pub fn select_page_styles(model: &mut sm::SourceModel, component: &str) -> Resul
         remaining = remaining
             .checked_sub(source.css.len())
             .ok_or_else(|| error("page stylesheet budget exceeded"))?;
-        sheets
-            .push(dui_css::StylesheetFile::parse(&source.file, source.css.clone()).map_err(error)?);
+        let parsed =
+            dui_css::StylesheetFile::parse(&source.file, source.css.clone()).map_err(error)?;
+        let sheet = match source.offset {
+            Some(offset) => {
+                if offset.line == 0
+                    || offset.column == 0
+                    || u32::try_from(source.css.len())
+                        .ok()
+                        .and_then(|len| offset.byte.checked_add(len))
+                        .is_none()
+                {
+                    return Err(error("invalid page stylesheet offset"));
+                }
+                dui_css::OffsetStylesheetFile::new(parsed, offset.byte, offset.line, offset.column)
+            }
+            None => dui_css::OffsetStylesheetFile::unshifted(parsed),
+        };
+        sheets.push(sheet);
     }
     let inputs = sheets
         .iter()
