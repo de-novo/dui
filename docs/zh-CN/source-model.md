@@ -170,7 +170,7 @@ JSX 展开具名外部输入或有界条件对象时，组件实例通过 `propS
 
 `measurementReads.reads` 只展示前 1,024 个测量样本。后续样本仍计入 `count` 和 `truncated`。画布文本测量按画布统计总数。如果首次确定性调用来自已连接的 HTML 画布，则贡献一个样本。文本发现独立于样本限制，按前 4,096 次盒查找进行。之后的临时文本矩形保持未知，不能沿用最终字符串的宽度。
 
-`IntersectionObserver` 检查几何信息时，`measurementReads.intersections` 汇总该次执行截至所选检查点的结果。`checks` 包含重复检查，无论是否触发回调。`targets` 按 DOM 对象跨注册去重。`unknownChecks` 统计未确定的检查次数，`unknownTargets` 统计至少有一次未确定结果的目标数，`mixedTargets` 统计既有已知又有未知结果的目标数。`unknownByReason` 按每次未确定检查中首个缺失的输入（`target`、`root` 或 `margin`）计数。超过样本上限后仍继续统计。延迟加载图片的检查单独处理。统计不影响回调或验证结果。可选的 `liveLayout` 记录实时快照尝试次数（`snapshots`）、共用同一快照判定的检查次数（`shared`），以及达到尝试或不同布局数量上限后未获结果的检查次数（`attemptLimit`、`layoutLimit`）。共用判定的检查也可能达到布局上限。
+`IntersectionObserver` 检查几何信息时，`measurementReads.intersections` 汇总该次执行截至所选检查点的结果。`checks` 包含重复检查，无论是否触发回调。`targets` 按 DOM 对象跨注册去重。`unknownChecks` 统计未确定的检查次数，`unknownTargets` 统计至少有一次未确定结果的目标数，`mixedTargets` 统计既有已知又有未知结果的目标数。`unknownByReason` 按每次未确定检查中首个缺失的输入（`target`、`root` 或 `margin`）计数。超过样本上限后仍继续统计。延迟加载图片的检查单独处理。统计不影响回调或验证结果。可选的 `liveLayout` 记录实时快照尝试次数（`snapshots`）、共用同一快照判定的检查次数（`shared`），以及达到尝试或不同布局数量上限后未获结果的检查次数（`attemptLimit`、`layoutLimit`）。共用判定的检查也可能达到布局上限。布局次数耗尽后，如果待序列化的属性数量与所有缓存文档都不同，且无法从尺寸变化通知获取布局框，工作线程可跳过完整序列化。可选计数器 `skippedSerialization` 记录这些尝试。属性数量相同仍须校验完整摘要。
 
 如果回调或定时器执行后观察目标的路径不变，但已知框消失，下次执行可在观察时请求几何信息。旧坐标会被丢弃。滚动前，即使根框未知，也可以根据已知后代元素的边界确定滚动探测范围。该范围不能用于回答根框查询。实时请求共享每次执行最多尝试 128 次的现有限制。缺失的几何信息仍未验证。在同步视口滚动通知中，多个观察目标可以共用一次实时矩形测量。执行回调、嵌套通知、DOM 变更、样式更新、URL 或滚动位置变化都会终止复用。
 
