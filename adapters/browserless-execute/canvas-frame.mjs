@@ -1,24 +1,36 @@
-// One bounded display list per HTML surface. Never retain objects supplied by the app.
+// One bounded display list per surface. Never retain objects supplied by the app.
 const paths = new Map(Object.entries({
   beginPath: 0, closePath: 0, moveTo: 2, lineTo: 2, rect: 4, arc: 5, arcTo: 5,
   ellipse: 7, bezierCurveTo: 6, quadraticCurveTo: 4,
 }));
 const transforms = new Set(['scale', 'rotate', 'translate', 'transform', 'setTransform', 'resetTransform']);
-const queries = new Set(['measureText', 'getLineDash', 'getTransform', 'getContextAttributes', 'isContextLost']);
+const nonPainting = new Set(['measureText', 'getLineDash', 'getTransform', 'getContextAttributes', 'isContextLost',
+  'createLinearGradient', 'createRadialGradient', 'createConicGradient']);
 const number = x => Number.isFinite(x) && Math.abs(x) <= 65536;
 const pathLists = new WeakMap();
 const identity = [1, 0, 0, 1, 0, 0];
 
 export class CanvasFrame {
-  constructor(defaults) {
+  constructor(defaults, gradients, sourceFrame) {
+    this.gradients = gradients;
+    this.sourceFrame = sourceFrame;
     this.defaults = defaults;
     this.commands = [];
     this.clips = [];
     this.clipped = false;
-    this.painted = false;
     this.path = false;
     this.lostPath = false;
+    this.clearCommands();
+  }
+
+  clearCommands() {
+    this.commands.length = 0;
+    this.painted = false;
     this.characters = 0;
+    this.version = 1;
+    this.sourceCount = 0;
+    this.sourcePixels = 0;
+    this.sourceCommands = 0;
   }
 
   reject(reason) {
@@ -27,12 +39,16 @@ export class CanvasFrame {
   }
 
   append(command) {
-    if (this.commands.length >= 4096 || this.characters > 65536) return this.reject('budget');
+    if (this.failure) return;
+    if (this.commands.length + this.sourceCommands >= 4096 || this.characters > 65536) {
+      return this.reject('budget');
+    }
     this.commands.push(command);
   }
 
   set(name, value) {
     if (this.failure) return;
+    if (this.gradients?.has(value)) return;
     if (name === 'matrix' || name === 'lineDash') {
       if (value.length > 32 || !value.every(number)) return this.reject('transform-or-dash');
       return this.append([name === 'matrix' ? 'setTransform' : 'setLineDash', ...value]);
@@ -51,9 +67,7 @@ export class CanvasFrame {
 
   // A clear erases pixels but does not reset state or the current path.
   restart({ stack, state }) {
-    this.commands.length = 0;
-    this.characters = 0;
-    this.painted = false;
+    this.clearCommands();
     this.lostPath = this.path;
     let previous = this.defaults;
     for (const layer of [...stack, state]) {
@@ -69,9 +83,45 @@ export class CanvasFrame {
     }
   }
 
+  // A gradient is mutable even after assignment or save(). Freeze its stops
+  // immediately before each paint, under the transform used for that paint.
+  paintStyle(state, key) {
+    const gradient = this.gradients.get(state[key]);
+    if (!gradient) return;
+    const { kind, coordinates, stops } = gradient;
+    if (!coordinates.every(number) || stops.length > 32) return this.reject('gradient');
+    const colors = [];
+    for (const { offset, color } of stops) {
+      if (color.length > 256 || /url\s*\(|var\s*\(|currentcolor|[\\;{}]/i.test(color)) return this.reject('gradient');
+      this.characters += color.length;
+      colors.push([offset, color]);
+    }
+    this.version = 2;
+    this.append(['gradient', key, kind, coordinates, colors]);
+  }
+
+  copyImage([image, ...args]) {
+    if (![2, 4, 8].includes(args.length) || !args.every(number) || this.sourceCount >= 8) {
+      return this.reject('image');
+    }
+    const frame = this.sourceFrame(image, this);
+    if (!frame) return this.reject('image-source');
+    this.sourcePixels += frame.width * frame.height;
+    if (this.sourcePixels > 4194304) return this.reject('image-budget');
+    this.sourceCount++;
+    this.sourceCommands += frame.commands.length;
+    this.version = 2;
+    this.append(['drawImage', frame, ...args]);
+    this.painted = true;
+  }
+
   call(internal, op, args) {
-    if (this.failure || queries.has(op)) return;
+    if (this.failure || nonPainting.has(op)) return;
     const { state, canvas } = internal ?? {};
+    if (op === 'drawImage') return this.copyImage(args);
+    if (op === 'fill' || op === 'fillRect' || op === 'fillText') this.paintStyle(state, 'fillStyle');
+    if (op === 'stroke' || op === 'strokeRect' || op === 'strokeText') this.paintStyle(state, 'strokeStyle');
+    if (this.failure) return;
     if (transforms.has(op)) return this.set('matrix', state.matrix);
     if (op === 'setLineDash') return this.set('lineDash', state.lineDash);
     // Both operations ignore extra arguments. Do not retain them (they can
@@ -129,15 +179,15 @@ export class CanvasFrame {
   evidence(width, height) {
     if (this.failure) return { frameUnavailable: this.failure };
     if (!this.painted || this.clips.length) return { frameUnavailable: 'incomplete' };
-    if (width < 1 || height < 1 || width > 4096 || height > 4096 ||
+    if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 || width > 4096 || height > 4096 ||
         width * height > 4194304) return { frameUnavailable: 'dimensions' };
-    const frame = { version: 1, width, height, commands: this.commands.slice() };
+    const frame = { version: this.version, width, height, commands: this.commands.slice() };
     if (Buffer.byteLength(JSON.stringify(frame)) > 131072) return { frameUnavailable: 'budget' };
     return { status: 'recorded', frame };
   }
 }
 
-// Install once, only on the opted-in HTML context. Normalize transforms and dashes
+// Install once, only on the opted-in contexts. Normalize transforms and dashes
 // after the ordinary context has processed their arguments (including iterators).
 export function observeCanvasCalls(proto, internals) {
   for (const [name, desc] of Object.entries(Object.getOwnPropertyDescriptors(proto))) {

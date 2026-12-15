@@ -12006,3 +12006,115 @@ style.textContent+='CHANGE';
         }
     }
 }
+
+#[test]
+fn canvas_frame_snapshots_gradient_and_bitmap_inputs_at_paint_time() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const main = document.createElement('main');
+main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+document.getElementById('root').appendChild(main);
+function surface(id) {
+  const canvas = document.createElement('canvas');
+  canvas.id = id;
+  main.appendChild(canvas);
+  return canvas.getContext('2d');
+}
+const chart = surface('chart');
+const g = chart.createLinearGradient(0, 0, 0, 20);
+chart.fillStyle = g;
+chart.save();
+chart.fillStyle = 'blue';
+chart.clearRect(0,0,300,150);
+chart.restore();
+g.addColorStop(0,'red');
+chart.fillRect(0,0,10,20);
+g.addColorStop(1,'green');
+chart.translate(10,0);
+const path = new Path2D();
+path.rect(0,0,10,20);
+chart.fill(path);
+const src = new OffscreenCanvas(50,40);
+const sprite = src.getContext('2d');
+sprite.fillRect(1,1,1,1);
+src.width = 40;
+sprite.strokeStyle = g;
+sprite.strokeRect(0,0,40,40);
+Object.defineProperty(src,'width',{get(){throw Error('unexpected dimension read')},configurable:true});
+chart.drawImage(src,1,2);
+delete src.width;
+sprite.reset();
+sprite.fillRect(3,4,5,6);
+chart.drawImage(src,1,2,3,4);
+const another = document.createElement('canvas');
+another.getContext('2d').fillRect(1,1,2,2);
+chart.drawImage(another,0,0,2,2,4,4,2,2);
+another.setAttribute('width','300');
+surface('resized').drawImage(another,0,0);
+surface('nested').drawImage(chart.canvas,0,0);
+const repeated = surface('repeated');
+for (let i = 0; i < 9; i++) repeated.drawImage(src,0,0);
+src.transferToImageBitmap();
+surface('transferred').drawImage(src,0,0);
+const invalid = surface('invalid');
+for (let i = 0; i < 31; i++) g.addColorStop(0,'green');
+invalid.fillStyle = g;
+invalid.fillRect(1,2,3,4);
+"#,
+    );
+    let out = directory.path().join("paint.json");
+    let (response, stderr) = run_expand(
+        directory.path(),
+        &out,
+        &["--execute", "--execute-canvas-frame"],
+    );
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let model: Value = serde_json::from_slice(&fs::read(&out).expect("read")).expect("model");
+    let root = &model["components"]
+        .as_array()
+        .expect("components")
+        .iter()
+        .find(|item| item["id"] == "src/routes/login.tsx#LoginCard")
+        .expect("component")["root"];
+    let props = |id: &str| &find_expanded_element(root, id).expect("canvas")["props"];
+    let chart = &props("chart")["data-dui-canvas-frame"]["value"];
+    assert_eq!(chart["version"], 2.0);
+    let commands = chart["commands"].as_array().expect("commands");
+    assert_eq!(
+        commands[3],
+        serde_json::json!([
+            "gradient",
+            "fillStyle",
+            "linear",
+            [0.0, 0.0, 0.0, 20.0],
+            [[0.0, "red"]]
+        ])
+    );
+    assert_eq!(
+        commands[6][4],
+        serde_json::json!([[0.0, "red"], [1.0, "green"]])
+    );
+    let images: Vec<_> = commands.iter().filter(|c| c[0] == "drawImage").collect();
+    assert_eq!(images.len(), 3);
+    assert_eq!(images[0][1]["width"], 40.0);
+    assert_eq!(images[0][1]["commands"][0][1], "strokeStyle");
+    assert_eq!(images[0][1]["commands"][0][4], commands[6][4]);
+    assert_eq!(
+        images[1][1]["commands"],
+        serde_json::json!([["fillRect", 3.0, 4.0, 5.0, 6.0]])
+    );
+    assert_eq!(images[2][1]["commands"][0][0], "fillRect");
+    for id in ["resized", "nested", "repeated", "transferred", "invalid"] {
+        assert_eq!(
+            props(id)["data-dui-canvas-status"]["value"],
+            "unrenderable",
+            "{id}"
+        );
+        assert!(props(id).get("data-dui-canvas-frame").is_none());
+    }
+}
