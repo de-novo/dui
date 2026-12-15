@@ -1099,9 +1099,46 @@ pub struct StylesheetContainerProof {
     pub artifact_sha256: String,
 }
 
+/// Local compiled sheets for HTML documents with different cascade orders.
+/// Inline sources are masked outside the original style range, retaining byte offsets.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PageStyles {
+    pub sources: Vec<PageStyleSource>,
+    pub groups: Vec<PageStyleGroup>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PageStyleSource {
+    pub file: String,
+    pub css: String,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PageStyleGroup {
+    pub documents: Vec<String>,
+    pub order: Vec<usize>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unknown_sheets: Vec<BuiltCssUnknownSheet>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub font_faces: Vec<FontFace>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub external_stylesheets: Vec<String>,
+}
+
+impl PageStyles {
+    pub const MAX_BYTES: usize = 16 * 1024 * 1024;
+    pub const MAX_SHEETS: usize = 256;
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct DocumentStyle {
+    /// Mutually exclusive with a shared cascade. Removed when selecting the target.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub page_styles: Option<PageStyles>,
     /// Ordered display declarations from the local stylesheets linked by each screen's document.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub display_classes: BTreeMap<String, Vec<ClassDisplay>>,

@@ -1705,6 +1705,7 @@ fn document_style(
             color_scheme: None,
             external_stylesheets: vec![],
             remote_resources: vec![],
+            page_styles: None,
             style_evidence: vec![],
             font_faces: vec![],
             stylesheet_containers: vec![],
@@ -2081,12 +2082,11 @@ fn finish_documents(
             css_files.insert(project_path.clone(), sha256(&bytes));
         }
     }
-    let unknown_sheets = scan_static_unknown_sheets(&doms, &html_paths, &site_root, &remote_css);
-    let shared_cascade = if entry_site_rel.is_none() && !directory::same_sheet_sequence(&doms) {
+    let separate = entry_site_rel.is_none() && !directory::same_sheet_sequence(&doms);
+    let shared_cascade = if separate {
         diagnostics.push(m::Diagnostic {
             code: "html-directory-distinct-styles".into(),
-            message: "The documents have different stylesheets. A shared cascade is unverified."
-                .into(),
+            message: "The directory records document-specific stylesheet sequences.".into(),
             location: None,
         });
         None
@@ -2096,7 +2096,7 @@ fn finish_documents(
             &site_root,
             &doms,
             &mut diagnostics,
-            unknown_sheets,
+            scan_static_unknown_sheets(&doms, &html_paths, &site_root, &remote_css),
         )
     };
     let mut font_intake = entry_site_rel
@@ -2111,6 +2111,19 @@ fn finish_documents(
     let mut components = Vec::new();
     let mut edges = Vec::new();
     let mut document_style = None;
+    if separate {
+        let pages = directory::page_styles(
+            &site_root,
+            &doms,
+            &mut css_files,
+            &mut font_intake,
+            &mut diagnostics,
+        )?;
+        document_style = Some(m::DocumentStyle {
+            page_styles: Some(pages),
+            ..Default::default()
+        });
+    }
     for site_path in &html_paths {
         let dom = &doms[site_path];
         let (s, c, e, document, script_has_unproven_effects) = extract_document(
@@ -2167,6 +2180,7 @@ fn finish_documents(
             color_scheme: None,
             external_stylesheets: vec![],
             remote_resources: vec![],
+            page_styles: None,
             style_evidence: vec![],
             font_faces: vec![],
             stylesheet_containers: vec![],

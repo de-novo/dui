@@ -318,7 +318,8 @@ impl<'a> Check<'a> {
         }
 
         if let Some(document) = &model.document_style {
-            if document.root.is_none()
+            if document.page_styles.is_none()
+                && document.root.is_none()
                 && document.body.is_none()
                 && document.root_font_size.is_none()
                 && document.color_scheme.is_none()
@@ -503,8 +504,74 @@ impl<'a> Check<'a> {
                     );
                 }
             }
-            for (index, face) in document.font_faces.iter().enumerate() {
-                let pointer = format!("/documentStyle/fontFaces/{index}");
+            let mut faces = vec![("/documentStyle/fontFaces".to_owned(), &document.font_faces)];
+            if let Some(pages) = &document.page_styles {
+                let path = "/documentStyle/pageStyles";
+                if model.built_css_cascade.is_some()
+                    || !document.font_faces.is_empty()
+                    || !document.external_stylesheets.is_empty()
+                    || pages.groups.is_empty()
+                {
+                    self.error(
+                        path,
+                        "page styles require separate document groups without shared styles",
+                    );
+                }
+                let mut bytes = 0usize;
+                let mut owners = BTreeSet::new();
+                let files: std::collections::BTreeMap<_, _> = model
+                    .files
+                    .iter()
+                    .map(|file| (file.path.as_str(), &file.language))
+                    .collect();
+                for source in &pages.sources {
+                    bytes = bytes.saturating_add(source.css.len());
+                    if !matches!(
+                        files.get(source.file.as_str()),
+                        Some(super::Language::Css | super::Language::Html)
+                    ) {
+                        self.error(path, "expected an archived CSS or HTML source");
+                    }
+                }
+                if bytes > super::PageStyles::MAX_BYTES {
+                    self.error(path, "page styles exceed the archive limit");
+                }
+                for (index, group) in pages.groups.iter().enumerate() {
+                    if group.documents.is_empty()
+                        || group.documents.iter().any(|file| {
+                            !matches!(files.get(file.as_str()), Some(super::Language::Html))
+                                || !owners.insert(file.as_str())
+                        })
+                    {
+                        self.error(
+                            path,
+                            "expected unique HTML owners for every page style group",
+                        );
+                    }
+                    if group.order.len() > super::PageStyles::MAX_SHEETS
+                        || group.order.iter().any(|id| {
+                            pages.sources.get(*id).is_none_or(|source| {
+                                matches!(
+                                    files.get(source.file.as_str()),
+                                    Some(super::Language::Html)
+                                ) && group.documents.as_slice()
+                                    != std::slice::from_ref(&source.file)
+                            })
+                        })
+                    {
+                        self.error(path, "invalid page stylesheet reference or inline owner");
+                    }
+                    let pointer = format!("{path}/groups/{index}/fontFaces");
+                    self.sorted(&pointer, &group.font_faces, |face| &face.id);
+                    faces.push((pointer, &group.font_faces));
+                }
+            }
+            for (pointer, face) in faces.into_iter().flat_map(|(base, group)| {
+                group
+                    .iter()
+                    .enumerate()
+                    .map(move |(i, face)| (format!("{base}/{i}"), face))
+            }) {
                 self.non_empty(format!("{pointer}/id"), &face.id);
                 self.non_empty(format!("{pointer}/family"), &face.family);
                 self.location(&format!("{pointer}/location"), &face.location);
@@ -2760,6 +2827,13 @@ impl FeatureScan {
         }
         if !model.redirect_edges.is_empty() {
             self.mark(ReaderFeature::RedirectEdge, "/redirectEdges");
+        }
+        if model
+            .document_style
+            .as_ref()
+            .is_some_and(|d| d.page_styles.is_some())
+        {
+            self.mark(ReaderFeature::BuiltCssCascade, "/documentStyle/pageStyles");
         }
         if model.built_css_cascade.is_some() {
             self.mark(ReaderFeature::BuiltCssCascade, "/builtCssCascade");

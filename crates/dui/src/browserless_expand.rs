@@ -2952,6 +2952,7 @@ fn model_with_executed_root(
         executed_document: model.executed_document.clone(),
     };
     append_file_if_missing(&mut converted.files, &execution_bytes);
+    dui_expand::select_page_styles(&mut converted, &selected.id).map_err(|e| e.to_string())?;
     converted.diagnostics.push(sm::Diagnostic {
         code: "browserless-execution".to_owned(),
         message: "Component root replaced by the settled browserless DOM; per-element data-dui-provenance attributes carry source-map/component-marker confidence.".to_owned(),

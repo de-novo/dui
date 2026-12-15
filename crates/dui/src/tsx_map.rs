@@ -1804,8 +1804,16 @@ pub(crate) fn copy_font_assets(
     for face in model
         .document_style
         .as_ref()
-        .map(|document| document.font_faces.as_slice())
-        .unwrap_or_default()
+        .into_iter()
+        .flat_map(|document| {
+            document.font_faces.iter().chain(
+                document
+                    .page_styles
+                    .iter()
+                    .flat_map(|pages| &pages.groups)
+                    .flat_map(|group| &group.font_faces),
+            )
+        })
     {
         for source in &face.sources {
             let (asset, sha256, bytes, data, label) = match source {

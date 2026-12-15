@@ -8317,6 +8317,70 @@ fn drop_empty_unresolved_values(node: &mut sm::Node) {
     }
 }
 
+/// Resolve ordered CSS input only for the selected HTML file. Executed stylesheets
+/// may subsequently replace this table. No path is opened during expansion.
+pub fn select_page_styles(model: &mut sm::SourceModel, component: &str) -> Result<(), ExpandError> {
+    let Some(document) = &mut model.document_style else {
+        return Ok(());
+    };
+    let Some(pages) = document.page_styles.take() else {
+        return Ok(());
+    };
+    if model.built_css_cascade.is_some() {
+        return Err(error("page styles conflict with a shared cascade"));
+    }
+    let file = &model
+        .components
+        .iter()
+        .find(|c| c.id == component)
+        .ok_or_else(|| error("page style target is missing"))?
+        .location
+        .file;
+    let mut groups = pages
+        .groups
+        .into_iter()
+        .filter(|g| g.documents.contains(file));
+    let group = groups
+        .next()
+        .ok_or_else(|| error("document stylesheet ownership is missing"))?;
+    if groups.next().is_some() || group.order.len() > sm::PageStyles::MAX_SHEETS {
+        return Err(error("ambiguous or oversized document stylesheet sequence"));
+    }
+    let mut remaining = sm::PageStyles::MAX_BYTES;
+    let mut sheets = Vec::new();
+    for index in group.order {
+        let source = pages
+            .sources
+            .get(index)
+            .ok_or_else(|| error("unknown page stylesheet"))?;
+        remaining = remaining
+            .checked_sub(source.css.len())
+            .ok_or_else(|| error("page stylesheet budget exceeded"))?;
+        sheets
+            .push(dui_css::StylesheetFile::parse(&source.file, source.css.clone()).map_err(error)?);
+    }
+    let inputs = sheets
+        .iter()
+        .enumerate()
+        .map(|(i, file)| dui_css::IndependentStylesheet {
+            file,
+            order_tied: false,
+            order_group: i as u32,
+        })
+        .collect::<Vec<_>>();
+    let mut table = dui_css::parse_independent_files(&inputs).model;
+    table.unknown_sheets = group.unknown_sheets;
+    if !sheets.is_empty() || !table.unknown_sheets.is_empty() {
+        model.built_css_cascade = Some(table);
+    }
+    document.font_faces = group.font_faces;
+    document.external_stylesheets = group.external_stylesheets;
+    if *document == sm::DocumentStyle::default() {
+        model.document_style = None;
+    }
+    Ok(())
+}
+
 pub fn expand_model(
     model: &sm::SourceModel,
     requested_options: &ExpandOptions,
@@ -8340,6 +8404,18 @@ fn expand_model_inner(
     requested_options: &ExpandOptions,
     before_observer_delivery: bool,
 ) -> Result<ExpandedModel, ExpandError> {
+    let mut scoped;
+    let model = if model
+        .document_style
+        .as_ref()
+        .is_some_and(|doc| doc.page_styles.is_some())
+    {
+        scoped = model.clone();
+        select_page_styles(&mut scoped, &requested_options.component)?;
+        &scoped
+    } else {
+        model
+    };
     let mut options = requested_options.clone();
     let base_initial_font_size = options
         .viewport
