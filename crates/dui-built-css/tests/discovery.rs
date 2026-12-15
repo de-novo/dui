@@ -33,6 +33,19 @@ fn origins(root: &Path) -> Vec<String> {
 }
 
 #[test]
+fn redundant_data_markers_preserve_the_linked_subset() {
+    let dir = tempfile::tempdir().expect("temp");
+    let root = dir.path();
+    bundle(root);
+    write(
+        root,
+        "index.html",
+        r#"<!doctype html><link rel="stylesheet" href="/live/c.css"><main data-x data-x></main>"#,
+    );
+    assert_eq!(origins(root), ["dist/live/c.css"]);
+}
+
+#[test]
 fn linked_bundle_and_independent_sheet_follow_document_order() {
     let dir = tempfile::tempdir().expect("temp");
     let root = dir.path();

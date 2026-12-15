@@ -65,7 +65,7 @@ impl DomNode {
 }
 
 struct Dom {
-    recovered_errors: bool,
+    recovery: html_parser::HtmlRecovery,
     document_mode: dui_core::html_parser::HtmlDocumentMode,
     path: String,
     site_path: String,
@@ -113,7 +113,7 @@ fn parse_html(path: &str, src: String) -> Result<Dom, String> {
 }
 
 fn parse_html_in_site(path: &str, site_path: &str, src: String) -> Result<Dom, String> {
-    let parsed = html_parser::parse(&src);
+    let (parsed, recovery) = html_parser::parse_with_recovery(&src);
     let document_mode = parsed.document_mode;
     let lines = LineIndex::new(&src);
     let mut nodes = Vec::with_capacity(parsed.nodes.len());
@@ -191,7 +191,7 @@ fn parse_html_in_site(path: &str, site_path: &str, src: String) -> Result<Dom, S
         *count += 1;
     }
     Ok(Dom {
-        recovered_errors: parsed.parse_errors,
+        recovery,
         document_mode,
         path: path.into(),
         site_path: site_path.into(),
@@ -980,7 +980,7 @@ fn document_style_evidence(
     let mut unreadable = Vec::new();
     let mut readable = Vec::new();
     let mut seen_imports = BTreeSet::new();
-    if dom.recovered_errors {
+    if dom.recovery == html_parser::HtmlRecovery::Incomplete {
         observed.insert(m::StyleEvidenceKind::IncompleteDocument);
     }
     if script_has_unproven_effects {
@@ -1961,15 +1961,6 @@ fn extract_entries<P: AsRef<Path>>(
         let src = fs::read_to_string(site_root.join(&site_path))
             .map_err(|e| format!("{project_path}: {e}"))?;
         let dom = parse_html_in_site(&project_path, &site_path, src)?;
-        if dom.recovered_errors {
-            diagnostics.push(m::Diagnostic {
-                code: "html-parse-recovered".into(),
-                message: format!(
-                    "{project_path}: HTML parse errors were recovered by the clean-room HTML parser"
-                ),
-                location: None,
-            });
-        }
         for node in &dom.nodes {
             if node.tag.as_deref() != Some("a") {
                 continue;
@@ -2007,6 +1998,25 @@ fn extract_entries<P: AsRef<Path>>(
                 location: None,
             }),
         }
+    }
+
+    // Report recovery for every selected document, including sitemap entries.
+    for path in &html_paths {
+        let dom = &doms[path];
+        let message = match dom.recovery {
+            html_parser::HtmlRecovery::None => continue,
+            html_parser::HtmlRecovery::RedundantDataAttributes => {
+                "repeated identical HTML data attributes were discarded"
+            }
+            html_parser::HtmlRecovery::Incomplete => {
+                "HTML parse errors were recovered by the clean-room HTML parser"
+            }
+        };
+        diagnostics.push(m::Diagnostic {
+            code: "html-parse-recovered".into(),
+            message: format!("{}: {message}", dom.path),
+            location: None,
+        });
     }
 
     // Link and style-element order across the breadth-first documents is extraction evidence.
@@ -3779,6 +3789,35 @@ if ({"##,
             gradient.props.get("xml:space").and_then(literal_str),
             Some("preserve")
         );
+    }
+
+    #[test]
+    fn redundant_data_markers_keep_diagnostics_and_independent_script_uncertainty() {
+        let dir = tempfile::tempdir().expect("temp");
+        for (attrs, incomplete) in [("data-x data-x", false), ("data-x=1 data-x=2", true)] {
+            fs::write(
+                dir.path().join("index.html"),
+                format!("<!doctype html><main {attrs}></main><script type=module src='./entry.js'></script>"),
+            ).expect("html");
+            let model = extract(dir.path(), Path::new("index.html")).expect("extract");
+            assert!(
+                model
+                    .diagnostics
+                    .iter()
+                    .any(|d| d.code == "html-parse-recovered")
+            );
+            let evidence = &model.document_style.as_ref().expect("style").style_evidence;
+            let observed = &evidence
+                .iter()
+                .find(|e| e.screen == "route:/")
+                .expect("screen")
+                .observed;
+            assert_eq!(
+                observed.contains(&m::StyleEvidenceKind::IncompleteDocument),
+                incomplete
+            );
+            assert!(observed.contains(&m::StyleEvidenceKind::UnprovenScript));
+        }
     }
 
     #[test]

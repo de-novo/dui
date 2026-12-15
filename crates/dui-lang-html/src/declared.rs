@@ -454,6 +454,34 @@ mod tests {
     }
 
     #[test]
+    fn supplemental_documents_keep_distinct_recovery_diagnostics() {
+        let d = tempfile::tempdir().expect("site");
+        let root = d.path();
+        page(root, "", &og(""), "Home");
+        for (name, content) in [
+            ("about", "<main data-a data-a>About</main>"),
+            ("other", "<main data-a=1 data-a=2>Other</main>"),
+        ] {
+            fs::write(
+                root.join(format!("{name}.html")),
+                format!("<html><head>{}</head><body>{content}</body></html>", og("")),
+            )
+            .expect("document");
+        }
+        sitemap(root, &["/", "/about", "/other"]);
+        let model = extract(root, Path::new("index.html")).expect("site");
+        let recovered: Vec<_> = model
+            .diagnostics
+            .iter()
+            .filter(|d| d.code == "html-parse-recovered")
+            .map(|d| d.message.as_str())
+            .collect();
+        assert_eq!(recovered.len(), 2);
+        assert!(recovered[0].starts_with("about.html: repeated identical"));
+        assert!(recovered[1].starts_with("other.html: HTML parse errors"));
+    }
+
+    #[test]
     fn sitemap_supplements_local_files_without_claiming_url_aliases_or_edges() {
         let d = tempfile::tempdir().expect("site");
         let root = d.path();
