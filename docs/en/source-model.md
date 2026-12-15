@@ -393,6 +393,8 @@ For an in-flow height such as `height: calc(100% - 1px)`, shared layout uses the
 
 Shared layout uses a replaced element’s natural dimensions to derive a ratio only when both are positive. A form control without a natural ratio keeps its axes independent unless CSS supplies an aspect ratio. Minimum and maximum sizes still apply. A matching provisional size does not verify unsupported `field-sizing: content` measurements.
 
+In inline layout, an empty `input` or `textarea` occupies one box when its display and size are known. Its size includes the effects of `box-sizing`, borders and padding. When the display or size cannot be established, the box carries an unresolved reason and has zero size. No native control dimensions are assumed. A populated `textarea` keeps its text.
+
 For a non-replaced block in normal flow with a specified width and an automatic minimum width, `min-height` does not increase the specified width through `aspect-ratio`. The ratio can still determine an automatic height. Explicit minimum widths and the separate sizing rules for flex and grid items continue to apply.
 
 For a horizontal, in-flow textarea with a definite border-box width, the browserless reader can rule out a height change from `field-sizing: content` when equal pixel minimum and maximum heights lock the used height. A minimum alone also suffices when the observed markup value or its placeholder fits one explicit line inside the minimum after padding and borders. The fit test uses the widest advance in the approximate text model for every printable ASCII character. Property writes, uncertain wrapping and unknown line metrics keep this second case unverified.

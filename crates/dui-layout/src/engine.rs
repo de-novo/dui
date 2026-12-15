@@ -2524,7 +2524,7 @@ fn inline_subtree_node_has_block(
             }
             if inline_display(&display) {
                 !atomic_inline_display(&display)
-                    && !inline_replaced_tag(&child.tag)
+                    && !inline_replaced_element(child)
                     && inline_subtree_has_block(child, &child_style, env)
             } else {
                 !matches!(
@@ -2650,8 +2650,11 @@ fn inline_level(node: &sm::Node, inherited: &ComputedStyle, env: LayoutEnvironme
 
 /// Replaced elements that can sit in an inline formatting context as atomic boxes sized
 /// from their natural dimensions and CSS sizes (HTML §15.4.1, CSS 2.1 §10.3.2).
-fn inline_replaced_tag(tag: &str) -> bool {
-    matches!(tag, "img" | "canvas" | "svg")
+fn inline_replaced_element(element: &sm::Element) -> bool {
+    // A childless control emits no text to carry its box through line breaking.
+    // Keep populated textareas on the content path so their text is retained.
+    matches!(element.tag.as_str(), "img" | "canvas" | "svg")
+        || (element.children.is_empty() && matches!(element.tag.as_str(), "input" | "textarea"))
 }
 
 fn replaced_element_tag(tag: &str) -> bool {
@@ -3078,6 +3081,13 @@ fn replaced_inline_size(
     vertical_offset: f64,
 ) -> Result<ReplacedInline, String> {
     let tag = element.tag.as_str();
+    if matches!(tag, "input" | "textarea")
+        && style
+            .unresolved_values
+            .contains_key(&sm::StyleProperty::Display)
+    {
+        return Err("form control display is not proven".to_owned());
+    }
     let presentational = matches!(tag, "img" | "svg");
     let natural = match tag {
         "img" => positive_pair(
@@ -3838,6 +3848,19 @@ fn append_replaced(
         }
         push_float_inside_inline_unknown(&mut unresolved);
     }
+    // Padding and borders alone cannot prove the size of a native control.
+    // In particular they must not turn an unresolved control into a visible box.
+    let (horizontal_start, horizontal_end, vertical_start, vertical_end) =
+        if replaced.is_none() && matches!(element.tag.as_str(), "input" | "textarea") {
+            (0.0, 0.0, 0.0, 0.0)
+        } else {
+            (
+                horizontal_start,
+                horizontal_end,
+                vertical_start,
+                vertical_end,
+            )
+        };
     let margins = inline_item_physical_margins(style, env, font_size);
     if let Err(reason) = &margins {
         unresolved.push(reason.clone());
@@ -4197,7 +4220,7 @@ fn inline_content_for_parts(
                         continue;
                     }
                     if physical_float_side(&style).is_some()
-                        && !inline_replaced_tag(&element.tag)
+                        && !inline_replaced_element(element)
                         && let Some(container) = containing_item
                     {
                         let font_size = specified_font_size_of(&style, env, env.root_font_size);
@@ -4217,7 +4240,7 @@ fn inline_content_for_parts(
                         }
                         push_float_inside_inline_unknown(&mut items[container].unresolved);
                     }
-                    if inline_replaced_tag(&element.tag) {
+                    if inline_replaced_element(element) {
                         append_replaced(
                             element,
                             &style,
@@ -10463,6 +10486,148 @@ mod tests {
             !boxes
                 .iter()
                 .any(|node| node.tag.as_deref() == Some("option"))
+        );
+    }
+
+    fn empty_control(tag: &str, sizing: &str) -> sm::Element {
+        let mut control = element("control", tag, vec![]);
+        control.style.extend([
+            declaration(sm::StyleProperty::Display, keyword("inline-block")),
+            declaration(sm::StyleProperty::BoxSizing, keyword(sizing)),
+            declaration(sm::StyleProperty::Width, px(84.0)),
+            declaration(sm::StyleProperty::Height, px(26.0)),
+            declaration(sm::StyleProperty::PaddingStart, px(4.0)),
+            declaration(sm::StyleProperty::PaddingBottom, px(2.0)),
+        ]);
+        control
+    }
+
+    #[test]
+    fn empty_inline_controls_occupy_space_between_text_runs() {
+        for tag in ["input", "textarea"] {
+            let control = empty_control(tag, "border-box");
+            let tree = layout_test_tree(element(
+                "root",
+                "div",
+                vec![
+                    text("before", "A"),
+                    sm::Node::Element(control),
+                    text("after", "B"),
+                ],
+            ));
+            let node = box_by_id(&tree, "control");
+            assert_eq!((node.width, node.height), (84.0, 26.0), "{node:?}");
+            let root = box_by_id(&tree, "root");
+            assert!(root.height >= node.height);
+            let lines = &root.text_lines;
+            assert_eq!(lines.len(), 2, "{lines:?}");
+            assert_eq!((lines[0].text.as_str(), lines[1].text.as_str()), ("A", "B"));
+            assert!(
+                node.x > 0.0 && lines[1].x >= node.x + node.width - 0.01,
+                "{root:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn empty_inline_controls_keep_standalone_content_size_and_wrap_as_one_box() {
+        for standalone in [true, false] {
+            let mut children = Vec::new();
+            if !standalone {
+                children.push(text("before", "Start "));
+            }
+            children.push(sm::Node::Element(empty_control("input", "content-box")));
+            let mut root = element("root", "div", children);
+            root.style
+                .push(declaration(sm::StyleProperty::Width, px(90.0)));
+            let tree = layout_test_tree(root);
+            let node = box_by_id(&tree, "control");
+            assert_eq!((node.width, node.height), (88.0, 28.0), "{node:?}");
+            assert_eq!(node.x, 0.0, "{node:?}");
+            assert_eq!(node.y >= 16.0, !standalone, "{node:?}");
+        }
+    }
+
+    #[test]
+    fn empty_inline_controls_preserve_unknown_and_hidden_sizes() {
+        for tag in ["input", "textarea"] {
+            let auto = element("auto", tag, vec![]);
+            let mut unknown = element("unknown", tag, vec![]);
+            unknown.style.extend([
+                declaration(sm::StyleProperty::PaddingStart, px(4.0)),
+                declaration(sm::StyleProperty::PaddingBottom, px(2.0)),
+                declaration(
+                    sm::StyleProperty::Width,
+                    sm::StyleValue::Unresolved {
+                        reason: "unresolved width".to_owned(),
+                        text: "var(--size)".to_owned(),
+                        refinement: None,
+                    },
+                ),
+                declaration(sm::StyleProperty::Height, px(26.0)),
+            ]);
+            let mut hidden = empty_control(tag, "border-box");
+            hidden.style[0] = declaration(sm::StyleProperty::Display, keyword("none"));
+            let tree = layout_test_tree(element(
+                "root",
+                "div",
+                vec![
+                    sm::Node::Element(auto),
+                    sm::Node::Element(unknown),
+                    sm::Node::Element(hidden),
+                ],
+            ));
+            for id in ["auto", "unknown"] {
+                let node = box_by_id(&tree, id);
+                assert_eq!((node.width, node.height), (0.0, 0.0), "{node:?}");
+                assert!(
+                    node.unresolved
+                        .iter()
+                        .any(|s| s.starts_with(REPLACED_SIZE_UNKNOWN)),
+                    "{node:?}"
+                );
+            }
+            let hidden = box_by_id(&tree, "control");
+            assert_eq!((hidden.width, hidden.height), (0.0, 0.0));
+        }
+    }
+
+    #[test]
+    fn empty_inline_controls_require_proven_display_and_keep_textarea_content() {
+        let mut unknown = empty_control("input", "border-box");
+        unknown.style[0] = declaration(
+            sm::StyleProperty::Display,
+            sm::StyleValue::Unresolved {
+                reason: "runtime class".to_owned(),
+                text: "var(--display)".to_owned(),
+                refinement: None,
+            },
+        );
+        let textarea = element("populated", "textarea", vec![text("value", "Memo")]);
+        let tree = layout_test_tree(element(
+            "root",
+            "div",
+            vec![sm::Node::Element(unknown), sm::Node::Element(textarea)],
+        ));
+        let control = box_by_id(&tree, "control");
+        assert_eq!((control.width, control.height), (0.0, 0.0), "{control:?}");
+        assert!(
+            control
+                .unresolved
+                .iter()
+                .any(|s| s.starts_with(REPLACED_SIZE_UNKNOWN))
+        );
+        let populated = box_by_id(&tree, "populated");
+        assert!(
+            populated.width > 0.0 && populated.height > 0.0,
+            "{populated:?}"
+        );
+        let root = box_by_id(&tree, "root");
+        assert!(
+            root.text_lines
+                .iter()
+                .any(|line| line.text == "Memo" && line.node_id.as_deref() == Some("value")),
+            "{root:?}"
         );
     }
 
