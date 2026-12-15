@@ -2129,8 +2129,8 @@ root.dataset.values = [detached, uncertain].join(',');
     );
     let report = report_json(&path);
     let document = report["html"].as_str().expect("html");
-    assert!(document.contains("data-values=\"NaN,NaN\""), "{document}");
-    assert_eq!(report["measurementReads"]["nonFiniteAnswers"]["count"], 2);
+    assert!(document.contains("data-values=\"0,NaN\""), "{document}");
+    assert_eq!(report["measurementReads"]["nonFiniteAnswers"]["count"], 1);
     assert_eq!(
         response["execution"]["verification"]["reason"],
         "layout-read-unknown"

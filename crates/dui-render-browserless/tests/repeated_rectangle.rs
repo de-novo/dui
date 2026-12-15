@@ -91,10 +91,21 @@ fn an_extra_rectangle_preserves_the_following_observer_and_output_order() {
 }
 
 #[test]
+fn removal_proves_zero_without_authorizing_a_displaced_observer() {
+    let report = replay("item.remove();", "");
+    let html = report["html"].as_str().expect("html");
+    assert!(html.contains("data-values=\"72,0\""), "{html}");
+    assert!(!html.contains("data-delivery"), "{html}");
+    let reads = &report["measurementReads"];
+    assert_eq!(reads["pendingResizes"], 1);
+    assert_eq!(reads["lookups"][1]["disconnected"], true);
+    assert!(reads["reads"][1].get("repeatOf").is_none());
+}
+
+#[test]
 fn a_changed_document_or_identity_cannot_reuse_a_displaced_box() {
     for before in [
         "const copy = item.cloneNode(true); item.replaceWith(copy); item = copy;",
-        "item.remove();",
         "item.style.width = '128px';",
         "other.before(document.createElement('span'));",
         "document.styleSheets[0].insertRule('div {width: 130px}', 0);",

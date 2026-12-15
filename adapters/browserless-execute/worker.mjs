@@ -2005,11 +2005,24 @@ function currentRepeat(row) {
   return row && row.revision === scrollStyleRevision && row.url === window.location.href &&
     !hasElementScroll && !viewportScroll.x && !viewportScroll.y;
 }
-function measurementBoxFor(element, allowSizeOnly = false, rectApi, registration) {
+// CSSOM View gives an ordinary disconnected HTML element no associated box.
+// Check the live node before requesting any geometry. A later insertion must
+// never change this answer. Keep a cursor entry to detect changed read order.
+const nodeConnected = Object.getOwnPropertyDescriptor(window.Node.prototype, 'isConnected').get;
+const nodeDocument = Object.getOwnPropertyDescriptor(window.Node.prototype, 'ownerDocument').get;
+const nodeRoot = window.Node.prototype.getRootNode;
+function disconnectedHtml(element) {
+  return element instanceof window.HTMLElement && !nodeConnected.call(element) &&
+    nodeDocument.call(element) === window.document &&
+    !(nodeRoot.call(element) instanceof window.ShadowRoot);
+}
+function measurementBoxFor(element, allowSizeOnly = false, readApi, registration) {
+  const rectApi = readApi === 'getBoundingClientRect' || readApi === 'getClientRects' ? readApi : undefined;
+  const disconnected = readApi && disconnectedHtml(element) ? true : undefined;
   const key = xpath(element);
   const index = boxLookupCount;
   boxLookupCount += 1;
-  if (index < MAX_BOX_LOOKUPS) boxLookups.push({ element, xpath: key, registration });
+  if (index < MAX_BOX_LOOKUPS) boxLookups.push({ element, xpath: key, registration, disconnected });
   let boxKey = key;
   const prior = layoutMeasurements.lookups[priorLookupIndex];
   // Keep the output index separate from the replay cursor. Do not skip any
@@ -2023,7 +2036,7 @@ function measurementBoxFor(element, allowSizeOnly = false, rectApi, registration
   const repeatable = rectApi && boxLookupsAligned && prior && index < MAX_BOX_LOOKUPS &&
     element.isConnected && !hasElementScroll && !viewportScroll.x && !viewportScroll.y &&
     measurementReadCount > (layoutMeasurements.readTime?.index ?? -1);
-  if (boxLookupsAligned && prior && prior.xpath === key &&
+  if (boxLookupsAligned && prior && prior.xpath === key && prior.disconnected === disconnected &&
       (!liveResizeEnabled || prior.registration === registration)) {
     priorLookupIndex++;
     boxKey = typeof prior.settledXpath === 'string' ? prior.settledXpath : null;
@@ -2041,6 +2054,7 @@ function measurementBoxFor(element, allowSizeOnly = false, rectApi, registration
     rectObserver = undefined;
     if (unsafeFallbackPaths.has(key) || !element.isConnected) boxKey = null;
   }
+  if (disconnected) return { key, box: { hidden: true }, disconnected, lookupIndex: index };
   if (resizeCallbackBox) {
     const box = resizeCallbackBox(element, key);
     const usable = box?.sizeOnly ? allowSizeOnly : finiteMeasurement(box);
@@ -2074,8 +2088,8 @@ function rememberRectangle(element, api, found) {
   }
 }
 function settledBoxLookups() {
-  return boxLookups.map(({ element, xpath: readXpath, registration, deliveryTime, measuredAtRead, textRun }) => ({
-    registration, deliveryTime, measuredAtRead, textRun,
+  return boxLookups.map(({ element, xpath: readXpath, registration, disconnected, deliveryTime, measuredAtRead, textRun }) => ({
+    disconnected, registration, deliveryTime, measuredAtRead, textRun,
     xpath: readXpath,
     settledXpath: element?.isConnected ? xpath(element) : null,
   }));
@@ -2273,6 +2287,7 @@ function textRectangle(element, key, text) {
 function rectangleLookup(element, api) {
   const previousLookup = layoutMeasurements.lookups[priorLookupIndex];
   const found = measurementBoxFor(element, false, api);
+  if (found.disconnected) return found;
   const text = probeText(element);
   if (text !== null && found.key.length <= 512 && measurementReadCount < 1024) {
     if (seenProbePaths.has(found.key)) repeatedProbePaths.add(found.key);
@@ -2358,7 +2373,7 @@ function measuredRect(element, api) {
 }
 function measuredRectFrom(element, api, found) {
   if (found.box?.hidden) {
-    // display: none (proven): Chrome reports an empty rectangle at the origin.
+    // No associated box. Chrome reports an empty rectangle at the origin.
     const rect = rectObject(0, 0, 0, 0);
     recordMeasurementRead(element, api, found, rectMeasurementAnswer(rect));
     return rect;
@@ -2384,8 +2399,9 @@ function measuredRectFrom(element, api, found) {
 // Integer DOM metrics come precomputed with each proven box (pixel-snapped as Chrome
 // reports them). A metric the box does not carry is unproven and answers NaN.
 function measuredNumber(element, api) {
-  const found = measurementBoxFor(element, api === 'offsetWidth' || api === 'offsetHeight');
-  let value = found.box ? found.box[api] : undefined;
+  const sizeOnly = api === 'offsetWidth' || api === 'offsetHeight';
+  const found = measurementBoxFor(element, sizeOnly, api);
+  let value = found.disconnected ? 0 : found.box?.[api];
   let proofBox = found.box;
   // CSSOM View §7.1: in standards mode the root element's client width and height are
   // the viewport dimensions excluding scrollbars, independent of the root element's own
