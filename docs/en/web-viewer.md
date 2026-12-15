@@ -86,6 +86,8 @@ The report separates screen and component inventory, local slots, settled text o
 
 `layout.pendingResizeGroups` counts pending registrations by the first layout proof failure in the final round, including unresolved styles and containment. Missing targets, discarded delivery snapshots or replacement registrations after a callback (`delivery-invalidated`), other unproven live deliveries and truncated reads have separate groups. The summary counts affected cases once per reason. These groups do not attribute a numeric write to an observer.
 
+For browserless layout reads, a single unconditional compiled `text-indent: 0` or `text-indent: 0px` declaration can establish zero indentation when its source matches the winning declaration on the executed HTML element. The model keeps the original style diagnostic. Competing or ambiguous sources and other layout uncertainties still block the affected measurements.
+
 ### Plan languages by path
 
 In a web manifest (`dui.json`), root-level `routeLocales` selects one language per exact pathname. It creates no routes. Query strings and fragments do not change the binding. Each value must be a language tag in `locales` if that list is nonempty. Unbound paths retain the usual language choices.
