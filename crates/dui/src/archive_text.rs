@@ -309,6 +309,10 @@ impl<'a, 's> ArchiveText<'a, 's> {
         }
     }
 
+    pub(crate) fn estimated_advances_only(&self) -> bool {
+        self.shaped == 0
+    }
+
     pub(crate) fn report(&self) -> serde_json::Value {
         serde_json::json!({
             "archivedRuns":self.shaped, "estimatedRuns":self.estimated,

@@ -4207,6 +4207,110 @@ if (probe.getBoundingClientRect().left === probe.getBoundingClientRect().left) {
     assert!(!expanded.contains("data-left"), "{expanded}");
 }
 
+#[test]
+fn typography_proofs_respect_cascade_text_and_marker_contents() {
+    for (css, text, known) in [
+        (
+            "main { hyphens:auto } main { hyphens:none }",
+            "문서 docs",
+            true,
+        ),
+        ("main { hyphens:manual }", "no soft hyphen", true),
+        (
+            "main { text-rendering:optimizeLegibility; word-spacing:normal }",
+            "text run",
+            true,
+        ),
+        (
+            "main { word-spacing:normal } span { word-spacing:3px }",
+            "text run",
+            false,
+        ),
+        (
+            "main { hyphens:none } span { hyphens:auto }",
+            "automatic",
+            false,
+        ),
+        ("main { hyphens:none }", "soft\u{ad}hyphen", false),
+        ("main { hyphens:manual }", "soft\u{ad}hyphen", false),
+        (
+            "main { font-optical-sizing:auto; font-synthesis:style }",
+            "glyphs",
+            true,
+        ),
+        (
+            "main { font-optical-sizing:none; font-synthesis:none }",
+            "glyphs",
+            true,
+        ),
+        (
+            "main { font-optical-sizing:auto; font-size-adjust:0.7 }",
+            "glyphs",
+            false,
+        ),
+        (
+            "ul { list-style:none } li { list-style-image:url(marker.svg) }",
+            "image",
+            false,
+        ),
+        (
+            "ul { list-style:none } li { list-style-type:decimal }",
+            "number",
+            false,
+        ),
+        (
+            "ul { list-style:none } li::marker { content:'+' }",
+            "generated",
+            false,
+        ),
+    ] {
+        let directory = tempfile::tempdir().expect("tempdir");
+        let script = format!(
+            r#"
+const style = document.createElement('style');
+style.textContent = 'ul {{ list-style:none; margin:0; padding:0 }} .probe {{width:20px;height:6px}} ' + {css:?};
+document.head.appendChild(style);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const list = document.createElement('ul');
+const item = document.createElement('li');
+const span = document.createElement('span');
+span.textContent = {text};
+item.appendChild(span);
+list.appendChild(item);
+const probe = document.createElement('div');
+probe.className = 'probe';
+root.append(list, probe);
+document.body.appendChild(root);
+const top = probe.getBoundingClientRect().top;
+if (Number.isFinite(top)) probe.setAttribute('data-top', String(top));
+"#,
+            text = serde_json::json!(text)
+        );
+        write_fixture(directory.path(), &script);
+        let out = directory.path().join("typography.json");
+        let report = directory.path().join("execution.json");
+        let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{css} {stderr} {response}"
+        );
+        let reads = &report_json(&report)["measurementReads"];
+        assert_eq!(
+            reads["nonFiniteAnswers"]["count"] == 0,
+            known,
+            "{css} {text} {reads}"
+        );
+        let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+        let probe = find_element_by_class(&root, "probe").expect("probe");
+        assert_eq!(
+            probe["props"]["data-top"]["value"].is_string(),
+            known,
+            "{css}"
+        );
+    }
+}
+
 /// Only the proven no-marker case is excluded. A list that can generate a marker remains
 /// layout unknown until marker layout is modeled.
 #[test]
