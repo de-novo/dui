@@ -10,9 +10,9 @@ use std::{
 };
 use url::{Origin, Url};
 
-const ENTRY_LIMIT: usize = 16_384;
-const DOCUMENT_LIMIT: u64 = 1024 * 1024;
-const TOTAL_LIMIT: u64 = 16 * DOCUMENT_LIMIT;
+pub(super) const ENTRY_LIMIT: usize = 16_384;
+pub(super) const DOCUMENT_LIMIT: u64 = 1024 * 1024;
+pub(super) const TOTAL_LIMIT: u64 = 16 * DOCUMENT_LIMIT;
 
 fn child<'a>(dom: &'a Dom, parent: &'a DomNode, tag: &str) -> Option<&'a DomNode> {
     dom.nodes_at(parent)
@@ -20,7 +20,7 @@ fn child<'a>(dom: &'a Dom, parent: &'a DomNode, tag: &str) -> Option<&'a DomNode
 }
 
 impl Dom {
-    fn nodes_at<'a>(&'a self, node: &'a DomNode) -> impl Iterator<Item = &'a DomNode> {
+    pub(super) fn nodes_at<'a>(&'a self, node: &'a DomNode) -> impl Iterator<Item = &'a DomNode> {
         node.children.iter().map(|&i| &self.nodes[i])
     }
 }

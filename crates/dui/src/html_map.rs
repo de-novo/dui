@@ -514,14 +514,62 @@ pub(crate) fn integrate_extraction(
 pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
     let extraction =
         dui_lang_html::extract_with_assets(project, entry).map_err(|e| failure(2, &e))?;
+    publish_extraction(
+        project,
+        extraction,
+        project_relative_entry(project, entry),
+        None,
+    )
+}
+
+pub(crate) fn publish_directory(project: &Path, directory: &Path) -> Reply {
+    let project = project.canonicalize().map_err(io)?;
+    let extraction =
+        dui_lang_html::extract_directory(&project, directory).map_err(|e| failure(2, &e))?;
+    let directory = directory
+        .to_str()
+        .ok_or_else(|| failure(2, "expected UTF-8 HTML directory"))?;
+    publish_extraction(&project, extraction, None, Some(directory))
+}
+
+pub(crate) fn project_directory(
+    model: &dui_core::source_model::SourceModel,
+    directory: &str,
+) -> crate::tsx_map::SourceProjection {
+    let mut projection = project_model(model);
+    projection.discovery["htmlDirectory"] = json!(directory);
+    projection.discovery["limitations"][0] = json!(
+        "Local file routes come from an explicit directory. Only literal links establish navigation. Deployed URLs and script-only transitions are unknown."
+    );
+    projection
+}
+
+fn publish_extraction(
+    project: &Path,
+    extraction: dui_lang_html::Extraction,
+    source_entry: Option<String>,
+    directory: Option<&str>,
+) -> Reply {
     let model = extraction.model;
-    let projection = project_model(&model);
-    let source_entry = project_relative_entry(project, entry);
-    let graph = json!({"nodes":projection.nodes,"edges":projection.edges,"cells":[],"overview":[],"screenDiscovery":projection.discovery,
+    let projection = match directory {
+        Some(directory) => project_directory(&model, directory),
+        None => project_model(&model),
+    };
+    let mut graph = json!({"nodes":projection.nodes,"edges":projection.edges,"cells":[],"overview":[],"screenDiscovery":projection.discovery,
          "sourceModel":"source-model.json","sourceEntry":source_entry});
     let mut report = json!({"screenDiscovery":projection.discovery,"sourceModel":"source-model.json","sourceEntry":source_entry,"browser":null,
         "sourceFiles":model.files.iter().map(|f| &f.path).collect::<Vec<_>>(),"cells":[],
         "coverage":crate::coverage::base(&[])});
+    if directory.is_some() {
+        let entries = model
+            .files
+            .iter()
+            .filter(|f| matches!(f.language, dui_core::source_model::Language::Html))
+            .map(|f| &f.path)
+            .collect::<Vec<_>>();
+        graph["sourceEntries"] = json!(entries);
+        report["sourceEntries"] = json!(entries);
+    }
     let (language, language_source) = crate::os_language::report_language();
     report["language"] = json!(language);
     report["languageSource"] = json!(language_source);
