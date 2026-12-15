@@ -583,3 +583,114 @@ export const routes = [
         broken_model.diagnostics
     );
 }
+
+fn prerender_project(server_pages: &str, full_client: &str) -> tempfile::TempDir {
+    let root = tempfile::tempdir().expect("fixture");
+    let project = root.path();
+    let server = project.join(".svelte-kit/output/server");
+    let client = project.join(".svelte-kit/generated/build/client/nodes");
+    fs::create_dir_all(&server).expect("server");
+    fs::create_dir_all(&client).expect("client");
+    fs::write(
+        project.join("package.json"),
+        r#"{"devDependencies":{"@sveltejs/kit":"3"}}"#,
+    )
+    .expect("package");
+    for (i, source) in [
+        "src/routes/+layout.svelte",
+        "src/routes/(public)/+page.svelte",
+        "src/routes/(public)/info/+page.svelte",
+        "src/routes/live/+page.svelte",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let path = project.join(source);
+        fs::create_dir_all(path.parent().expect("parent")).expect("page dir");
+        fs::write(path, "<main>page</main>").expect("source");
+        fs::write(
+            client.join(format!("{i}.js")),
+            format!(r#"export {{default as component}} from "../../../../../{source}";"#),
+        )
+        .expect("client module");
+    }
+    fs::write(
+        server.join("manifest.js"),
+        format!(
+            r#"
+export const manifest = {{
+ client: {{start:'boot.js',app:'bundle.js'}},
+ routes:[{server_pages}],
+ prerendered_routes: new Set(['/','/info','/api','/ambiguous','/users/42','/live'])
+}};"#
+        ),
+    )
+    .expect("serving manifest");
+    fs::write(
+        server.join("manifest-full.js"),
+        r#"
+export const manifest = {
+ client: {start:'boot.js',app:'CLIENT'},
+ routes:[
+  { id:'/(public)', page:{leaf:1,layouts:[0]} },
+  { id:'/(public)/info', page:{leaf:2,layouts:[0]} },
+  { id:'/api', endpoint:()=>{} },
+  { id:'/(a)/ambiguous', page:{leaf:1} },
+  { id:'/(b)/ambiguous', page:{leaf:2} },
+  { id:'/users/[id]', page:{leaf:1} },
+  { id:'/undeclared', page:{leaf:2} },
+  { id:'/live', page:{leaf:1} },
+ ]
+};"#
+        .replace("CLIENT", full_client),
+    )
+    .expect("full manifest");
+    root
+}
+
+#[test]
+fn fully_prerendered_inventory_joins_unique_published_pages_only() {
+    let project = prerender_project("", "bundle.js");
+    let (report, model, _) = successful_model(project.path());
+    let screens: Vec<_> = model.screens.iter().map(|s| s.route.as_deref()).collect();
+    assert_eq!(screens, [Some("/"), Some("/info"), Some("/live")]);
+    assert_eq!(
+        model.screens[1].layout_chain,
+        ["src/routes/+layout.svelte#+layout"]
+    );
+    assert_eq!(
+        model.screens[1].component,
+        "src/routes/(public)/info/+page.svelte#+page"
+    );
+    assert_eq!(
+        report["screenDiscovery"]["prerendered"]["unresolved"],
+        serde_json::json!(["/api", "/ambiguous", "/users/42"])
+    );
+    assert_eq!(model.diagnostics.len(), 3);
+}
+
+#[test]
+fn mixed_inventory_preserves_serving_rows_and_rejects_other_client_builds() {
+    for (client, expected) in [("bundle.js", 3), ("stale.js", 1)] {
+        let project = prerender_project("{id:'/live', page:{leaf:3}}", client);
+        let (report, model, _) = successful_model(project.path());
+        assert_eq!(model.screens.len(), expected);
+        assert_eq!(
+            model
+                .screens
+                .iter()
+                .find(|s| s.route.as_deref() == Some("/live"))
+                .expect("live")
+                .component,
+            "src/routes/live/+page.svelte#+page"
+        );
+        if expected == 1 {
+            assert!(
+                report["screenDiscovery"]["prerendered"]["reason"]
+                    .as_str()
+                    .expect("reason")
+                    .contains("matching client")
+            );
+        }
+    }
+}

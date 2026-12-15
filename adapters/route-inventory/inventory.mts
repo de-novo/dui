@@ -9,6 +9,7 @@ import {
   globSync,
   mkdirSync,
   readFileSync,
+  realpathSync,
   statSync,
   writeFileSync,
 } from "node:fs";
@@ -260,7 +261,23 @@ function prepareSvelteKit() {
     evidence = ".svelte-kit/generated/build/client/app.js";
   }
   const serverContract = declaredServerContracts().sveltekit ?? null;
-  const config = { framework: "sveltekit", kind, targetModule, serverContract };
+  // A static deployment can remove every page from the serving manifest.
+  // Copy only the companion produced in the same build directory. Its module
+  // is evaluated by the confined probe, never by this host process.
+  const full = join(dirname(serverManifest), "manifest-full.js");
+  let fullModule: string | undefined;
+  if (
+    kind === "server-manifest" &&
+    existsSync(full) &&
+    realpathSync(serverManifest) ===
+      join(realpathSync(app), ".svelte-kit/output/server/manifest.js") &&
+    realpathSync(full) === join(realpathSync(app), ".svelte-kit/output/server/manifest-full.js") &&
+    statSync(full).isFile()
+  ) {
+    copyFileSync(full, join(target, "manifest-full.js"));
+    fullModule = "./target/manifest-full.js";
+  }
+  const config = { framework: "sveltekit", kind, targetModule, serverContract, fullModule };
   return finishPrepare("sveltekit", artifactRoot, evidence, config);
 }
 
@@ -743,15 +760,67 @@ function probeFailure(probe: Any) {
   return probe?.error || probe?.message || "the confined route probe did not produce evidence";
 }
 
+// The public route set and the complete table must independently name a
+// single static page. Never synthesize a template parameter or use a second
+// page to replace an existing server route.
+function supplementPrerendered(rows: Any[], evidence: Any) {
+  const existing = new Set(rows.map((row) => sveltePath(String(row.id))));
+  const candidates = new Map<string, Any[]>();
+  for (const page of evidence.pages) {
+    if (!page.id.startsWith("/") || page.id.includes("//")) continue;
+    const path = sveltePath(page.id);
+    const matches = candidates.get(path) ?? [];
+    matches.push(page);
+    candidates.set(path, matches);
+  }
+  const added: string[] = [];
+  const unresolved: string[] = [];
+  for (const route of new Set<string>(evidence.paths)) {
+    const path = normalizeRoute(route);
+    if (existing.has(path)) continue;
+    const matches = candidates.get(path);
+    if (
+      !route.startsWith("/") ||
+      route.includes("//") ||
+      /[?#*:<>[\]\\]/.test(route) ||
+      route.split("/").some((segment) => segment === "." || segment === "..") ||
+      matches?.length !== 1 ||
+      !Number.isSafeInteger(matches[0].leaf) ||
+      matches[0].leaf < 0
+    ) {
+      unresolved.push(route);
+      continue;
+    }
+    rows.push(matches[0]);
+    existing.add(path);
+    added.push(path);
+  }
+  return { added, unresolved, reason: evidence.reason };
+}
+
 function finalizeSvelteKit(preparation: Any, probe: Any): Extraction {
   const failed = probeFailure(probe);
   if (failed) throw new Error(`framework route inventory execution failed: ${failed}`);
   const rows = probe.result?.rows;
   if (!Array.isArray(rows))
     throw new Error("confined route probe produced no SvelteKit route rows");
+  const supplement = probe.result.prerendered
+    ? supplementPrerendered(rows, probe.result.prerendered)
+    : undefined;
   if (!rows.length)
-    throw new Error(`framework-generated route table in ${preparation.evidence} has no pages`);
+    throw new Error(
+      `framework-generated route table in ${preparation.evidence} has no pages` +
+        (supplement ? ": " + (supplement.reason ?? "no unique prerendered page") : ""),
+    );
   const writer = new ModelWriter();
+  for (const route of supplement?.unresolved ?? []) {
+    writer.diagnostics.push({
+      code: "unresolved-route",
+      message:
+        route + ": " + (supplement?.reason ?? "no unique prerendered page in the full route table"),
+      location: null,
+    });
+  }
   const routeMatchers: Any = {};
   const missing: string[] = [];
   for (const row of rows) {
@@ -808,6 +877,16 @@ function finalizeSvelteKit(preparation: Any, probe: Any): Extraction {
   const discovery: Any = {
     kind: "framework-route-inventory",
     evidence: preparation.evidence,
+    ...(supplement
+      ? {
+          prerendered: {
+            ...supplement,
+            evidence: preparation.config.fullModule
+              ? ".svelte-kit/output/server/manifest-full.js"
+              : null,
+          },
+        }
+      : {}),
     execution: "confined-browserless-worker",
     serverContract: preparation.serverContract ?? null,
     routeMatchers,
@@ -1217,24 +1296,47 @@ function jsonData(value, depth) {
   }
   return out;
 }
-function walkSvelteKit(namespace) {
+function serverPages(routes) {
+  const rows = [];
+  for (const route of routes) {
+    if (!route?.page) continue;
+    rows.push({
+      id: String(route.id),
+      leaf: integer(route.page.leaf),
+      layouts: (route.page.layouts ?? []).filter((value) => Number.isInteger(value)),
+      matcher: route.pattern instanceof RegExp ? {
+        regex: route.pattern.source,
+        flags: route.pattern.flags,
+        params: jsonData(route.params ?? null) ?? null,
+      } : undefined,
+    });
+  }
+  return rows;
+}
+async function walkSvelteKit(namespace) {
   const rows = [];
   if (config.kind === 'server-manifest') {
-    const routes = namespace.manifest?.routes;
-    if (!Array.isArray(routes)) throw new Error('generated server manifest has no route table');
-    for (const route of routes) {
-      if (!route?.page) continue;
-      rows.push({
-        id: String(route.id),
-        leaf: integer(route.page.leaf),
-        layouts: (route.page.layouts ?? []).filter((value) => Number.isInteger(value)),
-        matcher: route.pattern instanceof RegExp ? {
-          regex: route.pattern.source,
-          flags: route.pattern.flags,
-          params: jsonData(route.params ?? null) ?? null,
-        } : undefined,
-      });
+    const serving = namespace.manifest;
+    if (!Array.isArray(serving?.routes)) throw new Error('generated server manifest has no route table');
+    const pages = serverPages(serving.routes);
+    const published = serving.prerendered_routes;
+    if (published instanceof Set && published.size) {
+      const paths = [...published].filter(path => typeof path === 'string');
+      const missing = reason => ({ rows: pages, prerendered: { paths, pages: [], reason } });
+      if (!config.fullModule) return missing('complete build manifest unavailable');
+      try {
+        const full = (await import(config.fullModule)).manifest;
+        if (!Array.isArray(full?.routes) || !['start', 'app'].every(key =>
+          typeof serving.client?.[key] === 'string' && serving.client[key].length &&
+          serving.client[key] === full.client?.[key])) {
+          return missing('complete manifest lacks matching client entries');
+        }
+        return { rows: pages, prerendered: { paths, pages: serverPages(full.routes) } };
+      } catch {
+        return missing('complete build manifest unavailable');
+      }
     }
+    return { rows: pages };
   } else {
     const dictionary = namespace.dictionary;
     if (!dictionary || typeof dictionary !== 'object') throw new Error('generated client route dictionary is unavailable');
@@ -1264,7 +1366,7 @@ try {
     }
   }
   const namespace = await import(config.targetModule);
-  probe.result = config.framework === 'angular' ? await walkAngular(namespace) : walkSvelteKit(namespace);
+  probe.result = config.framework === 'angular' ? await walkAngular(namespace) : await walkSvelteKit(namespace);
   probe.status = 'ok';
 } catch (error) {
   probe.status = 'error';
