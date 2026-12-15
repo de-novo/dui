@@ -187,6 +187,13 @@ fn collect_selector_attribute_names(selector: &sm::CssSelectorAst, out: &mut BTr
             out.insert("id".into());
         }
         for pseudo in &compound.pseudo_classes {
+            if pseudo.name == "lang" {
+                out.extend([
+                    "lang".to_owned(),
+                    "xml:lang".to_owned(),
+                    "xmllang".to_owned(),
+                ]);
+            }
             for nested in &pseudo.selectors {
                 collect_selector_attribute_names(nested, out);
             }
@@ -2321,6 +2328,92 @@ fn observed_placeholder_shown(element: &ElementRecord) -> Option<Tri> {
     })
 }
 
+/// HTML content language follows the nearest explicit declaration. A missing
+/// declaration on the entire chain may still be supplied by transport metadata.
+fn content_language(tree: &ElementTree, index: usize) -> Option<&str> {
+    let mut next = Some(index);
+    while let Some(at) = next {
+        let element = tree.element(at);
+        if element.opaque_component
+            || element.svg_namespace
+            || element.attrs_open
+            || ["lang", "xml:lang", "xmllang"]
+                .iter()
+                .any(|key| element.unknown_attrs.contains(*key))
+            || element.attrs.contains_key("xml:lang")
+            || element.attrs.contains_key("xmllang")
+        {
+            return None;
+        }
+        if let Some(lang) = element.attrs.get("lang") {
+            return (lang.is_empty() || crate::valid_bcp47_language_tag(lang)).then_some(lang);
+        }
+        next = element.parent;
+    }
+    None
+}
+
+/// Selectors 4 §7.2 and RFC 4647 §3.3.2. Only unescaped language tokens
+/// are interpreted. Unsupported grammar keeps the whole selector uncertain.
+fn language_range_matches(language: &str, raw: &str) -> Option<bool> {
+    let raw = raw.trim_matches([' ', '\n', '\t', '\r', '\x0c']);
+    let quoted = raw.starts_with(['\'', '"']);
+    let range = if quoted {
+        raw.get(1..)?.strip_suffix(raw.chars().next()?)?
+    } else {
+        raw
+    };
+    if range.is_empty() {
+        return quoted.then_some(language.is_empty());
+    }
+    if range.split('-').enumerate().any(|(i, part)| {
+        !(quoted && part == "*")
+            && (!(1..=8).contains(&part.len())
+                || !part
+                    .bytes()
+                    .all(|b| b.is_ascii_alphabetic() || (i > 0 && b.is_ascii_digit())))
+    }) {
+        return None;
+    }
+    let mut tag = language.split('-');
+    let mut parts = range.split('-');
+    let first = parts.next()?;
+    if language.is_empty() || (first != "*" && !first.eq_ignore_ascii_case(tag.next()?)) {
+        return Some(false);
+    }
+    if first == "*" {
+        tag.next();
+    }
+    for wanted in parts.filter(|s| *s != "*") {
+        loop {
+            let Some(actual) = tag.next() else {
+                return Some(false);
+            };
+            if actual.eq_ignore_ascii_case(wanted) {
+                break;
+            }
+            if actual.len() == 1 {
+                return Some(false);
+            }
+        }
+    }
+    Some(true)
+}
+
+fn language_state(tree: &ElementTree, index: usize, argument: Option<&str>) -> Tri {
+    let (Some(language), Some(argument)) = (content_language(tree, index), argument) else {
+        return Tri::Maybe;
+    };
+    let mut matched = false;
+    for raw in argument.split(',') {
+        let Some(result) = language_range_matches(language, raw) else {
+            return Tri::Maybe;
+        };
+        matched |= result;
+    }
+    if matched { Tri::Yes } else { Tri::No }
+}
+
 fn match_pseudo(
     pseudo: &sm::CssPseudoClass,
     tree: &ElementTree,
@@ -2340,6 +2433,7 @@ fn match_pseudo(
     let element = tree.element(index);
     match pseudo.name.as_str() {
         "host" => Tri::No,
+        "lang" => language_state(tree, index, pseudo.argument.as_deref()),
         "focus" => focus_state(tree, index),
         "focus-visible" => match focus_state(tree, index) {
             Tri::No => Tri::No,
@@ -10963,6 +11057,99 @@ mod tests {
     }
 
     #[test]
+    fn content_language_uses_nearest_closed_ancestor_and_nested_selectors() {
+        use super::{ElementTree, Tri, match_complex, rule_selector_identity};
+        let mut tree = ElementTree {
+            elements: vec![
+                namespace_test_record("html", None),
+                namespace_test_record("body", Some(0)),
+                namespace_test_record("p", Some(1)),
+            ],
+            by_id: Default::default(),
+            table_identity: super::next_table_identity(),
+            evaluation_scope: super::next_evaluation_scope(),
+            subject_index: None,
+        };
+        let check = |tree: &ElementTree, index, selector: &str, expected| {
+            let (ast, _, _) = dui_css::parse_selector(selector);
+            assert_eq!(
+                match_complex(
+                    &ast,
+                    rule_selector_identity(super::next_table_identity(), index),
+                    tree,
+                    index,
+                    0
+                ),
+                expected,
+                "{selector}"
+            );
+        };
+        check(&tree, 2, ":lang(ko)", Tri::Maybe);
+        tree.elements[0].attrs.insert("lang".into(), "ko-KR".into());
+        check(&tree, 0, ":root:where(:lang(en))", Tri::No);
+        check(&tree, 0, ":root:where(:lang(KO))", Tri::Yes);
+        check(&tree, 2, "p:lang(ko)", Tri::Yes);
+        check(&tree, 2, "p:not(:lang(ko))", Tri::No);
+        tree.elements[1]
+            .attrs
+            .insert("lang".into(), "de-Latn-DE".into());
+        check(&tree, 2, ":lang(de-DE)", Tri::Yes);
+        check(&tree, 2, ":lang(ko, 'de')", Tri::Yes);
+        check(&tree, 2, ":lang(ko)", Tri::No);
+        tree.elements[1].attrs.insert("lang".into(), String::new());
+        check(&tree, 2, ":lang(ko)", Tri::No);
+        check(&tree, 2, r#":lang("")"#, Tri::Yes);
+        tree.elements[1].attrs.clear();
+        tree.elements[1].attrs_open = true;
+        check(&tree, 2, ":lang(ko)", Tri::Maybe);
+        tree.elements[2].attrs.insert("lang".into(), "en".into());
+        check(&tree, 2, ":lang(en)", Tri::Yes);
+        tree.elements[2].unknown_attrs.insert("lang".into());
+        check(&tree, 2, ":lang(en)", Tri::Maybe);
+        tree.elements[2].unknown_attrs.clear();
+        tree.elements[2]
+            .attrs
+            .insert("xml:lang".into(), "de".into());
+        check(&tree, 2, ":lang(en)", Tri::Maybe);
+        tree.elements[2].attrs.remove("xml:lang");
+        tree.elements[2].attrs.insert("lang".into(), "en_US".into());
+        check(&tree, 2, ":lang(en)", Tri::Maybe);
+    }
+
+    #[test]
+    fn content_language_range_stops_at_extension_boundaries_and_rejects_unknown_tokens() {
+        for (tag, range, result) in [
+            ("en-US", "en", Some(true)),
+            ("en-US", "eng", Some(false)),
+            ("de-Latn-DE", r#""*-DE""#, Some(true)),
+            ("de-x-DE", "de-DE", Some(false)),
+            ("de-CH", r#""de-*-CH""#, Some(true)),
+            ("und", r#""*""#, Some(true)),
+            ("", r#""*""#, Some(false)),
+            ("", "''", Some(true)),
+            ("en", "en-", None),
+            ("en", "en,fr", None),
+            ("en", "", None),
+            ("en", "*", None),
+            ("en", "'en", None),
+            ("en", "en--US", None),
+            ("en", r#"\65 n"#, None),
+        ] {
+            assert_eq!(
+                super::language_range_matches(tag, range),
+                result,
+                "{tag} {range}"
+            );
+        }
+        let file =
+            dui_css::StylesheetFile::parse("page.css", ":root:where(:lang(ko)){color:red}".into())
+                .expect("CSS");
+        let table = dui_css::parse_file(&file).model;
+        let attrs = super::cascade_relevant_attribute_names(&table);
+        assert!(attrs.contains("lang") && attrs.contains("xml:lang"));
+    }
+
+    #[test]
     fn inherited_keywords_follow_the_parent_chain_at_any_depth() {
         use super::InheritedKeyword::{Initial, Unknown, Value};
         for (property, keyword, expected) in [
@@ -15185,6 +15372,45 @@ mod cascade_determinism_tests {
         let index = index_source_nodes(&model);
         assert!(index.contains_key(&root_key));
         assert!(!index.contains_key(&child_key));
+    }
+
+    #[test]
+    fn content_language_changes_invalidate_nested_rule_matches_across_expansions() {
+        let mut model = expansion_model(0);
+        let table = model.built_css_cascade.as_mut().expect("cascade");
+        let mut rule = table.rules[0].clone();
+        rule.id = "translated".to_owned();
+        rule.selector = ".card:where(:lang(ko))".to_owned();
+        rule.selector_ast = dui_css::parse_selector(&rule.selector).0;
+        rule.source_order += 1;
+        let from = rule.declarations[0].from.clone();
+        rule.declarations = vec![dui_css::expand_declaration("width", "21px", false, from)];
+        table.candidate_sets[0].rule_ids.push(rule.id.clone());
+        table.rules.push(rule);
+        for (lang, expected) in [("ko-KR", 21.0), ("en", 1.0), ("ko", 21.0)] {
+            let sm::Node::Element(node) = &mut model.components[0].root else {
+                panic!("root")
+            };
+            node.props.insert(
+                "lang".into(),
+                serde_json::from_value(json!({"kind":"literal","value":lang})).expect("lang"),
+            );
+            let result = crate::expand_model(
+                &model,
+                &crate::ExpandOptions {
+                    component: "root".into(),
+                    values: crate::InputValues::default(),
+                    viewport: None,
+                    root_font_size: None,
+                    settled_execution: false,
+                },
+            )
+            .expect("expand");
+            let sm::Node::Element(node) = &result.model.components[0].root else {
+                panic!("root")
+            };
+            assert!(node.style.iter().any(|decl| decl.property==sm::StyleProperty::Width && matches!(decl.value,sm::StyleValue::Length{value,..} if value==expected)), "{lang} {:?}",node.style);
+        }
     }
 
     #[test]
