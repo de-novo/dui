@@ -235,6 +235,11 @@ fn resolve_value(
     }
 }
 
+// The model and web viewer can express fit-content. The solver only
+// accepts length, percentage or auto minima. Keep the limitation on all
+// paths, including inline fragments that never get their own layout node.
+pub(crate) const FIT_MINIMUM: &str = "minWidth: fit-content requires intrinsic sizing";
+
 pub fn compute_style(
     declarations: &[sm::StyleDeclaration],
     parent: &ComputedStyle,
@@ -287,6 +292,10 @@ pub fn compute_style(
                 unresolved.push(format!("{}: {reason}", declaration.property_name()));
             }
         }
+    }
+    if matches!(values.get(&sm::StyleProperty::MinWidth), Some(sm::StyleValue::Keyword { value }) if value == "fit")
+    {
+        unresolved.push(FIT_MINIMUM.to_owned());
     }
     ComputedStyle {
         values,
