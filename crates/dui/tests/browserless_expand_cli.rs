@@ -2067,6 +2067,167 @@ if (Number.isFinite(width)) root.setAttribute('data-root-client-width', String(w
     );
 }
 
+fn document_metrics(css: &str, content: &str, change: &str, standards: bool) -> String {
+    let directory = tempfile::tempdir().expect("fixture");
+    let script = r#"
+const style = document.createElement('style');
+style.textContent = 'html,body{margin:0;padding:0}CSS';
+document.head.appendChild(style);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+root.className = 'host';
+root.innerHTML = 'CONTENT';
+document.body.appendChild(root);
+const html = document.documentElement;
+const sizes = () => [html.scrollWidth,html.scrollHeight];
+const answers = [html.clientWidth,html.clientHeight,...sizes()];
+CHANGE
+root.dataset.sizes = answers.join(',');
+"#
+    .replace("CSS", css)
+    .replace("CONTENT", content)
+    .replace("CHANGE", change);
+    write_fixture(directory.path(), &script);
+    if !standards {
+        let file = directory.path().join("project/dist/index.html");
+        let html = fs::read_to_string(&file).expect("html");
+        fs::write(file, html.replace("<!doctype html>", "")).expect("quirks");
+    }
+    let out = directory.path().join("expanded.json");
+    let report = directory.path().join("report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let host = find_element_by_class(&root, "host").expect("host");
+    let info = report_json(&report);
+    let counts = &info["measurementReads"]["viewportScrollReads"];
+    let answers = host["props"]["data-sizes"]["value"]
+        .as_str()
+        .expect("answers")
+        .split(',')
+        .skip(2)
+        .collect::<Vec<_>>();
+    for (index, axis, missing) in [(0, "width", "unknownWidth"), (1, "height", "unknownHeight")] {
+        assert_eq!(counts[axis], answers.len() / 2);
+        assert_eq!(
+            counts[missing],
+            answers
+                .iter()
+                .skip(index)
+                .step_by(2)
+                .filter(|v| **v == "NaN")
+                .count()
+        );
+    }
+    host["props"]["data-sizes"]["value"]
+        .as_str()
+        .expect("sizes")
+        .to_owned()
+}
+
+#[test]
+fn document_scroll_uses_live_bounds_with_a_viewport_floor() {
+    assert_eq!(
+        document_metrics(
+            "main{height:30px}",
+            "",
+            "root.style.cssText='height:1100px;width:700px'; answers.push(...sizes());",
+            true
+        ),
+        "390,844,390,844,700,1100"
+    );
+    assert_eq!(
+        document_metrics(
+            "body{margin:8px}main{height:1000px;width:500px}",
+            "",
+            "",
+            true
+        ),
+        "390,844,508,1016"
+    );
+}
+
+#[test]
+fn document_scroll_distinguishes_nested_clips_from_exposed_overflow() {
+    assert_eq!(
+        document_metrics(
+            "section{position:fixed;top:0;left:0;height:1000px;width:800px}",
+            "<section></section>",
+            "",
+            true
+        ),
+        "390,844,390,844"
+    );
+    assert_eq!(
+        document_metrics(
+            "main{height:10px;overflow:hidden}section{position:absolute;top:0;left:0;height:1000px;width:800px}",
+            "<section></section>",
+            "",
+            true
+        ),
+        "390,844,NaN,NaN"
+    );
+    for (overflow, expected) in [
+        ("hidden", "390,844,390,844"),
+        ("visible", "390,844,700,970"),
+    ] {
+        assert_eq!(
+            document_metrics(
+                &format!(
+                    "main{{height:20px;overflow:{overflow}}}section{{height:970px;width:700px}}"
+                ),
+                "<section></section>",
+                "",
+                true
+            ),
+            expected
+        );
+    }
+}
+
+#[test]
+fn document_scroll_proves_each_axis_separately() {
+    assert_eq!(
+        document_metrics(
+            "main{width:700px;height:1000px;margin-bottom:-20px}",
+            "",
+            "",
+            true
+        ),
+        "390,844,700,NaN"
+    );
+    assert_eq!(
+        document_metrics(
+            "main{width:30px;white-space:pre;line-height:20px;height:1000px}",
+            "UnbrokenText",
+            "",
+            true
+        ),
+        "390,844,NaN,1000"
+    );
+}
+
+#[test]
+fn document_scroll_refuses_ambiguous_or_unbounded_contributions() {
+    for css in [
+        "main{transform:translateX(500px)}",
+        "html{direction:rtl}",
+        "body{overflow:hidden}",
+        "main{writing-mode:vertical-rl}",
+    ] {
+        assert_eq!(
+            document_metrics(css, "", "", true),
+            "390,844,NaN,NaN",
+            "{css}"
+        );
+    }
+    assert_eq!(
+        document_metrics("main{width:20px}", "Text that can wrap", "", true),
+        "390,844,NaN,NaN"
+    );
+    assert!(document_metrics("main{height:1100px}", "", "", false).ends_with(",NaN,NaN"));
+}
+
 #[test]
 fn single_line_scroll_height_does_not_fabricate_scroll_width() {
     let html = r#"<!doctype html><html><head><style>

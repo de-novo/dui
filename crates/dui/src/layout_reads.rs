@@ -33,6 +33,7 @@
 mod controls;
 mod grid;
 mod scroll_flow;
+mod viewport_scroll;
 
 use dui_core::source_model as sm;
 use dui_layout::{BoxNode, BoxTree, LayoutFacts, NodeLayoutFacts};
@@ -5410,6 +5411,9 @@ pub(crate) fn measurement_boxes(
                 };
                 let visual = visuals.get(&id).copied().flatten();
                 let mut value = proven_box_json(&mut ctx, &id, node, visual);
+                if id == tree.root.id && xpath == "/html[1]" {
+                    ctx.viewport_scroll(tree, &mut value);
+                }
                 if flow_boxes.contains(&id) {
                     value["scrollFlow"] = json!(true);
                 }
