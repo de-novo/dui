@@ -10860,6 +10860,77 @@ root.dataset.widths=[table,cell,first,second,blank].map(el=>el.getBoundingClient
 }
 
 #[test]
+fn text_wrap_keeps_multiline_and_inherited_breaks_unverified() {
+    for (css, content, expected) in [
+        ("text-wrap:balance", "Short heading", "40"),
+        ("text-wrap:pretty", "Short heading", "40"),
+        (
+            "text-wrap:balance;width:42px",
+            "Several words on several lines",
+            "NaN",
+        ),
+        (
+            "text-wrap:pretty;width:42px",
+            "Several words on several lines",
+            "NaN",
+        ),
+        (
+            "white-space:nowrap!important;text-wrap:balance;width:42px",
+            "Several words on one line",
+            "40",
+        ),
+        (
+            "white-space:nowrap;text-wrap:pretty;width:42px",
+            "Several words on several lines",
+            "NaN",
+        ),
+        ("text-wrap:balance", "A <span>nested</span> run", "NaN"),
+        (
+            "text-wrap:balance;white-space:nowrap",
+            "<span style='white-space:normal'>Several words</span>",
+            "NaN",
+        ),
+    ] {
+        let directory = tempfile::tempdir().expect("tempdir");
+        write_fixture(
+            directory.path(),
+            &format!(
+                r#"
+const style = document.createElement('style');
+style.textContent='section{{display:block;font:16px/20px monospace;width:300px;{css}}}aside{{width:40px;height:20px}}';
+document.head.append(style);
+const main = document.body.appendChild(document.createElement('main'));
+main.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+main.innerHTML = `<section>{content}</section><aside></aside>`;
+main.dataset.width = main.lastChild.getBoundingClientRect().width;
+"#
+            ),
+        );
+        let out = directory.path().join("expanded.json");
+        let report = directory.path().join("report.json");
+        let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{stderr} {response}"
+        );
+        let data = report_json(&report);
+        assert!(
+            data["html"]
+                .as_str()
+                .expect("html")
+                .contains(&format!("data-width=\"{expected}\"")),
+            "{css} {content} {} {}",
+            data["measurementReads"],
+            data["layoutBridge"]["rounds"]
+                .as_array()
+                .expect("rounds")
+                .last()
+                .expect("round")["unresolvedMeasurementEvidence"]
+        );
+    }
+}
+
+#[test]
 fn single_row_grid_isolates_only_proven_sibling_rectangles() {
     let unknown = "NaN,NaN,NaN,NaN";
     for (grid, item, expected) in [

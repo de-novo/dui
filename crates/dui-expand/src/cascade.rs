@@ -12706,8 +12706,9 @@ impl WrapCascade<'_> {
         if !matches!(decide(&["white-space-collapse"]), Decision::Absent) {
             return;
         }
-        // A shorthand may also set text-wrap-style. Even if a later
-        // declaration wins the mode, keep evidence for unsupported styles.
+        // A style-only shorthand resets the wrapping mode to wrap. Resolve
+        // that longhand independently of the line-breaking algorithm.
+        let mut styled = false;
         if entries
             .iter()
             .any(|entry| entry.css_property == "text-wrap")
@@ -12719,11 +12720,10 @@ impl WrapCascade<'_> {
             else {
                 return;
             };
-            if !matches!(
-                value.as_str(),
-                "nowrap" | "wrap" | "initial" | "inherit" | "unset"
-            ) {
-                return;
+            match value.as_str() {
+                "balance" | "pretty" => styled = true,
+                "nowrap" | "wrap" | "initial" | "inherit" | "unset" => {}
+                _ => return,
             }
         }
         let names = ["white-space", "text-wrap", "text-wrap-mode"];
@@ -12753,6 +12753,7 @@ impl WrapCascade<'_> {
             let nowrap = match value.as_str() {
                 "nowrap" => true,
                 "wrap" | "initial" => false,
+                "balance" | "pretty" if declaration_css_property == "text-wrap" => false,
                 "inherit" | "unset" => match parent.get(&property) {
                     Some((sm::StyleValue::Keyword { value }, _)) => match value.as_str() {
                         "pre" | "nowrap" => true,
@@ -12780,7 +12781,18 @@ impl WrapCascade<'_> {
             decl.provenance = None;
             context.insert(property, (decl.value.clone(), decl.from.clone()));
         }
-        entries.retain(|entry| !is_mode(entry));
+        // A descendant can turn wrapping back on and inherit the style.
+        // Only a closed text leaf with a proven no-wrap mode is independent.
+        let inert_leaf = matches!(&decl.value, sm::StyleValue::Keyword { value }
+            if matches!(value.as_str(), "nowrap" | "pre"))
+            && !element.children.is_empty()
+            && element
+                .children
+                .iter()
+                .all(|child| matches!(child, sm::Node::Text(_)));
+        entries.retain(|entry| {
+            !is_mode(entry) || (styled && !inert_leaf && entry.css_property == "text-wrap")
+        });
     }
 }
 

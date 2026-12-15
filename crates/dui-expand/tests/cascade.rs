@@ -8541,6 +8541,46 @@ fn text_wrap_competes_with_white_space_by_priority_and_source_order() {
 }
 
 #[test]
+fn text_wrap_style_resets_only_the_mode_and_keeps_break_evidence() {
+    for style in ["balance", "pretty"] {
+        for (space, expected) in [("nowrap", "normal"), ("pre", "pre-wrap")] {
+            let expanded = wrap_case(&[
+                ("shell", "white-space", space, false),
+                ("title", "text-wrap", style, false),
+            ]);
+            let title = target(&expanded.model);
+            assert_keyword(&title, sm::StyleProperty::WhiteSpace, expected);
+            let leaf = nested_target(&expanded.model, &[0, 0]);
+            assert_keyword(&leaf, sm::StyleProperty::WhiteSpace, expected);
+            assert!(
+                title
+                    .unmodeled_style
+                    .iter()
+                    .any(|s| s.css_property == "text-wrap")
+            );
+        }
+        let expanded = wrap_case(&[
+            ("title", "white-space", "nowrap", true),
+            ("title", "text-wrap", style, false),
+            ("leaf", "text-wrap-mode", "wrap", false),
+        ]);
+        let title = target(&expanded.model);
+        assert_keyword(&title, sm::StyleProperty::WhiteSpace, "nowrap");
+        assert!(
+            title
+                .unmodeled_style
+                .iter()
+                .any(|s| s.css_property == "text-wrap")
+        );
+        assert_keyword(
+            &nested_target(&expanded.model, &[0, 0]),
+            sm::StyleProperty::WhiteSpace,
+            "normal",
+        );
+    }
+}
+
+#[test]
 fn text_wrap_preserves_unmodeled_evidence_for_unsupported_combinations() {
     for (name, value, mode) in [
         ("white-space", "pre-line", "nowrap"),
