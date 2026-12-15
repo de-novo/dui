@@ -522,22 +522,43 @@ pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
     )
 }
 
-pub(crate) fn publish_directory(project: &Path, directory: &Path) -> Reply {
+#[derive(Clone, Copy)]
+pub(crate) struct HtmlDirectory<'a> {
+    pub path: &'a str,
+    pub scope: dui_lang_html::DirectoryScope,
+}
+
+pub(crate) fn publish_directory(
+    project: &Path,
+    directory: &Path,
+    scope: dui_lang_html::DirectoryScope,
+) -> Reply {
     let project = project.canonicalize().map_err(io)?;
-    let extraction =
-        dui_lang_html::extract_directory(&project, directory).map_err(|e| failure(2, &e))?;
+    let extraction = dui_lang_html::extract_directory_with_scope(&project, directory, scope)
+        .map_err(|e| failure(2, &e))?;
     let directory = directory
         .to_str()
         .ok_or_else(|| failure(2, "expected UTF-8 HTML directory"))?;
-    publish_extraction(&project, extraction, None, Some(directory))
+    publish_extraction(
+        &project,
+        extraction,
+        None,
+        Some(HtmlDirectory {
+            path: directory,
+            scope,
+        }),
+    )
 }
 
 pub(crate) fn project_directory(
     model: &dui_core::source_model::SourceModel,
-    directory: &str,
+    directory: HtmlDirectory<'_>,
 ) -> crate::tsx_map::SourceProjection {
     let mut projection = project_model(model);
-    projection.discovery["htmlDirectory"] = json!(directory);
+    projection.discovery["htmlDirectory"] = json!(directory.path);
+    if directory.scope == dui_lang_html::DirectoryScope::Direct {
+        projection.discovery["htmlDirectoryScope"] = json!("direct");
+    }
     projection.discovery["limitations"][0] = json!(
         "Local file routes come from an explicit directory. Only literal links establish navigation. Deployed URLs and script-only transitions are unknown."
     );
@@ -548,7 +569,7 @@ fn publish_extraction(
     project: &Path,
     extraction: dui_lang_html::Extraction,
     source_entry: Option<String>,
-    directory: Option<&str>,
+    directory: Option<HtmlDirectory<'_>>,
 ) -> Reply {
     let model = extraction.model;
     let projection = match directory {

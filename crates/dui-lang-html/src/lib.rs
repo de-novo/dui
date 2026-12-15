@@ -2016,17 +2016,37 @@ fn extract_entries<P: AsRef<Path>>(
     )
 }
 
+/// Which directories contribute documents. Linked assets remain project-relative.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DirectoryScope {
+    Recursive,
+    Direct,
+}
+
 /// Map only standalone HTML documents under an explicit project-relative directory.
 /// The project remains the root for asset paths and file routes. A directory has
 /// no single entry document from which to inherit global styles.
 pub fn extract_directory(project: &Path, directory: &Path) -> Result<Extraction, String> {
+    extract_directory_with_scope(project, directory, DirectoryScope::Recursive)
+}
+
+/// Select documents without changing the site root or following navigation links.
+pub fn extract_directory_with_scope(
+    project: &Path,
+    directory: &Path,
+    scope: DirectoryScope,
+) -> Result<Extraction, String> {
     let root = project.canonicalize().map_err(|e| e.to_string())?;
-    let doms = directory::documents(&root, directory)?;
+    let doms = directory::documents(&root, directory, scope)?;
+    let selection = match scope {
+        DirectoryScope::Recursive => "by directory",
+        DirectoryScope::Direct => "in the selected directory only, excluding subdirectories",
+    };
     let paths = doms.keys().cloned().collect::<Vec<_>>();
     let diagnostics = vec![m::Diagnostic {
         code: "static-html-directory".into(),
         message: format!(
-            "{} local HTML documents were selected by directory. File routes do not establish public URLs, navigation or execution.",
+            "{} local HTML documents were selected {selection}. File routes do not establish public URLs, navigation or execution.",
             paths.len()
         ),
         location: None,

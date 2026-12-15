@@ -1176,7 +1176,22 @@ fn run_with(mut args: Vec<std::ffi::OsString>) -> Reply {
             .filter(|a| *a != "--capture" && *a != "--no-capture" && *a != "--no-execute")
             .cloned()
             .collect();
-        return match rest.as_slice() {
+        let (rest, directory_scope) = match rest.as_slice() {
+            [args @ .., last]
+                if last == "--direct-only"
+                    && matches!(args, [flag, _] | [_, flag, _] if flag == "--html-dir") =>
+            {
+                (args, dui_lang_html::DirectoryScope::Direct)
+            }
+            args if args.iter().any(|arg| arg == "--direct-only") => {
+                return Err(failure(
+                    2,
+                    "expected map [PROJECT] --html-dir DIR --direct-only",
+                ));
+            }
+            args => (args, dui_lang_html::DirectoryScope::Recursive),
+        };
+        return match rest {
             [cmd, source, recordings] if cmd == "attach" => {
                 native_capture::attach(Path::new(source), Path::new(recordings))
             }
@@ -1204,7 +1219,7 @@ fn run_with(mut args: Vec<std::ffi::OsString>) -> Reply {
                 } else {
                     Path::new(".")
                 };
-                html_map::publish_directory(project, Path::new(raw))
+                html_map::publish_directory(project, Path::new(raw), directory_scope)
             }
             [flag, raw] | [_, flag, raw] if flag == "--entry" => {
                 if capture {
@@ -1238,7 +1253,7 @@ fn run_with(mut args: Vec<std::ffi::OsString>) -> Reply {
             }
             _ => Err(failure(
                 2,
-                "expected map [PROJECT] [--entry ENTRY.tsx | --html-dir DIR | --url URL | --build-dir DIR] [--capture]",
+                "expected map [PROJECT] [--entry ENTRY.tsx | --html-dir DIR [--direct-only] | --url URL | --build-dir DIR] [--capture]",
             )),
         };
     }
