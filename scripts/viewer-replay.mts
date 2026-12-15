@@ -45,7 +45,7 @@ export function selectedInputs(model: string, override?: string) {
   return override ?? (existsSync(sibling) ? sibling : undefined);
 }
 
-export type ReplayEnvironment = { origin?: string; inputs?: string };
+export type ReplayEnvironment = { origin?: string; inputs?: string; assetPrefix?: string };
 export function replayArgs(
   model: string,
   job: Job,
@@ -66,6 +66,7 @@ export function replayArgs(
     locale,
     "--execute",
     ...(root ? ["--execute-root", root] : []),
+    ...(environment?.assetPrefix ? ["--execute-asset-prefix", environment.assetPrefix] : []),
     ...(environment?.origin ? ["--execute-base-url", environment.origin + route] : []),
     ...(environment?.inputs ? ["--inputs", environment.inputs] : []),
     "--execute-route",

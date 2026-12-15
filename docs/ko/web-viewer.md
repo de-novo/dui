@@ -143,6 +143,10 @@ node scripts/viewer-coverage.mts --summary coverage.json
 
 커버리지 보고서는 프로젝트별로 `inputEvidenceVersion: 1`을 기록합니다. 직접 지정한 입력 파일의 SHA-256을 `inputsHash`로 고정합니다. 파일을 지정하지 않으면 모델과 같은 폴더의 `source-inputs.json`을 사용합니다. 외부 파일을 참조하는 에셋은 중복을 제거한 `[relativeFile, sha256]` 쌍을 JavaScript 문자열 순서로 파일명에 따라 정렬하고 JSON으로 인코딩한 뒤 SHA-256을 `inputAssetsHash`로 고정합니다. `scripts/viewer-coverage.mts`의 `inputEvidence`로 검토한 파일에서 두 해시를 계산할 수 있습니다. 대응하는 입력이 없을 때만 해시를 생략합니다. 이전 보고서는 입력 없음과 자동 선택을 구별할 수 없어 새로 실행해야 합니다.
 
+빌드의 공개 자산이 하위 경로에 있으면 빌드 루트를 선택하고 `dui expand --execute --execute-asset-prefix /site/v1/`를 실행합니다. `/site/v1/assets/page.js`는 해당 루트 아래의 `assets/page.js`에 대응합니다. 페이지 URL, 경로와 컴포넌트 증명 조건은 그대로 유지합니다. 이스케이프하지 않은 ASCII 경로 조각으로 이루어지고 슬래시로 끝나는 절대 디렉터리 하나를 지정합니다. 스크립트는 문서가 직접 지정해야 합니다. 빌드 내부에 같은 접두어의 디렉터리가 따로 있거나 실행할 모듈을 별도로 지정하면 실행을 차단합니다. 같은 출처에서 접두어 아래에 있는 파일만 로컬 모듈, 스타일시트와 이미지에 사용합니다. 이 모드에서는 원격 자원을 가져오지 않습니다. 대응이 확인되지 않으면 미검증으로 유지합니다. 정적 탐색은 그대로입니다.
+
+커버리지 프로젝트에 `assetPrefix`를 설정하고 정확한 UTF-8 값의 SHA-256을 독립 목록의 `assetPrefixHash`로 고정합니다. 루트 배포에서는 둘 다 생략합니다. 커버리지 검사는 실행기의 접두어를 대조하고 접두어별로 캐시를 분리합니다. 경로 대응이 다르거나 누락되면 배포 근거로 인정하지 않습니다.
+
 ```sh
 npm run --silent check:viewer-readiness -- inventory.json > assessment.json
 npm run --silent check:viewer-readiness -- inventory.json --proof=proof.json > decision.json

@@ -26,6 +26,7 @@ type App = {
   map: string;
   root?: string;
   origin?: string;
+  assetPrefix?: string;
   inputs?: string;
   build?: string;
   language: string;
@@ -716,6 +717,15 @@ export async function collect(file: string, filter: Filter = {}, execute: typeof
       )
         throw new Error("Invalid viewer expectation: " + route);
     }
+    const assetPrefix = app.assetPrefix;
+    if (
+      assetPrefix !== undefined &&
+      (typeof assetPrefix !== "string" ||
+        assetPrefix.length > 1024 ||
+        !/^\/(?:[a-zA-Z0-9._~-]+\/)+$/.test(assetPrefix) ||
+        assetPrefix.split("/").some((part) => part === "." || part === ".."))
+    )
+      throw new Error("Expected a canonical asset prefix such as /site/v1/");
     const origin = app.origin;
     if (
       origin !== undefined &&
@@ -769,6 +779,7 @@ export async function collect(file: string, filter: Filter = {}, execute: typeof
       inputsHash,
       inputAssetsHash,
       originHash: origin ? hash(origin) : null,
+      assetPrefixHash: assetPrefix ? hash(assetPrefix) : null,
       inventory,
       components,
     });
@@ -790,6 +801,7 @@ export async function collect(file: string, filter: Filter = {}, execute: typeof
           inputsHash,
           inputAssetsHash,
           origin,
+          ...(assetPrefix ? [assetPrefix] : []),
           build,
           [...paths],
         ]),
@@ -814,6 +826,7 @@ export async function collect(file: string, filter: Filter = {}, execute: typeof
           run && !saved
             ? await execute(binary, model, entry.job, app.root ? root : undefined, {
                 origin,
+                assetPrefix,
                 inputs,
               })
             : undefined;
@@ -823,6 +836,8 @@ export async function collect(file: string, filter: Filter = {}, execute: typeof
           raw.details?.input?.baseUrl !== origin + entry.job.route
         )
           entry.blocked = "origin-mismatch";
+        if (raw?.status === "executed" && raw.details?.input?.assetPrefix !== assetPrefix)
+          entry.blocked = "asset-prefix-mismatch";
         const row = saved || { app: app.id, build, ...assess(entry, raw, paths, root) };
         results[index] =
           evidenceKey && row.execution === "executed"

@@ -773,6 +773,24 @@ test("bounded workers retain plan order, invalidate changed evidence and never f
     writeFileSync(path, before);
   }
   await assert.rejects(collect(file, { jobs: 4 }, execute), /jobs/);
+  put("spec.json", { apps: [{ ...project, assetPrefix: "/site/v1/" }] });
+  const mismatch = await collect(file, { reuse }, execute);
+  assert.equal(mismatch.summary.projects[0].reused, 0);
+  assert.ok(mismatch.rows.every((row) => row.reason === "asset-prefix-mismatch"));
+  const mounted = await collect(file, { reuse }, async (...args) => {
+    const result = await execute(...args);
+    const prefix = args[4]?.assetPrefix;
+    assert.equal(prefix, "/site/v1/");
+    const argv = replayArgs(args[1], args[2], args[3], args[4]);
+    assert.equal(argv[argv.indexOf("--execute-asset-prefix") + 1], prefix);
+    result.details.input.assetPrefix = prefix;
+    return result;
+  });
+  assert.equal(mounted.summary.projects[0].matchedScreenChecks, 2);
+  assert.match(mounted.projects[0].assetPrefixHash, /^[a-f0-9]{64}$/);
+  assert.ok(!JSON.stringify(mounted).includes("/site/v1/"));
+  put("spec.json", { apps: [{ ...project, assetPrefix: "/site/../" }] });
+  await assert.rejects(collect(file, {}, execute), /asset prefix/);
   put("spec.json", { apps: [{ ...project, origin: "https://user:pass@dui.local" }] });
   await assert.rejects(collect(file, {}, execute), /origin/);
 });

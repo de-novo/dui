@@ -143,6 +143,10 @@ node scripts/viewer-coverage.mts --summary coverage.json
 
 覆盖率报告为每个项目记录 `inputEvidenceVersion: 1`。将 `inputsHash` 固定为显式指定的输入文件的 SHA-256。未指定时使用模型同目录的 `source-inputs.json`。对于引用文件的资源，将去重后的 `[relativeFile, sha256]` 对按文件名以 JavaScript 字符串顺序排序，计算其 JSON 编码的 SHA-256 并固定为 `inputAssetsHash`。使用 `scripts/viewer-coverage.mts` 中的 `inputEvidence` 从已审核的文件计算两项哈希。仅在对应输入不存在时省略哈希。旧报告无法区分无输入与自动选择，需要重新运行。
 
+当构建的公开资源位于子目录时，选择构建根目录并运行 `dui expand --execute --execute-asset-prefix /site/v1/`。这会将 `/site/v1/assets/page.js` 映射到该根目录下的 `assets/page.js`，并保持页面 URL、路由和组件证明条件不变。请指定一个以斜杠结尾、由未转义的 ASCII 路径段组成的绝对目录。脚本必须由文档直接指定。若构建内存在同一前缀的另一个目录，或另行指定了入口模块，则会阻止执行。只有该前缀下的同源文件可用作本地模块、样式表和图片。此模式禁用远程读取。无法确定的映射保持未验证状态。静态发现保持不变。
+
+在覆盖率项目中设置 `assetPrefix`，并在独立清单中将其准确 UTF-8 值的 SHA-256 固定为 `assetPrefixHash`。部署在根目录时省略这两个字段。覆盖率检查会核对执行器的前缀，并按前缀隔离缓存。映射不同或缺失时无法作为发布证据。
+
 ```sh
 npm run --silent check:viewer-readiness -- inventory.json > assessment.json
 npm run --silent check:viewer-readiness -- inventory.json --proof=proof.json > decision.json

@@ -9,7 +9,7 @@ import { createHash } from 'node:crypto';
 import { CanvasFrame, observeCanvasCalls, observePaths } from './canvas-frame.mjs';
 import { defaultNow, fixedDate } from './clock.mjs';
 import { getHeapStatistics, promiseHooks, setFlagsFromString } from 'node:v8';
-import { readSync, writeSync, readFileSync, writeFileSync, mkdirSync, existsSync, realpathSync, readdirSync } from 'node:fs';
+import { readSync, writeSync, readFileSync, writeFileSync, mkdirSync, existsSync, realpathSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 // jsdom keeps the parser's document mode (no-quirks, limited-quirks or quirks) on the
@@ -99,6 +99,26 @@ const state = statePath ? JSON.parse(readFileSync(statePath, 'utf8')) : {};
 // process never uses the network: a remote URL is answered only from this input.
 const remoteResources = state.environment?.remoteResources ?? {};
 const rootReal = realpathSync(root);
+const assetPrefix = state._duiAssetPrefix;
+if (assetPrefix !== undefined && (typeof assetPrefix !== 'string' || assetPrefix.length > 1024 ||
+    !/^\/(?:[a-zA-Z0-9._~-]+\/)+$/.test(assetPrefix) ||
+    assetPrefix.split('/').some(part => part === '.' || part === '..'))) {
+  throw new Error('invalid artifact asset prefix');
+}
+
+// The public asset directory is independent of the selected page URL. A missing
+// binding must never retry against dist, a suffix match, or a different origin.
+function mountedAsset(url) {
+  if (url.origin !== new URL(baseUrl).origin || !['http:', 'https:'].includes(url.protocol) ||
+      url.username || url.password || !url.pathname.startsWith(assetPrefix)) return null;
+  const relative = url.pathname.slice(assetPrefix.length);
+  if (relative.includes('%') || relative.split('/').some(part => !part || part === '.' || part === '..')) return null;
+  const file = path.join(rootReal, relative);
+  try {
+    if (!insideRoot(file) || realpathSync(file) !== file || !statSync(file).isFile()) return null;
+    return file;
+  } catch { return null; }
+}
 
 function insideRoot(file, base = rootReal) {
   let real;
@@ -3172,6 +3192,7 @@ function serializedImageEvidence(element) {
   return {
     src: state.src,
     url: loadedImageUrl(state),
+    ...(assetPrefix ? { assetPrefix, servedPath: state.servedPath } : {}),
     srcset: state.srcset,
     loading: state.loading,
     status: state.status,
@@ -3258,6 +3279,7 @@ function settleImage(element, token, outcome) {
   if (!state || state.token !== token) return;
   if (outcome.loaded) {
     state.status = 'loaded';
+    state.servedPath = outcome.servedPath;
     state.width = outcome.dimensions?.width ?? 0;
     state.height = outcome.dimensions?.height ?? 0;
     state.reason = outcome.dimensions ? 'loaded' : 'loaded-dimensions-unknown';
@@ -3287,7 +3309,8 @@ function requestImage(element, src, token) {
     try {
       const bytes = readFileSync(local);
       noteImageNetwork('answered', src, { source: 'local-file', file: local });
-      outcome = { loaded: true, dimensions: imageDimensions(bytes, servedContentType(local)) };
+      outcome = { loaded: true, dimensions: imageDimensions(bytes, servedContentType(local)),
+        servedPath: assetPrefix ? '/' + path.relative(rootReal, local).split(path.sep).join('/') : undefined };
     } catch {
       outcome = { failed: true, reason: 'local-file-unreadable' };
     }
@@ -5774,6 +5797,7 @@ function resolveLocal(urlText) {
   let url;
   const documentBase = windowForResources?.document?.baseURI || baseUrl;
   try { url = new URL(urlText, documentBase); } catch { return null; }
+  if (assetPrefix) return mountedAsset(url);
   if (url.protocol === "file:") {
     try {
       const direct = fileURLToPath(url);
@@ -7128,12 +7152,23 @@ function asFileUrl(file) {
 function asWebUrl(file) {
   const normalized = path.normalize(file);
   if (insideRoot(normalized)) {
-    const relative = path.relative(root, normalized).split(path.sep).map(encodeURIComponent).join('/');
-    return new URL(`/${relative}`, baseUrl).href;
+    const relative = path.relative(assetPrefix ? rootReal : root, normalized).split(path.sep).map(encodeURIComponent).join('/');
+    return new URL((assetPrefix ?? '/') + relative, baseUrl).href;
   }
   throw new Error('module URL lies outside the artifact root');
 }
 function resolveSpecifier(specifier, referrerFile) {
+  if (assetPrefix) {
+    const referrer = referrerFile && referrerFile !== path.resolve(htmlPath)
+      ? asWebUrl(referrerFile) : window.document.baseURI || baseUrl;
+    if (!/^(?:\.{1,2}\/|\/|https?:)/.test(specifier) || specifier.includes('\\')) {
+      throw moduleLoadError('unsupported mounted module specifier');
+    }
+    const url = new URL(specifier, referrer);
+    const file = !url.search && !url.hash && mountedAsset(url);
+    if (!file) throw moduleLoadError('module unavailable under the declared asset prefix');
+    return file;
+  }
   if (specifier.startsWith('file:')) {
     try { return fileURLToPath(specifier); } catch { return specifier; }
   }
@@ -7155,6 +7190,7 @@ function resolveHtmlModuleSpecifier(specifier, htmlFile) {
   return direct;
 }
 function instantiateResolvedModule(resolved) {
+  if (assetPrefix) return instantiateModule(asWebUrl(resolved));
   const file = path.normalize(resolved);
   if (!/^(node:|https?:|data:|blob:)/.test(resolved) && insideRoot(file)) {
     return instantiateModule(`/${path.relative(root, file).split(path.sep).join('/')}`);
@@ -7639,6 +7675,7 @@ try {
   await memoryCheckpoint('document-scripts');
   let entries = [];
   if (entryOverride) {
+    if (assetPrefix) throw moduleLoadError('mounted assets require document-owned scripts');
     entries = [{ src: entryOverride, inline: null, index: -1 }];
   } else {
     const scripts = [...window.document.querySelectorAll('script[type="module"]')];
@@ -7646,7 +7683,7 @@ try {
     if (!scripts.length && !documentScriptsMode && !hasClassicBootScript && !(shellClassicScriptsMode && documentScriptCounts.external > 0)) throw new Error('no module script entry in HTML');
     const scriptBase = window.document.baseURI || baseUrl;
     entries = scripts.map((script, index) => ({
-      src: script.hasAttribute('src') ? new URL(script.getAttribute('src'), scriptBase).pathname : null,
+      src: script.hasAttribute('src') ? new URL(script.getAttribute('src'), scriptBase)[assetPrefix ? 'href' : 'pathname'] : null,
       inline: script.hasAttribute('src') ? null : (script.textContent ?? ''),
       index,
     }));
@@ -7973,7 +8010,7 @@ if (repeatedProbePaths.size && probeTexts.size) {
 const result = {
   textProbes: repeatedProbePaths.size ? { paths: [...repeatedProbePaths], texts: [...probeTexts] } : undefined,
   readTimeSnapshot: readTimeSnapshot && dimensionWrites.length ? readTimeSnapshot : undefined,
-  input: { html: path.resolve(htmlPath), root, projectRoot, baseUrl, isSecureContext: secureContext, width, height, fixedNow, seed,
+  input: { html: path.resolve(htmlPath), root, projectRoot, baseUrl, ...(assetPrefix ? { assetPrefix } : {}), isSecureContext: secureContext, width, height, fixedNow, seed,
     ...(state.virtualClock === true ? { virtualClock: true } : {}),
     ...(state.canvasFrame === true ? { canvasFrame: true } : {}),
     measurementRound: layoutMeasurements.round },

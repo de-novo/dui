@@ -128,6 +128,10 @@ Review the original projects before running discovery. Freeze the expected route
 
 Coverage reports record `inputEvidenceVersion: 1` for each project. Pin `inputsHash` to the SHA-256 of the explicit input file or, if omitted, the model's sibling `source-inputs.json`. For file-backed assets also pin `inputAssetsHash`, the SHA-256 of the JSON encoding of unique `[relativeFile, sha256]` pairs sorted by file name in JavaScript string order. Use `inputEvidence` in `scripts/viewer-coverage.mts` to calculate both from the reviewed files. Omit a digest only when its input is absent. Older reports cannot distinguish absent inputs from automatic selection and require a fresh run.
 
+For a build whose public assets live in a subdirectory, use `dui expand --execute --execute-asset-prefix /site/v1/` with the selected build root. This binds `/site/v1/assets/page.js` to `assets/page.js` under that root and keeps the page URL, route and component proof unchanged. Use a single absolute directory of unescaped ASCII segments with a trailing slash. The document must own its scripts. A second directory at the same prefix inside the build or a separate module override prevents execution. Only same-origin files within the prefix can supply local modules, stylesheets and images. Remote intake is disabled for this mode. Unresolved bindings stay unverified. Static discovery is unchanged.
+
+Set `assetPrefix` on the coverage project and pin the SHA-256 of its exact UTF-8 value as `assetPrefixHash` in the independent inventory. Omit both for a root deployment. Coverage checks the executor's prefix and separates cached results by prefix. A different or missing binding cannot supply release evidence.
+
 ```sh
 npm run --silent check:viewer-readiness -- inventory.json > assessment.json
 npm run --silent check:viewer-readiness -- inventory.json --proof=proof.json > decision.json
