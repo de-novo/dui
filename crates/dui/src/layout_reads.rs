@@ -1810,6 +1810,114 @@ impl<'a> Context<'a> {
             .eq(content.split_ascii_whitespace())
     }
 
+    // Each hard-break segment must fit one measured line. Balance has
+    // no choice of break within such a segment. Check every run so a
+    // clipped line or omitted inline cannot certify the following block.
+    fn balanced_segments(&self, id: &str, element: &sm::Element) -> bool {
+        let Some(node) = self.boxes.get(id) else {
+            return false;
+        };
+        if !node.unresolved.is_empty()
+            || node.text_lines.is_empty()
+            || text_has_line_overflow(node)
+            || [
+                sm::StyleProperty::ColumnCount,
+                sm::StyleProperty::ColumnWidth,
+            ]
+            .iter()
+            .any(|p| style_value(element, *p).is_some())
+        {
+            return false;
+        }
+        let mut expected = vec![String::new()];
+        let mut has_break = false;
+        for child in &element.children {
+            let parts = match child {
+                sm::Node::Text(text) => &text.parts,
+                sm::Node::Element(el) if el.tag == "br" && el.children.is_empty() => {
+                    has_break = true;
+                    if !matches!(self.position(&el.id), "static" | "relative")
+                        || self.may_float(&el.id)
+                        || !el.unresolved_style.is_empty()
+                    {
+                        return false;
+                    }
+                    match style_value(el, sm::StyleProperty::Display) {
+                        Some(sm::StyleValue::Keyword { value }) if value == "none" => {}
+                        Some(sm::StyleValue::Keyword { value })
+                            if value == "inline" || value == "block" =>
+                        {
+                            expected.push(String::new())
+                        }
+                        None => expected.push(String::new()),
+                        _ => return false,
+                    }
+                    continue;
+                }
+                sm::Node::Element(el)
+                    if self
+                        .fact(&el.id)
+                        .is_some_and(|f| f.inline_item == Some(false))
+                        && !self.may_float(&el.id)
+                        && self.position(&el.id) == "static"
+                        && !may_transform_overflow(el) =>
+                {
+                    let [sm::Node::Text(text)] = el.children.as_slice() else {
+                        return false;
+                    };
+                    &text.parts
+                }
+                _ => return false,
+            };
+            let Some(text) = literal_text(parts) else {
+                return false;
+            };
+            if let Some(last) = expected.last_mut() {
+                last.push_str(&text);
+            }
+        }
+        if !has_break || expected.iter().any(|v| v.trim().is_empty()) {
+            return false;
+        }
+        let Some(height) = node.text_lines[0]
+            .style
+            .line_height
+            .filter(|h| h.is_finite() && *h > 0.0)
+        else {
+            return false;
+        };
+        let extent = node.height
+            - node.padding.top
+            - node.padding.bottom
+            - node.border.top
+            - node.border.bottom;
+        if !extent.is_finite() || (extent - height * expected.len() as f64).abs() > EPSILON {
+            return false;
+        }
+        let mut measured = vec![String::new(); expected.len()];
+        for f in &node.text_lines {
+            let Some(line) = measured.get_mut(f.line) else {
+                return false;
+            };
+            if !matches!(f.style.white_space.as_str(), "normal" | "nowrap")
+                || f.style.line_height != Some(height)
+                || !f.x.is_finite()
+                || !f.width.is_finite()
+                || !f.y.is_finite()
+                || !f.height.is_finite()
+                || (f.height - height).abs() > EPSILON
+                || (f.y - node.text_lines[0].y - f.line as f64 * height).abs() > EPSILON
+            {
+                return false;
+            }
+            line.push_str(&f.text);
+        }
+        measured.iter().zip(expected).all(|(got, want)| {
+            got.split_ascii_whitespace()
+                .eq(want.split_ascii_whitespace())
+        })
+    }
+
     // Use measured inline bounds for eligible pretty runs. Otherwise only
     // direct text can establish a single line or a balanced block extent.
     fn wrap_style_preserves_box(&self, id: &str, element: &sm::Element) -> bool {
@@ -1863,6 +1971,11 @@ impl<'a> Context<'a> {
                             && f.height > 0.0
                     })
             });
+        }
+        if simple_css_keyword(&style.text).as_deref() == Some("balance")
+            && self.balanced_segments(id, element)
+        {
+            return true;
         }
         let [sm::Node::Text(text)] = element.children.as_slice() else {
             return false;

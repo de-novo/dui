@@ -12826,6 +12826,130 @@ new IntersectionObserver(([e])=>main.dataset.visible=String(e.isIntersecting)).o
 }
 
 #[test]
+fn responsive_breaks_preserve_the_measured_following_block() {
+    for (display, width, expected) in [
+        ("block", 360, "64,40,104"),
+        ("inline", 360, "64,40,104"),
+        ("none", 360, "32,20,52"),
+        ("none", 105, "NaN,NaN,NaN"),
+        ("inline", 45, "NaN,NaN,NaN"),
+    ] {
+        let html = format!(
+            r#"<!doctype html><html><head><style>
+body,h2,p{{margin:0}}h2{{width:{width}px;font:22px/32px monospace;text-wrap:balance}}
+br{{display:{display}}}p{{width:360px;font:16px/20px monospace;text-wrap:pretty}}
+aside{{height:20px}}</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#
+        );
+        let script = r#"
+const main=document.querySelector('main');
+main.innerHTML='<h2>North&nbsp;+&nbsp;<br><span>South</span></h2><p>First <br>Second</p><aside></aside>';
+const [h,p,a]=Array.from(main.children,e=>e.getBoundingClientRect());
+main.dataset.rect=[h.height,p.height,a.top].join(',');
+new IntersectionObserver(([e])=>main.dataset.seen=String(e.isIntersecting)).observe(main.lastChild);
+"#;
+        let directory = tempfile::tempdir().expect("fixture");
+        let root = directory.path();
+        write_document_app_fixture(root, &html, &html, script, &[]);
+        let path = root.join("report.json");
+        let (response, stderr) = run_document_app_expand(
+            root,
+            "index.html#document",
+            &root.join("expanded.json"),
+            &["--execution-report", path.to_str().expect("path")],
+        );
+        assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+        let report = report_json(&path);
+        let actual = report["html"].as_str().expect("document");
+        assert!(
+            actual.contains(&format!("data-rect=\"{expected}\"")),
+            "{display} {width} {actual}"
+        );
+        assert_eq!(
+            actual.contains("data-seen=\"true\""),
+            !expected.contains("NaN")
+        );
+        assert_eq!(report["layoutBridge"]["converged"], true);
+    }
+}
+
+#[test]
+fn observer_sweep_shares_unchanged_layout_without_extending_the_snapshot_budget() {
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_fixture(
+        root,
+        r#"
+const host=document.body.appendChild(document.createElement('main'));
+host.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+document.body.style.margin='0';
+host.innerHTML='<header style="height:4000px"></header>'+
+  '<section style="width:140px;height:4px"></section>'.repeat(32)+
+  '<footer style="height:900px"></footer>';
+let seen=0;
+const observer=new IntersectionObserver(([e])=>{
+  if (!e.isIntersecting) return;
+  observer.unobserve(e.target);
+  if (e.boundingClientRect.width===140) seen++;
+  if (seen===32) setTimeout(()=>{
+    host.dataset.seen=String(seen);
+    for(const el of host.querySelectorAll('section')) el.style.width='200px';
+  },900);
+});
+for(const el of host.querySelectorAll('section')) observer.observe(el);
+"#,
+    );
+    let path = root.join("report.json");
+    let (response, stderr) = run_execute_with_report(root, &root.join("expanded.json"), &path);
+    assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+    let report = report_json(&path);
+    let html = report["html"].as_str().expect("document");
+    assert!(html.contains("data-seen=\"32\""), "{html}");
+    let checks = &report["measurementReads"]["intersections"];
+    assert_eq!(checks["unknownChecks"], 0, "{checks}");
+    let live = &checks["liveLayout"];
+    assert!(live["shared"].as_u64().is_some_and(|n| n > 128), "{checks}");
+    assert!(
+        live["snapshots"].as_u64().is_some_and(|n| n <= 128),
+        "{checks}"
+    );
+    assert_eq!(live["attemptLimit"], 0);
+    assert_eq!(live["layoutLimit"], 0);
+    assert_eq!(report["layoutBridge"]["converged"], true);
+}
+
+#[test]
+fn observer_sweep_rechecks_after_callback_changes_the_next_target() {
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_fixture(
+        root,
+        r#"
+const host=document.body.appendChild(document.createElement('main'));
+host.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+document.body.style.margin='0';
+host.innerHTML='<header style="height:900px"></header><section style="width:140px;height:8px"></section><section style="width:140px;height:8px"></section><footer style="height:900px"></footer>';
+const [first,second]=host.querySelectorAll('section');
+const observer=new IntersectionObserver(([e])=>{
+  if (!e.isIntersecting) return;
+  observer.unobserve(e.target);
+  if (e.target===first) second.style.width='185px';
+  else host.dataset.second=String(e.boundingClientRect.width);
+  setTimeout(()=>{e.target.style.width='200px'},900);
+});
+observer.observe(first);
+observer.observe(second);
+"#,
+    );
+    let path = root.join("report.json");
+    let (response, stderr) = run_execute_with_report(root, &root.join("expanded.json"), &path);
+    assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+    let report = report_json(&path);
+    let html = report["html"].as_str().expect("document");
+    assert!(html.contains("data-second=\"185\""), "{html}");
+    assert_eq!(report["layoutBridge"]["converged"], true);
+}
+
+#[test]
 fn same_path_observer_measures_before_its_own_late_update() {
     let directory = tempfile::tempdir().expect("fixture");
     let root = directory.path();
