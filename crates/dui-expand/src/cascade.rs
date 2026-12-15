@@ -7705,14 +7705,16 @@ fn model_property_for_css_property(css_property: &str) -> Option<sm::StyleProper
         "min-height" => P::MinHeight,
         "max-height" => P::MaxHeight,
         "aspect-ratio" => P::AspectRatio,
-        "padding-top" => P::PaddingTop,
-        "padding-bottom" => P::PaddingBottom,
-        "padding-inline-start" => P::PaddingStart,
-        "padding-inline-end" => P::PaddingEnd,
-        "margin-top" => P::MarginTop,
-        "margin-bottom" => P::MarginBottom,
-        "margin-inline-start" => P::MarginStart,
-        "margin-inline-end" => P::MarginEnd,
+        // Schedule both spellings even if a physical declaration is the
+        // only candidate. The decision still requires proven axis mapping.
+        "padding-top" | "padding-block-start" => P::PaddingTop,
+        "padding-bottom" | "padding-block-end" => P::PaddingBottom,
+        "padding-inline-start" | "padding-left" => P::PaddingStart,
+        "padding-inline-end" | "padding-right" => P::PaddingEnd,
+        "margin-top" | "margin-block-start" => P::MarginTop,
+        "margin-bottom" | "margin-block-end" => P::MarginBottom,
+        "margin-inline-start" | "margin-left" => P::MarginStart,
+        "margin-inline-end" | "margin-right" => P::MarginEnd,
         "grid-template-columns" => P::GridTemplateColumns,
         "grid-template-rows" => P::GridTemplateRows,
         "grid-auto-flow" => P::GridAutoFlow,
@@ -8822,6 +8824,21 @@ fn initial_model_value(
     };
     let number = |value: f64| Some(sm::StyleValue::Number { value });
     match property {
+        // Only explicit resets arrive here. Missing declarations can still
+        // have user-agent styles, and inherit requires a computed parent.
+        P::BoxSizing => keyword("content-box"),
+        P::MaxWidth | P::MaxHeight => keyword("none"),
+        P::MarginStart
+        | P::MarginEnd
+        | P::MarginTop
+        | P::MarginBottom
+        | P::PaddingStart
+        | P::PaddingEnd
+        | P::PaddingTop
+        | P::PaddingBottom => Some(sm::StyleValue::Length {
+            value: 0.0,
+            unit: sm::LengthUnit::Px,
+        }),
         P::Width | P::Height | P::FlexBasis => keyword("auto"),
         P::Display => keyword("inline"),
         P::Position => keyword("static"),
@@ -10219,17 +10236,6 @@ fn collect_decisions(
     }
 }
 
-fn user_agent_model_property(css_property: &str) -> Option<sm::StyleProperty> {
-    use sm::StyleProperty as P;
-    match css_property {
-        "padding-left" => Some(P::PaddingStart),
-        "padding-right" => Some(P::PaddingEnd),
-        "margin-left" => Some(P::MarginStart),
-        "margin-right" => Some(P::MarginEnd),
-        _ => model_property_for_css_property(css_property),
-    }
-}
-
 fn user_agent_properties() -> &'static [(sm::StyleProperty, String)] {
     static PROPERTIES: std::sync::OnceLock<Vec<(sm::StyleProperty, String)>> =
         std::sync::OnceLock::new();
@@ -10242,7 +10248,7 @@ fn user_agent_properties() -> &'static [(sm::StyleProperty, String)] {
                     .iter()
                     .chain(declaration.omitted_longhand_resets.iter())
                 {
-                    if let Some(property) = user_agent_model_property(&longhand.css_property)
+                    if let Some(property) = model_property_for_css_property(&longhand.css_property)
                         && let Some(css_property) = style_css_property(property)
                     {
                         out.insert((property, css_property.to_owned()));

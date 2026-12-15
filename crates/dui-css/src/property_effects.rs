@@ -325,6 +325,8 @@ mod tests {
             "text-overflow",
             "clip",
             "fill",
+            "text-decoration-skip-ink",
+            "text-underline-position",
             "text-decoration-color",
             "background-blend-mode",
             "mask",

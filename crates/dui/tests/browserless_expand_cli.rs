@@ -4369,12 +4369,60 @@ if (probe.getBoundingClientRect().left === probe.getBoundingClientRect().left) {
 }
 
 #[test]
+fn box_resets_preserve_physical_spacing_and_paint_uncertainty() {
+    let directory = tempfile::tempdir().expect("fixture");
+    write_fixture(
+        directory.path(),
+        r#"
+const sheet = document.createElement('style');
+sheet.textContent = 'html,body{margin:0;padding:0} main{box-sizing:border-box;margin-left:13px;max-width:75px;padding-left:15px;width:150px;height:44px} main{box-sizing:initial;max-width:unset;text-decoration-skip-ink:auto;text-underline-position:under}';
+document.head.appendChild(sheet);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+root.className = 'host';
+document.body.appendChild(root);
+const box = root.getBoundingClientRect();
+root.dataset.probe = [box.x,box.y,box.width,box.height,root.offsetWidth].join(',');
+"#,
+    );
+    let out = directory.path().join("expanded.json");
+    let report = directory.path().join("report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let host = find_element_by_class(&root, "host").expect("host");
+    assert_eq!(host["props"]["data-probe"]["value"], "13,0,165,44,165");
+    let unmodeled = host["unmodeledStyle"].as_array().expect("paint evidence");
+    for property in ["text-decoration-skip-ink", "text-underline-position"] {
+        assert!(
+            unmodeled.iter().any(|s| s["cssProperty"] == property
+                && s["affectsPaint"] == true
+                && s["affectsLayout"] == false),
+            "{unmodeled:?}"
+        );
+    }
+}
+
+#[test]
 fn typography_proofs_respect_cascade_text_and_marker_contents() {
     for (css, text, known) in [
         (
             "main { hyphens:auto } main { hyphens:none }",
             "문서 docs",
             true,
+        ),
+        (
+            "main { text-decoration-skip-ink:auto; text-underline-position:under; box-sizing:initial; max-width:unset; padding:initial; margin:unset }",
+            "문서 docs",
+            true,
+        ),
+        (
+            "main { text-decoration-skip-ink:none; text-underline-position:auto; word-spacing:4px }",
+            "two words",
+            false,
         ),
         ("main { hyphens:manual }", "no soft hyphen", true),
         (
