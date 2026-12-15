@@ -9601,8 +9601,7 @@ fn decide_declaration_uncached(
         && !accepts_style_value(property, value)
         && !intermediate_match_parent
     {
-        let reason =
-            "the winning built-CSS value is not representable for the model property".to_owned();
+        let reason = crate::UNREPRESENTABLE_CSS_WINNER.to_owned();
         return Decision::Unresolved {
             reason: reason.clone(),
             reasons: vec![reason],

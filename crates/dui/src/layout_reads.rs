@@ -449,6 +449,10 @@ fn own_geometry_unknowns(
     if let Some(node) = node {
         for entry in &node.unresolved {
             let property = dui_layout::unresolved_entry_property(entry);
+            if property == Some(sm::StyleProperty::Display) && ignored_unmodeled.contains("display")
+            {
+                continue;
+            }
             if empty_independent_grid && property.is_some_and(grid_template_model_property) {
                 continue;
             }
@@ -831,6 +835,77 @@ fn value_unresolved(value: &sm::StyleValue) -> bool {
         sm::StyleValue::Token { resolved, .. } => resolved.as_deref().is_none_or(value_unresolved),
         _ => false,
     }
+}
+
+// CSS Overflow 4 legacy compatibility. A vertical, clipped -webkit-box
+// with a positive clamp forms a block formatting context. For one inline
+// flow that fits in full, no line is discarded and no ellipsis is needed.
+fn legacy_clamp_fits(element: &sm::Element, facts: &NodeLayoutFacts) -> bool {
+    let Some(lines) = facts.unresolved_display_lines else {
+        return false;
+    };
+    if facts.display.as_deref() != Some("block")
+        || facts.overflow_x.as_deref() != Some("hidden")
+        || facts.overflow_y.as_deref() != Some("hidden")
+        || lines == 0
+    {
+        return false;
+    }
+    let mut displays = element
+        .style
+        .iter()
+        .filter(|d| d.property == sm::StyleProperty::Display);
+    let Some(display) = displays.next() else {
+        return false;
+    };
+    if displays.next().is_some()
+        || display.when.is_some()
+        || display.from.syntax != sm::StyleSyntax::Stylesheet
+        || !matches!(&display.value, sm::StyleValue::Unresolved { reason, text, refinement: None }
+            if reason == dui_expand::UNREPRESENTABLE_CSS_WINNER && text == &display.from.text)
+        || simple_css_keyword(&display.from.text).as_deref() != Some("-webkit-box")
+    {
+        return false;
+    }
+    let mut limit = None;
+    let mut vertical = false;
+    for declaration in &element.unmodeled_style {
+        match declaration.css_property.as_str() {
+            "-webkit-line-clamp"
+                if limit.is_none() && declaration.syntax == sm::StyleSyntax::Stylesheet =>
+            {
+                let raw = declaration_value_text(&declaration.text);
+                let Ok(n) = raw.parse::<usize>() else {
+                    return false;
+                };
+                limit = Some(n);
+            }
+            "-webkit-box-orient"
+                if !vertical
+                    && declaration.syntax == sm::StyleSyntax::Stylesheet
+                    && simple_css_keyword(&declaration.text).as_deref() == Some("vertical") =>
+            {
+                vertical = true
+            }
+            "-webkit-line-clamp" | "-webkit-box-orient" | "line-clamp" | "display" | "all" => {
+                return false;
+            }
+            _ => {}
+        }
+    }
+    vertical
+        && limit.is_some_and(|n| lines <= n)
+        && element.unresolved_style.iter().all(|issue| {
+            let Some((name, _)) = issue.text.split_once(':') else {
+                return true;
+            };
+            match name.trim().to_ascii_lowercase().as_str() {
+                "-webkit-box-orient" => issue.reason == "unmodeled property -webkit-box-orient",
+                "-webkit-line-clamp" => issue.reason == "unmodeled property -webkit-line-clamp",
+                "display" | "line-clamp" | "all" => false,
+                _ => true,
+            }
+        })
 }
 
 fn display_unresolved(node: Option<&BoxNode>) -> bool {
@@ -1828,6 +1903,19 @@ impl<'a> Context<'a> {
         {
             out.insert(name.to_owned());
         }
+        if entry.xpath.is_some()
+            && !entry.inside_svg
+            && self
+                .fact(id)
+                .is_some_and(|facts| legacy_clamp_fits(entry.element, facts))
+            && horizontal_axis(&self.elements, id)
+        {
+            out.extend([
+                "display".to_owned(),
+                "-webkit-box-orient".to_owned(),
+                "-webkit-line-clamp".to_owned(),
+            ]);
+        }
         // CSS Overflow 4 legacy clamping needs a legacy box. A winning
         // modern flex display disables both legacy properties. Require the
         // cascade and used layout to agree, never a fallback display.
@@ -2377,7 +2465,12 @@ impl<'a> Context<'a> {
                 }
                 Proof::Unproven(_) | Proof::Proven => {}
             }
-            if display_unresolved(self.boxes.get(&parent).copied()) {
+            if display_unresolved(self.boxes.get(&parent).copied())
+                && !self
+                    .no_effect_cache
+                    .get(&parent)
+                    .is_some_and(|ignored| ignored.contains("display"))
+            {
                 return inherited(Proof::Unproven(
                     "an ancestor's display is unresolved".to_owned(),
                 ));
@@ -2406,7 +2499,7 @@ impl<'a> Context<'a> {
         if inside_svg {
             return inherited(Proof::Unproven("SVG content has no CSS box".to_owned()));
         }
-        if display_unresolved(node) {
+        if display_unresolved(node) && !ignored_unmodeled.contains("display") {
             return own(Proof::Unproven("display is unresolved".to_owned()));
         }
         let display = self.display_value(id);
@@ -5166,6 +5259,53 @@ mod tests {
             "SVG shape transforms are proof requirements for shape reads, not HTML-layout unknowns: {:?}",
             context.unknowns
         );
+    }
+
+    #[test]
+    fn legacy_clamp_needs_one_proven_winner_and_a_complete_line_count() {
+        let mut label = element("label", "div", vec![]);
+        display(&mut label, "-webkit-box");
+        let winner = &mut label.style[0];
+        winner.from.syntax = sm::StyleSyntax::Stylesheet;
+        winner.value = sm::StyleValue::Unresolved {
+            reason: dui_expand::UNREPRESENTABLE_CSS_WINNER.into(),
+            text: winner.from.text.clone(),
+            refinement: None,
+        };
+        for (name, value) in [
+            ("-webkit-line-clamp", "2"),
+            ("-webkit-box-orient", "vertical"),
+        ] {
+            label.unmodeled_style.push(sm::UnmodeledStyle {
+                css_property: name.to_owned(),
+                syntax: sm::StyleSyntax::Stylesheet,
+                text: format!("{name}:{value}"),
+                location: location(),
+                affects_layout: true,
+                affects_paint: true,
+            });
+        }
+        let mut facts = fact("block");
+        facts.overflow_x = Some("hidden".into());
+        facts.overflow_y = Some("hidden".into());
+        for lines in [None, Some(0), Some(3)] {
+            facts.unresolved_display_lines = lines;
+            assert!(!legacy_clamp_fits(&label, &facts));
+        }
+        facts.unresolved_display_lines = Some(2);
+        assert!(legacy_clamp_fits(&label, &facts));
+        for i in 0..2 {
+            label.unmodeled_style.push(label.unmodeled_style[i].clone());
+            assert!(!legacy_clamp_fits(&label, &facts));
+            label.unmodeled_style.pop();
+        }
+        let mut conflicting = label.clone();
+        display(&mut conflicting, "block");
+        assert!(!legacy_clamp_fits(&conflicting, &facts));
+        if let sm::StyleValue::Unresolved { reason, .. } = &mut label.style[0].value {
+            *reason = "uncertain selector".into();
+        }
+        assert!(!legacy_clamp_fits(&label, &facts));
     }
 
     #[test]

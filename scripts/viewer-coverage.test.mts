@@ -437,6 +437,29 @@ test("pending resizes keep first proof failures separate from numeric reads and 
   assert.equal(summarize([a]).blockers.find((b) => b.reason === "resize:container-type")?.cases, 1);
 });
 
+test("live resize limits stay distinct from stale, missing and unknown evidence", () => {
+  const pending = { api: "ResizeObserver", status: "unknown", xpath: "box", deliveryTime: true };
+  const limits = [
+    "delivery-registration-limit",
+    "delivery-element-limit",
+    "delivery-html-limit",
+    "delivery-byte-limit",
+  ];
+  const reads = [
+    ...limits.map((pendingReason) => ({ ...pending, pendingReason })),
+    { ...pending, settledXpath: null, pendingReason: limits[0] },
+    { ...pending, pendingReason: "future-reason" },
+    { ...pending, deliveryTime: false, pendingReason: limits[1] },
+  ];
+  const result = row({ measurementReads: { pendingResizes: reads.length, reads } });
+  assert.deepEqual(result.layout.pendingResizeGroups, [
+    ...limits.map((reason) => ({ reason, count: 1 })),
+    { reason: "missing-target", count: 1 },
+    { reason: "delivery-unproven", count: 1 },
+    { reason: "geometry-unproven", count: 1 },
+  ]);
+});
+
 test("per-project evidence keeps successful exits, source-only checks and missed screens separate", () => {
   const sourceOnly = row({}, { ...item, expected: { source: "src/a" } });
   const failing = row({}, { ...item, expected: { heading: "Missing" } });

@@ -101,7 +101,11 @@ node scripts/viewer-coverage.mts --summary coverage.json
 
 `layout.pendingResizeGroups` 按最后一轮中首个无法证实布局的原因统计待处理的注册次数，包括未解析的样式和尺寸包含。目标缺失、回调后测量快照失效或注册被替换（`delivery-invalidated`）、其他未证实的实时通知及截断记录分别统计。摘要中每个原因对每个案例只计一次。这些分组不能证明观察器导致了数值写入。
 
+实时尺寸测量快照超出预算时，`pendingReason` 和 `layout.pendingResizeGroups` 会标明首先超出的限制。上限分别为 256 个排队的注册项（`delivery-registration-limit`）、1,024 个文档元素（`delivery-element-limit`）、524,288 个 HTML 代码单元（`delivery-html-limit`）和 1 MiB 序列化请求数据（`delivery-byte-limit`）。摘要优先标明目标缺失。没有具体原因的未验证实时测量仍显示为 `delivery-unproven`。
+
 在无浏览器布局测量中，如果编译后的 CSS 只有一条无条件的 `text-indent: 0` 或 `text-indent: 0px` 声明，且其来源与执行后 HTML 元素上生效的声明一致，即可确认缩进为零。模型保留原始样式诊断。如果来源存在竞争或不明确，或布局仍有其他不确定因素，相关测量仍会被阻止。
+
+无浏览器测量时，如果编译后的 CSS 明确应用了垂直方向的 `display: -webkit-box` 且溢出被隐藏，则可在单个行内格式化上下文的全部行均未超过 `-webkit-line-clamp` 时使用其布局。查看器计算行数时会计入行内对象和 `<br>` 等强制换行。发生截断、布局不明确或混有块级内容时，测量仍未验证。原始样式诊断会保留。
 
 ### 按路径规划语言
 

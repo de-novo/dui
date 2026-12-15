@@ -342,3 +342,72 @@ fn later_registration_needs_the_original_element_at_the_planned_path() {
         assert_eq!(reads["reads"][index]["status"], "unknown");
     }
 }
+
+#[test]
+fn over_budget_deliveries_report_the_limit_without_sending_a_frame() {
+    for (setup, expected, count) in [
+        (
+            "for(let i=0;i<255;i++) observer.observe(document.body.appendChild(document.createElement('i')));",
+            "delivery-registration-limit",
+            257,
+        ),
+        (
+            "document.body.insertAdjacentHTML('beforeend','<i></i>'.repeat(1024));",
+            "delivery-element-limit",
+            2,
+        ),
+        (
+            "document.body.append('x'.repeat(524289));",
+            "delivery-html-limit",
+            2,
+        ),
+        (
+            "document.body.append('界'.repeat(360000));",
+            "delivery-byte-limit",
+            2,
+        ),
+    ] {
+        let dir = tempfile::tempdir().expect("fixture");
+        let html = dir.path().join("index.html");
+        fs::write(
+            &html,
+            format!(
+                r#"<!doctype html><body><div></div><aside></aside><script type="module">
+const observer = new ResizeObserver(() => {{ document.body.dataset.delivered = 'unexpected'; }});
+observer.observe(document.querySelector('div'));
+observer.observe(document.querySelector('aside'));
+{setup}
+</script></body>"#
+            ),
+        )
+        .expect("html");
+        let output = BrowserlessRenderer::new()
+            .execute_browserless_with_resize(
+                &BrowserlessExecutionJob {
+                    artifact_root: dir.path().to_owned(),
+                    html,
+                    width: 800,
+                    height: 600,
+                    document_scripts: true,
+                    state: json!({"environment":{}}),
+                    ..BrowserlessExecutionJob::default()
+                },
+                Some(&mut |_| panic!("unexpected layout frame for {expected}")),
+            )
+            .expect("worker")
+            .output;
+        let reads = &output["measurementReads"];
+        assert_eq!(reads["pendingResizes"], count, "{expected}");
+        assert_eq!(reads["reads"].as_array().expect("reads").len(), count);
+        for row in reads["reads"].as_array().expect("reads") {
+            assert_eq!(row["pendingReason"], expected, "{row}");
+            assert_eq!(row["status"], "unknown");
+        }
+        assert!(
+            !output["html"]
+                .as_str()
+                .expect("html")
+                .contains("data-delivered=")
+        );
+    }
+}
