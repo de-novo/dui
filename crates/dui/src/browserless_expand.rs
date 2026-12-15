@@ -5313,21 +5313,9 @@ fn hash_retry_context(context: &ProbeContext, output: &Value) -> Option<ProbeCon
 }
 
 fn observe_boot_routing_mode(context: &ProbeContext) -> Option<String> {
-    static CACHE: std::sync::OnceLock<
-        std::sync::Mutex<std::collections::BTreeMap<(PathBuf, String), String>>,
-    > = std::sync::OnceLock::new();
-    let cache = CACHE.get_or_init(|| std::sync::Mutex::new(std::collections::BTreeMap::new()));
-    let key = context
-        .artifact_root
-        .canonicalize()
-        .ok()
-        .zip(file_sha256(&context.html));
-    if let Some(key) = key.as_ref()
-        && let Ok(guard) = cache.lock()
-        && let Some(mode) = guard.get(key)
-    {
-        return Some(mode.clone());
-    }
+    // This fallback runs only after a route module failure. A site-wide
+    // answer keyed by HTML cannot identify the current JS, viewport,
+    // resource replies or session, even when the shell is byte-identical.
     let job = BrowserlessExecutionJob {
         artifact_root: context.artifact_root.clone(),
         html: context.html.clone(),
@@ -5362,15 +5350,11 @@ fn observe_boot_routing_mode(context: &ProbeContext) -> Option<String> {
     if boot_failed {
         return None;
     }
-    let mode = observed_routing_mode_from_output(&execution.output)
-        .unwrap_or("unresolved")
-        .to_owned();
-    if let Some(key) = key
-        && let Ok(mut guard) = cache.lock()
-    {
-        guard.insert(key, mode.clone());
-    }
-    Some(mode)
+    Some(
+        observed_routing_mode_from_output(&execution.output)
+            .unwrap_or("unresolved")
+            .to_owned(),
+    )
 }
 
 const RUNTIME_RESOURCE_MAX_ROUNDS: usize = 3;
@@ -5421,9 +5405,11 @@ fn count_network_entries(output: &Value, status: &str, remote_only: bool) -> usi
         .count()
 }
 
-fn runtime_round_evidence(output: &Value, round: usize) -> Value {
+fn runtime_round_evidence(output: &Value, round: usize, automatic_hash: bool) -> Value {
     json!({
         "round": round + 1,
+        "automaticHashRoute": automatic_hash,
+        "observedRoutingMode": observed_routing_mode_from_output(output),
         "cpuMs": output.pointer("/metrics/cpuMs").cloned().unwrap_or(Value::Null),
         "pendingRequestCount": count_network_entries(output, "pending", false),
         "answeredRemoteResourceCount": count_network_entries(output, "answered", true),
@@ -5462,7 +5448,10 @@ fn execute_context_with_runtime_resources(
             detect_hash_routing,
         )?;
         active = returned;
-        rounds.push(runtime_round_evidence(&output, round));
+        let automatic_hash = detect_hash_routing
+            && active.base_url != context.base_url
+            && hash_route_url(&context.base_url).as_ref() == Some(&active.base_url);
+        rounds.push(runtime_round_evidence(&output, round, automatic_hash));
         if round + 1 == RUNTIME_RESOURCE_MAX_ROUNDS {
             attach_runtime_round_evidence(&mut output, &rounds);
             return Ok((active, output, converted));
@@ -5487,6 +5476,12 @@ fn execute_context_with_runtime_resources(
             return Ok((active, output, converted));
         }
         active = context_with_runtime_resource_intake(&active, intake);
+        // A missing response can send a path router to a temporary hash
+        // destination. Re-probe the original request with the new inputs.
+        // Only this round's router can select hash mode for these inputs.
+        if automatic_hash {
+            active.base_url.clone_from(&context.base_url);
+        }
     }
     unreachable!("runtime resource round loop always returns")
 }
@@ -6896,6 +6891,8 @@ fn prune_executed_cache(dir: &Path, keep: &Path, max_bytes: u64) {
 
 fn execution_cache_key(
     context: &ProbeContext,
+    requested_url: &str,
+    detect_hash_routing: bool,
     model_sha256: Option<&str>,
     inputs: Option<&Value>,
     state: Option<&str>,
@@ -6912,6 +6909,8 @@ fn execution_cache_key(
     let build = executable_identity()?;
     let key = json!({
         "format": 1,
+        "requestedUrlSha256": sha256_hex(requested_url.as_bytes()),
+        "detectHashRouting": detect_hash_routing,
         "build": build,
         "modelSha256": model_sha256,
         "inputsSha256": inputs_hash,
@@ -7696,9 +7695,23 @@ pub fn prepare_model(
         remote_unavailable: remote.unavailable.into(),
         redirect: redirect.clone(),
     };
+    // An explicit base URL or a declared routing mode is the caller's choice; only an
+    // undeclared route may switch to hash routing after the executor observes it.
+    let detect_hash_routing = !context.static_document
+        && options.base_url.is_none()
+        && execution.get("routingMode").is_none()
+        && !context.base_url.contains("#/");
     let mut executed_cache = expand_options
         .and_then(|expand_options| {
-            execution_cache_key(&context, model_sha256, inputs, state, expand_options)
+            execution_cache_key(
+                &context,
+                &context.base_url,
+                detect_hash_routing,
+                model_sha256,
+                inputs,
+                state,
+                expand_options,
+            )
         })
         .and_then(|(key, key_hash)| executed_cache_path(&key_hash).map(|path| (key, path)));
     if let Some((key, path)) = executed_cache.as_ref()
@@ -7726,12 +7739,6 @@ pub fn prepare_model(
     if let Some(bootstrap) = context.bootstrap_js.as_ref() {
         execution_dependencies.insert(bootstrap.to_string_lossy().into_owned());
     }
-    // An explicit base URL or a declared routing mode is the caller's choice; only an
-    // undeclared route may switch to hash routing after the executor observes it.
-    let detect_hash_routing = !context.static_document
-        && options.base_url.is_none()
-        && execution.get("routingMode").is_none()
-        && !context.base_url.contains("#/");
     let (active_context, mut execution_output, mut executed_model) =
         match execute_context_with_runtime_resources(
             &context,
@@ -7759,7 +7766,15 @@ pub fn prepare_model(
     // A hit here still has the exact responses in `workerStateSha256`; a miss is written below.
     executed_cache = expand_options
         .and_then(|expand_options| {
-            execution_cache_key(&active_context, model_sha256, inputs, state, expand_options)
+            execution_cache_key(
+                &active_context,
+                &context.base_url,
+                detect_hash_routing,
+                model_sha256,
+                inputs,
+                state,
+                expand_options,
+            )
         })
         .and_then(|(key, key_hash)| executed_cache_path(&key_hash).map(|path| (key, path)));
     if let Some((key, path)) = executed_cache.as_ref()
