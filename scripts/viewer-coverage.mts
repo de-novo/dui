@@ -588,6 +588,7 @@ export async function collect(file: string, filter: Filter = {}, execute: typeof
   const spec = read(file);
   const dir = dirname(file);
   const binary = resolve(process.env.DUI_BIN ?? join(import.meta.dirname, "../target/debug/dui"));
+  const binaryHash = existsSync(binary) ? hash(readFileSync(binary)) : null;
   const jobs = filter.jobs ?? 1;
   if (!Number.isInteger(jobs) || jobs < 1 || jobs > 3) throw new Error("Expected --jobs=1, 2 or 3");
   const previous = previousRows(filter.reuse);
@@ -770,7 +771,9 @@ export async function collect(file: string, filter: Filter = {}, execute: typeof
   if (tool && toolIdentity(binary) !== tool)
     throw new Error("Replay tools changed during execution");
   if (!selected) throw new Error("No matching viewer cases");
-  return { version: 1, projects, rows, summary: summarize(rows, projects) };
+  if (binaryHash && hash(readFileSync(binary)) !== binaryHash)
+    throw new Error("Viewer binary changed during execution");
+  return { version: 1, binaryHash, projects, rows, summary: summarize(rows, projects) };
 }
 
 if (import.meta.main) {

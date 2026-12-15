@@ -94,6 +94,57 @@ For browserless layout reads, a single unconditional compiled `text-indent: 0` o
 
 Browserless reads can use a clipped vertical `display: -webkit-box` when the compiled winner is unambiguous and every line in a single inline flow fits within `-webkit-line-clamp`. The count includes inline objects and forced breaks such as `<br>`. Truncation, uncertain layout and mixed block content remain unverified. This uses the viewer’s line measurements and keeps the source diagnostics.
 
+### Read-only viewer release criteria
+
+Review the original projects before running discovery. Freeze the expected routes, locales, states and screen IDs independently of the map. Use one stable ID per screen across variants. Run fresh viewer coverage at 390×844, 768×1024 and 1440×920. Keep the reports local. Supply all report paths relative to the inventory, the SHA-256 of the exact dui executable, upstream commit and build and model hashes. Include `inputsHash` and `originHash` when used. Reused rows and legacy reports without executable identity cannot establish readiness.
+
+```sh
+npm run --silent check:viewer-readiness -- inventory.json > assessment.json
+npm run --silent check:viewer-readiness -- inventory.json --proof=proof.json > decision.json
+```
+
+The first command produces a `campaign` digest over the inventory and reports. The second consumes independent measurements from the same run. Exit 1 means failed or unmeasured criteria. Invalid evidence raises an error. Exit 0 requires a complete passing decision. These checks rely on trusted local measurements. Hashes detect mismatches and do not authenticate the producer. The following fragments illustrate the format.
+
+```json
+{
+  "version": 1,
+  "binaryHash": "<sha256>",
+  "reports": ["coverage.json"],
+  "projects": [{
+    "app": "shop",
+    "repository": "owner/repository",
+    "revision": "<commit>",
+    "build": "<sha256>",
+    "modelHash": "<sha256>",
+    "screens": [{"id": "checkout", "route": "/en/checkout", "locale": "en", "times": [500]}]
+  }]
+}
+```
+
+```json
+{
+  "version": 1,
+  "campaign": "<assessment.campaign>",
+  "cases": [{
+    "evidenceKey": "<assessment.cases[i].evidenceKey>",
+    "rendered": true,
+    "ssim": 0.96,
+    "geometryErrorsPx": [1, 3, null],
+    "criticalMissing": 0,
+    "falseVerified": 0,
+    "localeMatched": true,
+    "dynamic": {"lazyLoad": true, "scroll": true, "stateChange": true}
+  }],
+  "benchmark": {"machine": "<machine>", "platform": "<platform>"}
+}
+```
+
+Every case needs independent render, language, critical-content and verification checks. Record the absolute maximum error across x, y, width and height for each preselected key element. Use `null` for a missing probe. Collect SSIM from aligned reference and viewer images. A screen passes each screen-level check only when every required variant passes. Blocked cases stay in the denominator. Execution and matched headings alone cannot establish visibility.
+
+Require 50 independent open-source repositories, 2,000 screens, at least two languages, 99% discovery, 99% successful rendering, 99% locale correspondence, 98% of geometry probes within 4 px and 95% of screens with SSIM ≥ 0.95. Require zero missing critical items or false verifications and passing evidence for lazy loading, scrolling and state changes.
+
+In `benchmark`, record millisecond arrays for first map, analysis of 100 screens, switching and reload. Maximums for `firstMapMs`, `hundredScreensMs` and `switchMs` are 3,000, 30,000 and 100. The nearest-rank p95 of `reloadMs` must be ≤ 500 with zero `missedUpdates`. Require `panZoomFps` ≥ 60, `normalPeakBytes` ≤ 1 GB and `largePeakBytes` ≤ 3 GB in decimal units. Require `largeProjectScreens` ≥ 1,000, `elementsOnScreen` ≥ 10,000 and `runs` ≥ 1,000. Record zero `crashes`, `sourceWrites`, `unauthorizedRequests`, `sensitiveDataLeaks` and `defaultBrowserLaunches`. Record only observed counts. Leave missing measurements absent.
+
 ### Plan languages by path
 
 In a web manifest (`dui.json`), root-level `routeLocales` selects one language per exact pathname. It creates no routes. Query strings and fragments do not change the binding. Each value must be a language tag in `locales` if that list is nonempty. Unbound paths retain the usual language choices.

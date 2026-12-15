@@ -109,6 +109,57 @@ node scripts/viewer-coverage.mts --summary coverage.json
 
 无浏览器测量时，如果编译后的 CSS 明确应用了垂直方向的 `display: -webkit-box` 且溢出被隐藏，则可在单个行内格式化上下文的全部行均未超过 `-webkit-line-clamp` 时使用其布局。查看器计算行数时会计入行内对象和 `<br>` 等强制换行。发生截断、布局不明确或混有块级内容时，测量仍未验证。原始样式诊断会保留。
 
+### 只读查看器发布标准
+
+在发现页面之前，独立检查原始项目并固定预期的路由、语言、状态和屏幕 ID。同一屏幕的各个变体共用一个 ID。在 390×844、768×1024 和 1440×920 下重新执行查看器覆盖检查，并将报告保存在本地。清单中记录相对于清单的报告路径、实际使用的 dui 二进制文件的 SHA-256、上游提交、构建和模型哈希。若使用了 `inputsHash` 和 `originHash`，也要提供。复用的行和缺少可执行文件标识的旧报告不能作为发布依据。
+
+```sh
+npm run --silent check:viewer-readiness -- inventory.json > assessment.json
+npm run --silent check:viewer-readiness -- inventory.json --proof=proof.json > decision.json
+```
+
+第一条命令根据清单和报告生成 `campaign` 摘要。第二条命令读取同一次运行中独立收集的测量结果。退出码 1 表示存在未通过或未测量的标准。无效的证据会触发错误。只有全部通过才返回 0。请使用可信的本地测量结果。哈希可检测不匹配，不能验证提供者的身份。以下片段展示数据格式。
+
+```json
+{
+  "version": 1,
+  "binaryHash": "<sha256>",
+  "reports": ["coverage.json"],
+  "projects": [{
+    "app": "shop",
+    "repository": "owner/repository",
+    "revision": "<commit>",
+    "build": "<sha256>",
+    "modelHash": "<sha256>",
+    "screens": [{"id": "checkout", "route": "/en/checkout", "locale": "en", "times": [500]}]
+  }]
+}
+```
+
+```json
+{
+  "version": 1,
+  "campaign": "<assessment.campaign>",
+  "cases": [{
+    "evidenceKey": "<assessment.cases[i].evidenceKey>",
+    "rendered": true,
+    "ssim": 0.96,
+    "geometryErrorsPx": [1, 3, null],
+    "criticalMissing": 0,
+    "falseVerified": 0,
+    "localeMatched": true,
+    "dynamic": {"lazyLoad": true, "scroll": true, "stateChange": true}
+  }],
+  "benchmark": {"machine": "<machine>", "platform": "<platform>"}
+}
+```
+
+每个案例都需要独立检查渲染、语言、关键内容和验证结论。为每个预先选定的关键元素记录 x、y、宽度和高度的最大绝对误差。缺少的测量值使用 `null`。对齐参考图像和查看器图像后测量 SSIM。屏幕级标准要求所有必需的变体都通过。受阻的案例保留在分母中。仅执行成功和标题匹配无法证明内容可见。
+
+要求覆盖 50 个独立开源仓库、2,000 个屏幕和至少两种语言。发现率、渲染成功率和语言对应率均须达到 99%。98% 的几何测量误差须在 4 px 以内，95% 的屏幕须达到 SSIM ≥ 0.95。关键内容缺失和错误验证均须为 0，并且延迟加载、滚动和状态变化都须通过验证。
+
+在 `benchmark` 中以毫秒数组记录首次地图、100 个屏幕分析、切换和重新加载耗时。`firstMapMs`、`hundredScreensMs` 和 `switchMs` 的最大值依次不超过 3,000、30,000 和 100。`reloadMs` 按最近秩计算的 p95 须 ≤ 500，且 `missedUpdates` 为 0。要求 `panZoomFps` ≥ 60，十进制单位下 `normalPeakBytes` ≤ 1 GB 且 `largePeakBytes` ≤ 3 GB。要求 `largeProjectScreens` ≥ 1,000、`elementsOnScreen` ≥ 10,000、`runs` ≥ 1,000。`crashes`、`sourceWrites`、`unauthorizedRequests`、`sensitiveDataLeaks` 和 `defaultBrowserLaunches` 均须为 0。只记录实际观测值，未测量的字段留空。
+
 ### 按路径规划语言
 
 在 Web 清单（`dui.json`）的顶层使用 `routeLocales` 为每个精确匹配的路径选择一种语言。它不会创建路径。查询字符串和片段不改变绑定。每个值必须是语言标签，且当 `locales` 列表非空时必须在其中。未绑定的路径保留原有语言选项。

@@ -1,0 +1,397 @@
+// Release evidence is local. The inventory comes from a review of the projects,
+// independently of the maps being scored. A successful replay cannot prove pixels.
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { resolve, dirname } from "node:path";
+
+type RecordData = Record<string, any>;
+type Status = "pass" | "fail" | "unmeasured";
+type Check = {
+  status: Status;
+  actual: number | null;
+  target: number;
+  rule: ">=" | "<=";
+  total?: number;
+  passed?: number;
+  missing?: number;
+};
+const sizes = [
+  [390, 844],
+  [768, 1024],
+  [1440, 920],
+] as const;
+const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
+const digest = (v: unknown) => typeof v === "string" && /^[a-f0-9]{64}$/.test(v);
+const count = (v: unknown): v is number =>
+  typeof v === "number" && Number.isSafeInteger(v) && v >= 0;
+const number = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0;
+const nonempty = (v: unknown): v is string => typeof v === "string" && !!v.trim() && v.trim() === v;
+const key = (...parts: unknown[]) => JSON.stringify(parts);
+
+function requireValue(ok: unknown, message: string): asserts ok {
+  if (!ok) throw new Error(message);
+}
+function unique<T>(items: T[], identity: (item: T) => string, label: string) {
+  const entries = new Map<string, T>();
+  for (const item of items) {
+    const id = identity(item);
+    requireValue(!entries.has(id), "Duplicate " + label);
+    entries.set(id, item);
+  }
+  return entries;
+}
+function limit(actual: unknown, target: number, rule: Check["rule"] = ">="): Check {
+  if (!number(actual)) return { status: "unmeasured", actual: null, target, rule };
+  return {
+    actual,
+    target,
+    rule,
+    status: (rule === ">=" ? actual >= target : actual <= target) ? "pass" : "fail",
+  };
+}
+function ratio(passed: number, total: number, missing: number, target: number): Check {
+  const result = limit(total ? passed / total : null, target);
+  // A known failure can already breach the threshold even if all gaps later pass.
+  if (missing && (passed + missing) / total >= target) result.status = "unmeasured";
+  return { ...result, passed, total, missing };
+}
+// A screen gets one vote. Any known failure wins over an unmeasured variant.
+// Viewports, states and locales can add obligations but never extra votes.
+class ScreenChecks {
+  statuses = new Map<string, Status>();
+  record(id: string, value: boolean | undefined) {
+    const previous = this.statuses.get(id);
+    if (previous === "fail") return;
+    if (value === false) this.statuses.set(id, "fail");
+    else if (value === undefined) this.statuses.set(id, "unmeasured");
+    else if (!previous) this.statuses.set(id, "pass");
+  }
+  score(target: number) {
+    const all = [...this.statuses.values()];
+    return ratio(
+      all.filter((x) => x === "pass").length,
+      all.length,
+      all.filter((x) => x === "unmeasured").length,
+      target,
+    );
+  }
+}
+
+function peak(samples: unknown, p = 1) {
+  if (!Array.isArray(samples) || !samples.length || !samples.every(number)) return null;
+  return [...samples].sort((a, b) => a - b)[Math.ceil(samples.length * p) - 1];
+}
+function stress(checks: Record<string, Check>, run: RecordData) {
+  const valid = nonempty(run.machine) && nonempty(run.platform);
+  const b = valid ? run : {};
+  checks.firstMapMs = limit(peak(b.firstMapMs), 3000, "<=");
+  checks.hundredScreensMs = limit(peak(b.hundredScreensMs), 30000, "<=");
+  checks.switchMs = limit(peak(b.switchMs), 100, "<=");
+  checks.reloadP95Ms = limit(peak(b.reloadMs, 0.95), 500, "<=");
+  checks.missedUpdates = limit(count(b.missedUpdates) ? b.missedUpdates : null, 0, "<=");
+  checks.panZoomFps = limit(b.panZoomFps, 60);
+  checks.normalPeakBytes = limit(
+    b.normalPeakBytes > 0 ? b.normalPeakBytes : null,
+    1_000_000_000,
+    "<=",
+  );
+  checks.largePeakBytes = limit(
+    b.largePeakBytes > 0 ? b.largePeakBytes : null,
+    3_000_000_000,
+    "<=",
+  );
+  for (const [name, min] of [
+    ["largeProjectScreens", 1000],
+    ["elementsOnScreen", 10000],
+    ["runs", 1000],
+  ] as const)
+    checks[name] = limit(count(b[name]) ? b[name] : null, min);
+  for (const name of [
+    "crashes",
+    "sourceWrites",
+    "unauthorizedRequests",
+    "sensitiveDataLeaks",
+    "defaultBrowserLaunches",
+  ])
+    checks[name] = limit(count(b[name]) && b.runs > 0 ? b[name] : null, 0, "<=");
+}
+
+// A case is the same build, route, locale, state and viewport. Link independently
+// captured measurements to the particular replay, including its model and inputs.
+function identity(row: RecordData) {
+  return key(row.app, row.route, row.locale, row.state, row.width, row.height);
+}
+function intact(row: RecordData) {
+  const { evidenceKey, checksum, reused, ...payload } = row;
+  return reused === false && digest(evidenceKey) && checksum === hash([evidenceKey, payload]);
+}
+export function evaluate(plan: RecordData, reports: RecordData[], proof?: RecordData) {
+  requireValue(
+    plan.version === 1 &&
+      digest(plan.binaryHash) &&
+      Array.isArray(plan.projects) &&
+      plan.projects.length,
+    "Expected a pinned viewer inventory v1",
+  );
+  const projects: RecordData[] = plan.projects;
+  unique(projects, (p) => p.app, "application");
+  unique(projects, (p) => String(p.repository).toLowerCase(), "repository");
+  unique(projects, (p) => p.build, "build");
+  const sources = new Map<string, RecordData>();
+  const recorded: RecordData[] = [];
+  for (const report of reports) {
+    requireValue(
+      report.version === 1 && Array.isArray(report.projects) && Array.isArray(report.rows),
+      "Expected viewer coverage v1",
+    );
+    for (const project of report.projects) {
+      requireValue(!sources.has(project.app), "Duplicate project report");
+      sources.set(project.app, { ...project, binaryHash: report.binaryHash });
+    }
+    const included = new Set(report.projects.map((project: RecordData) => project.app));
+    for (const row of report.rows) {
+      requireValue(included.has(row.app), "Case outside its project report");
+      recorded.push(row);
+    }
+  }
+  const rows = unique(recorded, identity, "replay case");
+  const campaign = hash([plan, reports.map((report) => hash(report))]);
+  if (proof)
+    requireValue(
+      proof.version === 1 && proof.campaign === campaign && Array.isArray(proof.cases),
+      "Evidence does not match this campaign",
+    );
+  const measured = unique<RecordData>(proof?.cases ?? [], (r) => r.evidenceKey, "measurement");
+  const checks: Record<string, Check> = {};
+  const causes = new Map<string, number>();
+  const cases: RecordData[] = [];
+  const discovery = new ScreenChecks(),
+    render = new ScreenChecks(),
+    visual = new ScreenChecks(),
+    localeChecks = new ScreenChecks();
+  const locales = new Set<string>();
+  const used = new Set<string>();
+  const dynamics = new Map<string, boolean>();
+  let executed = 0,
+    unknown = 0,
+    withDiagnostics = 0,
+    issueCount = 0,
+    criticalMissing = 0;
+  let geometry = 0,
+    near = 0,
+    missingGeometry = 0,
+    unsafe = 0,
+    unknownSafety = 0;
+  for (const p of projects) {
+    requireValue(
+      nonempty(p.app) &&
+        nonempty(p.repository) &&
+        /^[\w.-]+\/[\w.-]+$/.test(p.repository) &&
+        digest(p.build) &&
+        digest(p.modelHash) &&
+        (p.inputsHash == null || digest(p.inputsHash)) &&
+        (p.originHash == null || digest(p.originHash)) &&
+        typeof p.revision === "string" &&
+        /^[a-f0-9]{40}$/.test(p.revision) &&
+        Array.isArray(p.screens) &&
+        p.screens.length,
+      "Expected project repository, revision, build, model hash and expected screens",
+    );
+    const source = sources.get(p.app);
+    const bound =
+      source &&
+      source.binaryHash === plan.binaryHash &&
+      source.build === p.build &&
+      source.revision === p.revision &&
+      source.modelHash === p.modelHash &&
+      (source.inputsHash ?? null) === (p.inputsHash ?? null) &&
+      (source.originHash ?? null) === (p.originHash ?? null);
+    const inventory = new Map<string, RecordData[]>();
+    if (bound)
+      for (const entry of source.inventory) {
+        if (!inventory.has(entry.route)) inventory.set(entry.route, []);
+        inventory.get(entry.route)!.push(entry);
+      }
+    const planned = new Set<string>();
+    const mappedIds = new Map<string, string>();
+    for (const screen of p.screens) {
+      const { route, locale, id } = screen;
+      requireValue(
+        nonempty(id) &&
+          nonempty(route) &&
+          route.startsWith("/") &&
+          !route.startsWith("//") &&
+          nonempty(locale),
+        "Expected screen ID, route and locale",
+      );
+      const sid = key(p.app, id);
+      locales.add(new Intl.Locale(locale).language);
+      const matches = inventory.get(route) ?? [];
+      const found =
+        matches.length === 1 && nonempty(matches[0].screen) && nonempty(matches[0].component);
+      discovery.record(sid, bound ? found : undefined);
+      if (found) {
+        const screenId = matches[0].screen;
+        requireValue(
+          !mappedIds.has(screenId) || mappedIds.get(screenId) === sid,
+          "Mapped screen counted as multiple screens",
+        );
+        mappedIds.set(screenId, sid);
+      }
+      const times = screen.times ?? [];
+      requireValue(Array.isArray(times) && times.every(count), "Invalid time states");
+      for (const state of ["combined", ...times.map((t: number) => "time:" + t)])
+        for (const [width, height] of sizes) {
+          const labels = { app: p.app, route, locale, state, width, height };
+          const k = identity(labels);
+          requireValue(!planned.has(k), "Duplicate planned case");
+          planned.add(k);
+          const r = rows.get(k);
+          const problems = new Set<string>();
+          if (!bound) problems.add(source ? "unbound-project" : "missing-project");
+          else if (!found) problems.add(matches.length ? "ambiguous-screen" : "missing-screen");
+          else if (!r || r.execution === "untested") problems.add("untested");
+          else if (
+            r.build !== p.build ||
+            r.screen !== matches[0].screen ||
+            r.component !== matches[0].component
+          )
+            problems.add("mismatched-case");
+          else if (r.execution !== "executed") problems.add(r.reason ?? r.execution);
+          else if (!intact(r)) problems.add(r.reused ? "reused" : "unbound-case");
+          const eligible = r && problems.size === 0;
+          const missing =
+            !bound ||
+            (found &&
+              (!r ||
+                r.execution === "untested" ||
+                problems.has("mismatched-case") ||
+                (r.execution === "executed" && !eligible)));
+          if (missing) unknown++;
+          if (eligible) {
+            executed++;
+            if (
+              r.expectationMatch !== "matched" ||
+              !r.expectations?.some((v: string) => ["heading", "links", "controls"].includes(v))
+            )
+              problems.add("missing-screen-proof");
+            if (
+              r.localeMatch !== "matched" ||
+              r.stateMatch !== "matched" ||
+              r.content !== "observed"
+            )
+              problems.add("unverified-content");
+            if (!Array.isArray(r.blockers)) problems.add("missing-diagnostics");
+            else for (const reason of r.blockers) problems.add(reason);
+            if (r.truncatedStates) problems.add("truncated-states");
+          }
+          if (eligible && problems.size) withDiagnostics++;
+          const observation = eligible ? measured.get(r.evidenceKey) : undefined;
+          const clean = Boolean(eligible) && !problems.size;
+          if (eligible) {
+            requireValue(!used.has(r.evidenceKey), "Duplicate replay evidence");
+            used.add(r.evidenceKey);
+          }
+          const o = observation ?? {};
+          // A replay diagnostic is not evidence of a missing pixel. Keep
+          // uncertain cases unmeasured unless an independent check failed.
+          const failedCase = (!missing && !eligible) || o.rendered === false;
+          const observed = o.rendered === true;
+          render.record(sid, failedCase ? false : observed && clean ? true : undefined);
+          visual.record(
+            sid,
+            failedCase
+              ? false
+              : observed && number(o.ssim) && o.ssim <= 1
+                ? o.ssim >= 0.95
+                : undefined,
+          );
+          localeChecks.record(
+            sid,
+            failedCase
+              ? false
+              : observed && typeof o.localeMatched === "boolean"
+                ? o.localeMatched
+                : undefined,
+          );
+          if (count(o.criticalMissing)) issueCount += o.criticalMissing;
+          else criticalMissing++;
+          if (count(o.falseVerified)) unsafe += o.falseVerified;
+          else unknownSafety++;
+          if (Array.isArray(o.geometryErrorsPx) && o.geometryErrorsPx.length) {
+            for (const error of o.geometryErrorsPx) {
+              geometry++;
+              if (!number(error) || !observed) missingGeometry++;
+              else if (error <= 4) near++;
+            }
+          } else {
+            geometry++;
+            missingGeometry++;
+          }
+          for (const name of ["lazyLoad", "scroll", "stateChange"]) {
+            const ok = o.dynamic?.[name];
+            if (typeof ok === "boolean")
+              dynamics.set(name, ok && observed && dynamics.get(name) !== false);
+          }
+          for (const reason of problems) causes.set(reason, (causes.get(reason) ?? 0) + 1);
+          cases.push({
+            ...labels,
+            problems: [...problems].sort(),
+            evidenceKey: eligible ? r.evidenceKey : null,
+          });
+        }
+    }
+  }
+  for (const id of measured.keys()) requireValue(used.has(id), "Unbound measurement");
+  const n = cases.length;
+  checks.projects = limit(projects.length, 50);
+  checks.screens = limit(discovery.statuses.size, 2000);
+  checks.discovery = discovery.score(0.99);
+  checks.rendering = render.score(0.99);
+  checks.geometry = ratio(near, geometry, missingGeometry, 0.98);
+  checks.visual = visual.score(0.95);
+  checks.localization = localeChecks.score(0.99);
+  checks.locales = limit(locales.size, 2);
+  checks.criticalMissing = limit(criticalMissing && !issueCount ? null : issueCount, 0, "<=");
+  checks.falseVerified = limit(unknownSafety && !unsafe ? null : unsafe, 0, "<=");
+  for (const name of ["lazyLoad", "scroll", "stateChange"])
+    checks[name] = limit(dynamics.has(name) ? Number(dynamics.get(name)) : null, 1);
+  stress(checks, proof?.benchmark ?? {});
+  const failed = Object.keys(checks).filter((k) => checks[k].status === "fail");
+  const unmeasured = Object.keys(checks).filter((k) => checks[k].status === "unmeasured");
+  return {
+    version: 1,
+    campaign,
+    ready: !failed.length && !unmeasured.length && !unknown,
+    failed,
+    unmeasured,
+    checks,
+    replay: {
+      planned: n,
+      executed,
+      withDiagnostics,
+      unmeasured: unknown,
+      failed: n - executed - unknown,
+      causes: Object.fromEntries([...causes].sort()),
+    },
+    cases,
+  };
+}
+
+if (import.meta.main) {
+  const [spec, ...args] = process.argv.slice(2);
+  if (!spec)
+    throw new Error(
+      "Usage: node scripts/viewer-readiness.mts INVENTORY.json [--proof=MEASUREMENTS.json]",
+    );
+  const read = (p: string) => JSON.parse(readFileSync(p, "utf8"));
+  const plan = read(spec);
+  requireValue(
+    args.length <= 1 && args.every((a) => a.startsWith("--proof=")),
+    "Invalid arguments",
+  );
+  const reports = plan.reports.map((p: string) => read(resolve(dirname(spec), p)));
+  const result = evaluate(plan, reports, args.length ? read(args[0].slice(8)) : undefined);
+  console.log(JSON.stringify(result, null, 2));
+  if (!result.ready) process.exitCode = 1;
+}
