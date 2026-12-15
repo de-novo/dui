@@ -227,8 +227,61 @@ struct ReplacedInline {
     strut: Option<(f64, f64)>,
 }
 
+// CSS Text 3 §4.1.2. Keep the interval separate from the advance:
+// the latter depends on the line origin, even across styled spans.
+#[derive(Clone, Copy, Debug)]
+struct TabStop {
+    interval: f64,
+    half_ch: f64,
+}
+
+impl TabStop {
+    fn resolve(
+        computed: &ComputedStyle,
+        env: LayoutEnvironment,
+        style: &TextStyle,
+        measurer: &mut dyn TextMeasurer,
+    ) -> Option<Self> {
+        let property = sm::StyleProperty::TabSize;
+        if computed.unresolved_values.contains_key(&property) {
+            return None;
+        }
+        let interval = match computed.values.get(&property) {
+            Some(sm::StyleValue::Number { value }) => {
+                *value * measurer.measure(" ", style, None).width
+            }
+            Some(length @ sm::StyleValue::Length { .. }) => {
+                let specified = specified_font_size_of(computed, env, env.root_font_size);
+                value_length_px(length, env, specified, 0.0)?
+            }
+            None => 8.0 * measurer.measure(" ", style, None).width,
+            Some(_) => return None,
+        };
+        if !interval.is_finite() || interval < 0.0 {
+            return None;
+        }
+        let mut digit = style.clone();
+        digit.font.letter_spacing = 0.0;
+        let half_ch = measurer.measure("0", &digit, None).width * 0.5;
+        Some(Self { interval, half_ch })
+    }
+
+    fn advance(self, x: f64) -> f64 {
+        if self.interval == 0.0 {
+            return 0.0;
+        }
+        let next = self.interval - x.rem_euclid(self.interval);
+        if next < self.half_ch {
+            next + self.interval
+        } else {
+            next
+        }
+    }
+}
+
 #[derive(Clone, Debug)]
 struct InlineChar {
+    tab: Option<std::sync::Arc<TabStop>>,
     ch: char,
     break_all: bool,
     item: Option<usize>,
@@ -252,6 +305,7 @@ struct InlineSegment {
 
 #[derive(Clone, Debug)]
 struct InlineToken {
+    tab: Option<std::sync::Arc<TabStop>>,
     segments: Vec<InlineSegment>,
     width: f64,
     line_height: f64,
@@ -261,6 +315,29 @@ struct InlineToken {
     unsupported_word_break: bool,
     hard_break: bool,
     replaced: Option<ReplacedInline>,
+}
+
+impl InlineToken {
+    fn width_at(&self, x: f64) -> f64 {
+        self.tab.as_ref().map_or(self.width, |tab| tab.advance(x))
+    }
+
+    fn pre_wrap_space(&self) -> bool {
+        self.preserved_space
+            && self.space
+            && self
+                .segments
+                .first()
+                .is_some_and(|s| s.style.white_space == "pre-wrap")
+    }
+
+    fn segment_width(&self, segment: &InlineSegment, entry: &InlineLineEntry) -> f64 {
+        if self.tab.is_some() {
+            entry.width
+        } else {
+            segment.width
+        }
+    }
 }
 
 #[derive(Clone)]
@@ -3793,6 +3870,7 @@ fn append_replaced(
         style: item_text_style.clone(),
     });
     chars.push(InlineChar {
+        tab: None,
         break_all: false,
         ch: '\u{fffc}',
         item: Some(items.len() - 1),
@@ -3942,6 +4020,7 @@ fn split_break_word_token(token: &InlineToken, width: f64) -> Option<Vec<InlineT
                 grouped.into_iter().map(|(_, segment)| segment).collect();
             let width = segments.iter().map(|segment| segment.width).sum();
             InlineToken {
+                tab: None,
                 segments,
                 width,
                 line_height: token.line_height,
@@ -4064,8 +4143,16 @@ fn inline_content_for_parts(
                     let break_all = keyword(&inherited.values, sm::StyleProperty::WordBreak)
                         == Some("break-all")
                         && !matches!(style.white_space.as_str(), "nowrap" | "pre");
+                    let tab = if content.contains('\t')
+                        && matches!(style.white_space.as_str(), "pre" | "pre-wrap")
+                    {
+                        TabStop::resolve(inherited, env, &style, measurer).map(std::sync::Arc::new)
+                    } else {
+                        None
+                    };
                     for ch in content.chars() {
                         chars.push(InlineChar {
+                            tab: if ch == '\t' { tab.clone() } else { None },
                             break_all,
                             ch,
                             item: containing_item,
@@ -4153,6 +4240,7 @@ fn inline_content_for_parts(
                             continue;
                         }
                         chars.push(InlineChar {
+                            tab: None,
                             break_all: false,
                             ch: '\n',
                             item: containing_item,
@@ -4307,6 +4395,7 @@ fn inline_content_for_parts(
                     if element.tag.eq_ignore_ascii_case("select") {
                         if let Some(item) = item.filter(|item| items[*item].atomic) {
                             chars.push(InlineChar {
+                                tab: None,
                                 break_all: false,
                                 ch: '\u{feff}',
                                 item: Some(item),
@@ -4363,10 +4452,13 @@ fn inline_content_for_parts(
     ) -> InlineToken {
         let mut segments = Vec::new();
         let mut measured_normal_line_height: f64 = 0.0;
+        let mut local_x = 0.0;
         let mut start = 0usize;
         while start < chars.len() {
             let mut end = start + 1;
             while end < chars.len()
+                && chars[start].tab.is_none()
+                && chars[end].tab.is_none()
                 && chars[end].item == chars[start].item
                 && chars[end].node_id == chars[start].node_id
                 && chars[end].style == chars[start].style
@@ -4385,7 +4477,18 @@ fn inline_content_for_parts(
             } else {
                 style
             };
-            let measured = measurer.measure(&text, measure_style, None);
+            // A preserved tab has space metrics but no glyph of its own.
+            // Atomic inline content establishes its own local tab origin.
+            let run = if chars[start].tab.is_some() {
+                " "
+            } else {
+                &text
+            };
+            let mut measured = measurer.measure(run, measure_style, None);
+            if let Some(tab) = &chars[start].tab {
+                measured.width = tab.advance(local_x);
+            }
+            local_x += measured.width;
             if style.line_height.is_none() {
                 measured_normal_line_height = measured_normal_line_height.max(measured.height);
             }
@@ -4394,13 +4497,13 @@ fn inline_content_for_parts(
                     line_height: None,
                     ..style.clone()
                 };
-                let natural = measurer.measure(&text, &natural_style, None);
+                let natural = measurer.measure(run, &natural_style, None);
                 (natural.height, natural.ascent)
             } else {
                 (measured.height, measured.ascent)
             };
             let shaped_metrics = measurer
-                .shaped_font_metrics(&text, style)
+                .shaped_font_metrics(run, style)
                 .unwrap_or((natural_ascent, (natural_height - natural_ascent).max(0.0)));
             let (layout_ascent, layout_descent) = if let Some(line_height) = style.line_height {
                 let (natural_ascent, natural_descent) = measurer
@@ -4456,6 +4559,11 @@ fn inline_content_for_parts(
             start = end;
         }
         InlineToken {
+            tab: if space && chars.len() == 1 {
+                chars[0].tab.clone()
+            } else {
+                None
+            },
             width: segments.iter().map(|segment| segment.width).sum(),
             line_height: chars
                 .iter()
@@ -4739,6 +4847,7 @@ fn inline_content_for_parts(
                                 .map(|part| part.inherited.clone())
                                 .unwrap_or_default();
                             let probe = InlineChar {
+                                tab: None,
                                 break_all: false,
                                 ch: 'x',
                                 item: None,
@@ -5039,6 +5148,17 @@ fn measure_table_cell_column(
     }
     let (_, tokens) = inline_content_for(&cell.children, cell_style, env, measurer);
     let extras = cell_horizontal_extras(cell_style, env);
+    if tokens.iter().any(|token| token.tab.is_some()) {
+        let no_wrap = matches!(
+            keyword(&cell_style.values, sm::StyleProperty::WhiteSpace),
+            Some("pre" | "nowrap")
+        );
+        let column = |min| measure_inline_tokens(&tokens, None, min, no_wrap, 0.0, &[]).0 + extras;
+        return TableColumnMeasure {
+            min_content: column(true).max(1.0),
+            max_content: column(false).max(1.0),
+        };
+    }
     let max_content = tokens.iter().map(|token| token.width).sum::<f64>() + extras;
     let min_content = tokens
         .iter()
@@ -6437,7 +6557,19 @@ fn layout_inline_tokens(
     }
 
     macro_rules! close_line {
-        () => {{
+        ($soft:expr) => {{
+            // A preserved pre-wrap sequence breaks after its last space or
+            // tab. Keep the fragments and exclude their hanging advances
+            // from alignment and the width of a soft-wrapped line.
+            if $soft || line_width > limit {
+                for entry in entries.iter().rev() {
+                    if !entry.token.is_some_and(|i| tokens[i].pre_wrap_space()) {
+                        break;
+                    }
+                    line_width -= entry.width;
+                }
+                line_width = line_width.max(0.0);
+            }
             finish_line(
                 &mut lines,
                 &mut entries,
@@ -6467,7 +6599,7 @@ fn layout_inline_tokens(
                     width: 0.0,
                 });
             }
-            close_line!();
+            close_line!(false);
             if pretty {
                 pretty::finish(&mut lines[segment_start..], tokens, fallback_line_height);
                 segment_start = lines.len();
@@ -6480,11 +6612,12 @@ fn layout_inline_tokens(
             continue;
         }
         if unlimited {
+            let width = token.width_at(line_width);
             entries.push(InlineLineEntry {
                 token: Some(index),
-                width: token.width,
+                width,
             });
-            line_width += token.width;
+            line_width += width;
             line_height = line_height.max(token.line_height);
             continue;
         }
@@ -6499,8 +6632,13 @@ fn layout_inline_tokens(
         }
         if !unlimited && entries.is_empty() {
             let probe_height = fallback_line_height.max(token.line_height);
-            let shifted =
-                shifted_line_slot(floats, content_width, line_y, probe_height, token.width);
+            let shifted = shifted_line_slot(
+                floats,
+                content_width,
+                line_y,
+                probe_height,
+                token.width_at(line_x),
+            );
             if shifted.0 != line_y {
                 line_y = shifted.0;
                 line_height = fallback_line_height;
@@ -6513,14 +6651,17 @@ fn layout_inline_tokens(
         } else {
             pending_space
         };
+        let mut width = token.width_at(line_x + line_width + space_before);
         if !entries.is_empty()
             && limit >= 0.0
-            && line_width + space_before + token.width > limit + 0.01
+            && !token.pre_wrap_space()
+            && line_width + space_before + width > limit + 0.01
         {
-            close_line!();
+            close_line!(true);
             pending_space = 0.0;
             pending_space_token = None;
             space_before = 0.0;
+            width = token.width_at(line_x);
         }
         if space_before > 0.0 {
             entries.push(InlineLineEntry {
@@ -6533,12 +6674,12 @@ fn layout_inline_tokens(
         }
         entries.push(InlineLineEntry {
             token: Some(index),
-            width: token.width,
+            width,
         });
-        line_width += token.width;
+        line_width += width;
         line_height = line_height.max(token.line_height);
     }
-    close_line!();
+    close_line!(false);
     if pretty {
         pretty::finish(&mut lines[segment_start..], tokens, fallback_line_height);
     }
@@ -6697,7 +6838,7 @@ fn inline_item_bounds_impl(
                                 None => (segment_x, segment_y, segment_x + fixed_width, bottom),
                             });
                         } else {
-                            let right = segment_x + segment.width;
+                            let right = segment_x + token.segment_width(segment, entry);
                             bounds[item] = Some(match bounds[item] {
                                 Some((x, y, old_right, old_bottom)) => (
                                     x.min(segment_x),
@@ -6709,7 +6850,7 @@ fn inline_item_bounds_impl(
                             });
                         }
                     }
-                    segment_x += segment.width;
+                    segment_x += token.segment_width(segment, entry);
                 }
             }
             cursor += entry.width;
@@ -6759,13 +6900,13 @@ fn inline_text_fragments(
                             node_id: segment.node_id.clone(),
                             x: segment_x,
                             y: line_y,
-                            width: segment.width,
+                            width: token.segment_width(segment, entry),
                             height: line.line_height,
                             baseline: segment_top + segment.ascent,
                             style: segment.style.clone(),
                         });
                     }
-                    segment_x += segment.width;
+                    segment_x += token.segment_width(segment, entry);
                 }
             }
             cursor += entry.width;
@@ -7462,7 +7603,13 @@ fn compute_tree_layout(
                         );
                         measured.width = measured.width.max(natural.min(limit));
                     }
-                    if min_content && measured.width > 0.0 {
+                    if min_content
+                        && measured.width > 0.0
+                        && !context
+                            .inline_tokens
+                            .iter()
+                            .any(|token| token.tab.is_some())
+                    {
                         measured =
                             measurer.measure(&context.text, &context.style, Some(measured.width));
                     }
@@ -9483,6 +9630,7 @@ mod tests {
 
     fn token(item: Option<usize>, width: f64, space: bool) -> InlineToken {
         InlineToken {
+            tab: None,
             segments: vec![InlineSegment {
                 item,
                 node_id: None,
@@ -10892,6 +11040,140 @@ mod tests {
                 .any(|reason| reason.starts_with("wordBreak:"))
         );
         assert_eq!(node.text_lines[0].text, "aéb");
+    }
+
+    fn tab_root(value: &str, mode: &str, tab: sm::StyleValue) -> sm::Element {
+        use sm::StyleProperty as P;
+        let mut root = sized_text_root("root", value, 200.0);
+        root.style.extend([
+            declaration(P::WhiteSpace, keyword(mode)),
+            declaration(P::FontFamily, keyword("monospace")),
+            declaration(P::TabSize, tab),
+        ]);
+        root
+    }
+
+    #[test]
+    fn preserved_tabs_share_the_line_origin_across_spans_and_reset_after_breaks() {
+        let mut root = tab_root("", "pre", sm::StyleValue::Number { value: 4.0 });
+        root.children = vec![
+            text("first", "ab"),
+            sm::Node::Element(element("marker", "span", vec![text("tab", "\t")])),
+            text("last", "x\n\tx"),
+        ];
+        let tree = layout_test_tree(root);
+        let runs = &tree.root.text_lines;
+        assert_eq!(runs.len(), 4, "{runs:?}");
+        assert_eq!(runs[1].text, "\t");
+        assert!((runs[1].width - 10.4).abs() < 0.01, "{runs:?}");
+        assert!((runs[2].x - 20.8).abs() < 0.01, "{runs:?}");
+        assert!((runs[3].width - 26.0).abs() < 0.01, "{runs:?}");
+        assert_eq!(runs[3].line, 1);
+        let marker = box_by_id(&tree, "marker");
+        assert!((marker.width - 10.4).abs() < 0.01, "{marker:?}");
+    }
+
+    #[test]
+    fn preserved_tabs_use_spaces_lengths_and_the_half_ch_threshold() {
+        let width = |content, mode, tab, size| {
+            let mut root = tab_root(content, mode, tab);
+            root.style[1] = declaration(sm::StyleProperty::FontSize, px(size));
+            layout_test_tree(root).root.text_lines[0].width
+        };
+        for size in [10., 20.] {
+            let number = || sm::StyleValue::Number { value: 4.0 };
+            let tab = width("a\t\tb", "pre", number(), size);
+            let spaces = width("a       b", "pre", number(), size);
+            assert!((tab - spaces).abs() < 0.01, "{tab} vs {spaces}");
+            assert_eq!(
+                width("a\tb", "normal", number(), size),
+                width("a b", "normal", number(), size)
+            );
+            assert_eq!(
+                width("a\tb", "pre", px(0.), size),
+                width("ab", "pre", number(), size)
+            );
+        }
+        // The first stop at 6px is less than 0.5ch past a 5.2px glyph.
+        assert!((width("a\tb", "pre", px(6.), 10.) - 17.2).abs() < 0.01);
+    }
+
+    #[test]
+    fn preserved_tabs_recompute_after_soft_wrap_and_constrain_flex_min_content() {
+        use sm::StyleProperty as P;
+        let mut wrapped = tab_root("aa b\tc", "pre-wrap", px(12.));
+        wrapped.style[0] = declaration(P::Width, px(18.));
+        let tree = layout_test_tree(wrapped);
+        let lines = &tree.root.text_lines;
+        assert_eq!(lines.len(), 2, "{lines:?}");
+        assert_eq!(lines[1].text, "b\tc");
+        assert!((lines[1].width - 17.2).abs() < 0.01, "{lines:?}");
+        let mut hanging = tab_root("a b\tc", "pre-wrap", px(12.));
+        hanging.style[0] = declaration(P::Width, px(18.));
+        let tree = layout_test_tree(hanging);
+        let lines = &tree.root.text_lines;
+        assert_eq!(lines.len(), 2, "{lines:?}");
+        assert_eq!(lines[0].text, "a b\t");
+        assert_eq!(lines[1].text, "c");
+        assert!((lines[0].width - 24.0).abs() < 0.01);
+        let mut child = tab_root("a\tz", "pre", px(32.));
+        child.style.remove(0);
+        let mut flex = element("flex", "div", vec![sm::Node::Element(child)]);
+        flex.style.extend([
+            declaration(P::Display, keyword("flex")),
+            declaration(P::Width, px(15.)),
+        ]);
+        let tree = layout_test_tree(flex);
+        let child = box_by_id(&tree, "root");
+        assert!((child.width - 37.2).abs() < 0.01, "{child:?}");
+    }
+
+    #[test]
+    fn tab_columns_use_the_supplied_space_advance_and_restart_at_each_line() {
+        use sm::StyleProperty as P;
+        struct Advances;
+        impl TextMeasurer for Advances {
+            fn measure(&mut self, text: &str, _: &TextStyle, _: Option<f64>) -> TextMeasure {
+                assert!(!text.contains('\t'), "a tab is not a font glyph");
+                let width = text
+                    .chars()
+                    .map(|c| match c {
+                        ' ' => 3.,
+                        '0' => 8.,
+                        _ => 5.,
+                    })
+                    .sum();
+                TextMeasure {
+                    width,
+                    height: 10.,
+                    ascent: 8.,
+                }
+            }
+        }
+        let env = LayoutEnvironment {
+            width: 500.0,
+            height: 500.0,
+            root_font_size: 16.0,
+            font_scale: 1.0,
+            dark: false,
+            font: FontUnitMetrics::default(),
+        };
+        let mut inherited = ComputedStyle::default();
+        inherited.values.insert(P::WhiteSpace, keyword("pre"));
+        let cell = element("cell", "td", vec![text("data", "aa\tx\n\tx")]);
+        // Without an author value the initial interval is eight space advances.
+        let columns = measure_table_cell_column(&cell, &inherited, env, &mut Advances);
+        assert_eq!((columns.min_content, columns.max_content), (29., 29.));
+        inherited
+            .values
+            .insert(P::TabSize, sm::StyleValue::Number { value: 4. });
+        // After two glyphs the next stop is only 2px away (< 0.5ch).
+        let (_, tokens) = inline_content_for(&cell.children, &inherited, env, &mut Advances);
+        let lines = layout_inline_tokens(&tokens, None, true, 10., &[]);
+        assert_eq!(
+            lines.iter().map(|line| line.width).collect::<Vec<_>>(),
+            [29., 17.]
+        );
     }
 
     #[test]
