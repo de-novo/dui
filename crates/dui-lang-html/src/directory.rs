@@ -103,7 +103,11 @@ fn standalone(dom: &Dom) -> bool {
     })
 }
 
-pub(super) fn documents(root: &Path, directory: &Path) -> Result<BTreeMap<String, Dom>, String> {
+pub(super) fn documents(
+    root: &Path,
+    directory: &Path,
+    scope: super::DirectoryScope,
+) -> Result<BTreeMap<String, Dom>, String> {
     let mut folders = vec![select_folder(root, directory)?];
     let mut remaining = declared::TOTAL_LIMIT;
     let mut entries = declared::ENTRY_LIMIT;
@@ -121,7 +125,7 @@ pub(super) fn documents(root: &Path, directory: &Path) -> Result<BTreeMap<String
             if !allowed(&name) {
                 continue;
             }
-            if kind.is_dir() {
+            if kind.is_dir() && scope == super::DirectoryScope::Recursive {
                 folders.push(format!("{prefix}{name}/"));
             } else if kind.is_file() && (name.ends_with(".html") || name.ends_with(".htm")) {
                 paths.insert(format!("{prefix}{name}"));
@@ -379,7 +383,7 @@ fn uncertain_owner(node: &super::DomNode) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::extract_directory;
+    use crate::{DirectoryScope, extract_directory, extract_directory_with_scope};
 
     fn page(root: &Path, path: &str, head: &str, body: &str) {
         let file = root.join(path);
@@ -453,6 +457,104 @@ mod tests {
     }
 
     #[test]
+    fn direct_selection_skips_subtrees_and_keeps_project_routes_and_sheets() {
+        let dir = tempfile::tempdir().expect("fixture");
+        let root = dir.path();
+        page(root, "index.html", "", "Root");
+        page(
+            root,
+            "pages/index.html",
+            "<link rel=stylesheet href='../a.css'>",
+            "<a href='nested/page.html'>nested</a>",
+        );
+        page(
+            root,
+            "pages/b.htm",
+            "<link rel=stylesheet href='../b.css'>",
+            "B",
+        );
+        fs::write(root.join("a.css"), "p { width: 20px }").expect("css");
+        fs::write(root.join("b.css"), "p { width: 30px }").expect("css");
+        page(root, "pages/nested/page.html", "", "Nested");
+        page(root, "pages/.hidden.html", "", "hidden");
+        page(
+            root,
+            "pages/moved.html",
+            "<meta http-equiv=refresh content='0;url=b.htm'>",
+            "Moved",
+        );
+        fs::write(
+            root.join("pages/partial.html"),
+            "<title>X</title><p>partial",
+        )
+        .expect("fragment");
+        let select = || {
+            extract_directory_with_scope(root, Path::new("pages"), DirectoryScope::Direct)
+                .expect("direct")
+                .model
+        };
+        let original = select();
+        assert_eq!(original.screens.len(), 2);
+        assert_eq!(
+            original
+                .screens
+                .iter()
+                .map(|s| s.location.file.as_str())
+                .collect::<BTreeSet<_>>(),
+            BTreeSet::from(["pages/b.htm", "pages/index.html"])
+        );
+        assert!(original.edges.iter().any(|edge| matches!(&edge.to, crate::m::EdgeTarget::Route{route} if route == "/pages/nested/page.html")));
+        let styles = original
+            .document_style
+            .as_ref()
+            .and_then(|s| s.page_styles.as_ref())
+            .expect("separate styles");
+        assert_eq!(styles.groups.len(), 2);
+        assert_eq!(
+            styles
+                .sources
+                .iter()
+                .map(|s| s.file.as_str())
+                .collect::<BTreeSet<_>>(),
+            BTreeSet::from(["a.css", "b.css"])
+        );
+        fs::write(
+            root.join("pages/nested/oversize.html"),
+            vec![b'x'; declared::DOCUMENT_LIMIT as usize + 1],
+        )
+        .expect("large");
+        assert!(extract_directory(root, Path::new("pages")).is_err());
+        assert_eq!(select(), original);
+        fs::rename(
+            root.join("pages/nested/oversize.html"),
+            root.join("pages/oversize.html"),
+        )
+        .expect("move");
+        assert!(
+            extract_directory_with_scope(root, Path::new("pages"), DirectoryScope::Direct).is_err()
+        );
+    }
+
+    #[test]
+    fn direct_selection_enforces_the_total_limit_and_does_not_fall_back() {
+        let dir = tempfile::tempdir().expect("fixture");
+        let root = dir.path();
+        page(root, "nested/only.html", "", "Nested");
+        let direct = || extract_directory_with_scope(root, Path::new("."), DirectoryScope::Direct);
+        assert!(direct().expect_err("empty level").contains("no standalone"));
+        page(root, "ok.html", "", "Root");
+        let bytes = vec![b' '; declared::DOCUMENT_LIMIT as usize];
+        for i in 0..declared::TOTAL_LIMIT / declared::DOCUMENT_LIMIT {
+            fs::write(root.join(format!("z{i}.html")), &bytes).expect("large total");
+        }
+        assert!(
+            direct()
+                .expect_err("no partial map")
+                .contains("static site document byte limit exceeded")
+        );
+    }
+
+    #[test]
     fn stylesheet_ownership_cannot_leak_between_pages() {
         let dir = tempfile::tempdir().expect("fixture");
         let root = dir.path();
@@ -513,6 +615,18 @@ mod tests {
         symlink("../extra", root.join("pages/link")).expect("directory link");
         symlink("../extra/more.html", root.join("pages/more.html")).expect("file link");
         assert!(extract_directory(root, Path::new("pages/link")).is_err());
+        assert!(
+            extract_directory_with_scope(root, Path::new("pages/link"), DirectoryScope::Direct)
+                .is_err()
+        );
+        assert_eq!(
+            extract_directory_with_scope(root, Path::new("pages"), DirectoryScope::Direct)
+                .expect("direct")
+                .model
+                .screens
+                .len(),
+            1
+        );
         assert_eq!(
             extract_directory(root, Path::new("pages"))
                 .expect("directory")

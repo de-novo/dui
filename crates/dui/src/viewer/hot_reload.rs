@@ -666,11 +666,23 @@ fn html_entry(entries: &[PathBuf]) -> Option<&Path> {
     }
 }
 
-fn html_directory<'a>(model: &SourceModel, discovery: &'a Value) -> Option<&'a str> {
+fn html_directory<'a>(
+    model: &SourceModel,
+    discovery: &'a Value,
+) -> Result<Option<crate::html_map::HtmlDirectory<'a>>, String> {
     if model.extractor.name != "dui-lang-html" || discovery["kind"] != "html-source" {
-        return None;
+        return Ok(None);
     }
-    discovery["htmlDirectory"].as_str()
+    let scope = match discovery.get("htmlDirectoryScope") {
+        None => dui_lang_html::DirectoryScope::Recursive,
+        Some(value) if value == "direct" => dui_lang_html::DirectoryScope::Direct,
+        Some(_) => return Err("unknown HTML directory scope".into()),
+    };
+    match discovery.get("htmlDirectory") {
+        Some(Value::String(path)) => Ok(Some(crate::html_map::HtmlDirectory { path, scope })),
+        None if scope == dui_lang_html::DirectoryScope::Recursive => Ok(None),
+        _ => Err("missing HTML directory for reload".into()),
+    }
 }
 
 fn projected_state(
@@ -679,7 +691,7 @@ fn projected_state(
     entries: &[PathBuf],
     discovery: &Value,
 ) -> tsx_map::SourceProjection {
-    if let Some(directory) = html_directory(model, discovery) {
+    if let Ok(Some(directory)) = html_directory(model, discovery) {
         return crate::html_map::project_directory(model, directory);
     }
     if html_entry(entries).is_some() && model.extractor.name != "dui-astro-static" {
@@ -722,8 +734,15 @@ fn extract_current<'a>(
             },
         ));
     }
-    let model = if let Some(directory) = html_directory(previous_model, discovery) {
-        Some(dui_lang_html::extract_directory(project, Path::new(directory))?.model)
+    let model = if let Some(directory) = html_directory(previous_model, discovery)? {
+        Some(
+            dui_lang_html::extract_directory_with_scope(
+                project,
+                Path::new(directory.path),
+                directory.scope,
+            )?
+            .model,
+        )
     } else if let Some(entry) = html_entry(entries) {
         Some(dui_lang_html::extract(project, entry)?)
     } else if crate::vue::is_vue_project(project) {
@@ -1158,7 +1177,14 @@ mod tests {
         let baseline = dui_lang_html::extract_directory(project, Path::new("pages"))
             .expect("directory")
             .model;
-        let discovery = crate::html_map::project_directory(&baseline, "pages").discovery;
+        let discovery = crate::html_map::project_directory(
+            &baseline,
+            crate::html_map::HtmlDirectory {
+                path: "pages",
+                scope: dui_lang_html::DirectoryScope::Recursive,
+            },
+        )
+        .discovery;
         write("pages/next.html");
         let (updated, _) = extract_current(
             project,
@@ -1181,6 +1207,66 @@ mod tests {
                 .iter()
                 .all(|s| s.location.file.starts_with("pages/"))
         );
+    }
+
+    #[test]
+    fn direct_html_reload_keeps_its_scope_after_replacement_and_rejects_unknown_scope() {
+        use dui_lang_html::DirectoryScope;
+        let dir = tempfile::tempdir().expect("fixture");
+        let project = dir.path();
+        std::fs::create_dir_all(project.join("pages/children")).expect("folder");
+        let write = |file: &str| {
+            std::fs::write(
+                project.join(file),
+                "<html><head><title>Page</title></head><body>Text</body></html>",
+            )
+            .expect("html")
+        };
+        write("pages/first.html");
+        let baseline = dui_lang_html::extract_directory_with_scope(
+            project,
+            Path::new("pages"),
+            DirectoryScope::Direct,
+        )
+        .expect("directory")
+        .model;
+        let selection = crate::html_map::HtmlDirectory {
+            path: "pages",
+            scope: DirectoryScope::Direct,
+        };
+        let mut discovery = crate::html_map::project_directory(&baseline, selection).discovery;
+        assert_eq!(discovery["htmlDirectoryScope"], "direct");
+        let reload = |discovery: &Value| {
+            extract_current(
+                project,
+                project,
+                &[PathBuf::from("pages/first.html")],
+                &mut ParseCache::default(),
+                &mut dui_lang_typescript::WatchedEntries::default(),
+                &["pages/next.html".into()],
+                true,
+                discovery,
+                &mut None,
+                &baseline,
+                None,
+            )
+        };
+        write("pages/children/child.html");
+        write("pages/next.html");
+        std::fs::remove_file(project.join("pages/first.html")).expect("delete");
+        let (updated, _) = reload(&discovery).expect("reload");
+        assert_eq!(updated.screens.len(), 1);
+        assert_eq!(updated.screens[0].location.file, "pages/next.html");
+        let selected = html_directory(&updated, &discovery)
+            .expect("valid")
+            .expect("directory");
+        let refreshed = crate::html_map::project_directory(&updated, selected);
+        assert_eq!(refreshed.discovery["htmlDirectoryScope"], "direct");
+        discovery["htmlDirectoryScope"] = json!("unknown");
+        assert!(reload(&discovery).is_err());
+        discovery["htmlDirectoryScope"] = json!("direct");
+        discovery["htmlDirectory"] = Value::Null;
+        assert!(reload(&discovery).is_err());
     }
 
     #[test]
