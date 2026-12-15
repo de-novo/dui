@@ -3549,9 +3549,30 @@ fn contribution<'a>(
     best
 }
 
+// When none of an open class list's members are proven, a selector made
+// entirely of required classes has the same evidence on every such element.
+// Keep one row per attribute openness (the diagnostic reasons differ). The
+// index lives only for this table and tree, never across expansion calls.
+struct OpenClassRow {
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+    states: Vec<Option<(Tri, Rc<Vec<String>>)>>,
+}
+
+fn class_only_subject(rule: &sm::BuiltCssRule) -> bool {
+    let selector = &rule.selector_ast;
+    !selector.parse_error
+        && selector.combinators.is_empty()
+        && rule.containers.is_empty()
+        && matches!(selector.compounds.as_slice(), [c] if !c.classes.is_empty()
+            && c.tag.is_none() && c.namespace.is_none() && !c.universal
+            && c.ids.is_empty() && c.attributes.is_empty() && c.pseudo_classes.is_empty())
+}
+
 // Each rule belongs to one bucket. Only a directly required class can
 // exclude a rule here. Alternatives and negative conditions stay in the matcher.
 struct SubjectIndex {
+    open_rows: [std::cell::OnceCell<OpenClassRow>; 2],
     unconditional: Vec<usize>,
     by_class: BTreeMap<String, Vec<usize>>,
 }
@@ -3559,6 +3580,7 @@ struct SubjectIndex {
 impl SubjectIndex {
     fn new(table: &sm::BuiltCssCascade) -> Self {
         let mut index = Self {
+            open_rows: Default::default(),
             unconditional: Vec::new(),
             by_class: BTreeMap::new(),
         };
@@ -3581,6 +3603,48 @@ impl SubjectIndex {
             }
         }
         index
+    }
+
+    fn shared_open_row(
+        &self,
+        table: &sm::BuiltCssCascade,
+        tree: &ElementTree,
+        element: usize,
+        viewport: Option<Viewport>,
+        color_scheme: Option<sm::ColorScheme>,
+    ) -> Option<&OpenClassRow> {
+        let record = tree.element(element);
+        if !matches!(&record.classes, ClassEvidence::PartiallyKnown(known) if known.is_empty()) {
+            return None;
+        }
+        let row = self.open_rows[usize::from(record.attrs_open)].get_or_init(|| {
+            let states = table
+                .rules
+                .iter()
+                .enumerate()
+                .map(|(position, rule)| {
+                    if !class_only_subject(rule) {
+                        return None;
+                    }
+                    let (state, reasons) = rule_state_uncached(
+                        rule,
+                        position,
+                        table,
+                        tree,
+                        element,
+                        viewport,
+                        color_scheme,
+                    );
+                    Some((state, shared_reasons(reasons)))
+                })
+                .collect();
+            OpenClassRow {
+                viewport,
+                color_scheme,
+                states,
+            }
+        });
+        (row.viewport == viewport && row.color_scheme == color_scheme).then_some(row)
     }
 
     fn candidates(&self, classes: &ClassEvidence) -> Option<Vec<usize>> {
@@ -4319,6 +4383,19 @@ fn rule_state(
             Err(_) => (Tri::No, Vec::new()),
         };
     }
+    // Prepasses can visit a rule before its complete element row exists.
+    // Reuse the same shared entry here, so a second copy per element does
+    // not survive in RULE_STATE_CACHE for the duration of the pass.
+    if class_only_subject(rule)
+        && let Some((state, reasons)) = tree
+            .subject_index
+            .as_ref()
+            .and_then(|index| index.shared_open_row(table, tree, element, viewport, color_scheme))
+            .and_then(|row| row.states.get(rule_index))
+            .and_then(Option::as_ref)
+    {
+        return (*state, reasons.as_ref().clone());
+    }
     let key = (
         tree.evaluation_scope,
         rule_selector_identity(tree.table_identity, rule_index),
@@ -4612,7 +4689,13 @@ fn element_context_id(
             .subject_index
             .as_ref()
             .and_then(|indexer| indexer.candidates(&tree.element(index).classes));
+        let shared = tree.subject_index.as_ref().and_then(|indexer| {
+            indexer.shared_open_row(table, tree, index, viewport, color_scheme)
+        });
         let evaluate = |rule_index: usize| {
+            if let Some((state, reasons)) = shared.and_then(|row| row.states[rule_index].as_ref()) {
+                return (*state != Tri::No).then(|| (rule_index, *state, reasons.clone()));
+            }
             let rule = &table.rules[rule_index];
             if rightmost_positive_definitely_no(rule, tree, index) {
                 return None;
@@ -15096,6 +15179,98 @@ mod cascade_determinism_tests {
             by_id: BTreeMap::from([("target".to_owned(), 0)]),
             table_identity,
             evaluation_scope: next_evaluation_scope(),
+        }
+    }
+
+    #[test]
+    fn open_class_rows_preserve_rule_state_reasons_and_environment() {
+        let sheet = dui_css::StylesheetFile::parse(
+            "sheet.css",
+            r#"
+            .item.extra { width: 2px }
+            @media (min-width: 700px) { .item { color: red } }
+            span.item { width: 3px }
+            .item:not(.other) { width: 5px }
+            .parent > .item { width: 7px }
+            .item[data-open] { width: 9px }
+            @container (width > 3px) { .item { width: 11px } }
+        "#
+            .into(),
+        )
+        .expect("sheet");
+        let table = dui_css::parse_file(&sheet).model;
+        let index = SubjectIndex::new(&table);
+        assert_eq!(
+            table
+                .rules
+                .iter()
+                .filter(|rule| class_only_subject(rule))
+                .count(),
+            2
+        );
+        let mut tree = measured_tree(12345);
+        let mut peer = tree.elements[0].clone();
+        peer.tag = "span".into();
+        peer.attrs.clear();
+        tree.elements.push(peer);
+        for node in &mut tree.elements {
+            node.classes = ClassEvidence::PartiallyKnown(BTreeSet::new());
+        }
+        tree.subject_index = Some(SubjectIndex::new(&table));
+        clear_custom_value_cache(false, false);
+        for open in [true, false] {
+            for node in &mut tree.elements {
+                node.attrs_open = open;
+            }
+            let first = index
+                .shared_open_row(&table, &tree, 0, None, None)
+                .expect("first");
+            let second = index
+                .shared_open_row(&table, &tree, 1, None, None)
+                .expect("second");
+            assert!(std::ptr::eq(first, second));
+            for (i, rule) in table.rules.iter().enumerate() {
+                let Some((state, reasons)) = &second.states[i] else {
+                    continue;
+                };
+                let expected = rule_state_uncached(rule, i, &table, &tree, 1, None, None);
+                assert_eq!(rule_state(rule, i, &table, &tree, 1, None, None), expected);
+                assert!(RULE_STATE_CACHE.with(|cache| cache.borrow().is_empty()));
+                assert_eq!((*state, reasons.as_ref()), (expected.0, &expected.1));
+                assert_eq!(reasons.iter().any(|r| r.contains("attributes")), open);
+            }
+            assert!(
+                index
+                    .shared_open_row(&table, &tree, 0, None, Some(sm::ColorScheme::Dark))
+                    .is_none()
+            );
+            let narrow = Viewport {
+                width: 390.,
+                height: Some(844.),
+                initial_font_size: 16.,
+                color_scheme: None,
+                media: Default::default(),
+            };
+            assert!(
+                index
+                    .shared_open_row(&table, &tree, 0, Some(narrow), None)
+                    .is_none()
+            );
+        }
+        for classes in [
+            ClassEvidence::Closed(BTreeSet::new()),
+            ClassEvidence::PartiallyKnown(BTreeSet::from(["item".into()])),
+            ClassEvidence::Finite {
+                yes: BTreeSet::new(),
+                maybe: BTreeSet::from(["extra".into()]),
+            },
+        ] {
+            tree.elements[0].classes = classes;
+            assert!(
+                index
+                    .shared_open_row(&table, &tree, 0, None, None)
+                    .is_none()
+            );
         }
     }
 
