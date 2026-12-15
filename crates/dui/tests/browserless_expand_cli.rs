@@ -2197,6 +2197,31 @@ function read(text) {
 }
 
 #[test]
+fn transient_text_measures_a_later_word_separator_in_the_first_scheduled_batch() {
+    let report = transient_text_report(
+        r#"
+const full = read('first second');
+read('first');
+if (Number.isFinite(full)) { read(' '); read('\u00a0'); }
+"#,
+    );
+    let rounds = report["layoutBridge"]["rounds"].as_array().expect("rounds");
+    assert_eq!(report["layoutBridge"]["converged"], true);
+    let reads = &rounds[1]["measurementReads"]["reads"];
+    for i in [2, 3] {
+        assert_eq!(reads[i]["status"], "known", "{}", reads[i]);
+        assert_eq!(reads[i]["readTime"], true);
+        assert!(
+            reads[i]["answer"]["width"]
+                .as_f64()
+                .is_some_and(|width| width > 0.0)
+        );
+    }
+    let lookups = &report["measurementReads"]["lookups"];
+    assert_ne!(lookups[2]["textRun"][0], lookups[3]["textRun"][0]);
+}
+
+#[test]
 fn transient_text_uses_each_string_and_the_current_inherited_or_inline_font() {
     let report = transient_text_report(
         r#"
@@ -11111,6 +11136,84 @@ main.dataset.width = main.lastChild.getBoundingClientRect().width;
                 .last()
                 .expect("round")["unresolvedMeasurementEvidence"]
         );
+    }
+}
+
+#[test]
+fn later_rows_do_not_taint_independent_observers_or_resolve_their_own_unknowns() {
+    let columns = "grid-template-columns:repeat(2,minmax(0,1fr))";
+    for (stack, grid, first, later, expected) in [
+        ("", "", "", "", "320,320"),
+        ("", columns, "grid-column:span 2", "", "320,320"),
+        ("", columns, "grid-column:span 2 / span 2", "", "320,320"),
+        ("", columns, "grid-column:1 / 3", "", "320,NaN"),
+        ("", "row-gap:5%", "", "", "320,NaN"),
+        ("", "justify-content:center", "", "", "320,NaN"),
+        ("", columns, "", "", "320,NaN"),
+        (
+            "",
+            "grid-template-columns:1fr 1fr",
+            "grid-column:span 2",
+            "",
+            "320,NaN",
+        ),
+        ("", "", "", "overflow:visible", "320,NaN"),
+        ("", "height:180px", "", "", "320,NaN"),
+        ("", "grid-auto-flow:dense", "", "", "NaN,NaN"),
+        ("", "", "", "order:-1", "320,NaN"),
+        ("", "", "grid-row:span 2", "", "320,NaN"),
+        ("height:320px", "", "", "", "NaN,NaN"),
+        ("max-height:320px", "", "", "", "NaN,NaN"),
+        ("justify-content:center", "", "", "", "NaN,NaN"),
+        ("overflow:auto", "", "", "", "NaN,NaN"),
+    ] {
+        let html = format!(
+            r#"<!doctype html><html><head><style>
+body{{margin:0}}main{{display:flex;flex-direction:column;width:320px;{stack}}}
+header{{height:32px}}article{{display:grid;{grid}}}
+section{{display:flex;flex-direction:column;overflow:hidden;{first}}}
+aside{{overflow:hidden;{later}}}
+div{{height:144px;width:100%}}
+table{{width:640px;border-collapse:separate;border-spacing:8px;table-layout:fixed}}
+figure{{margin:0;container-type:inline-size;width:100%}}
+</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#
+        );
+        let script = r#"
+const host=document.querySelector('main');
+host.innerHTML='<header></header><article><section><div></div></section><aside><table><tbody><tr><td></td></tr></tbody></table><figure></figure></aside></article>';
+const early=document.querySelector('header'),chart=document.querySelector('section div');
+host.dataset.widths=[early.offsetWidth,chart.offsetWidth].join(',');
+host.dataset.later=String(document.querySelector('table').offsetWidth);
+new ResizeObserver(entries=>{host.dataset.chart=String(entries[0].contentRect.width)}).observe(chart);
+"#;
+        let directory = tempfile::tempdir().expect("fixture");
+        let root = directory.path();
+        write_document_app_fixture(root, &html, &html, script, &[]);
+        let path = root.join("report.json");
+        let out = root.join("expanded.json");
+        let (response, stderr) = run_document_app_expand(
+            root,
+            "index.html#document",
+            &out,
+            &["--execution-report", path.to_str().expect("path")],
+        );
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{stderr} {response}"
+        );
+        let report = report_json(&path);
+        let settled = report["html"].as_str().expect("html");
+        assert!(
+            settled.contains(&format!("data-widths=\"{expected}\"")),
+            "{stack} {grid} {first} {later} {settled}"
+        );
+        assert!(settled.contains("data-later=\"NaN\""), "{settled}");
+        assert_eq!(
+            settled.contains("data-chart=\"320\""),
+            expected == "320,320",
+            "{settled}"
+        );
+        assert_eq!(report["layoutBridge"]["converged"], true);
     }
 }
 
