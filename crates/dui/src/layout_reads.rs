@@ -4494,7 +4494,8 @@ fn svg_path_object_bbox(data: &str) -> Result<Option<SvgRect>, String> {
     #[derive(Clone, Debug)]
     enum Token {
         Command(char),
-        Number { value: f64, text: String },
+        Number(f64),
+        ArcFlag(bool),
     }
     let chars: Vec<char> = data.chars().collect();
     let scan_number = |start: usize| -> Result<(String, usize), String> {
@@ -4536,6 +4537,7 @@ fn svg_path_object_bbox(data: &str) -> Result<Option<SvgRect>, String> {
     };
     let mut tokens = Vec::new();
     let mut char_index = 0usize;
+    let mut arc_parameter = None;
     while char_index < chars.len() {
         let ch = chars[char_index];
         if ch.is_whitespace() || ch == ',' {
@@ -4543,21 +4545,34 @@ fn svg_path_object_bbox(data: &str) -> Result<Option<SvgRect>, String> {
             continue;
         }
         if ch.is_ascii_alphabetic() {
+            arc_parameter = matches!(ch, 'A' | 'a').then_some(0_u8);
             tokens.push(Token::Command(ch));
             char_index += 1;
             continue;
         }
         if ch.is_ascii_digit() || matches!(ch, '+' | '-' | '.') {
+            // Each seven-parameter arc has two single-character flags. Split
+            // them before scanning a number: even its exponent belongs only
+            // to the coordinate that follows the flags.
+            if let Some(parameter) = &mut arc_parameter {
+                let flag = matches!(*parameter, 3 | 4);
+                *parameter = (*parameter + 1) % 7;
+                if flag {
+                    if !matches!(ch, '0' | '1') {
+                        return Err("SVG elliptical arc flag is not 0 or 1".to_owned());
+                    }
+                    tokens.push(Token::ArcFlag(ch == '1'));
+                    char_index += 1;
+                    continue;
+                }
+            }
             let (text, next) = scan_number(char_index)?;
             let number = text
                 .parse::<f64>()
                 .ok()
                 .filter(|number| number.is_finite())
                 .ok_or_else(|| "SVG path data contains an invalid number".to_owned())?;
-            tokens.push(Token::Number {
-                value: number,
-                text,
-            });
+            tokens.push(Token::Number(number));
             char_index = next;
         } else {
             return Err("SVG path data contains an unsupported character".to_owned());
@@ -4570,7 +4585,7 @@ fn svg_path_object_bbox(data: &str) -> Result<Option<SvgRect>, String> {
     }
     fn number(tokens: &[Token], index: &mut usize) -> Result<f64, String> {
         match tokens.get(*index) {
-            Some(Token::Number { value, .. }) => {
+            Some(Token::Number(value)) => {
                 *index += 1;
                 Ok(*value)
             }
@@ -4658,30 +4673,12 @@ fn svg_path_object_bbox(data: &str) -> Result<Option<SvgRect>, String> {
         }
     }
 
-    fn arc_flag(tokens: &mut [Token], index: &mut usize) -> Result<bool, String> {
-        let Some(Token::Number { text, .. }) = tokens.get(*index) else {
+    fn arc_flag(tokens: &[Token], index: &mut usize) -> Result<bool, String> {
+        let Some(Token::ArcFlag(flag)) = tokens.get(*index) else {
             return Err("SVG path data ended inside an arc command".to_owned());
         };
-        if text.is_empty() || !text.chars().all(|ch| ch.is_ascii_digit()) {
-            return Err("SVG elliptical arc flag is not 0 or 1".to_owned());
-        }
-        let flag = match text.as_bytes()[0] {
-            b'0' => false,
-            b'1' => true,
-            _ => return Err("SVG elliptical arc flag is not 0 or 1".to_owned()),
-        };
-        if text.len() == 1 {
-            *index += 1;
-        } else {
-            let rest = text[1..].to_owned();
-            let value = rest
-                .parse::<f64>()
-                .ok()
-                .filter(|value| value.is_finite())
-                .ok_or_else(|| "SVG path data contains an invalid number".to_owned())?;
-            tokens[*index] = Token::Number { value, text: rest };
-        }
-        Ok(flag)
+        *index += 1;
+        Ok(*flag)
     }
 
     fn arc_point(
@@ -4893,8 +4890,8 @@ fn svg_path_object_bbox(data: &str) -> Result<Option<SvgRect>, String> {
                 let rx = number(&tokens, &mut index)?;
                 let ry = number(&tokens, &mut index)?;
                 let rotation = number(&tokens, &mut index)?;
-                let large_arc = arc_flag(&mut tokens, &mut index)?;
-                let sweep = arc_flag(&mut tokens, &mut index)?;
+                let large_arc = arc_flag(&tokens, &mut index)?;
+                let sweep = arc_flag(&tokens, &mut index)?;
                 let end = pair(&tokens, &mut index, x, y, relative)?;
                 push_arc(
                     &mut points,
@@ -5815,6 +5812,44 @@ mod tests {
         assert!((exponent.height - 0.5).abs() < 0.001, "{exponent:?}");
         for invalid in ["M0 0L1e 1", "M0 0L. 1", "M0 0L1e999 1"] {
             assert!(svg_path_object_bbox(invalid).is_err(), "{invalid}");
+        }
+    }
+
+    #[test]
+    fn svg_arc_flags_end_before_the_first_coordinate_digit_or_decimal() {
+        for (compact, separated) in [
+            ("M0 0A8 8 0 014.7-7.6", "M0 0A8 8 0 0 1 4.7 -7.6"),
+            ("M1 2a3 3 0 10.5.7", "M1 2a3 3 0 1 0 .5 .7"),
+            ("M0 0A8 8 0 0 15e-1 2", "M0 0A8 8 0 0 1 0.5 2"),
+            (
+                "M2 2a3 3 0 01.4 2 4 4 0 114.2 3L0 0",
+                "M2 2a3 3 0 0 1 .4 2 4 4 0 1 1 4.2 3L0 0",
+            ),
+            ("M0 0A2 2 0 010e400 2", "M0 0A2 2 0 0 1 0 2"),
+        ] {
+            let expected = svg_path_object_bbox(separated)
+                .expect("valid separated arc")
+                .expect("arc bounds");
+            assert_eq!(
+                svg_path_object_bbox(compact),
+                Ok(Some(expected)),
+                "{compact}"
+            );
+        }
+        for invalid in [
+            "02.5 1",
+            "20.5 1",
+            "-01 2 1",
+            "0.5 2 1",
+            "01e1 2",
+            "01. 2",
+            "01.5",
+            "011e999 2",
+        ] {
+            assert!(
+                svg_path_object_bbox(&format!("M0 0A3 3 0 {invalid}")).is_err(),
+                "{invalid}"
+            );
         }
     }
 
