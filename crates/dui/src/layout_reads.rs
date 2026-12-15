@@ -125,6 +125,8 @@ struct Context<'a> {
     /// Elements with an own unknown, with the first reason and the reach of that unknown.
     unknowns: BTreeMap<String, (String, Taint)>,
     independent_grids: BTreeSet<String>,
+    /// Auto-placed items whose row starts cannot depend on later rows.
+    flow_rows: BTreeMap<String, usize>,
     no_effect_cache: BTreeMap<String, std::collections::BTreeSet<String>>,
     proofs: BTreeMap<String, Proof>,
 }
@@ -2382,6 +2384,9 @@ impl<'a> Context<'a> {
                 && unknown_item != unknown
                 && self.independent_grids.contains(&parent)
             {
+                continue;
+            }
+            if unknown_item != unknown && self.later_flow_row(&parent, &unknown_item, read_item) {
                 continue;
             }
             if self.sibling_dependency(&parent, &unknown_item, read_item) {
@@ -4661,6 +4666,7 @@ pub(crate) fn measurement_boxes(
         local_proofs: BTreeMap::new(),
         unknowns: BTreeMap::new(),
         independent_grids: BTreeSet::new(),
+        flow_rows: BTreeMap::new(),
         no_effect_cache: BTreeMap::new(),
         proofs: BTreeMap::new(),
     };
@@ -4674,6 +4680,7 @@ pub(crate) fn measurement_boxes(
             .cloned()
             .collect();
         ctx.recheck_grid_dependents();
+        ctx.flow_rows = ctx.ordered_flow_rows();
     }
     let flow_boxes = ctx.verify_scroll_flows();
     let ids = ctx
@@ -4816,6 +4823,7 @@ mod tests {
             local_proofs: BTreeMap::new(),
             unknowns: BTreeMap::new(),
             independent_grids: BTreeSet::new(),
+            flow_rows: BTreeMap::new(),
             no_effect_cache: BTreeMap::new(),
             proofs: BTreeMap::new(),
         }

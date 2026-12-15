@@ -7553,6 +7553,14 @@ const outputReads = (selectedSnapshot?.measurementReads ?? measurementReads).map
   }
   return read;
 });
+// A line breaker can measure a separator only after obtaining word
+// widths. Shape both runs independently in the same live font batch.
+// Observed strings take priority under the existing dictionary cap.
+if (repeatedProbePaths.size && probeTexts.size) {
+  for (const separator of [' ', '\u00a0']) {
+    if (probeTexts.size < 256) probeTexts.add(separator);
+  }
+}
 const result = {
   textProbes: repeatedProbePaths.size ? { paths: [...repeatedProbePaths], texts: [...probeTexts] } : undefined,
   readTimeSnapshot: readTimeSnapshot && dimensionWrites.length ? readTimeSnapshot : undefined,

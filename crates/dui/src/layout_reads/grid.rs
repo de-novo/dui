@@ -2,6 +2,7 @@
 //! and placement are already determined without its intrinsic contribution.
 use super::{Context, Proof, horizontal_axis, keyword_is_auto, sm, style_value};
 use sm::{GridTrack, LengthUnit, StyleProperty as P, StyleValue as V};
+use std::collections::{BTreeMap, BTreeSet};
 
 fn zero(value: Option<&V>) -> bool {
     matches!(
@@ -220,5 +221,242 @@ impl Context<'_> {
             visible += 1;
         }
         visible >= 2 && (pinned == visible || (pinned == 0 && visible <= tracks.len()))
+    }
+}
+
+impl Context<'_> {
+    // A definite height, a scrollport or a flex item that can shrink below
+    // its contents can turn a later contribution into negative free space.
+    // Require an auto-height path back to the root. A viewport minimum on
+    // the outer stack can add space, but cannot shrink earlier items.
+    fn content_height_path(&self, id: &str) -> bool {
+        for key in self.chain(id) {
+            let entry = &self.elements[&key];
+            let style = |p| style_value(entry.element, p);
+            if !self.grid_flow_box(&key)
+                || !keyword_is_auto(style(P::Height))
+                || style(P::MaxHeight).is_some()
+                || self.overflow_values(&key) != ("visible", "visible")
+                || !matches!(self.display(&key), Some("block" | "flex" | "grid"))
+                || (key != id && self.display(&key) == Some("grid"))
+            {
+                return false;
+            }
+            if self.display(&key) == Some("flex")
+                && (!matches!(self.style_keyword(&key, P::Wrap), None | Some("nowrap"))
+                    || !matches!(
+                        self.style_keyword(&key, P::JustifyContent),
+                        None | Some("normal" | "start" | "flex-start")
+                    )
+                    || !matches!(
+                        self.style_keyword(&key, P::Direction),
+                        None | Some("column" | "row")
+                    ))
+            {
+                return false;
+            }
+            let Some(parent) = entry.parent.as_deref() else {
+                return entry.element.tag == "html";
+            };
+            if self.display(parent) == Some("flex")
+                && self.style_keyword(parent, P::Direction) == Some("column")
+                && (!keyword_is_auto(style(P::MinHeight))
+                    || !(keyword_is_auto(style(P::FlexBasis))
+                        || matches!(
+                            style(P::FlexBasis),
+                            Some(V::Length {
+                                unit: LengthUnit::Percent,
+                                value: 0.0
+                            })
+                        )))
+            {
+                return false;
+            }
+        }
+        false
+    }
+
+    // CSS Grid §8.5 and §11. With independent columns and auto rows,
+    // row-major, non-spanning items contribute only to their own row.
+    // A regular flex column uses the same ordering, one item per row.
+    fn flow_rows_for(&self, id: &str) -> Option<Vec<(String, usize)>> {
+        let entry = &self.elements[id];
+        let style = |p| style_value(entry.element, p);
+        let grid = self.display(id) == Some("grid");
+        if !(grid
+            || self.display(id) == Some("flex")
+                && self.style_keyword(id, P::Direction) == Some("column"))
+            || entry.has_text
+            || entry.element.children.len() < 2
+            || !self.content_height_path(id)
+            || [P::Gap, P::RowGap].into_iter().any(|p| {
+                matches!(
+                    style(p),
+                    Some(V::Length {
+                        unit: LengthUnit::Percent,
+                        ..
+                    })
+                )
+            })
+        {
+            return None;
+        }
+        let columns = if grid {
+            let parent = entry.parent.as_deref()?;
+            // The grid stretches across a size-independent flex column.
+            if self.display(parent) != Some("flex")
+                || self.style_keyword(parent, P::Direction) != Some("column")
+                || !self.independent_flow_width(parent)
+                || !stretch(style_value(self.elements[parent].element, P::AlignItems))
+                || !keyword_is_auto(style(P::AlignSelf))
+                || !keyword_is_auto(style(P::Width))
+                || !keyword_is_auto(style(P::MinHeight))
+                || !keyword_is_auto(style(P::FlexBasis))
+                || !matches!(style(P::Grow), None | Some(V::Number { value: 0.0 }))
+                || [P::MarginStart, P::MarginEnd]
+                    .into_iter()
+                    .any(|p| style(p).is_some() && keyword_is_auto(style(p)))
+                || [
+                    P::GridAutoFlow,
+                    P::GridAutoColumns,
+                    P::GridAutoRows,
+                    P::GridTemplateRows,
+                    P::GridColumnMinimum,
+                ]
+                .into_iter()
+                .any(|p| style(p).is_some())
+                || !stretch(style(P::JustifyContent))
+                || !stretch(style(P::AlignContent))
+                || !stretch(style(P::AlignItems))
+            {
+                return None;
+            }
+            match style(P::GridTemplateColumns) {
+                None => 1,
+                Some(V::Tracks { tracks })
+                    if !tracks.is_empty() && tracks.iter().all(independent_track) =>
+                {
+                    tracks.len()
+                }
+                _ => return None,
+            }
+        } else {
+            if !self.independent_flow_width(id) {
+                return None;
+            }
+            1
+        };
+        let mut rows = Vec::new();
+        let (mut row, mut col) = (0, 0);
+        for child in &entry.element.children {
+            let sm::Node::Element(item) = child else {
+                return None;
+            };
+            if self
+                .local_proofs
+                .get(&item.id)
+                .is_some_and(|p| p.proof == Proof::Hidden)
+            {
+                continue;
+            }
+            let field = |p| style_value(item, p);
+            if !self.grid_flow_box(&item.id)
+                || self.box_parents.get(&item.id).map(String::as_str) != Some(id)
+                || [P::Order, P::GridRowStart, P::GridRowEnd, P::GridRowSpan]
+                    .into_iter()
+                    .any(|p| field(p).is_some())
+                || !keyword_is_auto(field(P::AlignSelf))
+                || !matches!(self.display(&item.id), Some("block" | "flex" | "grid"))
+                || !grid
+                    && (!matches!(field(P::Grow), None | Some(V::Number { value: 0.0 }))
+                        || !keyword_is_auto(field(P::FlexBasis))
+                        || [P::Height, P::MinHeight, P::MaxHeight]
+                            .into_iter()
+                            .any(|p| {
+                                matches!(
+                                    field(p),
+                                    Some(V::Length {
+                                        unit: LengthUnit::Percent,
+                                        ..
+                                    })
+                                )
+                            })
+                        || [P::MarginTop, P::MarginBottom]
+                            .into_iter()
+                            .any(|p| field(p).is_some() && keyword_is_auto(field(p))))
+            {
+                return None;
+            }
+            let span = match field(P::GridColumnSpan) {
+                None => 1,
+                Some(V::Number { value })
+                    if grid
+                        && value.fract() == 0.0
+                        && *value >= 1.0
+                        && *value <= columns as f64 =>
+                {
+                    *value as usize
+                }
+                _ => return None,
+            };
+            // The cascade preserves the two original longhands alongside
+            // the composed span. A definite line still pins placement.
+            if [P::GridColumnStart, P::GridColumnEnd].into_iter().any(|p| {
+                !keyword_is_auto(field(p))
+                    && field(p).and_then(dui_css::value::numeric_grid_span) != Some(span as f64)
+            }) {
+                return None;
+            }
+            if col + span > columns {
+                row += 1;
+                col = 0;
+            }
+            rows.push((item.id.clone(), row));
+            col += span;
+        }
+        Some(rows)
+    }
+
+    pub(super) fn ordered_flow_rows(&self) -> BTreeMap<String, usize> {
+        // Only a common ancestor of an unknown and a read can split their
+        // paths. Stop at a visited prefix on large, deeply nested pages.
+        let mut visited = BTreeSet::new();
+        let mut rows = BTreeMap::new();
+        for id in self.unknowns.keys() {
+            let mut child = id;
+            while let Some(parent) = self.elements[child].parent.as_ref() {
+                if !visited.insert(parent) {
+                    break;
+                }
+                if let Some(items) = self.flow_rows_for(parent) {
+                    rows.extend(items);
+                }
+                child = parent;
+            }
+        }
+        rows
+    }
+
+    pub(super) fn later_flow_row(&self, parent: &str, later: &str, earlier: &str) -> bool {
+        let (Some(a), Some(b)) = (self.flow_rows.get(earlier), self.flow_rows.get(later)) else {
+            return false;
+        };
+        if b <= a {
+            return false;
+        }
+        // An implicit auto column still consults intrinsic contributions.
+        // A clipped, stretching item with an automatic minimum contributes
+        // no content minimum and cannot force the column wider.
+        if self.display(parent) == Some("grid")
+            && style_value(self.elements[parent].element, P::GridTemplateColumns).is_none()
+        {
+            let item = self.elements[later].element;
+            return self.overflow_values(later) == ("hidden", "hidden")
+                && stretch(style_value(self.elements[parent].element, P::JustifyItems))
+                && [P::Width, P::MinWidth, P::JustifySelf]
+                    .into_iter()
+                    .all(|p| keyword_is_auto(style_value(item, p)));
+        }
+        true
     }
 }
