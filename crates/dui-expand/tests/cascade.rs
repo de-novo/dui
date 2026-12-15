@@ -6444,6 +6444,42 @@ fn runtime_inline_border_shorthand_applies_omitted_style_resets() {
 }
 
 #[test]
+fn inline_grid_object_does_not_create_an_auto_fit_minimum_for_explicit_tracks() {
+    use sm::StyleProperty as P;
+    for (raw, typed) in [
+        ("2rem repeat(3, minmax(0px,1fr))", true),
+        ("2rem repeat(3, minmax(0px,1fr)) !important", false),
+        ("var(--missing)", false),
+    ] {
+        let mut node = element("target@0", "div", "", vec![], vec![]);
+        node["props"]["style"] = json!({
+            "kind":"object","properties":{"gridTemplateColumns":{"kind":"literal","value":raw}}
+        });
+        let root = element("root@0", "section", "shell", vec![node], vec![]);
+        let width = width_rule("r1", json!({"compounds":[class(&["shell"])]}), 1, 300.0);
+        let expanded = expand(&model(root, vec![width], vec![]), Some(800.0));
+        let el = target(&expanded.model);
+        let tracks = grid_style_value(&el, P::GridTemplateColumns);
+        if typed {
+            assert!(
+                matches!(tracks, Some(sm::StyleValue::Tracks{tracks}) if tracks.len()==4),
+                "{tracks:?}"
+            );
+            assert!(grid_style_value(&el, P::GridColumnMinimum).is_none());
+        } else {
+            assert!(
+                matches!(tracks, Some(sm::StyleValue::Unresolved { .. })),
+                "{raw} {tracks:?}"
+            );
+            assert!(matches!(
+                grid_style_value(&el, P::GridColumnMinimum),
+                Some(sm::StyleValue::Unresolved { .. })
+            ));
+        }
+    }
+}
+
+#[test]
 fn runtime_inline_camel_case_string_keeps_css_declaration_source() {
     let mut target_node = element("target@0", "span", "", vec![], vec![]);
     target_node["props"]["style"] = json!({

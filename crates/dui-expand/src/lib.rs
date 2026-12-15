@@ -5754,7 +5754,12 @@ impl<'a> Expander<'a> {
                         .iter()
                         .chain(declaration.omitted_longhand_resets.iter())
                     {
-                        for property in dui_css::properties::affected(&longhand.css_property) {
+                        let properties = if runtime_decides {
+                            dui_css::properties::affected(&longhand.css_property)
+                        } else {
+                            dui_css::properties::projected(&longhand.css_property, &longhand.value)
+                        };
+                        for property in properties {
                             let value = if runtime_decides {
                                 sm::StyleValue::Unresolved {
                                     text: raw_value.to_owned(),

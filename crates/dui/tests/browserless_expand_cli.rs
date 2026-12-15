@@ -10135,6 +10135,70 @@ host.style.setProperty('--track', ASSIGNMENT);
 }
 
 #[test]
+fn inline_grid_tracks_preserve_measurable_siblings_and_important_winners() {
+    for (rule, expected) in [
+        (
+            "grid-template-columns:repeat(auto-fit,minmax(90px,1fr))!important",
+            "138,138,20",
+        ),
+        ("", "36,10,20"),
+        (
+            "grid-template-columns:repeat(auto-fit,minmax(90px,1fr))",
+            "36,10,20",
+        ),
+        (
+            "grid-template-columns:60px repeat(24,1fr)!important",
+            "60,9,20",
+        ),
+    ] {
+        let html = r#"<!doctype html><html><head><style>
+body{margin:0}main{display:grid;width:276px;height:20px;RULE}
+</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#.replace("RULE",rule);
+        let script = r#"
+const host = document.querySelector('main');
+host.innerHTML = '<div></div><div></div>';
+host.after(document.createElement('aside'));
+host.style.gridTemplateColumns = '2.25rem repeat(24,minmax(0px, 1fr))';
+host.dataset.result = [host.firstChild.offsetWidth,host.lastChild.offsetWidth,host.nextSibling.offsetTop].join(',');
+"#;
+        let directory = tempfile::tempdir().expect("fixture");
+        let root = directory.path();
+        write_document_app_fixture(root, &html, &html, script, &[]);
+        let path = root.join("report.json");
+        let out = root.join("expanded.json");
+        let (response, stderr) = run_document_app_expand(
+            root,
+            "index.html#document",
+            &out,
+            &["--execution-report", path.to_str().expect("path")],
+        );
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{stderr} {response}"
+        );
+        let report = report_json(&path);
+        let expanded = expanded_root(&out, "index.html#document");
+        let main = find_element_by_tag(&expanded, "main").expect("main");
+        assert_eq!(
+            !style_entries(main, "gridColumnMinimum").is_empty(),
+            rule.contains("auto-fit") && rule.ends_with("!important"),
+            "{rule} {:?}",
+            style_entries(main, "gridTemplateColumns")
+        );
+        assert!(
+            report["html"]
+                .as_str()
+                .expect("html")
+                .contains(&format!("data-result=\"{expected}\"")),
+            "{rule} {} {}",
+            report["html"],
+            report["measurementReads"]
+        );
+        assert_eq!(report["measurementReads"]["nonFiniteAnswers"]["count"], 0);
+    }
+}
+
+#[test]
 fn executed_screen_matches_inherited_device_sizes_and_clipped_icon_geometry() {
     let html = r#"<!doctype html><html><head><style>
 body { margin: 0 }

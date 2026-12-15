@@ -421,7 +421,7 @@ fn inline_style_declarations(
             .iter()
             .chain(declaration.omitted_longhand_resets.iter())
         {
-            for property in model_properties(&longhand.css_property) {
+            for property in model_properties(&longhand.css_property, &longhand.value) {
                 emitted = true;
                 let value =
                     if dui_core::source_model::accepts_style_value(property, &longhand.value) {
@@ -512,8 +512,11 @@ fn length_unit_text(unit: m::LengthUnit) -> &'static str {
     }
 }
 
-fn model_properties(css_property: &str) -> Vec<m::StyleProperty> {
+fn model_properties(css_property: &str, value: &m::StyleValue) -> Vec<m::StyleProperty> {
     use m::StyleProperty as P;
+    if css_property == "grid-template-columns" {
+        return dui_css::properties::projected(css_property, value);
+    }
     let mut out: Vec<P> = DIRECT
         .iter()
         .filter_map(|(name, property)| (*name == css_property).then_some(*property))
@@ -614,14 +617,7 @@ impl Build<'_> {
                     .iter()
                     .chain(declaration.omitted_longhand_resets.iter())
                 {
-                    let properties = if longhand.css_property == "grid-template-columns"
-                        && matches!(longhand.value, m::StyleValue::Tracks { .. })
-                    {
-                        vec![m::StyleProperty::GridTemplateColumns]
-                    } else {
-                        model_properties(&longhand.css_property)
-                    };
-                    for property in properties {
+                    for property in model_properties(&longhand.css_property, &longhand.value) {
                         if !seen.insert((longhand.css_property.clone(), property)) {
                             continue;
                         }
@@ -2230,6 +2226,37 @@ mod tests {
         unsafe {
             std::env::remove_var("DUI_REMOTE_CACHE");
             std::env::remove_var("DUI_OFFLINE");
+        }
+    }
+
+    #[test]
+    fn inline_grid_projection_depends_on_the_typed_value() {
+        use m::StyleProperty as P;
+        let location = m::Location {
+            file: "index.html".into(),
+            line: 1,
+            column: 1,
+            start: 0,
+            end: 1,
+        };
+        let read = |raw: &str| {
+            inline_style_declarations(&format!("grid-template-columns:{raw}"), &location).0
+        };
+        let explicit = read("2.25rem repeat(24, minmax(0px, 1fr)) !important");
+        assert_eq!(explicit.len(), 1);
+        assert_eq!(explicit[0].property, P::GridTemplateColumns);
+        assert_eq!(explicit[0].important, Some(true));
+        assert!(matches!(&explicit[0].value, m::StyleValue::Tracks{tracks} if tracks.len()==25));
+        for raw in ["repeat(auto-fit,minmax(90px,1fr))", "var(--unknown)"] {
+            let style = read(raw);
+            assert!(
+                style.iter().any(|s| s.property == P::GridColumnMinimum),
+                "{raw} {style:?}"
+            );
+            assert!(
+                style.iter().any(|s| s.property == P::GridTemplateColumns),
+                "{raw} {style:?}"
+            );
         }
     }
 
