@@ -12,7 +12,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { assess, collect, inputEvidence, plan, summarize } from "./viewer-coverage.mts";
-import { digest, replay, replayArgs } from "./viewer-replay.mts";
+import { digest, executionCause, replay, replayArgs } from "./viewer-replay.mts";
 
 const app = { id: "sample", map: "map.json", language: "en" };
 const page = {
@@ -405,6 +405,63 @@ test("an incomplete resource and a missing method stay distinct from a route mis
     "build",
   );
   assert.equal("reason" in missing && missing.reason, "missing-method:scrollTo");
+});
+
+test("CLI execution causes stay bounded, independent of untrusted script paths", () => {
+  const prefix = "execution-input-missing: static document script evidence is unsupported: ";
+  const reason =
+    prefix +
+    "script src is outside the document origin: https://example.invalid/private; " +
+    prefix +
+    "an import map makes the module graph unproven";
+  assert.equal(executionCause(reason), "script-origin");
+  assert.equal(executionCause("unrelated " + reason), undefined);
+  assert.equal(executionCause(null), undefined);
+  assert.equal(
+    executionCause(
+      "execution-input-missing: static document script evidence is unavailable: cannot parse HTML document completely",
+    ),
+    "incomplete-html",
+  );
+  assert.equal(executionCause(prefix + "script src /private: missing"), "script-file");
+  assert.equal(
+    executionCause(
+      prefix + "an asynchronous or deferred classic script has no proven execution order",
+    ),
+    "script-order",
+  );
+  assert.equal(
+    executionCause(
+      "execution-input-missing: the server-rendered shell has no serialized boot-data contract",
+    ),
+    "missing-boot-data",
+  );
+  assert.equal(
+    executionCause(
+      "execution-proof-missing: document scripts did not only mutate the shipped markup",
+    ),
+    "unproven-document-mutation",
+  );
+  const result = assess(
+    item,
+    {
+      ...raw,
+      status: "execution-failed",
+      failure: "execution-input-missing",
+      executionCause: executionCause(reason),
+    },
+    paths,
+    "build",
+  );
+  assert.equal(result.execution, "blocked");
+  assert.equal("reason" in result && result.reason, "execution-input-missing");
+  const rows = [390, 768, 1440].map((width) => ({ ...result, app: "sample", width }));
+  const summary = summarize([...rows, { ...rows[0], executionCause: "private" }]);
+  assert.deepEqual(
+    summary.blockers.find((b) => b.reason === "execution:script-origin"),
+    { reason: "execution:script-origin", apps: ["sample"], flows: 1, cases: 3 },
+  );
+  assert.ok(!JSON.stringify([result, summary]).includes("private"));
 });
 
 test("only declared expectations count, independently of execution and layout", () => {

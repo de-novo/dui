@@ -73,6 +73,53 @@ export function replayArgs(
     ...(timeMs === undefined ? [] : ["--execute-time-ms", String(timeMs)]),
   ];
 }
+// CLI failure messages may embed untrusted paths and URLs. Classify only
+// the leading CLI-owned text. Never split the payload into more diagnoses.
+const scriptEvidence = "execution-input-missing: static document script evidence is unsupported: ";
+const prefixes = [
+  [
+    "execution-input-missing: static document script evidence is unavailable: cannot parse HTML document completely",
+    "incomplete-html",
+  ],
+  [scriptEvidence + "script src is outside the document origin: ", "script-origin"],
+  [scriptEvidence + "script src ", "script-file"],
+  [
+    scriptEvidence + "an asynchronous or deferred classic script has no proven execution order",
+    "script-order",
+  ],
+  [scriptEvidence + "an import map makes the module graph unproven", "script-import-map"],
+  [
+    "execution-input-missing: the server-rendered shell has no serialized boot-data contract",
+    "missing-boot-data",
+  ],
+  [
+    "execution-input-missing: a module entry requires the client boot-data contract",
+    "missing-boot-data",
+  ],
+  [
+    "execution-input-missing: a same-origin document script could not be executed",
+    "script-execution",
+  ],
+  [
+    "execution-proof-missing: document scripts did not only mutate the shipped markup",
+    "unproven-document-mutation",
+  ],
+  [
+    "execution-proof-missing: the executed tree does not contain the requested component root with source-map, component-marker, or entry-mount provenance",
+    "unproven-component-root",
+  ],
+] as const;
+
+export function executionCause(reason: unknown) {
+  return typeof reason === "string"
+    ? prefixes.find(([prefix]) => reason.startsWith(prefix))?.[1]
+    : undefined;
+}
+
+export function knownExecutionCause(code: unknown) {
+  return prefixes.find(([, name]) => name === code)?.[1];
+}
+
 export async function replay(
   binary: string,
   model: string,
@@ -123,10 +170,15 @@ export async function replay(
     const summary = JSON.parse(stdout);
     const failure =
       summary.execution?.resourceLimit ?? summary.execution?.reason?.match(/^([a-z-]+):/)?.[1];
+    const cause =
+      summary.execution?.status === "execution-failed" && !summary.execution.resourceLimit
+        ? executionCause(summary.execution.reason)
+        : undefined;
     return {
       job,
       elapsedMs: Math.round(performance.now() - started),
       failure,
+      ...(cause ? { executionCause: cause } : {}),
       component: summary.component,
       status: summary.execution?.status ?? "unknown",
       verification: summary.execution?.verification?.reason,

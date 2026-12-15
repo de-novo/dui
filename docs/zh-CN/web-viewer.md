@@ -117,6 +117,8 @@ node scripts/viewer-coverage.mts --summary coverage.json
 
 `summary.projects` 区分路径和用例。`missingScreenChecks` 统计未执行标题、控件或链接检查的用例，包括仅检查源文件的情况。`matchedScreenChecks` 要求此类页面检查及全部已声明的预期值都匹配。请另行查看 `withBlockers`。`freshElapsedMs` 汇总新执行的耗时，并行任务的时间可能重叠。
 
+被阻止的回放可包含 `executionCause`。摘要保留原始失败原因，并按 `execution:` 前缀分组，区分 HTML 解析不完整、脚本来源、文件可用性、执行顺序、导入映射、脚本执行、启动数据、文档变更和组件来源。仅当消息开头的第一条诊断可识别时才分类。分类中不包含脚本 URL 或路径，也不计为执行成功。
+
 用 `heading` 指定一个必须存在的 `h1`，或用 `headings` 按文档顺序列出全部预期的 `h1` 文本，列表不能为空。列表保留重复标题，先拼接行内文本再归一化空白。标题缺失、多出或顺序改变都会导致检查失败。两种形式都使用相同的内容过滤器排除隐藏的子树。像素可见性仍需单独验证。
 
 每个应用使用 `dui map` 的 JSON 输出。路径相对于规范文件。对于独立静态构建，请将 `root` 指向提供服务的目录。默认使用归档中的 `browserless-next`。报告记录模型和构建的 SHA-256 摘要。将 `build` 设为已记录的构建摘要即可要求匹配。添加 `times: [500]` 可在组合状态之外回放提供的时间点（毫秒）。已映射单元格的语言优先于 `language`。还可指定预期源文件（`source`）和必需的元素名称（`controls`）。
