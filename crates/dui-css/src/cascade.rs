@@ -3022,6 +3022,32 @@ pub fn expand_declaration(
     from: m::StyleSource,
 ) -> m::BuiltCssDeclaration {
     let name = crate::properties::canonical_property_name(name);
+    // An empty value never matches a standard property's grammar, so the declaration is
+    // invalid at parse time (CSS Syntax 3 §5.4.6, CSS Cascade 4 §3). Keep the evidence
+    // as unresolved with the declaration text, never as an empty value.
+    if !name.starts_with("--") && value.trim().is_empty() {
+        let text = if from.text.trim().is_empty() {
+            format!("{name}:")
+        } else {
+            from.text.clone()
+        };
+        let targets: Vec<String> = shorthand_targets(name)
+            .map(|props| props.iter().map(|p| (*p).to_owned()).collect())
+            .unwrap_or_else(|| vec![name.to_owned()]);
+        return m::BuiltCssDeclaration {
+            css_property: name.into(),
+            important,
+            longhands: targets
+                .into_iter()
+                .map(|css_property| m::BuiltCssLonghand {
+                    css_property,
+                    value: raw_unresolved(&text, "Empty CSS declaration value is invalid"),
+                })
+                .collect(),
+            omitted_longhand_resets: Vec::new(),
+            from,
+        };
+    }
     let mut longhands = Vec::new();
     let mut resets = Vec::new();
     let sides = ["top", "right", "bottom", "left"];
@@ -3787,6 +3813,40 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn empty_standard_declaration_value_keeps_declaration_text_as_unresolved() {
+        let location = m::Location {
+            file: "index.html".into(),
+            line: 1,
+            column: 1,
+            start: 0,
+            end: 1,
+        };
+        let from = |text: &str| m::StyleSource {
+            syntax: m::StyleSyntax::Inline,
+            text: text.into(),
+            location: location.clone(),
+        };
+        for (name, value, text, expected, targets) in [
+            ("width", "", "width: ;", "width: ;", 1),
+            ("height", "  ", "", "height:", 1),
+            ("padding", "", "padding: ;", "padding: ;", 4),
+        ] {
+            let declaration = expand_declaration(name, value, false, from(text));
+            assert_eq!(declaration.longhands.len(), targets, "{name}");
+            assert!(declaration.omitted_longhand_resets.is_empty());
+            for longhand in &declaration.longhands {
+                match &longhand.value {
+                    m::StyleValue::Unresolved { text, reason, .. } => {
+                        assert_eq!(text, expected);
+                        assert_eq!(reason, "Empty CSS declaration value is invalid");
+                    }
+                    other => panic!("{name}: expected unresolved, got {other:?}"),
+                }
+            }
+        }
+    }
 
     #[test]
     fn default_namespace_qualifies_every_compound_of_later_rules() {
