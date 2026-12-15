@@ -318,6 +318,7 @@ fn expand_command_with_os_language(
     let mut font_size: Option<f64> = None;
     let mut out_path: Option<&Path> = None;
     let mut cascade_report_path: Option<&Path> = None;
+    let mut omit_expansion_report = false;
     let mut media = dui_expand::MediaEnvironment::default();
     let mut cli_language: Option<String> = None;
     let mut cli_resources: Vec<(String, dui_expand::ResourceAvailability)> = Vec::new();
@@ -371,6 +372,8 @@ fn expand_command_with_os_language(
                     .parse::<f64>()
                     .map_err(|_| failure(2, "invalid --font-size"))?,
             );
+        } else if arg == "--omit-expansion-report" {
+            omit_expansion_report = true;
         } else if arg == "--out" {
             let Some(value) = iter.next() else {
                 return Err(failure(2, "missing value for --out"));
@@ -537,9 +540,12 @@ fn expand_command_with_os_language(
         } else {
             return Err(failure(
                 2,
-                "expected expand MODEL (--component ID | --screen ID) [--inputs FILE] [--state NAME] [--width PX] [--height PX] [--font-size PX] [--media-env NAME=VALUE] [--language TAG] [--resource-availability RESOURCE=STATE] [--out FILE] [--cascade-report FILE] [--execute …]",
+                "expected expand MODEL (--component ID | --screen ID) [--inputs FILE] [--state NAME] [--width PX] [--height PX] [--font-size PX] [--media-env NAME=VALUE] [--language TAG] [--resource-availability RESOURCE=STATE] [--out FILE [--omit-expansion-report]] [--cascade-report FILE] [--execute …]",
             ));
         }
+    }
+    if omit_expansion_report && out_path.is_none() {
+        return Err(failure(2, "--omit-expansion-report requires --out"));
     }
     if execute.asset_prefix.is_some() && !execute.enabled {
         return Err(failure(
@@ -724,8 +730,11 @@ fn expand_command_with_os_language(
             let model =
                 serde_json::to_value(&expanded.model).map_err(|e| failure(3, &e.to_string()))?;
             drop(expanded.model);
-            let report =
-                serde_json::to_value(&expanded.report).map_err(|e| failure(3, &e.to_string()))?;
+            let report = if omit_expansion_report {
+                Value::Null
+            } else {
+                serde_json::to_value(&expanded.report).map_err(|e| failure(3, &e.to_string()))?
+            };
             let cascade = cascade_report_path.map(|_| expanded.report.built_css_cascade);
             (model, report, cascade)
         }
@@ -775,7 +784,7 @@ fn expand_command_with_os_language(
         serde_json::to_writer_pretty(&mut writer, &expanded_model)
             .map_err(|e| failure(3, &e.to_string()))?;
         writer.flush().map_err(|e| failure(3, &e.to_string()))?;
-        Ok(json!({
+        let mut summary = json!({
             "status": "ok",
             "component": component,
             "output": out_path,
@@ -795,7 +804,6 @@ fn expand_command_with_os_language(
                     entry
                 },
             ),
-            "report": expanded_report,
             "materializedImages": {
                 "linked": materialized.linked,
                 "copied": materialized.copied,
@@ -807,7 +815,11 @@ fn expand_command_with_os_language(
                 "bytes": materialized_fonts.bytes,
             },
             "materializedRemoteResources": materialized_remote,
-        }))
+        });
+        if !omit_expansion_report {
+            summary["report"] = expanded_report;
+        }
+        Ok(summary)
     } else {
         let text = serde_json::to_string_pretty(&expanded_model)
             .map_err(|e| failure(3, &e.to_string()))?;
