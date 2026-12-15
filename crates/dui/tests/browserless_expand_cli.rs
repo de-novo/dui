@@ -10135,6 +10135,73 @@ host.style.setProperty('--track', ASSIGNMENT);
 }
 
 #[test]
+fn fit_minimum_is_proven_only_for_an_unconstrained_nowrap_row_label() {
+    for (width, extra, text, known) in [
+        (40, "", "Several words", true),
+        (240, "", "Several words", true),
+        (40, "white-space:normal", "Several words", false),
+        (40, "width:20px", "Several words", false),
+        (40, "max-width:20px", "Several words", false),
+        (40, "overflow:hidden", "Several words", false),
+        (40, "aspect-ratio:2", "Several words", false),
+        (40, "", "Several <span>words</span>", false),
+        (40, "position:absolute", "Several words", false),
+    ] {
+        let html = format!(
+            r#"<!doctype html><html><head><style>
+body{{margin:0}}main{{display:flex;width:{width}px}}
+div{{display:inline-flex;min-width:fit-content;white-space:nowrap;flex:1;font:16px/20px monospace;{extra}}}
+</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#
+        );
+        let script = format!(
+            r#"
+const main = document.querySelector('main');
+main.innerHTML = '<div>{text}</div>';
+main.dataset.width = main.firstChild.offsetWidth;
+"#
+        );
+        let directory = tempfile::tempdir().expect("fixture");
+        let root = directory.path();
+        write_document_app_fixture(root, &html, &html, &script, &[]);
+        let path = root.join("report.json");
+        let out = root.join("expanded.json");
+        let (response, stderr) = run_document_app_expand(
+            root,
+            "index.html#document",
+            &out,
+            &["--execution-report", path.to_str().expect("path")],
+        );
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{stderr} {response}"
+        );
+        let report = report_json(&path);
+        let expanded = expanded_root(&out, "index.html#document");
+        let label = find_element_by_tag(&expanded, "div").expect("label");
+        let style = style_entries(label, "minWidth");
+        assert_eq!(
+            style.last().expect("minimum")["value"]["value"],
+            "fit",
+            "{style:?}"
+        );
+        let read = &report["measurementReads"]["reads"][0];
+        assert_eq!(
+            read["status"],
+            if known { "known" } else { "unknown" },
+            "{width} {extra} {text} {read}"
+        );
+        if known {
+            let w = read["answer"].as_f64().expect("finite");
+            if width == 40 {
+                assert!(w > 40.0, "{w}");
+            } else {
+                assert_eq!(w, 240.0);
+            }
+        }
+    }
+}
+
+#[test]
 fn inline_grid_tracks_preserve_measurable_siblings_and_important_winners() {
     for (rule, expected) in [
         (

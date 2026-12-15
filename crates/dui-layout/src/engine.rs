@@ -325,6 +325,63 @@ impl ItemContext {
         }
     }
 
+    // CSS Sizing 3 and Flexbox 1 §4.5. For plain nowrap text the
+    // min-content and max-content widths coincide. A non-scrolling row
+    // item's automatic minimum is that same width when there is no
+    // preferred size, ratio transfer or maximum to clamp it.
+    fn resolve_fit_minimum(self, element: &sm::Element, style: &mut ComputedStyle) {
+        use sm::StyleProperty as P;
+        if self != Self::FlexRow || keyword(&style.values, P::MinWidth) != Some("fit") {
+            return;
+        }
+        let [sm::Node::Text(text)] = element.children.as_slice() else {
+            return;
+        };
+        if !matches!(
+            element.tag.as_str(),
+            "button" | "span" | "div" | "p" | "label"
+        ) || !matches!(
+            keyword(&style.values, P::Display),
+            Some("block" | "inline" | "inline-block" | "flex" | "inline-flex")
+        ) || keyword(&style.values, P::WhiteSpace) != Some("nowrap")
+            || !matches!(
+                keyword(&style.values, P::Position),
+                None | Some("static" | "relative")
+            )
+            || style.values.contains_key(&P::AspectRatio)
+            || !text.parts.iter().all(|part| {
+                matches!(
+                    part,
+                    sm::Expr::Literal {
+                        value: serde_json::Value::String(_)
+                    }
+                )
+            })
+            || style
+                .unresolved_values
+                .keys()
+                .copied()
+                .any(crate::style::property_affects_geometry)
+        {
+            return;
+        }
+        for (property, allowed) in [
+            (P::Width, "auto"),
+            (P::MaxWidth, "none"),
+            (P::OverflowX, "visible"),
+            (P::OverflowY, "visible"),
+        ] {
+            if style.values.contains_key(&property)
+                && keyword(&style.values, property) != Some(allowed)
+            {
+                return;
+            }
+        }
+        style
+            .unresolved
+            .retain(|entry| entry != crate::style::FIT_MINIMUM);
+    }
+
     // In normal block flow the automatic minimum inline size is zero.
     // Otherwise a solver can transfer min-height through the preferred ratio
     // and widen an explicitly sized block. Keep the ratio for auto heights.
@@ -5742,6 +5799,8 @@ impl<'a> Builder<'a> {
         parent: Option<NodeId>,
     ) -> Vec<NodeId> {
         let mut style = compute_style(&element.style, inherited, self.env);
+        self.child_item_context
+            .resolve_fit_minimum(element, &mut style);
         let parent_env = self.env;
         let is_root = !self.root_element_seen;
         self.root_element_seen = true;
@@ -10971,6 +11030,44 @@ mod tests {
             (height - expected).abs() < 0.001,
             "line-height: normal must keep shaped fallback metrics; expected {expected}, got {height}"
         );
+    }
+
+    #[test]
+    fn fit_minimum_depends_on_row_context_and_winning_values() {
+        use sm::StyleProperty as P;
+        for (direction, min, unknown) in [
+            ("row", "fit", false),
+            ("row-reverse", "fit", false),
+            ("column", "fit", true),
+            ("column", "auto", false),
+        ] {
+            let mut item = displayed(
+                element("label", "button", vec![text("copy", "Long label")]),
+                "inline-flex",
+            );
+            item.style.extend([
+                declaration(P::WhiteSpace, keyword("nowrap")),
+                declaration(P::MinWidth, keyword("fit")),
+                declaration(P::MinWidth, keyword(min)),
+                declaration(P::FlexBasis, px(0.0)),
+                declaration(P::Grow, sm::StyleValue::Number { value: 1.0 }),
+            ]);
+            let mut root = displayed(element("row", "div", vec![sm::Node::Element(item)]), "flex");
+            root.style.extend([
+                declaration(P::Direction, keyword(direction)),
+                declaration(P::Width, px(20.0)),
+            ]);
+            let tree = layout_test_tree(root);
+            let label = box_by_id(&tree, "label");
+            assert_eq!(
+                label.unresolved.iter().any(|s| s.starts_with("minWidth:")),
+                unknown,
+                "{direction} {min} {label:?}"
+            );
+            if direction != "column" {
+                assert!(label.width > 20.0, "{label:?}");
+            }
+        }
     }
 
     #[test]

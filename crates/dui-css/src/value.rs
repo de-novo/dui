@@ -1922,7 +1922,9 @@ pub fn size_value(property: P, raw: &str) -> Option<V> {
     if property == P::BorderWidth {
         return uniform_length(raw, 4, false);
     }
-    if raw.eq_ignore_ascii_case("fit-content") && matches!(property, P::Width | P::Height) {
+    if raw.eq_ignore_ascii_case("fit-content")
+        && matches!(property, P::Width | P::Height | P::MinWidth)
+    {
         return Some(V::Keyword {
             value: "fit".into(),
         });
