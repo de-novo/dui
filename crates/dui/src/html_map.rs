@@ -727,6 +727,166 @@ mod tests {
             .expect("groups");
         pages.groups[0].order.push(usize::MAX);
         assert!(m::validate(&corrupt).is_err());
+
+        let mut bad_offset = model.clone();
+        let pages = bad_offset
+            .document_style
+            .as_mut()
+            .and_then(|d| d.page_styles.as_mut())
+            .expect("groups");
+        let inline_source = pages
+            .sources
+            .iter_mut()
+            .find(|s| s.file == "inline.html")
+            .expect("inline source");
+        let saved_offset = inline_source.offset.expect("inline offset");
+        assert_eq!(inline_source.css, "p{width:62px}");
+        inline_source.offset = Some(m::PageStyleOffset {
+            byte: saved_offset.byte,
+            line: 0,
+            column: 1,
+        });
+        assert!(m::validate(&bad_offset).is_err());
+        assert!(dui_expand::select_page_styles(&mut bad_offset, "inline.html#document").is_err());
+
+        let mut css_offset = model.clone();
+        let pages = css_offset
+            .document_style
+            .as_mut()
+            .and_then(|d| d.page_styles.as_mut())
+            .expect("groups");
+        let linked_source = pages
+            .sources
+            .iter_mut()
+            .find(|s| s.file == "a.css")
+            .expect("linked source");
+        linked_source.offset = Some(m::PageStyleOffset {
+            byte: 0,
+            line: 1,
+            column: 1,
+        });
+        assert!(m::validate(&css_offset).is_err());
+    }
+
+    #[test]
+    fn inline_page_style_offsets_and_over_budget_degradation_expand_honestly() {
+        use dui_core::source_model as m;
+        let dir = tempfile::tempdir().expect("fixture");
+        let root = dir.path();
+        fs::write(root.join("ok.css"), "p { width: 24px }").expect("css");
+        let inline_html = "<!doctype html>\n<html><head><title>한글</title><style>p { width: 36px; }\nspan { height: 18px; }</style></head><body><p>A</p><span>B</span></body></html>";
+        fs::write(root.join("inline.html"), inline_html).expect("inline");
+        fs::write(
+            root.join("ok.html"),
+            "<!doctype html><html><head><title>OK</title><link rel=stylesheet href=ok.css></head><body><p>OK</p></body></html>",
+        )
+        .expect("ok");
+        let mut many_styles = String::new();
+        for i in 0..=m::PageStyles::MAX_SHEETS + 2 {
+            many_styles.push_str(&format!("<style>.s{i}{{width:1px}}</style>"));
+        }
+        many_styles.push_str("<style>p { width: 50px }</style>");
+        fs::write(
+            root.join("many.html"),
+            format!(
+                "<!doctype html><html><head><title>Many</title>{many_styles}</head><body><p>Many</p></body></html>"
+            ),
+        )
+        .expect("many");
+
+        let model = dui_lang_html::extract_directory(root, Path::new("."))
+            .expect("map")
+            .model;
+        let bytes = serde_json::to_vec(&model).expect("archive");
+        drop(dir);
+        let archived: m::SourceModel = serde_json::from_slice(&bytes).expect("read");
+        m::validate(&archived).expect("valid archive");
+
+        fn find_tag<'a>(n: &'a m::Node, tag: &str) -> Option<&'a m::Element> {
+            if let m::Node::Element(e) = n
+                && e.tag == tag
+            {
+                return Some(e);
+            }
+            n.children().into_iter().find_map(|c| find_tag(c, tag))
+        }
+
+        let expand = |component: &str| {
+            dui_expand::expand_model(
+                &archived,
+                &dui_expand::ExpandOptions {
+                    component: component.into(),
+                    values: Default::default(),
+                    viewport: None,
+                    root_font_size: None,
+                    settled_execution: false,
+                },
+            )
+            .expect("expand")
+            .model
+        };
+
+        let inline_expanded = expand("inline.html#document");
+        m::validate(&inline_expanded).expect("valid inline expanded");
+        let p_width = find_tag(&inline_expanded.components[0].root, "p")
+            .expect("p")
+            .style
+            .iter()
+            .find(|s| s.property == m::StyleProperty::Width)
+            .expect("width");
+        assert!(matches!(
+            p_width.value,
+            m::StyleValue::Length { value, .. } if (value - 36.0).abs() < f64::EPSILON
+        ));
+        let decl_start = inline_html.find("width: 36px").expect("width offset") as u32;
+        assert_eq!(p_width.from.location.file, "inline.html");
+        assert_eq!(p_width.from.location.line, 2);
+        assert_eq!(p_width.from.location.start, decl_start);
+        assert_eq!(
+            p_width.from.location.end,
+            decl_start + "width: 36px;".len() as u32
+        );
+        let span_height = find_tag(&inline_expanded.components[0].root, "span")
+            .expect("span")
+            .style
+            .iter()
+            .find(|s| s.property == m::StyleProperty::Height)
+            .expect("height");
+        assert_eq!(span_height.from.location.line, 3);
+        assert_eq!(span_height.from.location.column, 8);
+
+        let ok_expanded = expand("ok.html#document");
+        let ok_width = find_tag(&ok_expanded.components[0].root, "p")
+            .expect("p")
+            .style
+            .iter()
+            .find(|s| s.property == m::StyleProperty::Width)
+            .expect("width");
+        assert!(matches!(
+            ok_width.value,
+            m::StyleValue::Length { value, .. } if (value - 24.0).abs() < f64::EPSILON
+        ));
+
+        let many_expanded = expand("many.html#document");
+        m::validate(&many_expanded).expect("valid many expanded");
+        assert!(
+            many_expanded
+                .built_css_cascade
+                .as_ref()
+                .expect("cascade")
+                .unknown_sheets
+                .iter()
+                .any(|u| u.reason.contains("page stylesheet count budget exceeded"))
+        );
+        let many_p = find_tag(&many_expanded.components[0].root, "p").expect("p");
+        assert!(
+            !many_p.style.iter().any(|s| {
+                s.property == m::StyleProperty::Width
+                    && matches!(s.value, m::StyleValue::Length { .. })
+            }),
+            "over-budget page must not claim a proven width: {:?}",
+            many_p.style
+        );
     }
 
     #[test]

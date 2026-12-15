@@ -66,6 +66,60 @@ impl StylesheetFile {
     }
 }
 
+/// Owned CSS source parsed from a slice inside an enclosing document (such as an inline `<style>`),
+/// shifting reported source locations back to the enclosing file's byte, line, and column coordinates.
+pub struct OffsetStylesheetFile {
+    pub file: StylesheetFile,
+    pub byte: u32,
+    pub line: u32,
+    pub column: u32,
+}
+
+impl OffsetStylesheetFile {
+    pub fn new(file: StylesheetFile, byte: u32, line: u32, column: u32) -> Self {
+        Self {
+            file,
+            byte,
+            line,
+            column,
+        }
+    }
+
+    pub fn unshifted(file: StylesheetFile) -> Self {
+        Self {
+            file,
+            byte: 0,
+            line: 1,
+            column: 1,
+        }
+    }
+}
+
+impl Stylesheet for OffsetStylesheetFile {
+    fn path(&self) -> &str {
+        self.file.path()
+    }
+
+    fn src(&self) -> &str {
+        self.file.src()
+    }
+
+    fn tree(&self) -> &Tree {
+        self.file.tree()
+    }
+
+    fn loc(&self, node: Ast<'_>) -> Location {
+        let mut loc = self.file.loc(node);
+        if loc.line == 1 {
+            loc.column = self.column.saturating_add(loc.column.saturating_sub(1));
+        }
+        loc.line = self.line.saturating_add(loc.line.saturating_sub(1));
+        loc.start = self.byte.saturating_add(loc.start);
+        loc.end = self.byte.saturating_add(loc.end);
+        loc
+    }
+}
+
 pub fn parse_stylesheet(
     path: &str,
     src: String,
@@ -303,6 +357,50 @@ mod tests {
             table.model.match_limits.is_empty(),
             "{:?}",
             table.model.match_limits
+        );
+    }
+
+    #[test]
+    fn offset_stylesheet_shifts_first_and_subsequent_lines_and_bytes() {
+        let prefix = "<!doctype html>\n<html><head><title>한글</title><style>";
+        let css = "p { width: 10px; }\nspan { height: 20px; }";
+        let start = prefix.len() as u32;
+        let line = 2;
+        let column = prefix.rsplit('\n').next().expect("line").chars().count() as u32 + 1;
+        let parsed = StylesheetFile::parse("page.html", css.into()).expect("parse");
+        let shifted = OffsetStylesheetFile::new(parsed, start, line, column);
+        let table = crate::parse_file(&shifted);
+        assert_eq!(table.model.rules.len(), 2);
+
+        let first = &table.model.rules[0].declarations[0].from.location;
+        let first_offset = css.find("width: 10px").expect("first decl") as u32;
+        assert_eq!(first.file, "page.html");
+        assert_eq!(first.line, 2);
+        assert_eq!(first.column, column + first_offset);
+        assert_eq!(first.start, start + first_offset);
+        assert_eq!(
+            first.end,
+            start + first_offset + "width: 10px;".len() as u32
+        );
+
+        let second = &table.model.rules[1].declarations[0].from.location;
+        let second_offset = css.find("height: 20px").expect("second decl") as u32;
+        assert_eq!(second.file, "page.html");
+        assert_eq!(second.line, 3);
+        assert_eq!(second.column, "span { ".len() as u32 + 1);
+        assert_eq!(second.start, start + second_offset);
+        assert_eq!(
+            second.end,
+            start + second_offset + "height: 20px;".len() as u32
+        );
+
+        let unshifted =
+            OffsetStylesheetFile::unshifted(StylesheetFile::parse("a.css", css.into()).expect("p"));
+        let plain = crate::parse_file(&unshifted);
+        let plain_first = &plain.model.rules[0].declarations[0].from.location;
+        assert_eq!(
+            (plain_first.line, plain_first.column, plain_first.start),
+            (1, 5, 4)
         );
     }
 }

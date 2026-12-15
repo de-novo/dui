@@ -526,11 +526,19 @@ impl<'a> Check<'a> {
                     .collect();
                 for source in &pages.sources {
                     bytes = bytes.saturating_add(source.css.len());
-                    if !matches!(
-                        files.get(source.file.as_str()),
-                        Some(super::Language::Css | super::Language::Html)
-                    ) {
+                    let language = files.get(source.file.as_str());
+                    if !matches!(language, Some(super::Language::Css | super::Language::Html)) {
                         self.error(path, "expected an archived CSS or HTML source");
+                    } else if let Some(offset) = source.offset
+                        && (!matches!(language, Some(super::Language::Html))
+                            || offset.line == 0
+                            || offset.column == 0
+                            || u32::try_from(source.css.len())
+                                .ok()
+                                .and_then(|len| offset.byte.checked_add(len))
+                                .is_none())
+                    {
+                        self.error(path, "invalid inline page stylesheet offset");
                     }
                 }
                 if bytes > super::PageStyles::MAX_BYTES {
@@ -548,18 +556,29 @@ impl<'a> Check<'a> {
                             "expected unique HTML owners for every page style group",
                         );
                     }
-                    if group.order.len() > super::PageStyles::MAX_SHEETS
-                        || group.order.iter().any(|id| {
-                            pages.sources.get(*id).is_none_or(|source| {
-                                matches!(
+                    let mut group_bytes = 0usize;
+                    let mut bad_order = group.order.len() > super::PageStyles::MAX_SHEETS;
+                    for id in &group.order {
+                        match pages.sources.get(*id) {
+                            Some(source) => {
+                                group_bytes = group_bytes.saturating_add(source.css.len());
+                                if matches!(
                                     files.get(source.file.as_str()),
                                     Some(super::Language::Html)
                                 ) && group.documents.as_slice()
                                     != std::slice::from_ref(&source.file)
-                            })
-                        })
-                    {
+                                {
+                                    bad_order = true;
+                                }
+                            }
+                            None => bad_order = true,
+                        }
+                    }
+                    if bad_order {
                         self.error(path, "invalid page stylesheet reference or inline owner");
+                    }
+                    if group_bytes > super::PageStyles::MAX_BYTES {
+                        self.error(path, "ordered page styles exceed the archive limit");
                     }
                     let pointer = format!("{path}/groups/{index}/fontFaces");
                     self.sorted(&pointer, &group.font_faces, |face| &face.id);
