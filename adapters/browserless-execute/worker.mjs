@@ -5382,7 +5382,23 @@ if (state.environment?.language) {
 // stacks are transient evidence inputs, never a per-element live copy.
 const elementProvenance = new WeakMap();
 const shellElements = new WeakSet();
-for (const element of window.document.querySelectorAll('*')) shellElements.add(element);
+// DOM object identity survives moves and sibling removals. A clone with the
+// same markup has no entry. Index each sibling list once, before app code runs.
+const shippedPaths = new WeakMap();
+{
+  const siblingCounts = new WeakMap();
+  for (const element of window.document.querySelectorAll('*')) {
+    shellElements.add(element);
+    if (!documentScriptsMode) continue;
+    const parent = element.parentNode;
+    let counts = siblingCounts.get(parent);
+    if (!counts) siblingCounts.set(parent, counts = new Map());
+    const tag = element.localName;
+    const index = (counts.get(tag) ?? 0) + 1;
+    counts.set(tag, index);
+    shippedPaths.set(element, (shippedPaths.get(parent) ?? '') + '/' + tag + '[' + index + ']');
+  }
+}
 function captureGeneratedFrame() {
   const previousPrepareStackTrace = Error.prepareStackTrace;
   const holder = {};
@@ -7047,6 +7063,7 @@ function serializeNode(node, insertedByTimer = false, exactTimeState = false, no
     control: formControlState(node),
     scroll: snapshotScroll(node),
     xpath: nodePath,
+    shippedXpath: shippedPaths.get(node),
     measurement: measurementReadsForNode ? { status: 'unresolved', reads: measurementReadsForNode } : undefined,
     provenance: provenanceFor(node),
     timeDependent: timeDependent || undefined,
@@ -7649,6 +7666,9 @@ let addedBodyElementCount = 0;
 let bodyCharacterDataMutations = 0;
 const documentScriptMutations = {
   addedElementCount: 0,
+  reinsertedElementCount: 0,
+  childListMutationCount: 0,
+  unprovenMutationCount: 0,
   removedElementCount: 0,
   attributeMutationCount: 0,
   characterDataMutationCount: 0,
@@ -7662,16 +7682,52 @@ function countElements(node) {
   if (node?.nodeType !== 1) return 0;
   return 1 + node.querySelectorAll('*').length;
 }
+// Count insertions just as before, including descendants. Only a reference
+// held since parsing can prove that the inserted element came from the shell.
+const generatedInsertions = new WeakSet();
+let distinctGeneratedCount = 0;
+// A detached, passive layout probe must already be gone when the observer
+// sees the insertion. A node surviving even one checkpoint cannot qualify
+// later merely by disappearing. Live generated CSS is verified by the host.
+function accountedHelper(element) {
+  if (element instanceof window.HTMLStyleElement) {
+    return element.parentElement === window.document.head;
+  }
+  return !element.isConnected &&
+    (element instanceof window.HTMLDivElement || element instanceof window.HTMLSpanElement) &&
+    !element.hasAttribute('is');
+}
+function recordDocumentInsertion(element) {
+  documentScriptMutations.addedElementCount += 1;
+  if (shippedPaths.has(element)) {
+    documentScriptMutations.reinsertedElementCount += 1;
+    return;
+  }
+  if (!accountedHelper(element)) documentScriptMutations.unprovenMutationCount += 1;
+  if (!generatedInsertions.has(element)) {
+    generatedInsertions.add(element);
+    distinctGeneratedCount += 1;
+  }
+}
 const documentScriptObserver = documentScriptsMode
   ? new window.MutationObserver((records) => {
       for (const record of records) {
-        if (!mutationTargetIsShell(record.target)) documentScriptMutations.nonShellMutationCount += 1;
+        if (!mutationTargetIsShell(record.target)) {
+          documentScriptMutations.nonShellMutationCount += 1;
+          const target = record.target.nodeType === 1 ? record.target : record.target.parentElement;
+          if (!target || !accountedHelper(target)) documentScriptMutations.unprovenMutationCount += 1;
+        }
         if (record.type === 'attributes') {
           documentScriptMutations.attributeMutationCount += 1;
         } else if (record.type === 'characterData') {
           documentScriptMutations.characterDataMutationCount += 1;
         } else if (record.type === 'childList') {
-          for (const node of record.addedNodes) documentScriptMutations.addedElementCount += countElements(node);
+          documentScriptMutations.childListMutationCount += 1;
+          for (const node of record.addedNodes) {
+            if (node.nodeType !== 1) continue;
+            recordDocumentInsertion(node);
+            for (const child of node.querySelectorAll('*')) recordDocumentInsertion(child);
+          }
           for (const node of record.removedNodes) documentScriptMutations.removedElementCount += countElements(node);
         }
       }
@@ -8055,6 +8111,12 @@ await hostTaskBoundary();
 await memoryCheckpoint('before-serialization');
 documentScriptObserver?.disconnect();
 for (const timer of virtualTimers.values()) notePostSettleTime(timer.stateTime);
+let connectedGeneratedCount = 0;
+if (distinctGeneratedCount) {
+  for (const element of window.document.querySelectorAll('*')) {
+    if (generatedInsertions.has(element)) connectedGeneratedCount += 1;
+  }
+}
 const finalMedia = serializeMediaEvidence();
 const finalStylesheets = collectStylesheets();
 const finalCanvases = collectCanvases();
@@ -8258,6 +8320,8 @@ const result = {
   documentScripts: documentScriptsMode
     ? {
         ...documentScriptMutations,
+        connectedGeneratedCount,
+        detachedGeneratedCount: distinctGeneratedCount - connectedGeneratedCount,
         executedInlineScriptCount: documentScriptCounts.inline,
         executedExternalScriptCount: documentScriptCounts.external,
         failures: documentScriptFailures,
