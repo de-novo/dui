@@ -330,6 +330,81 @@ fetch('/api/unanswered').then(() => {});
 }
 
 #[test]
+fn executed_media_branches_follow_the_selected_viewport_across_cache_changes() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const main = document.createElement('main');
+main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const queries = [
+  '(prefers-reduced-motion)', '(prefers-reduced-motion: reduce)',
+  '( PREFERS-REDUCED-MOTION : no-preference )',
+  'not (prefers-reduced-motion: reduce)',
+  '(hover)', '(hover: hover)', '(hover:none)',
+  '(pointer)', '(pointer:fine)', '(pointer:coarse)', '(pointer:none)',
+  '(min-width: 400px) and (pointer:fine), (prefers-reduced-motion:reduce)',
+  '(prefers-reduced-motion:reduce) and (prefers-reduced-motion:no-preference)',
+  '(max-width: 390px) and (pointer:fine)',
+];
+main.textContent = queries.map(q => Number(matchMedia(q).matches)).join('');
+const panel = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+panel.innerHTML = '<defs><clipPath id="entrance"><rect width="20" height="10"/></clipPath></defs><g clip-path="url(#entrance)"></g>';
+const group = panel.querySelector('g');
+main.appendChild(panel);
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  requestAnimationFrame(() => group.removeAttribute('clip-path'));
+}
+const cancelled = requestAnimationFrame(() => group.setAttribute('clip-path', 'url(#cancelled)'));
+cancelAnimationFrame(cancelled);
+document.body.appendChild(main);
+"#,
+    );
+    let out = directory.path().join("out.json");
+    for (media, expected) in [
+        (vec![], "00111101100001"),
+        (
+            vec![
+                "prefers-reduced-motion=reduce",
+                "pointer=coarse",
+                "hover=none",
+            ],
+            "11000011010100",
+        ),
+        (
+            vec!["pointer=none", "prefers-reduced-motion=no-preference"],
+            "00111100001000",
+        ),
+        (vec![], "00111101100001"),
+    ] {
+        let mut args = vec!["--execute"];
+        for choice in media {
+            args.extend(["--media-env", choice]);
+        }
+        let (response, error) = run_expand(directory.path(), &out, &args);
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{error} {response}"
+        );
+        let model: Value =
+            serde_json::from_slice(&fs::read(&out).expect("expanded")).expect("model");
+        let tree = &model["components"][0]["root"];
+        let serialized = tree.to_string();
+        assert_eq!(
+            serialized.contains("url(#entrance)"),
+            args.contains(&"prefers-reduced-motion=reduce"),
+            "{args:?}"
+        );
+        assert!(!serialized.contains("url(#cancelled)"));
+        assert!(
+            expanded_text(&model["components"][0]["root"]).contains(expected),
+            "{args:?} {}",
+            expanded_text(&model["components"][0]["root"])
+        );
+    }
+}
+
+#[test]
 fn execute_is_explicit_deterministic_materializes_images_and_leaves_unknown_pending() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_fixture(directory.path(), successful_script());
@@ -2077,6 +2152,41 @@ read('a'); read('ab'); read('abc');
         assert_eq!(read["answer"]["x"], 7.0);
         assert_eq!(read["answer"]["y"], -10000.0);
     }
+}
+
+#[test]
+fn transient_text_rectangles_follow_viewport_scroll_once() {
+    let report = transient_text_report(
+        r#"
+const space = document.body.appendChild(document.createElement('div'));
+space.style.cssText = 'width:1200px;height:2600px';
+read('abc');
+window.scrollTo(3, 120);
+read('abc');
+read('abcd');
+window.scrollTo(0, 0);
+read('abc');
+window.scrollTo(3, 120);
+document.body.style.position = 'relative';
+read('abc');
+"#,
+    );
+    let reads = &report["measurementReads"]["reads"];
+    let lookups = &report["measurementReads"]["lookups"];
+    for (i, x, y, width) in [
+        (0, 7, -10000, 15.6),
+        (1, 4, -10120, 15.6),
+        (2, 4, -10120, 20.8),
+        (3, 7, -10000, 15.6),
+    ] {
+        let answer = &reads[i]["answer"];
+        assert_eq!(answer["left"], x, "{reads}");
+        assert_eq!(answer["top"], y, "{reads}");
+        assert_eq!(answer["width"], width, "{reads}");
+        assert_eq!(lookups[i]["textRun"][1], x);
+        assert_eq!(lookups[i]["textRun"][2], y);
+    }
+    assert_eq!(reads[4]["status"], "unknown", "{reads}");
 }
 
 #[test]

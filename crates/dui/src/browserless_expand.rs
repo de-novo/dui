@@ -32,6 +32,8 @@ pub enum ExecuteTimeSelection {
 
 #[derive(Clone, Debug, Default)]
 pub struct ExecuteOptions {
+    /// Media selections also apply to script when no static width was supplied.
+    pub media: dui_expand::MediaEnvironment,
     pub enabled: bool,
     pub artifact_root: Option<PathBuf>,
     pub html: Option<PathBuf>,
@@ -7481,6 +7483,16 @@ pub fn prepare_model(
         }
     };
     let (_state_name, mut worker_state) = worker_state(inputs, state);
+    // Use the same media facts for executed branches and the CSS cascade.
+    // The complete worker state is already part of the execution cache key.
+    let media = expand_options
+        .and_then(|options| options.viewport)
+        .map_or(options.media, |viewport| viewport.media);
+    worker_state["media"] = json!({
+        "hover": media.hover,
+        "pointer": media.pointer,
+        "prefers-reduced-motion": media.prefers_reduced_motion,
+    });
     match options.execute_time {
         ExecuteTimeSelection::Combined => {}
         ExecuteTimeSelection::Settle => {
