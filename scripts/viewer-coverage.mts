@@ -29,6 +29,7 @@ type App = {
   inputs?: string;
   build?: string;
   language: string;
+  routeLocales?: Record<string, string>;
   times?: number[];
   expect?: Record<string, Expectation>;
 };
@@ -37,7 +38,33 @@ const hash = (data: string | Buffer) => createHash("sha256").update(data).digest
 const normalize = (text: string) => text.trim().replace(/\s+/g, " ");
 const read = (file: string) => JSON.parse(readFileSync(file, "utf8"));
 
+function replayLocales(bindings: App["routeLocales"]) {
+  if (bindings === undefined) return new Map<string, string>();
+  if (!bindings || typeof bindings !== "object" || Array.isArray(bindings))
+    throw new Error("Expected routeLocales to map exact paths to language tags");
+  const entries = Object.entries(bindings);
+  for (const [path, tag] of entries) {
+    // A directory URL and its slashless counterpart are distinct inputs.
+    const segments = path.slice(1).replace(/\/$/, "").split("/");
+    if (
+      path.length > 2048 ||
+      !path.startsWith("/") ||
+      (path !== "/" &&
+        segments.some((part) => !/^[a-zA-Z0-9._~-]+$/.test(part) || part === "." || part === ".."))
+    )
+      throw new Error("Invalid routeLocales path");
+    if (typeof tag !== "string" || !tag) throw new Error("Invalid routeLocales language");
+    try {
+      Intl.getCanonicalLocales(tag);
+    } catch {
+      throw new Error("Invalid routeLocales language");
+    }
+  }
+  return new Map(entries);
+}
+
 export function plan(app: App, screens: Screen[], cells: Raw[], sizes: [number, number][]): Plan[] {
+  const bindings = replayLocales(app.routeLocales);
   const routes = new Map<string, Screen[]>();
   for (const screen of screens) {
     const key = screen.route ?? screen.routeTemplate ?? screen.id;
@@ -52,7 +79,10 @@ export function plan(app: App, screens: Screen[], cells: Raw[], sizes: [number, 
     const locales = new Set<string>(
       cells.filter((c) => c.path === route && c.locale).map((c) => c.locale),
     );
-    const locale = locales.values().next().value ?? app.language;
+    const binding = bindings.get(route);
+    const mapped = locales.values().next().value;
+    const locale = binding ?? mapped ?? app.language;
+    const conflict = binding && mapped && binding.toLowerCase() !== mapped.toLowerCase();
     const blocked =
       entries.length > 1
         ? "ambiguous-route"
@@ -65,7 +95,7 @@ export function plan(app: App, screens: Screen[], cells: Raw[], sizes: [number, 
             ? "unbound-route"
             : !target.component
               ? "missing-component"
-              : locales.size > 1
+              : locales.size > 1 || conflict
                 ? "ambiguous-locale"
                 : !locale
                   ? "missing-locale"

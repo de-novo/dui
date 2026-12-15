@@ -95,6 +95,73 @@ test("route inventory distinguishes missing, dynamic and conflicting evidence", 
   assert.equal(assess(item, undefined, paths, "build").execution, "untested");
 });
 
+test("exact replay locale inputs never create routes or derive from expectations", () => {
+  const selected = {
+    ...app,
+    routeLocales: { "/ko/": "ko-KR", "/absent": "fr" },
+    expect: { "/ko/": { locale: "ja" }, "/ko": { locale: "de" } },
+  };
+  const pages = [
+    { ...page, route: "/ko/" },
+    { ...page, id: "b", route: "/ko" },
+  ];
+  const run = (tags: string[]) =>
+    plan(
+      selected,
+      pages,
+      tags.map((locale) => ({ path: "/ko/", locale })),
+      [[390, 844]],
+    );
+  const jobs = run([]);
+  assert.deepEqual(
+    jobs.map((c) => [c.job.route, c.job.locale]),
+    [
+      ["/ko/", "ko-KR"],
+      ["/ko", "en"],
+    ],
+  );
+  assert.equal(jobs[0].expected.locale, "ja");
+  assert.equal(run(["ko-kr"])[0].blocked, undefined);
+  assert.equal(run(["en"])[0].blocked, "ambiguous-locale");
+  assert.equal(run(["ko-KR", "en"])[0].blocked, "ambiguous-locale");
+});
+
+test("replay language bindings reject malformed paths and tags", () => {
+  for (const routeLocales of [
+    null,
+    [],
+    "en",
+    { "/": 3 },
+    { "/": "ko_KR" },
+    { "/": "" },
+    ...[
+      "",
+      "x",
+      "//host",
+      "/x//",
+      "/./x",
+      "/a/../b",
+      "/:id",
+      "/[id]",
+      "/a?b",
+      "/x#y",
+      "/a%2Fb",
+      "/" + "x".repeat(2048),
+    ].map((x) => ({ [x]: "en" })),
+  ]) {
+    assert.throws(
+      () =>
+        plan(
+          { ...app, routeLocales: routeLocales as Record<string, string> },
+          [page],
+          [],
+          [[390, 844]],
+        ),
+      /routeLocales/,
+    );
+  }
+});
+
 test("read-only replay binds language, source, navigation and visible DOM evidence independently", () => {
   const observed = row();
   assert.equal(observed.expectationMatch, "matched");
