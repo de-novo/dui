@@ -1120,6 +1120,12 @@ fn specified_font_size_of(
     font_size_state_of(style, env, inherited_size).0
 }
 
+// A non-breaking space is a glyph within a word, including at a run
+// boundary. It cannot be collapsed or turned into a soft wrap opportunity.
+fn wrapping_space(ch: char) -> bool {
+    ch.is_whitespace() && !matches!(ch, '\u{00a0}' | '\u{202f}' | '\u{2007}')
+}
+
 fn collapse_white_space(text: &str, white_space: &str) -> String {
     match white_space {
         "pre" | "pre-wrap" => text.to_owned(),
@@ -1130,7 +1136,7 @@ fn collapse_white_space(text: &str, white_space: &str) -> String {
                 if ch == '\n' || ch == '\r' {
                     out.push(ch);
                     pending_space = false;
-                } else if ch.is_whitespace() {
+                } else if wrapping_space(ch) {
                     pending_space = !out.is_empty();
                 } else {
                     if pending_space {
@@ -1142,7 +1148,11 @@ fn collapse_white_space(text: &str, white_space: &str) -> String {
             }
             out
         }
-        _ => text.split_whitespace().collect::<Vec<_>>().join(" "),
+        _ => text
+            .split(wrapping_space)
+            .filter(|part| !part.is_empty())
+            .collect::<Vec<_>>()
+            .join(" "),
     }
 }
 
@@ -2373,6 +2383,17 @@ fn contents_child_hoists_as_independent_box(
     }
 }
 
+fn flow_break(element: &sm::Element, style: &ComputedStyle, display: &str) -> bool {
+    element.tag.eq_ignore_ascii_case("br")
+        && element.children.is_empty()
+        && matches!(display, "inline" | "block" | "none")
+        && physical_float_side(style).is_none()
+        && !matches!(
+            keyword(&style.values, sm::StyleProperty::Position),
+            Some("absolute" | "fixed")
+        )
+}
+
 fn element_inline_display(
     element: &sm::Element,
     inherited: &ComputedStyle,
@@ -2382,6 +2403,11 @@ fn element_inline_display(
     let display = keyword(&style.values, sm::StyleProperty::Display)
         .unwrap_or_else(|| default_display(&element.tag))
         .to_owned();
+    // Keep both sides in the same inline context. The line builder
+    // emits a hard break for a visible br and nothing for a hidden one.
+    if flow_break(element, &style, &display) {
+        return (style, "inline".to_owned());
+    }
     let blockified = !matches!(display.as_str(), "none" | "contents")
         && physical_float_side(&style).is_some()
         && !matches!(
@@ -3510,7 +3536,7 @@ fn atomic_item_has_prior_content(
     container: usize,
 ) -> bool {
     chars.iter().any(|part| {
-        let collapsible_space = part.ch.is_whitespace()
+        let collapsible_space = wrapping_space(part.ch)
             && !matches!(
                 part.style.white_space.as_str(),
                 "pre" | "pre-wrap" | "pre-line"
@@ -4119,11 +4145,12 @@ fn inline_content_for_parts(
                         .unwrap_or_else(|| default_display(&element.tag));
                     // An in-flow HTML break survives whitespace collapsing and
                     // nowrap. It has no source text or glyph advance of its own.
-                    if element.tag.eq_ignore_ascii_case("br")
-                        && element_display == "inline"
-                        && !matches!(position, Some("absolute" | "fixed"))
+                    if flow_break(element, &style, element_display)
                         && !containing_item.is_some_and(|i| items[i].atomic)
                     {
+                        if element_display == "none" {
+                            continue;
+                        }
                         chars.push(InlineChar {
                             break_all: false,
                             ch: '\n',
@@ -4440,7 +4467,7 @@ fn inline_content_for_parts(
                 .iter()
                 .any(|part| part.break_all && !part.ch.is_ascii()),
             preserved_space: chars.iter().any(|part| {
-                part.ch.is_whitespace()
+                wrapping_space(part.ch)
                     && part.ch != '\n'
                     && part.ch != '\r'
                     && matches!(part.style.white_space.as_str(), "pre" | "pre-wrap")
@@ -4484,7 +4511,7 @@ fn inline_content_for_parts(
             }
             continue;
         }
-        if part.ch.is_whitespace() {
+        if wrapping_space(part.ch) {
             if preserve_spaces {
                 if let Some(space) = pending_space.take() {
                     normalized.push(space);
@@ -4815,7 +4842,7 @@ fn inline_content_for_parts(
             continue;
         }
         let part = normalized[index].clone();
-        if part.ch.is_whitespace() {
+        if wrapping_space(part.ch) {
             if !word.is_empty() {
                 tokens.push(measured_token(&word, measurer, false));
                 word.clear();
@@ -6423,6 +6450,8 @@ fn layout_inline_tokens(
         }};
     }
 
+    let mut segment_start = 0;
+    let pretty = !unlimited && floats.is_empty() && tokens[0].pretty;
     for (index, token) in tokens.iter().enumerate() {
         if token.hard_break {
             // Leading and consecutive breaks each terminate a line, even
@@ -6434,6 +6463,13 @@ fn layout_inline_tokens(
                 });
             }
             close_line!();
+            if pretty {
+                pretty::finish(&mut lines[segment_start..], tokens, fallback_line_height);
+                segment_start = lines.len();
+                if let Some(last) = lines.last() {
+                    line_y = last.y + last.line_height;
+                }
+            }
             pending_space = 0.0;
             pending_space_token = None;
             continue;
@@ -6498,8 +6534,8 @@ fn layout_inline_tokens(
         line_height = line_height.max(token.line_height);
     }
     close_line!();
-    if !unlimited && floats.is_empty() && tokens[0].pretty {
-        pretty::finish(&mut lines, tokens, fallback_line_height);
+    if pretty {
+        pretty::finish(&mut lines[segment_start..], tokens, fallback_line_height);
     }
     lines
 }
@@ -10405,6 +10441,37 @@ mod tests {
             assert_eq!(row.height, bubble.height);
             assert_eq!(tree.root.height, row.height);
         }
+    }
+
+    #[test]
+    fn non_breaking_spaces_survive_collapse_and_pretty_respects_hard_breaks() {
+        for space in ['\u{00a0}', '\u{202f}', '\u{2007}'] {
+            assert!(!wrapping_space(space));
+            for mode in ["normal", "pre-line"] {
+                assert_eq!(
+                    collapse_white_space(&format!("  A{space}{space}B{space}  "), mode),
+                    format!("A{space}{space}B{space}")
+                );
+            }
+        }
+        let mut tokens = vec![
+            token(None, 20.0, false),
+            token(None, 3.0, true),
+            token(None, 20.0, false),
+            token(None, 3.0, true),
+            token(None, 20.0, false),
+            token(None, 0.0, false),
+            token(None, 20.0, false),
+        ];
+        tokens[5].hard_break = true;
+        for t in &mut tokens {
+            t.pretty = true;
+        }
+        let lines = layout_inline_tokens(&tokens, Some(70.0), false, 12.0, &[]);
+        assert_eq!(
+            lines.iter().map(|l| l.width).collect::<Vec<_>>(),
+            vec![66.0, 20.0]
+        );
     }
 
     #[test]

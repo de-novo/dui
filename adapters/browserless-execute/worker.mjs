@@ -2197,13 +2197,50 @@ function snapshotLimit(doc) {
 function rectangleBytes({ tree, stylesheets, settledUrl }) {
   return JSON.stringify({ rectangle: true, targets: [], tree, stylesheets, settledUrl });
 }
+// A viewport notification checks many targets synchronously. The worker
+// can reuse a live document layout only until control returns to the app.
+// A nested scroll gets a separate batch and cannot revive the outer one.
+let sweepBatch;
+function clearSweepLayout() {
+  sweepBatch?.observer.disconnect();
+  sweepBatch = undefined;
+}
+const liveIntersections = { snapshots: 0, shared: 0, attemptLimit: 0, layoutLimit: 0 };
+function saveSweepLayout(doc, digest, limited) {
+  if (!checkingSweep) return;
+  const observer = new window.MutationObserver(clearSweepLayout);
+  observer.observe(doc, { attributes: true, childList: true, subtree: true, characterData: true });
+  sweepBatch = { observer, digest, limited, revision: scrollStyleRevision,
+    url: window.location.href, x: viewportScroll.x, y: viewportScroll.y };
+}
+let checkingSweep = false;
 function currentRectangle(element, key, purpose = 'rectangle') {
   const flowRead = purpose === 'flow';
   const observation = purpose === 'intersection';
   const extentOnly = purpose === 'extent';
   const doc = window.document;
-  if (++rectangleAttempts > 128 || !element.isConnected || element.ownerDocument !== doc || element.getRootNode() !== doc ||
+  if (!element.isConnected || element.ownerDocument !== doc || element.getRootNode() !== doc ||
       (hasElementScroll && !flowRead) || (!observation && (viewportScroll.x || viewportScroll.y)) || capturingReadTime) return null;
+  if (observation && sweepBatch) {
+    if (sweepBatch.observer.takeRecords().length || sweepBatch.revision !== scrollStyleRevision ||
+        sweepBatch.url !== window.location.href || sweepBatch.x !== viewportScroll.x || sweepBatch.y !== viewportScroll.y) {
+      clearSweepLayout();
+    } else {
+      liveIntersections.shared++;
+      const { digest, limited } = sweepBatch;
+      // A delivery reply is keyed by both position and object identity.
+      // Even a failed lookup may share the budget decision, never a box.
+      const box = limited ? deliveredRectangle(element, key, digest) : rectangleLayouts.get(digest)?.[key];
+      if (finiteMeasurement(box) && !box.sizeOnly) return box;
+      if (limited) liveIntersections.layoutLimit++;
+      return null;
+    }
+  }
+  if (++rectangleAttempts > 128) {
+    if (observation) liveIntersections.attemptLimit++;
+    return null;
+  }
+  if (observation) liveIntersections.snapshots++;
   if (flowRead && hasElementScroll) {
     for (let p = element.parentElement; p; p = p.parentElement) {
       if (scrolledElements.has(p) && (p.scrollLeft || p.scrollTop) && !currentScrollEvidence(p)) return null;
@@ -2226,15 +2263,19 @@ function currentRectangle(element, key, purpose = 'rectangle') {
     if (!rectangleLayouts.has(digest)) {
       const sampling = layoutMeasurements.readTime && !layoutMeasurements.readTime.box;
       if (rectangleLayouts.size >= (sampling ? 4 : 6)) {
-        if (sampling || extentOnly) return null;
-        const box = deliveryRectangle(element, key, snapshot, digest);
-        return finiteMeasurement(box) && !box.sizeOnly ? box : null;
+        if (extentOnly) return null;
+        const box = sampling ? null : deliveryRectangle(element, key, snapshot, digest);
+        if (observation) saveSweepLayout(doc, digest, true);
+        if (finiteMeasurement(box) && !box.sizeOnly) return box;
+        if (observation) liveIntersections.layoutLimit++;
+        return null;
       }
       // Reserve two layouts for branches reached after pre-write sampling.
       // Count failed exchanges against the frame limit too.
       rectangleLayouts.set(digest, null);
       rectangleLayouts.set(digest, requestLayoutSnapshot(bytes));
     }
+    if (observation) saveSweepLayout(doc, digest, false);
     const box = rectangleLayouts.get(digest)?.[key];
     if (extentOnly) return Number.isFinite(box?.pageExtent) ? box.pageExtent : null;
     return finiteMeasurement(box) && !box.sizeOnly ? box : null;
@@ -2986,7 +3027,9 @@ function recordIntersectionCheck(element, result) {
 
 function intersectionEvidence() {
   if (!intersectionCounts.checks) return undefined;
-  return { ...intersectionCounts, unknownByReason: { ...unknownByReason } };
+  const evidence = { ...intersectionCounts, unknownByReason: { ...unknownByReason } };
+  if (liveIntersections.snapshots || liveIntersections.attemptLimit) evidence.liveLayout = { ...liveIntersections };
+  return evidence;
 }
 
 const intersectionObservers = new Set();
@@ -3050,10 +3093,17 @@ class LayoutIntersectionObserver {
       intersectionRatio: result.intersectionRatio,
       isIntersecting,
     };
+    // Even writes invisible to mutation records, such as a form control's
+    // current value, can change the next target's layout.
+    clearSweepLayout();
+    const wasChecking = checkingSweep;
+    checkingSweep = false;
     try {
       this.callback([entry], this);
     } catch (error) {
       errors.push(serializeError(error, { type: 'intersection-observer-error' }));
+    } finally {
+      checkingSweep = wasChecking;
     }
   }
 }
@@ -4741,8 +4791,16 @@ function notifyViewportScroll() {
   // Callbacks can disconnect or resubscribe while this notification runs.
   // Newly registered targets have their own queued initial delivery.
   const pending = Array.from(intersectionObservers, observer => [observer, [...observer.observed]]);
-  for (const [observer, entries] of pending) {
-    for (const [element, ticket] of entries) observer.deliver(element, ticket);
+  clearSweepLayout();
+  const previous = checkingSweep;
+  checkingSweep = true;
+  try {
+    for (const [observer, entries] of pending) {
+      for (const [element, ticket] of entries) observer.deliver(element, ticket);
+    }
+  } finally {
+    clearSweepLayout();
+    checkingSweep = previous;
   }
 }
 function setViewportScroll(x, y) {

@@ -59,7 +59,7 @@ pub(super) fn eligible(
                     .is_none_or(|v| v == "baseline")
         })
         && tokens.iter().all(|t| {
-            !t.hard_break
+            (!t.hard_break || items.is_empty())
                 && !t.preserved_space
                 && !t.unsupported_word_break
                 && t.replaced.is_none()
