@@ -70,6 +70,19 @@ test("both sides must identify the same pinned route, viewport, document, build 
   }
 });
 
+test("chart comparisons reject unavailable and static reconstructions", () => {
+  const charts = { ...spec, chartCount: 1 };
+  for (const change of [
+    { mode: "static" },
+    { status: "unrenderable", reason: "empty-reconstruction" },
+  ]) {
+    assert.throws(
+      () => match(charts, 390, 844, original, { ...rendered, ...change }),
+      /Charts require/,
+    );
+  }
+});
+
 test("rendering requires explicit provenance, or an explained unrenderable result", () => {
   match(spec, 390, 844, original, { ...rendered, source: "served-document", mode: "static" });
   match(spec, 390, 844, original, { ...common, status: "unrenderable", reason: "unmapped-route" });

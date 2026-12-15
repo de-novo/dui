@@ -20,6 +20,7 @@ export interface ShowcaseProject {
   staticSubdir: string;
   port: number;
   route: string;
+  chartCount?: number;
   localStorage?: Record<string, string>;
   install: string[];
   build: string[][];
@@ -72,6 +73,12 @@ export function validateProjects(entries: ShowcaseProject[]) {
       p.staticSubdir === "." ||
       !["static", "vite-preview", "next-start"].includes(p.kind) ||
       !validRoute(p.route) ||
+      (p.chartCount !== undefined &&
+        (!Number.isInteger(p.chartCount) ||
+          p.chartCount < 1 ||
+          p.chartCount > 8 ||
+          p.archive ||
+          p.canvasSha256)) ||
       (p.localStorage !== undefined &&
         !Object.values(p.localStorage).every((v) => typeof v === "string")) ||
       (p.buildEnv !== undefined &&

@@ -243,6 +243,25 @@
       "build": [["npm", "run", "build"]]
     },
     {
+      "key": "coreui-charts",
+      "name": "CoreUI · Charts",
+      "project": "coreui/coreui-free-angular-admin-template",
+      "repo": "https://github.com/coreui/coreui-free-angular-admin-template.git",
+      "commit": "d4a8a0365648e44f139c9cfb90969e96c1b89752",
+      "license": "MIT",
+      "licenseFile": "LICENSE",
+      "licenseSha256": "a1cdf5545c0999ba9618cf72799463da2ea867958edc16e74eb7b5ba78c7eed7",
+      "stack": "Angular 22",
+      "subdir": ".",
+      "kind": "static",
+      "staticSubdir": "dist/coreui-free-angular-admin-template/browser",
+      "port": 4892,
+      "route": "/#/charts",
+      "chartCount": 6,
+      "install": ["npm", "ci", "--ignore-scripts"],
+      "build": [["npm", "run", "build"]]
+    },
+    {
       "key": "angular-coreui",
       "name": "CoreUI",
       "project": "coreui/coreui-free-angular-admin-template",
