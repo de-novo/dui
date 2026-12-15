@@ -1,4 +1,4 @@
-//! Supplemental directory indexes for a self-identifying static site.
+//! Supplemental directory indexes and local sitemap documents for a self-identifying site.
 //! An index is evidence for a document, never a navigation edge.
 use super::{Dom, DomNode, parse_html_in_site, route_for_file};
 use serde_json::Value;
@@ -48,23 +48,8 @@ fn self_origin(dom: &Dom) -> Option<Origin> {
             }
             _ => continue,
         };
-        let (scheme, authority) = raw.split_once("://")?;
-        if !scheme.eq_ignore_ascii_case("https") && !scheme.eq_ignore_ascii_case("http") {
-            return None;
-        }
-        if authority.starts_with('/') || authority.split('/').next()?.contains('@') {
-            return None;
-        }
-        let url = Url::parse(raw).ok()?;
-        if url.query().is_some()
-            || url.fragment().is_some()
-            || raw.contains(['\\', '%'])
-            || raw
-                .bytes()
-                .any(|b| b.is_ascii_whitespace() || b.is_ascii_control())
-            || raw.split('/').any(|s| matches!(s, "." | ".."))
-            || !(url.path() == route
-                || (route != "/" && route.strip_suffix('/') == Some(url.path())))
+        let url = identity_url(raw)?;
+        if !(url.path() == route || (route != "/" && route.strip_suffix('/') == Some(url.path())))
             || origin.as_ref().is_some_and(|o| *o != url.origin())
         {
             return None;
@@ -72,6 +57,28 @@ fn self_origin(dom: &Dom) -> Option<Origin> {
         origin = Some(url.origin());
     }
     origin
+}
+
+fn identity_url(raw: &str) -> Option<Url> {
+    let (scheme, authority) = raw.split_once("://")?;
+    if !scheme.eq_ignore_ascii_case("https") && !scheme.eq_ignore_ascii_case("http") {
+        return None;
+    }
+    if authority.starts_with('/') || authority.split('/').next()?.contains('@') {
+        return None;
+    }
+    let url = Url::parse(raw).ok()?;
+    if url.query().is_some()
+        || url.fragment().is_some()
+        || raw.contains(['\\', '%'])
+        || raw
+            .bytes()
+            .any(|b| b.is_ascii_whitespace() || b.is_ascii_control())
+        || raw.split('/').any(|s| matches!(s, "." | ".."))
+    {
+        return None;
+    }
+    Some(url)
 }
 
 fn eligible(name: &str) -> bool {
@@ -85,13 +92,140 @@ fn eligible(name: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || b"-_.".contains(&c))
 }
 
+const SITEMAP_NS: &str = "http://www.sitemaps.org/schemas/sitemap/0.9";
+
+// A sitemap lists public URLs, not arbitrary local paths. Only a root URL
+// independently identified by the entry document can anchor this list.
+fn sitemap_paths(root: &Path, origin: &Origin) -> Option<BTreeMap<String, String>> {
+    let file = root.join("sitemap.xml");
+    if !file.symlink_metadata().ok()?.is_file() {
+        return None;
+    }
+    let mut bytes = Vec::new();
+    fs::File::open(file)
+        .ok()?
+        .take(DOCUMENT_LIMIT + 1)
+        .read_to_end(&mut bytes)
+        .ok()?;
+    if bytes.len() as u64 > DOCUMENT_LIMIT {
+        return None;
+    }
+    let xml = std::str::from_utf8(&bytes).ok()?;
+    let tree = roxmltree::Document::parse_with_options(
+        xml,
+        roxmltree::ParsingOptions {
+            allow_dtd: false,
+            nodes_limit: 65_536,
+        },
+    )
+    .ok()?;
+    let set = tree.root_element();
+    if !set.has_tag_name((SITEMAP_NS, "urlset")) {
+        return None;
+    }
+    let mut listed_root = false;
+    let mut candidates = BTreeMap::new();
+    let mut rejected = BTreeSet::new();
+    for row in set
+        .children()
+        .filter(|n| n.has_tag_name((SITEMAP_NS, "url")))
+    {
+        let mut locations = row
+            .children()
+            .filter(|n| n.has_tag_name((SITEMAP_NS, "loc")));
+        let loc = locations.next()?;
+        if locations.next().is_some()
+            || loc.children().count() != 1
+            || !loc.first_child()?.is_text()
+        {
+            return None;
+        }
+        let raw = loc.text()?.trim();
+        let url = identity_url(raw)?;
+        if url.origin() != *origin {
+            return None;
+        }
+        if url.path() == "/" {
+            listed_root = true;
+            continue;
+        }
+        let path = url.path().strip_prefix('/')?;
+        let clean = path.strip_suffix('/').unwrap_or(path);
+        if !clean.split('/').all(|s| !s.is_empty() && eligible(s)) {
+            continue;
+        }
+        let name = if path.ends_with('/') {
+            format!("{path}index.html")
+        } else if path.ends_with(".html") {
+            path.to_owned()
+        } else {
+            format!("{path}.html")
+        };
+        if let Some(previous) = candidates.insert(name.clone(), url.path().to_owned())
+            && previous != url.path()
+        {
+            rejected.insert(name);
+        }
+    }
+    candidates.retain(|path, _| !rejected.contains(path));
+    listed_root.then_some(candidates)
+}
+
+fn sitemap_document(dom: &Dom, origin: &Origin, listed: &str) -> bool {
+    let Some(head) = dom
+        .nodes
+        .first()
+        .and_then(|r| child(dom, r, "html"))
+        .and_then(|h| child(dom, h, "head"))
+    else {
+        return false;
+    };
+    for node in dom.nodes_at(head) {
+        let attr = |key: &str| node.attrs.get(key).and_then(Value::as_str);
+        let (value, sharing) = match node.tag.as_deref() {
+            Some("meta")
+                if attr("http-equiv").is_some_and(|v| v.trim().eq_ignore_ascii_case("refresh")) =>
+            {
+                return false;
+            }
+            Some("link")
+                if attr("rel").is_some_and(|v| {
+                    v.split_ascii_whitespace()
+                        .any(|k| k.eq_ignore_ascii_case("canonical"))
+                }) =>
+            {
+                (attr("href"), false)
+            }
+            Some("meta") if attr("property").is_some_and(|v| v.eq_ignore_ascii_case("og:url")) => {
+                (attr("content"), true)
+            }
+            _ => continue,
+        };
+        let Some(url) = value.and_then(identity_url) else {
+            return false;
+        };
+        // A site-wide sharing URL provides no page identity. Require a
+        // local file and sitemap record independently of that metadata.
+        if url.origin() != *origin || !(url.path() == listed || (sharing && url.path() == "/")) {
+            return false;
+        }
+    }
+    true
+}
+
+#[derive(Default)]
+pub(super) struct Additional {
+    pub documents: BTreeMap<String, Dom>,
+    pub from_sitemap: usize,
+}
+
 pub(super) fn additional(
     root: &Path,
     entry: &Dom,
     known: &BTreeSet<String>,
-) -> Result<BTreeMap<String, Dom>, &'static str> {
+) -> Result<Additional, &'static str> {
     let Some(origin) = self_origin(entry) else {
-        return Ok(BTreeMap::new());
+        return Ok(Additional::default());
     };
     discover(root, origin, known, ENTRY_LIMIT, TOTAL_LIMIT)
 }
@@ -102,9 +236,10 @@ fn discover(
     known: &BTreeSet<String>,
     mut entries: usize,
     mut remaining: u64,
-) -> Result<BTreeMap<String, Dom>, &'static str> {
+) -> Result<Additional, &'static str> {
+    let listed = sitemap_paths(root, &origin).unwrap_or_default();
     let mut folders = vec![String::new()];
-    let mut documents = BTreeMap::new();
+    let mut extra = Additional::default();
     while let Some(prefix) = folders.pop() {
         let Ok(children) = fs::read_dir(root.join(&prefix)) else {
             continue;
@@ -126,7 +261,10 @@ fn discover(
                 folders.push(format!("{path}/"));
                 continue;
             }
-            if !kind.is_file() || name != "index.html" || known.contains(&path) {
+            if !kind.is_file()
+                || (name != "index.html" && !listed.contains_key(&path))
+                || known.contains(&path)
+            {
                 continue;
             }
             let Ok(file) = fs::File::open(item.path()) else {
@@ -152,12 +290,27 @@ fn discover(
             let Ok(dom) = parse_html_in_site(&path, &path, src) else {
                 continue;
             };
-            if self_origin(&dom).as_ref() == Some(&origin) {
-                documents.insert(path, dom);
+            if name == "index.html" && self_origin(&dom).as_ref() == Some(&origin) {
+                extra.documents.insert(path, dom);
+            } else if listed
+                .get(&path)
+                .is_some_and(|location| {
+                // Only inspect siblings of a file reached by the bounded walk.
+                // A bare file, directory or link would make a clean URL ambiguous.
+                if !location.ends_with('/') && !location.ends_with(".html")
+                    && !matches!(item.path().with_extension("").symlink_metadata(), Err(e) if e.kind() == std::io::ErrorKind::NotFound)
+                {
+                    return false;
+                }
+                sitemap_document(&dom, &origin, location)
+            })
+            {
+                extra.from_sitemap += 1;
+                extra.documents.insert(path, dom);
             }
         }
     }
-    Ok(documents)
+    Ok(extra)
 }
 
 #[cfg(test)]
@@ -288,6 +441,168 @@ mod tests {
         assert_eq!(model.screens.len(), 1, "{:?}", model.screens);
     }
 
+    fn sitemap(root: &Path, urls: &[&str]) {
+        let body = urls
+            .iter()
+            .map(|path| format!("<url><loc>https://example.org{path}</loc></url>"))
+            .collect::<String>();
+        fs::write(
+            root.join("sitemap.xml"),
+            format!(r#"<urlset xmlns="{SITEMAP_NS}">{body}</urlset>"#),
+        )
+        .expect("sitemap");
+    }
+
+    #[test]
+    fn sitemap_supplements_local_files_without_claiming_url_aliases_or_edges() {
+        let d = tempfile::tempdir().expect("site");
+        let root = d.path();
+        page(root, "", &og(""), "<a href='known.html'>known</a>");
+        page(root, "ko", &og(""), "Home");
+        for f in ["known", "about", "other", "ko/about", "unlisted"] {
+            fs::write(
+                root.join(format!("{f}.html")),
+                format!("<html><head>{}</head><body>{f}</body></html>", og("")),
+            )
+            .expect("document");
+        }
+        sitemap(
+            root,
+            &[
+                "/",
+                "/known",
+                "/about",
+                "/about",
+                "/other.html",
+                "/ko/",
+                "/ko/about",
+            ],
+        );
+        let m = extract(root, Path::new("index.html")).expect("model");
+        assert_eq!(
+            m.screens
+                .iter()
+                .filter_map(|s| s.route.as_deref())
+                .collect::<Vec<_>>(),
+            [
+                "/",
+                "/about.html",
+                "/known.html",
+                "/ko/",
+                "/ko/about.html",
+                "/other.html"
+            ]
+        );
+        assert_eq!(m.edges.len(), 1);
+        assert!(
+            m.diagnostics
+                .iter()
+                .any(|d| d.code == "static-sitemap-documents" && d.message.starts_with("4 "))
+        );
+        let explicit = extract_with_assets_in_root_entries(root, Path::new("."), &["index.html"])
+            .expect("explicit");
+        assert_eq!(explicit.model.screens.len(), 2);
+    }
+
+    #[test]
+    fn sitemap_rejects_unbound_or_malformed_indexes_and_conflicting_owners() {
+        let d = tempfile::tempdir().expect("site");
+        let root = d.path();
+        page(root, "", &og(""), "");
+        fs::write(root.join("extra.html"), "<h1>Hello</h1>").expect("page");
+        let count = || {
+            extract(root, Path::new("index.html"))
+                .expect("model")
+                .screens
+                .len()
+        };
+        for bad in [
+            "<url><loc>https://other.test/a</loc></url>",
+            "<url><loc>https://example.org/../a</loc></url>",
+            "<url><loc>https://example.org/%2Fa</loc></url>",
+            "<url><loc>https://example.org/x?y</loc></url>",
+            "<url><loc>https://u@example.org/x</loc></url>",
+            "<url><loc>https://example.org/a</loc><loc>https://example.org/b</loc></url>",
+            "<url><loc><a>https://example.org/b</a></loc></url>",
+        ] {
+            let xml = format!(
+                r#"<urlset xmlns="{SITEMAP_NS}"><url><loc>https://example.org/</loc></url><url><loc>https://example.org/extra</loc></url>{bad}</urlset>"#
+            );
+            fs::write(root.join("sitemap.xml"), xml).expect("map");
+            assert_eq!(count(), 1, "{bad}");
+        }
+        sitemap(root, &["/extra"]);
+        assert_eq!(count(), 1);
+        sitemap(root, &["/", "/extra", "/extra.html"]);
+        assert_eq!(count(), 1);
+        sitemap(root, &["/", "/extra"]);
+        let valid = fs::read_to_string(root.join("sitemap.xml")).expect("read");
+        for xml in [
+            format!("<!DOCTYPE urlset [<!ENTITY x 'no'>]>{valid}"),
+            format!("{valid}{}", " ".repeat(DOCUMENT_LIMIT as usize)),
+            valid.replace(SITEMAP_NS, "urn:not-a-sitemap"),
+            valid.replace("urlset", "sitemapindex"),
+        ] {
+            fs::write(root.join("sitemap.xml"), xml).expect("map");
+            assert_eq!(count(), 1);
+        }
+        sitemap(root, &["/", "/extra"]);
+        for conflicting in [
+            og("another"),
+            "<meta http-equiv='refresh' content='0;url=/'>".into(),
+            "<link rel='canonical' href='https://example.org/'>".into(),
+        ] {
+            fs::write(
+                root.join("extra.html"),
+                format!("<head>{conflicting}</head><h1>Hello</h1>"),
+            )
+            .expect("head");
+            assert_eq!(count(), 1);
+        }
+        fs::write(root.join("extra.html"), "<h1>Hello</h1>").expect("html");
+        page(root, "extra", "", "other");
+        assert_eq!(count(), 1);
+        fs::remove_dir_all(root.join("extra")).expect("fixture");
+        assert_eq!(count(), 2);
+        page(root, "", "", "");
+        assert_eq!(count(), 1);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn sitemap_does_not_follow_links_or_include_private_directories() {
+        use std::os::unix::fs::symlink;
+        let d = tempfile::tempdir().expect("site");
+        let root = d.path();
+        page(root, "", &og(""), "");
+        for folder in ["node_modules", ".hidden", "vendor"] {
+            page(root, folder, "", "hidden");
+        }
+        fs::write(root.join("ordinary.html"), "<h1>Page</h1>").expect("html");
+        symlink(root.join("ordinary.html"), root.join("linked.html")).expect("link");
+        sitemap(
+            root,
+            &["/", "/linked", "/node_modules/", "/.hidden/", "/vendor/"],
+        );
+        assert_eq!(
+            extract(root, Path::new("index.html"))
+                .expect("model")
+                .screens
+                .len(),
+            1
+        );
+        sitemap(root, &["/", "/ordinary"]);
+        fs::rename(root.join("sitemap.xml"), root.join("untrusted")).expect("fixture");
+        symlink(root.join("untrusted"), root.join("sitemap.xml")).expect("link");
+        assert_eq!(
+            extract(root, Path::new("index.html"))
+                .expect("model")
+                .screens
+                .len(),
+            1
+        );
+    }
+
     #[test]
     fn overflow_discards_all_supplemental_documents() {
         let d = tempfile::tempdir().expect("site");
@@ -301,6 +616,7 @@ mod tests {
         assert_eq!(
             discover(d.path(), origin.clone(), &known, 4, 2 * size)
                 .expect("exact")
+                .documents
                 .len(),
             2
         );

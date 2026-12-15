@@ -20,6 +20,10 @@ For a static HTML site, `dui map .` follows literal links first. If the root `in
 
 The additional scan skips hidden directories, dependency directories, symlinks and path segments outside ASCII letters, digits, dots, hyphens and underscores. It skips candidate files over 1 MiB. If it exceeds 16,384 directory entries or reads more than 16 MiB of candidate HTML, dui keeps the original link crawl and reports `static-page-inventory-limit`.
 
+The same automatic scan can read a local root `sitemap.xml` URL set up to 1 MiB and 65,536 XML nodes. It must list the root and use the origin identified by the entry. dui never requests URLs or follows sitemap indexes. It disables DTD processing and rejects ambiguous paths, conflicting canonical URLs and refresh redirects. A listed `/a/` can identify `a/index.html`, and `/a.html` can identify `a.html`. A clean `/a` can identify `a.html` only if no file, directory or link occupies `a`. A shared root `og:url` alone cannot identify a page. The `static-sitemap-documents` diagnostic counts added documents. Their routes follow local files, with no new public aliases or navigation edges.
+
+When implied HTML elements share a byte offset, repeated node identifiers receive a deterministic suffix. Source locations keep the original offsets, and links refer to the corresponding element identifier.
+
 Built client modules see a web URL in `import.meta.url`. Inline modules use the document base. A dynamic import of a same-origin chunk can use a local build file within the artifact root. This starts no network request. CSS image URLs preserve case-sensitive names. Unsupported image references, including `file:` URLs, remain unresolved within the declaration and do not invalidate the screen.
 
 A resource retry starts from the original requested route when the previous round automatically selected hash routing. New inputs can change the result. Each resource round records `automaticHashRoute` and `observedRoutingMode` separately. Earlier observations do not verify the final destination. An explicit base URL or declared routing mode keeps precedence.
