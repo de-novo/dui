@@ -255,3 +255,38 @@ test("both CLIs retain the full scored report across matching, conflicting and l
     rmSync(stage, { recursive: true, force: true });
   }
 });
+
+test("record reference animation timing without copying names or changing scores", () => {
+  const metrics = {
+    mode: "finish-finite-hold-infinite-at-zero",
+    finishedTransitions: 1,
+    finishedAnimations: 2,
+    heldAtStart: 3,
+    failed: 0,
+    running: 0,
+  };
+  const read = (styleAnimations: unknown) =>
+    comparisonProvenance(
+      model,
+      component,
+      {
+        ...chrome,
+        settle: { ...chrome.settle, styleAnimations },
+      },
+      options,
+    );
+  const legacy = comparisonProvenance(model, component, chrome, options);
+  assert.deepEqual(read({ ...metrics, unresolved: [{ animationName: "private" }] }), {
+    ...legacy,
+    chrome: { ...legacy.chrome, styleAnimations: metrics },
+  });
+  for (const bad of [
+    null,
+    {},
+    { ...metrics, mode: "other" },
+    { ...metrics, running: -1 },
+    { ...metrics, failed: 0.5 },
+  ])
+    assert.deepEqual(read(bad), legacy);
+  assert.equal(read({ ...metrics, failed: 1 }).chrome.styleAnimations?.failed, 1);
+});

@@ -187,6 +187,10 @@ Before using `scripts/audit-chrome-oracle.mts` or `scripts/compare-geometry.mts`
 
 Only `matched` establishes agreement on these fields. Check reference validity and existing verification exclusions before attributing a changed row to a regression. For `inconsistent` or `insufficient`, use the raw rows for exploration only. Review `conflicts` and `missing`, then recollect compatible evidence. Treat older reports without `provenance` as exploratory too.
 
+For an opt-in Chrome geometry dump, build the web renderer and import `settleStyleAnimations` from `adapters/render-web/dist/style-animations.js`. After the page settles and immediately before measuring, store `dump.settle.styleAnimations = await page.evaluate(settleStyleAnimations)`. The renderer uses the same routine. It finishes running finite CSS animations and transitions, holds infinite CSS animations at time zero, and leaves scroll timelines and script animations alone. Reference mode adds no owner attributes.
+
+Both reports retain the mode and counts in `provenance.chrome.styleAnimations`. Check that `failed` and `running` are both zero. A held loop has no settled end state. A zero-scale frame can have no visible box, so compare denominators as well as error counts. Older dumps lack this evidence. Animation timing does not change the provenance verdict, exclusions or scoring rules.
+
 ### Viewer design system
 
 The preview uses Tailwind CSS 4.3.5 and the shadcn/ui Base UI preset (`base-nova`). The shared button and dialog were generated with shadcn CLI 4.23.0 and run on `@base-ui/react` 1.9.0. Tailwind reads the same theme tokens as the map.

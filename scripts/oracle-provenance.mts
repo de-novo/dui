@@ -61,6 +61,22 @@ function modelPhase(model: Json, component: string, screen?: Json) {
   return preScript ? "initial" : null;
 }
 
+// Report only the reference capture policy and bounded numeric evidence.
+// Never copy page-supplied animation names or infer a phase for old dumps.
+function referenceStyleAnimations(value: unknown) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return;
+  const { mode, finishedTransitions, finishedAnimations, heldAtStart, failed, running } =
+    value as Json;
+  if (
+    mode !== "finish-finite-hold-infinite-at-zero" ||
+    ![finishedTransitions, finishedAnimations, heldAtStart, failed, running].every(
+      (n) => Number.isSafeInteger(n) && n >= 0,
+    )
+  )
+    return;
+  return { mode, finishedTransitions, finishedAnimations, heldAtStart, failed, running };
+}
+
 export function comparisonProvenance(
   model: Json,
   component: string,
@@ -79,7 +95,9 @@ export function comparisonProvenance(
     height: dimension(Number(options["model-height"])),
     phase: modelPhase(model, component, screen),
   };
+  const animations = referenceStyleAnimations(chrome.settle?.styleAnimations);
   const reference = {
+    ...(animations ? { styleAnimations: animations } : {}),
     buildSha256: digest(options["chrome-build-sha256"]),
     route: route(chrome.url),
     width: dimension(chrome.viewport?.width),
