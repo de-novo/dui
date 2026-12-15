@@ -350,6 +350,10 @@ function recordRuntimeStorageRead(area, key, value) {
     keyUnproven: key == null ? 'the runtime API exposes the whole cookie jar, so the consumed key is not observable' : undefined,
   });
 }
+let observedFragmentChange = false;
+if (state.archivedRoute) {
+  window.addEventListener('hashchange', () => { observedFragmentChange = true; });
+}
 const routingEvidence = {
   hashchangeListeners: 0,
   popstateListeners: 0,
@@ -3925,7 +3929,7 @@ class RecordingDOMMatrixReadOnly {
     const z = Number(point.z ?? 0);
     const w = Number(point.w ?? 1);
     const [a, b, c, d, e, f] = matrixStorage.get(this);
-    return { x: a * x + c * y + e * w, y: b * x + d * y + f * w, z, w };
+    return new window.DOMPoint(a * x + c * y + e * w, b * x + d * y + f * w, z, w);
   }
   toFloat32Array() {
     const [a, b, c, d, e, f] = matrixStorage.get(this);
@@ -3995,6 +3999,43 @@ class RecordingDOMMatrix extends RecordingDOMMatrixReadOnly {
 
 if (!window.DOMMatrixReadOnly) define('DOMMatrixReadOnly', RecordingDOMMatrixReadOnly);
 if (!window.DOMMatrix) define('DOMMatrix', RecordingDOMMatrix);
+
+// SVG factories create detached values. They require no layout and share
+// the same affine arithmetic as canvas transforms.
+class RecordingDOMPointReadOnly {
+  constructor(x = 0, y = 0, z = 0, w = 1) {
+    pointStorage.set(this, [Number(x), Number(y), Number(z), Number(w)]);
+  }
+  static fromPoint(point = {}) { return new this(point.x, point.y, point.z, point.w); }
+  get [Symbol.toStringTag]() { return 'DOMPointReadOnly'; }
+  get x() { return pointStorage.get(this)[0]; }
+  get y() { return pointStorage.get(this)[1]; }
+  get z() { return pointStorage.get(this)[2]; }
+  get w() { return pointStorage.get(this)[3]; }
+  matrixTransform(matrix = {}) { return window.DOMMatrix.fromMatrix(matrix).transformPoint(this); }
+  toJSON() { return { x: this.x, y: this.y, z: this.z, w: this.w }; }
+}
+const pointStorage = new WeakMap();
+class RecordingDOMPoint extends RecordingDOMPointReadOnly {
+  get [Symbol.toStringTag]() { return 'DOMPoint'; }
+  get x() { return super.x; }
+  set x(value) { pointStorage.get(this)[0] = Number(value); }
+  get y() { return super.y; }
+  set y(value) { pointStorage.get(this)[1] = Number(value); }
+  get z() { return super.z; }
+  set z(value) { pointStorage.get(this)[2] = Number(value); }
+  get w() { return super.w; }
+  set w(value) { pointStorage.get(this)[3] = Number(value); }
+}
+if (!window.DOMPointReadOnly) define('DOMPointReadOnly', RecordingDOMPointReadOnly);
+if (!window.DOMPoint) define('DOMPoint', RecordingDOMPoint);
+const svgRoot = window.SVGSVGElement?.prototype;
+if (svgRoot && !svgRoot.createSVGMatrix) {
+  svgRoot.createSVGMatrix = function createSVGMatrix() { return new window.DOMMatrix(); };
+}
+if (svgRoot && !svgRoot.createSVGPoint) {
+  svgRoot.createSVGPoint = function createSVGPoint() { return new window.DOMPoint(); };
+}
 
 class RecordingImageData {
   constructor(first, second, third, fourth) {
@@ -7167,13 +7208,24 @@ function dependencyFor(specifier, referencingModule, fallbackRecord) {
   if (!dependency) throw new Error(`module dependency was not instantiated: ${specifier}`);
   return dependency;
 }
+// Linking one root also links its static dependencies, even when those
+// records have no linkPromise of their own. Let that graph finish before
+// starting another root. Never queue evaluation: it can await a nested import.
+let linkTail = Promise.resolve();
 function linkRegisteredModule(record) {
   if (!record) throw new Error('module dependency was not instantiated');
-  if (record.mod.status !== 'unlinked' && record.mod.status !== 'linking') return Promise.resolve(record.mod);
   if (!record.linkPromise) {
-    record.linkPromise = record.mod.link((specifier, referencingModule) =>
-      dependencyFor(specifier, referencingModule, record),
-    );
+    record.linkPromise = linkTail.then(async () => {
+      if (record.mod.status === 'unlinked') {
+        await record.mod.link((specifier, referencingModule) =>
+          dependencyFor(specifier, referencingModule, record),
+        );
+      }
+      if (record.mod.status === 'errored') throw record.mod.error;
+      return record.mod;
+    });
+    // A rejection belongs to this graph, not the next independent request.
+    linkTail = record.linkPromise.then(() => {}, () => {});
   }
   return record.linkPromise;
 }
@@ -7350,6 +7402,10 @@ for (const element of window.document.querySelectorAll('*')) {
 }
 const NON_MARKUP_BODY_TAGS = new Set(['script', 'style', 'template', 'link', 'meta', 'noscript']);
 const initialMeaningfulChildren = new WeakMap();
+// A classic prelude to a separate module is not the app entry.
+const archivedClassicBoot = Boolean(state.archivedRoute) && !entryOverride &&
+  !documentScriptsMode && !window.document.querySelector('script[type="module" i]');
+const scriptOnlyContainers = new WeakSet();
 const initialMeaningfulChildSet = new WeakSet();
 for (const element of window.document.querySelectorAll('*')) {
   const children = [...element.childNodes].filter(
@@ -7358,6 +7414,11 @@ for (const element of window.document.querySelectorAll('*')) {
       || (child.nodeType === 3 && (child.textContent ?? '').trim() !== ''),
   );
   initialMeaningfulChildren.set(element, children);
+  if (archivedClassicBoot && !children.length && element.children.length &&
+      [...element.children].every(child => child.localName === 'script' &&
+        executableDataScript(child) && inlineScriptData(child))) {
+    scriptOnlyContainers.add(element);
+  }
   for (const child of children) initialMeaningfulChildSet.add(child);
 }
 const removedInitialMeaningfulChildren = new WeakSet();
@@ -7482,6 +7543,7 @@ function recordMountMutations(records) {
           xpath: xpath(node),
           parentXpath: parent ? xpath(parent) : null,
           parentWasShell: parent ? shellElements.has(parent) : false,
+          directInsertion: record.target === parent,
           parentInitiallyEmpty: parent ? initialContentEmpty.get(parent) === true : false,
           provenance: provenanceFor(node),
         });
@@ -7490,6 +7552,9 @@ function recordMountMutations(records) {
   }
 }
 const mountObserver = new window.MutationObserver(recordMountMutations);
+function observeMount() {
+  mountObserver.observe(window.document.documentElement, { childList: true, subtree: true, characterData: true });
+}
 function mountEvidence() {
   recordMountMutations(mountObserver.takeRecords());
   const survivingShellMarkupNodeCount = initialShellMarkupNodes.filter(
@@ -7519,7 +7584,11 @@ function mountEvidence() {
     bodyCharacterDataMutations,
     clientMounted,
     addedElements: addedBodyElements.map((entry) => {
-      const { node, parent, ...publicEntry } = entry;
+      const { node, parent, directInsertion, ...publicEntry } = entry;
+      const scriptOnlyMount = directInsertion && scriptOnlyContainers.has(parent) &&
+        node.parentElement === parent && window.document.body?.contains(node) &&
+        !NON_MARKUP_BODY_TAGS.has(node.localName) &&
+        (node.childElementCount > 0 || (node.textContent ?? '').trim() !== '');
       const initialChildren = parent && shellElements.has(parent)
         ? (initialMeaningfulChildren.get(parent) ?? [])
         : [];
@@ -7530,6 +7599,7 @@ function mountEvidence() {
         );
       return {
         ...publicEntry,
+        ...(scriptOnlyMount ? { parentInitiallyScriptOnly: true } : {}),
         parentInitialMarkupReplaced,
         presentAtSettle: window.document.documentElement.contains(node),
       };
@@ -7559,6 +7629,9 @@ try {
   }
   // Execute classic document scripts in document order. External same-origin files are
   // part of the explicit static-document contract; module graphs stay on the explicit loader.
+  // An archived document can start its entire client graph inside a
+  // classic script. Its first mount may precede the next task boundary.
+  if (archivedClassicBoot) observeMount();
   executeInitialClassicScripts();
   await memoryCheckpoint('document-scripts');
   let entries = [];
@@ -7575,7 +7648,7 @@ try {
       index,
     }));
   }
-  mountObserver.observe(window.document.documentElement, { childList: true, subtree: true, characterData: true });
+  if (!archivedClassicBoot) observeMount();
   for (const entry of entries) {
     let mod;
     if (entry.inline === null) {
@@ -7865,7 +7938,13 @@ const pathEvidenceCount =
   routingEvidence.popstateListeners
   + (onpopstateAssigned ? 1 : 0)
   + routingEvidence.pathHistoryCalls;
-const observedRoutingMode = hashEvidenceCount > 0 ? 'hash' : (pathEvidenceCount > 0 ? 'path' : 'unresolved');
+// Editors can subscribe to fragment changes for document state. A listener
+// alone cannot displace a route-specific document with matching URL history.
+const retainedDocumentPath = state.archivedRoute === routingEvidence.initialPathname &&
+  outputLocation.href === baseUrl && !routingEvidence.initialHash && !settledHash &&
+  !observedFragmentChange && !routingEvidence.hashHistoryCalls && routingEvidence.pathHistoryCalls > 0;
+const observedRoutingMode = retainedDocumentPath ? 'path'
+  : hashEvidenceCount > 0 ? 'hash' : (pathEvidenceCount > 0 ? 'path' : 'unresolved');
 const fatalError = moduleError ?? uncaughtErrors[0] ?? null;
 const failureCode = moduleError
   ? 'execution-module-error'
@@ -7899,6 +7978,7 @@ const result = {
   location: outputLocation,
   routing: {
     observedMode: observedRoutingMode,
+    ...(retainedDocumentPath ? { retainedDocumentPath: true } : {}),
     hashchangeListeners: routingEvidence.hashchangeListeners + (onhashchangeAssigned ? 1 : 0),
     popstateListeners: routingEvidence.popstateListeners + (onpopstateAssigned ? 1 : 0),
     hashHistoryCalls: routingEvidence.hashHistoryCalls,

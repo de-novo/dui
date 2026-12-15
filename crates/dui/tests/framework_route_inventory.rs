@@ -708,7 +708,7 @@ fn static_route_documents_are_distinct_archived_and_verified_before_use() {
         "throw Error('server should not run')",
     )
     .expect("server");
-    let html = "<!doctype html><html><body><main>Original</main><script>document.querySelector('main').textContent='Selected';</script></body></html>";
+    let html = "<!doctype html><html><body><main>Original</main><script>window.addEventListener('hashchange',()=>{});history.replaceState({},'',location.pathname);document.querySelector('main').textContent='Selected';</script></body></html>";
     fs::write(pages.join("index.html"), "<p>Other route</p>").expect("index");
     fs::write(pages.join("info/index.html"), html).expect("info");
     let map = || {
@@ -771,6 +771,11 @@ fn static_route_documents_are_distinct_archived_and_verified_before_use() {
             .is_some_and(|html| html.contains("<main>Selected</main>")),
         "{result}"
     );
+    assert_eq!(report["routing"]["hashchangeListeners"], 1);
+    assert_eq!(report["routing"]["retainedDocumentPath"], true);
+    assert_eq!(report["routing"]["observedMode"], "path");
+    assert_eq!(report["location"]["pathname"], "/info");
+    assert_eq!(report["location"]["hash"], "");
     fs::write(&document, "modified").expect("tamper fixture");
     assert!(
         execute()
@@ -791,4 +796,89 @@ fn static_route_documents_are_distinct_archived_and_verified_before_use() {
             .is_some_and(|r| r.contains("ambiguous"))
     );
     assert!(ambiguous["/info"].get("server").is_none());
+}
+
+#[test]
+fn archived_classic_boot_requires_a_surviving_child_in_its_script_container() {
+    let project = prerender_project("", "bundle.js");
+    let home = tempfile::tempdir().expect("home");
+    let build = project.path().join(".svelte-kit/output");
+    let pages = build.join("prerendered/pages");
+    fs::create_dir_all(&pages).expect("pages");
+    fs::create_dir_all(build.join("client")).expect("client");
+    fs::write(
+        build.join("client/silent.js"),
+        "export const ignored = true;",
+    )
+    .expect("silent entry");
+    for (case, after, accepted) in [
+        ("connected", "", true),
+        ("prelude", "", false),
+        ("moved", "document.body.appendChild(panel);", false),
+        ("removed", "panel.remove();", false),
+        ("redirect", "history.replaceState({}, '', '/other');", false),
+    ] {
+        let html = format!(
+            r#"<!doctype html><html><body><div>
+<script>
+const parent = document.currentScript.parentElement;
+const panel = document.createElement('main');
+panel.textContent = 'Panel';
+parent.appendChild(panel);
+window.addEventListener('hashchange', () => {{}});
+history.replaceState({{}}, '', location.pathname);
+{after}
+</script>
+</div></body></html>"#
+        );
+        let html = if case == "prelude" {
+            html.replace(
+                "</body>",
+                r#"<script type="module" src="/silent.js"></script></body>"#,
+            )
+        } else {
+            html
+        };
+        fs::write(pages.join("info.html"), html).expect("page");
+        let mapped = map_project(project.path(), home.path());
+        assert!(mapped.status.success());
+        let map: Value = serde_json::from_slice(&mapped.stdout).expect("map");
+        let archive = PathBuf::from(map["output"].as_str().expect("dir"));
+        let output = Command::new(env!("CARGO_BIN_EXE_dui"))
+            .arg("expand")
+            .arg(archive.join("source-model.json"))
+            .args([
+                "--component",
+                "src/routes/(public)/info/+page.svelte#+page",
+                "--execute",
+                "--execute-route",
+                "/info",
+                "--inputs",
+            ])
+            .arg(archive.join("source-inputs.json"))
+            .arg("--execution-report")
+            .arg(archive.join("observed.json"))
+            .arg("--out")
+            .arg(archive.join("expanded.json"))
+            .env("HOME", home.path())
+            .env("DUI_OFFLINE", "1")
+            .output()
+            .expect("run");
+        let response: Value = serde_json::from_slice(&output.stdout).expect("response");
+        assert_eq!(
+            response["execution"]["status"] == "executed",
+            accepted,
+            "{case} {response}"
+        );
+        if accepted {
+            let report: Value =
+                serde_json::from_slice(&fs::read(archive.join("observed.json")).expect("report"))
+                    .expect("observed");
+            assert_eq!(
+                report["mount"]["addedElements"][0]["parentInitiallyScriptOnly"],
+                true
+            );
+            assert_eq!(report["routing"]["retainedDocumentPath"], true);
+        }
+    }
 }
