@@ -1936,6 +1936,7 @@ const layoutMeasurements = (() => {
       lookups: Array.isArray(value.lookups) ? value.lookups : [],
       readTime: value.readTime,
       rectanglePaths: value.rectanglePaths,
+      movedMetrics: value.movedMetrics,
       probeTexts: value.probeTexts,
       probePaths: value.probePaths,
     };
@@ -2088,8 +2089,8 @@ function rememberRectangle(element, api, found) {
   }
 }
 function settledBoxLookups() {
-  return boxLookups.map(({ element, xpath: readXpath, registration, disconnected, deliveryTime, measuredAtRead, textRun }) => ({
-    disconnected, registration, deliveryTime, measuredAtRead, textRun,
+  return boxLookups.map(({ element, xpath: readXpath, registration, disconnected, deliveryTime, measuredAtRead, metricAtRead, textRun }) => ({
+    disconnected, registration, deliveryTime, measuredAtRead, metricAtRead, textRun,
     xpath: readXpath,
     settledXpath: element?.isConnected ? xpath(element) : null,
   }));
@@ -2164,6 +2165,7 @@ let readTimeSnapshot;
 let readTimeTarget;
 let capturingReadTime = false;
 const rectanglePaths = new Set(layoutMeasurements.rectanglePaths ?? []);
+const movedMetrics = new Set(layoutMeasurements.movedMetrics ?? []);
 // A previous path only schedules work. The box must belong to the live
 // document at this call, even if a new element now owns the path.
 const rectangleLayouts = new Map();
@@ -2312,6 +2314,9 @@ function rectangleLookup(element, api) {
     return { ...found, box, repeatable: false, readTime: box ? true : undefined };
   }
   if (found.deliveryTime || found.flowRead) return found;
+  if (liveResizeEnabled && movedMetrics.has(found.key) && !capturingReadTime) {
+    return liveMetric(element, found);
+  }
   const wasMeasured = boxLookupsAligned && previousLookup?.measuredAtRead && previousLookup.xpath === found.key;
   if (liveResizeEnabled && rectanglePaths.has(found.key) && (!found.box || wasMeasured) && !capturingReadTime) {
     const box = currentRectangle(element, found.key);
@@ -2396,11 +2401,24 @@ function measuredRectFrom(element, api, found) {
   recordMeasurementRead(element, api, { ...found, box }, rectMeasurementAnswer(rect));
   return rect;
 }
+function liveMetric(element, found) {
+  const box = currentRectangle(element, found.key);
+  if (boxLookups[found.lookupIndex]) boxLookups[found.lookupIndex].measuredAtRead = true;
+  return { ...found, box, repeatable: false, readTime: box ? true : undefined };
+}
 // Integer DOM metrics come precomputed with each proven box (pixel-snapped as Chrome
 // reports them). A metric the box does not carry is unproven and answers NaN.
 function measuredNumber(element, api) {
   const sizeOnly = api === 'offsetWidth' || api === 'offsetHeight';
-  const found = measurementBoxFor(element, sizeOnly, api);
+  let found = measurementBoxFor(element, sizeOnly, api);
+  if ((sizeOnly || api === 'clientWidth' || api === 'clientHeight') &&
+      liveResizeEnabled && movedMetrics.has(found.key) && !capturingReadTime &&
+      !found.disconnected && !found.flowRead && !found.deliveryTime) {
+    found = liveMetric(element, found);
+    if (boxLookups[found.lookupIndex]) {
+      boxLookups[found.lookupIndex].metricAtRead = [api, found.box?.[api] ?? null];
+    }
+  }
   let value = found.disconnected ? 0 : found.box?.[api];
   let proofBox = found.box;
   // CSSOM View §7.1: in standards mode the root element's client width and height are
@@ -2720,8 +2738,11 @@ function installMeasurementBridge() {
           const found = measurementBoxFor(ticket.element, true, undefined, ticket.id);
           lookups.push({ ticket, found });
         }
+        // A moved target can lose its final box because of the callback
+        // itself. Measure the whole delivery at its own checkpoint so that
+        // the callback does not disappear on alternating replays.
         const live = liveResizeEnabled && (requested || !boxLookupsAligned || replayDelivery ||
-          lookups.some(({ found }) => found.box?.scrollFlow));
+          lookups.some(({ found }) => found.box?.scrollFlow || movedMetrics.has(found.key)));
         for (const { ticket, found } of lookups) {
           const entry = this.#measure(ticket, found, live);
           if (entry) entries.push(entry);
