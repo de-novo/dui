@@ -1595,25 +1595,24 @@ fn convert_node(
     }
 }
 
-fn append_file_if_missing(files: &mut Vec<Value>, execution_bytes: &[u8]) {
-    if files
-        .iter()
-        .any(|file| file.get("path").and_then(Value::as_str) == Some("browserless-dom.json"))
-    {
+fn append_file_if_missing(files: &mut Vec<sm::SourceFile>, execution_bytes: &[u8]) {
+    const PATH: &str = "browserless-dom.json";
+    if files.iter().any(|file| file.path == PATH) {
         return;
     }
-    let file = json!({
-        "path":"browserless-dom.json",
-        "language":"html",
-        "sha256":format!("{:x}", Sha256::digest(execution_bytes)),
-    });
     let index = files
         .iter()
-        .position(|existing| {
-            existing.get("path").and_then(Value::as_str) > Some("browserless-dom.json")
-        })
+        .position(|file| file.path.as_str() > PATH)
         .unwrap_or(files.len());
-    files.insert(index, file);
+    files.insert(
+        index,
+        sm::SourceFile {
+            path: PATH.to_owned(),
+            language: sm::Language::Html,
+            sha256: format!("{:x}", Sha256::digest(execution_bytes)),
+            imports: Vec::new(),
+        },
+    );
 }
 
 fn normalized_evidence_file(file: &str, project: Option<&Path>) -> String {
@@ -2684,25 +2683,20 @@ fn model_with_executed_root(
     let tree = execution
         .get("tree")
         .ok_or_else(|| "execution output has no settled DOM tree".to_owned())?;
-    let fragment_static_root = static_document
-        && model
-            .components
-            .iter()
-            .find(|entry| entry.id == component)
-            .is_some_and(|entry| matches!(entry.root, Node::Fragment(_)));
+    let selected = model
+        .components
+        .iter()
+        .find(|entry| entry.id == component)
+        .ok_or_else(|| format!("component {component} does not exist in the source model"))?;
+    let fragment_static_root = static_document && matches!(selected.root, Node::Fragment(_));
     let mut next_id = 0u64;
     let images = execution_image_evidence(execution);
     let canvases = execution_canvas_evidence(execution);
     let model_files: std::collections::BTreeSet<&str> =
         model.files.iter().map(|file| file.path.as_str()).collect();
     let mut root = if fragment_static_root {
-        let component_model = model
-            .components
-            .iter()
-            .find(|entry| entry.id == component)
-            .ok_or_else(|| format!("component {component} does not exist in the source model"))?;
         let mut fragment =
-            serde_json::to_value(&component_model.root).map_err(|error| error.to_string())?;
+            serde_json::to_value(&selected.root).map_err(|error| error.to_string())?;
         let body = tree
             .get("children")
             .and_then(Value::as_array)
@@ -2746,11 +2740,6 @@ fn model_with_executed_root(
         )
         .ok_or_else(|| "execution output tree is not an element".to_owned())?
     };
-    let model_files = model
-        .files
-        .iter()
-        .map(|file| file.path.as_str())
-        .collect::<std::collections::BTreeSet<_>>();
     normalize_runtime_locations(&mut root, &model_files, 0);
     let layout_taint = non_finite_layout_answers(execution);
     let unresolved_scrolls = execution
@@ -2774,48 +2763,56 @@ fn model_with_executed_root(
     if unverified {
         stamp_layout_read_taint(&mut root);
     }
-    let mut value = serde_json::to_value(model).map_err(|error| error.to_string())?;
-    let components = value
-        .get_mut("components")
-        .and_then(Value::as_array_mut)
-        .ok_or_else(|| "source model components are not an array".to_owned())?;
-    let index = components
-        .iter()
-        .position(|entry| entry.get("id").and_then(Value::as_str) == Some(component))
-        .ok_or_else(|| format!("component {component} does not exist in the source model"))?;
     if static_document && !fragment_static_root {
-        let evidence = static_document_evidence_map(&components[index]["root"]);
+        let original = serde_json::to_value(&selected.root).map_err(|error| error.to_string())?;
+        let evidence = static_document_evidence_map(&original);
         copy_static_document_evidence(&mut root, &evidence);
     }
-    let mut synthetic = components[index].clone();
+    // Hash the same wire representation as before decoding the untrusted root.
+    // Other screens and the compiled cascade never need a JSON round trip.
     let execution_bytes = serde_json::to_vec(&root).map_err(|error| error.to_string())?;
-    synthetic["root"] = root;
-    *components = vec![synthetic];
-    if let Some(files) = value.get_mut("files").and_then(Value::as_array_mut) {
-        append_file_if_missing(files, &execution_bytes);
-    }
-    let diagnostics = value.get_mut("diagnostics").and_then(Value::as_array_mut);
-    if let Some(diagnostics) = diagnostics {
-        diagnostics.push(json!({
-            "code":"browserless-execution",
-            "message":"Component root replaced by the settled browserless DOM; per-element data-dui-provenance attributes carry source-map/component-marker confidence."
-        }));
-    } else {
-        value["diagnostics"] = json!([{
-            "code":"browserless-execution",
-            "message":"Component root replaced by the settled browserless DOM; per-element data-dui-provenance attributes carry source-map/component-marker confidence."
-        }]);
-    }
+    let synthetic = sm::Component {
+        id: selected.id.clone(),
+        name: selected.name.clone(),
+        location: selected.location.clone(),
+        slots: selected.slots.clone(),
+        root: serde_json::from_value(root).map_err(|error| {
+            format!("executed DOM does not form a valid schema-v1 model: {error}")
+        })?,
+    };
+    let mut converted = SourceModel {
+        schema_version: model.schema_version,
+        extractor: model.extractor.clone(),
+        files: model.files.clone(),
+        screens: model.screens.clone(),
+        components: vec![synthetic],
+        document_style: model.document_style.clone(),
+        built_css_cascade: model.built_css_cascade.clone(),
+        motion: model.motion.clone(),
+        item_schemas: model.item_schemas.clone(),
+        session_reads: model.session_reads.clone(),
+        fetch_reads: model.fetch_reads.clone(),
+        tokens: model.tokens.clone(),
+        edges: model.edges.clone(),
+        redirect_edges: model.redirect_edges.clone(),
+        diagnostics: model.diagnostics.clone(),
+        mock_values: model.mock_values.clone(),
+        viewport_values: model.viewport_values.clone(),
+        environment: model.environment.clone(),
+        executed_document: model.executed_document.clone(),
+    };
+    append_file_if_missing(&mut converted.files, &execution_bytes);
+    converted.diagnostics.push(sm::Diagnostic {
+        code: "browserless-execution".to_owned(),
+        message: "Component root replaced by the settled browserless DOM; per-element data-dui-provenance attributes carry source-map/component-marker confidence.".to_owned(),
+        location: None,
+    });
     if never_settled_time_dependent(execution) {
-        let diagnostic = never_settled_time_dependent_diagnostic(execution);
-        match value.get_mut("diagnostics").and_then(Value::as_array_mut) {
-            Some(diagnostics) => diagnostics.push(diagnostic),
-            None => value["diagnostics"] = json!([diagnostic]),
-        }
+        converted
+            .diagnostics
+            .push(never_settled_time_dependent_diagnostic(execution));
     }
-    if unverified
-        && let Some(diagnostics) = value.get_mut("diagnostics").and_then(Value::as_array_mut)
-    {
+    if unverified {
         let mut message = layout_taint
             .as_ref()
             .map(layout_read_taint_message)
@@ -2852,10 +2849,13 @@ fn model_with_executed_root(
             }
             message.push_str("Element scrolling changed the viewport inside a container. The rendered scroll position is unverified and the screen is excluded from comparison.");
         }
-        diagnostics.push(json!({"code": LAYOUT_READ_UNKNOWN, "message": message}));
+        converted.diagnostics.push(sm::Diagnostic {
+            code: LAYOUT_READ_UNKNOWN.to_owned(),
+            message,
+            location: None,
+        });
     }
-    serde_json::from_value(value)
-        .map_err(|error| format!("executed DOM does not form a valid schema-v1 model: {error}"))
+    Ok(converted)
 }
 
 /// Per-element marker for the layout-read taint (#922). Declarations stay as observed, so the
@@ -2879,17 +2879,18 @@ fn never_settled_time_dependent(execution: &Value) -> bool {
             .is_none_or(Value::is_null)
 }
 
-fn never_settled_time_dependent_diagnostic(execution: &Value) -> Value {
+fn never_settled_time_dependent_diagnostic(execution: &Value) -> sm::Diagnostic {
     let pending = execution
         .pointer("/settle/pendingTimers")
         .and_then(Value::as_u64)
         .unwrap_or(0);
-    json!({
-        "code": NEVER_SETTLED_TIME_DEPENDENT,
-        "message": format!(
+    sm::Diagnostic {
+        code: NEVER_SETTLED_TIME_DEPENDENT.to_owned(),
+        location: None,
+        message: format!(
             "The document never reached the 500 ms DOM-quiet condition before a drain bound ({pending} timer(s) still pending). Timer or animation-frame chains can change text, attributes, structure, and styles after that bound, so the final observed document is drawn but the whole screen is unverified ({NEVER_SETTLED_TIME_DEPENDENT}); no row of it is compared."
         ),
-    })
+    }
 }
 
 /// Non-finite layout answers the settled execution handed to application code: how many,
@@ -5893,18 +5894,6 @@ fn collect_visual_rects(
     }
 }
 
-/// Layout feedback answers what a browser measures once the document settles, and
-/// that includes images that have finished loading. Expansion itself stays I/O-free,
-/// so the composition root stamps validated intrinsic dimensions into a measurement
-/// copy of the model; the copy never feeds back into expansion or output.
-fn annotated_feedback_model(model: &SourceModel, model_path: &Path) -> SourceModel {
-    let Ok(mut value) = serde_json::to_value(model) else {
-        return model.clone();
-    };
-    crate::expand_image_assets::annotate_intrinsic_dimensions(&mut value, model_path);
-    serde_json::from_value(value).unwrap_or_else(|_| model.clone())
-}
-
 fn has_unresolved_canvas_size(unresolved: &[String]) -> bool {
     unresolved.iter().any(|entry| {
         entry.starts_with("width:")
@@ -6489,19 +6478,15 @@ fn snapshot_feedback(
     );
     converted.executed_document =
         executed_document(snapshot, &context.base_url, &context.artifact_root);
-    let expanded = dui_expand::expand_model(&converted, options).ok()?;
-    // Text-only requests need no image dimensions or full model copy.
-    let annotated;
-    let feedback_model = if reads["probeTexts"].is_array() {
-        &expanded.model
-    } else {
-        annotated = annotated_feedback_model(&expanded.model, fonts.path);
-        &annotated
-    };
+    let mut expanded = dui_expand::expand_model(&converted, options).ok()?;
+    // This snapshot is never published, so its nodes can be annotated in place.
+    if !reads["probeTexts"].is_array() {
+        crate::expand_image_assets::annotate_intrinsic_dimensions(&mut expanded.model, fonts.path);
+    }
     let (feedback, _) = measurement_feedback(
         fonts,
         &mut reads,
-        feedback_model,
+        &expanded.model,
         component,
         width,
         height,
@@ -7703,7 +7688,7 @@ pub fn prepare_model(
             } else {
                 dui_expand::expand_model
             };
-            let expanded = match expand(&executed_model, &execution_expand_options) {
+            let mut expanded = match expand(&executed_model, &execution_expand_options) {
                 Ok(expanded) => expanded,
                 Err(error) => {
                     rounds.push(json!({
@@ -7717,20 +7702,29 @@ pub fn prepare_model(
                     break;
                 }
             };
-            let feedback_model = annotated_feedback_model(&expanded.model, model_path);
-            let publish = || {
-                if pending_observer {
+            // Only component props can change during image measurement. Keep
+            // the public tree separate without copying the CSS or other metadata.
+            // Pending observers always re-expand before publishing.
+            let original = (!pending_observer).then(|| expanded.model.components.clone());
+            crate::expand_image_assets::annotate_intrinsic_dimensions(
+                &mut expanded.model,
+                model_path,
+            );
+            let feedback_model = &expanded.model;
+            let publish = |mut expanded: dui_expand::ExpandedModel| {
+                if let Some(components) = original {
+                    expanded.model.components = components;
+                    Ok(expanded)
+                } else {
                     drop(expanded);
                     dui_expand::expand_model(&executed_model, &execution_expand_options)
                         .map_err(|error| failure(3, &error.to_string()))
-                } else {
-                    Ok(expanded)
                 }
             };
             let (feedback, canvas_sizes) = match measurement_feedback(
                 &mut fonts,
                 &mut reads,
-                &feedback_model,
+                feedback_model,
                 component,
                 layout_width,
                 layout_height,
@@ -7746,7 +7740,7 @@ pub fn prepare_model(
                         "layoutError": error,
                     }));
                     stop_reason = Some(error);
-                    final_expanded = Some(publish()?);
+                    final_expanded = Some(publish(expanded)?);
                     break;
                 }
             };
@@ -7792,11 +7786,11 @@ pub fn prepare_model(
             let mut new_feedback = (round == 1 && !rectangle_paths.is_empty())
                 || (probe_paths.len(), probe_texts.len()) != previous_counts;
             if round == 1 && execution_output["settled"] == true {
-                read_time = rectangle_request(&reads, &boxes, &feedback_model, component);
+                read_time = rectangle_request(&reads, &boxes, feedback_model, component);
                 new_feedback |= read_time.is_some();
             } else if let Some(request) = read_time.as_ref().filter(|r| r.get("box").is_none()) {
                 read_time = snapshot.as_ref().and_then(|doc| {
-                    let current = rectangle_request(&reads, &boxes, &feedback_model, component)?;
+                    let current = rectangle_request(&reads, &boxes, feedback_model, component)?;
                     if &current != request {
                         return None;
                     }
@@ -7838,7 +7832,7 @@ pub fn prepare_model(
                         &lookups,
                     ));
                 }
-                final_expanded = Some(publish()?);
+                final_expanded = Some(publish(expanded)?);
                 break;
             }
             drop(publish);
@@ -8278,6 +8272,82 @@ mod tests {
             panic!("test source model is schema-v1")
         };
         model
+    }
+
+    #[test]
+    fn executed_projection_keeps_only_selected_tree_and_preserves_source_facts() {
+        let mut model = screens_model(&[("/", "home"), ("/detail", "detail")]);
+        let location = json!({"file":"src/app.ts","line":1,"column":1,"start":0,"end":1});
+        for id in ["home", "detail"] {
+            model.components.push(serde_json::from_value(json!({
+                "id":id, "name":format!("Page {id}"), "location":location,
+                "root":{"kind":"fragment","id":format!("root-{id}"),"location":location,"children":[]}
+            })).expect("fixture component"));
+        }
+        for path in ["a.ts", "src/app.ts"] {
+            model.files.push(sm::SourceFile {
+                path: path.to_owned(),
+                language: sm::Language::Html,
+                sha256: "1".repeat(64),
+                imports: Vec::new(),
+            });
+        }
+        model.diagnostics.push(sm::Diagnostic {
+            code: "existing".into(),
+            message: "preserve".into(),
+            location: None,
+        });
+        let execution = json!({
+            "tree":{"kind":"element","tag":"html","children":[{"kind":"element","tag":"body","children":[
+                {"kind":"text","value":"detail text"},{"kind":"element","tag":"script"}
+            ]}]}, "settled":false, "completedWithoutFatalError":true, "settle":{"pendingTimers":2},
+            "measurementReads":{"pendingResizes":1}
+        });
+        let converted = model_with_executed_root(
+            &model,
+            "detail",
+            &execution,
+            None,
+            "https://example.test/",
+            true,
+        )
+        .expect("executed projection");
+        assert_eq!(converted.screens, model.screens);
+        assert_eq!(converted.components.len(), 1);
+        assert_eq!(converted.components[0].name, "Page detail");
+        let Node::Fragment(root) = &converted.components[0].root else {
+            panic!("expected static fragment")
+        };
+        assert_eq!(root.id, "root-detail");
+        assert_eq!(root.children.len(), 1);
+        assert!(matches!(root.children[0], Node::Text(_)));
+        assert_eq!(
+            converted
+                .files
+                .iter()
+                .map(|file| file.path.as_str())
+                .collect::<Vec<_>>(),
+            ["a.ts", "browserless-dom.json", "src/app.ts"]
+        );
+        assert_eq!(
+            converted
+                .diagnostics
+                .iter()
+                .map(|d| d.code.as_str())
+                .collect::<Vec<_>>(),
+            [
+                "existing",
+                "browserless-execution",
+                NEVER_SETTLED_TIME_DEPENDENT,
+                LAYOUT_READ_UNKNOWN
+            ]
+        );
+        let mut files = converted.files.clone();
+        append_file_if_missing(&mut files, b"another tree");
+        assert_eq!(files, converted.files);
+        assert_eq!(model.components.len(), 2);
+        assert_eq!(model.files.len(), 2);
+        assert_eq!(model.diagnostics.len(), 1);
     }
 
     #[test]
