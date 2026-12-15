@@ -3,6 +3,7 @@
 import { JSDOM, requestInterceptor } from 'jsdom';
 import { corsDecision, imageResponseDecision, mimeEssence, remoteBodyBytes } from './remote-rules.mjs';
 import vm from 'node:vm';
+import { deflateSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { defaultNow, fixedDate } from './clock.mjs';
 import { getHeapStatistics, promiseHooks, setFlagsFromString } from 'node:v8';
@@ -700,6 +701,7 @@ function captureExecutionTimeSnapshot(kind, timeMs) {
     dimensionWrites: dimensionWriteEvidence(),
     nonFiniteAnswers: { ...nonFiniteLayoutAnswers, apis: { ...nonFiniteLayoutAnswers.apis } },
     pendingResizes,
+    deliverySnapshot,
     unresolvedScrolls,
     elementScrollMoved: hasElementScroll,
     boxLookupCount,
@@ -1817,6 +1819,7 @@ const unresolvedMeasurementElements = new WeakMap();
 // and keeps its existing handling.
 let lastNonFiniteRead = null;
 let pendingResizes = 0;
+let deliverySnapshot;
 const nonFiniteLayoutAnswers = { count: 0, apis: {}, first: null };
 function noteNonFiniteLayoutAnswer(element, api) {
   lastNonFiniteRead = measurementReadCount;
@@ -2011,6 +2014,16 @@ const rectanglePaths = new Set(layoutMeasurements.rectanglePaths ?? []);
 const rectangleLayouts = new Map();
 let rectangleAttempts = 0;
 let deliveryRectangle;
+// Bound both the source document and the expanded metadata. Repeated paths
+// and provenance can dwarf the HTML. Only the pipe representation is compressed.
+const snapshotFrameLimit = 1_048_576;
+const snapshotDecodedLimit = 8 * snapshotFrameLimit;
+function snapshotLimit(doc) {
+  if (doc.getElementsByTagName('*').length > 16_384) return 'delivery-element-limit';
+  const html = doc.documentElement.outerHTML;
+  if (html.length > 524_288) return 'delivery-html-limit';
+  if (Buffer.byteLength(html) > snapshotFrameLimit) return 'delivery-byte-limit';
+}
 function rectangleBytes({ tree, stylesheets, settledUrl }) {
   return JSON.stringify({ rectangle: true, targets: [], tree, stylesheets, settledUrl });
 }
@@ -2025,11 +2038,11 @@ function currentRectangle(element, key, flowRead = false) {
   }
   try {
     capturingReadTime = true;
-    if (doc.getElementsByTagName('*').length > 1024 || doc.documentElement.outerHTML.length > 524288) return null;
+    if (snapshotLimit(doc)) return null;
     const snapshot = { tree: serializeNode(doc.documentElement, false, true),
       stylesheets: collectStylesheets(), settledUrl: window.location.href };
     const bytes = rectangleBytes(snapshot);
-    if (Buffer.byteLength(bytes) > 1048576) return null;
+    if (Buffer.byteLength(bytes) > snapshotDecodedLimit) return null;
     const digest = createHash('sha256').update(bytes).digest('hex');
     if (!rectangleLayouts.has(digest)) {
       const sampling = layoutMeasurements.readTime && !layoutMeasurements.readTime.box;
@@ -2089,7 +2102,7 @@ function rectangleLookup(element, api) {
   try {
     capturingReadTime = true;
     const doc = window.document;
-    if (doc.getElementsByTagName('*').length > 1024 || doc.documentElement.outerHTML.length > 524288) return unproven;
+    if (snapshotLimit(doc)) return unproven;
     const tree = serializeNode(doc.documentElement, false, true);
     const stylesheets = collectStylesheets();
     const settledUrl = window.location.href;
@@ -2182,10 +2195,28 @@ function measuredClientRects(element) {
 let resizeCallbackBox;
 const liveResizeEnabled = process.argv.includes('--resize-measurement');
 function requestLayoutSnapshot(serialized, delivery) {
-  const bytes = Buffer.from(serialized);
-  if (bytes.length > 1048576) {
+  const lengthInBytes = Buffer.byteLength(serialized);
+  const reject = () => {
     if (delivery) delivery.pendingReason = 'delivery-byte-limit';
     return null;
+  };
+  if (lengthInBytes > snapshotDecodedLimit) return reject();
+  let bytes = Buffer.from(serialized);
+  if (lengthInBytes > snapshotFrameLimit) {
+    // A leading NUL cannot begin a JSON object. Include it in the wire cap.
+    try {
+      const payload = deflateSync(bytes, { level: 1, maxOutputLength: snapshotFrameLimit - 1 });
+      bytes = Buffer.concat([Buffer.from([0]), payload]);
+    } catch {
+      return reject();
+    }
+  }
+  if (delivery) {
+    deliverySnapshot = {
+      elements: window.document.getElementsByTagName('*').length,
+      decodedBytes: lengthInBytes,
+      wireBytes: bytes.length,
+    };
   }
   const frame = Buffer.allocUnsafe(bytes.length + 4);
   frame.writeUInt32BE(bytes.length);
@@ -2313,10 +2344,7 @@ function installMeasurementBridge() {
         hasElementScroll || viewportScroll.x || viewportScroll.y || capturingReadTime) return null;
     if (!requested) {
       requested = true;
-      let reason;
-      if (queued.size > 256) reason = 'delivery-registration-limit';
-      else if (doc.getElementsByTagName('*').length > 1024) reason = 'delivery-element-limit';
-      else if (doc.documentElement.outerHTML.length > 524288) reason = 'delivery-html-limit';
+      const reason = queued.size > 256 ? 'delivery-registration-limit' : snapshotLimit(doc);
       if (reason) {
         rejected = { reason, through: registration };
         found.pendingReason = reason;
@@ -6221,7 +6249,7 @@ function formControlState(node) {
   return undefined;
 }
 
-function serializeNode(node, insertedByTimer = false, exactTimeState = false) {
+function serializeNode(node, insertedByTimer = false, exactTimeState = false, nodePath = xpath(node)) {
   if (node.nodeType === 3) {
     return { kind: 'text', value: node.nodeValue ?? '' };
   }
@@ -6244,19 +6272,28 @@ function serializeNode(node, insertedByTimer = false, exactTimeState = false) {
   const measurementReadsForNode = capturingReadTime ? undefined : unresolvedMeasurementElements.get(node);
   if (!capturingReadTime && dimensionWrites.length && attrs.style) {
     const writes = writesByStyle.get(node.style);
-    if (writes) for (const row of writes) row.snapshotXpath = xpath(node);
+    if (writes) for (const row of writes) row.snapshotXpath = nodePath;
   }
+  // Index each sibling list once. Rewalking all previous siblings for
+  // every child makes wide tables quadratic. Only elements consume ordinals.
+  const ordinals = new Map();
   return {
     kind: 'element',
     tag: node.localName,
     attributes: attrs,
     control: formControlState(node),
     scroll: snapshotScroll(node),
-    xpath: xpath(node),
+    xpath: nodePath,
     measurement: measurementReadsForNode ? { status: 'unresolved', reads: measurementReadsForNode } : undefined,
     provenance: provenanceFor(node),
     timeDependent: timeDependent || undefined,
-    children: [...node.childNodes].map((child) => serializeNode(child, inserted, exactTimeState)).filter(Boolean),
+    children: [...node.childNodes].map((child) => {
+      if (child.nodeType !== 1) return serializeNode(child, inserted, exactTimeState, '');
+      const tag = child.localName;
+      const index = (ordinals.get(tag) ?? 0) + 1;
+      ordinals.set(tag, index);
+      return serializeNode(child, inserted, exactTimeState, `${nodePath}/${tag}[${index}]`);
+    }).filter(Boolean),
   };
 }
 function serializeDocumentTree(exactTimeState = false) {
@@ -7287,6 +7324,7 @@ const result = {
     unresolvedScrolls: selectedSnapshot?.unresolvedScrolls ?? unresolvedScrolls,
     elementScrollMoved: selectedSnapshot?.elementScrollMoved ?? hasElementScroll,
     pendingResizes: selectedSnapshot?.pendingResizes ?? pendingResizes,
+    deliverySnapshot: selectedSnapshot ? selectedSnapshot.deliverySnapshot : deliverySnapshot,
     nonFiniteDimensions: selectedSnapshot ? selectedSnapshot.dimensionWrites : dimensionWriteEvidence(),
     nonFiniteAnswers: selectedSnapshot?.nonFiniteAnswers ?? nonFiniteLayoutAnswers,
   },

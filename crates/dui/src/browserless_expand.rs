@@ -6433,6 +6433,20 @@ fn rectangle_reply(mut boxes: Value, paths: &BTreeSet<String>) -> Option<Value> 
     Some(boxes)
 }
 
+// Sibling geometry is optional. On large documents keep observed targets
+// rather than losing the complete delivery to the pipe's reply limit.
+fn delivery_reply(mut boxes: Value, targets: &BTreeSet<&str>) -> Option<Value> {
+    if serde_json::to_vec(&boxes).ok()?.len() > 262_144 {
+        boxes
+            .as_object_mut()?
+            .retain(|path, _| targets.contains(path.as_str()));
+        if serde_json::to_vec(&boxes).ok()?.len() > 262_144 {
+            return None;
+        }
+    }
+    Some(boxes)
+}
+
 fn snapshot_boxes(
     snapshot: &Value,
     context: &ProbeContext,
@@ -6453,7 +6467,7 @@ fn snapshot_boxes(
         .filter_map(Value::as_str)
         .map(|path| json!({"status":"unknown","xpath":path,"api":"ResizeObserver"}))
         .collect();
-    let feedback = snapshot_feedback(
+    let mut feedback = snapshot_feedback(
         snapshot,
         json!({"reads":reads}),
         context,
@@ -6464,14 +6478,21 @@ fn snapshot_boxes(
     )?;
     // Callbacks can read the observed element or a sibling synchronously.
     // Return the same proven metrics as ordinary layout, with no style or DOM data.
-    let mut boxes = feedback.get("boxes")?.as_object()?.clone();
+    let Value::Object(mut boxes) = feedback.get_mut("boxes")?.take() else {
+        return None;
+    };
     let targets: BTreeSet<_> = paths.iter().filter_map(Value::as_str).collect();
     for (path, entry) in &mut boxes {
         if !targets.contains(path.as_str()) {
             entry.as_object_mut()?.remove("resize");
         }
     }
-    Some(Value::Object(boxes))
+    let boxes = Value::Object(boxes);
+    if snapshot["rectangle"] == true {
+        Some(boxes)
+    } else {
+        delivery_reply(boxes, &targets)
+    }
 }
 
 /// Run normal cascade and layout on one captured document. Return only
@@ -7542,6 +7563,10 @@ pub fn prepare_model(
         }
         let mut read_time: Option<Value> = None;
         let mut rectangle_cache = std::collections::BTreeMap::<_, Option<Value>>::new();
+        // A fresh worker still verifies element and registration identity. Reuse
+        // only the pure layout result of an identical request (including targets)
+        // in this expansion, under the same model, viewport and font session.
+        let mut last_delivery: Option<([u8; 32], Value)> = None;
         let mut rectangle_paths = BTreeSet::new();
         let mut input_boxes: Option<Value> = None;
         let mut input_lookups = Value::Array(Vec::new());
@@ -7712,18 +7737,20 @@ pub fn prepare_model(
             input_lookups = lookups;
             input_round = round;
             let mut measure = |snapshot: &Value| {
-                let digest = if snapshot["rectangle"] == true {
-                    let key = Sha256::digest(serde_json::to_vec(snapshot).ok()?);
+                let key: [u8; 32] = Sha256::digest(serde_json::to_vec(snapshot).ok()?).into();
+                let rectangle = snapshot["rectangle"] == true;
+                if rectangle {
                     if let Some(entry) = rectangle_cache.get(&key) {
                         return entry.clone();
                     }
                     if rectangle_cache.len() >= 6 {
                         return None;
                     }
-                    Some(key)
-                } else {
-                    None
-                };
+                } else if let Some((previous, boxes)) = &last_delivery
+                    && *previous == key
+                {
+                    return Some(boxes.clone());
+                }
                 let mut reply = snapshot_boxes(
                     snapshot,
                     &active_context,
@@ -7732,9 +7759,11 @@ pub fn prepare_model(
                     &mut fonts,
                     &execution_expand_options,
                 );
-                if let Some(key) = digest {
+                if rectangle {
                     reply = reply.and_then(|boxes| rectangle_reply(boxes, &rectangle_paths));
                     rectangle_cache.insert(key, reply.clone());
+                } else if let Some(boxes) = &reply {
+                    last_delivery = Some((key, boxes.clone()));
                 }
                 reply
             };
@@ -7999,6 +8028,20 @@ pub fn label_success(expanded_model: &mut Value, evidence: Option<&Value>) {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn delivery_prefers_requested_targets_only_when_siblings_exhaust_the_reply() {
+        let targets = BTreeSet::from(["/target", "/unproven"]);
+        let small = json!({"/target":{"resize":{"contentWidth":72}}, "/sibling":{"width":33}});
+        assert_eq!(delivery_reply(small.clone(), &targets), Some(small.clone()));
+        let mut large = small;
+        large["/sibling"]["data"] = json!("x".repeat(262_144));
+        assert_eq!(
+            delivery_reply(large, &targets),
+            Some(json!({"/target":{"resize":{"contentWidth":72}}}))
+        );
+        assert!(delivery_reply(json!({"/target":"x".repeat(262_144)}), &targets).is_none());
+    }
 
     #[test]
     fn live_rectangles_only_charge_scheduled_boxes_against_the_reply_limit() {

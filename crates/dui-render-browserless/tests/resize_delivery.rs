@@ -344,6 +344,71 @@ fn later_registration_needs_the_original_element_at_the_planned_path() {
 }
 
 #[test]
+fn wide_document_preserves_paths_and_invalidates_the_next_delivery_after_mutation() {
+    let dir = tempfile::tempdir().expect("fixture");
+    let html = dir.path().join("index.html");
+    fs::write(
+        &html,
+        r#"<!doctype html><body><main></main><script type="module">
+const host = document.querySelector('main');
+host.innerHTML = '<i></i>text<!--skip--><b></b><i></i>'.repeat(4000);
+const last = host.lastElementChild;
+const sibling = last.previousElementSibling;
+new ResizeObserver(entries => {
+  document.body.dataset.measured = entries[0].contentRect.width;
+  sibling.replaceWith(sibling.cloneNode(true));
+}).observe(last);
+new ResizeObserver(() => { document.body.dataset.stale = 'yes'; }).observe(sibling);
+</script></body>"#,
+    )
+    .expect("fixture");
+    let mut requests = 0;
+    let mut measure = |doc: &Value| {
+        requests += 1;
+        let last = "/html[1]/body[1]/main[1]/i[8000]";
+        let sibling = "/html[1]/body[1]/main[1]/b[4000]";
+        assert_eq!(doc["targets"], json!([last, sibling]));
+        let children = doc["tree"]["children"][1]["children"][0]["children"]
+            .as_array()
+            .expect("children");
+        assert_eq!(children.len(), 16000);
+        assert_eq!(children[15997]["value"], "text");
+        assert_eq!(children[15998]["xpath"], sibling);
+        assert_eq!(children[15999]["xpath"], last);
+        let bytes = serde_json::to_vec(doc).expect("request").len();
+        assert!(bytes > 1_048_576);
+
+        let size = json!({"resize":{"contentWidth":72,"contentHeight":20,
+            "paddingLeft":0,"paddingTop":0,"borderWidth":72,"borderHeight":20}});
+        Some(json!({(last):size,(sibling):size}))
+    };
+    let output = BrowserlessRenderer::new()
+        .execute_browserless_with_resize(
+            &BrowserlessExecutionJob {
+                artifact_root: dir.path().to_owned(),
+                html,
+                width: 800,
+                height: 600,
+                document_scripts: true,
+                state: json!({"environment":{}}),
+                ..BrowserlessExecutionJob::default()
+            },
+            Some(&mut measure),
+        )
+        .expect("worker")
+        .output;
+    assert_eq!(requests, 1);
+    let html = output["html"].as_str().expect("document");
+    let stats = &output["measurementReads"]["deliverySnapshot"];
+    assert_eq!(stats["elements"], 12_005);
+    assert!(stats["decodedBytes"].as_u64().expect("decoded") > 1_048_576);
+    assert!((1..=1_048_576).contains(&stats["wireBytes"].as_u64().expect("frame")));
+    assert!(html.contains("data-measured=\"72\""));
+    assert!(!html.contains("data-stale"));
+    assert_eq!(output["measurementReads"]["pendingResizes"], 1);
+}
+
+#[test]
 fn over_budget_deliveries_report_the_limit_without_sending_a_frame() {
     for (setup, expected, count) in [
         (
@@ -352,7 +417,7 @@ fn over_budget_deliveries_report_the_limit_without_sending_a_frame() {
             257,
         ),
         (
-            "document.body.insertAdjacentHTML('beforeend','<i></i>'.repeat(1024));",
+            "document.body.insertAdjacentHTML('beforeend','<i></i>'.repeat(16384));",
             "delivery-element-limit",
             2,
         ),
