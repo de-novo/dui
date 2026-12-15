@@ -1948,6 +1948,7 @@ const layoutMeasurements = (() => {
   }
 })();
 const viewportScroll = { x: 0, y: 0 };
+const MAX_READ_SAMPLES = 1024;
 const measurementReads = [];
 let measurementReadCount = 0;
 let measurementReadsTruncated = 0;
@@ -2123,7 +2124,7 @@ function recordMeasurementRead(element, api, found, answer) {
     if (!prior.includes(api)) prior.push(api);
     unresolvedMeasurementElements.set(element, prior);
   }
-  if (measurementReads.length < 1024) {
+  if (measurementReads.length < MAX_READ_SAMPLES) {
     measurementReads.push({ api, pendingReason: found.pendingReason, deliveryTime: found.deliveryTime, repeatOf: found.repeatOf, readTime: found.readTime, xpath: found.key, status: found.box ? 'known' : 'unknown', answer, lookupIndex: found.lookupIndex, metricUnavailable: found.metricUnavailable });
   } else {
     measurementReadsTruncated += 1;
@@ -2308,7 +2309,15 @@ function rectangleLookup(element, api) {
   const found = measurementBoxFor(element, false, api);
   if (found.disconnected) return found;
   const text = probeText(element);
-  if (text !== null && found.key.length <= 512 && measurementReadCount < 1024) {
+  // A diagnostic sample can fill before the first text rectangle. Discovery
+  // needs the lookup ordinal for convergence, not a published diagnostic row.
+  if (text !== null) {
+    // An untracked text run cannot prove which string the settled box sized.
+    if (found.key.length > 512 || found.lookupIndex >= MAX_BOX_LOOKUPS ||
+        (seenProbePaths.has(found.key) && repeatedProbePaths.size >= 256 &&
+         !repeatedProbePaths.has(found.key) && !scheduledProbePaths.has(found.key))) {
+      return { ...found, box: null, repeatable: false };
+    }
     if (seenProbePaths.has(found.key)) repeatedProbePaths.add(found.key);
     seenProbePaths.add(found.key);
     if (text.length <= 128 && probeTexts.size < 256) {
@@ -3420,7 +3429,7 @@ function parseCanvasLetterSpacing(spacing, fontSize) {
 }
 function recordDeterministicMeasurement(element, api, rect) {
   measurementReadCount += 1;
-  if (measurementReads.length < 1024) {
+  if (measurementReads.length < MAX_READ_SAMPLES) {
     measurementReads.push({
       api,
       xpath: xpath(element),
@@ -4405,14 +4414,9 @@ function createRecordingContext2DClass(tagName) {
         internal.record.textMetrics.deterministic === 1
         && internal.canvas?.nodeType === 1
         && internal.canvas.isConnected
-        && measurementReads.length < 1024
       ) {
-        measurementReads.push({
-          api: 'CanvasRenderingContext2D.measureText',
-          xpath: xpath(internal.canvas),
-          status: 'deterministic',
-          answer: rectMeasurementAnswer(rectFrom(0, 0, widthValue, fontSize * 1.2)),
-        });
+        recordDeterministicMeasurement(internal.canvas, 'CanvasRenderingContext2D.measureText',
+          rectFrom(0, 0, widthValue, fontSize * 1.2));
       }
       return new RecordingTextMetrics(CANVAS_TOKEN, widthValue, fontSize);
     }

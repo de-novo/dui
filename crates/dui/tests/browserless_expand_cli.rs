@@ -12118,3 +12118,70 @@ invalid.fillRect(1,2,3,4);
         assert!(props(id).get("data-dui-canvas-frame").is_none());
     }
 }
+
+#[test]
+fn transient_text_after_diagnostic_truncation_keeps_both_live_advances() {
+    let report = transient_text_report(
+        r#"
+const svg = document.createElementNS('http://www.w3.org/2000/svg','text');
+svg.textContent = 'x';
+document.body.appendChild(svg);
+for (let i=0; i<1100; i++) svg.getComputedTextLength();
+const small = read('a');
+const large = read('abcd');
+document.querySelector('main').textContent = String(large > small);
+"#,
+    );
+    let evidence = &report["measurementReads"];
+    assert_eq!(evidence["count"], 1102);
+    assert_eq!(evidence["truncated"], 78);
+    assert_eq!(evidence["reads"].as_array().expect("sample").len(), 1024);
+    let lookups = evidence["lookups"].as_array().expect("lookups");
+    assert_eq!(lookups.len(), 2);
+    assert_eq!(lookups[0]["textRun"][3], 5.2, "{lookups:?}");
+    assert_eq!(lookups[1]["textRun"][3], 20.8);
+    assert_eq!(evidence["nonFiniteAnswers"]["count"], 0);
+    assert_eq!(report["layoutBridge"]["converged"], true);
+}
+
+#[test]
+fn transient_text_canvas_measurement_sample_counts_once_and_reports_overflow() {
+    for count in [0, 1024] {
+        let report = transient_text_report(&format!(
+            r#"
+const svg = document.createElementNS('http://www.w3.org/2000/svg','text');
+svg.textContent = 'x';
+document.body.appendChild(svg);
+for (let i=0; i<{count}; i++) svg.getComputedTextLength();
+const ctx = document.body.appendChild(document.createElement('canvas')).getContext('2d');
+ctx.measureText('a');ctx.measureText('abcd');
+"#
+        ));
+        let evidence = &report["measurementReads"];
+        assert_eq!(evidence["count"], count + 1);
+        assert_eq!(evidence["truncated"], if count == 0 { 0 } else { 1 });
+        assert_eq!(report["canvases"][0]["textMetrics"]["deterministic"], 2);
+        if count == 0 {
+            assert_eq!(
+                evidence["reads"][0]["api"],
+                "CanvasRenderingContext2D.measureText"
+            );
+        }
+    }
+}
+
+#[test]
+fn transient_text_outside_the_lookup_budget_cannot_borrow_the_last_width() {
+    let report = transient_text_report(
+        r#"
+const detached = document.createElement('div');
+for (let i=0; i<4096; i++) detached.getBoundingClientRect();
+read('a');
+read('abcd');
+"#,
+    );
+    let evidence = &report["measurementReads"];
+    assert_eq!(evidence["lookupCount"], 4098);
+    assert_eq!(evidence["lookups"].as_array().expect("lookups").len(), 4096);
+    assert_eq!(evidence["nonFiniteAnswers"]["count"], 2);
+}
