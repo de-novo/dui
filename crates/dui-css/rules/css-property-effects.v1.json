@@ -579,6 +579,18 @@
       "category": "paint",
       "spec": "CSS Text Decoration Module Level 4 §2.5 (text-decoration-thickness): sets the painted decoration thickness; decorations do not affect line box layout."
     },
+    "text-decoration-skip-ink": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Text Decoration Module Level 4 §text-decoration-skip-ink controls interruptions in painted decoration lines around glyphs."
+    },
+    "text-underline-position": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Text Decoration Module Level 3 §text-underline-position selects the location of underline ink without changing line box metrics."
+    },
     "text-underline-offset": {
       "affectsPaint": true,
       "affectsLayout": false,

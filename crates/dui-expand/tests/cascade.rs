@@ -7898,6 +7898,62 @@ fn custom_property_color_mix_keeps_interpolation_space() {
 }
 
 #[test]
+fn box_resets_require_an_explicit_winning_initial_or_unset() {
+    use sm::StyleProperty as P;
+    for reset in ["initial", "unset"] {
+        for (css, property, expected) in [
+            ("box-sizing", P::BoxSizing, "content-box"),
+            ("max-width", P::MaxWidth, "none"),
+            ("max-height", P::MaxHeight, "none"),
+        ] {
+            assert_keyword(&grid_target(css, reset), property, expected);
+        }
+        for (css, property) in [
+            ("margin-block-start", P::MarginTop),
+            ("margin-block-end", P::MarginBottom),
+            ("padding-block-start", P::PaddingTop),
+            ("padding-block-end", P::PaddingBottom),
+            ("margin-inline-start", P::MarginStart),
+            ("margin-inline-end", P::MarginEnd),
+            ("padding-inline-start", P::PaddingStart),
+            ("padding-inline-end", P::PaddingEnd),
+            ("margin-left", P::MarginStart),
+            ("margin-right", P::MarginEnd),
+            ("margin-top", P::MarginTop),
+            ("margin-bottom", P::MarginBottom),
+            ("padding-left", P::PaddingStart),
+            ("padding-right", P::PaddingEnd),
+            ("padding-top", P::PaddingTop),
+            ("padding-bottom", P::PaddingBottom),
+        ] {
+            let target = grid_target(css, reset);
+            let value = style_value(&target, property);
+            assert!(
+                matches!(
+                    value,
+                    Some(sm::StyleValue::Length {
+                        value: 0.,
+                        unit: sm::LengthUnit::Px
+                    })
+                ),
+                "{css}: {reset} -> {value:?}"
+            );
+        }
+    }
+    for rollback in ["revert", "revert-layer", "inherit"] {
+        let target = grid_target("box-sizing", rollback);
+        assert!(
+            matches!(
+                style_value(&target, P::BoxSizing),
+                Some(sm::StyleValue::Unresolved { .. })
+            ),
+            "{rollback} {target:?}"
+        );
+    }
+    assert!(style_value(&grid_target("width", "20px"), P::BoxSizing).is_none());
+}
+
+#[test]
 fn css_wide_unset_on_non_inherited_width_uses_the_initial_value() {
     let target_node = element("target@0", "div", "card", vec![], vec![]);
     let root = element("root@0", "section", "shell", vec![target_node], vec![]);
