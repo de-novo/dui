@@ -43,6 +43,8 @@
 
 SvelteKit 的服务清单可能省略已生成静态 HTML 的页面。对于 `prerendered_routes` 中的路径，隔离的工作进程还会读取同一目录下的 `manifest-full.js`。两份清单的客户端 `start` 和 `app` 入口必须一致。仅在唯一匹配的静态页面具有叶节点索引时补充清单。现有服务端页面优先。端点、歧义匹配和参数化路径保持未解析状态。`screenDiscovery.prerendered` 记录证据、新增路径和缺口。发现页面后仍需单独验证渲染。
 
+对于恢复的静态路径，地图会归档构建指定页面目录中的唯一 HTML 文件。根路径使用 `index.html`，其他路径只能存在 `path.html` 或 `path/index.html` 中的一种。每份文档上限为 8 MiB，每张地图上限为 64 MiB。`documentSha256` 将路径绑定到归档字节。文档缺失、重复、超限、为符号链接或已变更时，执行保持未验证状态。默认回放不会用首页或服务端响应代替该路径。
+
 每个截图还有一张缩略图 `thumb-IMAGE`：宽 200 px 的副本，在截图结束后写入，缺失时重新写入。地图卡片在屏幕上不超过 200 设备像素宽时绘制缩略图，更宽时绘制 PNG，因此缩小查看的数百个屏幕的地图不会加载每张原尺寸截图。卡片只在接近视口时加载图片。验证依据仍是 PNG。
 
 使用 `dui map . --url http://localhost:4200/` 为运行中的本地 Web 应用生成地图。dui 从指定地址开始，沿服务器发送的 HTML 中的同源链接导航。使用 `--capture` 时，它在 Chromium 中渲染每个页面，沿渲染后页面的链接导航并执行布局检查。Angular 等 Web 框架共享此流程。在 Vite 项目中，dui 还会先读取路由器，因此没有链接可达的路由也会进入地图，`screenDiscovery.mode` 为 `router+links`。需要开发服务器的应用（例如 `configureServer` 中间件或 `server.proxy`）应使用此方式。内置主机把这类应用渲染为空白时，报告会在 `screenDiscovery.devServerHint` 中说明。从源码分析框架的路由、守卫、组件输入和状态需要适配项目编译器和路由器的规则。

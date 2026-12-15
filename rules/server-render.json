@@ -1,6 +1,7 @@
 {
   "sveltekit": {
     "artifactRoot": ".svelte-kit/output/client",
+    "prerenderedPages": ".svelte-kit/output/prerendered/pages",
     "buildOutput": ".svelte-kit/output",
     "entry": ".svelte-kit/output/server/index.js",
     "dependencyRoots": [

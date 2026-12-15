@@ -694,3 +694,101 @@ fn mixed_inventory_preserves_serving_rows_and_rejects_other_client_builds() {
         }
     }
 }
+
+#[test]
+fn static_route_documents_are_distinct_archived_and_verified_before_use() {
+    let project = prerender_project("{id:'/live', page:{leaf:3}}", "bundle.js");
+    let home = tempfile::tempdir().expect("home");
+    let build = project.path().join(".svelte-kit/output");
+    let pages = build.join("prerendered/pages");
+    fs::create_dir_all(pages.join("info")).expect("pages");
+    fs::create_dir_all(build.join("client")).expect("client");
+    fs::write(
+        build.join("server/index.js"),
+        "throw Error('server should not run')",
+    )
+    .expect("server");
+    let html = "<!doctype html><html><body><main>Original</main><script>document.querySelector('main').textContent='Selected';</script></body></html>";
+    fs::write(pages.join("index.html"), "<p>Other route</p>").expect("index");
+    fs::write(pages.join("info/index.html"), html).expect("info");
+    let map = || {
+        let output = map_project(project.path(), home.path());
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stdout)
+        );
+        let report: Value = serde_json::from_slice(&output.stdout).expect("map");
+        let archive = PathBuf::from(report["output"].as_str().expect("archive"));
+        let inputs: Value =
+            serde_json::from_slice(&fs::read(archive.join("source-inputs.json")).expect("inputs"))
+                .expect("json");
+        (
+            archive,
+            inputs["states"]["default"]["execution"]["routeShells"].clone(),
+        )
+    };
+    let (archive, shells) = map();
+    let digest = shells["/info"]["documentSha256"]
+        .as_str()
+        .expect("document digest");
+    assert_ne!(shells["/"]["documentSha256"], digest);
+    assert!(shells["/live"]["server"].is_object());
+    let document = archive.join(format!("asset-{digest}.bin"));
+    assert_eq!(fs::read_to_string(&document).expect("archived"), html);
+    fs::write(pages.join("info/index.html"), "changed source").expect("change fixture");
+    let execute = || {
+        let output = Command::new(env!("CARGO_BIN_EXE_dui"))
+            .arg("expand")
+            .arg(archive.join("source-model.json"))
+            .args([
+                "--component",
+                "src/routes/(public)/info/+page.svelte#+page",
+                "--execute",
+                "--execute-route",
+                "/info",
+                "--inputs",
+            ])
+            .arg(archive.join("source-inputs.json"))
+            .arg("--execution-report")
+            .arg(archive.join("observed.json"))
+            .arg("--out")
+            .arg(archive.join("expanded.json"))
+            .env("HOME", home.path())
+            .env("DUI_OFFLINE", "1")
+            .output()
+            .expect("expand");
+        serde_json::from_slice::<Value>(&output.stdout).expect("expansion")
+    };
+    let result = execute();
+    let report: Value = serde_json::from_slice(
+        &fs::read(archive.join("observed.json")).unwrap_or_else(|e| panic!("{e} {result}")),
+    )
+    .expect("evidence");
+    assert!(
+        report["html"]
+            .as_str()
+            .is_some_and(|html| html.contains("<main>Selected</main>")),
+        "{result}"
+    );
+    fs::write(&document, "modified").expect("tamper fixture");
+    assert!(
+        execute()
+            .to_string()
+            .contains("archived route document missing or changed")
+    );
+    fs::remove_file(&document).expect("remove fixture");
+    assert!(
+        execute()
+            .to_string()
+            .contains("archived route document missing or changed")
+    );
+    fs::write(pages.join("info.html"), "conflict").expect("second file");
+    let (_, ambiguous) = map();
+    assert!(
+        ambiguous["/info"]["reason"]
+            .as_str()
+            .is_some_and(|r| r.contains("ambiguous"))
+    );
+    assert!(ambiguous["/info"].get("server").is_none());
+}
