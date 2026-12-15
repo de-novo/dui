@@ -370,8 +370,13 @@ function recordRuntimeStorageRead(area, key, value) {
     keyUnproven: key == null ? 'the runtime API exposes the whole cookie jar, so the consumed key is not observable' : undefined,
   });
 }
+// A literal mapped route is evidence only for the exact bytes selected by the CLI.
+const mappedDocument = state._duiMappedDocument;
+const sitePrefix = mappedDocument?.route ? assetPrefix : undefined;
+const mappedPath = mappedDocument?.path === window.location.pathname &&
+  mappedDocument.sha256 === createHash('sha256').update(html).digest('hex');
 let observedFragmentChange = false;
-if (state.archivedRoute) {
+if (state.archivedRoute || mappedPath) {
   window.addEventListener('hashchange', () => { observedFragmentChange = true; });
 }
 const routingEvidence = {
@@ -7495,6 +7500,21 @@ function executableDataScript(script) {
 function inlineScriptData(script) {
   return !script.src && (script.textContent ?? '').trim() !== '';
 }
+// The original main content must survive in place. A replaced shell, a
+// heading-only stub, or a change of body text cannot resolve router ambiguity.
+function documentContent() {
+  const mains = window.document.querySelectorAll('main');
+  if (mains.length !== 1) return null;
+  const main = mains[0];
+  const headings = main.querySelectorAll('h1');
+  const heading = headings[0];
+  if (headings.length !== 1 || !heading.textContent.trim() ||
+      heading.closest('[hidden],[aria-hidden="true"],[inert]')) return null;
+  const text = main.textContent.trim();
+  if (text === heading.textContent.trim()) return null;
+  return { main, heading, text, title: heading.textContent };
+}
+const originalContent = mappedPath ? documentContent() : null;
 const initialBodyElements = bodyElementCount();
 const initialMeaningfulBodyElements = meaningfulBodyElementCount();
 const initialShellMarkupNodes = collectInitialShellMarkupNodes();
@@ -7980,9 +8000,17 @@ const pathEvidenceCount =
   + routingEvidence.pathHistoryCalls;
 // Editors can subscribe to fragment changes for document state. A listener
 // alone cannot displace a route-specific document with matching URL history.
-const retainedDocumentPath = state.archivedRoute === routingEvidence.initialPathname &&
-  outputLocation.href === baseUrl && !routingEvidence.initialHash && !settledHash &&
-  !observedFragmentChange && !routingEvidence.hashHistoryCalls && routingEvidence.pathHistoryCalls > 0;
+const currentContent = originalContent && !selectedSnapshot ? documentContent() : null;
+const retainedMappedContent = currentContent && originalContent.main === currentContent.main &&
+  originalContent.heading === currentContent.heading && originalContent.text === currentContent.text &&
+  originalContent.title === currentContent.title && shellHasInitialMarkup && shellInlineScriptData > 0 &&
+  shellModuleScripts > 0 && moduleCache.size > 0 && !moduleError && !uncaughtErrors.length;
+const unchangedAddress = outputLocation.href === baseUrl && !routingEvidence.initialHash &&
+  !settledHash && !observedFragmentChange && !routingEvidence.hashHistoryCalls;
+const retainedMappedPath = unchangedAddress && retainedMappedContent && !routingEvidence.pathHistoryCalls;
+const retainedDocumentPath = unchangedAddress &&
+  ((state.archivedRoute === routingEvidence.initialPathname && routingEvidence.pathHistoryCalls > 0) ||
+   (retainedMappedPath && hashEvidenceCount > 0));
 const observedRoutingMode = retainedDocumentPath ? 'path'
   : hashEvidenceCount > 0 ? 'hash' : (pathEvidenceCount > 0 ? 'path' : 'unresolved');
 const fatalError = moduleError ?? uncaughtErrors[0] ?? null;
@@ -8010,7 +8038,7 @@ if (repeatedProbePaths.size && probeTexts.size) {
 const result = {
   textProbes: repeatedProbePaths.size ? { paths: [...repeatedProbePaths], texts: [...probeTexts] } : undefined,
   readTimeSnapshot: readTimeSnapshot && dimensionWrites.length ? readTimeSnapshot : undefined,
-  input: { html: path.resolve(htmlPath), root, projectRoot, baseUrl, ...(assetPrefix ? { assetPrefix } : {}), isSecureContext: secureContext, width, height, fixedNow, seed,
+  input: { html: path.resolve(htmlPath), root, projectRoot, baseUrl, ...(assetPrefix ? { assetPrefix } : {}), ...(sitePrefix ? { sitePrefix } : {}), isSecureContext: secureContext, width, height, fixedNow, seed,
     ...(state.virtualClock === true ? { virtualClock: true } : {}),
     ...(state.canvasFrame === true ? { canvasFrame: true } : {}),
     measurementRound: layoutMeasurements.round },
@@ -8019,6 +8047,16 @@ const result = {
   routing: {
     observedMode: observedRoutingMode,
     ...(retainedDocumentPath ? { retainedDocumentPath: true } : {}),
+    ...(retainedMappedPath && sitePrefix ? { retainedMappedRoute: mappedDocument.route } : {}),
+    ...(mappedDocument ? { documentBinding: {
+      matched: mappedPath,
+      original: Boolean(originalContent),
+      retainedMain: Boolean(currentContent && originalContent.main === currentContent.main),
+      retainedHeading: Boolean(currentContent && originalContent.heading === currentContent.heading),
+      retainedText: Boolean(currentContent && originalContent.text === currentContent.text),
+      retainedTitle: Boolean(currentContent && originalContent.title === currentContent.title),
+      observedFragmentChange,
+    } } : {}),
     hashchangeListeners: routingEvidence.hashchangeListeners + (onhashchangeAssigned ? 1 : 0),
     popstateListeners: routingEvidence.popstateListeners + (onpopstateAssigned ? 1 : 0),
     hashHistoryCalls: routingEvidence.hashHistoryCalls,

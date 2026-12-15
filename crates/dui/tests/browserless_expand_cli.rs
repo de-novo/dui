@@ -13593,3 +13593,136 @@ fn asset_prefix_classic_scripts_require_the_same_public_directory() {
         "{other}"
     );
 }
+
+#[test]
+fn literal_document_path_requires_unchanged_content_and_listener_only_routing() {
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    let project = root.join("static-project");
+    let report = root.join("report.json");
+    let out = root.join("out.json");
+    let url = "https://dui.local/examples.html";
+    let listener = "window.addEventListener('hashchange', () => {});";
+    let scripts = r#"<script type="application/json">{"boot":true}</script><script type="module" src="/site.js"></script>"#;
+    write_static_fixture(root, listener, scripts);
+    let run = |component: &str, address: &str| {
+        let (response, stderr) = run_static_expand_component(
+            root,
+            component,
+            &out,
+            &[
+                "--execute",
+                "--execute-root",
+                project.to_str().expect("root"),
+                "--execute-base-url",
+                address,
+                "--execution-report",
+                report.to_str().expect("report"),
+            ],
+        );
+        assert_eq!(response["status"], "ok", "{stderr} {response}");
+        let details: Value =
+            serde_json::from_slice(&fs::read(&report).expect("report")).expect("details");
+        (response, details)
+    };
+    let component = "examples.html#document";
+    let (ok, details) = run(component, url);
+    assert_eq!(ok["execution"]["status"], "executed", "{ok}");
+    assert_eq!(details["routing"]["retainedDocumentPath"], true);
+    assert_eq!(details["routing"]["observedMode"], "path");
+    assert_eq!(details["routing"]["hashchangeListeners"], 1);
+    assert_eq!(details["settledUrl"], url);
+    for change in [
+        "location.hash = '/login';",
+        "history.replaceState({}, '', '/login');",
+        "document.querySelector('h1').textContent = 'Other';",
+        "document.querySelector('main').replaceWith(document.querySelector('main').cloneNode(true));",
+        "document.querySelector('button').textContent = 'Other';",
+        "document.querySelector('main').hidden = true;",
+    ] {
+        fs::write(project.join("site.js"), format!("{listener}\n{change}")).expect("script");
+        let (result, details) = run(component, url);
+        assert_ne!(
+            details["routing"]["retainedDocumentPath"], true,
+            "{change} {details}"
+        );
+        assert_eq!(
+            result["execution"]["status"], "execution-failed",
+            "{change} {result}"
+        );
+    }
+    fs::write(project.join("site.js"), listener).expect("module");
+    let page = project.join("examples.html");
+    let original = fs::read_to_string(&page).expect("page");
+    fs::write(page, format!("{original}<!-- drift -->")).expect("drift");
+    let (stale, details) = run(component, url);
+    assert_eq!(stale["execution"]["status"], "execution-failed");
+    assert_eq!(details["routing"]["observedMode"], "hash");
+    let (_, index) = run("index.html#document", "https://dui.local/");
+    assert_ne!(index["routing"]["retainedDocumentPath"], true);
+}
+
+#[test]
+fn public_document_prefix_binds_only_the_mapped_page_and_keeps_failed_hydration_blocked() {
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    let project = root.join("static-project");
+    let report = root.join("route.json");
+    let out = root.join("out.json");
+    let listener = "window.addEventListener('hashchange', () => {});";
+    write_static_fixture(
+        root,
+        listener,
+        r#"<script type="application/json">{"boot":true}</script><script type="module" src="/site/v2/site.js"></script>"#,
+    );
+    let run = |component: &str, flag: &str| {
+        run_static_expand_component(
+            root,
+            component,
+            &out,
+            &[
+                "--execute",
+                "--execute-root",
+                project.to_str().expect("root"),
+                flag,
+                "/site/v2/",
+                "--execution-report",
+                report.to_str().expect("report"),
+            ],
+        )
+        .0
+    };
+    let page = "examples.html#document";
+    let ok = run(page, "--execute-site-prefix");
+    assert_eq!(ok["execution"]["status"], "executed", "{ok}");
+    let details: Value =
+        serde_json::from_slice(&fs::read(&report).expect("report")).expect("details");
+    assert_eq!(details["input"]["sitePrefix"], "/site/v2/");
+    assert_eq!(details["routing"]["retainedMappedRoute"], "/examples.html");
+    assert_eq!(
+        details["settledUrl"],
+        "https://dui.local/site/v2/examples.html"
+    );
+    assert_eq!(
+        run("index.html#document", "--execute-site-prefix")["execution"]["status"],
+        "execution-failed"
+    );
+    for js in [
+        "document.querySelector('main').innerHTML='<h1>Not found</h1>';",
+        "location.hash='/other';",
+        "history.replaceState({}, '', '/site/v2/other.html');",
+    ] {
+        fs::write(project.join("site.js"), format!("{listener}\n{js}")).expect("module");
+        let denied = run(page, "--execute-site-prefix");
+        assert_eq!(
+            denied["execution"]["status"], "execution-failed",
+            "{denied}"
+        );
+    }
+    fs::write(project.join("site.js"), listener).expect("module");
+    fs::write(project.join("examples.html"),"<!doctype html><html><body><main><h1>Other</h1><p>Changed</p></main><script>void 0</script><script type=module src='/site/v2/site.js'></script></body></html>").expect("replacement");
+    assert_eq!(
+        run(page, "--execute-site-prefix")["execution"]["status"],
+        "execution-failed"
+    );
+}

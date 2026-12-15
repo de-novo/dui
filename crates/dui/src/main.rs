@@ -388,17 +388,21 @@ fn expand_command_with_os_language(
                 return Err(failure(2, "missing value for --execute-root"));
             };
             execute.artifact_root = Some(Path::new(value).to_path_buf());
-        } else if arg == "--execute-asset-prefix" {
+        } else if arg == "--execute-asset-prefix" || arg == "--execute-site-prefix" {
             let Some(value) = iter.next().and_then(|v| v.to_str()) else {
-                return Err(failure(2, "missing value for --execute-asset-prefix"));
+                return Err(failure(
+                    2,
+                    "missing value for --execute-asset-prefix or --execute-site-prefix",
+                ));
             };
             if execute.asset_prefix.is_some() || !browserless_expand::valid_asset_prefix(value) {
                 return Err(failure(
                     2,
-                    "expected a single --execute-asset-prefix /path/",
+                    "expected a single --execute-asset-prefix /path/ or --execute-site-prefix /path/",
                 ));
             }
             execute.asset_prefix = Some(value.to_owned());
+            execute.site_prefix = arg == "--execute-site-prefix";
         } else if arg == "--execute-html" {
             let Some(value) = iter.next() else {
                 return Err(failure(2, "missing value for --execute-html"));
@@ -532,7 +536,10 @@ fn expand_command_with_os_language(
         }
     }
     if execute.asset_prefix.is_some() && !execute.enabled {
-        return Err(failure(2, "--execute-asset-prefix requires --execute"));
+        return Err(failure(
+            2,
+            "--execute-asset-prefix and --execute-site-prefix require --execute",
+        ));
     }
     let Some(model_path) = model_path else {
         return Err(failure(2, "expand requires a schema-v1 model path"));

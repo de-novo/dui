@@ -38,6 +38,8 @@ pub struct ExecuteOptions {
     pub artifact_root: Option<PathBuf>,
     /// Explicit public URL directory for local assets. Never changes the selected route.
     pub asset_prefix: Option<String>,
+    /// Also serve a byte-bound literal HTML document under the public prefix.
+    pub site_prefix: bool,
     pub html: Option<PathBuf>,
     pub module: Option<String>,
     pub virtual_clock: bool,
@@ -663,6 +665,63 @@ fn static_document_component(model: &SourceModel, component: &str) -> bool {
     component.ends_with(".html#document")
         && component_model.location.file.ends_with(".html")
         && matches!(&component_model.root, Node::Element(root) if root.tag == "html")
+}
+
+/// A document-specific path can disambiguate passive fragment listeners. An index
+/// shell, a route alias, a copied build and a shared document cannot supply this proof.
+fn mapped_document_binding(
+    model: &SourceModel,
+    component: &str,
+    app: Option<&Path>,
+    artifact: &Path,
+    html: &Path,
+    base_url: &str,
+) -> Option<Value> {
+    if !static_document_component(model, component) {
+        return None;
+    }
+    let url = url::Url::parse(base_url).ok()?;
+    let path = url.path();
+    let file = path.strip_prefix('/')?;
+    if url.fragment().is_some()
+        || url.query().is_some()
+        || file.contains('%')
+        || file.split('/').any(|part| matches!(part, "" | "." | ".."))
+        || file.ends_with("/index.html")
+        || file == "index.html"
+        || component.strip_suffix("#document")? != file
+    {
+        return None;
+    }
+    let mut owners = model
+        .screens
+        .iter()
+        .filter(|screen| screen.route.as_deref() == Some(path) || screen.component == component);
+    let screen = owners.next()?;
+    if owners.next().is_some()
+        || screen.component != component
+        || screen.route.as_deref() != Some(path)
+        || !screen.layout_chain.is_empty()
+        || screen.location.file != file
+    {
+        return None;
+    }
+    let source = model.files.iter().find(|source| source.path == file)?;
+    if model
+        .files
+        .iter()
+        .filter(|other| other.sha256 == source.sha256)
+        .count()
+        != 1
+    {
+        return None;
+    }
+    let root = app?.canonicalize().ok()?;
+    if root != artifact.canonicalize().ok()? || root.join(file) != html.canonicalize().ok()? {
+        return None;
+    }
+    // The worker hashes the HTML it actually consumed before trusting the binding.
+    Some(json!({"path":path,"sha256":source.sha256}))
 }
 
 fn static_html_evidence_component(
@@ -2205,7 +2264,28 @@ fn document_root_proof(
     let Ok(url) = url::Url::parse(base_url) else {
         return false;
     };
-    let path = normalized_url_path(&url);
+    let path = if let Some(prefix) = execution
+        .pointer("/input/sitePrefix")
+        .and_then(Value::as_str)
+    {
+        // Only the worker can confirm that the original content survived at this exact URL.
+        let Some(route) = execution
+            .pointer("/routing/retainedMappedRoute")
+            .and_then(Value::as_str)
+        else {
+            return false;
+        };
+        if !valid_asset_prefix(prefix)
+            || url.path().strip_prefix(prefix) != route.strip_prefix('/')
+            || route.strip_prefix('/') != Some(location.file.as_str())
+            || execution["settledUrl"] != base_url
+        {
+            return false;
+        }
+        route
+    } else {
+        normalized_url_path(&url)
+    };
     let screen_bound = model.screens.iter().any(|screen| {
         screen.component == component_id
             && screen.layout_chain.is_empty()
@@ -2415,16 +2495,20 @@ fn validate_executed_tree(
                 .to_owned(),
         );
     }
+    let document_proven = document_root_proof(
+        execution,
+        tree,
+        model,
+        component,
+        proof_location,
+        project,
+        base_url,
+    );
+    if !document_proven && execution.pointer("/input/sitePrefix").is_some() {
+        return Err("execution-proof-missing: the deployed document did not retain its mapped route and content".to_owned());
+    }
     if route_shell_proven
-        || document_root_proof(
-            execution,
-            tree,
-            model,
-            component,
-            proof_location,
-            project,
-            base_url,
-        )
+        || document_proven
         || execution_tree_has_root_proof(
             tree,
             model,
@@ -7910,6 +7994,41 @@ pub fn prepare_model(
             ..
         }
     );
+    let mut mapped_document = if !static_document
+        && !explicit_client_entry
+        && !has_archived_document
+        && !route_shell
+        && redirect.is_none()
+        && execution.get("routingMode").is_none()
+    {
+        mapped_document_binding(
+            model,
+            component,
+            app_root.as_deref(),
+            &artifact,
+            &html,
+            &base_url,
+        )
+    } else {
+        None
+    };
+    let base_url = if options.site_prefix {
+        let (Some(binding), Some(prefix), Ok(mut public)) =
+            (mapped_document.as_mut(), prefix, url::Url::parse(&base_url))
+        else {
+            return Ok(fallback(
+                "execution-input-missing: a site prefix requires a unique literal mapped document"
+                    .into(),
+            ));
+        };
+        let deployed = format!("{prefix}{}", public.path().trim_start_matches('/'));
+        binding["route"] = json!(public.path());
+        binding["path"] = json!(deployed);
+        public.set_path(&deployed);
+        public.to_string()
+    } else {
+        base_url
+    };
     let module = if static_document {
         None
     } else {
@@ -7925,7 +8044,7 @@ pub fn prepare_model(
             .or_else(|| {
                 // A verified route document already identifies its scripts. Other
                 // pages may share this artifact directory and its manifest.
-                if has_archived_document || prefix.is_some() {
+                if has_archived_document || prefix.is_some() || mapped_document.is_some() {
                     None
                 } else {
                     module_from_client_manifest(&artifact).or_else(|| discover_module(&artifact))
@@ -7952,6 +8071,10 @@ pub fn prepare_model(
     let (_state_name, mut worker_state) = worker_state(inputs, state);
     // This sandbox setting is an explicit CLI selection, never a boot-data field.
     if let Some(fields) = worker_state.as_object_mut() {
+        fields.remove("_duiMappedDocument");
+        if let Some(binding) = mapped_document {
+            fields.insert("_duiMappedDocument".into(), binding);
+        }
         fields.remove("_duiAssetPrefix");
         if let Some(value) = prefix {
             fields.insert("_duiAssetPrefix".into(), json!(value));
@@ -8044,6 +8167,7 @@ pub fn prepare_model(
     // An explicit base URL or a declared routing mode is the caller's choice; only an
     // undeclared route may switch to hash routing after the executor observes it.
     let detect_hash_routing = !context.static_document
+        && !options.site_prefix
         && options.base_url.is_none()
         && execution.get("routingMode").is_none()
         && !context.base_url.contains("#/");
