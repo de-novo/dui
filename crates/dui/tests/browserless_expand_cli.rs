@@ -330,6 +330,41 @@ fetch('/api/unanswered').then(() => {});
 }
 
 #[test]
+fn live_range_reads_preserve_the_document_but_taint_verification() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const panel = document.body.appendChild(document.createElement('main'));
+panel.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+panel.id = 'range-target';
+panel.textContent = 'Measuring';
+const range = document.createRange();
+range.selectNodeContents(panel.firstChild);
+const rect = range.getClientRects().item(0);
+panel.textContent = Number.isNaN(rect.width) ? 'Unresolved' : 'Measured';
+"#,
+    );
+    let out = directory.path().join("out.json");
+    let (response, error) = run_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{error} {response}"
+    );
+    assert_eq!(
+        response["execution"]["verification"]["reason"],
+        "layout-read-unknown"
+    );
+    let model: Value = serde_json::from_slice(&fs::read(out).expect("output")).expect("model");
+    assert_eq!(
+        expanded_element_text(&model["components"][0]["root"], "range-target")
+            .map(expanded_text)
+            .as_deref(),
+        Some("Unresolved")
+    );
+}
+
+#[test]
 fn script_animations_keep_the_executed_document_and_mark_it_unverified() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_fixture(

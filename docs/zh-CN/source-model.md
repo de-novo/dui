@@ -138,6 +138,8 @@ JSX 展开具名外部输入或有界条件对象时，组件实例通过 `propS
 
 读取时，当前文档拥有、未连接到文档且位于影子树之外的 HTML 元素没有 CSS 框。其 client、offset、scroll 尺寸和整数偏移量均为 0。`getBoundingClientRect()` 返回位于原点的空矩形，`getClientRects()` 返回空列表。回放时会记录读取顺序，无需查询最终几何信息。后续插入元素不会改变结果。此规则不提供观察器条目、SVG 测量或其他文档的几何信息。
 
+对于当前文档拥有、位于影子树之外且已断开连接的树中的 DOM `Range`，`getClientRects()` 返回空列表，`getBoundingClientRect()` 返回位于原点的空矩形。其他范围缺少片段几何信息。运行时将 `Range.getClientRects` 或 `Range.getBoundingClientRect` 记录为未知，并将屏幕标为 `layout-read-unknown`。与未解析的行内元素相同，列表使用一个非有限值占位符。即使范围折叠为光标，列表长度也不能证明片段数量。
+
 未知读取保留原始 `xpath`。变化后的 `settledXpath` 表示 DOM 变化后同一元素的路径。显式的 `null` 表示元素已断开连接。仅凭字段缺失无法证明身份。对于整数读取，`metricUnavailable: true` 表示盒子存在，但无法证明请求的指标。对于未确定的目标盒子，`blockingBoxes` 按各个相关盒子的首个局部 `reason` 分组，给出 `count` 和 `exampleNodeId`。每个目标最多 16 组，每轮最多 16384 次依赖检查。`blockersTruncated: true` 表示分组不完整。这些诊断信息不会填充测量值。
 
 对于样式表中的 [`content-visibility: auto`](https://www.w3.org/TR/css-contain-2/#content-visibility)，仅凭位置无法判断内容是否被跳过。即使稳定后的标记相同，焦点、可见性历史和[记忆尺寸](https://drafts.csswg.org/css-sizing-4/#last-remembered-size)也可能改变结果。阻塞项的可选字段 `exampleContentVisibility` 只描述示例节点，记录 `declared: auto`、`skipped: unverified`，在固有尺寸回退值显式包含 `auto` 时还记录 `rememberedSize: unverified`。测量桥不会直接代入回退值。如果构建后的层叠可排除其他尺寸包含，元素没有隐藏属性和内联样式，且其余布局已证实，则样式表中胜出的显式 `content-visibility: visible` 可使 `contain-intrinsic-size` 不影响测量。可选运行 `node scripts/check-content-visibility.mts`，在浏览器中验证视口变化后回到相同标记的情况。
