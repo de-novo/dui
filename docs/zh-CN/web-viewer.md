@@ -113,6 +113,8 @@ node scripts/viewer-coverage.mts --summary coverage.json
 
 在发现页面之前，独立检查原始项目并固定预期的路由、语言、状态和屏幕 ID。同一屏幕的各个变体共用一个 ID。在 390×844、768×1024 和 1440×920 下重新执行查看器覆盖检查，并将报告保存在本地。清单中记录相对于清单的报告路径、实际使用的 dui 二进制文件的 SHA-256、上游提交、构建和模型哈希。若使用了 `inputsHash` 和 `originHash`，也要提供。复用的行和缺少可执行文件标识的旧报告不能作为发布依据。
 
+覆盖率报告为每个项目记录 `inputEvidenceVersion: 1`。将 `inputsHash` 固定为显式指定的输入文件的 SHA-256。未指定时使用模型同目录的 `source-inputs.json`。对于引用文件的资源，将去重后的 `[relativeFile, sha256]` 对按文件名以 JavaScript 字符串顺序排序，计算其 JSON 编码的 SHA-256 并固定为 `inputAssetsHash`。使用 `scripts/viewer-coverage.mts` 中的 `inputEvidence` 从已审核的文件计算两项哈希。仅在对应输入不存在时省略哈希。旧报告无法区分无输入与自动选择，需要重新运行。
+
 ```sh
 npm run --silent check:viewer-readiness -- inventory.json > assessment.json
 npm run --silent check:viewer-readiness -- inventory.json --proof=proof.json > decision.json

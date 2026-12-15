@@ -98,6 +98,8 @@ Browserless reads can use a clipped vertical `display: -webkit-box` when the com
 
 Review the original projects before running discovery. Freeze the expected routes, locales, states and screen IDs independently of the map. Use one stable ID per screen across variants. Run fresh viewer coverage at 390×844, 768×1024 and 1440×920. Keep the reports local. Supply all report paths relative to the inventory, the SHA-256 of the exact dui executable, upstream commit and build and model hashes. Include `inputsHash` and `originHash` when used. Reused rows and legacy reports without executable identity cannot establish readiness.
 
+Coverage reports record `inputEvidenceVersion: 1` for each project. Pin `inputsHash` to the SHA-256 of the explicit input file or, if omitted, the model's sibling `source-inputs.json`. For file-backed assets also pin `inputAssetsHash`, the SHA-256 of the JSON encoding of unique `[relativeFile, sha256]` pairs sorted by file name in JavaScript string order. Use `inputEvidence` in `scripts/viewer-coverage.mts` to calculate both from the reviewed files. Omit a digest only when its input is absent. Older reports cannot distinguish absent inputs from automatic selection and require a fresh run.
+
 ```sh
 npm run --silent check:viewer-readiness -- inventory.json > assessment.json
 npm run --silent check:viewer-readiness -- inventory.json --proof=proof.json > decision.json
