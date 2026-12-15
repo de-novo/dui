@@ -99,6 +99,8 @@ node scripts/viewer-coverage.mts --summary coverage.json
 
 报告分别记录屏幕和组件清单、局部槽位、稳定后的文本或控件、指向已映射路径的链接、语言、时间选择、缺失资源和布局读取。链接无法证明点击成功。像素、身份验证和交互仍为未测试。内容摘要可以标记可能重复的外壳，但无法证明可见性或渲染保真度。前序测量和非有限值写入只表示先后顺序。各阻碍因素计数可能重叠。筛选范围外可执行的用例保留为未测试。对已保存的报告使用 `--summary` 即可分析而不重新执行。报告包含项目路径和诊断证据，请保留在本地。
 
+`layout.intersections` 保留所选时间点的观察统计，包括超出采样上限的检查。没有统计时保留 `null`。存在未确定的检查时，该案例会记录 `intersection-unknown`。若布局数量或尝试次数达到上限而无法回答，还会分别记录 `intersection-layout-limit` 和 `intersection-attempt-limit`。即使标题匹配，未送达的通知也可能使内容保持隐藏。这些阻塞项不会改变执行状态、预期匹配结果或数值布局诊断。
+
 `layout.pendingResizeGroups` 按最后一轮中首个无法证实布局的原因统计待处理的注册次数，包括未解析的样式和尺寸包含。目标缺失、回调后测量快照失效或注册被替换（`delivery-invalidated`）、其他未证实的实时通知及截断记录分别统计。摘要中每个原因对每个案例只计一次。这些分组不能证明观察器导致了数值写入。
 
 实时尺寸测量快照超出预算时，`pendingReason` 和 `layout.pendingResizeGroups` 会标明首先超出的限制。上限分别为 256 个排队的注册项（`delivery-registration-limit`）、16,384 个文档元素（`delivery-element-limit`）、524,288 个 HTML 代码单元（`delivery-html-limit`）和 UTF-8 HTML 和请求传输数据各 1 MiB，解压后请求 8 MiB（`delivery-byte-limit`）。摘要优先标明目标缺失。没有具体原因的未验证实时测量仍显示为 `delivery-unproven`。

@@ -385,6 +385,55 @@ test("unresolved scroll requests and unverified movement independently exclude g
   }
 });
 
+test("selected intersection gaps count once even beyond the read sample", () => {
+  const intersections = {
+    checks: 2048,
+    targets: 24,
+    unknownChecks: 512,
+    unknownTargets: 12,
+    mixedTargets: 10,
+    unknownByReason: { root: 2, target: 509, margin: 1 },
+    liveLayout: { attemptLimit: 5, layoutLimit: 30, skippedSerialization: 3 },
+  };
+  const observed = row({
+    measurementReads: {
+      ...details.measurementReads,
+      count: 2048,
+      truncated: 1024,
+      reads: [{ api: "IntersectionObserver", status: "known" }],
+      intersections,
+    },
+  });
+  assert.equal(observed.execution, "executed");
+  assert.equal(observed.expectationMatch, "matched");
+  assert.equal(observed.pixels, "untested");
+  assert.deepEqual(observed.layout.intersections, intersections);
+  assert.deepEqual(observed.blockers, [
+    "intersection-attempt-limit",
+    "intersection-layout-limit",
+    "intersection-unknown",
+  ]);
+  const summary = summarize([observed]);
+  assert.equal(summary.projects[0].withBlockers, 1);
+  assert.ok(summary.blockers.every((b) => b.cases === 1));
+});
+
+test("earlier intersection gaps do not override selected evidence or invent a budget failure", () => {
+  const layoutBridge = {
+    converged: true,
+    rounds: [{ measurementReads: { intersections: { unknownChecks: 2 } } }],
+  };
+  const selected = (unknownChecks: number) =>
+    row({
+      layoutBridge,
+      measurementReads: { ...details.measurementReads, intersections: { unknownChecks } },
+    });
+  assert.deepEqual(selected(1).blockers, ["intersection-unknown"]);
+  assert.deepEqual(selected(0).blockers, []);
+  assert.equal(row({ layoutBridge }).layout.intersections, null);
+  assert.deepEqual(row({ layoutBridge }).blockers, []);
+});
+
 test("pending resizes keep first proof failures separate from numeric reads and live invalidation", () => {
   const pending = { api: "ResizeObserver", status: "unknown", xpath: "old" };
   const moved = { ...pending, settledXpath: "new", xpathAbsentFromSettledModel: true };
