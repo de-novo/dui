@@ -7398,6 +7398,7 @@ pub fn prepare_model(
     };
     let archive = model_path.parent().unwrap_or_else(|| Path::new("."));
     let mut route_shell = false;
+    let mut archived_document = None;
     let mut server_evidence = None;
     if let Some(route) = selected_route
         && let Some(shells) = execution.get("routeShells").and_then(Value::as_object)
@@ -7415,6 +7416,30 @@ pub fn prepare_model(
                 return Ok(fallback(format!("execution-input-missing: {reason}")));
             }
         } else {
+            if let Some(digest) = entry.get("documentSha256")
+                && options.html.is_none()
+            {
+                let Some(digest) = digest
+                    .as_str()
+                    .filter(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()))
+                else {
+                    return Ok(fallback(
+                        "execution-input-missing: invalid archived document digest".into(),
+                    ));
+                };
+                let file = archive.join(format!("asset-{digest}.bin"));
+                if !file
+                    .symlink_metadata()
+                    .is_ok_and(|m| m.is_file() && m.len() <= 8 * 1024 * 1024)
+                    || file_sha256(&file).as_deref() != Some(digest)
+                {
+                    return Ok(fallback(
+                        "execution-input-missing: archived route document missing or changed"
+                            .into(),
+                    ));
+                }
+                archived_document = Some(file);
+            }
             let html = entry.get("html").and_then(Value::as_str).map(str::to_owned);
             let root = entry
                 .get("artifactRoot")
@@ -7478,7 +7503,7 @@ pub fn prepare_model(
         &project
     };
     let mut shell_discovery: Option<crate::declared_shell::ResolvedDeclaredShell> = None;
-    let (artifact, html) = if let Some(html) = server_html {
+    let (artifact, html) = if let Some(html) = server_html.or(archived_document) {
         let Some(artifact) = discover_artifact_root(
             &project,
             archive,

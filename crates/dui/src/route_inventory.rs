@@ -6,6 +6,7 @@ use crate::browserless_execution::{
 use crate::{Reply, analysis, archive, failure, replay::io};
 use dui_core::source_model::SourceModel;
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use std::{fs, path::Path, process::Command, time::Duration};
 
 const PROBE_GLOBAL: &str = "__duiFrameworkRouteProbe";
@@ -206,8 +207,83 @@ fn execution_object_mut<'a>(
     state.get_mut("execution")?.as_object_mut()
 }
 
+// A route name is not a file capability. Require a single regular file
+// under the original build, including all intermediate directories.
+fn archive_prerender(
+    app: &Path,
+    pages: &str,
+    route: &str,
+    out: &Path,
+    remaining: &mut u64,
+) -> Result<Value, String> {
+    use std::io::Read;
+    const MAX_FILE: u64 = 8 * 1024 * 1024;
+    let unknown = || {
+        format!("route {route}: prerendered document is missing, ambiguous or outside the build")
+    };
+    let name = route.strip_prefix('/').ok_or_else(unknown)?;
+    if !name.is_empty()
+        && (name.contains(['\\', '%', '?', '#'])
+            || name.split('/').any(|part| matches!(part, "" | "." | "..")))
+    {
+        return Err(unknown());
+    }
+    if !Path::new(pages)
+        .components()
+        .all(|c| matches!(c, std::path::Component::Normal(_)))
+    {
+        return Err(unknown());
+    }
+    let root = app.canonicalize().map_err(|_| unknown())?.join(pages);
+    let paths = if name.is_empty() {
+        vec![root.join("index.html")]
+    } else {
+        vec![
+            root.join(format!("{name}.html")),
+            root.join(name).join("index.html"),
+        ]
+    };
+    let mut found = None;
+    for path in paths {
+        let metadata = match path.symlink_metadata() {
+            Ok(meta) => meta,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(_) => return Err(unknown()),
+        };
+        if found.is_some()
+            || !metadata.is_file()
+            || path.canonicalize().map_err(|_| unknown())? != path
+        {
+            return Err(unknown());
+        }
+        found = Some(path);
+    }
+    let path = found.ok_or_else(unknown)?;
+    let limit = MAX_FILE.min(*remaining);
+    let mut bytes = Vec::new();
+    fs::File::open(path)
+        .map_err(|_| unknown())?
+        .take(limit + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|_| unknown())?;
+    if bytes.len() as u64 > limit {
+        return Err(format!(
+            "route {route}: prerendered document byte limit exceeded"
+        ));
+    }
+    if bytes.is_empty() {
+        return Err(unknown());
+    }
+    let digest = format!("{:x}", Sha256::digest(&bytes));
+    fs::write(out.join(format!("asset-{digest}.bin")), &bytes)
+        .map_err(|_| format!("route {route}: cannot archive prerendered document"))?;
+    *remaining -= bytes.len() as u64;
+    Ok(json!({"documentSha256":digest,"routeShell":true}))
+}
+
 fn attach_server_execution_inputs(
     app: &Path,
+    out: &Path,
     model: &SourceModel,
     inputs: &mut Value,
     discovery: &Value,
@@ -230,11 +306,31 @@ fn attach_server_execution_inputs(
         .unwrap_or_else(|| json!([]));
     let handler = contract.get("handler").cloned().unwrap_or(Value::Null);
     let route_matchers = discovery.get("routeMatchers").and_then(Value::as_object);
+    let prerendered: std::collections::BTreeSet<&str> = discovery
+        .pointer("/prerendered/added")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .collect();
+    let mut remaining = 64 * 1024 * 1024;
     let mut shells = serde_json::Map::new();
     for screen in &model.screens {
         let Some(route) = screen.route.as_deref() else {
             continue;
         };
+        if prerendered.contains(route)
+            && let Some(pages) = contract.get("prerenderedPages").and_then(Value::as_str)
+        {
+            let entry = if client.is_dir() {
+                archive_prerender(app, pages, route, out, &mut remaining)
+                    .unwrap_or_else(|reason| json!({"reason":reason}))
+            } else {
+                json!({"reason":format!("route {route}: browser build output is missing")})
+            };
+            shells.insert(route.to_owned(), entry);
+            continue;
+        }
         let mut entry = serde_json::Map::new();
         if entry_path.is_empty() || !server_entry.is_file() {
             entry.insert(
@@ -405,7 +501,7 @@ pub(crate) fn publish_if_supported(project: &Path) -> Result<Option<Reply>, (u8,
         analysis::store(&out.join("report.json"), &report)?;
         let mut inputs = crate::source_inputs::configured(&app, &model)?;
         if let Some(inputs) = inputs.as_mut() {
-            attach_server_execution_inputs(&app, &model, inputs, &discovery)?;
+            attach_server_execution_inputs(&app, out, &model, inputs, &discovery)?;
             crate::source_inputs::store_archive(
                 &out.join(crate::source_inputs::ARCHIVE_FILE),
                 inputs,
@@ -414,4 +510,45 @@ pub(crate) fn publish_if_supported(project: &Path) -> Result<Option<Reply>, (u8,
         Ok(report)
     });
     Ok(Some(result))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::archive_prerender;
+    use std::fs;
+
+    #[test]
+    fn static_documents_stay_in_the_build_and_share_a_byte_budget() {
+        let project = tempfile::tempdir().expect("fixture");
+        let archive = tempfile::tempdir().expect("archive");
+        let pages = project.path().join("pages");
+        fs::create_dir(&pages).expect("pages");
+        fs::write(project.path().join("outside.html"), "bad").expect("outside");
+        fs::write(pages.join("one.html"), "one").expect("one");
+        fs::write(pages.join("two.html"), "two").expect("two");
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(
+            project.path().join("outside.html"),
+            pages.join("linked.html"),
+        )
+        .expect("link");
+        let mut budget = 5;
+        let mut read =
+            |route| archive_prerender(project.path(), "pages", route, archive.path(), &mut budget);
+        for route in [
+            "/missing",
+            "/linked",
+            "/../outside",
+            "/%2e%2e/outside",
+            "//one",
+            "/one?x",
+            "/one#x",
+        ] {
+            assert!(read(route).is_err(), "{route}");
+        }
+        assert!(read("/one").is_ok());
+        assert!(read("/two").expect_err("limit").contains("byte limit"));
+        assert_eq!(budget, 2);
+        assert_eq!(fs::read_dir(archive.path()).expect("archive").count(), 1);
+    }
 }
