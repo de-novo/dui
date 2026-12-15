@@ -292,3 +292,22 @@ test("preselected geometry probes bind the exact order, count and absent cases",
   proof.cases[1].geometryErrorsPx.pop();
   assert.throws(() => evaluate(plan, [report], proof), /Geometry probes/);
 });
+
+test("a stylesheet snapshot requires exact independent plan and version evidence", () => {
+  const { plan, report } = example();
+  const expected = plan.projects[0],
+    actual = report.projects[0];
+  actual.stylesheetCacheHash = hash("sheet");
+  actual.inputEvidenceVersion = 2;
+  assert.equal(evaluate(plan, [report]).replay.unmeasured, 3);
+  expected.stylesheetCacheHash = hash("other");
+  assert.equal(evaluate(plan, [report]).replay.unmeasured, 3);
+  expected.stylesheetCacheHash = actual.stylesheetCacheHash;
+  assert.equal(evaluate(plan, [report]).replay.executed, 3);
+  actual.inputEvidenceVersion = 1;
+  assert.equal(evaluate(plan, [report]).replay.unmeasured, 3);
+  delete actual.stylesheetCacheHash;
+  assert.equal(evaluate(plan, [report]).replay.unmeasured, 3);
+  expected.stylesheetCacheHash = "bad";
+  assert.throws(() => evaluate(plan, [report]), /Expected project/);
+});

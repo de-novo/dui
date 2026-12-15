@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -12,7 +13,13 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { assess, collect, inputEvidence, plan, summarize } from "./viewer-coverage.mts";
-import { digest, executionCause, replay, replayArgs } from "./viewer-replay.mts";
+import {
+  digest,
+  executionCause,
+  replay,
+  replayArgs,
+  stylesheetSnapshot,
+} from "./viewer-replay.mts";
 
 const app = { id: "sample", map: "map.json", language: "en" };
 const page = {
@@ -811,6 +818,25 @@ test("bounded workers retain plan order, invalidate changed evidence and never f
   assert.equal(calls, 2);
   assert.equal(second.summary.projects[0].reused, 2);
   assert.equal(second.summary.freshElapsedMs, 0);
+  const { entry, cache, metadata } = cssFixture(root);
+  put("spec.json", { apps: [{ ...project, stylesheetCache: "private-sheets" }] });
+  const pinned = await collect(file, { reuse }, execute);
+  assert.equal(pinned.projects[0].inputEvidenceVersion, 2);
+  assert.equal(pinned.projects[0].stylesheetCacheHash, digest(cache));
+  assert.doesNotMatch(JSON.stringify(pinned), /private-sheets|private-selector|styles.invalid/);
+  assert.equal(pinned.summary.projects[0].reused, 0);
+  put("previous.json", pinned);
+  assert.equal((await collect(file, { reuse }, execute)).summary.projects[0].reused, 2);
+  writeFileSync(entry, JSON.stringify({ ...metadata, fetchedAt: "2026-12-01T00:00:00Z" }));
+  assert.equal((await collect(file, { reuse }, execute)).summary.projects[0].reused, 0);
+  await assert.rejects(
+    collect(file, {}, async (...args) => {
+      writeFileSync(entry, JSON.stringify(metadata));
+      return execute(...args);
+    }),
+    /Replay inputs changed/,
+  );
+  put("spec.json", { apps: [project] });
   first.rows[0].textNodes = 123;
   put("previous.json", first);
   assert.equal((await collect(file, { reuse }, execute)).summary.projects[0].reused, 1);
@@ -1043,4 +1069,79 @@ test("a mounted document requires a proven public route and scopes same-origin l
   const args = replayArgs("model", item.job, "/build", { sitePrefix });
   assert.equal(args[args.indexOf("--execute-site-prefix") + 1], sitePrefix);
   assert.ok(!args.includes("--execute-asset-prefix"));
+});
+
+function cssFixture(root: string) {
+  const cache = join(root, "private-sheets");
+  mkdirSync(cache);
+  mkdirSync(join(cache, "blobs"));
+  mkdirSync(join(cache, "entries"));
+  const hash = (value: string) => createHash("sha256").update(value).digest("hex");
+  const url = "https://styles.invalid/private.css";
+  const entry = join(cache, "entries", hash("remote-resource-v1\n" + url) + ".json");
+  const css = ".private-selector { display: flex; }";
+  const sha256 = hash(css);
+  const blob = join(cache, "blobs", sha256);
+  const metadata = { url, version: 1, status: 200, contentType: "text/css; charset=utf-8", sha256 };
+  writeFileSync(entry, JSON.stringify(metadata));
+  writeFileSync(blob, css);
+  return { cache, metadata, entry, css, blob };
+}
+
+test("offline stylesheet evidence is private, byte-bound and isolated per replay", async (t) => {
+  const root = mkdtempSync(join(tmpdir(), "viewer-css-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const { cache, blob, metadata, css } = cssFixture(root);
+  const stylesheetCache = stylesheetSnapshot(cache);
+  assert.equal(stylesheetCache.hash, digest(cache));
+  const binary = join(root, "probe");
+  const model = join(root, "source-model.json");
+  writeFileSync(model, "{}");
+  writeFileSync(
+    binary,
+    `#!/bin/sh
+set -eu
+test "$DUI_OFFLINE" = 1
+test "$DUI_REMOTE_CACHE" = "$HOME/stylesheet-cache"
+file="$DUI_REMOTE_CACHE/blobs/${metadata.sha256}"
+test "$(cat "$file")" = '${css}'
+echo changed > "$file"
+echo '{"execution":{"status":"executed"}}'
+`,
+    { mode: 0o755 },
+  );
+  writeFileSync(blob, "new input");
+  for (const result of await Promise.all(
+    [1, 2].map(() => replay(binary, model, item.job, root, { stylesheetCache })),
+  ))
+    assert.equal(result.status, "executed");
+  assert.equal(readFileSync(blob, "utf8"), "new input");
+  assert.throws(() => stylesheetSnapshot(cache), /stylesheet cache/);
+});
+
+test("reject malformed, unrelated, symlinked or oversized stylesheet responses", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "viewer-css-invalid-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const { cache, entry, blob, metadata } = cssFixture(root);
+  const reject = () => assert.throws(() => stylesheetSnapshot(cache), /stylesheet cache/);
+  for (const changes of [
+    { version: 0 },
+    { status: 404 },
+    { contentType: "application/javascript" },
+    { url: "https://other.invalid/" },
+    { sha256: "../unrelated" },
+  ]) {
+    writeFileSync(entry, JSON.stringify({ ...metadata, ...changes }));
+    reject();
+  }
+  writeFileSync(entry, JSON.stringify(metadata));
+  writeFileSync(join(cache, "blobs", "unrelated"), "unused");
+  reject();
+  rmSync(join(cache, "blobs", "unrelated"));
+  writeFileSync(blob, Buffer.alloc(1024 * 1024 + 1));
+  reject();
+  rmSync(blob);
+  reject();
+  symlinkSync(entry, blob);
+  reject();
 });

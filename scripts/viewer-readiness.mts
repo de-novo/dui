@@ -189,6 +189,7 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
         /^[\w.-]+\/[\w.-]+$/.test(p.repository) &&
         digest(p.build) &&
         digest(p.modelHash) &&
+        (p.stylesheetCacheHash == null || digest(p.stylesheetCacheHash)) &&
         (p.inputsHash == null || digest(p.inputsHash)) &&
         (p.inputAssetsHash == null || (digest(p.inputsHash) && digest(p.inputAssetsHash))) &&
         (p.originHash == null || digest(p.originHash)) &&
@@ -207,7 +208,8 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
       source.build === p.build &&
       source.revision === p.revision &&
       source.modelHash === p.modelHash &&
-      source.inputEvidenceVersion === 1 &&
+      source.inputEvidenceVersion === (p.stylesheetCacheHash ? 2 : 1) &&
+      (source.stylesheetCacheHash ?? null) === (p.stylesheetCacheHash ?? null) &&
       source.inputsHash === (p.inputsHash ?? null) &&
       source.inputAssetsHash === (p.inputAssetsHash ?? null) &&
       (source.originHash ?? null) === (p.originHash ?? null) &&

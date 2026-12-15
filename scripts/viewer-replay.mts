@@ -3,6 +3,9 @@ import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   copyFileSync,
+  mkdirSync,
+  lstatSync,
+  writeFileSync,
   mkdtempSync,
   readFileSync,
   rmSync,
@@ -45,7 +48,76 @@ export function selectedInputs(model: string, override?: string) {
   return override ?? (existsSync(sibling) ? sibling : undefined);
 }
 
+// Read a deliberately small subset of the v1 remote cache. Hold the exact
+// bytes we hashed so parallel jobs cannot observe different cache generations.
+export function stylesheetSnapshot(root: string) {
+  const invalid = () => new Error("Expected a bounded, intact stylesheet cache");
+  const files = new Map<string, Buffer>();
+  const sha = (data: string | Buffer) => createHash("sha256").update(data).digest("hex");
+  const directory = (path: string) => {
+    if (!lstatSync(path).isDirectory()) throw invalid();
+    return readdirSync(path);
+  };
+  const read = (name: string, limit: number) => {
+    const file = join(root, name);
+    const stat = lstatSync(file);
+    if (!stat.isFile() || stat.size > limit) throw invalid();
+    const data = readFileSync(file);
+    if (data.length !== stat.size) throw invalid();
+    files.set(name, data);
+    return data;
+  };
+  if (directory(root).sort().join(",") !== "blobs,entries") throw invalid();
+  const entries = directory(join(root, "entries"));
+  const blobs = new Set(directory(join(root, "blobs")));
+  if (!entries.length || entries.length > 32 || blobs.size > entries.length) throw invalid();
+  for (const name of entries) {
+    if (!/^[a-f0-9]{64}\.json$/.test(name)) throw invalid();
+    const metadata = read("entries/" + name, 65536);
+    let entry;
+    try {
+      entry = JSON.parse(metadata.toString("utf8"));
+    } catch {
+      throw invalid();
+    }
+    if (
+      entry?.version !== 1 ||
+      entry.status !== 200 ||
+      typeof entry.url !== "string" ||
+      !/^https?:\/\//.test(entry.url) ||
+      name !== sha("remote-resource-v1\n" + entry.url) + ".json" ||
+      typeof entry.contentType !== "string" ||
+      entry.contentType.split(";")[0].trim().toLowerCase() !== "text/css" ||
+      typeof entry.sha256 !== "string" ||
+      !/^[a-f0-9]{64}$/.test(entry.sha256)
+    )
+      throw invalid();
+    const blob = "blobs/" + entry.sha256;
+    if (!files.has(blob)) {
+      if (!blobs.delete(entry.sha256) || sha(read(blob, 1024 * 1024)) !== entry.sha256)
+        throw invalid();
+    }
+  }
+  if (blobs.size) throw invalid();
+  const hash = createHash("sha256");
+  for (const name of [...files.keys()].sort()) {
+    const data = files.get(name)!;
+    hash.update(JSON.stringify([name, data.length])).update(data);
+  }
+  return {
+    hash: hash.digest("hex"),
+    stage(home: string) {
+      const target = join(home, "stylesheet-cache");
+      mkdirSync(target);
+      for (const dir of ["entries", "blobs"]) mkdirSync(join(target, dir));
+      for (const [name, data] of files) writeFileSync(join(target, name), data, { flag: "wx" });
+      return target;
+    },
+  };
+}
+
 export type ReplayEnvironment = {
+  stylesheetCache?: ReturnType<typeof stylesheetSnapshot>;
   origin?: string;
   inputs?: string;
   assetPrefix?: string;
@@ -200,6 +272,7 @@ export async function replay(
           PATH: process.env.PATH,
           HOME: home,
           DUI_OFFLINE: "1",
+          DUI_REMOTE_CACHE: environment?.stylesheetCache?.stage(home),
           RUST_MIN_STACK: process.env.RUST_MIN_STACK,
         },
         maxBuffer: 64 * 1024 * 1024,
