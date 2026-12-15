@@ -2115,6 +2115,79 @@ setTimeout(() => transient.remove(), 40);
 }
 
 #[test]
+fn intersection_delivery_tracks_sorted_threshold_crossings_not_ratio_drift() {
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    let html = r#"<!doctype html><html><head><style>
+body{margin:0}section{width:100px;height:100px}aside{height:1200px}footer{height:0}
+</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
+    write_document_app_fixture(
+        root,
+        html,
+        html,
+        r#"
+const host = document.querySelector('main');
+host.innerHTML = '<section></section><aside></aside><footer></footer>';
+const target = host.firstChild;
+const trace = [];
+const thresholds = [0.75,0.25,0];
+const watcher = new IntersectionObserver(([e]) => {
+  trace.push((e.isIntersecting ? 'in' : 'out') + Math.round(e.intersectionRatio * 10000));
+}, {threshold:thresholds});
+const initial = new IntersectionObserver(([e]) => {
+  host.dataset.point = String(e.isIntersecting) + '/' + e.intersectionRatio;
+  initial.disconnect();
+});
+initial.observe(host.lastChild);
+const point = new IntersectionObserver(([e]) => {
+  host.dataset.edge = String(e.isIntersecting) + '/' + e.intersectionRatio;
+  point.disconnect();
+}, {rootMargin:'0px 0px 380px 0px'});
+point.observe(host.lastChild);
+for (const v of [-1,1.1,NaN]) {
+  try { new IntersectionObserver(()=>{}, {threshold:v}); }
+  catch (e) { host.dataset.invalid = (host.dataset.invalid || '') + e.name; }
+}
+watcher.observe(target);
+queueMicrotask(() => {
+  for (const y of [10,25,25.01,35,75,75.01,100,101,0]) window.scrollTo(0,y);
+  watcher.disconnect();
+  host.dataset.events = trace.join(',');
+  host.dataset.sorted = watcher.thresholds.join(',');
+  host.dataset.input = thresholds.join(',');
+});
+"#,
+        &[],
+    );
+    let path = root.join("report.json");
+    let (response, stderr) = run_document_app_expand(
+        root,
+        "index.html#document",
+        &root.join("expanded.json"),
+        &["--execution-report", path.to_str().expect("path")],
+    );
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&path);
+    let document = report["html"].as_str().expect("document");
+    for expected in [
+        r#"data-events="in10000,in7499,in2499,out0,in10000""#,
+        r#"data-point="false/0""#,
+        r#"data-edge="true/1""#,
+        r#"data-invalid="RangeErrorRangeErrorTypeError""#,
+        r#"data-sorted="0,0.25,0.75""#,
+        r#"data-input="0.75,0.25,0""#,
+    ] {
+        assert!(document.contains(expected), "{expected} {document}");
+    }
+    let checks = &report["measurementReads"]["intersections"];
+    assert_eq!(checks["checks"], 12, "{checks}");
+    assert_eq!(checks["unknownChecks"], 0, "{checks}");
+}
+
+#[test]
 fn intersection_registrations_discard_cancelled_callbacks_and_reset_history() {
     let directory = tempfile::tempdir().expect("fixture");
     let root = directory.path();

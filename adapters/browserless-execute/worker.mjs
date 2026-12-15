@@ -2951,7 +2951,7 @@ function computeIntersection(element, root, rootMargin, api) {
   const edgeIntersecting = intersectionRect.width >= 0 && intersectionRect.height >= 0
     && targetRect.left <= expandedRoot.right && targetRect.right >= expandedRoot.left
     && targetRect.top <= expandedRoot.bottom && targetRect.bottom >= expandedRoot.top;
-  const intersectionRatio = targetArea > 0 ? Math.min(1, intersectionArea / targetArea) : 0;
+  const intersectionRatio = targetArea > 0 ? Math.min(1, intersectionArea / targetArea) : (edgeIntersecting ? 1 : 0);
   return {
     status: edgeIntersecting ? 'intersecting' : 'not-intersecting',
     targetRect,
@@ -2995,10 +2995,12 @@ class LayoutIntersectionObserver {
     this.callback = callback;
     this.root = options?.root ?? null;
     this.rootMargin = options?.rootMargin ?? '0px';
-    this.thresholds = Array.isArray(options?.threshold)
-      ? options.threshold.map(Number).filter(Number.isFinite)
-      : [Number(options?.threshold ?? 0)].filter(Number.isFinite);
-    if (!this.thresholds.length) this.thresholds = [0];
+    const input = options?.threshold;
+    const thresholds = (Array.isArray(input) ? input : [input === undefined ? 0 : input]).map(Number);
+    if (thresholds.some(value => !Number.isFinite(value))) throw new TypeError('Invalid intersection threshold');
+    if (thresholds.some(value => value < 0 || value > 1)) throw new RangeError('Intersection threshold outside [0, 1]');
+    if (!thresholds.length) thresholds.push(0);
+    this.thresholds = Object.freeze(thresholds.sort((a, b) => a - b));
     this.observed = new Map();
     // The viewport sweep also drives scroll listeners when there are no
     // active targets. Keep the observer enrolled until explicit disconnect.
@@ -3027,10 +3029,18 @@ class LayoutIntersectionObserver {
     recordIntersectionCheck(element, result);
     if (result.status === 'unknown') return;
     const isIntersecting = result.isIntersecting;
-    const thresholdIndex = this.thresholds.filter((threshold) => result.intersectionRatio >= threshold).at(-1) ?? -1;
-    const signature = `${isIntersecting}:${thresholdIndex}:${Math.round(result.intersectionRatio * 1000)}`;
-    if (ticket.signature === signature) return;
-    ticket.signature = signature;
+    // The first threshold strictly above the ratio identifies its interval.
+    // Keep edge contact separate, even when the intersection has zero area.
+    let low = 0;
+    let high = this.thresholds.length;
+    while (low < high) {
+      const mid = Math.floor((low + high) / 2);
+      if (this.thresholds[mid] <= result.intersectionRatio) low = mid + 1;
+      else high = mid;
+    }
+    if (ticket.thresholdIndex === low && ticket.isIntersecting === isIntersecting) return;
+    ticket.thresholdIndex = low;
+    ticket.isIntersecting = isIntersecting;
     const entry = {
       time: 0,
       target: element,
