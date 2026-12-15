@@ -534,7 +534,10 @@ impl<'a, 's> ArchiveText<'a, 's> {
             || font.letter_spacing != 0.0
             || font.weight.fract() != 0.0
             || !(1.0..=1000.0).contains(&font.weight)
-            || !text.chars().all(|c| matches!(c,' '..='~'|'가'..='힣'))
+            || !text.chars().all(|c| {
+                matches!(c,' '..='~'|'가'..='힣')
+                    || (c == '\u{a0}' && style.white_space == "pre" && limit.is_none())
+            })
         {
             return Err("unsupported-run");
         }

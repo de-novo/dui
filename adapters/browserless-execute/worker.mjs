@@ -1797,6 +1797,8 @@ const layoutMeasurements = (() => {
       lookups: Array.isArray(value.lookups) ? value.lookups : [],
       readTime: value.readTime,
       rectanglePaths: value.rectanglePaths,
+      probeTexts: value.probeTexts,
+      probePaths: value.probePaths,
     };
   } catch {
     return { round: 0, boxes: {}, lookups: [] };
@@ -1933,8 +1935,8 @@ function rememberRectangle(element, api, found) {
   }
 }
 function settledBoxLookups() {
-  return boxLookups.map(({ element, xpath: readXpath, registration, deliveryTime, measuredAtRead }) => ({
-    registration, deliveryTime, measuredAtRead,
+  return boxLookups.map(({ element, xpath: readXpath, registration, deliveryTime, measuredAtRead, textRun }) => ({
+    registration, deliveryTime, measuredAtRead, textRun,
     xpath: readXpath,
     settledXpath: element?.isConnected ? xpath(element) : null,
   }));
@@ -2064,9 +2066,93 @@ function currentRectangle(element, key, flowRead = false) {
     capturingReadTime = false;
   }
 }
+// Repeated measurements of a single out-of-flow text leaf can have the
+// same XPath and different glyphs. Previous runs schedule strings only.
+// Each group starts with the live document, including the current CSS.
+const probeTexts = new Set();
+const seenProbePaths = new Set();
+const repeatedProbePaths = new Set();
+const scheduledProbePaths = new Set(layoutMeasurements.probePaths ?? []);
+let textBatch;
+function probeText(element) {
+  if (element.parentElement !== window.document.body || !['span', 'div', 'p'].includes(element.localName) ||
+      element.namespaceURI !== 'http://www.w3.org/1999/xhtml' || element.childNodes.length > 1 ||
+      (element.firstChild && element.firstChild.nodeType !== 3) || element.style?.position !== 'absolute' ||
+      element.style.whiteSpace !== 'pre' || !element.style.left || !element.style.top) return null;
+  return element.firstChild?.data ?? '';
+}
+function textRectangle(element, key, text) {
+  const doc = window.document;
+  if (!liveResizeEnabled || !layoutMeasurements.probeTexts?.length || text.length > 128 ||
+      /[\r\n\t]/u.test(text) || capturingReadTime || hasElementScroll || viewportScroll.x || viewportScroll.y ||
+      !element.isConnected || element.ownerDocument !== doc) return null;
+  const changed = textBatch?.observer.takeRecords().some(row =>
+    !(row.target === element && row.type === 'attributes' && row.attributeName === 'style' &&
+      textBatch.style === element.getAttribute('style')) &&
+    !(row.target === element && row.type === 'childList' &&
+      [...row.addedNodes, ...row.removedNodes].every(node => node.nodeType === 3)) &&
+    !(row.type === 'characterData' && row.target === element.firstChild));
+  if (!textBatch || changed || textBatch.element !== element || textBatch.key !== key ||
+      textBatch.revision !== scrollStyleRevision || textBatch.url !== window.location.href) {
+    textBatch?.observer.disconnect();
+    textBatch = undefined;
+    const sampling = layoutMeasurements.readTime && !layoutMeasurements.readTime.box;
+    if (++rectangleAttempts > 128 || rectangleLayouts.size >= (sampling ? 4 : 6)) return null;
+    try {
+      capturingReadTime = true;
+      if (snapshotLimit(doc)) return null;
+      const bytes = JSON.stringify({ rectangle: true, targets: [key], probeTexts: layoutMeasurements.probeTexts,
+        tree: serializeNode(doc.documentElement, false, true), stylesheets: collectStylesheets(),
+        settledUrl: window.location.href });
+      if (Buffer.byteLength(bytes) > snapshotDecodedLimit) return null;
+      const digest = createHash('sha256').update(bytes).digest('hex');
+      if (!rectangleLayouts.has(digest)) {
+        rectangleLayouts.set(digest, null);
+        rectangleLayouts.set(digest, requestLayoutSnapshot(bytes));
+      }
+      const batch = { element, key, style: element.getAttribute('style'), revision: scrollStyleRevision, url: window.location.href,
+        boxes: rectangleLayouts.get(digest) };
+      batch.observer = new window.MutationObserver(() => {
+        batch.observer.disconnect();
+        if (textBatch === batch) textBatch = undefined;
+      });
+      batch.observer.observe(doc, { subtree: true, childList: true, attributes: true, characterData: true });
+      textBatch = batch;
+    } catch {
+      return null;
+    } finally {
+      capturingReadTime = false;
+    }
+  }
+  const box = Object.hasOwn(textBatch.boxes ?? {}, text) ? textBatch.boxes[text] : null;
+  return finiteMeasurement(box) ? box : null;
+}
 function rectangleLookup(element, api) {
   const previousLookup = layoutMeasurements.lookups[priorLookupIndex];
   const found = measurementBoxFor(element, false, api);
+  const text = probeText(element);
+  if (text !== null && found.key.length <= 512 && measurementReadCount < 1024) {
+    if (seenProbePaths.has(found.key)) repeatedProbePaths.add(found.key);
+    seenProbePaths.add(found.key);
+    if (text.length <= 128 && probeTexts.size < 256) {
+      probeTexts.add(text);
+      // A later pass may measure words individually after line breaking.
+      // These are only glyph runs to shape, never extra application reads.
+      for (const word of text.split(/[ \t\n\r]+/)) {
+        if (word && probeTexts.size < 256) probeTexts.add(word);
+      }
+    }
+  }
+  if (scheduledProbePaths.has(found.key)) {
+    const box = text === null ? null : textRectangle(element, found.key, text);
+    // Convergence must include the string ordinal and its measured geometry.
+    // Keep the temporary string dictionary out of the published read records.
+    if (boxLookups[found.lookupIndex]) {
+      boxLookups[found.lookupIndex].textRun = [layoutMeasurements.probeTexts?.indexOf(text),
+        box?.x, box?.y, box?.width, box?.height];
+    }
+    return { ...found, box, repeatable: false, readTime: box ? true : undefined };
+  }
   if (found.deliveryTime || found.flowRead) return found;
   const wasMeasured = boxLookupsAligned && previousLookup?.measuredAtRead && previousLookup.xpath === found.key;
   if (liveResizeEnabled && rectanglePaths.has(found.key) && (!found.box || wasMeasured) && !capturingReadTime) {
@@ -7277,6 +7363,7 @@ const outputReads = (selectedSnapshot?.measurementReads ?? measurementReads).map
   return read;
 });
 const result = {
+  textProbes: repeatedProbePaths.size ? { paths: [...repeatedProbePaths], texts: [...probeTexts] } : undefined,
   readTimeSnapshot: readTimeSnapshot && dimensionWrites.length ? readTimeSnapshot : undefined,
   input: { html: path.resolve(htmlPath), root, projectRoot, baseUrl, isSecureContext: secureContext, width, height, fixedNow, seed, measurementRound: layoutMeasurements.round },
   settledUrl: outputSettledUrl,

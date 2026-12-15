@@ -6145,6 +6145,77 @@ fn mark_absent_read_paths(reads: &mut Value, paths: &std::collections::BTreeMap<
     }
 }
 
+// An absolutely positioned, unwrapped text leaf with physical pixel
+// insets and no box decorations has a content-sized rectangle. Never use
+// its in-flow inline fragment or a later string at the same XPath.
+fn probe_rectangles(
+    root: &sm::Node,
+    path: &str,
+    texts: &[Value],
+    input: &LayoutInput,
+    measurer: &mut impl dui_layout::TextMeasurer,
+) -> Option<Value> {
+    use sm::StyleProperty as P;
+    let mut elements = std::collections::BTreeMap::new();
+    collect_expanded_elements(root, &mut elements);
+    let at = |key: &str| {
+        elements.values().copied().find(|e| {
+            e.props
+                .get("data-dui-execution-xpath")
+                .and_then(literal_string)
+                == Some(key)
+        })
+    };
+    let html = at("/html[1]")?;
+    let body = at("/html[1]/body[1]")?;
+    let element = at(path)?;
+    let property = |p| element_style_value(Some(element), p);
+    let px = |p| match property(p)? {
+        sm::StyleValue::Length {
+            value,
+            unit: sm::LengthUnit::Px,
+        } => Some(*value),
+        _ => None,
+    };
+    if texts.len() > 256 || !matches!(element.children.as_slice(),[sm::Node::Text(_)])
+        || !matches!(element.tag.as_str(), "span" | "div" | "p")
+        || [html, body, element].iter().any(|e| !crate::layout_reads::text_probe_style_proven(e))
+        || matches!(property(P::Display), Some(sm::StyleValue::Keyword { value }) if !matches!(value.as_str(), "block" | "inline" | "inline-block"))
+        || !matches!(property(P::Position), Some(sm::StyleValue::Keyword { value }) if value == "absolute")
+        || [P::Width,P::Height,P::MinWidth,P::MaxWidth,P::MinHeight,P::MaxHeight,
+            P::Right,P::Bottom,P::AspectRatio].into_iter().any(|p| property(p).is_some())
+        || [P::BorderTopWidth,P::BorderLeftWidth,P::BorderBottomWidth,P::BorderRightWidth,
+            P::PaddingTop,P::PaddingBottom,P::PaddingStart,P::PaddingEnd,P::MarginStart,P::MarginTop]
+            .into_iter().any(|p| property(p).is_some() && px(p)!=Some(0.0))
+        || matches!(property(P::TextTransform),Some(sm::StyleValue::Keyword{value}) if value != "none")
+        || [html,body,element].iter().any(|e| element_style_value(Some(e),P::Transform).is_some()
+            || matches!(element_style_value(Some(e),P::Display),Some(sm::StyleValue::Keyword{value}) if value == "none"))
+        || [html,body].iter().any(|e| matches!(element_style_value(Some(e),P::Position),Some(sm::StyleValue::Keyword{value}) if value != "static"))
+    { return None; }
+    let x = px(P::Left)?;
+    let y = px(P::Top)?;
+    let style = dui_layout::resolved_text_style(&[html, body, element], input, measurer);
+    if style.white_space != "pre" {
+        return None;
+    }
+    let mut result = Map::new();
+    for text in texts.iter().filter_map(Value::as_str) {
+        if text.len() > 512 || text.contains(['\r', '\n', '\t']) {
+            continue;
+        }
+        let size = if text.is_empty() {
+            dui_layout::TextMeasure::default()
+        } else {
+            measurer.measure(text, &style, None)
+        };
+        result.insert(
+            text.to_owned(),
+            json!({"x":x,"y":y,"width":size.width,"height":size.height}),
+        );
+    }
+    Some(Value::Object(result))
+}
+
 fn measurement_feedback(
     fonts: &mut crate::archive_text::FontSession<'_>,
     reads: &mut Value,
@@ -6169,6 +6240,24 @@ fn measurement_feedback(
         .find(|candidate| candidate.id == component)
         .ok_or_else(|| format!("layout-unavailable: missing component {component}"))?
         .root;
+    if let Some(texts) = reads["probeTexts"].as_array() {
+        // A text mutation can change selector matching through :empty,
+        // including inside :has(). Do not extrapolate across that boundary.
+        let depends_on_empty = model.built_css_cascade.as_ref().is_some_and(|cascade| {
+            cascade
+                .rules
+                .iter()
+                .any(|rule| rule.selector.to_ascii_lowercase().contains(":empty"))
+        });
+        let probes = reads["reads"][0]["xpath"]
+            .as_str()
+            .and_then(|path| probe_rectangles(root, path, texts, &input, &mut measurer));
+        let mut probes = probes;
+        if depends_on_empty && let Some(probes) = probes.as_mut().and_then(Value::as_object_mut) {
+            probes.remove("");
+        }
+        return Ok((json!({"probes":probes}), Default::default()));
+    }
     let index = crate::layout_reads::measurement_elements(root, model.built_css_cascade.as_ref());
     let (tree, facts) = layout_model_with_inline_containment(
         model,
@@ -6401,11 +6490,18 @@ fn snapshot_feedback(
     converted.executed_document =
         executed_document(snapshot, &context.base_url, &context.artifact_root);
     let expanded = dui_expand::expand_model(&converted, options).ok()?;
-    let annotated = annotated_feedback_model(&expanded.model, fonts.path);
+    // Text-only requests need no image dimensions or full model copy.
+    let annotated;
+    let feedback_model = if reads["probeTexts"].is_array() {
+        &expanded.model
+    } else {
+        annotated = annotated_feedback_model(&expanded.model, fonts.path);
+        &annotated
+    };
     let (feedback, _) = measurement_feedback(
         fonts,
         &mut reads,
-        &annotated,
+        feedback_model,
         component,
         width,
         height,
@@ -6469,13 +6565,16 @@ fn snapshot_boxes(
         .collect();
     let mut feedback = snapshot_feedback(
         snapshot,
-        json!({"reads":reads}),
+        json!({"reads":reads,"probeTexts":snapshot.get("probeTexts")}),
         context,
         model,
         component,
         fonts,
         options,
     )?;
+    if snapshot.get("probeTexts").is_some() {
+        return feedback.get_mut("probes").map(Value::take);
+    }
     // Callbacks can read the observed element or a sibling synchronously.
     // Return the same proven metrics as ordinary layout, with no style or DOM data.
     let Value::Object(mut boxes) = feedback.get_mut("boxes")?.take() else {
@@ -7567,6 +7666,8 @@ pub fn prepare_model(
         // only the pure layout result of an identical request (including targets)
         // in this expansion, under the same model, viewport and font session.
         let mut last_delivery: Option<([u8; 32], Value)> = None;
+        let mut probe_texts = BTreeSet::new();
+        let mut probe_paths = BTreeSet::new();
         let mut rectangle_paths = BTreeSet::new();
         let mut input_boxes: Option<Value> = None;
         let mut input_lookups = Value::Array(Vec::new());
@@ -7669,7 +7770,27 @@ pub fn prepare_model(
                     }
                 }
             }
-            let mut new_feedback = round == 1 && !rectangle_paths.is_empty();
+            let previous_counts = (probe_paths.len(), probe_texts.len());
+            if let Some(samples) = execution_output
+                .as_object_mut()
+                .and_then(|o| o.remove("textProbes"))
+            {
+                for (name, set) in [("texts", &mut probe_texts), ("paths", &mut probe_paths)] {
+                    for value in samples[name]
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .filter_map(Value::as_str)
+                    {
+                        if set.len() >= 256 {
+                            break;
+                        }
+                        set.insert(value.to_owned());
+                    }
+                }
+            }
+            let mut new_feedback = (round == 1 && !rectangle_paths.is_empty())
+                || (probe_paths.len(), probe_texts.len()) != previous_counts;
             if round == 1 && execution_output["settled"] == true {
                 read_time = rectangle_request(&reads, &boxes, &feedback_model, component);
                 new_feedback |= read_time.is_some();
@@ -7728,6 +7849,10 @@ pub fn prepare_model(
             if !rectangle_paths.is_empty() {
                 next_feedback["rectanglePaths"] = json!(rectangle_paths);
             }
+            if !probe_paths.is_empty() {
+                next_feedback["probeTexts"] = json!(probe_texts);
+                next_feedback["probePaths"] = json!(probe_paths);
+            }
             next_feedback["round"] = json!(round);
             next_feedback["lookups"] = lookups.clone();
             let bytes = serde_json::to_vec(&next_feedback)
@@ -7760,7 +7885,9 @@ pub fn prepare_model(
                     &execution_expand_options,
                 );
                 if rectangle {
-                    reply = reply.and_then(|boxes| rectangle_reply(boxes, &rectangle_paths));
+                    if snapshot.get("probeTexts").is_none() {
+                        reply = reply.and_then(|boxes| rectangle_reply(boxes, &rectangle_paths));
+                    }
                     rectangle_cache.insert(key, reply.clone());
                 } else if let Some(boxes) = &reply {
                     last_delivery = Some((key, boxes.clone()));
