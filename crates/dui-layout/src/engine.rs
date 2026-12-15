@@ -325,6 +325,25 @@ impl ItemContext {
         }
     }
 
+    // In normal block flow the automatic minimum inline size is zero.
+    // Otherwise a solver can transfer min-height through the preferred ratio
+    // and widen an explicitly sized block. Keep the ratio for auto heights.
+    fn resolve_block_minimum(self, item: &mut Style, display: &str, tag: &str) {
+        if self == Self::Flow
+            && matches!(display, "block" | "flow-root" | "flex" | "grid")
+            && item.aspect_ratio.is_some()
+            && !item.size.width.is_auto()
+            && item.min_size.width.is_auto()
+            && !item.min_size.height.is_auto()
+            && !matches!(item.position, Position::Absolute | Position::Fixed)
+            && !item.item_is_compressible_replaced
+            && !item.item_is_table
+            && !replaced_element_tag(tag)
+        {
+            item.min_size.width = LengthPercentageAuto::length(0.0);
+        }
+    }
+
     fn resolve_row_basis(self, item: &mut Style) {
         // During intrinsic sizing, an indefinite row makes a percentage basis
         // fall back to content. For an explicit zero width the preferred
@@ -5113,6 +5132,11 @@ impl<'a> Builder<'a> {
         self.child_item_context.resolve_row_basis(&mut taffy_style);
         let display = keyword(&style.values, sm::StyleProperty::Display)
             .unwrap_or_else(|| default_display(tag.as_deref().unwrap_or("div")));
+        self.child_item_context.resolve_block_minimum(
+            &mut taffy_style,
+            display,
+            tag.as_deref().unwrap_or("div"),
+        );
         let no_wrap = matches!(display, "inline-flex")
             || matches!(text_style.white_space.as_str(), "nowrap" | "pre");
         let preserve_boundary_space = self.child_item_context != ItemContext::Flow
@@ -5893,6 +5917,8 @@ impl<'a> Builder<'a> {
         }
         let child_parent_placeholder = None;
         self.child_item_context.resolve_row_basis(&mut taffy_style);
+        self.child_item_context
+            .resolve_block_minimum(&mut taffy_style, display, &element.tag);
         let previous_context = self.child_item_context;
         self.child_item_context = ItemContext::children_of(&taffy_style);
         if matches!(
@@ -12385,6 +12411,89 @@ mod tests {
                 let b = box_by_id(&tree, id);
                 assert!((b.width - (width - 168.0)).abs() < 0.01, "{id}: {b:?}");
                 assert!((b.height - expected).abs() < 0.01, "{id}: {b:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn block_ratio_minimum_keeps_other_sizing_contexts_intact() {
+        let mut item = Style {
+            aspect_ratio: Some(2.0),
+            ..Style::default()
+        };
+        item.size.width = Dimension::percent(1.0);
+        item.min_size.height = LengthPercentageAuto::length(90.0);
+        for (context, display, tag) in [
+            (ItemContext::FlexRow, "block", "div"),
+            (ItemContext::OtherItem, "flex", "div"),
+            (ItemContext::Flow, "block", "svg"),
+            (ItemContext::Flow, "grid", "img"),
+            (ItemContext::Flow, "inline-block", "div"),
+        ] {
+            let mut test = item.clone();
+            context.resolve_block_minimum(&mut test, display, tag);
+            assert!(test.min_size.width.is_auto());
+        }
+        for position in [Position::Absolute, Position::Fixed] {
+            let mut test = item.clone();
+            test.position = position;
+            ItemContext::Flow.resolve_block_minimum(&mut test, "block", "div");
+            assert!(test.min_size.width.is_auto());
+        }
+        item.size.width = Dimension::auto();
+        ItemContext::Flow.resolve_block_minimum(&mut item, "block", "div");
+        assert!(item.min_size.width.is_auto());
+    }
+
+    #[test]
+    fn block_minimum_height_does_not_widen_a_specified_ratio_box() {
+        use sm::StyleProperty as P;
+        let full = || length(100.0, sm::LengthUnit::Percent);
+        for display in ["flex", "block", "grid"] {
+            for (width, minimum, expected_width, expected_height) in [
+                (full(), None, 120.0, 90.0),
+                (px(100.0), None, 100.0, 90.0),
+                (full(), Some(150.0), 150.0, 90.0),
+                (px(240.0), None, 240.0, 120.0),
+            ] {
+                let mut inner = element("inner", "div", vec![]);
+                inner.style.extend([
+                    declaration(P::Display, keyword("block")),
+                    declaration(P::Width, full()),
+                    declaration(P::Height, full()),
+                ]);
+                let mut frame = element("frame", "div", vec![sm::Node::Element(inner)]);
+                frame.style.extend([
+                    declaration(P::Display, keyword(display)),
+                    declaration(P::Width, width),
+                    declaration(P::Height, full()),
+                    declaration(P::MinHeight, px(90.0)),
+                    declaration(P::AspectRatio, sm::StyleValue::Number { value: 2.0 }),
+                ]);
+                if let Some(minimum) = minimum {
+                    frame.style.push(declaration(P::MinWidth, px(minimum)));
+                }
+                let mut parent = element("parent", "div", vec![sm::Node::Element(frame)]);
+                parent.style.extend([
+                    declaration(P::Display, keyword("block")),
+                    declaration(P::Width, px(120.0)),
+                ]);
+                let mut root = element("root", "div", vec![sm::Node::Element(parent)]);
+                root.style.push(declaration(P::Display, keyword("block")));
+                let tree = layout_test_tree(root);
+                for id in ["frame", "inner"] {
+                    let b = box_by_id(&tree, id);
+                    assert!(
+                        (b.width - expected_width).abs() < 0.01,
+                        "{display} {id} width {} expected {expected_width}",
+                        b.width
+                    );
+                    assert!(
+                        (b.height - expected_height).abs() < 0.01,
+                        "{display} {id} height {} expected {expected_height}",
+                        b.height
+                    );
+                }
             }
         }
     }
