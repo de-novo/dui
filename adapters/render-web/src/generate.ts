@@ -186,6 +186,7 @@ function representativeValue(property: string): Json {
     maxHeight: length(70),
     color: color("#cc0000"),
     background: color("#3366cc"),
+    backgroundClip: keyword("padding-box"),
     borderColor: color("#008000"),
     opacity: number(0.5),
     fontFamily: keyword("serif"),
@@ -285,6 +286,8 @@ function differentValue(
 ): Json {
   if (IMPLICIT_GRID.has(property) && test.kind === "token")
     return differentValue(property, test.resolved, accepted);
+  if (property === "backgroundClip")
+    return keyword(test.value === "content-box" ? "border-box" : "content-box");
   if (property === "overflowWrap" && test.kind === "token") return keyword("normal");
   if (property === "display")
     return keyword(test.kind === "keyword" && test.value === "none" ? "flex" : "none");
@@ -413,6 +416,16 @@ function sceneFor(property: string): SceneNode {
   if (MULTICOL_CONTAINER.has(property)) return multicolScene();
   if (property === "breakInside") return multicolScene(true, [], true);
   if (MULTICOL_CHILD.has(property)) return multicolScene(true);
+  if (property === "backgroundClip")
+    return boxScene({
+      // Both the padding and the area behind the border must be visible.
+      targetStyle: [
+        decl("borderWidth", length(6)),
+        decl("borderColor", color("#00000000")),
+        decl("paddingTop", length(8)),
+        decl("paddingStart", length(8)),
+      ],
+    });
   if (property === "display") return boxScene({ child: true });
   if (property.startsWith("margin")) {
     return boxScene({ parentStyle: [decl("overflowY", keyword("hidden"))], child: true });
@@ -503,7 +516,7 @@ function assertions(property: string): Json[] {
   const checks: Json[] = [
     { type: "regionEqual", target: TARGET_STAGE, reference: REFERENCE_STAGE, tolerance: 2 },
   ];
-  if (property === "overflowWrap" || IMPLICIT_GRID.has(property)) {
+  if (property === "backgroundClip" || property === "overflowWrap" || IMPLICIT_GRID.has(property)) {
     checks.push({ type: "regionsDiffer", reference: REFERENCE_STAGE, baseline: BASELINE_STAGE });
   }
   return checks;

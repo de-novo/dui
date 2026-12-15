@@ -432,6 +432,9 @@ export function referenceCssFor(
     case "color":
       pushColor(css, "color", value);
       break;
+    case "backgroundClip":
+      pushKeyword(css, "background-clip", value);
+      break;
     case "background":
       pushColor(css, "background-color", value);
       break;

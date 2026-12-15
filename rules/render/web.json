@@ -13128,6 +13128,56 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.fillLayers=unresolved"
     },
     {
+      "cell": "style.backgroundClip=border-box",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for backgroundClip",
+      "fixture": "adapters/render-web/fixtures/cells/style.backgroundClip--border-box.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.backgroundClip=border-box"
+    },
+    {
+      "cell": "style.backgroundClip=padding-box",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for backgroundClip",
+      "fixture": "adapters/render-web/fixtures/cells/style.backgroundClip--padding-box.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.backgroundClip=padding-box"
+    },
+    {
+      "cell": "style.backgroundClip=content-box",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for backgroundClip",
+      "fixture": "adapters/render-web/fixtures/cells/style.backgroundClip--content-box.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.backgroundClip=content-box"
+    },
+    {
+      "cell": "style.backgroundClip=text",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for backgroundClip",
+      "fixture": "adapters/render-web/fixtures/cells/style.backgroundClip--text.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.backgroundClip=text"
+    },
+    {
+      "cell": "style.backgroundClip=inherit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for backgroundClip",
+      "fixture": "adapters/render-web/fixtures/cells/style.backgroundClip--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.backgroundClip=inherit"
+    },
+    {
+      "cell": "style.backgroundClip=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for backgroundClip",
+      "fixture": "adapters/render-web/fixtures/cells/style.backgroundClip--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.backgroundClip=token"
+    },
+    {
+      "cell": "style.backgroundClip=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.backgroundClip--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.backgroundClip=unresolved"
+    },
+    {
       "cell": "style.appearance=auto",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for appearance",
