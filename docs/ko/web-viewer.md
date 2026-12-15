@@ -173,7 +173,7 @@ npm run --silent check:viewer-readiness -- inventory.json --proof=proof.json > d
 }
 ```
 
-Next.js App Router 자동 탐색은 선택한 앱의 `.next/app-path-routes-manifest.json`, 버전 4 `.next/prerender-manifest.json`과 `.next/server/app` 아래의 대응하는 비어 있지 않은 HTML을 확인한다. 소유 페이지가 유일하고 이스케이프 없는 ASCII 값 하나가 한 경로 구간을 차지하는 매개변수만 지원한다. 매니페스트는 각각 8 MiB까지 읽는다. 일치하는 경로가 128개를 넘으면 자동 확장을 중단한다. `maxRoutes`를 적용할 때 정적 경로가 우선한다. `path`나 `scenarios`를 명시하면 동적 템플릿에서 경로를 자동 추가하지 않는다.
+Next.js App Router 자동 탐색은 선택한 앱의 `.next/app-path-routes-manifest.json`, 버전 4 `.next/prerender-manifest.json`과 `.next/server/app` 아래의 대응하는 비어 있지 않은 HTML을 확인한다. 소유 페이지가 유일하고 이스케이프 없는 ASCII 값 하나가 한 경로 구간을 차지하는 매개변수만 지원한다. 매니페스트는 각각 8 MiB까지 읽는다. 자동 확장은 확인된 경로 최대 4,096개와 인코딩된 경로 레코드 합계 8 MiB까지 허용한다. 어느 한도든 넘으면 템플릿을 유지하고 경로 상태 진단을 기록하며 일부 목록만 공개하지 않는다. 계획 단계에서는 여러 사례가 경로와 언어 표를 공유한다. 기존 실행 아카이브의 바이트 한도는 그대로 적용한다. `maxRoutes`를 적용할 때 정적 경로가 우선한다. `path`나 `scenarios`를 명시하면 동적 템플릿에서 경로를 자동 추가하지 않는다.
 
 `locale` 또는 `lang` 매개변수가 하나이고 값이 `locales` 또는 앱의 `locales/`, `messages/` 아래 카탈로그 이름과 일치하면 해당 경로에 언어를 연결할 수 있다. `localesDir`로 디렉터리를 지정할 수 있다. 자동 탐색은 2 MiB 이하의 JSON 객체를 읽는다. 명시한 연결이 우선한다. 계획한 언어만으로는 번역, 쿠키, 서버 응답을 검증할 수 없다. 선택한 문서는 브라우저 없는 실행 결과로 확인한다. [상태 후보](source-model.md)를 참고한다.
 

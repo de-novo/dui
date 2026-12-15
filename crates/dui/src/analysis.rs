@@ -307,6 +307,18 @@ fn prune_route_mismatched_screen_assertion(spec: &mut Value) {
     }
 }
 
+/// A queued case owns only its own options. The planner retains the scenario
+/// table and resolves locale bindings once for all paths. Copying those two
+/// tables into every case makes both planning and diagnostics quadratic.
+fn case_defaults(spec: &Value) -> Value {
+    let mut defaults = spec.clone();
+    if let Some(fields) = defaults.as_object_mut() {
+        fields.remove("scenarios");
+        fields.remove("routeLocales");
+    }
+    defaults
+}
+
 /// Merge a scenario override into the base profile. Route-scoped facts that the
 /// override does not explicitly restate must not leak across routes.
 fn merge_scenario_case(spec: &Value, overrides: &Value) -> Result<Value, (u8, Value)> {
@@ -742,14 +754,16 @@ fn execute_with_locales(
     let mut seen_slots = BTreeSet::new();
     let mut rounds = Vec::new();
     let mut discovered_routes = Vec::new();
-    let mut scenarios = std::collections::VecDeque::from([("default".to_owned(), spec.clone())]);
+    let defaults = case_defaults(spec);
+    let mut scenarios =
+        std::collections::VecDeque::from([("default".to_owned(), defaults.clone())]);
     for (i, overrides) in spec["scenarios"]
         .as_array()
         .into_iter()
         .flatten()
         .enumerate()
     {
-        let case = merge_scenario_case(spec, overrides)?;
+        let case = merge_scenario_case(&defaults, overrides)?;
         scenarios.push_back((format!("case-{}", i + 1), case));
     }
     let mut configured_paths: BTreeSet<String> = scenarios
@@ -771,7 +785,7 @@ fn execute_with_locales(
         {
             let q_path = dui_core::discovery::with_query(base_path, &q);
             if configured_paths.insert(q_path.clone()) {
-                let mut case = spec.clone();
+                let mut case = defaults.clone();
                 case["path"] = json!(q_path);
                 case["queryParams"] = json!(q);
                 scenarios.push_back((format!("query-{}", qi + 1), case));
@@ -2024,7 +2038,8 @@ fn mock_diagnostic(code: &str, message: String, paths: &[String], fields: &[&str
 }
 
 fn collect_mock_diagnostics(spec: &Value, analysis: &Value, cells: &[Value]) -> Vec<Value> {
-    let mut cases_by_name = BTreeMap::from([("default".to_owned(), spec.clone())]);
+    let defaults = case_defaults(spec);
+    let mut cases_by_name = BTreeMap::from([("default".to_owned(), defaults.clone())]);
     for (i, overrides) in spec["scenarios"]
         .as_array()
         .into_iter()
@@ -2032,7 +2047,7 @@ fn collect_mock_diagnostics(spec: &Value, analysis: &Value, cells: &[Value]) -> 
         .enumerate()
     {
         if let Some(map) = overrides.as_object() {
-            let mut case = spec.clone();
+            let mut case = defaults.clone();
             for (k, v) in map {
                 case[k] = v.clone();
             }
@@ -2338,6 +2353,28 @@ mod tests {
                 json!({"ready":true,"path":"/","width":width,"assertions":[],"responseChecks":{},"slots":{"file#1:2:slot":false},"hits":[]}),
             )
         }
+    }
+
+    #[test]
+    fn queued_cases_keep_route_settings_without_copying_global_tables() {
+        let profile = json!({
+            "path": "/home", "requiresAuthentication":true, "capture":false,
+            "routeLocales":{"/home":"en", "/shop":"ko"},
+            "scenarios":[{"path":"/shop","readySelector":"main"}],
+            "routeOptions":{"/shop":{"cookies":{"language":"ko"}}}
+        });
+        let defaults = case_defaults(&profile);
+        let selected = merge_scenario_case(&defaults, &profile["scenarios"][0]).expect("case");
+        for row in [&defaults, &selected] {
+            assert!(row.get("scenarios").is_none());
+            assert!(row.get("routeLocales").is_none());
+            assert_eq!(row["routeOptions"], profile["routeOptions"]);
+            assert_eq!(row["capture"], false);
+        }
+        assert_eq!(selected["path"], "/shop");
+        assert_eq!(selected["readySelector"], "main");
+        assert!(selected.get("requiresAuthentication").is_none());
+        assert_eq!(profile["routeLocales"]["/shop"], "ko");
     }
 
     #[test]

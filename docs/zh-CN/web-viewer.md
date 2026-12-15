@@ -173,7 +173,7 @@ npm run --silent check:viewer-readiness -- inventory.json --proof=proof.json > d
 }
 ```
 
-对于 Next.js App Router，自动发现会检查所选应用的 `.next/app-path-routes-manifest.json`、版本 4 的 `.next/prerender-manifest.json` 和 `.next/server/app` 下对应的非空 HTML。仅支持归属页面唯一、值为未转义 ASCII 且只占一个路径段的参数。每个清单上限为 8 MiB。匹配路径超过 128 条时停用自动展开。应用 `maxRoutes` 时静态路径优先。显式指定 `path` 或 `scenarios` 后，不再从动态模板自动添加路径。
+对于 Next.js App Router，自动发现会检查所选应用的 `.next/app-path-routes-manifest.json`、版本 4 的 `.next/prerender-manifest.json` 和 `.next/server/app` 下对应的非空 HTML。仅支持归属页面唯一、值为未转义 ASCII 且只占一个路径段的参数。每个清单上限为 8 MiB。自动展开最多接受 4,096 条经验证的路径，编码后的路径记录总计不超过 8 MiB。超出任一上限时保留模板，报告路由状态诊断，并且不发布不完整的列表。规划阶段各案例共享路径表和语言表。执行归档仍受原有字节上限约束。应用 `maxRoutes` 时静态路径优先。显式指定 `path` 或 `scenarios` 后，不再从动态模板自动添加路径。
 
 当只有一个 `locale` 或 `lang` 参数，且其值匹配 `locales` 或应用的 `locales/`、`messages/` 目录下的目录文件名时，可将语言绑定到路径。`localesDir` 可指定其他目录。自动发现只读取不超过 2 MiB 的 JSON 对象。显式绑定优先。规划的语言无法验证翻译、Cookie 或服务器响应。请通过无浏览器执行结果检查所选文档。参见[候选状态](source-model.md)。
 
