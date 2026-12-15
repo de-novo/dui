@@ -78,10 +78,11 @@ const RENDERER_CSS = `
 `;
 
 /** Diagnostic codes that make an executed screen unverified (#922 layout reads, #1001
- * never-settled combined output). */
+ * never-settled combined output, #1173 script effects without interpolation). */
 const UNVERIFIED_EXECUTION_DIAGNOSTICS = new Set([
   "layout-read-unknown",
   "never-settled-time-dependent",
+  "script-animation-unverified",
 ]);
 
 /**

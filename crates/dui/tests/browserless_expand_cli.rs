@@ -330,6 +330,38 @@ fetch('/api/unanswered').then(() => {});
 }
 
 #[test]
+fn script_animations_keep_the_executed_document_and_mark_it_unverified() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const panel = document.body.appendChild(document.createElement('main'));
+panel.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+panel.id = 'effect-target';
+panel.textContent = 'Starting';
+panel.animate([{opacity:0},{opacity:1}],250).finished.then(() => panel.textContent = 'Mounted');
+"#,
+    );
+    let out = directory.path().join("out.json");
+    let (response, error) = run_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{error} {response}"
+    );
+    assert_eq!(
+        response["execution"]["verification"]["reason"],
+        "script-animation-unverified"
+    );
+    let model: Value = serde_json::from_slice(&fs::read(out).expect("output")).expect("model");
+    assert_eq!(
+        expanded_element_text(&model["components"][0]["root"], "effect-target")
+            .map(expanded_text)
+            .as_deref(),
+        Some("Mounted")
+    );
+}
+
+#[test]
 fn executed_media_branches_follow_the_selected_viewport_across_cache_changes() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_fixture(
