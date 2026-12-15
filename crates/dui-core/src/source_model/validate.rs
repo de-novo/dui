@@ -2754,6 +2754,21 @@ pub fn validate_reader_capabilities(
     }
 }
 
+fn stretch_keyword(mut value: &StyleValue) -> bool {
+    while let StyleValue::Token {
+        resolved: Some(nested),
+        ..
+    }
+    | StyleValue::Unresolved {
+        refinement: Some(nested),
+        ..
+    } = value
+    {
+        value = nested;
+    }
+    matches!(value, StyleValue::Keyword { value } if value == "stretch")
+}
+
 #[derive(Default)]
 struct FeatureScan {
     uses: BTreeMap<ReaderFeature, String>,
@@ -2835,8 +2850,28 @@ impl FeatureScan {
         {
             self.mark(ReaderFeature::BuiltCssCascade, "/documentStyle/pageStyles");
         }
-        if model.built_css_cascade.is_some() {
+        if let Some(cascade) = &model.built_css_cascade {
             self.mark(ReaderFeature::BuiltCssCascade, "/builtCssCascade");
+            if cascade
+                .rules
+                .iter()
+                .flat_map(|rule| &rule.declarations)
+                .any(|declaration| {
+                    declaration
+                        .longhands
+                        .iter()
+                        .chain(&declaration.omitted_longhand_resets)
+                        .any(|longhand| {
+                            longhand.css_property == "justify-content"
+                                && stretch_keyword(&longhand.value)
+                        })
+                })
+            {
+                self.mark(
+                    ReaderFeature::JustifyContentStretch,
+                    "/builtCssCascade/rules",
+                );
+            }
         }
         for (index, screen) in model.screens.iter().enumerate() {
             if !screen.layout_chain.is_empty() {
@@ -2897,6 +2932,13 @@ impl FeatureScan {
         }
     }
 
+    fn property_value(&mut self, property: StyleProperty, pointer: &str, value: &StyleValue) {
+        if property == StyleProperty::JustifyContent && stretch_keyword(value) {
+            self.mark(ReaderFeature::JustifyContentStretch, pointer);
+        }
+        self.style_value(pointer, value);
+    }
+
     fn declaration(&mut self, pointer: &str, declaration: &StyleDeclaration) {
         if declaration.font_size_evidence.is_some() {
             self.mark(
@@ -2911,7 +2953,11 @@ impl FeatureScan {
             );
         }
         self.property(declaration.property, &format!("{pointer}/property"));
-        self.style_value(&format!("{pointer}/value"), &declaration.value);
+        self.property_value(
+            declaration.property,
+            &format!("{pointer}/value"),
+            &declaration.value,
+        );
         if let Some(condition) = &declaration.when {
             self.condition(&format!("{pointer}/when"), condition);
         }
@@ -3281,10 +3327,14 @@ impl FeatureScan {
     fn motion(&mut self, pointer: &str, motion: &Motion) {
         self.mark(ReaderFeature::Motion, pointer);
         self.property(motion.property, &format!("{pointer}/property"));
-        self.style_value(&format!("{pointer}/from"), &motion.from);
-        self.style_value(&format!("{pointer}/to"), &motion.to);
+        self.property_value(motion.property, &format!("{pointer}/from"), &motion.from);
+        self.property_value(motion.property, &format!("{pointer}/to"), &motion.to);
         if let Some(ReducedMotion::Replacement { value }) = &motion.reduced_motion {
-            self.style_value(&format!("{pointer}/reducedMotion/value"), value);
+            self.property_value(
+                motion.property,
+                &format!("{pointer}/reducedMotion/value"),
+                value,
+            );
         }
         if let MotionTrigger::State { condition } = &motion.trigger {
             self.condition(&format!("{pointer}/trigger/condition"), condition);
@@ -3491,6 +3541,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 "start",
                 "center",
                 "end",
+                "stretch",
                 "spaceBetween",
                 "spaceAround",
                 "spaceEvenly",

@@ -336,6 +336,37 @@ fn background_clip_and_substituted_spacing_require_aware_readers() {
 }
 
 #[test]
+fn content_stretch_only_requires_a_new_reader_on_the_justify_axis() {
+    let mut doc = reference();
+    let feature = ReaderFeature::JustifyContentStretch;
+    for (property, value, required) in [
+        ("justifyContent", "start", false),
+        ("alignContent", "stretch", false),
+        ("justifyContent", "stretch", true),
+    ] {
+        let style = &mut doc["components"][0]["root"]["style"][0];
+        style["property"] = json!(property);
+        style["value"] = json!({"kind":"keyword", "value":value});
+        let serialized = doc.to_string();
+        let model = SourceModel::from_json(&serialized).expect("current reader");
+        assert_eq!(model.required_features().contains(&feature), required);
+        if required {
+            let errors =
+                SourceModel::from_json_with_capabilities(&serialized, &ReaderCapabilities::base())
+                    .expect_err("strict base reader");
+            assert!(
+                errors
+                    .iter()
+                    .any(|e| e.message.contains("JustifyContentStretch")
+                        && e.pointer.ends_with("/style/0/value"))
+            );
+        }
+    }
+    doc["components"][0]["root"]["style"][0]["value"]["value"] = json!("baseline");
+    assert!(!rust_errors(&doc).is_empty());
+}
+
+#[test]
 fn word_break_requires_an_aware_reader_and_its_own_keywords() {
     let mut doc = reference();
     let style = &mut doc["components"][0]["root"]["style"][0];

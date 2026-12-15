@@ -4804,6 +4804,46 @@ mod tests {
             }
         );
 
+        for (property, raw) in [
+            ("justify-content", "stretch"),
+            ("place-content", "stretch"),
+            ("place-content", "center stretch"),
+        ] {
+            let declaration =
+                expand_declaration(property, raw, false, source(&format!("{property}:{raw};")));
+            assert_eq!(
+                value(&declaration, "justify-content"),
+                m::StyleValue::Keyword {
+                    value: "stretch".into()
+                }
+            );
+            if property == "place-content" {
+                let expected = if raw == "stretch" {
+                    "stretch"
+                } else {
+                    "center"
+                };
+                assert_eq!(
+                    value(&declaration, "align-content"),
+                    m::StyleValue::Keyword {
+                        value: expected.into()
+                    }
+                );
+            }
+        }
+        let invalid = expand_declaration(
+            "place-content",
+            "stretch baseline",
+            false,
+            source("place-content:stretch baseline;"),
+        );
+        for property in ["align-content", "justify-content"] {
+            assert!(matches!(
+                value(&invalid, property),
+                m::StyleValue::Unresolved { .. }
+            ));
+        }
+
         let opaque = expand_declaration(
             "place-items",
             "first baseline",

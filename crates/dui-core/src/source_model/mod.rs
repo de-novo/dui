@@ -2604,6 +2604,7 @@ pub enum ReaderFeature {
     ScreenLayoutChain,
     FontSizeEvidence,
     RedirectEdge,
+    JustifyContentStretch,
 }
 
 /// Reader-declared support for additive schema-v1 features.
@@ -2677,6 +2678,7 @@ impl ReaderCapabilities {
             ReaderFeature::ScreenLayoutChain,
             ReaderFeature::FontSizeEvidence,
             ReaderFeature::RedirectEdge,
+            ReaderFeature::JustifyContentStretch,
         ] {
             capabilities.features.insert(feature);
         }

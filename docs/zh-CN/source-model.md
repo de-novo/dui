@@ -454,7 +454,7 @@ v1 架构接受 `backgroundClip` 和最多 512 个字符的可选字符串 `unmo
 | --- | --- | --- |
 | Layout | `direction` | `row`、`column`、`row-reverse`、`column-reverse`、`overlay` |
 | | `alignItems` | `start`、`center`、`end`、`stretch`、`baseline` |
-| | `justifyContent` | `start`、`center`、`end`、`spaceBetween`、`spaceAround`、`spaceEvenly` |
+| | `justifyContent` | `start`、`center`、`end`、`stretch`、`spaceBetween`、`spaceAround`、`spaceEvenly` |
 | | `wrap` | `wrap`、`nowrap` |
 | | `grow` | number |
 | Spacing | `gap`、`paddingTop`、`paddingBottom`、`paddingStart`、`paddingEnd` | length |
@@ -469,6 +469,8 @@ v1 架构接受 `backgroundClip` 和最多 512 个字符的可选字符串 `unmo
 | | `lineHeight` | length 或 number |
 | | `textAlign` | `start`、`center`、`end`、`justify` |
 | Radius and border | `borderRadius`、`borderWidth` | length |
+
+`justifyContent` 的 `stretch` 关键字需要读取器支持 `JustifyContentStretch`。它将弹性项目排列在主轴起点（包括反向排列），并将剩余空间分配给符合条件的自动网格轨道。
 
 `row-reverse` 和 `column-reverse` 保持 `row`、`column` 的主轴，同时交换主轴起点和终点。平台映射为：Web/CSS 使用 `flex-direction: row-reverse` 或 `column-reverse`；GPUI/Taffy 和共享 dui-layout 使用相应的反向 flex-direction；SwiftUI/AppKit、Compose、GTK 和 WinUI 在布局路径能够表示时，组合反向子节点顺序和反向 start/end 排布，否则通过平台的 unrenderable 标记报告 `direction`。渲染器绝不能把反向方向静默当作 `row` 或 `column`。
 
