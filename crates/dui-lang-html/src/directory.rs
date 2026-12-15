@@ -159,40 +159,221 @@ pub(super) fn documents(root: &Path, directory: &Path) -> Result<BTreeMap<String
     Ok(docs)
 }
 
-// The model has one shared table. Comparing only the union of linked sheets
-// would let a rule from an unrelated local page style another page.
+fn sheets(dom: &Dom) -> Vec<(String, &BTreeMap<String, serde_json::Value>)> {
+    dom.nodes
+        .iter()
+        .filter(|node| is_sheet(node))
+        .map(|node| {
+            let owner = if node.tag.as_deref() == Some("style") {
+                dom.path.clone()
+            } else {
+                let href = node
+                    .attrs
+                    .get("href")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or_default();
+                super::normalize_relative(&dom.site_path, href).unwrap_or_else(|| href.to_owned())
+            };
+            (owner, &node.attrs)
+        })
+        .collect()
+}
+
 pub(super) fn same_sheet_sequence(docs: &BTreeMap<String, Dom>) -> bool {
-    fn sheets(dom: &Dom) -> Vec<(String, &BTreeMap<String, serde_json::Value>)> {
+    if docs.values().any(|dom| {
         dom.nodes
             .iter()
-            .filter_map(|node| {
-                let owner =
-                    match node.tag.as_deref() {
-                        Some("style") => dom.path.clone(),
-                        Some("link")
-                            if node.attrs.get("rel").and_then(|v| v.as_str()).is_some_and(
-                                |v| {
-                                    v.split_ascii_whitespace()
-                                        .any(|s| s.eq_ignore_ascii_case("stylesheet"))
-                                },
-                            ) =>
-                        {
-                            let href = node.attrs.get("href")?.as_str()?;
-                            super::normalize_relative(&dom.site_path, href)
-                                .unwrap_or_else(|| href.to_owned())
-                        }
-                        _ => return None,
-                    };
-                Some((owner, &node.attrs))
-            })
-            .collect()
+            .any(|node| is_sheet(node) && uncertain_owner(node).is_some())
+    }) {
+        return false;
     }
     let mut iter = docs.values();
     let Some(first) = iter.next() else {
         return true;
     };
     let baseline = sheets(first);
-    iter.all(|dom| dom.document_mode == first.document_mode && sheets(dom) == baseline)
+    let mut seen = BTreeSet::new();
+    baseline.iter().all(|(file, _)| seen.insert(file))
+        && iter.all(|dom| dom.document_mode == first.document_mode && sheets(dom) == baseline)
+}
+
+// Keep a single copy of each local file. Repeated links must still occur at
+// their own positions in the document's cascade.
+pub(super) fn page_styles(
+    root: &Path,
+    docs: &BTreeMap<String, Dom>,
+    files: &mut BTreeMap<String, String>,
+    fonts: &mut super::fonts::FontIntake,
+    diagnostics: &mut Vec<super::m::Diagnostic>,
+) -> Result<super::m::PageStyles, String> {
+    use super::{m, normalize_relative, safe_project_path, sha256};
+    use dui_core::served_content::stylesheet_response_decision;
+    let mut pages = m::PageStyles::default();
+    let mut groups = BTreeMap::<String, usize>::new();
+    let mut linked = BTreeMap::<String, usize>::new();
+    let mut remaining = m::PageStyles::MAX_BYTES;
+    for (path, dom) in docs {
+        let sequence = sheets(dom);
+        let key = format!(
+            "{:?}:{}",
+            dom.document_mode,
+            serde_json::to_string(&sequence).map_err(|err| err.to_string())?
+        );
+        if let Some(index) = groups.get(&key) {
+            pages.groups[*index].documents.push(path.clone());
+            continue;
+        }
+        if sequence.len() > m::PageStyles::MAX_SHEETS {
+            return Err(format!("{path}: too many page stylesheets"));
+        }
+        groups.insert(key, pages.groups.len());
+        let mut group = m::PageStyleGroup {
+            documents: vec![path.clone()],
+            unknown_sheets: super::scan_static_unknown_sheets(
+                docs,
+                std::slice::from_ref(path),
+                root,
+                &BTreeMap::new(),
+            ),
+            ..Default::default()
+        };
+        let mut position = 0;
+        let mut conditional = false;
+        for node in &dom.nodes {
+            let inline = node.tag.as_deref() == Some("style");
+            if !is_sheet(node) {
+                continue;
+            }
+            let at = position;
+            position += 1;
+            let href = node.attrs.get("href").and_then(|v| v.as_str());
+            if let Some(reason) = uncertain_owner(node) {
+                conditional = true;
+                group.unknown_sheets.push(m::BuiltCssUnknownSheet {
+                    position: at,
+                    href: href.map(str::to_owned),
+                    reason,
+                    when: vec![],
+                });
+                continue;
+            }
+            let (file, css) = if inline {
+                let Some((start, end)) = node.raw_text_range.filter(|(start, end)| end > start)
+                else {
+                    continue;
+                };
+                if dom.src.len() > remaining {
+                    return Err("page stylesheet budget exceeded".into());
+                }
+                (path.clone(), super::mask_except_range(&dom.src, start, end))
+            } else {
+                let Some(href) = href else { continue };
+                let Some(file) = normalize_relative(&dom.site_path, href) else {
+                    continue;
+                };
+                if !stylesheet_response_decision(&file, href, Some(dom.document_mode)).is_accepted()
+                {
+                    continue;
+                }
+                if let Some(id) = linked.get(&file) {
+                    group.order.push(*id);
+                    continue;
+                }
+                let Some(full) = safe_project_path(root, &file) else {
+                    continue;
+                };
+                let Ok(reader) = fs::File::open(full) else {
+                    continue;
+                };
+                let mut bytes = Vec::new();
+                reader
+                    .take(remaining as u64 + 1)
+                    .read_to_end(&mut bytes)
+                    .map_err(|err| err.to_string())?;
+                if bytes.len() > remaining {
+                    return Err("page stylesheet budget exceeded".into());
+                }
+                let Ok(css) = String::from_utf8(bytes) else {
+                    continue;
+                };
+                if files.get(&file) != Some(&sha256(css.as_bytes())) {
+                    return Err(format!(
+                        "{file}: compiled stylesheet changed during extraction or exceeded budget"
+                    ));
+                }
+                linked.insert(file.clone(), pages.sources.len());
+                (file, css)
+            };
+            remaining = remaining
+                .checked_sub(css.len())
+                .ok_or("page stylesheet budget exceeded")?;
+            group.order.push(pages.sources.len());
+            pages.sources.push(m::PageStyleSource { file, css });
+        }
+        if group
+            .order
+            .iter()
+            .map(|index| pages.sources[*index].css.len())
+            .sum::<usize>()
+            > m::PageStyles::MAX_BYTES
+        {
+            return Err(format!("{path}: ordered stylesheet budget exceeded"));
+        }
+        group.unknown_sheets.sort_by_key(|s| s.position);
+        if !group.unknown_sheets.is_empty() {
+            diagnostics.push(m::Diagnostic {
+                code: "html-page-style-unverified".into(),
+                message: format!(
+                    "{path}: {} stylesheet owners have incomplete evidence",
+                    group.unknown_sheets.len()
+                ),
+                location: None,
+            });
+        }
+        let mut intake = super::fonts::intake(root, "", dom);
+        diagnostics.append(&mut intake.diagnostics);
+        fonts.files.extend(intake.files);
+        fonts.imports.extend(intake.imports);
+        group.external_stylesheets = intake.external_stylesheets;
+        if !conditional {
+            group.font_faces = intake.faces;
+        }
+        pages.groups.push(group);
+    }
+    Ok(pages)
+}
+
+fn is_sheet(node: &super::DomNode) -> bool {
+    node.tag.as_deref() == Some("style")
+        || node.tag.as_deref() == Some("link")
+            && node
+                .attrs
+                .get("rel")
+                .and_then(|v| v.as_str())
+                .is_some_and(|s| {
+                    s.split_ascii_whitespace()
+                        .any(|v| v.eq_ignore_ascii_case("stylesheet"))
+                })
+}
+
+fn uncertain_owner(node: &super::DomNode) -> Option<String> {
+    let attr = |name| {
+        node.attrs
+            .get(name)
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .trim()
+    };
+    let media = attr("media");
+    let kind = attr("type");
+    (node.attrs.contains_key("disabled")
+        || attr("rel")
+            .split_ascii_whitespace()
+            .any(|s| s.eq_ignore_ascii_case("alternate"))
+        || !kind.is_empty() && !kind.eq_ignore_ascii_case("text/css")
+        || !media.is_empty() && !media.eq_ignore_ascii_case("all")
+        || node.attrs.keys().any(|name| name.starts_with("on")))
+    .then(|| format!("stylesheet owner applicability is unproven (media={media}, type={kind})"))
 }
 
 #[cfg(test)]

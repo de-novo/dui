@@ -591,6 +591,164 @@ mod tests {
     use std::net::TcpListener;
 
     #[test]
+    fn directory_expansion_selects_only_the_owning_sequence() {
+        use dui_core::source_model as m;
+        let dir = tempfile::tempdir().expect("directory");
+        let root = dir.path();
+        fs::write(root.join("a.css"), "p{width:31px}").expect("a");
+        fs::write(root.join("b.css"), "p{width:45px}").expect("b");
+        let a = "<link rel=stylesheet href=a.css>";
+        let b = "<link rel=stylesheet href=b.css>";
+        let fixtures = [
+            ("ab", format!("{a}{b}"), Some(45.0)),
+            ("ba", format!("{b}{a}"), Some(31.0)),
+            ("aba", format!("{a}{b}{a}"), Some(31.0)),
+            ("same", format!("{a}{b}"), Some(45.0)),
+            ("inline", "<style>p{width:62px}</style>".into(), Some(62.0)),
+            (
+                "missing",
+                format!("{a}<link rel=stylesheet href=missing.css>"),
+                None,
+            ),
+            (
+                "remote",
+                format!("{a}<link rel=stylesheet href=https://example.invalid/b.css>"),
+                None,
+            ),
+            (
+                "media",
+                format!("{a}<link rel=stylesheet media=print href=b.css>"),
+                None,
+            ),
+        ];
+        for (name, head, _) in &fixtures {
+            fs::write(root.join(format!("{name}.html")),format!(
+                "<!doctype html><html><head><title>Page</title>{head}</head><body><p>target</p></body></html>"
+            )).expect("page");
+        }
+        let original = dui_lang_html::extract_directory(root, Path::new("."))
+            .expect("map")
+            .model;
+        assert!(original.built_css_cascade.is_none());
+        let pages = original
+            .document_style
+            .as_ref()
+            .and_then(|d| d.page_styles.as_ref())
+            .expect("groups");
+        assert_eq!((pages.sources.len(), pages.groups.len()), (3, 7));
+        let bytes = serde_json::to_vec(&original).expect("archive");
+        drop(dir);
+        let model: m::SourceModel = serde_json::from_slice(&bytes).expect("read");
+        fn find_p(n: &m::Node) -> Option<&m::Element> {
+            if let m::Node::Element(e) = n
+                && e.tag == "p"
+            {
+                return Some(e);
+            }
+            n.children().into_iter().find_map(find_p)
+        }
+        for (name, _, expected) in &fixtures {
+            let expanded = dui_expand::expand_model(
+                &model,
+                &dui_expand::ExpandOptions {
+                    component: format!("{name}.html#document"),
+                    values: Default::default(),
+                    viewport: None,
+                    root_font_size: None,
+                    settled_execution: false,
+                },
+            )
+            .expect("expand")
+            .model;
+            m::validate(&expanded).expect("valid output");
+            assert!(
+                expanded
+                    .document_style
+                    .as_ref()
+                    .is_none_or(|d| d.page_styles.is_none())
+            );
+            let width = find_p(&expanded.components[0].root)
+                .expect("paragraph")
+                .style
+                .iter()
+                .find(|s| s.property == m::StyleProperty::Width)
+                .expect("width");
+            match (&width.value, expected) {
+                (m::StyleValue::Length { value, .. }, Some(w)) => assert_eq!(value, w, "{name}"),
+                (m::StyleValue::Unresolved { .. }, None) => assert!(
+                    !expanded
+                        .built_css_cascade
+                        .as_ref()
+                        .expect("cascade")
+                        .unknown_sheets
+                        .is_empty()
+                ),
+                other => panic!("{name}: {other:?}"),
+            }
+            if *name == "inline" {
+                assert_eq!(width.from.location.file, "inline.html");
+            }
+        }
+        let mut corrupt = model.clone();
+        let pages = corrupt
+            .document_style
+            .as_mut()
+            .and_then(|d| d.page_styles.as_mut())
+            .expect("groups");
+        pages.groups[0].documents.push("ba.html".into());
+        assert!(m::validate(&corrupt).is_err());
+        assert!(dui_expand::select_page_styles(&mut corrupt, "ba.html#document").is_err());
+        let mut corrupt = model.clone();
+        let pages = corrupt
+            .document_style
+            .as_mut()
+            .and_then(|d| d.page_styles.as_mut())
+            .expect("groups");
+        pages.groups[0].order.push(usize::MAX);
+        assert!(m::validate(&corrupt).is_err());
+    }
+
+    #[test]
+    fn directory_font_assets_keep_their_page_owner() {
+        let dir = tempfile::tempdir().expect("project");
+        let root = dir.path();
+        let out = tempfile::tempdir().expect("archive");
+        let font = [b"wOF2".as_slice(), &[4u8; 32]].concat();
+        fs::write(root.join("face.woff2"), &font).expect("font");
+        fs::write(
+            root.join("face.css"),
+            "@font-face{font-family:Test;src:url(face.woff2) format('woff2')}",
+        )
+        .expect("css");
+        for (name, head) in [
+            ("with", "<link rel=stylesheet href=face.css>"),
+            ("without", ""),
+        ] {
+            fs::write(root.join(format!("{name}.html")),format!(
+                "<!doctype html><html><head><title>Page</title>{head}</head><body><p>target</p></body></html>"
+            )).expect("page");
+        }
+        let model = dui_lang_html::extract_directory(root, Path::new("."))
+            .expect("map")
+            .model;
+        crate::tsx_map::copy_font_assets(root, out.path(), &model).expect("copy");
+        for (page, count) in [("with", 1), ("without", 0)] {
+            let mut selected = model.clone();
+            dui_expand::select_page_styles(&mut selected, &format!("{page}.html#document"))
+                .expect("select");
+            let document = selected.document_style.unwrap_or_default();
+            assert_eq!(document.font_faces.len(), count);
+            for face in document.font_faces {
+                let dui_core::source_model::FontSource::Asset { asset, .. } = &face.sources[0]
+                else {
+                    panic!("asset")
+                };
+                assert_eq!(fs::read(out.path().join(asset)).expect("copied"), font);
+            }
+        }
+    }
+
+    #[test]
     fn local_font_bytes_are_copied_into_an_html_archive() {
         let project = tempfile::tempdir().expect("project");
         let out = tempfile::tempdir().expect("out");

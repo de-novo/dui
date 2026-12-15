@@ -5636,6 +5636,7 @@ fn extract_in_context_impl<'a>(
                 color_scheme: None,
                 external_stylesheets: vec![],
                 remote_resources: vec![],
+                page_styles: None,
                 style_evidence: vec![],
                 font_faces: vec![],
                 stylesheet_containers: vec![],
