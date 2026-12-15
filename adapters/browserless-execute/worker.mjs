@@ -1794,6 +1794,12 @@ Object.defineProperties(window.screen, {
   height: { value: height, configurable: true },
 });
 if (!window.matchMedia) {
+  // Standalone probes use the same baseline as MediaEnvironment::default.
+  const selectedMedia = {
+    hover: state.media?.hover ?? 'hover',
+    pointer: state.media?.pointer ?? 'fine',
+    'prefers-reduced-motion': state.media?.['prefers-reduced-motion'] ?? 'no-preference',
+  };
   function mediaArmMatches(arm) {
     const negate = /^not\s+/.test(arm);
     const q = arm.replace(/^(?:only|not)\s+/, '');
@@ -1802,6 +1808,12 @@ if (!window.matchMedia) {
       const actual = axis === 'width' ? width : height;
       const px = Number(raw);
       matches &&= bound === 'min' ? actual >= px : bound === 'max' ? actual <= px : actual === px;
+    }
+    for (const [, feature, expected] of q.matchAll(/\(\s*(hover|pointer|prefers-reduced-motion)\s*(?::\s*([^()]*?))?\s*\)/g)) {
+      const selected = selectedMedia[feature];
+      matches &&= expected === undefined
+        ? selected !== 'none' && selected !== 'no-preference'
+        : selected === expected;
     }
     if (/prefers-color-scheme\s*:\s*dark/.test(q)) matches = false;
     return negate ? !matches : matches;
@@ -2124,10 +2136,13 @@ function probeText(element) {
       element.style.whiteSpace !== 'pre' || !element.style.left || !element.style.top) return null;
   return element.firstChild?.data ?? '';
 }
+// The bridge proves absolute document coordinates for this direct body
+// child. measuredRectFrom subtracts the live viewport scroll exactly once.
+// Element scrolls and unproven containing blocks remain unsupported.
 function textRectangle(element, key, text) {
   const doc = window.document;
   if (!liveResizeEnabled || !layoutMeasurements.probeTexts?.length || text.length > 128 ||
-      /[\r\n\t]/u.test(text) || capturingReadTime || hasElementScroll || viewportScroll.x || viewportScroll.y ||
+      /[\r\n\t]/u.test(text) || capturingReadTime || hasElementScroll ||
       !element.isConnected || element.ownerDocument !== doc) return null;
   const changed = textBatch?.observer.takeRecords().some(row =>
     !(row.target === element && row.type === 'attributes' && row.attributeName === 'style' &&
@@ -2136,7 +2151,8 @@ function textRectangle(element, key, text) {
       [...row.addedNodes, ...row.removedNodes].every(node => node.nodeType === 3)) &&
     !(row.type === 'characterData' && row.target === element.firstChild));
   if (!textBatch || changed || textBatch.element !== element || textBatch.key !== key ||
-      textBatch.revision !== scrollStyleRevision || textBatch.url !== window.location.href) {
+      textBatch.revision !== scrollStyleRevision || textBatch.url !== window.location.href ||
+      textBatch.scrollX !== viewportScroll.x || textBatch.scrollY !== viewportScroll.y) {
     textBatch?.observer.disconnect();
     textBatch = undefined;
     const sampling = layoutMeasurements.readTime && !layoutMeasurements.readTime.box;
@@ -2154,7 +2170,7 @@ function textRectangle(element, key, text) {
         rectangleLayouts.set(digest, requestLayoutSnapshot(bytes));
       }
       const batch = { element, key, style: element.getAttribute('style'), revision: scrollStyleRevision, url: window.location.href,
-        boxes: rectangleLayouts.get(digest) };
+        scrollX: viewportScroll.x, scrollY: viewportScroll.y, boxes: rectangleLayouts.get(digest) };
       batch.observer = new window.MutationObserver(() => {
         batch.observer.disconnect();
         if (textBatch === batch) textBatch = undefined;
@@ -2192,7 +2208,7 @@ function rectangleLookup(element, api) {
     // Keep the temporary string dictionary out of the published read records.
     if (boxLookups[found.lookupIndex]) {
       boxLookups[found.lookupIndex].textRun = [layoutMeasurements.probeTexts?.indexOf(text),
-        box?.x, box?.y, box?.width, box?.height];
+        box ? box.x - viewportScroll.x : null, box ? box.y - viewportScroll.y : null, box?.width, box?.height];
     }
     return { ...found, box, repeatable: false, readTime: box ? true : undefined };
   }

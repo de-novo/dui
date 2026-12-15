@@ -646,6 +646,7 @@ fn expand_command_with_os_language(
     for (resource, availability) in cli_resources {
         values.environment.resources.insert(resource, availability);
     }
+    execute.media = media;
     let viewport = width.map(|width| dui_expand::Viewport {
         width,
         height,
