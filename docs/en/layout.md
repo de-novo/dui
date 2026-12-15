@@ -80,6 +80,7 @@ The engine maps the expanded style data to a Taffy style tree:
 - margin, border, padding and box sizing;
 - width, height, min/max sizes, percentages, viewport units, `rem`, `em`, `pt`, `vw`, `vh`, `vmin` and `vmax`;
 - flex grow, shrink, basis and wrapping;
+- if a growing flex row item with a zero basis, automatic dimensions and an explicit `aspect-ratio` collapses to zero height, the engine can retry once using the negotiated width. This lets percentage-height children use the resulting height after min/max constraints. The retry excludes stretched items and is discarded if the width changes;
 - grid and flex alignment keywords;
 - static, relative, absolute, fixed and sticky positioning;
 - overflow insofar as it affects automatic minimum sizes;

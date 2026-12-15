@@ -1445,6 +1445,52 @@ observer.observe(box);
 }
 
 #[test]
+fn resize_observer_uses_the_ratio_items_final_cross_size() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const sheet = document.createElement('style');
+sheet.textContent = '.row{display:flex;align-items:center;width:326px}.wide{width:406px}.frame{display:flex;flex:1;aspect-ratio:1;max-height:192px}.probe{width:100%;height:100%}.label{width:168px;height:50px}.flat{height:0}';
+document.head.appendChild(sheet);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+root.className = 'observations';
+document.body.appendChild(root);
+for (const name of ['small','wide','flat']) {
+  const row = document.createElement('div');
+  row.className = name === 'wide' ? 'row wide' : 'row';
+  row.innerHTML = '<div class="frame"><div class="probe"></div></div><div class="label"></div>';
+  root.appendChild(row);
+  if (name === 'flat') row.firstElementChild.className = 'frame flat';
+  new ResizeObserver(([entry]) => {
+    root.setAttribute('data-' + name, String(entry.contentRect.height));
+  }).observe(row.firstElementChild.firstElementChild);
+}
+"#,
+    );
+    let out = directory.path().join("expanded.json");
+    let report = directory.path().join("report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+    let evidence = report_json(&report);
+    assert_eq!(evidence["measurementReads"]["pendingResizes"], 0);
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let observations = find_element_by_class(&root, "observations").expect("observer output");
+    for (name, expected) in [
+        ("data-small", "158"),
+        ("data-wide", "192"),
+        ("data-flat", "0"),
+    ] {
+        assert_eq!(
+            observations["props"][name]["value"], expected,
+            "{name}: {}",
+            evidence["measurementReads"]
+        );
+    }
+}
+
+#[test]
 fn pending_resize_never_writes_a_non_finite_track_or_claims_verification() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_fixture(

@@ -6885,6 +6885,60 @@ fn apply_automatic_table_widths(
     Ok(())
 }
 
+// A growing row item can get its final width only after flex negotiation.
+// If its auto height collapsed, let the normal ratio and min/max sizing
+// rules run once with that width. Stretch supplies a different cross size.
+fn reflow_ratio_items(
+    builder: &mut Builder<'_>,
+    root: NodeId,
+    available: Size<AvailableSpace>,
+) -> Result<(), LayoutError> {
+    let mut items = Vec::new();
+    for record in &builder.records {
+        let Some(parent) = record.parent else {
+            continue;
+        };
+        let style = builder
+            .tree
+            .style(record.taffy)
+            .map_err(|e| LayoutError(e.to_string()))?;
+        // A zero basis is independent of the preferred width we supply.
+        if style.aspect_ratio.is_none()
+            || (style.flex_basis != Dimension::percent(0.0)
+                && style.flex_basis != Dimension::length(0.0))
+            || record.width_auto != Some(true)
+            || record.height_auto != Some(true)
+            || !style.size.width.is_auto()
+            || !style.size.height.is_auto()
+            || style.flex_grow <= 0.0
+            || matches!(style.position, Position::Absolute | Position::Fixed)
+            || style.item_is_compressible_replaced
+        {
+            continue;
+        }
+        let container = builder
+            .tree
+            .style(parent)
+            .map_err(|e| LayoutError(e.to_string()))?;
+        if ItemContext::children_of(container) != ItemContext::FlexRow
+            || !matches!(
+                style.align_self.unwrap_or(container.align_items),
+                AlignItems::START | AlignItems::CENTER | AlignItems::END | AlignItems::BASELINE
+            )
+        {
+            continue;
+        }
+        let layout = builder
+            .tree
+            .layout(record.taffy)
+            .map_err(|e| LayoutError(e.to_string()))?;
+        if layout.size.height == 0.0 && layout.size.width.is_finite() && layout.size.width > 0.0 {
+            items.push((record.taffy, layout.size.width, style.clone()));
+        }
+    }
+    replay_with_used_widths(builder, root, available, items)
+}
+
 // A flex column may negotiate its auto height before its final inline size is
 // known. A percentage cap on a fit-content item can then wrap the child without
 // updating the height of its ancestors. Replay with the resolved column width
@@ -6944,27 +6998,46 @@ fn reflow_percentage_caps(
             caps.push((parent, basis, container.clone()));
         }
     }
-    if caps.is_empty() {
+    replay_with_used_widths(builder, root, available, caps)
+}
+
+fn replay_with_used_widths(
+    builder: &mut Builder<'_>,
+    root: NodeId,
+    available: Size<AvailableSpace>,
+    items: Vec<(NodeId, f32, Style)>,
+) -> Result<(), LayoutError> {
+    if items.is_empty() {
         return Ok(());
     }
-    for (id, basis, original) in &caps {
+    for (id, basis, original) in &items {
         let mut style = original.clone();
-        style.size.width = Dimension::length(*basis);
+        let width = if original.box_sizing == BoxSizing::ContentBox {
+            layout_content_width(
+                builder
+                    .tree
+                    .layout(*id)
+                    .map_err(|e| LayoutError(e.to_string()))?,
+            ) as f32
+        } else {
+            *basis
+        };
+        style.size.width = Dimension::length(width);
         builder
             .tree
             .set_style(*id, style)
             .map_err(|e| LayoutError(e.to_string()))?;
     }
     builder.compute_layout(root, available)?;
-    for (parent, basis, _) in &caps {
+    for (id, basis, _) in &items {
         let actual = builder
             .tree
-            .layout(*parent)
+            .layout(*id)
             .map_err(|e| LayoutError(e.to_string()))?
             .size
             .width;
-        if (actual - basis).abs() > 0.001 {
-            for (id, _, original) in caps {
+        if !actual.is_finite() || (actual - basis).abs() > 0.001 {
+            for (id, _, original) in items {
                 builder
                     .tree
                     .set_style(id, original)
@@ -8803,6 +8876,7 @@ fn layout_impl(
         builder.compute_layout(root, available)?;
     }
     reflow_percentage_caps(&mut builder, root, available)?;
+    reflow_ratio_items(&mut builder, root, available)?;
     // Flex negotiation, intrinsic sizing or a later constraint can change
     // the used height. Discard the entire dependent layout in that case.
     // The retry leaves all in-flow percentage calculations unresolved.
@@ -12118,6 +12192,58 @@ mod tests {
     fn svg_path_bounds_follow_relative_lucide_commands() {
         assert_eq!(svg_path_bounds("m6 9 6 6 6-6"), Some((6.0, 9.0, 12.0, 6.0)));
     }
+
+    #[test]
+    fn ratio_flex_item_supplies_the_percentage_child_height() {
+        use sm::StyleProperty as P;
+        let percent = |value| length(value, sm::LengthUnit::Percent);
+        for (width, ratio, align, expected) in [
+            (326.0, 1.0, "center", 158.0),
+            (406.0, 1.0, "center", 192.0),
+            (326.0, 2.0, "start", 79.0),
+            (326.0, 1.0, "stretch", 50.0),
+        ] {
+            let mut child = element("child", "div", vec![]);
+            child.style.extend([
+                declaration(P::Width, percent(100.0)),
+                declaration(P::Height, percent(100.0)),
+            ]);
+            let mut frame = displayed(
+                element("frame", "div", vec![sm::Node::Element(child)]),
+                "flex",
+            );
+            frame.style.extend([
+                declaration(P::AspectRatio, sm::StyleValue::Number { value: ratio }),
+                declaration(P::MaxHeight, px(192.0)),
+                declaration(P::Grow, sm::StyleValue::Number { value: 1.0 }),
+                declaration(P::FlexBasis, percent(0.0)),
+            ]);
+            let mut label = element("label", "div", vec![]);
+            label.style.extend([
+                declaration(P::Width, px(168.0)),
+                declaration(P::Height, px(50.0)),
+            ]);
+            let mut row = displayed(
+                element(
+                    "row",
+                    "div",
+                    vec![sm::Node::Element(frame), sm::Node::Element(label)],
+                ),
+                "flex",
+            );
+            row.style.extend([
+                declaration(P::Width, px(width)),
+                declaration(P::AlignItems, keyword(align)),
+            ]);
+            let tree = layout_test_tree(row);
+            for id in ["frame", "child"] {
+                let b = box_by_id(&tree, id);
+                assert!((b.width - (width - 168.0)).abs() < 0.01, "{id}: {b:?}");
+                assert!((b.height - expected).abs() < 0.01, "{id}: {b:?}");
+            }
+        }
+    }
+
     #[test]
     fn explicit_aspect_ratio_sizes_the_automatic_cross_axis() {
         let mut frame = element("frame", "div", Vec::new());
