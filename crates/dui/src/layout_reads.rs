@@ -2878,6 +2878,84 @@ impl<'a> Context<'a> {
         self.check_local_box(id, None)
     }
 
+    // CSS 2.1 §9.2.1.1 splits an inline around an in-flow block.
+    // If it contains just that block, the empty leading and trailing
+    // fragments have no area. The intervening anonymous box spans the
+    // containing block, even if the child is narrower. Use its border
+    // box only when the two coincide. Never invent a principal box.
+    fn split_inline_child(&self, id: &str) -> Option<&'a str> {
+        use sm::StyleProperty as P;
+        if self.boxes.contains_key(id) || self.fact(id).is_some() {
+            return None;
+        }
+        let entry = self.elements.get(id)?;
+        let element = entry.element;
+        let parent = entry.parent.as_deref()?;
+        let [sm::Node::Element(child)] = element.children.as_slice() else {
+            return None;
+        };
+        if entry.inside_svg
+            || self.elements[parent].element.children.len() != 1
+            || self.display(parent) != Some("block")
+            || self.box_parents.get(&child.id).map(String::as_str) != Some(parent)
+            || self.display(&child.id) != Some("block")
+            || self.position(&child.id) != "static"
+            || self.may_float(&child.id)
+            || self.may_float(id)
+            || may_transform_overflow(element)
+            || may_transform_overflow(child)
+            || !horizontal_axis(&self.elements, id)
+            || !matches!(self.style_keyword(id, P::Position), None | Some("static"))
+            || self
+                .style_keyword(id, P::Display)
+                .unwrap_or_else(|| dui_layout::default_display(&element.tag))
+                != "inline"
+            || !own_geometry_unknowns(element, None, true, &Default::default(), false).is_empty()
+            || element
+                .style
+                .iter()
+                .any(|d| d.when.is_some() || value_unresolved(&d.value))
+            || [
+                P::BorderWidth,
+                P::BorderLeftWidth,
+                P::BorderRightWidth,
+                P::BorderTopWidth,
+                P::BorderBottomWidth,
+                P::PaddingStart,
+                P::PaddingEnd,
+                P::PaddingTop,
+                P::PaddingBottom,
+                P::MarginStart,
+                P::MarginEnd,
+                P::MarginTop,
+                P::MarginBottom,
+            ]
+            .into_iter()
+            .any(|p| {
+                !matches!(
+                    style_value(element, p),
+                    None | Some(
+                        sm::StyleValue::Length { value: 0.0, .. }
+                            | sm::StyleValue::Number { value: 0.0 }
+                    )
+                )
+            })
+        {
+            return None;
+        }
+        let node = self.boxes.get(&child.id)?;
+        let container = self.boxes.get(parent)?;
+        let left = container.x + container.border.left + container.padding.left;
+        let right =
+            container.x + container.width - container.border.right - container.padding.right;
+        (node.width > 0.0
+            && node.height > 0.0
+            && finite(node)
+            && (node.x - left).abs() <= EPSILON
+            && (node.x + node.width - right).abs() <= EPSILON)
+            .then_some(child.id.as_str())
+    }
+
     fn check_local_box(&mut self, id: &str, flow: Option<scroll_flow::Contribution>) -> LocalProof {
         let own = |proof: Proof| LocalProof {
             proof,
@@ -2947,6 +3025,7 @@ impl<'a> Context<'a> {
                 && self.boxes.get(&parent).is_none();
             if !inside_svg
                 && !flattened_contents_parent
+                && self.split_inline_child(&parent).is_none()
                 && self.fact(&parent).is_none()
                 && self.boxes.get(&parent).is_none()
             {
@@ -3662,17 +3741,13 @@ fn resize_dimensions(node: &BoxNode) -> Value {
     })
 }
 
-fn proven_box_json(
-    ctx: &mut Context<'_>,
+fn rectangle_fields(
+    ctx: &Context<'_>,
     id: &str,
     node: &BoxNode,
     visual: Option<VisualRect>,
-) -> Value {
-    let inline_item = ctx.fact(id).and_then(|fact| fact.inline_item);
+) -> Map<String, Value> {
     let mut out = Map::new();
-    fn put(out: &mut Map<String, Value>, key: &str, value: f64) {
-        out.insert(key.to_owned(), json!(value));
-    }
     // A translated viewport cannot be subtracted from the document
     // rectangle of a fixed or sticky subtree without additional evidence.
     let mut ancestor = Some(id);
@@ -3686,10 +3761,42 @@ fn proven_box_json(
             .get(key)
             .and_then(|entry| entry.parent.as_deref());
     }
-    put(&mut out, "x", node.x);
-    put(&mut out, "y", node.y);
-    put(&mut out, "width", node.width);
-    put(&mut out, "height", node.height);
+    out.insert("x".to_owned(), json!(node.x));
+    out.insert("y".to_owned(), json!(node.y));
+    out.insert("width".to_owned(), json!(node.width));
+    out.insert("height".to_owned(), json!(node.height));
+    out.insert(
+        "visualStatus".to_owned(),
+        json!(if visual.is_some() {
+            "known"
+        } else {
+            "unresolved"
+        }),
+    );
+    out.insert("visualX".to_owned(), json!(visual.map(|rect| rect.x)));
+    out.insert("visualY".to_owned(), json!(visual.map(|rect| rect.y)));
+    out.insert(
+        "visualWidth".to_owned(),
+        json!(visual.map(|rect| rect.width)),
+    );
+    out.insert(
+        "visualHeight".to_owned(),
+        json!(visual.map(|rect| rect.height)),
+    );
+    out
+}
+
+fn proven_box_json(
+    ctx: &mut Context<'_>,
+    id: &str,
+    node: &BoxNode,
+    visual: Option<VisualRect>,
+) -> Value {
+    let inline_item = ctx.fact(id).and_then(|fact| fact.inline_item);
+    let mut out = rectangle_fields(ctx, id, node, visual);
+    fn put(out: &mut Map<String, Value>, key: &str, value: f64) {
+        out.insert(key.to_owned(), json!(value));
+    }
     put(&mut out, "offsetWidth", snap(node.width, node.x));
     put(&mut out, "offsetHeight", snap(node.height, node.y));
     let client_width = (node.width - node.border.left - node.border.right).max(0.0);
@@ -3745,24 +3852,6 @@ fn proven_box_json(
         out.insert("offsetLeft".to_owned(), json!(left));
         out.insert("offsetTop".to_owned(), json!(top));
     }
-    out.insert(
-        "visualStatus".to_owned(),
-        json!(if visual.is_some() {
-            "known"
-        } else {
-            "unresolved"
-        }),
-    );
-    out.insert("visualX".to_owned(), json!(visual.map(|rect| rect.x)));
-    out.insert("visualY".to_owned(), json!(visual.map(|rect| rect.y)));
-    out.insert(
-        "visualWidth".to_owned(),
-        json!(visual.map(|rect| rect.width)),
-    );
-    out.insert(
-        "visualHeight".to_owned(),
-        json!(visual.map(|rect| rect.height)),
-    );
     Value::Object(out)
 }
 
@@ -5219,6 +5308,18 @@ pub(crate) fn measurement_boxes(
                     continue;
                 }
             }
+        }
+        if let Some(child) = ctx.split_inline_child(&id)
+            && ctx.local_proof(&id).taints == Taint::None
+            && ctx.proof(child) == Proof::Proven
+            && let Some(node) = ctx.boxes.get(child).copied()
+        {
+            let visual = visuals.get(child).copied().flatten();
+            // No fragment list, offset, scroll or resize metrics follow from the union.
+            let mut value = Value::Object(rectangle_fields(&ctx, child, node, visual));
+            value["inline"] = json!(true);
+            boxes.insert(xpath, value);
+            continue;
         }
         match ctx.proof(&id) {
             Proof::Hidden | Proof::NoBox => {

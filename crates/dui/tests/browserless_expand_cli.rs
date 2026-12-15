@@ -12878,6 +12878,71 @@ new IntersectionObserver(([e])=>main.dataset.visible=String(e.isIntersecting)).o
 }
 
 #[test]
+fn split_inline_only_proves_the_union_of_a_single_full_width_block() {
+    for (wrapper, css, content, known) in [
+        ("a", "text-decoration:inherit", "<img>", true),
+        ("span", "", "<section></section>", true),
+        ("div", "display:inline", "<section></section>", true),
+        ("a", "padding:4px", "<img>", false),
+        ("a", "position:relative;left:1px", "<img>", false),
+        ("a", "", "<img style=\"width:160px\">", false),
+        ("a", "", "<img style=\"margin-left:5px\">", false),
+        ("a", "", "<img style=\"transform:translateX(4px)\">", false),
+        ("a", "", "before<img>", false),
+        ("a", "", "<section></section><img>", false),
+    ] {
+        let html = format!(
+            r#"<!doctype html><html><head><style>
+body{{margin:0}}main{{width:300px;margin-left:30px}}
+{wrapper}{{{css}}}img,section{{display:block;width:100%;height:100px}}
+</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#
+        );
+        let script = format!(
+            r#"
+const main=document.querySelector('main');
+main.innerHTML='<{wrapper}>{content}</{wrapper}>';
+const target=main.firstChild;
+const r=target.getBoundingClientRect();
+main.dataset.rect=[r.x,r.y,r.width,r.height].join(',');
+main.dataset.other=[target.getClientRects()[0]?.width,target.offsetWidth,target.scrollHeight].join(',');
+new IntersectionObserver(([e])=>main.dataset.seen=String(e.isIntersecting)).observe(target);
+"#
+        );
+        let directory = tempfile::tempdir().expect("fixture");
+        let root = directory.path();
+        write_document_app_fixture(root, &html, &html, &script, &[]);
+        let path = root.join("report.json");
+        let (response, stderr) = run_document_app_expand(
+            root,
+            "index.html#document",
+            &root.join("expanded.json"),
+            &["--execution-report", path.to_str().expect("path")],
+        );
+        assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+        let report = report_json(&path);
+        let actual = report["html"].as_str().expect("document");
+        let expected = if known {
+            "30,0,300,100"
+        } else {
+            "NaN,NaN,NaN,NaN"
+        };
+        assert!(
+            actual.contains(&format!("data-rect=\"{expected}\"")),
+            "{css} {actual}"
+        );
+        assert!(
+            actual.contains("data-other=\"NaN,NaN,NaN\""),
+            "{css} {actual}"
+        );
+        assert_eq!(actual.contains("data-seen="), known, "{css} {actual}");
+        if known {
+            assert!(actual.contains("data-seen=\"true\""));
+        }
+        assert_eq!(report["layoutBridge"]["converged"], true);
+    }
+}
+
+#[test]
 fn responsive_breaks_preserve_the_measured_following_block() {
     for (display, width, expected) in [
         ("block", 360, "64,40,104"),
