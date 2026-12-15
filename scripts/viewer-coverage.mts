@@ -245,6 +245,9 @@ function measurement(details: Raw) {
     nonFinite: m?.nonFiniteAnswers?.count ?? null,
     pending: m?.pendingResizes ?? null,
     pendingResizeGroups: pendingResizeGroups(m, round),
+    // Use the selected checkpoint. Samples may end before the first miss,
+    // and earlier rounds can contain checks that the final replay resolved.
+    intersections: m?.intersections ?? null,
     unresolvedScrolls: m?.unresolvedScrolls ?? null,
     elementScrollMoved: m?.elementScrollMoved ?? null,
     unresolved: round?.unresolvedMeasurements ?? null,
@@ -363,6 +366,14 @@ export function assess(item: Plan, raw: Raw | undefined, paths: Set<string>, roo
   if (layout.reads === null) blockers.add("measurement-evidence-missing");
   if (d.errors?.length) blockers.add("runtime-diagnostic");
   if (raw.verification) blockers.add(raw.verification);
+  // A withheld callback can leave content transparent even when every
+  // declared heading is present. It supplies no numeric answer to taint.
+  const observations = layout.intersections;
+  if (observations?.unknownChecks > 0) {
+    blockers.add("intersection-unknown");
+    if (observations.liveLayout?.layoutLimit > 0) blockers.add("intersection-layout-limit");
+    if (observations.liveLayout?.attemptLimit > 0) blockers.add("intersection-attempt-limit");
+  }
   if (layout.unresolvedScrolls) blockers.add("unresolved-scroll");
   if (layout.elementScrollMoved) blockers.add("unverified-scroll-offset");
   if (
