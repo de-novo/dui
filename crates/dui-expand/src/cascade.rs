@@ -302,7 +302,9 @@ fn source_element_key(element: &sm::Element) -> SourceElementKey {
     )
 }
 
-fn index_source_nodes(model: &sm::SourceModel) -> BTreeMap<SourceElementKey, sm::Node> {
+// A source node owns its entire subtree. Borrow it so indexing a nested
+// document does not duplicate its descendants once per ancestor.
+fn index_source_nodes(model: &sm::SourceModel) -> BTreeMap<SourceElementKey, &sm::Node> {
     fn count_locations(node: &sm::Node, counts: &mut BTreeMap<SourceElementKey, usize>) {
         if let sm::Node::Element(element) = node {
             *counts.entry(source_element_key(element)).or_insert(0) += 1;
@@ -311,15 +313,15 @@ fn index_source_nodes(model: &sm::SourceModel) -> BTreeMap<SourceElementKey, sm:
             count_locations(child, counts);
         }
     }
-    fn visit(
-        node: &sm::Node,
+    fn visit<'a>(
+        node: &'a sm::Node,
         counts: &BTreeMap<SourceElementKey, usize>,
-        out: &mut BTreeMap<SourceElementKey, sm::Node>,
+        out: &mut BTreeMap<SourceElementKey, &'a sm::Node>,
     ) {
         if let sm::Node::Element(element) = node {
             let key = source_element_key(element);
             if counts.get(&key).copied() == Some(1) {
-                out.insert(key, node.clone());
+                out.insert(key, node);
             }
         }
         for child in node.children() {
@@ -1167,7 +1169,7 @@ fn element_facts(
 }
 
 fn document_node_facts(
-    source_index: &BTreeMap<SourceElementKey, sm::Node>,
+    source_index: &BTreeMap<SourceElementKey, &sm::Node>,
     tag: &str,
 ) -> (
     ClassEvidence,
@@ -1175,7 +1177,7 @@ fn document_node_facts(
     BTreeSet<String>,
     bool,
 ) {
-    for node in source_index.values() {
+    for &node in source_index.values() {
         if let sm::Node::Element(element) = node {
             if element.tag.eq_ignore_ascii_case(tag) {
                 let (classes, attrs, unknown_attrs, open) =
@@ -1312,7 +1314,7 @@ fn add_static_synthetic(
 
 fn build_tree(
     root: &sm::Node,
-    source_index: &BTreeMap<SourceElementKey, sm::Node>,
+    source_index: &BTreeMap<SourceElementKey, &sm::Node>,
     color_scheme: Option<sm::ColorScheme>,
     dom_attrs_closed: &BTreeMap<String, bool>,
     mount_ancestors: &[sm::DocumentElementFacts],
@@ -1392,13 +1394,13 @@ fn build_tree(
         parent: usize,
         elements: &mut Vec<ElementRecord>,
         by_id: &mut BTreeMap<String, usize>,
-        source_index: &BTreeMap<SourceElementKey, sm::Node>,
+        source_index: &BTreeMap<SourceElementKey, &sm::Node>,
         uncertain_children: &mut BTreeMap<usize, bool>,
         dom_attrs_closed: &BTreeMap<String, bool>,
     ) {
         match node {
             sm::Node::Element(element) => {
-                let source = source_index.get(&source_element_key(element));
+                let source = source_index.get(&source_element_key(element)).copied();
                 let instance_attrs_closed = dom_attrs_closed.get(&element.id).copied();
                 let (mut classes, attrs, unknown_attrs, mut attrs_open) =
                     element_facts(element, source, instance_attrs_closed);
@@ -13888,6 +13890,7 @@ fn decide_with_merged_table(
         dom_attrs_closed,
         mount_ancestors,
     );
+    drop(source_index);
     tree.subject_index = Some(SubjectIndex::new(table));
     tree.table_identity = table_id;
     tree.evaluation_scope = next_evaluation_scope();
@@ -15153,6 +15156,35 @@ mod cascade_determinism_tests {
             }
         }))
         .expect("source model")
+    }
+
+    #[test]
+    fn source_index_borrows_nested_nodes_and_omits_ambiguous_locations() {
+        let mut model = expansion_model(0);
+        let mut child = model.components[0].root.clone();
+        let sm::Node::Element(nested) = &mut child else {
+            panic!("expected a child element");
+        };
+        nested.tag = "span".into();
+        nested.id = "nested".into();
+        let child_key = source_element_key(nested);
+        let sm::Node::Element(root) = &mut model.components[0].root else {
+            panic!("expected a root element");
+        };
+        let root_key = source_element_key(root);
+        root.children.push(child);
+        let index = index_source_nodes(&model);
+        let source = &model.components[0].root;
+        assert!(std::ptr::eq(index[&root_key], source));
+        assert!(std::ptr::eq(index[&child_key], source.children()[0]));
+
+        let mut other = model.components[0].clone();
+        other.id = "other".into();
+        other.root = source.children()[0].clone();
+        model.components.push(other);
+        let index = index_source_nodes(&model);
+        assert!(index.contains_key(&root_key));
+        assert!(!index.contains_key(&child_key));
     }
 
     #[test]
