@@ -323,6 +323,39 @@ fn clipped_svg_viewport(entry: &ElementEntry<'_>) -> bool {
         })
 }
 
+// The layout tree has pre-transform coordinates. A runtime declaration
+// can also survive only as inline evidence, without a modeled operation.
+fn may_transform_overflow(element: &sm::Element) -> bool {
+    let affects = |property: &str| {
+        matches!(
+            property.trim().to_ascii_lowercase().as_str(),
+            "transform" | "-webkit-transform" | "translate" | "rotate" | "scale"
+        )
+    };
+    if element
+        .style
+        .iter()
+        .any(|d| d.property == sm::StyleProperty::Transform)
+        || element
+            .unmodeled_style
+            .iter()
+            .any(|d| affects(&d.css_property))
+    {
+        return true;
+    }
+    let Some(sm::Expr::Literal {
+        value: Value::String(raw),
+    }) = element.props.get("data-dui-execution-inline-style")
+    else {
+        return false;
+    };
+    raw.contains("/*")
+        || raw.contains('\\')
+        || dui_css::split_declarations(raw)
+            .into_iter()
+            .any(|d| d.split_once(':').is_some_and(|(key, _)| affects(key)))
+}
+
 fn keyword_is_auto(value: Option<&sm::StyleValue>) -> bool {
     match value {
         None => true,
@@ -2991,14 +3024,128 @@ impl<'a> Context<'a> {
         self.children.get(id).cloned().unwrap_or_default()
     }
 
+    // A single preformatted line cannot gain a second line when glyph
+    // advances change. Its block bounds can be proven without trusting its
+    // measured inline extent. Never use this for wrapping or multiline text.
+    fn bounded_text_line(&mut self, id: &str, node: &BoxNode, contained: bool) -> bool {
+        use sm::StyleProperty as P;
+        let [run] = node.text_lines.as_slice() else {
+            return false;
+        };
+        if self.display(id) != Some("block")
+            || !horizontal_axis(&self.elements, id)
+            || self.style_keyword(id, P::WhiteSpace) != Some("pre")
+            || run.style.white_space != "pre"
+            || run.line != 0
+            || run.text.is_empty()
+            || run.text.contains(['\n', '\r', '\u{000c}'])
+            || run
+                .style
+                .line_height
+                .is_none_or(|h| !h.is_finite() || h <= 0.0 || (h - run.height).abs() > EPSILON)
+            || !run.y.is_finite()
+            || !run.height.is_finite()
+            || run.y < node.border.top + node.padding.top - EPSILON
+            || run.y + run.height > node.height - node.border.bottom - node.padding.bottom + EPSILON
+        {
+            return false;
+        }
+        let children = &self.elements[id].element.children;
+        let mut text_seen = false;
+        for (index, child) in children.iter().enumerate() {
+            match child {
+                sm::Node::Text(t)
+                    if !text_seen && literal_text(&t.parts).as_deref() == Some(&run.text) =>
+                {
+                    text_seen = true
+                }
+                sm::Node::Element(el) => {
+                    let key = &el.id;
+                    // A final break terminates the existing line. It has no
+                    // independent rectangle and cannot stand for another line.
+                    if el.tag == "br"
+                        && index + 1 == children.len()
+                        && !self.boxes.contains_key(key)
+                        && self.local_proof(key).taints == Taint::None
+                        && el.children.is_empty()
+                        && !may_transform_overflow(el)
+                        && [P::Position, P::Display, P::VerticalAlign]
+                            .into_iter()
+                            .all(|p| style_value(el, p).is_none())
+                    {
+                        continue;
+                    }
+                    let Some(item) = self.proven_box(key) else {
+                        return false;
+                    };
+                    let Some(fact) = self.fact(key) else {
+                        return false;
+                    };
+                    if fact.moved
+                        || may_transform_overflow(el)
+                        || fact.inline_item != Some(true)
+                        || fact.margin.top != 0.0
+                        || fact.margin.bottom != 0.0
+                        || item.y < node.y + run.y - EPSILON
+                        || item.y + item.height > node.y + run.y + run.height + EPSILON
+                        || !horizontal_axis(&self.elements, key)
+                        || self.may_float(key)
+                    {
+                        return false;
+                    }
+                    match el.children.as_slice() {
+                        [sm::Node::Text(t)]
+                            if !text_seen
+                                && self.position(key) == "static"
+                                && self.display(key) == Some("inline-block")
+                                && self.style_keyword(key, P::WhiteSpace) == Some("pre")
+                                && self.style_keyword(key, P::VerticalAlign) == Some("top")
+                                && (item.height - run.height).abs() <= EPSILON
+                                && literal_text(&t.parts).as_deref() == Some(&run.text) =>
+                        {
+                            text_seen = true
+                        }
+                        // A dimensioned zero-width inline image with no
+                        // insets can stay inside the measured line.
+                        [] if el.tag == "img"
+                            && item.width == 0.0
+                            && self.display(key) == Some("inline")
+                            && self.style_keyword(key, P::VerticalAlign) == Some("text-top")
+                            && [P::Top, P::Bottom, P::Left, P::Right]
+                                .into_iter()
+                                .all(|p| keyword_is_auto(style_value(el, p)))
+                            && matches!(
+                                style_value(el, P::Width),
+                                Some(sm::StyleValue::Length { value: 0.0, .. })
+                            )
+                            && matches!(
+                                style_value(el, P::Height),
+                                Some(sm::StyleValue::Length {
+                                    unit: sm::LengthUnit::Px
+                                        | sm::LengthUnit::Em
+                                        | sm::LengthUnit::Rem,
+                                    ..
+                                })
+                            )
+                            && (self.position(key) == "static"
+                                || (contained && self.position(key) == "absolute")) => {}
+                        _ => return false,
+                    }
+                }
+                _ => return false,
+            }
+        }
+        text_seen
+    }
+
     /// Collect the far edges of every descendant border box that contributes to the
     /// scrollable overflow of `id`. Returns `None` when a contribution is unproven.
     fn overflow_extent(
         &mut self,
         id: &str,
         contained_absolute: bool,
-        right: &mut f64,
-        bottom: &mut f64,
+        right: &mut Option<f64>,
+        bottom: &mut Option<f64>,
         clipped: bool,
         fixed_outside: bool,
     ) -> Option<()> {
@@ -3052,22 +3199,34 @@ impl<'a> Context<'a> {
                 self.overflow_extent(&child, contains, right, bottom, true, fixed_outside)?;
                 continue;
             }
-            let entry = self.elements.get(&child)?;
             let fact = self.fact(&child)?;
             if fact.moved || fact.inline_item.is_some() {
                 return None;
             }
             let clips = self.clips(&child)?;
-            if entry.has_text && !clips
-                || ["input", "textarea", "select"]
-                    .iter()
-                    .any(|tag| entry.element.tag.eq_ignore_ascii_case(tag))
+            let node = self.boxes.get(&child).copied()?;
+            let entry = self.elements.get(&child)?;
+            if ["input", "textarea", "select"]
+                .iter()
+                .any(|tag| entry.element.tag.eq_ignore_ascii_case(tag))
+                || may_transform_overflow(entry.element)
             {
                 return None;
             }
-            let node = self.boxes.get(&child).copied()?;
-            *right = right.max(node.x + node.width);
-            *bottom = bottom.max(node.y + node.height);
+            let has_text = entry.has_text;
+            if !clips {
+                if self.bounded_text_line(&child, node, contained_absolute || position != "static")
+                {
+                    *right = None;
+                    *bottom = bottom.map(|end| end.max(node.y + node.height));
+                    continue;
+                }
+                if has_text {
+                    return None;
+                }
+            }
+            *right = right.map(|end| end.max(node.x + node.width));
+            *bottom = bottom.map(|end| end.max(node.y + node.height));
             let contains = position != "static" || (!clips && contained_absolute);
             self.overflow_extent(&child, contains, right, bottom, clips, fixed_outside)?;
         }
@@ -3075,7 +3234,7 @@ impl<'a> Context<'a> {
     }
 
     /// `scrollWidth`/`scrollHeight` (CSSOM View §4) from proven contributions to the scrolling area.
-    fn scroll_size(&mut self, id: &str, node: &BoxNode) -> Option<(f64, f64)> {
+    fn scroll_size(&mut self, id: &str, node: &BoxNode) -> Option<(Option<f64>, Option<f64>)> {
         if self.local_proofs.get(id)?.taints == Taint::ScrollContents {
             return None;
         }
@@ -3099,8 +3258,8 @@ impl<'a> Context<'a> {
         let padding_top = node.y + node.border.top;
         let client_width = (node.width - node.border.left - node.border.right).max(0.0);
         let client_height = (node.height - node.border.top - node.border.bottom).max(0.0);
-        let mut right = padding_left + client_width;
-        let mut bottom = padding_top + client_height;
+        let mut right = Some(padding_left + client_width);
+        let mut bottom = Some(padding_top + client_height);
         let contained = self.position(id) != "static";
         self.overflow_extent(id, contained, &mut right, &mut bottom, false, true)?;
         if clips {
@@ -3123,20 +3282,18 @@ impl<'a> Context<'a> {
                 if margin_right > content_right + EPSILON
                     && (node.padding.right > EPSILON || child_fact.margin.right.abs() > EPSILON)
                 {
-                    return None;
+                    right = None;
                 }
                 if margin_bottom > content_bottom + EPSILON
                     && (node.padding.bottom > EPSILON || child_fact.margin.bottom.abs() > EPSILON)
                 {
-                    return None;
+                    bottom = None;
                 }
             }
         }
-        let scroll_width = (right - padding_left).max(client_width);
-        let scroll_height = (bottom - padding_top).max(client_height);
         Some((
-            snap(scroll_width, padding_left),
-            snap(scroll_height, padding_top),
+            right.map(|end| snap((end - padding_left).max(client_width), padding_left)),
+            bottom.map(|end| snap((end - padding_top).max(client_height), padding_top)),
         ))
     }
 }
@@ -3226,8 +3383,12 @@ fn proven_box_json(
             put(&mut out, "clientTop", round_half_up(node.border.top));
             out.insert("resize".to_owned(), resize_dimensions(node));
             if let Some((width, height)) = ctx.scroll_size(id, node) {
-                put(&mut out, "scrollWidth", width);
-                put(&mut out, "scrollHeight", height);
+                if let Some(width) = width {
+                    put(&mut out, "scrollWidth", width);
+                }
+                if let Some(height) = height {
+                    put(&mut out, "scrollHeight", height);
+                }
             }
         }
     }

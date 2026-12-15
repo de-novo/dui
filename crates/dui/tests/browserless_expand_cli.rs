@@ -1968,6 +1968,153 @@ if (Number.isFinite(width)) root.setAttribute('data-root-client-width', String(w
 }
 
 #[test]
+fn single_line_scroll_height_does_not_fabricate_scroll_width() {
+    let html = r#"<!doctype html><html><head><style>
+body{margin:0}
+section{display:flex;position:relative;width:100px;height:32px;overflow:auto}
+article{box-sizing:border-box;display:block;height:100%;width:100%;min-width:0;padding:4px 0}
+.line{display:block;white-space:pre;line-height:16px;font-size:12px;padding:4px 0}
+span{display:inline-block;vertical-align:top;white-space:pre}
+img{display:inline;position:absolute;width:0;height:1em;vertical-align:text-top}
+</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
+    let script = r#"
+const host = document.querySelector('main');
+const pill = '<img alt=""><span>Placeholder</span><br>';
+for (const [content,css] of [
+  ['AnUnbrokenSequenceThatOverflowsTheAvailableWidth',''],
+  [pill,''],
+  ['overflow','height:64px'],
+  ['txt','white-space:normal'],
+  ['a\nb',''],
+  ['txt','transform:translateY(20px)'],
+  ['<span>first</span><br><br>',''],
+  ['<span style="position:relative;top:60px">text</span>',''],
+  ['<span style="height:80px">text</span>',''],
+  ['<img style="top:120px"><span>text</span><br>','']
+]) {
+ const port=host.appendChild(document.createElement('section'));
+ port.innerHTML='<article><div class="line" style="'+css+'">'+content+'</div></article>';
+}
+for (const [padding,width,height] of [['right',140,20],['bottom',80,60]]) {
+ const port=host.appendChild(document.createElement('section'));
+ port.style.setProperty('padding-'+padding,'4px');
+ port.innerHTML='<div style="flex:none;width:'+width+'px;height:'+height+'px"></div>';
+}
+host.dataset.values=Array.from(host.children,p=>[p.scrollHeight,p.scrollWidth].join('/')).join(',');
+"#;
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_document_app_fixture(root, html, html, script, &[]);
+    let path = root.join("report.json");
+    let (response, stderr) = run_document_app_expand(
+        root,
+        "index.html#document",
+        &root.join("expanded.json"),
+        &["--execution-report", path.to_str().expect("report")],
+    );
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&path);
+    let reads = report["measurementReads"]["reads"]
+        .as_array()
+        .expect("reads");
+    assert_eq!(reads.len(), 24);
+    assert_eq!(reads[20]["answer"], 32, "{reads:?}");
+    assert_eq!(reads[21]["status"], "unknown");
+    assert_eq!(reads[22]["status"], "unknown");
+    assert_eq!(reads[23]["answer"], 100);
+    for (i, pair) in reads[..20].chunks_exact(2).enumerate() {
+        if i < 3 {
+            assert_eq!(
+                pair[0]["answer"],
+                if i == 2 { 76 } else { 32 },
+                "case {i}: {pair:?}"
+            );
+        } else {
+            assert_eq!(pair[0]["status"], "unknown", "case {i}: {pair:?}");
+        }
+        assert_eq!(pair[1]["status"], "unknown", "case {i}: {pair:?}");
+    }
+    assert_eq!(report["layoutBridge"]["converged"], true);
+}
+
+#[test]
+fn moved_dimensions_use_each_live_box_before_unresolved_settle() {
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_fixture(
+        root,
+        r#"
+const transient=document.body.appendChild(document.createElement('main'));
+const host=document.body.appendChild(document.createElement('main'));
+host.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+const item=host.appendChild(document.createElement('div'));
+item.style.cssText='width:120px;height:32px;border:2px solid';
+const a=item.clientWidth;
+item.style.width='144px';
+const b=item.offsetWidth;
+item.style.contain='size';
+const c=item.clientHeight;
+transient.remove();
+const replacement=document.body.appendChild(document.createElement('main'));
+replacement.innerHTML='<div style="width:800px"></div>';
+host.dataset.values=[a,b,c].join(',');
+"#,
+    );
+    let path = root.join("report.json");
+    let (response, stderr) = run_execute_with_report(root, &root.join("expanded.json"), &path);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&path);
+    let reads = &report["measurementReads"]["reads"];
+    assert_eq!(reads[0]["answer"], 120, "{reads}");
+    assert_eq!(reads[1]["answer"], 148, "{reads}");
+    assert_eq!(reads[2]["status"], "unknown", "{reads}");
+    assert_eq!(reads[1]["readTime"], true);
+    assert_eq!(report["layoutBridge"]["converged"], true);
+}
+
+#[test]
+fn moved_resize_callback_keeps_its_checkpoint_when_it_changes_final_layout() {
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_fixture(
+        root,
+        r#"
+const transient = document.body.appendChild(document.createElement('main'));
+const host = document.body.appendChild(document.createElement('main'));
+host.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+const item = host.appendChild(document.createElement('div'));
+item.style.cssText='width:142px;height:30px';
+new ResizeObserver(([entry]) => {
+  host.dataset.values = [entry.contentRect.width, item.clientWidth].join(',');
+  item.style.contain = 'size';
+}).observe(item);
+setTimeout(() => transient.remove(), 40);
+"#,
+    );
+    let path = root.join("report.json");
+    let out = root.join("expanded.json");
+    let (response, stderr) = run_execute_with_report(root, &out, &path);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&path);
+    let reads = &report["measurementReads"]["reads"];
+    assert_eq!(reads[0]["api"], "ResizeObserver", "{reads}");
+    assert_eq!(reads[1]["answer"], 142, "{reads}");
+    assert_eq!(reads[0]["deliveryTime"], true, "{reads}");
+    assert_eq!(report["layoutBridge"]["converged"], true, "{reads}");
+    let document = report["html"].as_str().expect("html");
+    assert!(document.contains(r#"data-values="142,142""#), "{document}");
+}
+
+#[test]
 fn layout_bridge_answers_a_read_with_the_same_nodes_settled_box() {
     // At read time a transient sibling precedes the root, so the measured node's read-time
     // XPath is `main[2]/div[1]`. At settle the transient is gone and another node sits at

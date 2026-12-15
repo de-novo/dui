@@ -6105,6 +6105,29 @@ fn unknown_read_target(read: &Value) -> Option<&str> {
     read.get("settledXpath").unwrap_or(&read["xpath"]).as_str()
 }
 
+// A size read can first appear after a rectangle was delivered. If the
+// node has moved and its settled box is missing, schedule a live read.
+// The path never identifies a node or supplies a value to the next replay.
+fn schedule_moved_metrics(paths: &mut BTreeSet<String>, reads: &Value, boxes: &Value) {
+    for read in reads["reads"].as_array().into_iter().flatten() {
+        if paths.len() >= 128 {
+            break;
+        }
+        if matches!(
+            read["api"].as_str(),
+            Some("clientWidth" | "clientHeight" | "offsetWidth" | "offsetHeight")
+        ) && read["status"] == "unknown"
+            && let (Some(path), Some(settled)) =
+                (read["xpath"].as_str(), read["settledXpath"].as_str())
+            && path != settled
+            && path.len() <= 512
+            && boxes.get(settled).is_none()
+        {
+            paths.insert(path.to_owned());
+        }
+    }
+}
+
 /// Reserve the bounded report for elements the app actually tried to read.
 /// This changes only evidence selection, never the boxes sent to the worker.
 fn limit_measurement_evidence(unresolved: &mut Vec<Value>, reads: &Value) {
@@ -7677,6 +7700,7 @@ pub fn prepare_model(
         let mut probe_texts = BTreeSet::new();
         let mut probe_paths = BTreeSet::new();
         let mut rectangle_paths = BTreeSet::new();
+        let mut moved_metrics = BTreeSet::new();
         let mut input_boxes: Option<Value> = None;
         let mut input_lookups = Value::Array(Vec::new());
         let mut input_round = 0u32;
@@ -7787,6 +7811,11 @@ pub fn prepare_model(
                     }
                 }
             }
+            let scheduled_before = moved_metrics.len();
+            if execution_output["settled"] == true && round < LAYOUT_BRIDGE_MAX_ROUNDS {
+                schedule_moved_metrics(&mut moved_metrics, &reads, &boxes);
+                rectangle_paths.extend(moved_metrics.iter().cloned());
+            }
             let previous_counts = (probe_paths.len(), probe_texts.len());
             if let Some(samples) = execution_output
                 .as_object_mut()
@@ -7807,6 +7836,7 @@ pub fn prepare_model(
                 }
             }
             let mut new_feedback = (round == 1 && !rectangle_paths.is_empty())
+                || scheduled_before != moved_metrics.len()
                 || (probe_paths.len(), probe_texts.len()) != previous_counts;
             if round == 1 && execution_output["settled"] == true {
                 read_time = rectangle_request(&reads, &boxes, feedback_model, component);
@@ -7865,6 +7895,9 @@ pub fn prepare_model(
             }
             if !rectangle_paths.is_empty() {
                 next_feedback["rectanglePaths"] = json!(rectangle_paths);
+            }
+            if !moved_metrics.is_empty() {
+                next_feedback["movedMetrics"] = json!(moved_metrics);
             }
             if !probe_paths.is_empty() {
                 next_feedback["probeTexts"] = json!(probe_texts);
@@ -8176,6 +8209,28 @@ pub fn label_success(expanded_model: &mut Value, evidence: Option<&Value>) {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn moved_size_scheduling_only_requests_missing_connected_geometry() {
+        let mut paths = BTreeSet::new();
+        let boxes = json!({"/available": {"clientWidth": 80}});
+        let reads = json!({"reads": [
+            {"api":"clientWidth","status":"unknown","xpath":"/moved","settledXpath":"/missing"},
+            {"api":"offsetHeight","status":"unknown","xpath":"/old","settledXpath":"/available"},
+            {"api":"clientHeight","status":"unknown","xpath":"/detached","settledXpath":null},
+            {"api":"offsetWidth","status":"unknown","xpath":"/same","settledXpath":"/same"},
+            {"api":"clientWidth","status":"known","xpath":"/known","settledXpath":"/other"},
+            {"api":"scrollWidth","status":"unknown","xpath":"/scroll","settledXpath":"/other"}
+        ]});
+        schedule_moved_metrics(&mut paths, &reads, &boxes);
+        assert_eq!(paths, BTreeSet::from(["/moved".to_owned()]));
+        let many = (0..200).map(|i| json!({
+            "api":"offsetWidth","status":"unknown","xpath":format!("/source{i}"),"settledXpath":"/missing"
+        })).collect::<Vec<_>>();
+        schedule_moved_metrics(&mut paths, &json!({"reads":many}), &boxes);
+        assert_eq!(paths.len(), 128);
+        assert!(paths.contains("/moved"));
+    }
 
     #[test]
     fn delivery_prefers_requested_targets_only_when_siblings_exhaust_the_reply() {
