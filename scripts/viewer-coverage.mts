@@ -27,6 +27,7 @@ type App = {
   root?: string;
   origin?: string;
   assetPrefix?: string;
+  sitePrefix?: string;
   inputs?: string;
   build?: string;
   language: string;
@@ -127,6 +128,18 @@ function matchesEntry(d: Raw, route: string) {
     const start = new URL(d.input.baseUrl),
       end = new URL(d.location.href);
     const hashMode = d.routing?.observedMode === "hash";
+    const prefix = d.input.sitePrefix;
+    if (prefix !== undefined) {
+      if (
+        hashMode ||
+        d.input.assetPrefix !== prefix ||
+        d.routing?.retainedMappedRoute !== route ||
+        d.routing?.documentBinding?.matched !== true ||
+        d.settledUrl !== start.href
+      )
+        return false;
+      route = prefix.slice(0, -1) + route;
+    }
     return (
       start.origin === end.origin &&
       start.pathname === end.pathname &&
@@ -137,7 +150,13 @@ function matchesEntry(d: Raw, route: string) {
     return false;
   }
 }
-function content(tree: Raw, path: string, paths: Set<string>, hashMode: boolean) {
+function content(
+  tree: Raw,
+  path: string,
+  paths: Set<string>,
+  hashMode: boolean,
+  sitePrefix?: string,
+) {
   const links = new Set<string>(),
     controls = new Set<string>(),
     headings = new Set<string>();
@@ -169,7 +188,12 @@ function content(tree: Raw, path: string, paths: Set<string>, hashMode: boolean)
     if (n.tag === "a" && typeof a.href === "string" && a.href.trim()) {
       try {
         const url = new URL(a.href, path);
-        const route = routeOf(url, hashMode);
+        const resolved = routeOf(url, hashMode);
+        const route = sitePrefix
+          ? resolved?.startsWith(sitePrefix)
+            ? resolved.slice(sitePrefix.length - 1)
+            : null
+          : resolved;
         if (
           url.origin === new URL(path).origin &&
           (!hashMode || url.pathname === new URL(path).pathname) &&
@@ -388,7 +412,13 @@ export function assess(item: Plan, raw: Raw | undefined, paths: Set<string>, roo
     (job.timeMs === undefined ? selection !== null : selection?.timeMs !== job.timeMs)
   )
     return stop("state-mismatch");
-  const dom = content(d.tree, location.href, paths, d.routing?.observedMode === "hash");
+  const dom = content(
+    d.tree,
+    location.href,
+    paths,
+    d.routing?.observedMode === "hash",
+    d.input.sitePrefix,
+  );
   const lang = d.tree.attributes?.lang;
   const localeMatch =
     typeof lang !== "string" || !lang
@@ -717,7 +747,13 @@ export async function collect(file: string, filter: Filter = {}, execute: typeof
       )
         throw new Error("Invalid viewer expectation: " + route);
     }
-    const assetPrefix = app.assetPrefix;
+    const sitePrefix = app.sitePrefix;
+    if (
+      sitePrefix !== undefined &&
+      (typeof sitePrefix !== "string" || app.assetPrefix !== undefined)
+    )
+      throw new Error("Specify a single asset prefix or site prefix");
+    const assetPrefix = sitePrefix ?? app.assetPrefix;
     if (
       assetPrefix !== undefined &&
       (typeof assetPrefix !== "string" ||
@@ -779,7 +815,8 @@ export async function collect(file: string, filter: Filter = {}, execute: typeof
       inputsHash,
       inputAssetsHash,
       originHash: origin ? hash(origin) : null,
-      assetPrefixHash: assetPrefix ? hash(assetPrefix) : null,
+      assetPrefixHash: app.assetPrefix ? hash(app.assetPrefix) : null,
+      sitePrefixHash: sitePrefix ? hash(sitePrefix) : null,
       inventory,
       components,
     });
@@ -801,7 +838,7 @@ export async function collect(file: string, filter: Filter = {}, execute: typeof
           inputsHash,
           inputAssetsHash,
           origin,
-          ...(assetPrefix ? [assetPrefix] : []),
+          ...(sitePrefix ? ["site", sitePrefix] : assetPrefix ? [assetPrefix] : []),
           build,
           [...paths],
         ]),
@@ -826,17 +863,23 @@ export async function collect(file: string, filter: Filter = {}, execute: typeof
           run && !saved
             ? await execute(binary, model, entry.job, app.root ? root : undefined, {
                 origin,
-                assetPrefix,
+                assetPrefix: app.assetPrefix,
+                sitePrefix,
                 inputs,
               })
             : undefined;
         if (
           origin &&
           raw?.status === "executed" &&
-          raw.details?.input?.baseUrl !== origin + entry.job.route
+          raw.details?.input?.baseUrl !==
+            origin + (sitePrefix?.slice(0, -1) ?? "") + entry.job.route
         )
           entry.blocked = "origin-mismatch";
-        if (raw?.status === "executed" && raw.details?.input?.assetPrefix !== assetPrefix)
+        if (
+          raw?.status === "executed" &&
+          (raw.details?.input?.assetPrefix !== assetPrefix ||
+            raw.details?.input?.sitePrefix !== sitePrefix)
+        )
           entry.blocked = "asset-prefix-mismatch";
         const row = saved || { app: app.id, build, ...assess(entry, raw, paths, root) };
         results[index] =

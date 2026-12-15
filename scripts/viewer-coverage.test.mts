@@ -948,3 +948,32 @@ test("ordered headings preserve inline boundaries, order and duplicates without 
     assert.deepEqual(check(expected).blockers, ["heading-mismatch"]);
   }
 });
+
+test("a mounted document requires a proven public route and scopes same-origin links", () => {
+  const sitePrefix = "/app/v1/";
+  const baseUrl = "https://dui.local/app/v1/ko/start";
+  const routing = {
+    retainedMappedRoute: page.route,
+    documentBinding: { matched: true },
+    observedMode: "path",
+  };
+  const deployed = {
+    input: { ...details.input, baseUrl, sitePrefix, assetPrefix: sitePrefix },
+    location: { href: baseUrl },
+    settledUrl: baseUrl,
+    routing,
+  };
+  assert.equal(row(deployed).expectationMatch, "matched");
+  for (const patch of [
+    { routing: {} },
+    { routing: { ...routing, retainedMappedRoute: "/other" } },
+    { routing: { ...routing, observedMode: "hash" } },
+    { location: { href: start } },
+    { settledUrl: start },
+    { input: { ...deployed.input, assetPrefix: "/other/" } },
+  ])
+    assert.equal(row({ ...deployed, ...patch }).reason, "different-destination");
+  const args = replayArgs("model", item.job, "/build", { sitePrefix });
+  assert.equal(args[args.indexOf("--execute-site-prefix") + 1], sitePrefix);
+  assert.ok(!args.includes("--execute-asset-prefix"));
+});

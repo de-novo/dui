@@ -132,6 +132,8 @@ For a build whose public assets live in a subdirectory, use `dui expand --execut
 
 Set `assetPrefix` on the coverage project and pin the SHA-256 of its exact UTF-8 value as `assetPrefixHash` in the independent inventory. Omit both for a root deployment. Coverage checks the executor's prefix and separates cached results by prefix. A different or missing binding cannot supply release evidence.
 
+When the same directory also serves the HTML page, select `--execute-site-prefix /site/v1/` instead of `--execute-asset-prefix`. A literal mapped `/guide/page.html` then runs at `/site/v1/guide/page.html`. This requires a unique non-index HTML screen and matching file bytes under the mapped build root. The original main element, its single heading and their text must survive successful module execution at the same address. A fragment listener alone cannot displace that evidence. A changed fragment, a history write, a replaced body or a different document does not qualify. The normal component, resource and layout checks still apply. For coverage use only `sitePrefix` and pin its SHA-256 as `sitePrefixHash`. Site and asset bindings are separate evidence.
+
 ```sh
 npm run --silent check:viewer-readiness -- inventory.json > assessment.json
 npm run --silent check:viewer-readiness -- inventory.json --proof=proof.json > decision.json

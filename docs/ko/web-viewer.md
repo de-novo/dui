@@ -147,6 +147,8 @@ node scripts/viewer-coverage.mts --summary coverage.json
 
 커버리지 프로젝트에 `assetPrefix`를 설정하고 정확한 UTF-8 값의 SHA-256을 독립 목록의 `assetPrefixHash`로 고정합니다. 루트 배포에서는 둘 다 생략합니다. 커버리지 검사는 실행기의 접두어를 대조하고 접두어별로 캐시를 분리합니다. 경로 대응이 다르거나 누락되면 배포 근거로 인정하지 않습니다.
 
+같은 디렉터리에서 HTML 페이지도 제공한다면 `--execute-asset-prefix` 대신 `--execute-site-prefix /site/v1/`를 선택합니다. 지도에 기록된 `/guide/page.html`은 `/site/v1/guide/page.html`에서 실행됩니다. 인덱스가 아닌 HTML 화면의 대응이 유일하고 매핑한 빌드 루트의 파일 바이트가 일치해야 합니다. 모듈 실행에 성공한 뒤에도 같은 주소에서 원래의 main 요소, 그 안의 유일한 제목과 두 요소의 텍스트가 유지돼야 합니다. 프래그먼트 이벤트 구독만으로는 이 근거를 뒤집지 않습니다. 프래그먼트 변경, 방문 기록 쓰기, 본문 교체나 다른 문서에는 적용하지 않습니다. 기존 컴포넌트, 자원과 레이아웃 검사는 유지합니다. 커버리지에는 `sitePrefix`만 지정하고 SHA-256을 `sitePrefixHash`로 고정합니다. 사이트 경로와 자산 경로의 근거는 분리합니다.
+
 ```sh
 npm run --silent check:viewer-readiness -- inventory.json > assessment.json
 npm run --silent check:viewer-readiness -- inventory.json --proof=proof.json > decision.json
