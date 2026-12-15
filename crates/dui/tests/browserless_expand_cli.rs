@@ -2807,8 +2807,63 @@ transient.remove();
         .iter()
         .find(|e| e["xpath"] == moved["settledXpath"])
         .expect("settled target");
-    assert!(entry["blockingBoxes"].as_array().expect("blockers").iter().any(|b|b["count"]==2 && b["reason"].as_str().is_some_and(|s|s.contains("contain"))),"{entry}");
+    let group = entry["blockingBoxes"]
+        .as_array()
+        .expect("blockers")
+        .iter()
+        .find(|b| b["count"] == 2 && b["reason"].as_str().is_some_and(|s| s.contains("contain")))
+        .expect("both containment blockers");
+    let extra = group["additionalNodeIds"]
+        .as_array()
+        .expect("additional IDs");
+    assert_eq!(extra.len(), 1);
+    assert_ne!(group["exampleNodeId"], extra[0]);
+    assert!(group.get("nodeIdsTruncated").is_none());
     assert_eq!(moved["status"], "unknown");
+}
+
+#[test]
+fn blocker_id_limit_keeps_full_counts_separate_from_trace_truncation() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+root.innerHTML = '<div style="contain:size">'.repeat(35) + '<i></i>' + '</div>'.repeat(35);
+document.body.appendChild(root);
+root.querySelector('i').getBoundingClientRect();
+"#,
+    );
+    let out = directory.path().join("out.json");
+    let path = directory.path().join("report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &path);
+    assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+    let report = report_json(&path);
+    let round = report["layoutBridge"]["rounds"]
+        .as_array()
+        .expect("rounds")
+        .last()
+        .expect("last");
+    let row = round["unresolvedMeasurementEvidence"]
+        .as_array()
+        .expect("evidence")
+        .iter()
+        .find(|e| e["xpath"].as_str().is_some_and(|x| x.ends_with("/i[1]")))
+        .expect("target");
+    assert!(row.get("blockersTruncated").is_none());
+    let group = &row["blockingBoxes"][0];
+    assert_eq!(group["count"], 35, "{row}");
+    assert_eq!(group["nodeIdsTruncated"], true);
+    let ids = group["additionalNodeIds"]
+        .as_array()
+        .expect("additional IDs");
+    assert_eq!(ids.len(), 31);
+    assert!(ids.iter().all(|id| id != &group["exampleNodeId"]));
+    assert!(
+        ids.windows(2)
+            .all(|pair| pair[0].as_str() < pair[1].as_str())
+    );
 }
 
 #[test]

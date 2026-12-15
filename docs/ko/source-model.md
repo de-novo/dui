@@ -140,6 +140,8 @@ TSX 추출기는 `workspace:` 프로토콜로 선언한 의존성의 설치된 �
 
 미확정 읽기는 원래의 `xpath`를 보존합니다. 바뀐 `settledXpath`는 DOM 변경 뒤 같은 요소의 경로입니다. 명시적인 `null`은 요소가 분리되었음을 뜻합니다. 필드가 없다는 사실만으로 동일성을 증명할 수 없습니다. 정수 읽기에서 `metricUnavailable: true`는 상자는 있지만 요청한 값을 증명하지 못했다는 뜻입니다. 측정 대상이 미확정이면 `blockingBoxes`는 영향을 주는 상자를 각 상자의 첫 번째 `reason`으로 묶고 `count`와 `exampleNodeId`를 기록합니다. 대상당 최대 16개 그룹, 라운드당 최대 16384번의 의존성 검사로 제한하며 불완전한 경우 `blockersTruncated: true`를 표시합니다. 이 진단 정보로 측정값을 채우지 않습니다.
 
+같은 원인에 해당하는 상자가 여러 개면 `additionalNodeIds`에 `exampleNodeId` 다음의 ID를 순서대로 기록합니다. 그룹마다 예시를 포함해 최대 32개의 ID를 보존합니다. 추가 ID는 회차당 UTF-8 기준 64 KiB를 공유합니다. ID가 생략된 그룹에는 `nodeIdsTruncated: true`를 표시합니다. 이 제한은 `count`를 바꾸거나 의존성 검사를 중단하지 않습니다. ID는 같은 회차의 모델에서만 사용합니다.
+
 스타일시트에 [`content-visibility: auto`](https://www.w3.org/TR/css-contain-2/#content-visibility)가 있으면 위치만으로 콘텐츠가 생략됐는지 판단할 수 없습니다. 최종 마크업이 같아도 포커스, 표시 이력, [기억된 크기](https://drafts.csswg.org/css-sizing-4/#last-remembered-size)에 따라 결과가 달라집니다. 차단 항목의 선택 필드 `exampleContentVisibility`는 예시 노드에만 적용됩니다. `declared: auto`, `skipped: unverified`를 기록하며 고유 크기 대체값에 명시적으로 `auto`가 있으면 `rememberedSize: unverified`도 기록합니다. 측정 브리지는 대체값을 임의로 적용하지 않습니다. 빌드된 CSS에서 다른 크기 격리 가능성이 없고 숨김 속성과 인라인 스타일이 없으며 나머지 배치가 확정되면 스타일시트에서 선택된 `content-visibility: visible`에 따라 `contain-intrinsic-size`가 측정에 영향을 주지 않는 것으로 처리할 수 있습니다. 브라우저에서 뷰포트 변경 후 같은 마크업으로 돌아오는 사례를 검증하려면 `node scripts/check-content-visibility.mts`를 별도로 실행합니다.
 
 크기를 증명할 수 없는 `ResizeObserver` 알림은 보류합니다. 측정 시도를 미확정으로 기록하고 `measurementReads.pendingResizes`를 늘립니다. 이후 재실행에서 크기가 증명되어야 콜백을 전달합니다. 보류한 알림은 유한하지 않은 응답 수에 포함하지 않습니다. 보류한 알림이 있으면 선택한 화면은 여전히 `unverified (layout-read-unknown)`입니다. 각 테두리 변의 길이가 조건 없이 하나씩 0으로 결정되고 레이아웃의 네 변도 모두 0이면 전체 테두리 너비의 중복된 미확정 값은 측정을 막지 않습니다.
