@@ -11,7 +11,9 @@ use std::{
 };
 
 const MAX_MANIFEST_BYTES: u64 = 8 * 1024 * 1024;
-const MAX_WITNESSES: usize = 128;
+// Discovery retains route metadata. Shell bytes have their own per-file
+// and aggregate archive limits. Bound the number of planned screens too.
+const MAX_WITNESSES: usize = 4096;
 
 // Serializing into a JSON Value first would silently choose the last entry
 // for a duplicate route. Preserve a single owner or reject the manifest.
@@ -127,6 +129,15 @@ fn public_pattern(template: &str) -> Option<String> {
 }
 
 pub(super) fn witnesses(app: &Path, routes: &[NextAppRoute]) -> Result<Vec<RouteState>, String> {
+    bounded_witnesses(app, routes, MAX_WITNESSES, MAX_MANIFEST_BYTES)
+}
+
+fn bounded_witnesses(
+    app: &Path,
+    routes: &[NextAppRoute],
+    max_witnesses: usize,
+    metadata_limit: u64,
+) -> Result<Vec<RouteState>, String> {
     if !routes.iter().any(|route| route.is_dynamic) {
         return Ok(Vec::new());
     }
@@ -173,6 +184,7 @@ pub(super) fn witnesses(app: &Path, routes: &[NextAppRoute]) -> Result<Vec<Route
     }
 
     let mut result = BTreeSet::new();
+    let mut metadata_bytes = 0_u64;
     for (path, page) in prerender.routes.0 {
         let Some(Some(template)) = page.src_route.as_ref().and_then(|s| templates.get(s)) else {
             continue;
@@ -198,10 +210,20 @@ pub(super) fn witnesses(app: &Path, routes: &[NextAppRoute]) -> Result<Vec<Route
         {
             continue;
         }
-        result.insert(state);
-        if result.len() > MAX_WITNESSES {
+        // A short manifest entry can repeat a long template with many
+        // bindings. Charge the expanded representation before retaining it.
+        metadata_bytes += serde_json::to_vec(&state)
+            .map_err(|_| "cannot encode Next.js route evidence")?
+            .len() as u64;
+        if metadata_bytes > metadata_limit {
             return Err(format!(
-                "Next.js prerendered paths exceed the {MAX_WITNESSES} witness limit"
+                "Next.js route evidence exceeds {metadata_limit} bytes"
+            ));
+        }
+        result.insert(state);
+        if result.len() > max_witnesses {
+            return Err(format!(
+                "Next.js prerendered paths exceed the {max_witnesses} witness limit"
             ));
         }
     }
@@ -316,16 +338,31 @@ mod tests {
         .expect("duplicate");
         assert!(witnesses(root, &routes).is_err());
         let mut pages = json!({});
-        for i in 0..=MAX_WITNESSES {
+        for i in 0..3 {
             let path = format!("/en/products/{i}");
             html(root, &path);
             pages[path] = json!({"srcRoute": PATTERN});
         }
         put(root, "prerender", json!({"version":4,"routes":pages}));
+        let all = witnesses(root, &routes).expect("three complete paths");
+        assert_eq!(all.len(), 3);
+        let bytes = all
+            .iter()
+            .map(|row| serde_json::to_vec(row).expect("route").len() as u64)
+            .sum::<u64>();
+        assert_eq!(
+            bounded_witnesses(root, &routes, 3, bytes).expect("exact fit"),
+            all
+        );
         assert!(
-            witnesses(root, &routes)
+            bounded_witnesses(root, &routes, 2, bytes)
                 .expect_err("too many paths")
-                .contains("128")
+                .contains("witness limit")
+        );
+        assert!(
+            bounded_witnesses(root, &routes, 3, bytes - 1)
+                .expect_err("too much metadata")
+                .contains("bytes")
         );
     }
 

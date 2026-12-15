@@ -151,3 +151,70 @@ fn explicit_selection_and_missing_evidence_never_expand_a_cross_product() {
             .all(|cell| cell["path"] == "/" && cell["status"] == "unverified")
     );
 }
+
+#[test]
+fn large_prerender_inventory_retains_every_correlated_path_and_shell() {
+    use std::collections::BTreeSet;
+    let temp = tempfile::tempdir().expect("tempdir");
+    let root = &temp.path().join("workspace");
+    setup(root);
+    let mut pages = json!({});
+    let mut expected = BTreeSet::new();
+    for id in 0..1000 {
+        let lang = if id % 2 == 0 { "en" } else { "ko" };
+        let path = format!("/{lang}/products/{id}");
+        pages[&path] = json!({"srcRoute":"/[locale]/products/[id]"});
+        write(
+            root,
+            &format!("shop/.next/server/app{path}.html"),
+            &format!("<main>{id}</main>"),
+        );
+        for width in [390, 768, 1440] {
+            expected.insert((path.clone(), lang.to_owned(), width));
+        }
+    }
+    write(
+        root,
+        "shop/.next/prerender-manifest.json",
+        &json!({"version":4,"routes":pages}).to_string(),
+    );
+    let r = map(
+        root,
+        json!({"host":"next","appRoot":"shop","widths":[390,768,1440]}),
+    );
+    let cells = r["cells"].as_array().expect("cells");
+    assert_eq!(cells.len(), expected.len());
+    assert_eq!(r["coverage"]["captured"], 0);
+    let screens = archive(&r, "source-model.json");
+    let inputs = archive(&r, "source-inputs.json");
+    let shells = &inputs["states"]["default"]["execution"]["routeShells"];
+    assert_eq!(screens["screens"].as_array().expect("screens").len(), 1000);
+    assert_eq!(shells.as_object().expect("shells").len(), 1000);
+    assert_eq!(
+        r["screenDiscovery"]["routeStates"]["rows"]
+            .as_array()
+            .expect("evidence")
+            .len(),
+        1000
+    );
+    for cell in cells {
+        let path = cell["path"].as_str().expect("mapped route");
+        assert!(expected.remove(&(
+            path.to_owned(),
+            cell["locale"].as_str().expect("locale").to_owned(),
+            cell["width"].as_u64().expect("width")
+        )));
+        assert_eq!(cell["reason"], "not-rendered");
+    }
+    assert!(expected.is_empty());
+    for screen in screens["screens"].as_array().expect("screens") {
+        let path = screen["route"].as_str().expect("concrete route");
+        let file = shells[path]["html"].as_str().expect("staged document");
+        let id = path.rsplit('/').next().expect("id");
+        assert_eq!(
+            fs::read_to_string(Path::new(r["output"].as_str().expect("archive")).join(file))
+                .expect("document"),
+            format!("<main>{id}</main>")
+        );
+    }
+}

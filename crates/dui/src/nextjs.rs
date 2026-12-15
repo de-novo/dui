@@ -105,7 +105,7 @@ fn route_entries(
         return (Vec::new(), chains);
     };
     for route in routes {
-        if !route.file.ends_with(".tsx") {
+        if !route.file.ends_with(".tsx") || chains.contains_key(&route.file) {
             continue;
         }
         let layouts = layout_chain(project, &route.file, &app);
@@ -295,14 +295,13 @@ pub(crate) fn attach_route_model(
         // The extracted document evidence is global to the generated documents; the pre-composition
         // screen id is only the carrier required by the schema. Route composition replaces those
         // component screens, so reunite the deduplicated document evidence with every composed route.
-        let evidence = prior_style_evidence.clone();
-        if !evidence.is_empty() {
+        if !prior_style_evidence.is_empty() {
             copy_screen_style_evidence(
                 model
                     .document_style
                     .get_or_insert_with(sm::DocumentStyle::default),
                 &screen_id,
-                &evidence,
+                &prior_style_evidence,
             );
         }
     }
@@ -370,18 +369,23 @@ fn extract_inventory(
 }
 
 fn merge_model_nodes(graph_nodes: &mut Vec<Value>, projected: Vec<Value>) {
+    let mut indices = BTreeMap::new();
+    for (index, node) in graph_nodes.iter().enumerate() {
+        if let Some(id) = node["id"].as_str() {
+            indices.entry(id.to_owned()).or_insert(index);
+        }
+    }
     for projected_node in projected {
         let id = projected_node["id"].as_str().unwrap_or_default().to_owned();
-        if let Some(existing) = graph_nodes
-            .iter_mut()
-            .find(|node| node["id"].as_str() == Some(id.as_str()))
-        {
+        if let Some(&index) = indices.get(&id) {
+            let existing = &mut graph_nodes[index];
             let discovered = existing.get("discoveredFrom").cloned();
             *existing = projected_node;
             if let Some(discovered) = discovered {
                 existing["discoveredFrom"] = discovered;
             }
         } else {
+            indices.insert(id, graph_nodes.len());
             graph_nodes.push(projected_node);
         }
     }

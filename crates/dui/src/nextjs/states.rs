@@ -27,7 +27,13 @@ impl Inventory {
         for source in &declared {
             let start = routes.len();
             if source.is_dynamic {
-                for state in states.iter().filter(|row| row.template == source.path) {
+                // unique_routes sorts by template, then path. Locate only
+                // this declaration's contiguous range of complete tuples.
+                let first = states.partition_point(|row| row.template < source.path);
+                for state in states[first..]
+                    .iter()
+                    .take_while(|row| row.template == source.path)
+                {
                     routes.push(NextAppRoute {
                         path: state.path.clone(),
                         is_dynamic: false,
