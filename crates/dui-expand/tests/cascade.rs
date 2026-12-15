@@ -8673,6 +8673,159 @@ fn inline_geometry_uses_proven_inherited_variables_and_preserves_source() {
     }
 }
 
+fn inline_variable_case(
+    property: &str,
+    raw: &str,
+    important: bool,
+    extra: Vec<Value>,
+    unknown: bool,
+) -> sm::Element {
+    let inline = json!({"property":property,"value":{"kind":"unresolved","text":raw,"reason":"CSS custom property depends on the element cascade environment"},
+        "important":important,"from":{"syntax":"inline","text":format!("{property}: {raw}"),"location":location()}});
+    let child = element("target@0", "a", "card", vec![], vec![inline]);
+    let root = element("root@0", "section", "parent", vec![child], vec![]);
+    let mut rules = vec![
+        custom_rule(
+            "r1",
+            "parent",
+            1,
+            false,
+            None,
+            "--weight",
+            json!({"kind":"number","value":500.0}),
+        ),
+        custom_rule(
+            "r2",
+            "parent",
+            2,
+            false,
+            None,
+            "--face",
+            json!({"kind":"keyword","value":"Example Sans, serif"}),
+        ),
+        custom_rule(
+            "r3",
+            "parent",
+            3,
+            false,
+            None,
+            "--ink",
+            json!({"kind":"color","value":"#123456"}),
+        ),
+    ];
+    rules.extend(extra);
+    let mut source = model(root, rules, vec![]);
+    if unknown {
+        source = with_unknown_sheets(source, unbounded_unknown_sheet());
+    }
+    target(&expand(&source, Some(800.)).model)
+}
+
+#[test]
+fn inline_text_variables_follow_inheritance_fallback_and_importance() {
+    for (property, raw, expected) in [
+        (
+            "fontWeight",
+            "var(--weight)",
+            json!({"kind":"number","value":500.0}),
+        ),
+        (
+            "fontWeight",
+            "var(--none, var(--weight))",
+            json!({"kind":"number","value":500.0}),
+        ),
+        (
+            "fontWeight",
+            "var(--none, bold)",
+            json!({"kind":"number","value":700.0}),
+        ),
+        (
+            "fontFamily",
+            "var(--face)",
+            json!({"kind":"keyword","value":"\"Example Sans\", serif"}),
+        ),
+        (
+            "color",
+            "var(--ink)",
+            json!({"kind":"color","value":"#123456"}),
+        ),
+    ] {
+        let node = inline_variable_case(property, raw, false, vec![], false);
+        let d = node
+            .style
+            .iter()
+            .find(|d| d.from.syntax == sm::StyleSyntax::Inline)
+            .expect("inline evidence");
+        assert!(d.from.text.contains(raw));
+        assert_eq!(
+            d.value,
+            serde_json::from_value::<sm::StyleValue>(expected).expect("expected value"),
+            "{raw}"
+        );
+    }
+    for (important, want) in [(false, 700.), (true, 500.)] {
+        let competing = rule(
+            "r4",
+            ".card",
+            json!({"compounds":[class(&["card"])]}),
+            [0, 1, 0],
+            None,
+            4,
+            true,
+            "font-weight",
+            vec![],
+            json!({"kind":"number","value":700.}),
+        );
+        let node = inline_variable_case(
+            "fontWeight",
+            "var(--weight)",
+            important,
+            vec![competing],
+            false,
+        );
+        let winner = node
+            .style
+            .iter()
+            .rev()
+            .find(|d| d.property == sm::StyleProperty::FontWeight)
+            .expect("weight");
+        assert!(
+            matches!(winner.value,sm::StyleValue::Number{value} if value==want),
+            "{important}: {:?}",
+            node.style
+        );
+    }
+}
+
+#[test]
+fn inline_text_variables_do_not_guess_invalid_or_incomplete_values() {
+    for (property, raw, unknown) in [
+        ("fontWeight", "var(--missing)", false),
+        ("fontWeight", "var(--weight)", true),
+        ("fontWeight", "var(--none, 1001)", false),
+        ("fontWeight", "var(--none, 0)", false),
+        ("fontWeight", "var(--none, 5)00", false),
+        ("fontWeight", "var(--none, var(--x, 5)00)", false),
+        ("fontWeight", "var(--face)", false),
+        ("fontFamily", "var(--weight)", false),
+        ("fontFamily", "var(--none, inherit)", false),
+        ("fontFamily", "'var(--face)'", false),
+        ("color", "var(--none, currentColor)", false),
+        ("color", "var(--weight)", false),
+    ] {
+        let node = inline_variable_case(property, raw, false, vec![], unknown);
+        assert!(
+            !node
+                .style
+                .iter()
+                .any(|d| d.from.syntax == sm::StyleSyntax::Inline
+                    && !matches!(d.value, sm::StyleValue::Unresolved { .. })),
+            "{raw}: {:?}",
+            node.style
+        );
+    }
+}
+
 fn wrap_case(rules: &[(&str, &str, &str, bool)]) -> dui_expand::ExpandedModel {
     let leaf = element("leaf@0", "span", "leaf", vec![], vec![]);
     let heading = element("heading@0", "h1", "title", vec![leaf], vec![]);
@@ -8884,12 +9037,16 @@ fn text_wrap_retains_evidence_when_an_inline_value_can_compete() {
 }
 
 fn animated_variable_case(css: &str, legacy: bool) -> sm::Element {
+    compiled_variable_case(css, legacy, vec![])
+}
+
+fn compiled_variable_case(css: &str, legacy: bool, inline: Vec<Value>) -> sm::Element {
     let sheet = dui_css::StylesheetFile::parse("styles/app.css", css.into()).expect("compiled CSS");
     let mut cascade = dui_css::parse_file(&sheet).model;
     if legacy {
         cascade.keyframes[0].properties_unknown = true;
     }
-    let card = element("card@0", "div", "card", vec![], vec![]);
+    let card = element("card@0", "div", "card", vec![], inline);
     let panel = element("panel@0", "section", "panel", vec![card], vec![]);
     let root = element("root@0", "main", "root", vec![panel], vec![]);
     let mut source = model(root, vec![], vec![]);
@@ -8905,6 +9062,48 @@ fn animated_variable_case(css: &str, legacy: bool) -> sm::Element {
         &expand_with_execution(&source, Some(390.0), true).model,
         &[0, 0],
     )
+}
+
+#[test]
+fn inline_text_variables_respect_animated_and_local_custom_properties() {
+    for (rules, expected) in [
+        (
+            ".panel{--weight:500;--alias:var(--weight)}.card{--weight:300}",
+            Some(500.),
+        ),
+        (".panel{--alias:500;animation:change 1s}", None),
+        (
+            ".panel{--alias:500;animation:change 1s}.card{--alias:600}",
+            Some(600.),
+        ),
+        (".card{--alias:500;animation:direct 1s}", None),
+    ] {
+        let css = format!(
+            "@keyframes change{{to{{--alias:900}}}}@keyframes direct{{to{{font-weight:900}}}}{rules}"
+        );
+        let raw = "var(--alias, 400)";
+        let inline = json!({"property":"fontWeight","value":{"kind":"unresolved","text":raw,"reason":"CSS custom property depends on the element cascade environment"},
+            "from":{"syntax":"inline","text":format!("font-weight:{raw}"),"location":location()}});
+        let card = compiled_variable_case(&css, false, vec![inline]);
+        let weight = card
+            .style
+            .iter()
+            .find(|d| {
+                d.from.syntax == sm::StyleSyntax::Inline
+                    && d.property == sm::StyleProperty::FontWeight
+            })
+            .expect("inline weight");
+        match expected {
+            None => assert!(
+                matches!(weight.value, sm::StyleValue::Unresolved { .. }),
+                "{rules}: {weight:?}"
+            ),
+            Some(want) => assert!(
+                matches!(weight.value,sm::StyleValue::Number{value} if value==want),
+                "{rules}: {weight:?}"
+            ),
+        }
+    }
 }
 
 #[test]
