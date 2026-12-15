@@ -8390,6 +8390,20 @@ pub fn prepare_model(
             final_canvas_sizes = canvas_sizes;
             let boxes = feedback_boxes(&feedback);
             let lookups = measurement_box_lookups(&execution_output);
+            // Root scroll reads need a current document even when the root
+            // stays at the same path. The sample can fill before the first read.
+            let viewport_reads = &reads["viewportScrollReads"];
+            let schedule_viewport = execution_output["settled"] == true
+                && [
+                    ("width", "viewportScrollWidth"),
+                    ("height", "viewportScrollHeight"),
+                ]
+                .iter()
+                .any(|&(axis, field)| {
+                    viewport_reads[axis].as_u64().is_some_and(|n| n > 0)
+                        && boxes["/html[1]"][field].is_number()
+                })
+                && rectangle_paths.insert("/html[1]".to_owned());
             // Schedule missing geometry only for actual rectangle reads whose
             // targets moved or vanished. A settled sibling is never evidence.
             if round == 1 && execution_output["settled"] == true {
@@ -8437,7 +8451,8 @@ pub fn prepare_model(
                     }
                 }
             }
-            let mut new_feedback = (round == 1 && !rectangle_paths.is_empty())
+            let mut new_feedback = schedule_viewport
+                || (round == 1 && !rectangle_paths.is_empty())
                 || scheduled_before != moved_metrics.len() + moved_intersections.len()
                 || (probe_paths.len(), probe_texts.len()) != previous_counts;
             if round == 1 && execution_output["settled"] == true {

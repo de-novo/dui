@@ -361,6 +361,21 @@ test("a focused replay keeps the other view untested and preserves the input arc
   await assert.rejects(collect(join(root, "spec.json")), /digest mismatch/);
 });
 
+test("document scroll counters preserve repeated unknowns beyond the selected sample", () => {
+  const viewportScrollReads = { width: 36, height: 36, unknownWidth: 36, unknownHeight: 0 };
+  const measurementReads = {
+    count: 72,
+    truncated: 71,
+    reads: [{ api: "scrollHeight", status: "known" }],
+    nonFiniteAnswers: { count: 36 },
+    viewportScrollReads,
+  };
+  const result = row({ measurementReads });
+  assert.deepEqual(result.layout.viewportScrollReads, viewportScrollReads);
+  assert.ok(result.blockers.includes("layout-read-unknown"));
+  assert.equal(row({ measurementReads: { count: 0 } }).layout.viewportScrollReads, null);
+});
+
 test("an earlier write cannot inherit a later read or a stale settled box", () => {
   const first = {
     nonFiniteDimensions: { writes: [{ property: "--width", afterRead: 0 }] },

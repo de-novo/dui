@@ -775,6 +775,7 @@ function captureExecutionTimeSnapshot(kind, timeMs) {
     measurementReadCount,
     measurementReadsTruncated,
     measurementReads: measurementReads.slice(),
+    viewportScrollReads: { ...viewportScrollReads },
     intersections: intersectionEvidence(),
     dimensionWrites: dimensionWriteEvidence(),
     nonFiniteAnswers: { ...nonFiniteLayoutAnswers, apis: { ...nonFiniteLayoutAnswers.apis } },
@@ -1983,6 +1984,8 @@ const viewportScroll = { x: 0, y: 0 };
 const MAX_READ_SAMPLES = 1024;
 const measurementReads = [];
 let measurementReadCount = 0;
+// Preserve the complete per-axis counts even when the read sample fills.
+const viewportScrollReads = { width: 0, height: 0, unknownWidth: 0, unknownHeight: 0 };
 let measurementReadsTruncated = 0;
 const unresolvedMeasurementElements = new WeakMap();
 // Layout taint (#922). A read answered with a non-finite value (NaN) hands application code
@@ -2561,6 +2564,18 @@ function measuredNumber(element, api) {
   }
   let value = found.disconnected ? 0 : found.box?.[api];
   let proofBox = found.box;
+  // A settled document only schedules a fresh measurement. Appending a
+  // sibling can change the scrolling area without moving the root itself.
+  if (element === window.document.documentElement && (api === 'scrollWidth' || api === 'scrollHeight')) {
+    const field = api === 'scrollWidth' ? 'viewportScrollWidth' : 'viewportScrollHeight';
+    proofBox = documentParsingMode(window.document) === 'no-quirks' && liveResizeEnabled &&
+      rectanglePaths.has(found.key) && Number.isFinite(found.box?.[field])
+      ? currentRectangle(element, found.key) : null;
+    value = proofBox?.[field];
+    viewportScrollReads[api === 'scrollWidth' ? 'width' : 'height']++;
+    if (!Number.isFinite(value)) viewportScrollReads[api === 'scrollWidth' ? 'unknownWidth' : 'unknownHeight']++;
+    if (boxLookups[found.lookupIndex]) boxLookups[found.lookupIndex].metricAtRead = [api, value ?? null];
+  }
   // CSSOM View §7.1: in standards mode the root element's client width and height are
   // the viewport dimensions excluding scrollbars, independent of the root element's own
   // CSS box. The reference engine runs without scrollbars, so they equal the inner size.
@@ -8094,6 +8109,7 @@ const result = {
     count: selectedSnapshot?.measurementReadCount ?? measurementReadCount,
     truncated: selectedSnapshot?.measurementReadsTruncated ?? measurementReadsTruncated,
     reads: outputReads,
+    viewportScrollReads: selectedSnapshot?.viewportScrollReads ?? viewportScrollReads,
     intersections: selectedSnapshot ? selectedSnapshot.intersections : intersectionEvidence(),
     lookupCount: selectedSnapshot?.boxLookupCount ?? boxLookupCount,
     lookups: outputLookups,

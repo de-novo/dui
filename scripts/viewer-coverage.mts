@@ -308,6 +308,7 @@ function measurement(details: Raw) {
   return {
     reads: m?.count ?? null,
     nonFinite: m?.nonFiniteAnswers?.count ?? null,
+    viewportScrollReads: m?.viewportScrollReads ?? null,
     pending: m?.pendingResizes ?? null,
     pendingResizeGroups: pendingResizeGroups(m, round),
     // Use the selected checkpoint. Samples may end before the first miss,
