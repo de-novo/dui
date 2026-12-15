@@ -1478,6 +1478,8 @@ fn convert_node(
         }
         Some("element") => {
             *next_id += 1;
+            // Reserve the parent ID before converting its descendants.
+            let element_id = *next_id;
             let provenance = node.get("provenance").and_then(Value::as_object);
             let mut props = Map::new();
             if let Some(xpath) = node.get("xpath").and_then(Value::as_str) {
@@ -1642,6 +1644,8 @@ fn convert_node(
             if let Some(attributes) = node.get("attributes").and_then(Value::as_object) {
                 for (name, value) in attributes {
                     if name == "style"
+                        || name.eq_ignore_ascii_case("data-dui-execution-xpath")
+                        || name.eq_ignore_ascii_case(RUNTIME_INLINE_STYLE_PROP)
                         || reserved_scroll_prop(name)
                         || (node.get("tag").and_then(Value::as_str) == Some("canvas")
                             && name.starts_with("data-dui-canvas-"))
@@ -1733,7 +1737,7 @@ fn convert_node(
                 .unwrap_or_default();
             Some(json!({
                 "kind":"element",
-                "id":format!("runtime-dom@{next_id}"),
+                "id":format!("runtime-dom@{element_id}"),
                 "tag":node.get("tag").and_then(Value::as_str).unwrap_or("div"),
                 "props":props,
                 "propSources":json!([]),
@@ -2175,13 +2179,32 @@ fn validate_static_document_execution(
             "execution-failed: a static document script reported a runtime error".to_owned(),
         );
     }
-    if json_u64(scripts.get("addedElementCount")) != 0
-        || json_u64(scripts.get("nonShellMutationCount")) != 0
+    // A move preserves object identity. Auxiliary nodes must have been
+    // accounted for at the mutation checkpoint and in the selected tree.
+    let invalid = || {
+        "execution-proof-missing: document scripts did not only mutate the shipped markup"
+            .to_owned()
+    };
+    let count = |key: &str| scripts.get(key).and_then(Value::as_u64).ok_or_else(invalid);
+    let added = count("addedElementCount")?;
+    let moved = count("reinsertedElementCount")?;
+    let connected = count("connectedGeneratedCount")?;
+    let detached = count("detachedGeneratedCount")?;
+    if count("unprovenMutationCount")? != 0
+        || moved
+            .checked_add(connected)
+            .and_then(|n| n.checked_add(detached))
+            .is_none_or(|n| n > added)
+        || (added > moved && connected == 0 && detached == 0)
+        || (count("nonShellMutationCount")? != 0 && connected == 0 && detached == 0)
     {
-        return Err(
-            "execution-proof-missing: document scripts did not only mutate the shipped markup"
-                .to_owned(),
-        );
+        return Err(invalid());
+    }
+    if added > 0 {
+        let (_, styles) = shipped_paths(execution).map_err(|_| invalid())?;
+        if styles != connected {
+            return Err(invalid());
+        }
     }
     Ok(())
 }
@@ -2642,10 +2665,10 @@ fn json_literal_value(expression: &Value) -> Option<&Value> {
         .then(|| expression.get("value"))?
 }
 
-fn static_document_xpaths(
-    node: &Value,
+fn static_document_xpaths<'a>(
+    node: &'a Value,
     xpath: &str,
-    out: &mut std::collections::BTreeMap<String, Value>,
+    out: &mut std::collections::BTreeMap<String, &'a Value>,
 ) {
     let mut tag_counts = std::collections::BTreeMap::<String, usize>::new();
     for child in node
@@ -2665,14 +2688,12 @@ fn static_document_xpaths(
         let index = tag_counts.get(&tag).copied().unwrap_or_default() + 1;
         tag_counts.insert(tag.clone(), index);
         let child_xpath = format!("{xpath}/{tag}[{index}]");
-        let mut shallow = child.clone();
-        shallow["children"] = json!([]);
-        out.insert(child_xpath.clone(), shallow);
+        out.insert(child_xpath.clone(), child);
         static_document_xpaths(child, &child_xpath, out);
     }
 }
 
-fn static_document_evidence_map(root: &Value) -> std::collections::BTreeMap<String, Value> {
+fn static_document_evidence_map(root: &Value) -> std::collections::BTreeMap<String, &Value> {
     let mut out = std::collections::BTreeMap::new();
     if root.get("kind").and_then(Value::as_str) == Some("element") {
         let tag = root
@@ -2681,12 +2702,74 @@ fn static_document_evidence_map(root: &Value) -> std::collections::BTreeMap<Stri
             .unwrap_or("html")
             .to_owned();
         let xpath = format!("/{tag}[1]");
-        let mut shallow = root.clone();
-        shallow["children"] = json!([]);
-        out.insert(xpath.clone(), shallow);
+        out.insert(xpath.clone(), root);
         static_document_xpaths(root, &xpath, &mut out);
     }
     out
+}
+
+// Index only the worker's own fields. Attributes supplied by the application
+// are never proof, and a shipped element may occur at most once in a snapshot.
+fn shipped_paths(
+    execution: &Value,
+) -> Result<(std::collections::BTreeMap<&str, &str>, u64), String> {
+    let mut remaining = vec![&execution["tree"]];
+    let mut styles = 0;
+    let mut sheets = std::collections::BTreeMap::new();
+    for sheet in execution["stylesheets"].as_array().into_iter().flatten() {
+        if let Some(owner) = sheet["ownerXpath"].as_str() {
+            sheets
+                .entry(owner)
+                .and_modify(|v| *v = None)
+                .or_insert(Some(sheet));
+        }
+    }
+    let mut paths = std::collections::BTreeMap::new();
+    let mut seen = std::collections::BTreeSet::new();
+    while let Some(node) = remaining.pop() {
+        if node["kind"] == "text" {
+            continue;
+        }
+        let current = node["xpath"]
+            .as_str()
+            .ok_or("execution-proof-missing: no live element path")?;
+        let Some(original) = node["shippedXpath"].as_str() else {
+            // Only an exact, readable CSS owner in the document head can
+            // exist outside the shipped tree. It gets no static evidence.
+            let owner = sheets.remove(current).flatten();
+            if node["tag"] != "style"
+                || !current.starts_with("/html[1]/head[1]/style[")
+                || current.matches('/').count() != 3
+                || !node["children"]
+                    .as_array()
+                    .is_some_and(|children| children.iter().all(|n| n["kind"] == "text"))
+                || !owner.is_some_and(|sheet| {
+                    sheet["kind"] == "style"
+                        && sheet["initial"] == false
+                        && sheet["status"] == "readable"
+                        && sheet["unsupportedReason"].is_null()
+                        && sheet["cssText"].is_string()
+                })
+            {
+                return Err(
+                    "execution-proof-missing: static element has no shipped identity".into(),
+                );
+            }
+            styles += 1;
+            continue;
+        };
+        if current.is_empty()
+            || original.is_empty()
+            || paths.insert(current, original).is_some()
+            || !seen.insert(original)
+        {
+            return Err("execution-proof-missing: ambiguous shipped element identity".into());
+        }
+        if let Some(children) = node["children"].as_array() {
+            remaining.extend(children);
+        }
+    }
+    Ok((paths, styles))
 }
 
 fn html_attribute_string(expression: &Value) -> Option<String> {
@@ -2730,11 +2813,17 @@ fn runtime_direct_attributes(node: &Value) -> Option<std::collections::BTreeMap<
     static_direct_attributes(node.get("props").and_then(Value::as_object)?)
 }
 
-fn copy_style_evidence(node: &mut Value, original: &Value, key: &str, inline_unchanged: bool) {
+fn copy_style_evidence(
+    node: &mut Value,
+    original: &Value,
+    key: &str,
+    inline_unchanged: bool,
+    stable_context: bool,
+) {
     let Some(entries) = original.get(key).and_then(Value::as_array) else {
         return;
     };
-    if inline_unchanged {
+    if inline_unchanged && stable_context {
         node[key] = Value::Array(entries.clone());
         return;
     }
@@ -2749,7 +2838,11 @@ fn copy_style_evidence(node: &mut Value, original: &Value, key: &str, inline_unc
             } else {
                 entry.get("syntax").and_then(Value::as_str)
             };
-            syntax != Some("inline")
+            if syntax == Some("inline") {
+                inline_unchanged
+            } else {
+                stable_context
+            }
         })
         .cloned()
         .collect::<Vec<_>>();
@@ -2764,7 +2857,9 @@ fn copy_style_evidence(node: &mut Value, original: &Value, key: &str, inline_unc
 
 fn copy_static_document_evidence(
     node: &mut Value,
-    evidence: &std::collections::BTreeMap<String, Value>,
+    evidence: &std::collections::BTreeMap<String, &Value>,
+    paths: &std::collections::BTreeMap<&str, &str>,
+    stable_context: bool,
 ) {
     let xpath = node
         .get("props")
@@ -2777,7 +2872,9 @@ fn copy_static_document_evidence(
         .and_then(|props| props.remove(RUNTIME_INLINE_STYLE_PROP))
         .and_then(|value| html_attribute_string(&value));
     if let Some(xpath) = xpath
-        && let Some(original) = evidence.get(&xpath)
+        && let Some(shipped) = paths.get(xpath.as_str())
+        && let Some(original) = evidence.get(*shipped)
+        && original.get("tag") == node.get("tag")
     {
         let original_props = original.get("props").and_then(Value::as_object);
         let unchanged_attributes = match (
@@ -2794,8 +2891,20 @@ fn copy_static_document_evidence(
                 .and_then(|props| props.get("style"))
                 .and_then(html_attribute_string);
             let inline_style_unchanged = original_inline_style == runtime_inline_style;
-            copy_style_evidence(node, original, "style", inline_style_unchanged);
-            copy_style_evidence(node, original, "unresolvedStyle", inline_style_unchanged);
+            copy_style_evidence(
+                node,
+                original,
+                "style",
+                inline_style_unchanged,
+                stable_context,
+            );
+            copy_style_evidence(
+                node,
+                original,
+                "unresolvedStyle",
+                inline_style_unchanged,
+                stable_context,
+            );
             if let (Some(original_props), Some(props)) = (
                 original_props,
                 node.get_mut("props").and_then(Value::as_object_mut),
@@ -2813,7 +2922,7 @@ fn copy_static_document_evidence(
     }
     if let Some(children) = node.get_mut("children").and_then(Value::as_array_mut) {
         for child in children {
-            copy_static_document_evidence(child, evidence);
+            copy_static_document_evidence(child, evidence, paths, stable_context);
         }
     }
 }
@@ -2946,7 +3055,27 @@ fn model_with_executed_root(
     if static_document && !fragment_static_root {
         let original = serde_json::to_value(&selected.root).map_err(|error| error.to_string())?;
         let evidence = static_document_evidence_map(&original);
-        copy_static_document_evidence(&mut root, &evidence);
+        let (paths, _) = shipped_paths(execution)?;
+        // Sibling order, ancestry and attribute selectors can affect nodes
+        // other than the mutation target. Let expansion match the live tree.
+        let stable_context = [
+            "childListMutationCount",
+            "attributeMutationCount",
+            "characterDataMutationCount",
+        ]
+        .iter()
+        .all(|key| execution["documentScripts"][key].as_u64() == Some(0))
+            && paths.iter().all(|(current, original)| current == original)
+            && execution["stylesheets"].as_array().is_some_and(|sheets| {
+                sheets.iter().all(|sheet| {
+                    matches!(sheet["kind"].as_str(), Some("style" | "link"))
+                        && sheet["initial"] == true
+                        && sheet["runtimeModified"] == false
+                        && sheet["disabled"] == false
+                        && sheet["status"] == "readable"
+                })
+            });
+        copy_static_document_evidence(&mut root, &evidence, &paths, stable_context);
     }
     // Hash the same wire representation as before decoding the untrusted root.
     // Other screens and the compiled cascade never need a JSON round trip.
@@ -2983,6 +3112,37 @@ fn model_with_executed_root(
     };
     append_file_if_missing(&mut converted.files, &execution_bytes);
     dui_expand::select_page_styles(&mut converted, &selected.id).map_err(|e| e.to_string())?;
+    // A proven static document can deliberately disable every sheet. The
+    // empty runtime cascade then accounts for those map-time observations.
+    // Keep incomplete documents and unreadable or missing sheets conservative.
+    if static_document
+        && !fragment_static_root
+        && execution["stylesheets"].as_array().is_some_and(|sheets| {
+            !sheets.is_empty()
+                && sheets.iter().all(|sheet| {
+                    sheet["initial"] == true
+                        && sheet["disabled"] == true
+                        && sheet["status"] == "readable"
+                })
+        })
+        && let Some(document) = &mut converted.document_style
+    {
+        for evidence in &mut document.style_evidence {
+            if converted
+                .screens
+                .iter()
+                .any(|screen| screen.component == component && screen.id == evidence.screen)
+            {
+                evidence.observed.retain(|kind| {
+                    matches!(
+                        kind,
+                        sm::StyleEvidenceKind::IncompleteDocument
+                            | sm::StyleEvidenceKind::StyleAttribute
+                    )
+                });
+            }
+        }
+    }
     converted.diagnostics.push(sm::Diagnostic {
         code: "browserless-execution".to_owned(),
         message: "Component root replaced by the settled browserless DOM; per-element data-dui-provenance attributes carry source-map/component-marker confidence.".to_owned(),
@@ -9052,6 +9212,97 @@ mod tests {
     }
 
     #[test]
+    fn runtime_tree_ids_are_unique_in_preorder_including_text_and_siblings() {
+        let tree = json!({"kind":"element","tag":"main","children":[
+            {"kind":"element","tag":"div","children":[
+                {"kind":"text","value":"Title"},
+                {"kind":"element","tag":"span","children":[{"kind":"text","value":"Inner"}]}]},
+            {"kind":"element","tag":"aside","children":[{"kind":"text","value":"End"}]}
+        ]});
+        let convert = || {
+            convert_node(
+                &tree,
+                &mut 0,
+                None,
+                "https://dui.local/",
+                &Default::default(),
+                &Default::default(),
+                &Default::default(),
+            )
+            .expect("tree")
+        };
+        let root = convert();
+        assert_eq!(root, convert());
+        let mut stack = vec![&root];
+        let mut ids = vec![];
+        while let Some(node) = stack.pop() {
+            ids.push(node["id"].as_str().expect("id").to_owned());
+            if let Some(children) = node["children"].as_array() {
+                stack.extend(children.iter().rev());
+            }
+        }
+        assert_eq!(
+            ids,
+            (1..=7)
+                .map(|id| format!("runtime-dom@{id}"))
+                .collect::<Vec<_>>()
+        );
+    }
+
+    #[test]
+    fn shipped_identity_requires_unique_paths_and_independent_owner_evidence() {
+        let path = "/html[1]/head[1]/style[1]";
+        let mut execution = json!({
+            "tree":{"kind":"element","tag":"html","xpath":"/html[1]","shippedXpath":"/html[1]",
+                "children":[{"kind":"element","tag":"style","xpath":path,"children":[]}]},
+            "stylesheets":[{"kind":"style","ownerXpath":path,"initial":false,"status":"readable","cssText":""}]
+        });
+        let (paths, styles) = shipped_paths(&execution).expect("bound stylesheet");
+        assert_eq!(styles, 1);
+        assert!(!paths.contains_key(path));
+        for (key, value) in [
+            ("status", json!("unreadable")),
+            ("initial", json!(true)),
+            ("ownerXpath", json!("/elsewhere")),
+            ("unsupportedReason", json!("unknown")),
+            ("cssText", Value::Null),
+        ] {
+            let mut changed = execution.clone();
+            changed["stylesheets"][0][key] = value;
+            assert!(shipped_paths(&changed).is_err(), "{key}");
+        }
+        let duplicate = execution["stylesheets"][0].clone();
+        execution["stylesheets"]
+            .as_array_mut()
+            .expect("sheets")
+            .push(duplicate);
+        assert!(shipped_paths(&execution).is_err());
+        execution["tree"]["children"][0]["shippedXpath"] = json!("/html[1]");
+        assert!(shipped_paths(&execution).is_err());
+    }
+
+    #[test]
+    fn moved_elements_never_reuse_selector_results_from_their_previous_context() {
+        let original = json!({"tag":"p","props":{},"style":[
+            {"from":{"syntax":"stylesheet"},"property":"color"},
+            {"from":{"syntax":"inline"},"property":"width"}],
+            "unresolvedStyle":[{"syntax":"stylesheet"},{"syntax":"inline"}]});
+        let mut live =
+            json!({"tag":"p","props":{"data-dui-execution-xpath":literal(json!("/p[1]"))}});
+        copy_static_document_evidence(
+            &mut live,
+            &[("/p[2]".into(), &original)].into(),
+            &[("/p[1]", "/p[2]")].into(),
+            false,
+        );
+        assert_eq!(live["style"], json!([original["style"][1]]));
+        assert_eq!(
+            live["unresolvedStyle"],
+            json!([original["unresolvedStyle"][1]])
+        );
+    }
+
+    #[test]
     fn scroll_props_require_complete_bounded_worker_evidence() {
         let convert = |scroll: Value| {
             let node = json!({
@@ -9073,11 +9324,16 @@ mod tests {
                 &Default::default(),
             )
             .expect("converted element");
-            let original = json!({"props":{
+            let original = json!({"tag":"div","props":{
                 "data-user-note":literal(json!("kept")),
                 "DATA-DUI-SCROLL-TOP":literal(json!("99"))
             }});
-            copy_static_document_evidence(&mut element, &[("/div[1]".into(), original)].into());
+            copy_static_document_evidence(
+                &mut element,
+                &[("/div[1]".into(), &original)].into(),
+                &[("/div[1]", "/div[1]")].into(),
+                true,
+            );
             let props = element["props"].as_object().expect("props");
             assert_eq!(props["data-user-note"], literal(json!("kept")));
             assert!(!props.contains_key("DATA-DUI-SCROLL-TOP"));

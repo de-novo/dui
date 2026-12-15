@@ -44,7 +44,7 @@ const location = {
 let nextId = 0;
 function convertNode(node: Json): Json | null {
   if (node.kind === "text") {
-    if (!String(node.value ?? "").trim()) return null;
+    if (!String(node.value ?? "")) return null;
     nextId += 1;
     return {
       kind: "text",
@@ -55,6 +55,7 @@ function convertNode(node: Json): Json | null {
   }
   if (node.kind !== "element") return null;
   nextId += 1;
+  const elementId = nextId;
   const props: Record<string, Json> = {};
   for (const [name, value] of Object.entries(node.attributes ?? {})) {
     if (name === "style") continue;
@@ -65,7 +66,7 @@ function convertNode(node: Json): Json | null {
   const children = (node.children ?? []).map((child: Json) => convertNode(child)).filter(Boolean);
   return {
     kind: "element",
-    id: `runtime-dom@${nextId}`,
+    id: `runtime-dom@${elementId}`,
     tag: node.tag,
     props,
     children,
