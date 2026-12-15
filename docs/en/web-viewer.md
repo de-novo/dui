@@ -88,6 +88,8 @@ The report separates screen and component inventory, local slots, settled text o
 
 For browserless layout reads, a single unconditional compiled `text-indent: 0` or `text-indent: 0px` declaration can establish zero indentation when its source matches the winning declaration on the executed HTML element. The model keeps the original style diagnostic. Competing or ambiguous sources and other layout uncertainties still block the affected measurements.
 
+Browserless reads can use a clipped vertical `display: -webkit-box` when the compiled winner is unambiguous and every line in a single inline flow fits within `-webkit-line-clamp`. The count includes inline objects and forced breaks such as `<br>`. Truncation, uncertain layout and mixed block content remain unverified. This uses the viewer’s line measurements and keeps the source diagnostics.
+
 ### Plan languages by path
 
 In a web manifest (`dui.json`), root-level `routeLocales` selects one language per exact pathname. It creates no routes. Query strings and fragments do not change the binding. Each value must be a language tag in `locales` if that list is nonempty. Unbound paths retain the usual language choices.

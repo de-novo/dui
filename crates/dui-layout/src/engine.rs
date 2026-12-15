@@ -109,6 +109,9 @@ pub struct NodeLayoutFacts {
     /// The inline contribution was isolated and the final grid contents were laid out.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub inline_size_contained: bool,
+    /// Complete inline flow for an unresolved block display. Measurement only.
+    #[serde(skip)]
+    pub unresolved_display_lines: Option<usize>,
     /// Resolved metrics of a textarea leaf, before native control sizing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub textarea_style: Option<TextStyle>,
@@ -3921,6 +3924,22 @@ fn inline_content_for_parts(
                     }
                     let element_display = keyword(&style.values, sm::StyleProperty::Display)
                         .unwrap_or_else(|| default_display(&element.tag));
+                    // An in-flow HTML break survives whitespace collapsing and
+                    // nowrap. It has no source text or glyph advance of its own.
+                    if element.tag.eq_ignore_ascii_case("br")
+                        && element_display == "inline"
+                        && !matches!(position, Some("absolute" | "fixed"))
+                        && !containing_item.is_some_and(|i| items[i].atomic)
+                    {
+                        chars.push(InlineChar {
+                            break_all: false,
+                            ch: '\n',
+                            item: containing_item,
+                            node_id: None,
+                            style: text_style(&style, env),
+                        });
+                        continue;
+                    }
                     let creates_item = containing_item.is_none()
                         || matches!(
                             element_display,
@@ -4257,7 +4276,8 @@ fn inline_content_for_parts(
     let mut pending_space: Option<InlineChar> = None;
     for mut part in chars {
         let preserve_spaces = matches!(part.style.white_space.as_str(), "pre" | "pre-wrap");
-        let preserve_newlines = preserve_spaces || part.style.white_space == "pre-line";
+        let preserve_newlines =
+            part.node_id.is_none() || preserve_spaces || part.style.white_space == "pre-line";
         if matches!(part.ch, '\n' | '\r') {
             if preserve_newlines {
                 if let Some(space) = pending_space.take() {
@@ -6183,6 +6203,14 @@ fn layout_inline_tokens(
 
     for (index, token) in tokens.iter().enumerate() {
         if token.hard_break {
+            // Leading and consecutive breaks each terminate a line, even
+            // if it contains no text. A trailing break starts no extra line.
+            if entries.is_empty() {
+                entries.push(InlineLineEntry {
+                    token: None,
+                    width: 0.0,
+                });
+            }
             close_line!();
             pending_space = 0.0;
             pending_space_token = None;
@@ -9046,6 +9074,50 @@ fn apply_multicol_postprocess(node: &mut BoxNode, facts: &BTreeMap<String, Multi
     }
 }
 
+// Text fragments alone miss lines consisting only of atomic inlines. For
+// an unrepresentable display, report the complete, unclipped line count
+// only when this block consists of one in-flow inline formatting context.
+fn unresolved_display_lines(builder: &Builder<'_>, record: &Record) -> Option<usize> {
+    if record.inline_tokens.is_empty()
+        || !record
+            .unresolved_values
+            .contains_key(&sm::StyleProperty::Display)
+        || record.display.as_deref() != Some("block")
+        || record.column_count.is_some()
+        || record.column_width.is_some()
+        || builder.tree.child_count(record.taffy) != 0
+        || !builder
+            .tree
+            .get_node_context(record.taffy)?
+            .float_rects
+            .is_empty()
+    {
+        return None;
+    }
+    let layout = builder.tree.layout(record.taffy).ok()?;
+    let width = layout_content_width(layout);
+    if !width.is_finite() || width <= 0.0 {
+        return None;
+    }
+    let height = record
+        .inline_tokens
+        .iter()
+        .map(|t| t.line_height)
+        .fold(0.0, f64::max);
+    let tokens = prepare_inline_tokens(
+        &record.inline_tokens,
+        Some(width),
+        record.inline_no_wrap,
+        &[],
+    );
+    let lines = layout_inline_tokens(&tokens, Some(width), record.inline_no_wrap, height, &[]);
+    (!lines.is_empty()
+        && lines
+            .iter()
+            .all(|line| line.width.is_finite() && line.width <= width + 0.001))
+    .then_some(lines.len())
+}
+
 fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
     let mut facts = builder.inline_facts.clone();
     for record in &builder.records {
@@ -9072,6 +9144,7 @@ fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
                     || record.translate_y.is_some(),
                 margin,
                 inline_item: None,
+                unresolved_display_lines: unresolved_display_lines(builder, record),
                 inline_size_contained: builder.contained.contains(&record.model_id),
                 textarea_style: if record.tag.as_deref() == Some("textarea") {
                     builder
@@ -9094,6 +9167,7 @@ fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
                     moved: false,
                     margin: EdgeSizes::default(),
                     inline_item: Some(item.atomic),
+                    unresolved_display_lines: None,
                     inline_size_contained: false,
                     textarea_style: None,
                 });
@@ -11692,6 +11766,41 @@ mod tests {
         let paragraph = box_by_id(&tree, "paragraph");
         let first = paragraph.text_lines.first().expect("first line");
         assert_eq!((first.x, first.y), (0.0, 24.0), "{paragraph:#?}");
+    }
+
+    #[test]
+    fn html_breaks_preserve_empty_lines_without_an_extra_trailing_line() {
+        use sm::StyleProperty as P;
+        for whitespace in ["normal", "nowrap"] {
+            let br = |id| sm::Node::Element(element(id, "br", vec![]));
+            let mut root = element(
+                "root",
+                "div",
+                vec![
+                    br("before"),
+                    text("a", "A"),
+                    br("first"),
+                    br("second"),
+                    text("b", "B"),
+                    br("end"),
+                ],
+            );
+            root.style.extend([
+                declaration(P::Width, px(200.0)),
+                declaration(P::LineHeight, px(20.0)),
+                declaration(P::WhiteSpace, keyword(whitespace)),
+            ]);
+            let tree = layout_test_tree(root);
+            let b = box_by_id(&tree, "root");
+            assert_eq!(
+                b.text_lines
+                    .iter()
+                    .map(|f| (f.line, f.text.as_str()))
+                    .collect::<Vec<_>>(),
+                [(1, "A"), (3, "B")]
+            );
+            assert_eq!(b.height, 80.0);
+        }
     }
 
     #[test]

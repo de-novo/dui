@@ -2879,6 +2879,61 @@ if (top === top) probe.setAttribute('data-top', String(probe.offsetTop));
 }
 
 #[test]
+fn legacy_clamp_only_allows_a_complete_inline_flow_within_the_limit() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        dir.path(),
+        r#"
+const sheet = document.createElement('style');
+sheet.textContent = [
+  '.case{position:fixed;top:0;left:0;width:240px}',
+  '.label{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:20px}',
+  '.horizontal{-webkit-box-orient:horizontal}',
+  '.other{zoom:2}',
+  '.narrow{width:32px}',
+  '.noclip{overflow:visible}',
+  '.one{-webkit-line-clamp:1}'
+].join('');
+document.head.appendChild(sheet);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+document.body.appendChild(root);
+for (const [extra, content] of [
+  ['', 'Short <span>label</span>'],
+  ['', 'First<br>Second'],
+  ['one', 'First<br>Second'],
+  ['narrow', 'one two three four five six'],
+  ['horizontal', 'Short'],
+  ['', 'First<div>block</div>'],
+  ['other', 'Short'],
+  ['noclip', 'Short'],
+  ['one', 'First<br><img width="10" height="10">']
+]) {
+  const panel = document.createElement('section');
+  panel.className = 'case';
+  panel.innerHTML = '<div class="label ' + extra + '">' + content + '</div>';
+  root.appendChild(panel);
+  void panel.firstElementChild.offsetHeight;
+}
+"#,
+    );
+    let out = dir.path().join("expanded.json");
+    let report = dir.path().join("report.json");
+    let (response, stderr) = run_execute_with_report(dir.path(), &out, &report);
+    assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+    let report = report_json(&report);
+    let reads = report["measurementReads"]["reads"]
+        .as_array()
+        .expect("measurements");
+    assert_eq!(reads.len(), 9);
+    assert_eq!(reads[0]["answer"], 20, "{reads:?}");
+    assert_eq!(reads[1]["answer"], 40, "{reads:?}");
+    for read in &reads[2..] {
+        assert_eq!(read["status"], "unknown", "{read}");
+    }
+}
+
+#[test]
 fn text_indent_reset_only_unblocks_proven_measurements() {
     for (indent, known) in [("0", true), ("0px", true), ("2em", false)] {
         let directory = tempfile::tempdir().expect("tempdir");
