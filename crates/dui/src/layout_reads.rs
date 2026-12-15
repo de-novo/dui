@@ -1689,10 +1689,49 @@ impl<'a> Context<'a> {
         value
     }
 
+    // CSS Text 4 § text-wrap-style guarantees the ordinary line count
+    // through five lines for balance. It does not guarantee their heights.
+    // Only compare complete, evenly spaced direct lines in the same style.
+    // Neither the glyph positions nor a nested inline is proven by this.
+    fn balanced_block_extent(node: &BoxNode, content: &str) -> bool {
+        let lines = &node.text_lines;
+        if !(2..=5).contains(&lines.len()) || !content.is_ascii() {
+            return false;
+        }
+        let style = &lines[0].style;
+        let Some(height) = style.line_height.filter(|h| h.is_finite() && *h > 0.0) else {
+            return false;
+        };
+        let content_height = node.height
+            - node.border.top
+            - node.border.bottom
+            - node.padding.top
+            - node.padding.bottom;
+        if style.white_space != "normal"
+            || !content_height.is_finite()
+            || (content_height - height * lines.len() as f64).abs() > EPSILON
+            || lines.iter().enumerate().any(|(n, line)| {
+                line.line != n
+                    || &line.style != style
+                    || line.text.trim().is_empty()
+                    || !line.y.is_finite()
+                    || !line.height.is_finite()
+                    || (line.y - lines[0].y - n as f64 * height).abs() > EPSILON
+                    || (line.height - height).abs() > EPSILON
+            })
+        {
+            return false;
+        }
+        lines
+            .iter()
+            .flat_map(|line| line.text.split_ascii_whitespace())
+            .eq(content.split_ascii_whitespace())
+    }
+
     // Balance and pretty choose among soft breaks, without adding break
-    // opportunities. Only use the layout engine's own direct, complete line.
+    // opportunities. Use only complete lines of direct text.
     // A folded inline, a clipped fragment or a descendant can reflow.
-    fn single_line_wrap_style(&self, id: &str, element: &sm::Element) -> bool {
+    fn wrap_style_preserves_box(&self, id: &str, element: &sm::Element) -> bool {
         let mut styles = element
             .unmodeled_style
             .iter()
@@ -1742,9 +1781,24 @@ impl<'a> Context<'a> {
             || node
                 .text_lines
                 .iter()
-                .any(|f| f.line != 0 || !f.width.is_finite() || !f.x.is_finite())
+                .any(|f| !f.width.is_finite() || !f.x.is_finite())
         {
             return false;
+        }
+        if node.text_lines.iter().any(|line| line.line != 0) {
+            return simple_css_keyword(&style.text).as_deref() == Some("balance")
+                && node.unresolved.is_empty()
+                && [
+                    sm::StyleProperty::ColumnCount,
+                    sm::StyleProperty::ColumnWidth,
+                ]
+                .into_iter()
+                .all(|p| style_value(element, p).is_none())
+                && element.unmodeled_style.iter().all(|s| {
+                    s.css_property == "text-wrap"
+                        || !dui_css::property_effects::classify(&s.css_property).affects_layout
+                })
+                && Self::balanced_block_extent(node, &content);
         }
         let rendered: String = node.text_lines.iter().map(|f| f.text.as_str()).collect();
         !rendered.is_empty() && rendered == content.trim_matches([' ', '\t', '\r', '\n', '\x0c'])
@@ -1996,7 +2050,7 @@ impl<'a> Context<'a> {
         let Some(entry) = self.elements.get(id) else {
             return out;
         };
-        if self.single_line_wrap_style(id, entry.element) {
+        if self.wrap_style_preserves_box(id, entry.element) {
             out.insert("text-wrap".to_owned());
         }
         // Never infer skipping from coordinates. Only an explicit visible
@@ -2241,6 +2295,56 @@ impl<'a> Context<'a> {
         (modeled || unresolved || unmodeled) && !self.float_inapplicable(id)
     }
 
+    fn flattened_contents(&self, id: &str) -> bool {
+        self.fact(id).is_none()
+            && !self.boxes.contains_key(id)
+            && self.style_keyword(id, sm::StyleProperty::Display) == Some("contents")
+    }
+
+    // A display:contents node contributes no box. Its DOM children may be
+    // items of a flex/grid grandparent, or blocks next to an outside sibling.
+    // Follow only wrappers that the engine actually removed, then check the
+    // two branches against the order in that same layout tree.
+    fn flattened_block_order(
+        &self,
+        parent: &str,
+        read_chain: &[String],
+        unknown_chain: &[String],
+    ) -> Option<bool> {
+        use sm::StyleProperty as P;
+        let mut container = parent;
+        while self.flattened_contents(container) {
+            container = self.elements.get(container)?.parent.as_deref()?;
+        }
+        let node = self.boxes.get(container)?;
+        if !matches!(self.display(container), Some("block" | "flow-root"))
+            || !horizontal_axis(&self.elements, container)
+            || display_unresolved(Some(node))
+            || [P::ColumnCount, P::ColumnWidth]
+                .into_iter()
+                .any(|p| style_value(self.elements[container].element, p).is_some())
+        {
+            return None;
+        }
+        let index = |chain: &[String]| {
+            let end = chain.iter().position(|id| id == container)?;
+            let item = chain[..end]
+                .iter()
+                .rev()
+                .find(|id| !self.flattened_contents(id))?;
+            if self.box_parents.get(item)?.as_str() != container
+                || !self.display(item).is_some_and(Self::block_level)
+                || display_unresolved(self.boxes.get(item).copied())
+                || !self.in_flow(item)
+                || self.may_float(item)
+            {
+                return None;
+            }
+            node.children.iter().position(|child| child.id == *item)
+        };
+        Some(index(read_chain)? < index(unknown_chain)?)
+    }
+
     /// Whether an unknown box in the `unknown_item` subtree can affect the `read_item`
     /// subtree when the two are sibling children of `parent`. Block flow is ordered: a
     /// later in-flow block sibling cannot move an earlier one (CSS 2.1 §9.4.1 and §10).
@@ -2410,6 +2514,13 @@ impl<'a> Context<'a> {
             };
             if unknown_item == *read_item {
                 continue;
+            }
+            if [parent.as_str(), &unknown_item, read_item]
+                .into_iter()
+                .any(|item| self.flattened_contents(item))
+            {
+                return self.flattened_block_order(&parent, &read_chain, &unknown_chain)
+                    != Some(true);
             }
             // Only skip the edge between distinct items. An unknown on
             // either item itself, the grid or a shared ancestor still counts.
