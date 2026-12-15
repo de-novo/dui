@@ -2442,6 +2442,80 @@ fn inline_subtree_has_block(
         .any(|child| inline_subtree_node_has_block(child, inherited, env))
 }
 
+// CSS 2.1 §9.4.2, §10.3.9. A sole full-line inline block is atomic to
+// its parent, but its own text still wraps in the allocated content box.
+// Give it a layout node so the intrinsic pass and final pass use the same
+// child tree. Keep mixed lines and baseline-dependent items in the line
+// formatter. The middle-aligned box must cover the parent's line strut.
+fn fills_inline_line(
+    children: &[sm::Node],
+    parent: &ComputedStyle,
+    env: LayoutEnvironment,
+) -> bool {
+    use sm::StyleProperty as P;
+    let [sm::Node::Element(item)] = children else {
+        return false;
+    };
+    if replaced_element_tag(&item.tag)
+        || !item.style.iter().any(|d| d.property == P::Width)
+        || !item
+            .children
+            .iter()
+            .any(|node| !node_text(node).trim().is_empty())
+    {
+        return false;
+    }
+    let (style, display) = element_inline_display(item, parent, env);
+    let values = &style.values;
+    if display != "inline-block"
+        || keyword(values, P::BoxSizing) != Some("border-box")
+        || keyword(values, P::VerticalAlign) != Some("middle")
+        || !matches!(
+            keyword(values, P::Position),
+            None | Some("static" | "relative")
+        )
+        || !matches!(
+            values.get(&P::Width),
+            Some(sm::StyleValue::Length {
+                value: 100.0,
+                unit: sm::LengthUnit::Percent
+            })
+        )
+        || [
+            P::MaxWidth,
+            P::MinWidth,
+            P::Height,
+            P::MaxHeight,
+            P::AspectRatio,
+        ]
+        .iter()
+        .any(|p| values.contains_key(p))
+        || [P::MarginStart, P::MarginEnd, P::MarginTop, P::MarginBottom]
+            .iter()
+            .any(|p| {
+                !matches!(
+                    values.get(p),
+                    None | Some(sm::StyleValue::Length { value: 0.0, .. })
+                )
+            })
+        || !item.children.iter().all(|n| inline_level(n, &style, env))
+    {
+        return false;
+    }
+    let outer = text_style(parent, env);
+    let inner = text_style(&style, env);
+    // Match inline_entries_line_height: a single middle-aligned item
+    // fills the line if its extent already covers the line-height floor.
+    outer.line_height.is_some()
+        && inner.line_height.is_some()
+        && effective_line_height(&inner)
+            + [P::PaddingTop, P::PaddingBottom]
+                .into_iter()
+                .filter_map(|p| non_percent_style_length_px(values.get(&p), env, inner.font.size))
+                .sum::<f64>()
+            >= effective_line_height(&outer)
+}
+
 fn inline_level(node: &sm::Node, inherited: &ComputedStyle, env: LayoutEnvironment) -> bool {
     match node {
         sm::Node::Text(_) => true,
@@ -5869,10 +5943,14 @@ impl<'a> Builder<'a> {
                 return children;
             }
         }
-        let inline_group = matches!(
-            display,
-            "block" | "inline-block" | "inline" | "table-cell" | "table-caption"
-        ) && !element.children.is_empty()
+        let full_line =
+            display == "block" && fills_inline_line(&element.children, &style, self.env);
+        let inline_group = !full_line
+            && matches!(
+                display,
+                "block" | "inline-block" | "inline" | "table-cell" | "table-caption"
+            )
+            && !element.children.is_empty()
             && element
                 .children
                 .iter()
@@ -5990,7 +6068,7 @@ impl<'a> Builder<'a> {
             )
         ) {
             children.extend(self.build_table_children(element, &style));
-        } else if role == Some(TableRole::Row) {
+        } else if role == Some(TableRole::Row) || full_line {
             for child in &element.children {
                 children.extend(self.build_node(child, &style, child_parent_placeholder));
             }
@@ -10792,6 +10870,125 @@ mod tests {
         assert!(!tokens[0].space);
         assert!(!tokens[1].space);
         assert!(tokens[0].width < tokens[0].width + tokens[1].width);
+    }
+
+    fn full_line_control(width: f64, white_space: &str) -> sm::Element {
+        use sm::StyleProperty as P;
+        let mut icon = displayed(element("icon", "svg", vec![]), "inline-block");
+        icon.style.extend([
+            declaration(P::Width, px(16.0)),
+            declaration(P::Height, px(16.0)),
+            declaration(P::VerticalAlign, keyword("middle")),
+            declaration(P::MarginEnd, px(4.0)),
+        ]);
+        let mut control = displayed(
+            element(
+                "control",
+                "button",
+                vec![
+                    sm::Node::Element(icon),
+                    text("caption", " Sign in by email"),
+                ],
+            ),
+            "inline-block",
+        );
+        control.style.extend([
+            declaration(P::Width, length(100.0, sm::LengthUnit::Percent)),
+            declaration(P::BoxSizing, keyword("border-box")),
+            declaration(P::VerticalAlign, keyword("middle")),
+            declaration(P::WhiteSpace, keyword(white_space)),
+            declaration(P::OverflowWrap, keyword("break-word")),
+            declaration(P::TextAlign, keyword("center")),
+            declaration(P::PaddingStart, px(12.0)),
+            declaration(P::PaddingEnd, px(12.0)),
+            declaration(P::PaddingTop, px(8.0)),
+            declaration(P::PaddingBottom, px(8.0)),
+        ]);
+        let mut parent = element("column", "div", vec![sm::Node::Element(control)]);
+        parent.style.extend([
+            declaration(P::Width, px(width)),
+            declaration(P::LineHeight, px(24.0)),
+        ]);
+        parent
+    }
+
+    #[test]
+    fn full_line_inline_block_wraps_inside_the_allocated_box() {
+        for (width, space, height) in [
+            (163.0, "normal", 64.0),
+            (222.0, "normal", 40.0),
+            (163.0, "nowrap", 40.0),
+        ] {
+            let tree = layout_test_tree(full_line_control(width, space));
+            let button = box_by_id(&tree, "control");
+            let icon = box_by_id(&tree, "icon");
+            assert_eq!((button.width, button.height), (width, height), "{button:?}");
+            assert_eq!(box_by_id(&tree, "column").height, height);
+            assert_eq!((icon.width, icon.height), (16.0, 16.0));
+            assert!(button.text_lines.iter().any(|f| f.text.contains("email")));
+            if space == "normal" {
+                assert!(
+                    button
+                        .text_lines
+                        .iter()
+                        .all(|f| f.x >= 12.0 && f.x + f.width <= width - 12.0 + 0.01),
+                    "{button:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn full_line_inline_block_preserves_long_words_across_emergency_breaks() {
+        let mut parent = full_line_control(110.0, "normal");
+        let sm::Node::Element(control) = &mut parent.children[0] else {
+            panic!("missing control")
+        };
+        let label = "LongUnbrokenAccountIdentifier";
+        control.children[1] = text("caption", label);
+        let tree = layout_test_tree(parent);
+        let button = box_by_id(&tree, "control");
+        assert!(button.height > 64.0);
+        assert_eq!(
+            button
+                .text_lines
+                .iter()
+                .map(|f| f.text.as_str())
+                .collect::<String>(),
+            label
+        );
+        assert!(
+            button.text_lines.iter().all(|f| f.x + f.width <= 98.01),
+            "{button:?}"
+        );
+    }
+
+    #[test]
+    fn full_line_inline_block_keeps_mixed_or_constrained_boxes_atomic() {
+        use sm::StyleProperty as P;
+        for (prop, value) in [
+            (P::Width, keyword("auto")),
+            (P::Width, length(50.0, sm::LengthUnit::Percent)),
+            (P::BoxSizing, keyword("content-box")),
+            (P::VerticalAlign, keyword("baseline")),
+            (P::Position, keyword("absolute")),
+            (P::MaxWidth, px(100.0)),
+            (P::MarginStart, px(3.0)),
+            (P::Height, px(40.0)),
+        ] {
+            let mut parent = full_line_control(163.0, "normal");
+            let sm::Node::Element(control) = &mut parent.children[0] else {
+                panic!("missing control")
+            };
+            control.style.retain(|d| d.property != prop);
+            control.style.push(declaration(prop, value));
+            let tree = layout_test_tree(parent);
+            assert_eq!(box_by_id(&tree, "control").height, 40.0, "{prop:?}");
+        }
+        let mut parent = full_line_control(163.0, "normal");
+        parent.children.push(text("suffix", " after"));
+        let tree = layout_test_tree(parent);
+        assert_eq!(box_by_id(&tree, "control").height, 40.0);
     }
 
     #[test]
