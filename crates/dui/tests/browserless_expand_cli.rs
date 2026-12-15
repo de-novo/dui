@@ -6012,6 +6012,98 @@ mount.append(shell);
 }
 
 #[test]
+fn fetch_inline_data_keeps_response_bytes_and_redacts_network_records() {
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_fixture(
+        root,
+        r#"
+const main = document.body.appendChild(document.createElement('main'));
+main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const result = main.appendChild(document.createElement('p'));
+result.id = 'inline-result';
+const controller = new AbortController();
+controller.abort();
+const binary = 'data:application/octet-stream;base64,AP8B';
+const rejected = p => p.then(() => 'accepted', err => err.name);
+Promise.all([
+  fetch(new Request(binary + '#private-fragment')),
+  fetch('data:text/plain;charset=utf-8,hello%20%E4%B8%96%E7%95%8C'),
+  fetch('data:,override-secret').then(r => r.text()),
+  rejected(fetch('data:,failure-secret')),
+  rejected(fetch('data:;base64,invalid%')),
+  rejected(fetch('data:,aborted-secret', { signal: controller.signal })),
+]).then(async ([r, text, override, failure, malformed, aborted]) => {
+  const clone = r.clone();
+  const checks = [r.ok, r.status === 200, r.type === 'basic', r.url === binary,
+    clone.url === binary, clone.type === 'basic',
+    r.headers.get('content-type') === 'application/octet-stream',
+    new Uint8Array(await clone.arrayBuffer()).join(',') === '0,255,1',
+    override === 'declared', failure === 'TypeError', await text.text() === 'hello 世界', malformed === 'TypeError', aborted === 'AbortError'];
+  result.textContent = checks.every(Boolean) ? 'passed' : checks.join(',');
+});
+fetch('data:,post-secret', {method:'POST', body:'payload'});
+fetch('data:,large-secret' + 'a'.repeat(1048576));
+fetch('data:,pending-secret');
+fetch('/unanswered');
+"#,
+    );
+    let inputs_path = root.join("inputs.json");
+    let mut inputs = report_json(&inputs_path);
+    inputs["states"]["default"]["execution"]["resources"] = serde_json::json!({
+        "data:,override-secret": {"body":"declared","contentType":"text/plain"}
+    });
+    inputs["states"]["default"]["environment"]["resources"] = serde_json::json!({
+        "data:,failure-secret": "failed",
+        "data:,pending-secret": "unknown"
+    });
+    fs::write(inputs_path, inputs.to_string()).expect("inputs");
+    let path = root.join("report.json");
+    let out = root.join("expanded.json");
+    let (response, stderr) = run_execute_with_report(root, &out, &path);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let expanded = fs::read_to_string(out).expect("expanded");
+    assert_eq!(
+        expanded_text_by_id(&expanded, "src/routes/login.tsx#LoginCard", "inline-result")
+            .expect("result"),
+        "passed"
+    );
+    let network = &report_json(&path)["network"];
+    for (kind, count) in [("answered", 2), ("failed", 3), ("pending", 3)] {
+        let rows = network[kind].as_array().expect("network records");
+        assert_eq!(
+            rows.iter()
+                .filter(|r| r["source"] == "inline" && r["url"] == "data:")
+                .count(),
+            count
+        );
+    }
+    assert!(
+        network["pending"]
+            .as_array()
+            .expect("pending")
+            .iter()
+            .any(|r| r["url"]
+                .as_str()
+                .is_some_and(|u| u.ends_with("/unanswered")))
+    );
+    let serialized = network.to_string();
+    for private in [
+        "AP8B",
+        "hello",
+        "invalid%",
+        "secret",
+        "payload",
+        "private-fragment",
+    ] {
+        assert!(!serialized.contains(private));
+    }
+}
+
+#[test]
 fn fetch_api_classes_and_controlled_fetch_return_standard_instances() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_fixture(
