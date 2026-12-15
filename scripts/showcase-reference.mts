@@ -171,8 +171,19 @@ function serveBuild(
 }
 
 // Runs in the isolated page. Only counts and the route leave the browser.
-function measureViewport() {
+function measureViewport(chartCount?: number) {
   if (document.readyState !== "complete" || document.fonts.status !== "loaded") return null;
+  if (chartCount) {
+    const charts = document.body.querySelectorAll("canvas");
+    if (charts.length !== chartCount) return null;
+    const chart = charts[0];
+    const rect = chart.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    if (rect.top < 0 || rect.bottom > innerHeight) {
+      chart.scrollIntoView({ block: "center", behavior: "instant" });
+      return null;
+    }
+  }
   const elements = Array.from(document.body.querySelectorAll("*"));
   const visible = elements.filter((el) => {
     const r = el.getBoundingClientRect();
@@ -249,7 +260,7 @@ async function capture(
     const measure = async () => {
       const answer = await call("Runtime.evaluate", {
         returnByValue: true,
-        expression: `(${measureViewport.toString()})()`,
+        expression: `(${measureViewport.toString()})(${project.chartCount ?? 0})`,
       });
       return (answer.result as { value?: ReturnType<typeof measureViewport> }).value;
     };

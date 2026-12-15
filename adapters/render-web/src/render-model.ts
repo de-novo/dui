@@ -67,6 +67,24 @@ async function main(): Promise<void> {
     if (served) await navigateExecuted(cdp, page, served, html, modelDirectory);
     else await cdp.navigate(page, pathToFileURL(htmlPath).href);
     await cdp.evaluate(page, "window.__duiRenderSettled ?? Promise.resolve(true)", true);
+    const chartCount = option("--require-charts");
+    if (chartCount !== undefined) {
+      const count = Number(chartCount);
+      if (!Number.isInteger(count) || count < 1 || count > 8)
+        throw new Error("Invalid chart count");
+      const ready = await cdp.evaluate(
+        page,
+        `(() => {
+        const charts = [...document.querySelectorAll('canvas[data-dui-canvas-status="recorded"]')];
+        if (charts.length !== ${count}) return false;
+        const chart = charts[0];
+        const rect = chart.getBoundingClientRect();
+        if (rect.top < 0 || rect.bottom > innerHeight) chart.scrollIntoView({block:"center",behavior:"instant"});
+        return charts.every(c => c.getBoundingClientRect().width && c.getBoundingClientRect().height);
+      })()`,
+      );
+      if (!ready) throw new Error("Expected recorded Canvas 2D frames are missing");
+    }
     if (scrollX !== 0 || scrollY !== 0)
       await cdp.evaluate(page, `window.scrollTo(${scrollX}, ${scrollY})`, true);
     await cdp.evaluate(

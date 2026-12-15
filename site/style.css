@@ -496,6 +496,38 @@ dialog::backdrop {
   margin-bottom: 18px;
 }
 
+.chart-replay {
+  scroll-margin-top: 80px;
+  margin-bottom: 16px;
+}
+
+.chart-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-block: 16px;
+}
+
+.chart-pair figure { margin: 0; min-width: 0; }
+.chart-pair figcaption { margin-bottom: 8px; font-weight: 600; }
+.chart-pair picture {
+  display: block;
+  padding: 12px;
+  border-radius: 8px;
+  background: white;
+}
+
+.chart-pair img {
+  display: block;
+  margin-inline: auto;
+  max-width: 100%;
+  height: auto;
+}
+
+@media (max-width: 760px) {
+  .chart-pair { grid-template-columns: 1fr; }
+}
+
 .oss-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));

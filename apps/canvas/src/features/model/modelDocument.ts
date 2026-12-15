@@ -2365,7 +2365,8 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
         canvasStatus?.kind === "literal" &&
         canvasStatus.value === "recorded"
       ) {
-        const frame = replayCanvasFrame(doc, n.props, canvasBudget);
+        // Detached HTML documents have no font environment for Canvas text.
+        const frame = replayCanvasFrame(document, n.props, canvasBudget);
         if (frame) {
           // Both inert documents are serialized. Only locally generated PNG bytes survive.
           const image = doc.createElement("img");

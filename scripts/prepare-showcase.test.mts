@@ -82,6 +82,9 @@ test("catalog rejects duplicate identities, ambiguous origins, invalid pins and 
     { route: "/\\example.invalid" },
     { install: ["anything"] },
     { build: [] },
+    { chartCount: 0 },
+    { chartCount: 1.5 },
+    { chartCount: 9 },
   ])
     assert.throws(() => validateProjects([{ ...sample, ...invalid }]), /Invalid/);
   assert.throws(() => validateProjects([sample, { ...sample, port: 12340 }]), /duplicate/);

@@ -372,6 +372,8 @@ node --test scripts/*showcase*.test.mts
 node scripts/showcase-site.mts --check
 ```
 
+Set `chartCount` on a comparison entry to require 1–8 Canvas 2D surfaces. The original capture waits for that count and brings the first chart into view if necessary. Reconstruction opts into `--execute-canvas-frame --execute-virtual-clock` and refuses a missing recorded chart. A gallery extract labelled as chart only compares the two canvas bitmaps at their original sizes. It does not certify the surrounding page or replace the full-screen capture gate.
+
 Inspect both widths for private data, missing content and license restrictions before publishing. A tracked change blocks packaging unless its exact diff has been reviewed and approved with `--accept-tracked-diff`. Keep the work directory outside the repository. Pages copies only the approved PNGs, comparison metadata and license for each comparison. Run `npm run build:pages-demo` and `npm run verify:pages-demo` in a clean checkout. The gate verifies the stored pairs and exercises both sizes without rebuilding comparison-only applications.
 
 ### Saved application canvases

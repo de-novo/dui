@@ -381,6 +381,8 @@ node --test scripts/*showcase*.test.mts
 node scripts/showcase-site.mts --check
 ```
 
+比较条目中的 `chartCount` 指定必须存在的 1–8 个 Canvas 2D 画布。原始捕获会等待指定数量，必要时滚动到第一个图表。重建启用 `--execute-canvas-frame --execute-virtual-clock`，缺少已记录的图表时拒绝重建。图库中仅展示图表的示例按原始尺寸比较两张画布位图。它不验证周围页面，也不替代全屏捕获检查。
+
 发布前检查两种尺寸是否存在私人数据、内容缺失和许可证限制。若受跟踪的文件发生变化，需要审查具体差异并通过 `--accept-tracked-diff` 批准其哈希才能打包。工作目录应放在仓库外。Pages 仅复制获批的对比 PNG、元数据和许可证。在干净的检出目录运行 `npm run build:pages-demo` 和 `npm run verify:pages-demo`。验证过程检查已保存的配对和两种尺寸，无需重新构建仅供对比的应用。
 
 ### 已保存的应用画布

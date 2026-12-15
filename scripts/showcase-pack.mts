@@ -125,6 +125,10 @@ export function match(
     digest(b.initialHtmlSha256),
     "Different initial documents",
   );
+  if (spec.chartCount) {
+    assert.equal(b.status, "rendered", "Charts require a rendered comparison");
+    assert.equal(b.mode, "execute", "Charts require execution");
+  }
   if (b.status === "rendered") {
     assert(b.source === "project-map" || b.source === "served-document");
     assert(b.mode === "execute" || b.mode === "static");
@@ -176,6 +180,7 @@ export function checkPack(spec: ShowcaseProject, dir: string): Comparison {
     assert(count(f.visible) >= 3 && count(f.nodes) >= 10 && f.nodes >= f.visible);
     if (f.reason) assert.match(f.reason, /^[a-z0-9-]+$/);
     const r = f.reconstruction;
+    if (spec.chartCount) assert.equal(r?.mode, "execute", "Charts require execution");
     if (!r) {
       assert(f.reason && /^[a-z0-9-]+$/.test(f.reason));
       continue;

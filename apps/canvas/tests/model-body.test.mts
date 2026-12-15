@@ -131,6 +131,10 @@ class FakeElement {
     this.children = value ? [value] : [];
   }
 
+  getAttribute(name: string) {
+    return this.attrs.get(name) ?? null;
+  }
+
   setAttribute(name: string, value: string) {
     if (name === "class") this.className = value;
     else this.attrs.set(name, value);
@@ -229,6 +233,42 @@ function modelWithRoot(root: ModelNode, documentStyle?: Model["documentStyle"]):
     components: [{ id: "src/Page.tsx#Page", name: "Page", root }],
   };
 }
+
+test("both documents replay recorded text on a canvas with a live font environment", () => {
+  const model = modelWithRoot({
+    id: "series",
+    kind: "element",
+    tag: "canvas",
+    props: {
+      "data-dui-canvas-status": { kind: "literal", value: "recorded" },
+      "data-dui-canvas-frame": {
+        kind: "literal",
+        value: { version: 1, width: 80, height: 40, commands: [["fillText", "March", 4, 16]] },
+      },
+    },
+  });
+  const calls: unknown[][] = [];
+  withMockDom(() => {
+    Object.assign(document, {
+      createElement(tag: string) {
+        assert.equal(tag, "canvas");
+        return {
+          getContext: () => ({
+            fillText(...args: unknown[]) {
+              calls.push(args);
+            },
+          }),
+          toDataURL: () => "data:image/png;base64,test",
+        };
+      },
+    });
+    drawModel(model, "src/Page.tsx#Page", { width: 390 });
+  });
+  assert.deepEqual(calls, [
+    ["March", 4, 16],
+    ["March", 4, 16],
+  ]);
+});
 
 test("safeModelElementTag maps body to a safe div container and rejects document and unknown tags", () => {
   assert.equal(safeModelElementTag("body"), "div");

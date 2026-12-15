@@ -142,6 +142,20 @@
     "notice": "./demo/archive/svelte-vite-takeka/LICENSE"
   },
   {
+    "key": "coreui-charts",
+    "name": "CoreUI · Charts",
+    "project": "coreui/coreui-free-angular-admin-template",
+    "repo": "https://github.com/coreui/coreui-free-angular-admin-template",
+    "commit": "d4a8a0365648e44f139c9cfb90969e96c1b89752",
+    "license": "MIT",
+    "licenseSha256": "a1cdf5545c0999ba9618cf72799463da2ea867958edc16e74eb7b5ba78c7eed7",
+    "copyright": "Copyright (c) 2017-2026 creativeLabs Łukasz Holeczek",
+    "route": "/#/charts",
+    "stack": "Angular 22",
+    "canvas": false,
+    "notice": "./demo/archive/coreui-charts/LICENSE"
+  },
+  {
     "key": "angular-coreui",
     "name": "CoreUI",
     "project": "coreui/coreui-free-angular-admin-template",
