@@ -56,7 +56,13 @@ function example(apps = 1, screens = 1) {
       }
     }
     plan.projects.push({ ...project, repository: "org/" + app, screens: targets });
-    report.projects.push({ ...project, inventory });
+    report.projects.push({
+      ...project,
+      inputEvidenceVersion: 1,
+      inputsHash: null,
+      inputAssetsHash: null,
+      inventory,
+    });
   }
   const initial = evaluate(plan, [report]);
   const proof: Raw = {
@@ -219,4 +225,25 @@ test("observer and time diagnostics keep the screen uncertain without inventing 
   assert.equal(result.checks.criticalMissing.actual, 0);
   proof.cases[0].criticalMissing = 6;
   assert.equal(evaluate(plan, [report], proof).checks.criticalMissing.status, "fail");
+});
+
+test("release cases require exact effective input and file-backed asset identities", () => {
+  const { plan, report } = example();
+  const actual = report.projects[0];
+  const expected = plan.projects[0];
+  delete actual.inputEvidenceVersion;
+  assert.equal(evaluate(plan, [report]).replay.unmeasured, 3);
+  actual.inputEvidenceVersion = 1;
+  actual.inputsHash = hash("sibling");
+  assert.equal(evaluate(plan, [report]).replay.unmeasured, 3);
+  expected.inputsHash = actual.inputsHash;
+  assert.equal(evaluate(plan, [report]).replay.executed, 3);
+  actual.inputAssetsHash = hash("data");
+  assert.equal(evaluate(plan, [report]).replay.unmeasured, 3);
+  expected.inputAssetsHash = actual.inputAssetsHash;
+  assert.equal(evaluate(plan, [report]).replay.executed, 3);
+  expected.inputAssetsHash = hash("other");
+  assert.equal(evaluate(plan, [report]).replay.unmeasured, 3);
+  delete expected.inputsHash;
+  assert.throws(() => evaluate(plan, [report]), /Expected project/);
 });

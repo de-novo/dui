@@ -1,9 +1,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { realpathSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from "node:fs";
+import {
+  symlinkSync,
+  realpathSync,
+  mkdtempSync,
+  mkdirSync,
+  writeFileSync,
+  rmSync,
+  readFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { assess, collect, plan, summarize } from "./viewer-coverage.mts";
+import { assess, collect, inputEvidence, plan, summarize } from "./viewer-coverage.mts";
 import { digest, replay, replayArgs } from "./viewer-replay.mts";
 
 const app = { id: "sample", map: "map.json", language: "en" };
@@ -559,7 +567,8 @@ test("bounded workers retain plan order, invalidate changed evidence and never f
   put("browserless-next/index.html", "build");
   put("asset-a.ttf", "font");
   put("snapshot.json", {});
-  put("inputs.json", { privateValue: "never serialize" });
+  put("photo.bin", "image");
+  put("inputs.json", { privateValue: "never serialize", assets: { photo: { file: "photo.bin" } } });
   put("map.json", { output: root, cells });
   put("source-model.json", { screens: [page], components: [{ id: "root", root: {} }] });
   const project = {
@@ -620,6 +629,7 @@ test("bounded workers retain plan order, invalidate changed evidence and never f
     "bin",
     "asset-a.ttf",
     "inputs.json",
+    "photo.bin",
     "browserless-next/index.html",
     "snapshot.json",
     "source-model.json",
@@ -676,4 +686,91 @@ echo '{"execution":{"status":"executed"}}'
   const result = await replay(binary, model, item.job);
   assert.equal(result.status, "executed");
   assert.equal(digest(root), before);
+});
+
+test("published input digests follow automatic selection and explicit precedence", async (t) => {
+  const root = mkdtempSync(join(tmpdir(), "viewer-input-proof-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const put = (name: string, data: unknown) =>
+    writeFileSync(join(root, name), JSON.stringify(data));
+  mkdirSync(join(root, "browserless-next"));
+  put("browserless-next/index.html", "app");
+  put("map.json", { output: root, cells });
+  put("source-model.json", { screens: [page], components: [{ id: "root", root: {} }] });
+  put("spec.json", { apps: [app] });
+  const file = join(root, "spec.json");
+  const sibling = join(root, "source-inputs.json");
+  const seen = new Set<string | undefined>();
+  const skip: Parameters<typeof collect>[2] = async (_, _model, job, _root, environment) => {
+    seen.add(environment?.inputs);
+    return { job, elapsedMs: 0, status: "failed", details: null };
+  };
+  const absent = await collect(file, {}, skip);
+  assert.equal(absent.projects[0].inputsHash, null);
+  assert.deepEqual([...seen], [undefined]);
+  put("private-photo.bin", "private-content");
+  put("source-inputs.json", {
+    assets: {
+      photo: { file: "private-photo.bin" },
+      inline: { value: "not a file", file: "absent" },
+    },
+  });
+  seen.clear();
+  const implicit = await collect(file, {}, skip);
+  assert.deepEqual([...seen], [sibling]);
+  assert.equal(implicit.projects[0].inputEvidenceVersion, 1);
+  const before = inputEvidence(sibling);
+  assert.match(before.inputsHash!, /^[a-f0-9]{64}$/);
+  assert.match(before.inputAssetsHash!, /^[a-f0-9]{64}$/);
+  assert.equal(implicit.projects[0].inputsHash, before.inputsHash);
+  assert.equal(implicit.projects[0].inputAssetsHash, before.inputAssetsHash);
+  assert.doesNotMatch(JSON.stringify(implicit), /private-photo|private-content/);
+  put("private-photo.bin", "replaced");
+  const changed = await collect(file, {}, skip);
+  assert.equal(changed.projects[0].inputsHash, before.inputsHash);
+  assert.notEqual(changed.projects[0].inputAssetsHash, before.inputAssetsHash);
+  await assert.rejects(
+    collect(file, {}, async (_, _model, job) => {
+      put("private-photo.bin", "during replay");
+      return { job, elapsedMs: 0, status: "failed", details: null };
+    }),
+    /inputs changed/,
+  );
+  put("override.json", { assets: {} });
+  put("spec.json", { apps: [{ ...app, inputs: "override.json" }] });
+  seen.clear();
+  const explicit = await collect(file, {}, skip);
+  const override = realpathSync(join(root, "override.json"));
+  assert.deepEqual([...seen], [override]);
+  assert.equal(explicit.projects[0].inputsHash, inputEvidence(override).inputsHash);
+  assert.equal(explicit.projects[0].inputAssetsHash, null);
+  put("spec.json", { apps: [app] });
+  rmSync(sibling);
+  await assert.rejects(
+    collect(file, {}, async (_, _model, job) => {
+      put("source-inputs.json", {});
+      return { job, elapsedMs: 0, status: "failed", details: null };
+    }),
+    /inputs changed/,
+  );
+});
+
+test("input bundles have portable content identities and reject links escaping the bundle", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "viewer-asset-proof-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const bundle = (name: string) => {
+    const path = join(root, name);
+    mkdirSync(path);
+    writeFileSync(join(path, "blob"), "same");
+    const input = join(path, "inputs.json");
+    writeFileSync(input, JSON.stringify({ assets: { a: { file: "blob" } } }));
+    return input;
+  };
+  const a = bundle("one"),
+    b = bundle("two");
+  assert.deepEqual(inputEvidence(a), inputEvidence(b));
+  const blob = join(root, "two", "blob");
+  rmSync(blob);
+  symlinkSync(join(root, "one", "blob"), blob);
+  assert.throws(() => inputEvidence(b), /inside its archive/);
 });

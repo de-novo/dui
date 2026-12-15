@@ -190,6 +190,7 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
         digest(p.build) &&
         digest(p.modelHash) &&
         (p.inputsHash == null || digest(p.inputsHash)) &&
+        (p.inputAssetsHash == null || (digest(p.inputsHash) && digest(p.inputAssetsHash))) &&
         (p.originHash == null || digest(p.originHash)) &&
         typeof p.revision === "string" &&
         /^[a-f0-9]{40}$/.test(p.revision) &&
@@ -204,7 +205,9 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
       source.build === p.build &&
       source.revision === p.revision &&
       source.modelHash === p.modelHash &&
-      (source.inputsHash ?? null) === (p.inputsHash ?? null) &&
+      source.inputEvidenceVersion === 1 &&
+      source.inputsHash === (p.inputsHash ?? null) &&
+      source.inputAssetsHash === (p.inputAssetsHash ?? null) &&
       (source.originHash ?? null) === (p.originHash ?? null);
     const inventory = new Map<string, RecordData[]>();
     if (bound)

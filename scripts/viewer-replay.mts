@@ -40,6 +40,11 @@ export function digest(root: string) {
   visit(root);
   return h.digest("hex");
 }
+export function selectedInputs(model: string, override?: string) {
+  const sibling = join(dirname(model), "source-inputs.json");
+  return override ?? (existsSync(sibling) ? sibling : undefined);
+}
+
 export type ReplayEnvironment = { origin?: string; inputs?: string };
 export function replayArgs(
   model: string,
@@ -90,8 +95,7 @@ export async function replay(
       if (!file.isFile()) throw new Error("Expected regular archive files");
       copyFileSync(join(archive, file.name), join(home, file.name));
     }
-    const sibling = join(archive, "source-inputs.json");
-    const inputs = environment?.inputs ?? (existsSync(sibling) ? sibling : undefined);
+    const inputs = selectedInputs(model, environment?.inputs);
     const artifact = root ?? join(archive, "browserless-next");
     // Archived route shells use paths relative to the model directory.
     // Keep the build as the same read-only input used by --execute-root.

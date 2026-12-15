@@ -2,8 +2,8 @@
 // transition are three different observations.
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, realpathSync, readdirSync, statSync } from "node:fs";
-import { delimiter, dirname, join, resolve } from "node:path";
-import { digest, replay, type Job } from "./viewer-replay.mts";
+import { delimiter, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { digest, replay, selectedInputs, type Job } from "./viewer-replay.mts";
 
 type Raw = Record<string, any>;
 type Expectation = {
@@ -538,7 +538,7 @@ function toolIdentity(binary: string) {
   }
 }
 
-function sidecars(archive: string, inputs?: string) {
+function sidecars(archive: string) {
   const files = readdirSync(archive)
     .filter((file) => file.startsWith("asset-") || file === "snapshot.json")
     .sort();
@@ -546,24 +546,44 @@ function sidecars(archive: string, inputs?: string) {
   const metadata = existsSync(snapshot) ? read(snapshot) : null;
   const manifest =
     metadata?.projectRoot && join(metadata.projectRoot, metadata.app || "", "dui.json");
-  const inputFile = inputs ?? join(archive, "source-inputs.json");
-  const parameters = existsSync(inputFile) ? read(inputFile) : null;
-  const assets = Object.values<Raw>(parameters?.assets ?? {}).flatMap((asset) => {
-    if (asset?.value !== undefined || typeof asset?.file !== "string") return [];
-    if (
-      asset.file.startsWith("/") ||
-      asset.file.includes("\\") ||
-      asset.file.split("/").includes("..")
-    )
-      throw new Error("Input asset must stay inside its archive");
-    return [join(dirname(inputFile), asset.file)];
-  });
   const paths = [
     ...files.map((file) => join(archive, file)),
     ...(manifest && existsSync(manifest) ? [manifest] : []),
-    ...(parameters ? [inputFile, ...assets] : []),
   ];
   return hash(JSON.stringify(paths.map((file) => [file, hash(readFileSync(file))])));
+}
+
+// The release plan can reproduce this identity from the input bundle alone.
+// Never publish host paths, request URLs, slot values or asset names.
+export function inputEvidence(inputs?: string) {
+  if (!inputs) return { inputsHash: null, inputAssetsHash: null };
+  const bytes = readFileSync(inputs);
+  const parameters = JSON.parse(bytes.toString("utf8"));
+  const files = new Set<string>();
+  for (const asset of Object.values<Raw>(parameters?.assets ?? {})) {
+    if (asset?.value !== undefined || typeof asset?.file !== "string") continue;
+    const file = asset.file;
+    if (!file || isAbsolute(file) || file.includes("\\") || file.split("/").includes(".."))
+      throw new Error("Input asset must stay inside its archive");
+    files.add(file);
+  }
+  const root = realpathSync(dirname(inputs));
+  const assets = [...files].sort().map((file) => {
+    const target = realpathSync(join(root, file));
+    const path = relative(root, target);
+    if (
+      isAbsolute(path) ||
+      path === ".." ||
+      path.startsWith(".." + sep) ||
+      !statSync(target).isFile()
+    )
+      throw new Error("Input asset must stay inside its archive");
+    return [file, hash(readFileSync(target))];
+  });
+  return {
+    inputsHash: hash(bytes),
+    inputAssetsHash: assets.length ? hash(JSON.stringify(assets)) : null,
+  };
 }
 
 function previousRows(file?: string) {
@@ -653,11 +673,12 @@ export async function collect(file: string, filter: Filter = {}, execute: typeof
       throw new Error("Expected an HTTP(S) origin without credentials, path or query");
     if (app.inputs !== undefined && (typeof app.inputs !== "string" || !app.inputs.trim()))
       throw new Error("Expected an inputs file");
-    const inputs = app.inputs && realpathSync(resolve(dir, app.inputs));
-    const inputsHash = inputs ? hash(readFileSync(inputs)) : null;
+    const override = app.inputs && realpathSync(resolve(dir, app.inputs));
     const report = read(resolve(dir, app.map));
     const archive = resolve(dirname(resolve(dir, app.map)), report.output);
     const model = join(archive, "source-model.json");
+    const inputs = selectedInputs(model, override);
+    const { inputsHash, inputAssetsHash } = inputEvidence(inputs);
     const root = resolve(dir, app.root ?? join(archive, "browserless-next"));
     const modelBytes = readFileSync(model);
     const source = JSON.parse(modelBytes.toString("utf8"));
@@ -691,12 +712,14 @@ export async function collect(file: string, filter: Filter = {}, execute: typeof
       revision: report.snapshot?.commit,
       build,
       modelHash,
+      inputEvidenceVersion: 1,
       inputsHash,
+      inputAssetsHash,
       originHash: origin ? hash(origin) : null,
       inventory,
       components,
     });
-    const assets = tool && build ? sidecars(archive, inputs) : null;
+    const assets = tool && build ? sidecars(archive) : null;
     const identity =
       tool &&
       build &&
@@ -710,7 +733,9 @@ export async function collect(file: string, filter: Filter = {}, execute: typeof
           assets,
           root,
           Boolean(app.root),
+          inputs,
           inputsHash,
+          inputAssetsHash,
           origin,
           build,
           [...paths],
@@ -759,12 +784,14 @@ export async function collect(file: string, filter: Filter = {}, execute: typeof
     }
     await Promise.all(Array.from({ length: jobs }, worker));
     rows.push(...results);
+    const after = inputEvidence(selectedInputs(model, override));
     if (
       build &&
       (digest(root) !== build ||
         hash(readFileSync(model)) !== modelHash ||
-        (inputs && hash(readFileSync(inputs)) !== inputsHash) ||
-        (assets && sidecars(archive, inputs) !== assets))
+        after.inputsHash !== inputsHash ||
+        after.inputAssetsHash !== inputAssetsHash ||
+        (assets && sidecars(archive) !== assets))
     )
       throw new Error("Replay inputs changed during execution: " + app.id);
   }
