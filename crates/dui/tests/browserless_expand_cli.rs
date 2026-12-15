@@ -12529,6 +12529,64 @@ new IntersectionObserver(entries=>{host.dataset.observed=String(entries[0].bound
 }
 
 #[test]
+fn fixed_table_preserves_registered_spacing_provenance_and_unresolved_cases() {
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    let html = r#"<!doctype html><html><head><style>
+@property --horizontal {syntax:"<length>";inherits:false;initial-value:0px}
+@property --vertical {syntax:"<length>";inherits:false;initial-value:0px}
+:root{--unit:0.25rem}
+table{width:300px;table-layout:fixed;border-collapse:separate;--horizontal:calc(var(--unit) * .5);--vertical:4px;border-spacing:var(--horizontal) var(--vertical)}
+.bad{--horizontal:orange}
+</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
+    write_document_app_fixture(
+        root,
+        html,
+        html,
+        r#"
+const row = '<tr><td>Alpha</td><td>Beta</td></tr>';
+document.querySelector('main').innerHTML='<table>'+row+'</table><table class="bad">'+row+'</table>';
+"#,
+        &[],
+    );
+    let out = root.join("expanded.json");
+    let (response, stderr) = run_document_app_expand(root, "index.html#document", &out, &[]);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let model = report_json(&out);
+    fn collect<'a>(node: &'a Value, entries: &mut Vec<&'a Value>) {
+        if let Some(styles) = node["unmodeledStyle"].as_array() {
+            entries.extend(
+                styles
+                    .iter()
+                    .filter(|e| e["cssProperty"] == "border-spacing"),
+            );
+        }
+        for child in node["children"].as_array().into_iter().flatten() {
+            collect(child, entries);
+        }
+    }
+    let mut entries = Vec::new();
+    collect(&model["components"][0]["root"], &mut entries);
+    assert_eq!(entries.len(), 2, "{entries:?}");
+    assert_eq!(
+        entries[0]["substitutedValue"], "calc(0.25rem * .5) 4px",
+        "{entries:?}"
+    );
+    assert!(entries[1].get("substitutedValue").is_none(), "{entries:?}");
+    for entry in entries {
+        assert!(
+            entry["text"]
+                .as_str()
+                .is_some_and(|s| s.contains("var(--horizontal)"))
+        );
+        assert_eq!(entry["affectsLayout"], true);
+    }
+}
+
+#[test]
 fn short_balanced_blocks_keep_uniform_line_extents_without_proving_fragments() {
     for (style, words, expected) in [
         ("balance", 2, "40"),

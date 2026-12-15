@@ -451,6 +451,7 @@ fn inline_style_declarations(
             let effect = dui_css::property_effects::classify(&name);
             let text = format!("{name}: {value};");
             unmodeled.push(m::UnmodeledStyle {
+                substituted_value: None,
                 css_property: name.clone(),
                 syntax: m::StyleSyntax::Inline,
                 text: text.clone(),

@@ -5674,6 +5674,7 @@ fn custom_property_value_uncached(
     name: &str,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
+    registration: RegistrationSemantics<'_>,
 ) -> CustomEnvironmentValue {
     let mut chain = Vec::new();
     let mut current = Some(element);
@@ -5682,7 +5683,6 @@ fn custom_property_value_uncached(
         current = tree.element(index).parent;
     }
     chain.reverse();
-    let registration = registration_semantics(table, name);
     if matches!(registration, RegistrationSemantics::Unknown) {
         return CustomEnvironmentValue::Unknown;
     }
@@ -5819,7 +5819,15 @@ fn custom_property_value(
     if let Some(value) = CUSTOM_VALUE_CACHE.with(|cache| cache.borrow().get(&key).cloned()) {
         return value;
     }
-    let value = custom_property_value_uncached(table, tree, element, name, viewport, color_scheme);
+    let value = custom_property_value_uncached(
+        table,
+        tree,
+        element,
+        name,
+        viewport,
+        color_scheme,
+        registration_semantics(table, name),
+    );
     CUSTOM_VALUE_CACHE.with(|cache| {
         cache.borrow_mut().insert(key, value.clone());
     });
@@ -10203,6 +10211,86 @@ fn unmodeled_candidate_rule_ids(
     ids
 }
 
+// A registered length can only be consumed after validating its computed
+// type. Limit this path to whole spacing components with no inheritance,
+// where the consumer and declaration share the same font environment.
+// Do not cache the candidate as a general custom-property token stream.
+fn substituted_spacing(
+    raw: &str,
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    index: usize,
+    viewport: Option<Viewport>,
+    scheme: Option<sm::ColorScheme>,
+) -> Option<String> {
+    if !raw.contains("var(") || raw.len() > 512 {
+        return None;
+    }
+    if let Substitution::Value { text, .. } = substitute_vars(
+        raw,
+        table,
+        tree,
+        index,
+        viewport,
+        scheme,
+        &mut BTreeSet::new(),
+        0,
+    ) {
+        return (text.len() <= 512).then_some(text);
+    }
+    let mut lengths = Vec::new();
+    for component in raw.split_ascii_whitespace() {
+        if lengths.len() == 2 {
+            return None;
+        }
+        let name = component.strip_prefix("var(")?.strip_suffix(')')?;
+        let registration = table
+            .registered_properties
+            .iter()
+            .rev()
+            .find(|r| r.name == name)?;
+        if registration.inherits || registration.syntax.trim() != "<length>" {
+            return None;
+        }
+        let CustomEnvironmentValue::Value { raw, element, .. } = custom_property_value_uncached(
+            table,
+            tree,
+            index,
+            name,
+            viewport,
+            scheme,
+            RegistrationSemantics::Valid(registration),
+        ) else {
+            return None;
+        };
+        if element.is_some_and(|at| at != index) || raw.len() > 512 {
+            return None;
+        }
+        let Substitution::Value { text, .. } = substitute_vars(
+            &raw,
+            table,
+            tree,
+            index,
+            viewport,
+            scheme,
+            &mut BTreeSet::new(),
+            0,
+        ) else {
+            return None;
+        };
+        let length =
+            parse_length_text(&text).or_else(|| parse_calc_length_viewport(&text, viewport))?;
+        if !matches!(&length, sm::StyleValue::Length {value,unit: sm::LengthUnit::Px | sm::LengthUnit::Rem | sm::LengthUnit::Em} if value.is_finite() && *value >= 0.0)
+        {
+            return None;
+        }
+        // Keep relative units until layout has the actual root and cell font sizes.
+        lengths.push(text.trim().to_owned());
+    }
+    let text = lengths.join(" ");
+    (!text.is_empty() && text.len() <= 512).then_some(text)
+}
+
 #[allow(clippy::too_many_arguments)]
 fn collect_unmodeled_decisions(
     node: &sm::Node,
@@ -10234,7 +10322,15 @@ fn collect_unmodeled_decisions(
                 && from.syntax != sm::StyleSyntax::UserAgent
             {
                 let effect = dui_css::property_effects::classify(css_property);
+                let substituted_value = if css_property == "border-spacing" {
+                    custom_declaration_raw_text(&from.text).and_then(|raw| {
+                        substituted_spacing(raw, table, tree, element_index, viewport, color_scheme)
+                    })
+                } else {
+                    None
+                };
                 winners.push(sm::UnmodeledStyle {
+                    substituted_value,
                     css_property: css_property.clone(),
                     syntax: from.syntax,
                     text: from.text,
