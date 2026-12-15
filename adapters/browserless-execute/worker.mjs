@@ -3917,9 +3917,9 @@ if (!window.TextMetrics) define('TextMetrics', RecordingTextMetrics);
 
 const gradientStops = new WeakMap();
 class RecordingCanvasGradient {
-  constructor(token, kind) {
+  constructor(token, kind, coordinates) {
     if (token !== CANVAS_TOKEN) throw new window.TypeError('Illegal constructor');
-    gradientStops.set(this, { kind, stops: [] });
+    gradientStops.set(this, { kind, coordinates, stops: [] });
   }
   get [Symbol.toStringTag]() { return 'CanvasGradient'; }
   addColorStop(offset, color) {
@@ -4058,14 +4058,34 @@ function normalizeContextAttributes(options) {
   };
 }
 
+function readableCanvasFrame(canvas) {
+  const record = canvasRecords.get(canvas);
+  const internal = contextInternals.get(record?.context2d);
+  if (!internal?.frame || record.exports.length || record.textMetrics.unresolved) return;
+  if (internal.dimensions?.takeRecords().length) internal.frame.reject('attribute-resize');
+  return internal.frame;
+}
+
+// Copy the intrinsic bitmap size without asking the application for properties.
+// An own width/height getter can change the source during observation.
+const canvasSizeGetters = {};
+function canvasSourceFrame(canvas, destination) {
+  const source = readableCanvasFrame(canvas);
+  if (!source || source === destination || source.sourceCount) return;
+  const size = offscreenSizes.get(canvas);
+  const width = size ? size.width : canvasSizeGetters.width?.call(canvas);
+  const height = size ? size.height : canvasSizeGetters.height?.call(canvas);
+  return source.evidence(width, height).frame;
+}
+
 function resetCanvasContextBitmap(context) {
   const internal = contextInternals.get(context);
   if (!internal) return;
   internal.stack.length = 0;
   internal.state = defaultCanvasState();
   if (internal.frame) {
-    internal.dimensions.takeRecords();
-    internal.frame = new CanvasFrame(defaultCanvasState());
+    internal.dimensions?.takeRecords();
+    internal.frame = new CanvasFrame(defaultCanvasState(), gradientStops, canvasSourceFrame);
   }
 }
 
@@ -4080,11 +4100,12 @@ function createRecordingContext2DClass(tagName) {
         state: defaultCanvasState(),
         stack: [],
       });
-      if (state.canvasFrame === true && record.kind === 'html-canvas' && frameSurfaces < 8) {
+      if (state.canvasFrame === true && frameSurfaces < 8) {
         const internal = contextInternals.get(this);
         if (!internal.attributes.alpha || internal.attributes.colorSpace !== 'srgb') return;
         frameSurfaces++;
-        internal.frame = new CanvasFrame(defaultCanvasState());
+        internal.frame = new CanvasFrame(defaultCanvasState(), gradientStops, canvasSourceFrame);
+        if (record.kind !== 'html-canvas') return;
         // Attribute writes bypass the IDL reset hook. Fail closed even on a same-size write.
         internal.dimensions = new window.MutationObserver(() => internal.frame.reject('attribute-resize'));
         internal.dimensions.observe(canvas, { attributes: true, attributeFilter: ['width', 'height'] });
@@ -4399,10 +4420,11 @@ function createRecordingContext2DClass(tagName) {
     createLinearGradient(x0, y0, x1, y1) {
       const internal = contextInternals.get(this);
       recordCanvasCall(internal.record, 'style', 'createLinearGradient');
-      if (![x0, y0, x1, y1].map(Number).every(Number.isFinite)) {
+      const nums = [x0, y0, x1, y1].map(Number);
+      if (!nums.every(Number.isFinite)) {
         throw new window.TypeError("Failed to execute 'createLinearGradient': arguments must be finite.");
       }
-      return new RecordingCanvasGradient(CANVAS_TOKEN, 'linear');
+      return new RecordingCanvasGradient(CANVAS_TOKEN, 'linear', nums);
     }
     createRadialGradient(x0, y0, r0, x1, y1, r1) {
       const internal = contextInternals.get(this);
@@ -4414,15 +4436,16 @@ function createRecordingContext2DClass(tagName) {
       if (nums[2] < 0 || nums[5] < 0) {
         throw new window.DOMException('The radius provided is negative.', 'IndexSizeError');
       }
-      return new RecordingCanvasGradient(CANVAS_TOKEN, 'radial');
+      return new RecordingCanvasGradient(CANVAS_TOKEN, 'radial', nums);
     }
     createConicGradient(startAngle, x, y) {
       const internal = contextInternals.get(this);
       recordCanvasCall(internal.record, 'style', 'createConicGradient');
-      if (![startAngle, x, y].map(Number).every(Number.isFinite)) {
+      const nums = [startAngle, x, y].map(Number);
+      if (!nums.every(Number.isFinite)) {
         throw new window.TypeError("Failed to execute 'createConicGradient': arguments must be finite.");
       }
-      return new RecordingCanvasGradient(CANVAS_TOKEN, 'conic');
+      return new RecordingCanvasGradient(CANVAS_TOKEN, 'conic', nums);
     }
     createPattern(image, repetition = 'repeat') {
       const internal = contextInternals.get(this);
@@ -4469,7 +4492,10 @@ function createRecordingContext2DClass(tagName) {
 
 const CanvasRenderingContext2D = createRecordingContext2DClass('CanvasRenderingContext2D');
 const OffscreenCanvasRenderingContext2D = createRecordingContext2DClass('OffscreenCanvasRenderingContext2D');
-if (state.canvasFrame === true) observeCanvasCalls(CanvasRenderingContext2D.prototype, contextInternals);
+if (state.canvasFrame === true) {
+  observeCanvasCalls(CanvasRenderingContext2D.prototype, contextInternals);
+  observeCanvasCalls(OffscreenCanvasRenderingContext2D.prototype, contextInternals);
+}
 define('CanvasRenderingContext2D', CanvasRenderingContext2D);
 define('OffscreenCanvasRenderingContext2D', OffscreenCanvasRenderingContext2D);
 
@@ -4545,6 +4571,7 @@ if (window.HTMLCanvasElement) {
   for (const dim of ['width', 'height']) {
     const desc = Object.getOwnPropertyDescriptor(canvasProto, dim);
     if (desc?.get && desc?.set) {
+      canvasSizeGetters[dim] = desc.get;
       Object.defineProperty(canvasProto, dim, {
         configurable: true,
         enumerable: desc.enumerable ?? true,
@@ -4597,6 +4624,7 @@ if (!window.OffscreenCanvas) {
     transferToImageBitmap() {
       const record = ensureCanvasRecord(this, 'offscreen-canvas');
       recordCanvasCall(record, 'image', 'transferToImageBitmap');
+      contextInternals.get(record.context2d)?.frame?.reject('bitmap-transfer');
       return { width: this.width, height: this.height, close() {} };
     }
   });
@@ -4608,11 +4636,8 @@ function serializedCanvasEvidence(element) {
   const h = normalizeCanvasLength(element.height, 150);
   const internal = contextInternals.get(record?.context2d);
   let evidence;
-  if (internal?.frame && element.isConnected) {
-    if (internal.dimensions.takeRecords().length) internal.frame.reject('attribute-resize');
-    evidence = record.exports.length || record.textMetrics.unresolved
-      ? { frameUnavailable: 'unresolved-read' }
-      : internal.frame.evidence(w, h);
+  if (internal?.frame && record.kind === 'html-canvas' && element.isConnected) {
+    evidence = readableCanvasFrame(element)?.evidence(w, h) ?? { frameUnavailable: 'unresolved-read' };
   }
   return {
     kind: record?.kind ?? 'html-canvas',

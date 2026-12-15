@@ -2284,6 +2284,69 @@ async function main(): Promise<void> {
         },
       },
     }));
+    const sprite = {
+      version: 2,
+      width: 8,
+      height: 8,
+      commands: [
+        [
+          "gradient",
+          "fillStyle",
+          "radial",
+          [4, 4, 0, 4, 4, 5],
+          [
+            [0, "red"],
+            [1, "blue"],
+          ],
+        ],
+        ["fillRect", 0, 0, 8, 8],
+      ],
+    };
+    const paintCommands = [
+      [
+        "gradient",
+        "fillStyle",
+        "linear",
+        [0, 0, 0, 60],
+        [
+          [0, "#842"],
+          [1, "#f80"],
+        ],
+      ],
+      ["fillRect", 0, 0, 96, 60],
+      ["setTransform", 1, 0, 0, 1, 8, 4],
+      [
+        "gradient",
+        "strokeStyle",
+        "conic",
+        [0, 24, 12],
+        [
+          [0, "red"],
+          [1, "green"],
+        ],
+      ],
+      ["strokeRect", 0, 0, 48, 24],
+      ["drawImage", sprite, 2, 2],
+      ["drawImage", sprite, 4, 10, 16, 16],
+      ["drawImage", sprite, 0, 0, 4, 4, 32, 16, 24, 24],
+    ];
+    const invalidPaint = [
+      ["gradient", "fillStyle", "linear", [0, 1, 2, 3], [[2, "red"]]],
+      ["gradient", "fillStyle", "radial", [0, 0, -1, 4, 4, 5], []],
+      ["gradient", "strokeStyle", "conic", [0, 0, 0], [[0, "var(--color)"]]],
+      ["gradient", "__proto__", "linear", [0, 1, 2, 3], []],
+      ["drawImage", { ...sprite, commands: paintCommands }, 0, 0],
+      ["drawImage", { ...sprite, width: 4096, height: 1024 }, 0, 0],
+      ["drawImage", "https://example.invalid/image", 0, 0],
+    ];
+    const paintModel = structuredClone(canvasModel);
+    paintModel.components[0].root.children.forEach((child: unknown, index: number) => {
+      const el = child as (typeof canvasModel.components)[0]["root"];
+      Object.assign(el.props["data-dui-canvas-frame"].value as object, {
+        version: 2,
+        commands: index === 0 ? paintCommands : [...paintCommands, invalidPaint[index - 1]],
+      });
+    });
     for (const [width, height] of [
       [390, 844],
       [1440, 920],
@@ -2308,6 +2371,32 @@ async function main(): Promise<void> {
       })()`,
       );
       assert.deepEqual(parity, [true, 7]);
+      const paint = await openModel(cdp, scratch, "canvas-paints-" + width, paintModel, {
+        ...input,
+        width,
+        height,
+      });
+      const compared = await cdp.evaluate(
+        paint.page,
+        `(() => {
+        const ref=document.createElement("canvas");
+        ref.width=96;ref.height=60;
+        const c=ref.getContext("2d");
+        const g=c.createLinearGradient(0,0,0,60);
+        g.addColorStop(0,"#842");g.addColorStop(1,"#f80");c.fillStyle=g;c.fillRect(0,0,96,60);
+        c.translate(8,4);
+        const ring=c.createConicGradient(0,24,12);
+        ring.addColorStop(0,"red");ring.addColorStop(1,"green");c.strokeStyle=ring;c.strokeRect(0,0,48,24);
+        const source=new OffscreenCanvas(8,8), ink=source.getContext("2d");
+        const dot=ink.createRadialGradient(4,4,0,4,4,5);
+        dot.addColorStop(0,"red");dot.addColorStop(1,"blue");ink.fillStyle=dot;ink.fillRect(0,0,8,8);
+        c.drawImage(source,2,2);c.drawImage(source,4,10,16,16);c.drawImage(source,0,0,4,4,32,16,24,24);
+        const canvas=document.querySelector('canvas[data-dui-node="frame-0"]');
+        return [canvas?.toDataURL()===ref.toDataURL(),document.querySelectorAll('.dui-placeholder[data-dui-node^="frame-"]').length];
+      })()`,
+      );
+      assert.deepEqual(compared, [true, 7]);
+      await cdp.closePage(paint.page);
       const edges = await cdp.evaluate(
         replay.page,
         `((clip) => {
