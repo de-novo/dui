@@ -182,8 +182,8 @@ exit 1
 `,
   );
   chmodSync(viewerChrome, 0o755);
-  const startViewer = async (extraArgs: string[], home: string) => {
-    const child = spawn(binary, ["serve", viewerRun, ...extraArgs], {
+  const startViewer = async (extraArgs: string[], home: string, run = viewerRun) => {
+    const child = spawn(binary, ["serve", run, ...extraArgs], {
       env: {
         ...process.env,
         HOME: join(stage, home),
@@ -242,6 +242,93 @@ exit 1
     assert.equal(existsSync(viewerChromeLog), false, "viewer execution must not invoke Chromium");
   } finally {
     viewer.child.kill("SIGTERM");
+  }
+  // A source edit and the subsequent JS-only rebuild are separate events.
+  // Never allow the old output to replace the new static revision.
+  const live = join(stage, "live-project");
+  cpSync(project, live, { recursive: true });
+  mkdirSync(join(live, "dist/assets"), { recursive: true });
+  writeFileSync(
+    join(live, "dist/index.html"),
+    '<!doctype html><html><head></head><body><div id="root"></div><script type="module" src="/assets/index.js"></script></body></html>',
+  );
+  const bundle = (text: string) =>
+    writeFileSync(
+      join(live, "dist/assets/index.js"),
+      `document.getElementById('root').innerHTML='<main><h1>${text}</h1></main>'`,
+    );
+  bundle("Old content");
+  const liveArchive = JSON.parse(
+    execFileSync(binary, ["map", live, "--entry", "src/App.tsx"], {
+      env: { ...process.env, HOME: join(stage, "live-home"), DUI_OFFLINE: "1" },
+      encoding: "utf8",
+    }),
+  );
+  const liveViewer = await startViewer([], "live-home", liveArchive.output);
+  try {
+    const api = liveViewer.url + "/api/source-model?";
+    const pause = () => new Promise((resolve) => setTimeout(resolve, 100));
+    const revisionAfter = async (last: number) => {
+      for (let attempt = 0; attempt < 100; attempt++) {
+        const b = (await (await fetch(api)).json()) as {
+          revision: number;
+          watch: { status: string };
+        };
+        if (b.watch.status === "ready" && b.revision > last) return b.revision;
+        await pause();
+      }
+      throw Error("No live revision after " + last);
+    };
+    const execute = async (revision: number, state = "") => {
+      const query = new URLSearchParams({
+        execute: "1",
+        component: "src/Orders.tsx#Orders",
+        route: "/",
+        width: "390",
+        height: "844",
+        revision: String(revision),
+        state,
+      });
+      for (let attempt = 0; attempt < 100; attempt++) {
+        const b = (await (await fetch(api + query)).json()) as {
+          execution: {
+            status: string;
+            result: string;
+            reason: string;
+            origin: string;
+            mocked: boolean;
+          };
+          model?: unknown;
+        };
+        if (b.execution.status !== "pending") return b;
+        await pause();
+      }
+      throw Error("No execution result at revision " + revision);
+    };
+    const first = await revisionAfter(-1);
+    const invalid = await execute(first, "missing");
+    assert.equal(invalid.execution.result, "static");
+    assert.match(invalid.execution.reason, /invalid or missing selected state/);
+    assert.equal(invalid.model, undefined);
+    const old = await execute(first);
+    assert.equal(old.execution.status, "executed");
+    assert.equal(old.execution.origin, "run");
+    assert.equal(old.execution.mocked, false);
+    assert.match(JSON.stringify(old.model), /Old content/);
+    const src = join(live, "src/Orders.tsx");
+    writeFileSync(src, readFileSync(src, "utf8").replace("No orders yet", "New source"));
+    const edited = await revisionAfter(first);
+    const stale = await execute(edited);
+    assert.equal(stale.execution.result, "static");
+    assert.match(stale.execution.reason, /predate/);
+    bundle("New output");
+    const now = await execute(await revisionAfter(edited));
+    assert.equal(now.execution.status, "executed");
+    assert.match(JSON.stringify(now.model), /New output/);
+    assert.doesNotMatch(JSON.stringify(now.model), /Old content/);
+    assert.equal(existsSync(viewerChromeLog), false);
+  } finally {
+    liveViewer.child.kill("SIGTERM");
   }
   const disabledViewer = await startViewer(["--no-execute"], "viewer-no-execute-home");
   try {

@@ -26,7 +26,13 @@ function example(apps = 1, screens = 1) {
       const route = "/" + n,
         screen = "screen" + n,
         locale = n % 2 ? "ko" : "en";
-      targets.push({ id: screen, route, locale });
+      targets.push({
+        id: screen,
+        route,
+        locale,
+        probes: ["title"],
+        dynamic: ["scroll", "lazyLoad", "stateChange"],
+      });
       inventory.push({ screen, route, component: screen });
       for (const [width, height] of [
         [390, 844],
@@ -75,6 +81,7 @@ function example(apps = 1, screens = 1) {
       localeMatched: true,
       criticalMissing: 0,
       falseVerified: 0,
+      probes: ["title"],
       geometryErrorsPx: [4],
       dynamic: { scroll: true, lazyLoad: true, stateChange: true },
     })),
@@ -180,15 +187,17 @@ test("an execution alone never proves rendering, safety or performance", () => {
 test("one failing viewport fails the screen, missing evidence cannot earn credit", () => {
   const { plan, report, proof } = example(1, 2);
   proof.cases[1].ssim = 0.949;
-  proof.cases[2].geometryErrorsPx = [4.01, null];
+  proof.cases[2].geometryErrorsPx = [null];
   proof.cases[1].dynamic.scroll = false;
   const result = evaluate(plan, [report], proof);
+  assert.equal(result.observations.belowSsimTarget, 1);
+  assert.equal(result.observations.comparedImages, 6);
   assert.equal(result.checks.visual.passed, 1);
   assert.equal(result.checks.visual.total, 2);
   assert.equal(result.checks.scroll.status, "fail");
   assert.equal(result.checks.geometry.passed, 5);
-  assert.equal(result.checks.geometry.total, 7);
-  assert.equal(result.checks.geometry.missing, 1);
+  assert.equal(result.checks.geometry.total, 6);
+  assert.equal(result.checks.geometry.missing, 0);
   proof.cases.pop();
   assert.equal(evaluate(plan, [report], proof).checks.rendering.status, "unmeasured");
 });
@@ -205,6 +214,12 @@ test("unmapped, blocked, untested and stale inputs remain in the denominator", (
   assert.equal(result.checks.discovery.passed, 2);
   assert.equal(result.replay.planned, 9);
   assert.equal(result.replay.failed, 4);
+  assert.equal(result.observations.comparedImages, 0);
+  assert.equal(result.observations.mismatchedLocales, 0);
+  assert.equal(result.observations.notRendered, 0);
+  assert.deepEqual(result.replay.byProject, [
+    { app: "app0", planned: 9, executed: 2, clean: 2, blocked: 4, unmeasured: 3 },
+  ]);
   assert.equal(result.replay.unmeasured, 3);
   assert.equal(result.replay.executed, 2);
   assert.equal(result.replay.causes["unbound-case"], 1);
@@ -352,4 +367,49 @@ test("a stylesheet snapshot requires exact independent plan and version evidence
   assert.equal(evaluate(plan, [report]).replay.unmeasured, 3);
   expected.stylesheetCacheHash = "bad";
   assert.throws(() => evaluate(plan, [report]), /Expected project/);
+});
+
+test("interaction success must cover the declared scope across variants", () => {
+  const { plan, report, proof } = example(30, 2);
+  for (const o of proof.cases.slice(1)) delete o.dynamic;
+  const result = evaluate(plan, [report], proof);
+  assert.equal(result.ready, false);
+  assert.equal(result.checks.scroll.passed, 1);
+  assert.equal(result.checks.scroll.missing, 179);
+  assert.equal(result.checks.scroll.status, "unmeasured");
+  for (const p of plan.projects) for (const screen of p.screens) screen.dynamic = [];
+  proof.campaign = evaluate(plan, [report]).campaign;
+  assert.equal(evaluate(plan, [report], proof).checks.scroll.status, "unmeasured");
+  plan.projects[0].screens[0].dynamic = ["scroll"];
+  for (const o of proof.cases.slice(0, 3)) o.dynamic = { scroll: true };
+  proof.campaign = evaluate(plan, [report]).campaign;
+  assert.equal(evaluate(plan, [report], proof).checks.scroll.status, "pass");
+  delete plan.projects[1].screens[0].dynamic;
+  proof.campaign = evaluate(plan, [report]).campaign;
+  assert.equal(evaluate(plan, [report], proof).checks.scroll.status, "unmeasured");
+});
+
+test("unplanned geometry never earns credit and missing elements are known failures", () => {
+  const { plan, report, proof } = example();
+  for (const o of proof.cases) o.geometryErrorsPx = [null];
+  assert.equal(evaluate(plan, [report], proof).checks.geometry.status, "fail");
+  delete plan.projects[0].screens[0].probes;
+  for (const o of proof.cases) o.geometryErrorsPx = Array(1000).fill(0);
+  proof.campaign = evaluate(plan, [report]).campaign;
+  const g = evaluate(plan, [report], proof).checks.geometry;
+  assert.equal(g.status, "unmeasured");
+  assert.equal(g.total, 3);
+  assert.equal(g.passed, 0);
+});
+
+test("planned languages and malformed observations cannot certify a release", () => {
+  const { plan, report, proof } = example(1, 2);
+  assert.equal(evaluate(plan, [report]).checks.locales.status, "unmeasured");
+  proof.cases[3].localeMatched = false;
+  assert.equal(evaluate(plan, [report], proof).checks.locales.actual, 1);
+  proof.cases[3].ssim = 2;
+  assert.throws(() => evaluate(plan, [report], proof), /SSIM/);
+  delete proof.cases[3].ssim;
+  proof.benchmark.runs = "1000";
+  assert.throws(() => evaluate(plan, [report], proof), /benchmark runs/);
 });

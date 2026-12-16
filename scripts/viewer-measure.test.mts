@@ -72,7 +72,12 @@ test("pair evidence binds exact pixels and replay, leaving unproved probes empty
     version: 1,
     campaign,
     cases: [
-      { evidenceKey, width: 390, height: 844, probes: ["title", "absent", "ambiguous", "zero"] },
+      {
+        evidenceKey,
+        width: 390,
+        height: 844,
+        probes: ["title", "absent", "ambiguous", "zero", "outside", "above"],
+      },
     ],
   };
   function file(image: string, bytes: Buffer) {
@@ -82,10 +87,22 @@ test("pair evidence binds exact pixels and replay, leaving unproved probes empty
   const box = { id: "title", x: -5, y: 2, width: 80, height: 20 };
   const duplicate = { ...box, id: "ambiguous" },
     zero = { ...box, id: "zero" };
-  const reference = { ...file("ref.png", png(390, 844)), boxes: [box, duplicate, zero] };
+  const outside = { ...box, id: "outside", x: 390 },
+    above = { ...box, id: "above", y: -20 };
+  const reference = {
+    ...file("ref.png", png(390, 844)),
+    boxes: [box, duplicate, zero, outside, above],
+  };
   const viewer = {
     ...file("model.png", png(390, 844)),
-    boxes: [{ ...box, x: -4, height: 25 }, duplicate, duplicate, { ...zero, width: 0 }],
+    boxes: [
+      { ...box, x: -4, height: 25 },
+      duplicate,
+      duplicate,
+      { ...zero, width: 0 },
+      outside,
+      above,
+    ],
   };
   const pair = { evidenceKey, reference, viewer };
   const input = { version: 1, campaign, cases: [pair] };
@@ -95,7 +112,7 @@ test("pair evidence binds exact pixels and replay, leaving unproved probes empty
     /separate image/,
   );
   const [sample] = run().cases;
-  assert.deepEqual(sample.geometryErrorsPx, [5, null, null, null]);
+  assert.deepEqual(sample.geometryErrorsPx, [5, null, null, null, null, null]);
   assert.ok(Math.abs(sample.ssim - 1) < 1e-12);
   assert.equal("rendered" in sample, false);
   assert.equal("localeMatched" in sample, false);

@@ -654,13 +654,8 @@ fn expand_command_with_os_language(
     } else {
         None
     };
-    let values = if let Some(inputs) = inputs_json.as_ref() {
-        dui_expand::input_values(inputs, state.as_deref())
-            .map_err(|e| failure(2, &e.to_string()))?
-    } else {
-        dui_expand::InputValues::default()
-    };
-    let mut values = values;
+    let mut values = source_inputs::selected_values(inputs_json.as_ref(), state.as_deref())
+        .map_err(|reason| failure(2, &reason))?;
     if let Some(language) = cli_language {
         values.environment.language = Some(language);
         values.environment.language_source = dui_core::source_model::LanguageSource::Cli;

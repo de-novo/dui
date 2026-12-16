@@ -7146,7 +7146,9 @@ function serializeNode(node, insertedByTimer = false, exactTimeState = false, no
     xpath: nodePath,
     shippedXpath: shippedPaths.get(node),
     measurement: measurementReadsForNode ? { status: 'unresolved', reads: measurementReadsForNode } : undefined,
-    provenance: provenanceFor(node),
+    provenance: documentScriptsMode && runtimeOnlyLeaf(node)
+      ? { label: 'runtime-created', confidence: 'low', mechanism: 'createElement', runtimeOnly: true }
+      : provenanceFor(node),
     timeDependent: timeDependent || undefined,
     children: [...node.childNodes].map((child) => {
       if (child.nodeType !== 1) return serializeNode(child, inserted, exactTimeState, '');
@@ -7768,24 +7770,63 @@ function countElements(node) {
 // held since parsing can prove that the inserted element came from the shell.
 const generatedInsertions = new WeakSet();
 let distinctGeneratedCount = 0;
+const liveLeaves = new WeakSet();
+let witnessedLeaves = 0;
+// The public shadowRoot accessor hides closed roots. Neither mode is in
+// the light DOM serialized below, so neither can be counted as an empty box.
+function hasShadowTree(element) {
+  return !!idlUtils.implForWrapper(element)?._shadowRoot;
+}
 function documentMutationEvidence() {
   if (!documentScriptsMode) return undefined;
   let connectedGeneratedCount = 0;
-  if (distinctGeneratedCount) {
-    for (const element of window.document.querySelectorAll('*')) {
-      if (generatedInsertions.has(element)) connectedGeneratedCount += 1;
+  let runtimeOnlyLeafCount = 0;
+  let shadowHostCount = 0;
+  let survivingLeaves = 0;
+  for (const element of window.document.querySelectorAll('*')) {
+    if (hasShadowTree(element)) shadowHostCount += 1;
+    if (!generatedInsertions.has(element)) continue;
+    connectedGeneratedCount += 1;
+    if (runtimeOnlyLeaf(element)) {
+      runtimeOnlyLeafCount += 1;
+      if (liveLeaves.has(element)) survivingLeaves += 1;
     }
   }
   return {
     ...documentScriptMutations,
+    shadowHostCount,
+    unprovenMutationCount: documentScriptMutations.unprovenMutationCount + witnessedLeaves - survivingLeaves,
     connectedGeneratedCount,
+    runtimeOnlyLeafCount,
     detachedGeneratedCount: distinctGeneratedCount - connectedGeneratedCount,
   };
 }
 // A detached, passive layout probe must already be gone when the observer
 // sees the insertion. A node surviving even one checkpoint cannot qualify
 // later merely by disappearing. Live generated CSS is verified by the host.
+// Ownership, not invisibility. Keep the actual box and styles in the tree.
+// The host independently checks the selected snapshot and all dependencies.
+function runtimeOnlyLeaf(element) {
+  if (elementProvenance.get(element)?.mechanism !== 'createElement' ||
+      element.ownerDocument !== window.document || element.childNodes.length ||
+      hasShadowTree(element) || shippedPaths.has(element)) return false;
+  const owner = shippedPaths.get(element.parentElement);
+  if (owner === '/html[1]/head[1]' && element instanceof window.HTMLMetaElement) {
+    return element.attributes.length === 2 && element.hasAttribute('content') &&
+      ['theme-color', 'color-scheme'].includes(element.getAttribute('name'));
+  }
+  return owner === '/html[1]/body[1]' &&
+    (element instanceof window.HTMLDivElement || element instanceof window.HTMLSpanElement) &&
+    element.attributes.length === 1 && !!element.getAttribute('style')?.trim();
+}
 function accountedHelper(element) {
+  if (runtimeOnlyLeaf(element)) {
+    if (!liveLeaves.has(element)) {
+      liveLeaves.add(element);
+      witnessedLeaves += 1;
+    }
+    return true;
+  }
   if (element instanceof window.HTMLStyleElement) {
     return element.parentElement === window.document.head;
   }

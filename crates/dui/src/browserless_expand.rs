@@ -35,6 +35,8 @@ pub struct ExecuteOptions {
     /// Media selections also apply to script when no static width was supplied.
     pub media: dui_expand::MediaEnvironment,
     pub enabled: bool,
+    /// Latest source edit observed by this live viewer. Zero for archive/CLI use.
+    pub source_edit_ns: u128,
     pub artifact_root: Option<PathBuf>,
     /// Explicit public URL directory for local assets. Never changes the selected route.
     pub asset_prefix: Option<String>,
@@ -2186,6 +2188,11 @@ fn validate_static_document_execution(
             .to_owned()
     };
     let count = |key: &str| scripts.get(key).and_then(Value::as_u64).ok_or_else(invalid);
+    if json_u64(scripts.get("shadowHostCount")) > 0 {
+        return Err(
+            "execution-proof-missing: shadow tree omitted from the selected document".into(),
+        );
+    }
     let added = count("addedElementCount")?;
     let moved = count("reinsertedElementCount")?;
     let connected = count("connectedGeneratedCount")?;
@@ -2201,9 +2208,30 @@ fn validate_static_document_execution(
         return Err(invalid());
     }
     if added > 0 {
-        let (_, styles) = shipped_paths(execution).map_err(|_| invalid())?;
-        if styles != connected {
+        let (_, accounted) = shipped_paths(execution).map_err(|_| invalid())?;
+        if accounted != connected {
             return Err(invalid());
+        }
+        if json_u64(scripts.get("runtimeOnlyLeafCount")) > 0 {
+            if mount
+                .get("initialShellMarkupReplaced")
+                .and_then(Value::as_bool)
+                != Some(false)
+                || count("removedElementCount")? != 0
+                || execution["settled"] != true
+            {
+                return Err(invalid());
+            }
+            if ["pending", "failed"].iter().any(|key| {
+                !execution["network"][key]
+                    .as_array()
+                    .is_some_and(Vec::is_empty)
+            }) {
+                return Err(
+                    "execution-input-missing: runtime document additions have unresolved resources"
+                        .into(),
+                );
+            }
         }
     }
     Ok(())
@@ -2708,13 +2736,48 @@ fn static_document_evidence_map(root: &Value) -> std::collections::BTreeMap<Stri
     out
 }
 
+fn runtime_only_leaf(node: &Value, current: &str, parent: Option<&str>) -> bool {
+    let Some(attrs) = node["attributes"].as_object() else {
+        return false;
+    };
+    if node["provenance"]["runtimeOnly"] != true
+        || node["provenance"]["mechanism"] != "createElement"
+        || node["provenance"]["label"] != "runtime-created"
+        || !node["children"].as_array().is_some_and(Vec::is_empty)
+        || current.matches('/').count() != 3
+    {
+        return false;
+    }
+    match (parent, node["tag"].as_str()) {
+        (Some("/html[1]/head[1]"), Some("meta")) => {
+            current.starts_with("/html[1]/head[1]/meta[")
+                && attrs.len() == 2
+                && attrs.get("content").is_some_and(Value::is_string)
+                && matches!(
+                    node["attributes"]["name"].as_str(),
+                    Some("theme-color" | "color-scheme")
+                )
+        }
+        (Some("/html[1]/body[1]"), Some(tag @ ("div" | "span"))) => {
+            current.starts_with(&format!("/html[1]/body[1]/{tag}["))
+                && attrs.len() == 1
+                && node["attributes"]["style"]
+                    .as_str()
+                    .is_some_and(|s| !s.trim().is_empty())
+        }
+        _ => false,
+    }
+}
+
 // Index only the worker's own fields. Attributes supplied by the application
 // are never proof, and a shipped element may occur at most once in a snapshot.
 fn shipped_paths(
     execution: &Value,
 ) -> Result<(std::collections::BTreeMap<&str, &str>, u64), String> {
-    let mut remaining = vec![&execution["tree"]];
+    let mut remaining = vec![(&execution["tree"], None)];
     let mut styles = 0;
+    let mut leaves = 0;
+    let mut current_paths = std::collections::BTreeSet::new();
     let mut sheets = std::collections::BTreeMap::new();
     for sheet in execution["stylesheets"].as_array().into_iter().flatten() {
         if let Some(owner) = sheet["ownerXpath"].as_str() {
@@ -2726,16 +2789,22 @@ fn shipped_paths(
     }
     let mut paths = std::collections::BTreeMap::new();
     let mut seen = std::collections::BTreeSet::new();
-    while let Some(node) = remaining.pop() {
+    while let Some((node, parent)) = remaining.pop() {
         if node["kind"] == "text" {
             continue;
         }
         let current = node["xpath"]
             .as_str()
             .ok_or("execution-proof-missing: no live element path")?;
+        if !current_paths.insert(current) {
+            return Err("execution-proof-missing: duplicate live path".into());
+        }
         let Some(original) = node["shippedXpath"].as_str() else {
-            // Only an exact, readable CSS owner in the document head can
-            // exist outside the shipped tree. It gets no static evidence.
+            if runtime_only_leaf(node, current, parent) {
+                leaves += 1;
+                continue;
+            }
+            // Generated CSS needs a readable owner at the exact path.
             let owner = sheets.remove(current).flatten();
             if node["tag"] != "style"
                 || !current.starts_with("/html[1]/head[1]/style[")
@@ -2766,10 +2835,13 @@ fn shipped_paths(
             return Err("execution-proof-missing: ambiguous shipped element identity".into());
         }
         if let Some(children) = node["children"].as_array() {
-            remaining.extend(children);
+            remaining.extend(children.iter().map(|child| (child, Some(original))));
         }
     }
-    Ok((paths, styles))
+    if leaves != json_u64(execution["documentScripts"].get("runtimeOnlyLeafCount")) {
+        return Err("execution-proof-missing: inconsistent runtime-only leaf evidence".into());
+    }
+    Ok((paths, styles + leaves))
 }
 
 fn html_attribute_string(expression: &Value) -> Option<String> {
@@ -3142,6 +3214,13 @@ fn model_with_executed_root(
                 });
             }
         }
+    }
+    if static_document && json_u64(execution["documentScripts"].get("runtimeOnlyLeafCount")) > 0 {
+        converted.diagnostics.push(sm::Diagnostic {
+            code:"runtime-only-document-elements".into(),
+            message:"Generated document leaves have no shipped source. Their visual effects are unverified.".into(),
+            location:None,
+        });
     }
     converted.diagnostics.push(sm::Diagnostic {
         code: "browserless-execution".to_owned(),
@@ -7556,6 +7635,43 @@ fn hash_execution_dependencies(
     Some(out)
 }
 
+fn dependency_time(path: &str) -> Option<u128> {
+    Some(
+        fs::metadata(path)
+            .ok()?
+            .modified()
+            .ok()?
+            .duration_since(std::time::UNIX_EPOCH)
+            .ok()?
+            .as_nanos(),
+    )
+}
+
+// Only a file consumed by this execution can clear the live edit fence.
+// This rejects a known-old build. Timestamps cannot prove build provenance.
+fn build_after_edit<'a>(edit: u128, mut paths: impl Iterator<Item = &'a String>) -> bool {
+    edit == 0
+        || paths.any(|path| {
+            matches!(
+                Path::new(path).extension().and_then(|ext| ext.to_str()),
+                Some("js" | "mjs" | "cjs" | "html" | "htm" | "css")
+            ) && dependency_time(path).is_some_and(|time| time > edit)
+        })
+}
+
+fn stable_dependencies(
+    before: &std::collections::BTreeMap<String, String>,
+    after: &std::collections::BTreeMap<String, String>,
+    start_ns: u128,
+) -> bool {
+    before
+        .iter()
+        .all(|(path, sha)| after.get(path) == Some(sha))
+        && after.keys().all(|path| {
+            before.contains_key(path) || dependency_time(path).is_some_and(|time| time < start_ns)
+        })
+}
+
 struct ExactJsonParser<'a> {
     bytes: &'a [u8],
     pos: usize,
@@ -7916,6 +8032,13 @@ pub fn prepare_model(
         }
         None => "default".to_owned(),
     };
+    if inputs.map_or(selected != "default", |inputs| {
+        !inputs["states"][&selected].is_object()
+    }) {
+        return Ok(fallback(
+            "execution-input-missing: invalid or missing selected state".into(),
+        ));
+    }
     if selected.starts_with("mock:") {
         let executable = inputs
             .and_then(|inputs| inputs.get("states"))
@@ -8392,6 +8515,11 @@ pub fn prepare_model(
         && options.base_url.is_none()
         && execution.get("routingMode").is_none()
         && !context.base_url.contains("#/");
+    let start_ns = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |time| time.as_nanos());
+    let stale_build =
+        || fallback("execution-input-missing: built artifacts predate the live source edit".into());
     let mut executed_cache = expand_options
         .and_then(|expand_options| {
             execution_cache_key(
@@ -8408,6 +8536,9 @@ pub fn prepare_model(
     if let Some((key, path)) = executed_cache.as_ref()
         && let Some(entry) = read_executed_cache(path, key)
     {
+        if !build_after_edit(options.source_edit_ns, entry.dependencies.keys()) {
+            return Ok(stale_build());
+        }
         write_execution_report(options.report_path.as_deref(), &entry.execution_output)?;
         return Ok(ExecutionPreparation {
             model: model.clone(),
@@ -8430,6 +8561,7 @@ pub fn prepare_model(
     if let Some(bootstrap) = context.bootstrap_js.as_ref() {
         execution_dependencies.insert(bootstrap.to_string_lossy().into_owned());
     }
+    let before = hash_execution_dependencies(&context.artifact_root, &execution_dependencies);
     let (active_context, mut execution_output, mut executed_model) =
         match execute_context_with_runtime_resources(
             &context,
@@ -8471,6 +8603,9 @@ pub fn prepare_model(
     if let Some((key, path)) = executed_cache.as_ref()
         && let Some(entry) = read_executed_cache(path, key)
     {
+        if !build_after_edit(options.source_edit_ns, entry.dependencies.keys()) {
+            return Ok(stale_build());
+        }
         write_execution_report(options.report_path.as_deref(), &entry.execution_output)?;
         return Ok(ExecutionPreparation {
             model: model.clone(),
@@ -8888,11 +9023,28 @@ pub fn prepare_model(
         }
     }
 
-    if let (Some((key, path)), Some(expanded)) = (executed_cache.as_ref(), final_expanded.as_ref())
-        && let Some(dependencies) =
-            hash_execution_dependencies(&active_context.artifact_root, &execution_dependencies)
-    {
-        write_executed_cache(path, key, expanded, &execution_output, &dependencies);
+    if executed_cache.is_some() || options.source_edit_ns != 0 {
+        let after =
+            hash_execution_dependencies(&active_context.artifact_root, &execution_dependencies);
+        if options.source_edit_ns != 0
+            && !after
+                .as_ref()
+                .is_some_and(|deps| build_after_edit(options.source_edit_ns, deps.keys()))
+        {
+            return Ok(stale_build());
+        }
+        if let (Some(before), Some(after)) = (before, after) {
+            if !stable_dependencies(&before, &after, start_ns) {
+                return Ok(fallback(
+                    "execution-input-missing: built artifacts changed during execution".into(),
+                ));
+            }
+            if let (Some((key, path)), Some(expanded)) =
+                (executed_cache.as_ref(), final_expanded.as_ref())
+            {
+                write_executed_cache(path, key, expanded, &execution_output, &after);
+            }
+        }
     }
     write_execution_report(options.report_path.as_deref(), &execution_output)?;
     Ok(ExecutionPreparation {
@@ -8916,7 +9068,8 @@ pub fn executed_verification(expanded_model: &Value) -> Option<Value> {
             matches!(
                 diagnostic.get("code").and_then(Value::as_str),
                 Some(
-                    LAYOUT_READ_UNKNOWN
+                    "runtime-only-document-elements"
+                        | LAYOUT_READ_UNKNOWN
                         | NEVER_SETTLED_TIME_DEPENDENT
                         | SCRIPT_ANIMATION_UNVERIFIED
                 )
@@ -10091,6 +10244,29 @@ mod tests {
         );
         assert_eq!(value["escaped"].as_str(), Some("a\n😀"));
         assert_eq!(value["integer"].as_u64(), Some(42));
+    }
+
+    #[test]
+    fn dependency_checks_reject_stale_changed_and_newly_written_chunks() {
+        let dir = tempfile::tempdir().expect("dir");
+        let script = dir.path().join("entry.js");
+        fs::write(&script, "old").expect("script");
+        let mut paths = BTreeSet::from(["entry.js".to_string()]);
+        let before = hash_execution_dependencies(dir.path(), &paths).expect("hash");
+        let time = dependency_time(before.keys().next().expect("entry")).expect("mtime");
+        assert!(!build_after_edit(time, before.keys()));
+        assert!(build_after_edit(time - 1, before.keys()));
+        assert!(stable_dependencies(&before, &before, time));
+        fs::write(dir.path().join("lazy.js"), "chunk").expect("chunk");
+        paths.insert("lazy.js".to_string());
+        let lazy = hash_execution_dependencies(dir.path(), &paths).expect("lazy");
+        assert!(!stable_dependencies(&before, &lazy, 0));
+        assert!(stable_dependencies(&before, &lazy, u128::MAX));
+        fs::write(&script, "new").expect("rewrite");
+        let changed = hash_execution_dependencies(dir.path(), &paths).expect("changed");
+        assert!(!stable_dependencies(&before, &changed, u128::MAX));
+        fs::remove_file(script).expect("remove");
+        assert!(hash_execution_dependencies(dir.path(), &paths).is_none());
     }
 
     #[test]

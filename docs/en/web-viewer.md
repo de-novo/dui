@@ -156,7 +156,7 @@ The first command produces a `campaign` digest over the inventory and reports. T
     "revision": "<commit>",
     "build": "<sha256>",
     "modelHash": "<sha256>",
-    "screens": [{"id": "checkout", "route": "/en/checkout", "locale": "en", "times": [500]}]
+    "screens": [{"id": "checkout", "route": "/en/checkout", "locale": "en", "times": [500], "probes": ["title", "toolbar", "total"], "dynamic": ["lazyLoad", "scroll", "stateChange"]}]
   }]
 }
 ```
@@ -169,6 +169,7 @@ The first command produces a `campaign` digest over the inventory and reports. T
     "evidenceKey": "<assessment.cases[i].evidenceKey>",
     "rendered": true,
     "ssim": 0.96,
+    "probes": ["title", "toolbar", "total"],
     "geometryErrorsPx": [1, 3, null],
     "criticalMissing": 0,
     "falseVerified": 0,
@@ -178,6 +179,8 @@ The first command produces a `campaign` digest over the inventory and reports. T
   "benchmark": {"machine": "<machine>", "platform": "<platform>"}
 }
 ```
+
+Declare ordered `probes` and applicable `dynamic` checks on each inventory screen before measurement. Use `[]` for no applicable interactions. Each required interaction needs a clean replay and a positive observation for every planned variant. An omitted scope or a capability with no applicable case stays unmeasured. Unplanned probes earn no credit. A `null` probe is a known failure. Each of the two required languages must independently meet 99% locale correspondence. A planned locale alone earns no credit. A geometry probe must intersect the viewport on both sides. A box entirely outside it counts as missing.
 
 Every case needs independent render, language, critical-content and verification checks. Record the absolute maximum error across x, y, width and height for each preselected key element. Use `null` for a missing probe. Collect SSIM from aligned reference and viewer images. A screen passes each screen-level check only when every required variant passes. Blocked cases stay in the denominator. Execution and matched headings alone cannot establish visibility.
 
@@ -207,7 +210,7 @@ npm run --silent measure:viewer -- assessment.json pairs.json > pixels.json
 
 The tool checks image hashes and dimensions, rejects uniform images and never launches a browser. It averages luminance SSIM over valid 11×11 Gaussian windows (σ = 1.5, RGB weights 0.299/0.587/0.114, population moments, constants 2.55² and 7.65²) and clamps the result to [0, 1]. This does not detect every color difference. Missing, ambiguous or invalid boxes produce `null` in inventory order. Merge the resulting fields into the corresponding proof cases by `evidenceKey`. Supply `rendered` and other independent observations separately. The tool cannot confirm capture origin, state or semantic alignment.
 
-There is no minimum screen count. `replay.screens` reports unique screens. Every planned screen still counts toward quality rates. `replay.impact` ranks problems by affected repositories, then unique screens and replay cases. A known execution cause refines a blocked case in this ranking. The original `replay.causes` counts are unchanged. A case can have several problems.
+There is no minimum screen count. `replay.screens` reports unique screens. Every planned screen still counts toward quality rates. `replay.impact` ranks problems by affected repositories, then unique screens and replay cases. A known execution cause refines a blocked case in this ranking. The original `replay.causes` counts are unchanged. A case can have several problems. Use `replay.byProject` to inspect execution outcomes per repository. The `observations` counters report only independent measurements. A blocked case can prevent a release without proving an image or language mismatch.
 
 Require at least 30 independent open-source repositories, at least two languages, 99% discovery, 99% successful rendering, 99% locale correspondence, 98% of geometry probes within 4 px and 95% of screens with SSIM ≥ 0.95. Require zero missing critical items or false verifications and passing evidence for lazy loading, scrolling and state changes.
 
@@ -399,6 +402,10 @@ dui inspect RUN_DIRECTORY '{"state":"STATE_ID","width":768}'
 The MCP tool `inspect` accepts `directory` and the same `selection` object. Each control identifies its source, owner, instance, compiler type and captured value when available. Instance IDs are scoped to the cell. Add `slot` and `instance` to select one control. Add `value` to validate a proposed boolean or enum value without applying it. `editable` reports whether the captured control had a setter and a supported type. Older captures without instance evidence return `instance-evidence-unavailable`.
 
 ## 4. Live edits and failure handling
+
+An unknown state, invalid archive input or input change while queued keeps the static view. The CLI and viewer resolve named states identically. The viewer keys jobs by hydrated inputs and host language as well as selection and revision. On success, `execution.origin` distinguishes a disk cache hit (`cache`) from a fresh execution (`run`). `execution.mocked` indicates modeled mock values.
+
+The watcher includes JavaScript chunks and production output changes. After a watched source edit the viewer requires a consumed build artifact newer than the edit. This detects stale output but cannot establish which source produced the build. The disk cache compares known dependency hashes across execution and checks modification times for dependencies discovered later. A selected static document with an open or closed shadow tree keeps the static fallback because its light DOM omits the shadow content.
 
 [2026-12-12 · #1036](https://github.com/de-novo/dui/issues/1036) Live `set` and `reset` change a session. Both `save` paths publish a run with images and reports and leave project source untouched.
 

@@ -895,7 +895,8 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>) {
                     guard.execution_assets.path().to_path_buf(),
                 )
             };
-            let Some((current_revision, model)) = session.execution_snapshot() else {
+            let Some((current_revision, model, source_edit_ns)) = session.execution_snapshot()
+            else {
                 send_json(
                     &mut stream,
                     500,
@@ -992,6 +993,9 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>) {
                     asset_root,
                     model,
                     revision: current_revision,
+                    source_edit_ns,
+                    host_language: crate::os_language::preferred_language(),
+                    inputs_hash: None,
                     component: component.clone(),
                     route,
                     state: state_name,

@@ -2,7 +2,7 @@
 //! these jobs before painting: requests are queued here, at most two sandboxed Node/jsdom
 //! executions run at once, and a hot-reload generation change kills and forgets stale work.
 
-use crate::{browserless_expand, expand_image_assets, os_language, source_inputs};
+use crate::{browserless_expand, expand_image_assets, source_inputs};
 use dui_core::source_model::SourceModel;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -56,6 +56,9 @@ pub(crate) struct ExecutionWork {
     pub asset_root: PathBuf,
     pub model: Arc<SourceModel>,
     pub revision: u64,
+    pub source_edit_ns: u128,
+    pub host_language: Option<String>,
+    pub inputs_hash: Option<[u8; 32]>,
     pub component: String,
     pub route: Option<String>,
     pub state: Option<String>,
@@ -95,7 +98,11 @@ impl ExecutionService {
         }
     }
 
-    pub(crate) fn request(&self, work: ExecutionWork) -> Value {
+    pub(crate) fn request(&self, mut work: ExecutionWork) -> Value {
+        work.inputs_hash = match archive_inputs(&work) {
+            Ok((_, hash)) => hash,
+            Err(reason) => return error_response(&work, reason),
+        };
         let key = job_key(&work);
         let (response, should_pump) = {
             let Ok(mut state) = self.inner.state.lock() else {
@@ -233,6 +240,9 @@ fn job_key(work: &ExecutionWork) -> String {
     };
     json!([
         work.revision,
+        work.source_edit_ns.to_string(),
+        work.host_language,
+        work.inputs_hash,
         work.component,
         work.route,
         work.state,
@@ -268,43 +278,47 @@ fn error_response(work: &ExecutionWork, reason: &str) -> Value {
     })
 }
 
+type ArchiveInputs = (Option<Value>, Option<[u8; 32]>);
+
+fn archive_inputs(work: &ExecutionWork) -> Result<ArchiveInputs, &'static str> {
+    let path = work.archive_root.join(source_inputs::ARCHIVE_FILE);
+    let bytes = match fs::read(&path) {
+        Ok(bytes) => bytes,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok((None, None)),
+        Err(_) => return Err("execution-input-missing: unreadable sourceInputs"),
+    };
+    let mut inputs = serde_json::from_slice::<Value>(&bytes)
+        .map_err(|_| "execution-input-missing: invalid sourceInputs")?;
+    source_inputs::hydrate_archive_assets(&path, &mut inputs)
+        .map_err(|_| "execution-input-missing: invalid archive assets")?;
+    let mut digest = Sha256::new();
+    serde_json::to_writer(&mut digest, &inputs)
+        .map_err(|_| "execution-input-missing: invalid archive data")?;
+    Ok((Some(inputs), Some(digest.finalize().into())))
+}
+
 fn execute_work(work: &ExecutionWork, cancel: &Arc<AtomicBool>) -> Value {
     let model_path = work.archive_root.join("source-model.json");
-    let inputs_path = work.archive_root.join(source_inputs::ARCHIVE_FILE);
-    let mut input_error = None;
-    let inputs_json = if inputs_path.is_file() {
-        match fs::read(&inputs_path)
-            .map_err(|error| error.to_string())
-            .and_then(|bytes| {
-                serde_json::from_slice::<Value>(&bytes).map_err(|error| error.to_string())
-            })
-            .and_then(|mut inputs| {
-                source_inputs::hydrate_archive_assets(&inputs_path, &mut inputs).map_err(
-                    |(_, error)| {
-                        error["reason"]
-                            .as_str()
-                            .unwrap_or("invalid sourceInputs")
-                            .to_owned()
-                    },
-                )?;
-                Ok(inputs)
-            }) {
-            Ok(inputs) => Some(inputs),
-            Err(error) => {
-                input_error = Some(format!("execution-input-missing: {error}"));
-                None
-            }
+    let inputs_json = match archive_inputs(work) {
+        Ok((inputs, hash)) if hash == work.inputs_hash => inputs,
+        Ok(_) => {
+            return error_response(
+                work,
+                "execution-input-missing: archive changed while queued",
+            );
         }
-    } else {
-        None
+        Err(reason) => return error_response(work, reason),
     };
-
-    let mut values = inputs_json
-        .as_ref()
-        .and_then(|inputs| dui_expand::input_values(inputs, work.state.as_deref()).ok())
-        .unwrap_or_default();
+    let Ok(mut values) =
+        source_inputs::selected_values(inputs_json.as_ref(), work.state.as_deref())
+    else {
+        return error_response(
+            work,
+            "execution-input-missing: invalid or missing selected state",
+        );
+    };
     if values.environment.language_source != dui_core::source_model::LanguageSource::State {
-        if let Some(language) = os_language::preferred_language() {
+        if let Some(language) = work.host_language.clone() {
             values.environment.language = Some(language);
             values.environment.language_source = dui_core::source_model::LanguageSource::Os;
         } else {
@@ -333,6 +347,7 @@ fn execute_work(work: &ExecutionWork, cancel: &Arc<AtomicBool>) -> Value {
     };
     let execute = browserless_expand::ExecuteOptions {
         enabled: true,
+        source_edit_ns: work.source_edit_ns,
         route: work.route.clone(),
         execute_time: work.time,
         language: expand_options.values.environment.language.clone(),
@@ -374,13 +389,11 @@ fn execute_work(work: &ExecutionWork, cancel: &Arc<AtomicBool>) -> Value {
             return error_response(work, reason);
         }
     };
-    if let Some(error) = input_error
-        && preparation.failure.is_none()
-    {
-        preparation.failure = Some(error);
-    }
-
     let prepared = preparation.expanded.take();
+    let cached = matches!(
+        &prepared,
+        Some(browserless_expand::PreparedExpansion::Cached { .. })
+    );
     let expanded = match prepared {
         Some(browserless_expand::PreparedExpansion::Expanded(expanded)) => {
             serde_json::to_value(&expanded.model).ok()
@@ -422,6 +435,8 @@ fn execute_work(work: &ExecutionWork, cancel: &Arc<AtomicBool>) -> Value {
             "reason":failed,
             "resourceLimit":failed.and_then(dui_render_browserless::budget::resource_limit_of),
             "verification":verification,
+            "origin": if failed.is_some() { None } else if cached { Some("cache") } else { Some("run") },
+            "mocked": expanded_model["mockValues"].as_array().is_some_and(|values| !values.is_empty()),
             "modelRevision":work.revision,
             "language":language,
             "languageSource":language_source,
@@ -462,6 +477,9 @@ mod tests {
             asset_root: PathBuf::new(),
             model: Arc::new(test_model()),
             revision,
+            source_edit_ns: 0,
+            host_language: None,
+            inputs_hash: None,
             component: component.to_owned(),
             route: None,
             state: None,
@@ -469,6 +487,70 @@ mod tests {
             width: 390.0,
             height: Some(844.0),
         }
+    }
+
+    #[test]
+    fn selected_state_is_required_before_any_execution() {
+        let dir = tempfile::tempdir().expect("archive");
+        let mut job = work(0, "root");
+        job.archive_root = dir.path().to_owned();
+        job.state = Some("unknown".into());
+        let cancel = Arc::new(AtomicBool::new(false));
+        let path = dir.path().join(source_inputs::ARCHIVE_FILE);
+        for data in [
+            None,
+            Some(r#"{"states":{"default":{}}}"#),
+            Some(r#"{"states":{"unknown":{"slots":2}}}"#),
+        ] {
+            if let Some(data) = data {
+                fs::write(&path, data).expect("inputs");
+            }
+            job.inputs_hash = archive_inputs(&job).expect("read").1;
+            let response = execute_work(&job, &cancel);
+            assert_eq!(response["execution"]["result"], "static");
+            assert_eq!(
+                response["execution"]["reason"],
+                "execution-input-missing: invalid or missing selected state"
+            );
+            assert!(response.get("model").is_none());
+        }
+        fs::write(&path, "{").expect("invalid");
+        assert!(archive_inputs(&job).is_err());
+        assert!(source_inputs::selected_values(None, Some("default")).is_ok());
+        assert!(
+            source_inputs::selected_values(
+                Some(&json!({"states":{"signed":{}},"defaultState":"signed"})),
+                Some("default")
+            )
+            .is_ok()
+        );
+    }
+
+    #[test]
+    fn job_identity_includes_language_and_hydrated_assets_and_checks_queue_races() {
+        let dir = tempfile::tempdir().expect("archive");
+        let mut job = work(0, "root");
+        job.archive_root = dir.path().to_owned();
+        let key = job_key(&job);
+        job.host_language = Some("ko".into());
+        assert_ne!(job_key(&job), key);
+        fs::write(
+            dir.path().join(source_inputs::ARCHIVE_FILE),
+            r#"{"states":{"default":{}},"assets":{"a":{"file":"a.json"}}}"#,
+        )
+        .expect("inputs");
+        let asset = dir.path().join("a.json");
+        fs::write(&asset, "1").expect("first");
+        job.inputs_hash = archive_inputs(&job).expect("read").1;
+        let key = job_key(&job);
+        fs::write(&asset, "2").expect("second");
+        let response = execute_work(&job, &Arc::new(AtomicBool::new(false)));
+        assert_eq!(
+            response["execution"]["reason"],
+            "execution-input-missing: archive changed while queued"
+        );
+        job.inputs_hash = archive_inputs(&job).expect("reread").1;
+        assert_ne!(job_key(&job), key);
     }
 
     fn shared_route_model() -> SourceModel {

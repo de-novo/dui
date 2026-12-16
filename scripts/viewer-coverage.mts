@@ -192,7 +192,7 @@ function content(
       }
       return;
     }
-    const start = tokens.length;
+
     if (n.tag === "a" && typeof a.href === "string" && a.href.trim()) {
       try {
         const url = new URL(a.href, path);
@@ -226,7 +226,7 @@ function content(
       headingParts.push(heading);
     }
     for (const child of n.children ?? []) visit(child, heading);
-    if (n.tag === "h1") headings.add(normalize(tokens.slice(start).join(" ")));
+    if (n.tag === "h1" && heading) headings.add(normalize(heading.join("")));
   }
   visit(tree);
   return {
@@ -432,7 +432,8 @@ export function assess(item: Plan, raw: Raw | undefined, paths: Set<string>, roo
   const localeMatch =
     typeof lang !== "string" || !lang
       ? "unknown"
-      : lang.toLowerCase() === (expected.locale ?? job.locale).toLowerCase()
+      : lang.toLowerCase() === job.locale.toLowerCase() &&
+          (!expected.locale || expected.locale.toLowerCase() === job.locale.toLowerCase())
         ? "matched"
         : "mismatch";
   const failed = d.network?.failed?.length ?? null,
@@ -620,9 +621,17 @@ function toolIdentity(binary: string) {
         process.arch,
         process.version,
         process.env.RUST_MIN_STACK,
-        ...[binary, node, import.meta.filename, join(import.meta.dirname, "viewer-replay.mts")].map(
-          (file) => hash(readFileSync(file)),
-        ),
+        // The harness may run via an absolute Node path while the CLI
+        // resolves its sandbox worker through PATH. Bind both binaries.
+        ...[
+          ...new Set([
+            binary,
+            realpathSync(process.execPath),
+            realpathSync(node),
+            import.meta.filename,
+            join(import.meta.dirname, "viewer-replay.mts"),
+          ]),
+        ].map((file) => hash(readFileSync(file))),
       ]),
     );
   } catch {
@@ -806,7 +815,7 @@ export async function collect(file: string, filter: Filter = {}, execute: typeof
     } catch {
       /* A missing build is still a discovery result. */
     }
-    if (app.build && build && app.build !== build)
+    if (app.build !== undefined && (!build || app.build !== build))
       throw new Error("Build digest mismatch: " + app.id);
     const modelHash = hash(modelBytes);
     const components = source.components.map((c: Raw) => ({

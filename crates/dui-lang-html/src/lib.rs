@@ -2070,6 +2070,9 @@ fn finish_documents(
             html_parser::HtmlRecovery::RedundantDataAttributes => {
                 "repeated identical HTML data attributes were discarded"
             }
+            html_parser::HtmlRecovery::ImpliedParagraph => {
+                "an unmatched paragraph end following a block produced an implied empty paragraph"
+            }
             html_parser::HtmlRecovery::Incomplete => {
                 "HTML parse errors were recovered by the clean-room HTML parser"
             }
