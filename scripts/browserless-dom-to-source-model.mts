@@ -42,6 +42,7 @@ const location = {
 };
 
 let nextId = 0;
+let shadowHosts = 0;
 function convertNode(node: Json): Json | null {
   if (node.kind === "text") {
     if (!String(node.value ?? "")) return null;
@@ -54,6 +55,41 @@ function convertNode(node: Json): Json | null {
     };
   }
   if (node.kind !== "element") return null;
+  if ("shadowBoundary" in node) {
+    shadowHosts++;
+    const b = node.shadowBoundary;
+    const children = node.children;
+    const region = b?.region;
+    const represented =
+      Array.isArray(children) &&
+      ((b?.projection === "empty-live-region" &&
+        b.slots === 0 &&
+        children.length === 0 &&
+        ["polite", "assertive"].includes(region?.live) &&
+        ["status", "alert"].includes(region?.role) &&
+        ["empty", "absolute", "zeroClip", "contained"].every((key) => region[key] === true)) ||
+        (b?.projection === "default-slot" &&
+          b.slots === 1 &&
+          children.length <= 16384 &&
+          b.assigned === children.length &&
+          children.every(
+            (child: Json) =>
+              child.kind === "text" ||
+              (child.kind === "element" &&
+                (child.attributes?.slot === undefined || child.attributes.slot === "")),
+          )));
+    if (
+      !represented ||
+      b.version !== 1 ||
+      b.mode !== "open" ||
+      b.nodes !== 1 ||
+      b.nestedHosts !== 0 ||
+      b.styleOwners !== 0 ||
+      b.adoptedSheets !== 0 ||
+      "truncated" in b
+    )
+      throw new Error("Cannot convert an unrepresented shadow tree");
+  }
   nextId += 1;
   const elementId = nextId;
   const props: Record<string, Json> = {};
@@ -93,6 +129,11 @@ function main(): void {
     (component: Json) => component.id === componentId,
   );
   const root = convertNode(dom.tree);
+  if (
+    dom.documentScripts?.shadowHostCount !== undefined &&
+    dom.documentScripts.shadowHostCount !== shadowHosts
+  )
+    throw new Error("Missing shadow boundary evidence");
   if (!root) throw new Error("settled DOM has no document element");
   const synthetic: Json = {
     id: componentId,

@@ -2167,6 +2167,94 @@ function currentRepeat(row) {
 // never change this answer. Keep a cursor entry to detect changed read order.
 const nodeConnected = Object.getOwnPropertyDescriptor(window.Node.prototype, 'isConnected').get;
 const nodeDocument = Object.getOwnPropertyDescriptor(window.Node.prototype, 'ownerDocument').get;
+// Snapshot the boundary together with the light tree. Never serialize closed
+// contents or expose shadow-local text, form state, selectors or CSS as document
+// data. Prove the light tree at this instant, including any empty,
+// out-of-flow announcement region, without manufacturing source nodes.
+const shadowMode = Object.getOwnPropertyDescriptor(window.ShadowRoot.prototype, 'mode').get;
+const shadowAdopted = Object.getOwnPropertyDescriptor(window.ShadowRoot.prototype, 'adoptedStyleSheets').get;
+const slotAssignment = window.HTMLSlotElement.prototype.assignedNodes;
+const shadowFirst = Object.getOwnPropertyDescriptor(window.Node.prototype, 'firstChild').get;
+const shadowNext = Object.getOwnPropertyDescriptor(window.Node.prototype, 'nextSibling').get;
+const shadowAttrs = Object.getOwnPropertyDescriptor(window.Element.prototype, 'attributes').get;
+const shadowStyle = Object.getOwnPropertyDescriptor(window.HTMLElement.prototype, 'style').get;
+const shadowTag = Object.getOwnPropertyDescriptor(window.Element.prototype, 'localName').get;
+const shadowAttribute = window.Element.prototype.getAttribute;
+// A visually clipped region can still carry accessibility content. Require
+// an empty live region, no light children and no other style or scroll source.
+// Keep only enumerated facts, never the internal id or announcement text.
+function emptyLiveRegion(host, child) {
+  if (shadowFirst.call(host) || !(child instanceof window.HTMLElement) ||
+      !['div', 'span'].includes(shadowTag.call(child)) || shadowFirst.call(child)) return;
+  const attrs = shadowAttrs.call(child);
+  if (attrs.length > 4 || Array.from(attrs).some(a => !['style', 'role', 'aria-live', 'id'].includes(a.name))) return;
+  const live = shadowAttribute.call(child, 'aria-live');
+  const role = shadowAttribute.call(child, 'role');
+  if (!['polite', 'assertive'].includes(live) || !['status', 'alert'].includes(role)) return;
+  const style = shadowStyle.call(child);
+  if (style.length > 48 || style.position !== 'absolute' ||
+      !/^rect\(0(?:px)?(?:,?\s+0(?:px)?){3}\)$/.test(style.clip) ||
+      style.overflowX !== 'hidden' || style.overflowY !== 'hidden' ||
+      !['0px', '1px'].includes(style.width) || !['0px', '1px'].includes(style.height)) return;
+  for (const side of ['Top', 'Right', 'Bottom', 'Left']) {
+    if (style['padding' + side] !== '0px' || style['border' + side + 'Width'] !== '0px' ||
+        style['margin' + side] !== (style[side === 'Top' || side === 'Bottom' ? 'height' : 'width'] === '1px' ? '-1px' : '0px')) return;
+  }
+  for (const name of style) {
+    if (!/^(?:position|height|width|clip|overflow-[xy]|overflow-wrap|white-space-collapse|white-space-trim|text-wrap-mode|(?:padding|margin)-(?:top|right|bottom|left)|border-(?:top|right|bottom|left)-(?:width|style|color)|border-image-(?:source|slice|width|outset|repeat))$/.test(name)) return;
+  }
+  if (style.borderImageSource !== 'none') return;
+  return { live, role, empty: true, absolute: true, zeroClip: true, contained: true };
+}
+function shadowBoundary(host) {
+  const impl = idlUtils.implForWrapper(host)?._shadowRoot;
+  if (!impl) return undefined;
+  const root = idlUtils.wrapperForImpl(impl);
+  if (shadowMode.call(root) !== 'open') return { version: 1, mode: 'closed', projection: 'omitted' };
+  const boundary = {
+    version: 1, mode: 'open', projection: 'omitted',
+    nodes: 0, slots: 0, nestedHosts: 0, styleOwners: 0,
+    adoptedSheets: shadowAdopted.call(root).length,
+  };
+  // Iterative, bounded traversal. Do not enter a nested root or follow
+  // assignment edges back into light DOM.
+  const first = shadowFirst.call(root);
+  const pending = first ? [first] : [];
+  while (pending.length) {
+    if (boundary.nodes >= 2048) return { ...boundary, truncated: true };
+    const node = pending.pop();
+    boundary.nodes += 1;
+    if (node instanceof window.HTMLSlotElement) boundary.slots += 1;
+    if (node instanceof window.Element) {
+      if (hasShadowTree(node)) boundary.nestedHosts += 1;
+      if (node.localName === 'style' || node.localName === 'link') boundary.styleOwners += 1;
+    }
+    const next = shadowNext.call(node);
+    const child = shadowFirst.call(node);
+    if (next) pending.push(next);
+    if (child) pending.push(child);
+  }
+  if (boundary.nodes !== 1 || boundary.adoptedSheets || boundary.nestedHosts || boundary.styleOwners) return boundary;
+  if (!boundary.slots) {
+    const region = emptyLiveRegion(host, first);
+    return region ? { ...boundary, projection: 'empty-live-region', region } : boundary;
+  }
+  if (shadowAttrs.call(first).length) return boundary;
+  let count = 0;
+  for (let child = shadowFirst.call(host); child; child = shadowNext.call(child)) {
+    if (++count > 16384) return { ...boundary, truncated: true };
+  }
+  const assigned = slotAssignment.call(first);
+  boundary.assigned = assigned.length;
+  if (assigned.length !== count) return boundary;
+  let index = 0;
+  for (let child = shadowFirst.call(host); child; child = shadowNext.call(child)) {
+    if (child !== assigned[index++]) return boundary;
+  }
+  boundary.projection = 'default-slot';
+  return boundary;
+}
+
 const nodeRoot = window.Node.prototype.getRootNode;
 function disconnectedHtml(element) {
   return element instanceof window.HTMLElement && !nodeConnected.call(element) &&
@@ -7185,6 +7273,7 @@ function serializeNode(node, insertedByTimer = false, exactTimeState = false, no
     control: formControlState(node),
     scroll: snapshotScroll(node),
     xpath: nodePath,
+    shadowBoundary: shadowBoundary(node),
     shippedXpath: shippedPaths.get(node),
     measurement: measurementReadsForNode ? { status: 'unresolved', reads: measurementReadsForNode } : undefined,
     provenance: documentElementProvenance(node),

@@ -2237,11 +2237,6 @@ fn validate_static_document_execution(
             .to_owned()
     };
     let count = |key: &str| scripts.get(key).and_then(Value::as_u64).ok_or_else(invalid);
-    if json_u64(scripts.get("shadowHostCount")) > 0 {
-        return Err(
-            "execution-proof-missing: shadow tree omitted from the selected document".into(),
-        );
-    }
     let added = count("addedElementCount")?;
     let moved = count("reinsertedElementCount")?;
     let connected = count("connectedGeneratedCount")?;
@@ -2547,6 +2542,66 @@ fn conflicting_component_marker(
     }
 }
 
+// The worker witnesses object identity and slot order. Check the selected
+// tree independently before using it for either proof or layout feedback.
+fn validate_shadow_boundaries(execution: &Value) -> Result<(), String> {
+    let omitted =
+        || "execution-proof-missing: shadow tree omitted from the selected document".to_owned();
+    let mut hosts = 0u64;
+    let mut pending = vec![&execution["tree"]];
+    while let Some(node) = pending.pop() {
+        let children = node.get("children").and_then(Value::as_array);
+        if let Some(boundary) = node.get("shadowBoundary") {
+            hosts += 1;
+            let children = children.ok_or_else(omitted)?;
+            let represented = match boundary["projection"].as_str() {
+                Some("default-slot") => {
+                    boundary["slots"] == 1
+                        && children.len() <= 16384
+                        && boundary["assigned"].as_u64() == Some(children.len() as u64)
+                        && children.iter().all(|c| match c["kind"].as_str() {
+                            Some("text") => true,
+                            Some("element") => c["attributes"].get("slot").is_none_or(|v| v == ""),
+                            _ => false,
+                        })
+                }
+                Some("empty-live-region") => {
+                    let region = &boundary["region"];
+                    boundary["slots"] == 0
+                        && children.is_empty()
+                        && matches!(region["live"].as_str(), Some("polite" | "assertive"))
+                        && matches!(region["role"].as_str(), Some("status" | "alert"))
+                        && ["empty", "absolute", "zeroClip", "contained"]
+                            .iter()
+                            .all(|key| region[*key] == true)
+                }
+                _ => false,
+            };
+            if !represented
+                || node["kind"] != "element"
+                || boundary["version"] != 1
+                || boundary["mode"] != "open"
+                || boundary["nodes"] != 1
+                || boundary["nestedHosts"] != 0
+                || boundary["styleOwners"] != 0
+                || boundary["adoptedSheets"] != 0
+                || boundary.get("truncated").is_some()
+            {
+                return Err(omitted());
+            }
+        }
+        if let Some(children) = children {
+            pending.extend(children);
+        }
+    }
+    if let Some(count) = execution.pointer("/documentScripts/shadowHostCount")
+        && count.as_u64() != Some(hosts)
+    {
+        return Err(omitted());
+    }
+    Ok(())
+}
+
 fn validate_executed_tree(
     model: &SourceModel,
     component: &str,
@@ -2557,6 +2612,7 @@ fn validate_executed_tree(
     allow_static_module_scripts: bool,
     route_shell: bool,
 ) -> Result<Option<Value>, String> {
+    validate_shadow_boundaries(execution)?;
     if static_document {
         validate_static_document_execution(execution, allow_static_module_scripts)?;
     } else {
@@ -7595,6 +7651,7 @@ fn snapshot_feedback(
     fonts: &mut crate::archive_text::FontSession<'_>,
     options: &dui_expand::ExpandOptions,
 ) -> Option<Value> {
+    validate_shadow_boundaries(snapshot).ok()?;
     let mut converted = model_with_executed_root(
         model,
         component,
@@ -9892,6 +9949,41 @@ mod tests {
                 .map(|id| format!("runtime-dom@{id}"))
                 .collect::<Vec<_>>()
         );
+    }
+
+    #[test]
+    fn shadow_witness_matches_the_selected_children_and_document_count() {
+        let valid = json!({
+            "documentScripts":{"shadowHostCount":1},
+            "tree":{"kind":"element","children":[
+                {"kind":"element","children":[{"kind":"text","value":"A"},{"kind":"element","attributes":{},"children":[]}],
+                "shadowBoundary":{"version":1,"mode":"open","projection":"default-slot","nodes":1,"slots":1,
+                "nestedHosts":0,"adoptedSheets":0,"styleOwners":0,"assigned":2}}
+            ]}
+        });
+        assert!(validate_shadow_boundaries(&valid).is_ok());
+        for (field, value) in [
+            ("version", json!(2)),
+            ("projection", json!("omitted")),
+            ("assigned", json!(1)),
+            ("mode", json!("closed")),
+            ("nestedHosts", json!(1)),
+            ("adoptedSheets", json!(1)),
+            ("styleOwners", json!(1)),
+            ("nodes", json!(2)),
+            ("slots", json!(0)),
+            ("truncated", json!(true)),
+        ] {
+            let mut bad = valid.clone();
+            bad["tree"]["children"][0]["shadowBoundary"][field] = value;
+            assert!(validate_shadow_boundaries(&bad).is_err(), "{field}");
+        }
+        let mut bad = valid.clone();
+        bad["documentScripts"]["shadowHostCount"] = json!(2);
+        assert!(validate_shadow_boundaries(&bad).is_err());
+        let mut bad = valid;
+        bad["tree"]["children"][0]["children"][1]["attributes"]["slot"] = json!("named");
+        assert!(validate_shadow_boundaries(&bad).is_err());
     }
 
     #[test]
