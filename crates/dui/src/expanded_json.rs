@@ -1,0 +1,186 @@
+//! Preserve the sorted JSON representation while limiting temporary Value
+//! allocations to one node and its ancestors. In particular, a long list
+//! must not keep every declaration's JSON map live through the final write.
+use dui_core::source_model::{Node, SourceModel};
+use serde::{
+    Serialize, Serializer,
+    ser::{Error, SerializeMap},
+};
+use serde_json::Value;
+
+fn take_children(node: &mut Node) -> Vec<Node> {
+    match node {
+        Node::Element(element) => std::mem::take(&mut element.children),
+        Node::Fragment(fragment) => std::mem::take(&mut fragment.children),
+        Node::Layer(_)
+        | Node::Instance(_)
+        | Node::Text(_)
+        | Node::Branch(_)
+        | Node::List(_)
+        | Node::Outlet(_)
+        | Node::RenderFunction(_)
+        | Node::Invoke(_)
+        | Node::CreateElement(_)
+        | Node::Placeholder(_) => Vec::new(),
+    }
+}
+
+// Substitute a separately serialized field in its original map position.
+// The derived serializer still decides every other field and its spelling.
+struct WithField<'a, T>(&'a Value, &'static str, &'a T);
+
+impl<T: Serialize> Serialize for WithField<'_, T> {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let fields = self
+            .0
+            .as_object()
+            .ok_or_else(|| S::Error::custom("expected expansion object"))?;
+        if !fields.contains_key(self.1) {
+            return Err(S::Error::custom("missing expansion field"));
+        }
+        let mut map = serializer.serialize_map(Some(fields.len()))?;
+        for (name, value) in fields {
+            if name == self.1 {
+                map.serialize_entry(name, self.2)?;
+            } else {
+                map.serialize_entry(name, value)?;
+            }
+        }
+        map.end()
+    }
+}
+
+struct Tree {
+    node: Node,
+    children: Vec<Tree>,
+    // Only retain a JSON object for nodes the image materializer can change.
+    // In particular an invalid last assetSrc leaves an explicit empty props
+    // object which a round trip through typed props would omit.
+    materialized: Option<Value>,
+}
+
+impl Tree {
+    fn new(mut node: Node) -> serde_json::Result<Self> {
+        let children = take_children(&mut node)
+            .into_iter()
+            .map(Self::new)
+            .collect::<serde_json::Result<_>>()?;
+        let needs_assets = match &node {
+            Node::Element(e) => e.tag == "img" || e.props.contains_key("assetSrc"),
+            Node::Fragment(_) | Node::Text(_) => false,
+            // Other variants keep their original child representation. Use
+            // the same direct children traversal as a cached JSON result.
+            Node::Layer(_)
+            | Node::Instance(_)
+            | Node::List(_)
+            | Node::RenderFunction(_)
+            | Node::CreateElement(_) => true,
+            Node::Branch(_) | Node::Outlet(_) | Node::Invoke(_) | Node::Placeholder(_) => false,
+        };
+        let materialized = needs_assets
+            .then(|| serde_json::to_value(&node))
+            .transpose()?;
+        Ok(Self {
+            node,
+            children,
+            materialized,
+        })
+    }
+
+    fn visit_assets(&mut self, visit: &mut impl FnMut(&mut Value)) {
+        if let Some(value) = &mut self.materialized {
+            visit(value);
+        }
+        for child in &mut self.children {
+            child.visit_assets(visit);
+        }
+    }
+}
+
+impl Serialize for Tree {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let mut node = match &self.materialized {
+            Some(value) => std::borrow::Cow::Borrowed(value),
+            None => {
+                std::borrow::Cow::Owned(serde_json::to_value(&self.node).map_err(S::Error::custom)?)
+            }
+        };
+        if self.children.is_empty() {
+            return node.serialize(serializer);
+        }
+        node.to_mut()["children"] = Value::Null;
+        WithField(&node, "children", &self.children).serialize(serializer)
+    }
+}
+
+struct Entry {
+    fields: Value,
+    root: Tree,
+}
+
+impl Serialize for Entry {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        WithField(&self.fields, "root", &self.root).serialize(serializer)
+    }
+}
+
+pub(crate) struct Document {
+    pub metadata: Value,
+    entries: Vec<Entry>,
+}
+
+impl Document {
+    pub fn cached(metadata: Value) -> Self {
+        Self {
+            metadata,
+            entries: vec![],
+        }
+    }
+
+    pub fn new(mut model: SourceModel) -> serde_json::Result<Self> {
+        let components = std::mem::take(&mut model.components);
+        let mut metadata = serde_json::to_value(model)?;
+        let mut entries = Vec::with_capacity(components.len());
+        for mut component in components {
+            let children = take_children(&mut component.root);
+            let mut fields = serde_json::to_value(&component)?;
+            fields["root"] = Value::Null;
+            let mut root = Tree::new(component.root)?;
+            root.children = children
+                .into_iter()
+                .map(Tree::new)
+                .collect::<serde_json::Result<_>>()?;
+            entries.push(Entry { fields, root });
+        }
+        if !entries.is_empty() {
+            metadata["components"] = Value::Null;
+        }
+        Ok(Self { metadata, entries })
+    }
+
+    pub fn visit_assets(&mut self, mut visit: impl FnMut(&mut Value)) {
+        if let Some(components) = self
+            .metadata
+            .get_mut("components")
+            .and_then(Value::as_array_mut)
+        {
+            for component in components {
+                if let Some(root) = component.get_mut("root") {
+                    visit(root);
+                }
+            }
+        }
+        for entry in &mut self.entries {
+            entry.root.visit_assets(&mut visit);
+        }
+    }
+}
+
+impl Serialize for Document {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        if self.entries.is_empty() {
+            return self.metadata.serialize(serializer);
+        }
+        WithField(&self.metadata, "components", &self.entries).serialize(serializer)
+    }
+}
