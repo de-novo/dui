@@ -1546,11 +1546,8 @@ fn slots(
                 "object_assignment_pattern" => (field(bind, "left"), field(bind, "right")),
                 "pair_pattern" => {
                     let value = field(bind, "value");
-                    if value.is_some_and(|v| v.kind() == "assignment_pattern") {
-                        (
-                            field(value.unwrap(), "left"),
-                            field(value.unwrap(), "right"),
-                        )
+                    if let Some(assignment) = value.filter(|v| v.kind() == "assignment_pattern") {
+                        (field(assignment, "left"), field(assignment, "right"))
                     } else {
                         (value, None)
                     }

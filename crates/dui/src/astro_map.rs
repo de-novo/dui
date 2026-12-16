@@ -620,15 +620,14 @@ fn worker_request(request: &Value) -> Result<Value, String> {
     let mut guard = worker_slot()
         .lock()
         .unwrap_or_else(|error| error.into_inner());
-    if guard.is_none() {
-        *guard = Some(AstroWorker::spawn()?);
+    let worker = match guard.as_mut() {
+        Some(worker) => worker,
+        None => guard.insert(AstroWorker::spawn()?),
+    };
+    match worker.ask(request) {
+        Ok(reply) => Ok(reply),
+        Err(_) => guard.insert(AstroWorker::spawn()?).ask(request),
     }
-    let first = guard.as_mut().unwrap().ask(request);
-    if first.is_ok() {
-        return first;
-    }
-    *guard = Some(AstroWorker::spawn()?);
-    guard.as_mut().unwrap().ask(request)
 }
 
 fn screen(route: &str) -> Value {

@@ -680,8 +680,11 @@ fn finish(jobs: &[Job], analysis: &Value, out: &Path) -> Reply {
     let g = crate::graph_view::with_cells(graph(facts, &hits), &report)?;
     if let Some(cells) = report["cells"].as_array_mut() {
         for cell in cells {
-            cell["semantic"] = cell["observation"]["semantic"].clone();
-            cell.as_object_mut().unwrap().remove("observation");
+            let fields = cell
+                .as_object_mut()
+                .ok_or_else(|| failure(3, "expected an observed replay cell object"))?;
+            let observation = fields.remove("observation").unwrap_or(Value::Null);
+            fields.insert("semantic".into(), observation["semantic"].clone());
         }
     }
     store(&out.join("graph.json"), &g)?;

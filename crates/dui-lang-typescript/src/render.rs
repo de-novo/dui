@@ -4332,20 +4332,12 @@ impl Context<'_> {
             });
         }
         if n.kind() == "call_expression"
-            && field(n, "function").is_some_and(|function| {
-                function.kind() == "identifier"
-                    && self
-                        .slots
-                        .iter()
-                        .any(|slot| slot.name == self.file.text(function))
-            })
-        {
-            let function = field(n, "function").unwrap();
-            let slot = self
+            && let Some(function) = field(n, "function").filter(|f| f.kind() == "identifier")
+            && let Some(slot) = self
                 .slots
                 .iter()
                 .find(|slot| slot.name == self.file.text(function))
-                .unwrap();
+        {
             let arguments = field(n, "arguments")
                 .map(children)
                 .unwrap_or_default()
