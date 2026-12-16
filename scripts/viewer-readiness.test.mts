@@ -154,10 +154,12 @@ test("shared causes rank by distinct repositories then screens, retaining raw ca
       r.execution = "blocked";
       r.reason = "execution-input-missing";
       r.executionCause = r.route === "/0" ? "script-origin" : "script-file";
+      if (r.route === "/0") r.scriptBlockers = ["script-origin", "script-order"];
     }
   }
   const result = evaluate(plan, [report]);
   assert.equal(result.replay.causes["execution-input-missing"], 15);
+  assert.deepEqual(result.replay.scriptGroups, { "script-order+script-origin": 6 });
   assert.deepEqual(result.replay.impact, [
     { reason: "execution:script-origin", apps: ["app0", "app1"], screens: 2, cases: 6 },
     { reason: "execution:script-file", apps: ["app0"], screens: 3, cases: 9 },
@@ -166,6 +168,9 @@ test("shared causes rank by distinct repositories then screens, retaining raw ca
   report.rows[1].build = hash("stale");
   const changed = evaluate(plan, [report]).replay.impact;
   assert.equal(changed[0].cases, 4);
+  assert.deepEqual(evaluate(plan, [report]).replay.scriptGroups, {
+    "script-order+script-origin": 4,
+  });
   assert.equal(
     changed.some((g) => g.reason.includes("private")),
     false,

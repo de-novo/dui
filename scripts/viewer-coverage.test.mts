@@ -16,6 +16,7 @@ import { assess, collect, inputEvidence, plan, summarize } from "./viewer-covera
 import {
   digest,
   executionCause,
+  scriptBlockers,
   replay,
   replayArgs,
   stylesheetSnapshot,
@@ -481,6 +482,7 @@ test("CLI execution causes stay bounded, independent of untrusted script paths",
       status: "execution-failed",
       failure: "execution-input-missing",
       executionCause: executionCause(reason),
+      scriptBlockers: ["script-origin", "script-file"],
     },
     paths,
     "build",
@@ -493,6 +495,16 @@ test("CLI execution causes stay bounded, independent of untrusted script paths",
     summary.blockers.find((b) => b.reason === "execution:script-origin"),
     { reason: "execution:script-origin", apps: ["sample"], flows: 1, cases: 3 },
   );
+  assert.deepEqual(summary.scriptGroups, { "script-file+script-origin": 3 });
+  for (const invalid of [
+    undefined,
+    "script-origin",
+    ["script-file"],
+    ["script-origin", "script-origin"],
+    ["script-origin", "private"],
+  ]) {
+    assert.equal(scriptBlockers("script-origin", invalid), undefined);
+  }
   assert.ok(!JSON.stringify([result, summary]).includes("private"));
 });
 
