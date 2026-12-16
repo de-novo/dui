@@ -1891,6 +1891,105 @@ fn static_document_distinguishes_runtime_leaves_from_shipped_content() {
     assert!(expanded_text(&expanded).contains("Static"));
 }
 
+const ADD_ACCESSIBILITY: &str = r#"
+    const group = document.createElement('nav');
+    const link = document.createElement('a');
+    link.href='#tab';link.textContent='Go to tab';
+    group.append(link);document.body.prepend(group);
+    const statusBox = document.createElement('div');
+    statusBox.setAttribute('role','status');statusBox.setAttribute('aria-live','polite');
+    document.body.append(statusBox);
+"#;
+
+#[test]
+fn static_document_keeps_runtime_fragment_navigation_and_live_status_without_source_claims() {
+    let dir = tempfile::tempdir().expect("directory");
+    write_static_fixture(
+        dir.path(),
+        ADD_ACCESSIBILITY,
+        r#"<style>#tab{width:27px}</style><script src="./site.js"></script>"#,
+    );
+    let out = dir.path().join("out.json");
+    let report = dir.path().join("report.json");
+    let (response, stderr) = run_static_expand(
+        dir.path(),
+        &out,
+        &[
+            "--execute",
+            "--execution-report",
+            report.to_str().expect("report"),
+        ],
+    );
+    let raw = read_expanded(&report);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{response} {stderr} {}",
+        raw["documentScripts"]
+    );
+    assert_eq!(
+        response["execution"]["verification"]["status"],
+        "unverified"
+    );
+    assert_eq!(raw["documentScripts"]["runtimeAccessibilityCount"], 3);
+    let root = expanded_root(&out, "index.html#document");
+    let nav = find_element_by_tag(&root, "nav").expect("nav");
+    let link = find_element_by_tag(nav, "a").expect("runtime link");
+    assert_eq!(expanded_text(link), "Go to tab");
+    assert_eq!(link["location"]["file"], "browserless-dom.json");
+    let original = find_element_by_tag(&root, "button").expect("button");
+    // Static extraction marks attributes opaque when scripts can change them.
+    // The worker can prove identity without attributing runtime CSS to HTML.
+    let button = find_element_by_tag(&raw["tree"], "button").expect("shipped button");
+    assert_eq!(button["shippedXpath"], "/html[1]/body[1]/main[1]/button[1]");
+    let generated = find_element_by_tag(&raw["tree"], "nav").expect("generated nav");
+    assert!(generated["shippedXpath"].is_null());
+    assert_eq!(generated["provenance"]["runtimeOnly"], true);
+    assert_eq!(button["provenance"]["label"], "static-html-document");
+    assert!(
+        style_entries(original, "marginTop")
+            .iter()
+            .any(|d| d["value"]["value"].as_f64() == Some(10.0)
+                && d["from"]["location"]["file"] == "browserless-dom.json"),
+        "{original}"
+    );
+    assert_eq!(
+        find_element_by_tag(&root, "div").expect("status")["props"]["role"]["value"],
+        "status"
+    );
+}
+
+#[test]
+fn static_document_accessibility_metadata_cannot_authorize_other_additions() {
+    for edit in [
+        "link.href='/elsewhere#tab'",
+        "link.setAttribute('target','_blank')",
+        "link.setAttribute('onclick','return false')",
+        "link.setAttribute('data-dui-component','forged')",
+        "group.append(document.createElement('button'))",
+        "group.append(document.querySelector('main a'))",
+        "group.append(link.cloneNode(true))",
+        "group.append('other content')",
+        "statusBox.textContent='new content'",
+        "statusBox.attachShadow({mode:'closed'})",
+        "document.querySelector('main').remove()",
+        "fetch('/missing').catch(()=>{})",
+    ] {
+        let dir = tempfile::tempdir().expect("directory");
+        write_static_fixture(
+            dir.path(),
+            &format!("{ADD_ACCESSIBILITY}{edit}"),
+            r#"<script src="./site.js"></script>"#,
+        );
+        let (response, stderr) =
+            run_static_expand(dir.path(), &dir.path().join("out.json"), &["--execute"]);
+        assert_eq!(
+            response["execution"]["status"], "execution-failed",
+            "{edit}: {response} {stderr}"
+        );
+        assert_eq!(response["execution"]["fallback"], "static-labelled");
+    }
+}
+
 #[test]
 fn static_document_runtime_leaves_cannot_prove_new_content_or_replacements() {
     for change in [
@@ -2064,6 +2163,240 @@ fn static_document_classic_scripts_share_global_lexical_bindings() {
         expanded.contains("shared across classic scripts"),
         "{expanded}"
     );
+}
+
+fn script_record(
+    root: &Path,
+    url: &str,
+    code: &[u8],
+) -> (std::path::PathBuf, std::path::PathBuf, Value) {
+    use sha2::{Digest, Sha256};
+    let project = root.join("static-project");
+    let folder = project.join("dui-scripts");
+    fs::create_dir_all(&folder).expect("archive");
+    let html = fs::read(project.join("index.html")).expect("html");
+    let html_hash = format!("{:x}", Sha256::digest(&html));
+    let digest = format!("{:x}", Sha256::digest(code));
+    let file = folder.join(format!("{digest}.js"));
+    let manifest = folder.join(format!("{html_hash}.json"));
+    let value = serde_json::json!({
+        "version":1, "htmlSha256":html_hash, "responses":[{
+            "url":url, "finalUrl":url, "sha256":digest, "status":200, "redirected":false,
+            "contentType":"application/javascript; charset=utf-8", "accessControlAllowOrigin":"*"
+        }]
+    });
+    fs::write(&file, code).expect("js");
+    fs::write(&manifest, value.to_string()).expect("record");
+    (manifest, file, value)
+}
+
+#[test]
+fn static_document_recorded_scripts_keep_order_and_revalidate_bytes() {
+    use base64::Engine;
+    use sha2::{Digest, Sha384};
+    let dir = tempfile::tempdir().expect("tempdir");
+    let root = dir.path();
+    let url = "https://assets.invalid/lib.js?v=2";
+    let code = b"window.order += document.currentScript.src.endsWith('?v=2') ? 'B' : 'wrong';";
+    let sri = base64::engine::general_purpose::STANDARD.encode(Sha384::digest(code));
+    let scripts = format!(
+        r#"<script>window.order='A'</script><script crossorigin="anonymous" integrity="sha384-{sri}" src="{url}"></script><script src="./site.js"></script>"#
+    );
+    write_static_fixture(
+        root,
+        "document.querySelector('#tab').textContent=window.order+'C';",
+        &scripts,
+    );
+    let (manifest, file, record) = script_record(root, url, code);
+    let out = root.join("screen.json");
+    let report = root.join("execution.json");
+    let (response, stderr) = run_static_expand(
+        root,
+        &out,
+        &[
+            "--execute",
+            "--execution-report",
+            report.to_str().expect("report"),
+        ],
+    );
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{response} {stderr}"
+    );
+    let expanded = fs::read_to_string(&out).expect("expanded");
+    assert_eq!(
+        expanded_text_by_id(&expanded, "index.html#document", "tab").as_deref(),
+        Some("ABC")
+    );
+    let raw = read_expanded(&report);
+    let hit = raw["network"]["answered"]
+        .as_array()
+        .expect("answered")
+        .iter()
+        .find(|r| r["source"] == "recorded-script")
+        .expect("recorded response");
+    assert_eq!(hit["url"], url);
+    assert_eq!(hit["sha256"], record["responses"][0]["sha256"]);
+    let run = || run_static_expand(root, &out, &["--execute"]).0["execution"]["status"].clone();
+    assert_eq!(run(), "executed");
+    fs::write(&file, vec![b' '; code.len()]).expect("replace");
+    assert_eq!(run(), "execution-failed");
+    fs::write(&file, code).expect("restore");
+    assert_eq!(run(), "executed");
+    fs::write(&manifest, "{}").expect("remove proof");
+    assert_eq!(run(), "execution-failed");
+}
+
+#[test]
+fn static_document_recorded_scripts_require_exact_public_anonymous_inputs() {
+    let url = "https://assets.invalid/lib.js";
+    for (name, attr, field, invalid) in [
+        (
+            "integrity",
+            r#"integrity="sha384-mismatch""#,
+            "",
+            Value::Null,
+        ),
+        ("order", "async", "", Value::Null),
+        ("defer", "defer", "", Value::Null),
+        ("mime", "", "contentType", Value::from("text/html")),
+        (
+            "origin",
+            "",
+            "accessControlAllowOrigin",
+            Value::from("https://elsewhere.invalid"),
+        ),
+        (
+            "query",
+            "",
+            "url",
+            Value::from("https://assets.invalid/lib.js?q"),
+        ),
+        (
+            "destination",
+            "",
+            "finalUrl",
+            Value::from("https://other.invalid/lib.js"),
+        ),
+        ("redirect", "", "redirected", Value::Bool(true)),
+        ("status", "", "status", Value::from(404)),
+        ("path", "", "sha256", Value::from("../site")),
+        ("oversized", "", "", Value::Null),
+        ("unmatched", "", "", Value::Null),
+        ("duplicate", "", "", Value::Null),
+        ("credentials", "", "", Value::Null),
+        ("html", "", "", Value::Null),
+        ("missing", "", "", Value::Null),
+    ] {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let root = dir.path();
+        let cors = if name == "credentials" {
+            "use-credentials"
+        } else {
+            "anonymous"
+        };
+        let scripts = format!(
+            r#"<script>throw Error("must not execute partial inputs")</script><script crossorigin="{cors}" {attr} src="{url}"></script>"#
+        );
+        write_static_fixture(root, "", &scripts);
+        let (manifest, file, mut record) = script_record(root, url, b"throw Error('unexpected');");
+        if !field.is_empty() {
+            record["responses"][0][field] = invalid;
+        }
+        if name == "duplicate" {
+            let duplicate = record["responses"][0].clone();
+            record["responses"]
+                .as_array_mut()
+                .expect("responses")
+                .push(duplicate);
+        }
+        if name == "html" {
+            record["htmlSha256"] = Value::from("wrong");
+        }
+        if name == "oversized" {
+            fs::File::create(&file)
+                .expect("create")
+                .set_len(2 * 1024 * 1024 + 1)
+                .expect("size");
+        }
+        if name == "unmatched" {
+            record["responses"][0]["url"] = Value::from("https://assets.invalid/lib.js?other");
+            record["responses"][0]["finalUrl"] = record["responses"][0]["url"].clone();
+        }
+        if name == "missing" {
+            fs::remove_file(file).expect("remove body");
+        }
+        fs::write(manifest, record.to_string()).expect("record");
+        let report = root.join("report.json");
+        let (response, stderr) = run_static_expand(
+            root,
+            &root.join("out.json"),
+            &[
+                "--execute",
+                "--execution-report",
+                report.to_str().expect("report"),
+            ],
+        );
+        assert_eq!(
+            response["execution"]["status"], "execution-failed",
+            "{name}: {response} {stderr}"
+        );
+        assert_eq!(
+            response["execution"]["fallback"], "static-labelled",
+            "{name}"
+        );
+        if report.exists() {
+            let raw = read_expanded(&report);
+            assert_eq!(raw["errors"], serde_json::json!([]), "{name}");
+            assert_eq!(
+                raw["documentScripts"]["failures"][0]["type"], "external-script-unavailable",
+                "{name}: {}",
+                raw["documentScripts"]
+            );
+        }
+    }
+}
+
+#[test]
+fn static_document_recorded_scripts_never_follow_mutated_requests() {
+    let url = "https://assets.invalid/lib.js";
+    for change in [
+        "s.remove()",
+        "s.src='./site.js'",
+        "s.crossOrigin='use-credentials'",
+        "s.removeAttribute('integrity')",
+    ] {
+        use base64::Engine;
+        use sha2::{Digest, Sha256};
+        let root = tempfile::tempdir().expect("directory");
+        let code = b"window.changed=true";
+        let digest = base64::engine::general_purpose::STANDARD.encode(Sha256::digest(code));
+        let tags = format!(
+            r#"<script>const s=document.querySelector('#external');{change}</script><script id="external" src="{url}" crossorigin="anonymous" integrity="sha256-{digest}"></script>"#
+        );
+        write_static_fixture(root.path(), "throw Error('substituted')", &tags);
+        script_record(root.path(), url, code);
+        let report = root.path().join("report.json");
+        let (response, stderr) = run_static_expand(
+            root.path(),
+            &root.path().join("out.json"),
+            &[
+                "--execute",
+                "--execution-report",
+                report.to_str().expect("report"),
+            ],
+        );
+        assert_eq!(
+            response["execution"]["status"], "execution-failed",
+            "{change}: {response} {stderr}"
+        );
+        let raw = read_expanded(&report);
+        assert_eq!(
+            raw["documentScripts"]["executedExternalScriptCount"], 0,
+            "{change}"
+        );
+        assert_eq!(raw["errors"], serde_json::json!([]), "{change}");
+    }
 }
 
 #[test]

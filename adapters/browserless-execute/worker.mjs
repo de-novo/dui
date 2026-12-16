@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Sandboxed browserless execution worker. Generic: project-specific bootstrap data is an explicit input.
+import { recordedScripts } from './document-scripts.mjs';
 import { JSDOM, requestInterceptor } from 'jsdom';
 import parseDataUrl from 'data-urls';
 import { corsDecision, imageResponseDecision, mimeEssence, remoteBodyBytes } from './remote-rules.mjs';
@@ -7172,7 +7173,7 @@ function serializeNode(node, insertedByTimer = false, exactTimeState = false, no
     xpath: nodePath,
     shippedXpath: shippedPaths.get(node),
     measurement: measurementReadsForNode ? { status: 'unresolved', reads: measurementReadsForNode } : undefined,
-    provenance: documentScriptsMode && runtimeOnlyLeaf(node)
+    provenance: documentScriptsMode && (runtimeOnlyLeaf(node) || runtimeAccessibilityNode(node))
       ? { label: 'runtime-created', confidence: 'low', mechanism: 'createElement', runtimeOnly: true }
       : provenanceFor(node),
     timeDependent: timeDependent || undefined,
@@ -7552,7 +7553,7 @@ async function linkInlineModule(mod, referrerFile) {
 const executedScripts = new WeakSet();
 const documentScriptFailures = [];
 const documentScriptCounts = { inline: 0, external: 0 };
-function runWithCurrentScript(script, source, filename) {
+function runWithCurrentScript(script, source, filename, recorded = false) {
   const ownCurrentScript = Object.getOwnPropertyDescriptor(window.document, 'currentScript');
   Object.defineProperty(window.document, 'currentScript', {
     configurable: true,
@@ -7561,7 +7562,13 @@ function runWithCurrentScript(script, source, filename) {
   try {
     return vm.runInContext(source, context, {
       filename,
-      importModuleDynamically: async (spec) => loadDynamicHtmlModule(spec, filename),
+      importModuleDynamically: async (spec) => {
+        if (recorded) {
+          documentScriptFailures.push({ type: 'external-script-unavailable', reason: 'script-import-unproven' });
+          throw new TypeError('Recorded classic scripts cannot import modules');
+        }
+        return loadDynamicHtmlModule(spec, filename);
+      },
     });
   } finally {
     if (ownCurrentScript) Object.defineProperty(window.document, 'currentScript', ownCurrentScript);
@@ -7587,7 +7594,7 @@ function classicScriptUrl(script, base) {
   try { return new URL(script.getAttribute('src'), beforeBase ? baseUrl : window.document.baseURI); }
   catch { return null; }
 }
-function executeExternalClassicScript(script, initialUrl) {
+function executeExternalClassicScript(script, initialUrl, recorded) {
   if (executedScripts.has(script) || !executableClassicScript(script)) return;
   executedScripts.add(script);
   const src = script.getAttribute('src') ?? '';
@@ -7597,20 +7604,23 @@ function executeExternalClassicScript(script, initialUrl) {
     documentScriptFailures.push({ type: 'external-script-unavailable', reason: 'script-url-changed' });
     return;
   }
-  if (!url || url.username || url.password || url.origin !== new URL(baseUrl).origin) {
+  if (!url || url.username || url.password ||
+      (recorded ? url.href !== recorded.href : url.origin !== new URL(baseUrl).origin)) {
     network.pending.push({ url: src, type: 'script', source: 'unavailable' });
     documentScriptFailures.push({ type: 'external-script-unavailable', src, reason: 'not-same-origin' });
     return;
   }
-  const file = resolveLocal(url.href, documentScriptsMode);
+  const file = recorded ? url.href : resolveLocal(url.href, documentScriptsMode);
   if (!file) {
     network.pending.push({ url: url.href, type: 'script', source: 'unavailable' });
     documentScriptFailures.push({ type: 'external-script-unavailable', src, reason: 'no-local-artifact-file' });
     return;
   }
   try {
-    network.answered.push({ url: url.href, type: 'script', source: 'local-file', file });
-    runWithCurrentScript(script, readArtifact(file, 'utf8'), file);
+    network.answered.push(recorded
+      ? { url: url.href, type: 'script', source: 'recorded-script', sha256: recorded.sha256 }
+      : { url: url.href, type: 'script', source: 'local-file', file });
+    runWithCurrentScript(script, recorded?.source ?? readArtifact(file, 'utf8'), file, !!recorded);
     documentScriptCounts.external += 1;
   } catch (error) {
     const serialized = serializeError(error, { type: 'script-error', src });
@@ -7640,6 +7650,16 @@ function executableClassicScript(script) {
     'text/x-javascript',
   ].includes(type);
 }
+function readScriptRecord(name, limit) {
+  const dir = path.join(rootReal, 'dui-scripts');
+  const file = path.join(dir, name);
+  if (!lstatSync(dir).isDirectory() || realpathSync(file) !== file) throw new Error('script-path');
+  const info = lstatSync(file);
+  if (!info.isFile() || info.size > limit) throw new Error('script-size');
+  const bytes = readArtifact(file);
+  if (bytes.length !== info.size) throw new Error('script-size');
+  return bytes;
+}
 function executeInitialClassicScripts() {
   const scripts = [...window.document.querySelectorAll('script')];
   const base = window.document.querySelector('base[href]');
@@ -7651,10 +7671,35 @@ function executeInitialClassicScripts() {
       initialUrls.set(script, classicScriptUrl(script, base)?.href ?? null);
     }
   }
+  let responses;
+  if (documentScriptsMode && state._duiRecordedScripts) {
+    // Validate all inputs before running even the first inline classic.
+    try {
+      const requests = [];
+      for (const [script, href] of initialUrls) {
+        const url = new URL(href);
+        if (url.origin !== new URL(baseUrl).origin) requests.push({ script, url });
+      }
+      if (requests.length !== state._duiRecordedScripts) throw new Error('script-count');
+      responses = recordedScripts(artifactReads.get('html:').sha256, requests, readScriptRecord);
+    } catch (error) {
+      const reason = /^script-[a-z-]+$/.test(error.message) ? error.message : 'script-package-unavailable';
+      documentScriptFailures.push({ type: 'external-script-unavailable', source: 'recorded-script', reason });
+      return;
+    }
+  }
   for (const script of scripts) {
+    const recorded = responses?.get(script);
+    if (recorded && (!script.isConnected || !script.hasAttribute('src') || !executableClassicScript(script) ||
+        script.hasAttribute('async') || script.hasAttribute('defer') || script.hasAttribute('charset') ||
+        script.hasAttribute('attributionsrc') || script.getAttribute('crossorigin')?.toLowerCase() !== 'anonymous' ||
+        script.getAttribute('integrity') !== recorded.integrity)) {
+      documentScriptFailures.push({ type: 'external-script-unavailable', reason: 'script-changed' });
+      return;
+    }
     if (!executableClassicScript(script)) continue;
     if (script.hasAttribute('src')) {
-      if (documentScriptsMode || shellClassicScriptsMode) executeExternalClassicScript(script, initialUrls.get(script) ?? null);
+      if (documentScriptsMode || shellClassicScriptsMode) executeExternalClassicScript(script, initialUrls.get(script) ?? null, recorded);
     } else {
       executeInlineScript(script);
     }
@@ -7796,8 +7841,8 @@ function countElements(node) {
 // held since parsing can prove that the inserted element came from the shell.
 const generatedInsertions = new WeakSet();
 let distinctGeneratedCount = 0;
-const liveLeaves = new WeakSet();
-let witnessedLeaves = 0;
+const liveAdditions = new WeakSet();
+let witnessedAdditions = 0;
 // The public shadowRoot accessor hides closed roots. Neither mode is in
 // the light DOM serialized below, so neither can be counted as an empty box.
 function hasShadowTree(element) {
@@ -7807,23 +7852,25 @@ function documentMutationEvidence() {
   if (!documentScriptsMode) return undefined;
   let connectedGeneratedCount = 0;
   let runtimeOnlyLeafCount = 0;
+  let runtimeAccessibilityCount = 0;
   let shadowHostCount = 0;
-  let survivingLeaves = 0;
+  let survivingAdditions = 0;
   for (const element of window.document.querySelectorAll('*')) {
     if (hasShadowTree(element)) shadowHostCount += 1;
     if (!generatedInsertions.has(element)) continue;
     connectedGeneratedCount += 1;
-    if (runtimeOnlyLeaf(element)) {
-      runtimeOnlyLeafCount += 1;
-      if (liveLeaves.has(element)) survivingLeaves += 1;
-    }
+    if (runtimeOnlyLeaf(element)) runtimeOnlyLeafCount += 1;
+    else if (runtimeAccessibilityNode(element)) runtimeAccessibilityCount += 1;
+    else continue;
+    if (liveAdditions.has(element)) survivingAdditions += 1;
   }
   return {
     ...documentScriptMutations,
     shadowHostCount,
-    unprovenMutationCount: documentScriptMutations.unprovenMutationCount + witnessedLeaves - survivingLeaves,
+    unprovenMutationCount: documentScriptMutations.unprovenMutationCount + witnessedAdditions - survivingAdditions,
     connectedGeneratedCount,
     runtimeOnlyLeafCount,
+    runtimeAccessibilityCount,
     detachedGeneratedCount: distinctGeneratedCount - connectedGeneratedCount,
   };
 }
@@ -7845,13 +7892,33 @@ function runtimeOnlyLeaf(element) {
     (element instanceof window.HTMLDivElement || element instanceof window.HTMLSpanElement) &&
     element.attributes.length === 1 && !!element.getAttribute('style')?.trim();
 }
+// The worker witnesses identity and effective link destinations. The host
+// independently checks the shape and attributes of the whole selected group.
+function runtimeAccessibilityNode(element) {
+  if (!element.isConnected || !directlyCreatedElement(element)) return false;
+  if (element instanceof window.HTMLAnchorElement) {
+    const fragment = element.getAttribute('href');
+    if (!fragment?.startsWith('#') || fragment.length === 1 ||
+        !element.parentElement || !directlyCreatedElement(element.parentElement) ||
+        shippedPaths.get(element.parentElement.parentElement) !== '/html[1]/body[1]') return false;
+    try {
+      return new URL(fragment, element.baseURI).href.split('#')[0] === window.location.href.split('#')[0];
+    } catch { return false; }
+  }
+  if (shippedPaths.get(element.parentElement) !== '/html[1]/body[1]') return false;
+  if (element instanceof window.HTMLDivElement && element.getAttribute('role') === 'status') {
+    return !element.firstChild;
+  }
+  return (element instanceof window.HTMLDivElement || element.localName === 'nav') &&
+    element.firstElementChild instanceof window.HTMLAnchorElement;
+}
 // Selector feature tests may temporarily attach a form grouping element.
 // Unlike a plain box, a fieldset can own controls. Only an already-detached
 // root and empty, directly created probe boxes can qualify. Do not infer
 // safety from a missing final node, an id pattern, or a library name.
 function detachedSelectorProbe(element, mutation) {
   if (element.isConnected || element.parentNode !== null ||
-      !plainProbeNode(element) ||
+      !directlyCreatedElement(element) ||
       (element.attributes.length && (element.attributes.length !== 1 || !element.hasAttribute('id')))) return false;
   if (mutation && (mutation.removedNodes.length ||
       (mutation.type === 'attributes' && mutation.attributeName !== 'id'))) return false;
@@ -7859,9 +7926,9 @@ function detachedSelectorProbe(element, mutation) {
   const child = element.firstChild;
   return !child || (!child.nextSibling &&
     (child instanceof window.HTMLDivElement || child instanceof window.HTMLSpanElement) &&
-    plainProbeNode(child) && !child.attributes.length && !child.firstChild);
+    directlyCreatedElement(child) && !child.attributes.length && !child.firstChild);
 }
-function plainProbeNode(element) {
+function directlyCreatedElement(element) {
   return elementProvenance.get(element)?.mechanism === 'createElement' &&
     element.ownerDocument === window.document && !shippedPaths.has(element) &&
     !hasShadowTree(element) && idlUtils.implForWrapper(element)?._isValue == null;
@@ -7870,10 +7937,10 @@ function accountedHelper(element, mutation) {
   if (element instanceof window.HTMLFieldSetElement) return detachedSelectorProbe(element, mutation);
   if (mutation && element.parentElement instanceof window.HTMLFieldSetElement &&
       !shippedPaths.has(element.parentElement)) return false;
-  if (runtimeOnlyLeaf(element)) {
-    if (!liveLeaves.has(element)) {
-      liveLeaves.add(element);
-      witnessedLeaves += 1;
+  if (runtimeOnlyLeaf(element) || runtimeAccessibilityNode(element)) {
+    if (!liveAdditions.has(element)) {
+      liveAdditions.add(element);
+      witnessedAdditions += 1;
     }
     return true;
   }

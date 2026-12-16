@@ -440,6 +440,18 @@ test("CLI execution causes stay bounded, independent of untrusted script paths",
     prefix +
     "an import map makes the module graph unproven";
   assert.equal(executionCause(reason), "script-origin");
+  assert.equal(
+    executionCause(
+      "execution-input-missing: the offline document script package could not be verified",
+    ),
+    "script-origin",
+  );
+  for (const scope of ["same-origin document", "document"]) {
+    assert.equal(
+      executionCause(`execution-input-missing: a ${scope} script could not be executed`),
+      "script-execution",
+    );
+  }
   assert.equal(executionCause("unrelated " + reason), undefined);
   assert.equal(executionCause(null), undefined);
   assert.equal(
