@@ -23,7 +23,7 @@
 //! non-whitespace content in table contexts, and foreign-content breakout is recorded in
 //! `parse_errors`; tokenizer-level parse errors and malformed/truncated markup are recorded there
 //! too. Downstream extraction records `incomplete-document` for unsupported recovery. A document
-//! with only identical repeated HTML data attributes retains its original parse diagnostics.
+//! with a proven recovery retains its original parse diagnostics.
 //! Valid bare `>` and unambiguous `&`
 //! remain accepted, and well-formed tables do not produce recovery evidence.
 
@@ -597,8 +597,8 @@ struct Parser {
     input_len: usize,
     nodes: Vec<HtmlNode>,
     stack: Vec<StackEntry>,
-    parse_errors: bool,
-    implied_paragraph_error: Option<usize>,
+    recovery: HtmlRecovery,
+    pending_ignored_end: Option<usize>,
     implicit_paragraph_ends: Vec<usize>,
     first_error_byte: Option<usize>,
     pending_text: Option<PendingText>,
@@ -621,8 +621,8 @@ impl Parser {
                 children: Vec::new(),
             }],
             stack: Vec::new(),
-            parse_errors: false,
-            implied_paragraph_error: None,
+            recovery: HtmlRecovery::None,
+            pending_ignored_end: None,
             implicit_paragraph_ends: Vec::new(),
             first_error_byte: None,
             pending_text: None,
@@ -635,7 +635,17 @@ impl Parser {
     }
 
     fn note_error(&mut self, at: usize) {
-        self.parse_errors = true;
+        self.note_recovery(at, HtmlRecovery::Incomplete);
+    }
+
+    // A document must have just one proven family of recoveries. Unsupported
+    // and mixed errors are sticky, even when followed by a proven recovery.
+    fn note_recovery(&mut self, at: usize, kind: HtmlRecovery) {
+        self.recovery = if self.recovery == HtmlRecovery::None || self.recovery == kind {
+            kind
+        } else {
+            HtmlRecovery::Incomplete
+        };
         if self
             .first_error_byte
             .is_none_or(|first_error| at < first_error)
@@ -937,7 +947,12 @@ impl Parser {
                 self.close_same_scope(&["option", "optgroup"], &["select", "template"], tag_start);
             }
             "rp" | "rt" => self.close_same_scope(&["rp", "rt"], &["ruby", "template"], tag_start),
-            "thead" | "tbody" | "tfoot" => self.close_same_scope(
+            "col"
+                if self
+                    .stack
+                    .last()
+                    .is_some_and(|entry| entry.tag == "colgroup") => {}
+            "caption" | "colgroup" | "col" | "thead" | "tbody" | "tfoot" => self.close_same_scope(
                 &["td", "th", "tr", "thead", "tbody", "tfoot", "colgroup"],
                 &["table", "template"],
                 tag_start,
@@ -1001,7 +1016,7 @@ impl Parser {
         self.stack.last().is_some_and(|entry| {
             matches!(
                 entry.tag.as_str(),
-                "table" | "tbody" | "thead" | "tfoot" | "tr"
+                "table" | "colgroup" | "tbody" | "thead" | "tfoot" | "tr"
             )
         })
     }
@@ -1010,6 +1025,14 @@ impl Parser {
         let Some(top) = self.stack.last() else {
             return;
         };
+        // HTML permits omitting these start tags. A real row or column
+        // opens its group before insertion, so every consumer sees the same
+        // parent, including CSS child combinators and runtime element paths.
+        if top.namespace == Namespace::Html && top.tag == "table" && matches!(tag, "tr" | "col") {
+            let group = if tag == "tr" { "tbody" } else { "colgroup" };
+            self.insert_synthetic_html_element(group, top.index, at, true);
+            return;
+        }
         let allowed = match top.tag.as_str() {
             "table" => matches!(
                 tag,
@@ -1219,10 +1242,16 @@ impl Parser {
         let Some(last) = siblings.next() else {
             return false;
         };
-        if last.end != at
-            || !last.tag().is_some_and(|name| {
-                is_p_closing_tag(name) && !matches!(name, "p" | "table" | "form")
-            })
+        if last.end != at {
+            return false;
+        }
+        // Closed phrasing elements and text after the block stay siblings.
+        // No active formatting element may cross the unmatched end tag.
+        let block = std::iter::once(last)
+            .chain(siblings.by_ref())
+            .find_map(|n| n.tag().filter(|name| !is_formatting_element(name)));
+        if !block
+            .is_some_and(|name| is_p_closing_tag(name) && !matches!(name, "p" | "table" | "form"))
         {
             return false;
         }
@@ -1254,8 +1283,55 @@ impl Parser {
             return false;
         }
         self.insert_synthetic_html_element("p", parent, at, false);
-        self.implied_paragraph_error.get_or_insert(at);
+        self.note_recovery(at, HtmlRecovery::ImpliedParagraph);
         true
+    }
+
+    // In body, an ordinary unmatched end tag is ignored. A subsequent
+    // block end pops the intervening inline element. Prove those two
+    // operations together, without inferring which tag the author meant.
+    fn can_ignore_flow_end(&self, tag: &str) -> bool {
+        let [html, body, blocks @ .., leaf] = self.stack.as_slice() else {
+            return false;
+        };
+        Some(html.index) == self.html_index
+            && Some(body.index) == self.body_index
+            && !blocks.is_empty()
+            && blocks.iter().all(|entry| {
+                entry.namespace == Namespace::Html
+                    && matches!(
+                        entry.tag.as_str(),
+                        "div"
+                            | "section"
+                            | "main"
+                            | "article"
+                            | "aside"
+                            | "header"
+                            | "footer"
+                            | "nav"
+                            | "figure"
+                            | "figcaption"
+                    )
+            })
+            && leaf.namespace == Namespace::Html
+            && matches!(
+                leaf.tag.as_str(),
+                "canvas" | "span" | "time" | "label" | "output" | "meter" | "progress" | "mark"
+            )
+            && self.nodes[leaf.index].children.is_empty()
+            && !tag.is_empty()
+            && tag.bytes().all(|b| b.is_ascii_lowercase())
+            && !is_formatting_element(tag)
+            && !is_optional_end_tag(tag)
+            && !is_void_element(tag)
+            && !is_p_closing_tag(tag)
+            && !is_head_content_element(tag)
+            && !is_rawtext_element(tag)
+            && !is_rcdata_element(tag)
+            && !matches!(
+                tag,
+                "applet" | "button" | "marquee" | "object" | "select" | "svg" | "math" | "frameset"
+            )
     }
 
     fn process_end_tag(&mut self, tag: String, token_start: usize, token_end: usize) {
@@ -1283,9 +1359,21 @@ impl Parser {
             if tag == "p" && self.recover_paragraph_end(token_start) {
                 return;
             }
+            if self.can_ignore_flow_end(&tag) {
+                self.pending_ignored_end = Some(token_start);
+                return;
+            }
             self.note_error(token_start);
             return;
         };
+        if let Some(at) = self.pending_ignored_end.take() {
+            if match_pos + 2 == self.stack.len() {
+                self.note_recovery(at, HtmlRecovery::IgnoredFlowEnd);
+                self.close_top(token_start);
+            } else {
+                self.note_error(at);
+            }
+        }
         if is_formatting_element(&tag) && match_pos + 1 != self.stack.len() {
             // Crossing a formatting element requires the adoption agency algorithm.
             self.note_error(token_start);
@@ -1330,6 +1418,24 @@ impl Parser {
     }
 
     fn process_token(&mut self, token: HtmlTokenizerToken) {
+        if let Some(at) = self.pending_ignored_end {
+            let follows = match &token.kind {
+                HtmlTokenizerTokenKind::Character(text) => {
+                    text.chars().all(is_html_whitespace_char)
+                }
+                HtmlTokenizerTokenKind::EndTag { name } => self
+                    .stack
+                    .iter()
+                    .rev()
+                    .nth(1)
+                    .is_some_and(|parent| parent.tag == *name),
+                _ => false,
+            };
+            if !follows {
+                self.pending_ignored_end = None;
+                self.note_error(at);
+            }
+        }
         self.note_document_mode_token(&token);
         match token.kind {
             HtmlTokenizerTokenKind::Character(text) => {
@@ -1363,6 +1469,9 @@ impl Parser {
             self.process_token(token);
         }
         self.flush_text();
+        if let Some(at) = self.pending_ignored_end.take() {
+            self.note_error(at);
+        }
         self.finish_document_structure();
         self.finish_raw_capture(self.input_len);
         while let Some(entry) = self.stack.pop() {
@@ -1371,34 +1480,23 @@ impl Parser {
             }
             self.nodes[entry.index].end = self.input_len;
         }
-        // Include late structural errors (notably unclosed elements) before
-        // deciding whether every error was an identical data attribute.
-        let redundant_only = !self.parse_errors && self.tokenizer.only_redundant_data_attributes();
-        if let Some(first) = self.tokenizer.errors().iter().map(|error| error.byte).min() {
-            self.note_error(first);
-        }
-        let recovery = if let Some(at) = self.implied_paragraph_error {
-            let other_error = self.parse_errors;
-            self.note_error(at);
-            if other_error {
-                HtmlRecovery::Incomplete
+        if let Some(at) = self.tokenizer.errors().iter().map(|error| error.byte).min() {
+            let kind = if self.tokenizer.only_redundant_data_attributes() {
+                HtmlRecovery::RedundantDataAttributes
+            } else if self.tokenizer.only_duplicate_classes() {
+                HtmlRecovery::DuplicateClass
             } else {
-                HtmlRecovery::ImpliedParagraph
-            }
-        } else if redundant_only {
-            HtmlRecovery::RedundantDataAttributes
-        } else if self.parse_errors {
-            HtmlRecovery::Incomplete
-        } else {
-            HtmlRecovery::None
-        };
+                HtmlRecovery::Incomplete
+            };
+            self.note_recovery(at, kind);
+        }
         let document = HtmlDocument {
             nodes: self.nodes,
-            parse_errors: self.parse_errors,
+            parse_errors: self.first_error_byte.is_some(),
             first_error_byte: self.first_error_byte,
             document_mode: self.document_mode.unwrap_or(HtmlDocumentMode::Quirks),
         };
-        (document, recovery)
+        (document, self.recovery)
     }
 }
 
@@ -1541,6 +1639,10 @@ pub enum HtmlRecovery {
     RedundantDataAttributes,
     /// Only stray paragraph ends after proven implicit paragraph closures.
     ImpliedParagraph,
+    /// Only discarded class attributes following the first class.
+    DuplicateClass,
+    /// An unmatched end ignored before the surrounding flow block closed.
+    IgnoredFlowEnd,
     /// The document cannot supply complete structural evidence.
     Incomplete,
 }
@@ -1612,6 +1714,96 @@ mod tests {
         assert_eq!(node.attr("data-id"), Some(Some("a&b")));
         assert_eq!(node.attr("data-x"), Some(None));
         assert_eq!(parse_with_recovery("<i data-x></i>").1, HtmlRecovery::None);
+    }
+
+    #[test]
+    fn duplicate_classes_keep_the_first_attribute_and_exact_source_range() {
+        let html = r#"<main>첫<svg CLASS="original" role="img" class="ignored"><path/></svg><section class class=b></section></main>"#;
+        let (doc, recovery) = parse_with_recovery(html);
+        assert_eq!(recovery, HtmlRecovery::DuplicateClass);
+        assert!(doc.parse_errors);
+        assert_eq!(doc.first_error_byte, html.find("<path"));
+        let svg = doc
+            .nodes
+            .iter()
+            .find(|n| n.tag() == Some("svg"))
+            .expect("svg");
+        assert_eq!(svg.attr("class"), Some(Some("original")));
+        assert_eq!(svg.attr("role"), Some(Some("img")));
+        assert_eq!(svg.attrs().len(), 2);
+        assert_eq!(svg.start, html.find("<svg").expect("start"));
+        assert_eq!(svg.end, html.find("<section").expect("end"));
+        let section = doc
+            .nodes
+            .iter()
+            .find(|n| n.tag() == Some("section"))
+            .expect("section");
+        assert_eq!(section.attr("class"), Some(None));
+        for bad in [
+            "<script class=a class=b></script>",
+            "<svg><path class=a class=b /></svg>",
+            "<math class=a class=b></math>",
+            "<p id=a id=b>",
+            "<i class=a class=b data-x data-x></i>",
+            "<p class=a class=b><script src=a src=b></script>",
+            "<div class=a class=b>",
+            "<span class=a class=b></span><div",
+        ] {
+            assert_eq!(
+                parse_with_recovery(bad).1,
+                HtmlRecovery::Incomplete,
+                "{bad}"
+            );
+        }
+    }
+
+    #[test]
+    fn ignored_flow_end_retains_whitespace_in_the_leaf_until_the_parent_end() {
+        let html = "<main><section><span></unused> \n</section><div><canvas></other></div></main>";
+        let (doc, recovery) = parse_with_recovery(html);
+        assert_eq!(recovery, HtmlRecovery::IgnoredFlowEnd);
+        assert!(doc.parse_errors);
+        assert_eq!(doc.first_error_byte, html.find("</unused>"));
+        let span = doc
+            .nodes
+            .iter()
+            .find(|n| n.tag() == Some("span"))
+            .expect("span");
+        assert_eq!(span.end, html.find("</section>").expect("parent end"));
+        assert_eq!(span.children.len(), 1);
+        assert_eq!(
+            doc.nodes[span.children[0]].start,
+            html.find(" \n").expect("space")
+        );
+        assert!(
+            doc.nodes
+                .iter()
+                .all(|n| !matches!(n.tag(), Some("unused" | "other")))
+        );
+        for bad in [
+            "<div><span></unused>",
+            "<div><span></unused></span></div>",
+            "<div><span></unused></other></div>",
+            "<div><span></unused>text</div>",
+            "<div><span></unused><script></script></div>",
+            "<div><span>text</unused></div>",
+            "<div><span></p></div>",
+            "<div><span></br></div>",
+            "<div><span></script></div>",
+            "<div><b></unused></div>",
+            "<section><div><span></unused></section>",
+            "<template><div><span></unused></div></template>",
+            "<table><tr><td><div><span></unused></div></td></tr></table>",
+            "<div><span></unused></div><article>",
+            "<div><span></unused></div><i class=a class=b></i>",
+            "<div><span></unused></div><p><div></div></p>",
+        ] {
+            assert_eq!(
+                parse_with_recovery(bad).1,
+                HtmlRecovery::Incomplete,
+                "{bad}"
+            );
+        }
     }
 
     #[test]
@@ -1851,6 +2043,91 @@ mod tests {
         assert!(doc.parse_errors);
         let doc = parse("<!doctype html><html><body><table><div>x</div></table></body></html>");
         assert!(doc.parse_errors);
+    }
+
+    #[test]
+    fn omitted_table_groups_follow_the_first_child_and_stop_at_section_boundaries() {
+        let html = "<table><col><col><tr><td>A<tr><td>B<tfoot><tr><td>C</tfoot><tr><td>D</table>";
+        let (doc, recovery) = parse_with_recovery(html);
+        assert_eq!(recovery, HtmlRecovery::None);
+        let table = doc
+            .nodes
+            .iter()
+            .find(|n| n.tag() == Some("table"))
+            .expect("table");
+        let groups = table
+            .children
+            .iter()
+            .map(|&i| &doc.nodes[i])
+            .collect::<Vec<_>>();
+        let tags = groups.iter().filter_map(|n| n.tag()).collect::<Vec<_>>();
+        assert_eq!(tags, ["colgroup", "tbody", "tfoot", "tbody"]);
+        for (g, tag, count) in [
+            (groups[0], "col", 2),
+            (groups[1], "tr", 2),
+            (groups[3], "tr", 1),
+        ] {
+            assert_eq!(g.children.len(), count);
+            assert!(g.children.iter().all(|&i| doc.nodes[i].tag() == Some(tag)));
+            let first = &doc.nodes[g.children[0]];
+            assert_eq!(g.start, first.start);
+            assert!(
+                matches!(g.kind, HtmlNodeKind::Element {start_tag_start,start_tag_end,..} if start_tag_start==first.start && start_tag_start==start_tag_end)
+            );
+        }
+        assert_eq!(groups[0].end, groups[1].start);
+        assert_eq!(groups[1].end, groups[2].start);
+        assert_eq!(groups[3].end, html.find("</table>").expect("end"));
+    }
+
+    #[test]
+    fn nested_tables_have_independent_groups_and_invalid_content_stays_incomplete() {
+        let html = "<table><tbody><tr><td><table><tr><td>nested</table></td></tr></tbody></table>";
+        let (doc, recovery) = parse_with_recovery(html);
+        assert_eq!(recovery, HtmlRecovery::None);
+        let groups = doc
+            .nodes
+            .iter()
+            .filter(|n| n.tag() == Some("tbody"))
+            .collect::<Vec<_>>();
+        assert_eq!(groups.len(), 2);
+        assert_eq!(groups[0].start, html.find("<tbody>").expect("explicit"));
+        assert_eq!(groups[1].start, html.rfind("<tr>").expect("nested"));
+        for html in [
+            "<table><col>stray<tr></tr></table>",
+            "<table><tr>text</tr></table>",
+            "<table><td>cell</td></table>",
+        ] {
+            assert_eq!(
+                parse_with_recovery(html).1,
+                HtmlRecovery::Incomplete,
+                "{html}"
+            );
+        }
+    }
+
+    #[test]
+    fn trailing_closed_phrasing_keeps_the_proven_paragraph_break() {
+        let html = "<article><p><pre>x</pre> note <strong>y</strong></p></article>";
+        let (doc, recovery) = parse_with_recovery(html);
+        assert_eq!(recovery, HtmlRecovery::ImpliedParagraph);
+        let at = html.find("</p>").expect("close");
+        assert!(
+            doc.nodes
+                .iter()
+                .any(|n| n.tag() == Some("p") && n.start == at && n.end == at)
+        );
+        for bad in [
+            "<strong>y</strong></p>",
+            "<p><pre>x</pre><strong>y</p></strong>",
+            "<p><div></div><script></script></p>",
+        ] {
+            assert_eq!(
+                parse_with_recovery(bad).1,
+                HtmlRecovery::Incomplete,
+                "{bad}"
+            );
+        }
     }
 
     #[test]

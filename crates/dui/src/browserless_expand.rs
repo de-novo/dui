@@ -3216,10 +3216,14 @@ fn copy_static_document_evidence(
             _ => false,
         };
         if unchanged_attributes {
-            let original_inline_style = original_props
-                .and_then(|props| props.get("style"))
-                .and_then(html_attribute_string);
-            let inline_style_unchanged = original_inline_style == runtime_inline_style;
+            // An opaque attribute and an absent runtime style are not
+            // evidence of equality. Otherwise a removed declaration could
+            // reappear on a tree with no live style object to override it.
+            let inline_style_unchanged = match original_props.and_then(|props| props.get("style")) {
+                Some(style) => html_attribute_string(style)
+                    .is_some_and(|value| runtime_inline_style.as_ref() == Some(&value)),
+                None => runtime_inline_style.is_none(),
+            };
             copy_style_evidence(
                 node,
                 original,
@@ -9990,6 +9994,25 @@ mod tests {
     }
 
     #[test]
+    fn removed_opaque_inline_styles_cannot_supply_declarations() {
+        let original = json!({"tag":"div","props":{"style":{"kind":"opaque","text":"unknown"}},
+            "style":[{"from":{"syntax":"inline"},"property":"width"}],
+            "unresolvedStyle":[{"syntax":"inline"}]});
+        for stable in [true, false] {
+            let mut live =
+                json!({"tag":"div","props":{"data-dui-execution-xpath":literal(json!("/div[1]"))}});
+            copy_static_document_evidence(
+                &mut live,
+                &[("/div[1]".into(), &original)].into(),
+                &[("/div[1]", "/div[1]")].into(),
+                stable,
+            );
+            assert!(live.get("style").is_none());
+            assert!(live.get("unresolvedStyle").is_none());
+        }
+    }
+
+    #[test]
     fn scroll_props_require_complete_bounded_worker_evidence() {
         let convert = |scroll: Value| {
             let node = json!({
@@ -10918,6 +10941,24 @@ mod tests {
             "<div>",
         ] {
             assert!(html_script_start_tags(&format!("{src}{suffix}")).is_err());
+        }
+    }
+
+    #[test]
+    fn recovered_flow_and_class_errors_do_not_hide_or_reorder_scripts() {
+        for markup in [
+            "<section><span></unknown> </section>",
+            "<svg class=first class=second></svg>",
+        ] {
+            let src = format!(
+                "<script src=a></script>{markup}<base href='/app/'><script async src=b></script>"
+            );
+            let scripts = html_script_start_tags(&src).expect("ordered scripts");
+            assert_eq!(scripts.tags, ["<script src=a>", "<script async src=b>"]);
+            assert_eq!(scripts.base, Some((1, "/app/".to_owned())));
+            for tail in ["<script src=a src=b></script>", "<section>", "<i class='"] {
+                assert!(html_script_start_tags(&format!("{src}{tail}")).is_err());
+            }
         }
     }
 

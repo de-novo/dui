@@ -2073,6 +2073,12 @@ fn finish_documents(
             html_parser::HtmlRecovery::ImpliedParagraph => {
                 "an unmatched paragraph end following a block produced an implied empty paragraph"
             }
+            html_parser::HtmlRecovery::DuplicateClass => {
+                "duplicate class attributes were discarded after the first class"
+            }
+            html_parser::HtmlRecovery::IgnoredFlowEnd => {
+                "an unmatched end tag was ignored before the surrounding block closed"
+            }
             html_parser::HtmlRecovery::Incomplete => {
                 "HTML parse errors were recovered by the clean-room HTML parser"
             }
@@ -3936,9 +3942,44 @@ if ({"##,
     }
 
     #[test]
-    fn redundant_data_markers_keep_diagnostics_and_independent_script_uncertainty() {
+    fn implicit_table_group_and_first_row_share_an_offset_but_not_an_id() {
         let dir = tempfile::tempdir().expect("temp");
-        for (attrs, incomplete) in [("data-x data-x", false), ("data-x=1 data-x=2", true)] {
+        let src = "<table class=totals><tr class=amount><td>10</td></tr></table>";
+        fs::write(dir.path().join("index.html"), src).expect("write");
+        let extraction = extract_with_assets(dir.path(), Path::new("index.html")).expect("map");
+        m::validate(&extraction.model).expect("valid IDs");
+        let document = extraction
+            .model
+            .components
+            .iter()
+            .find(|c| c.id.ends_with("#document"))
+            .expect("document");
+        let table = find_class(&document.root, "totals").expect("table");
+        let m::Node::Element(group) = &table.children[0] else {
+            panic!("tbody")
+        };
+        let m::Node::Element(row) = &group.children[0] else {
+            panic!("row")
+        };
+        assert_eq!(group.tag, "tbody");
+        assert_eq!(row.tag, "tr");
+        assert_ne!(row.id, group.id);
+        assert_eq!(row.location.start, group.location.start);
+        assert_eq!(
+            &src[row.location.start as usize..row.location.end as usize],
+            "<tr class=amount><td>10</td></tr>"
+        );
+    }
+
+    #[test]
+    fn recovered_attributes_keep_diagnostics_and_independent_script_uncertainty() {
+        let dir = tempfile::tempdir().expect("temp");
+        for (attrs, incomplete) in [
+            ("data-x data-x", false),
+            ("data-x=1 data-x=2", true),
+            ("class=first class=second", false),
+            ("class=a class=b id=a id=b", true),
+        ] {
             fs::write(
                 dir.path().join("index.html"),
                 format!("<!doctype html><main {attrs}></main><script type=module src='./entry.js'></script>"),

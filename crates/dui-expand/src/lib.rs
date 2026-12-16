@@ -2460,6 +2460,7 @@ struct ElementInput<'a> {
 }
 
 struct Expander<'a> {
+    executed_document: bool,
     components: BTreeMap<String, &'a sm::Component>,
     slot_declarations: BTreeMap<String, &'a sm::Slot>,
     edge_ids_by_from: BTreeMap<String, Vec<String>>,
@@ -3620,6 +3621,7 @@ impl<'a> Expander<'a> {
             viewport_values: Vec::new(),
             dom_attrs_closed: BTreeMap::new(),
             dom_instance_source_ids: BTreeMap::new(),
+            executed_document: model.executed_document.is_some(),
             next_dom_instance: 0,
             runtime_elements: 0,
             report: ExpandReport {
@@ -5634,6 +5636,7 @@ impl<'a> Expander<'a> {
     }
 
     fn apply_runtime_style_object(
+        &self,
         style: &mut Vec<sm::StyleDeclaration>,
         unresolved: &mut Vec<sm::UnresolvedStyle>,
         unmodeled: &mut Vec<sm::UnmodeledStyle>,
@@ -5824,10 +5827,23 @@ impl<'a> Expander<'a> {
                     .iter_mut()
                     .find(|declaration| declaration.property == property)
                 {
+                    // The executed tree may carry the same inline declaration
+                    // twice: the host-proven source entry and the live style
+                    // object. Retain its source only on an exact match. A
+                    // dynamic source expression still uses the runtime origin.
+                    let same_inline = self.executed_document
+                        && existing.from.syntax == sm::StyleSyntax::Inline
+                        && existing.from.text == from.text
+                        && existing.value == value
+                        && existing.important == parsed_importance
+                        && existing.when.is_none()
+                        && existing.cascade.is_none();
                     existing.value = value;
                     existing.important = parsed_importance;
                     existing.cascade = None;
-                    existing.from = from;
+                    if !same_inline {
+                        existing.from = from;
+                    }
                     continue;
                 }
                 style.push(sm::StyleDeclaration {
@@ -7247,7 +7263,7 @@ impl<'a> Expander<'a> {
             unresolved_style.retain(|item| item.syntax != sm::StyleSyntax::Class);
         }
         if let Some(object) = dynamic_style.as_deref() {
-            Self::apply_runtime_style_object(
+            self.apply_runtime_style_object(
                 &mut resolved_style,
                 &mut unresolved_style,
                 &mut unmodeled_style,

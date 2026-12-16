@@ -1743,6 +1743,81 @@ fn static_document_selector_probes_require_temporary_control_free_ownership() {
 }
 
 #[test]
+fn static_document_omitted_row_group_keeps_child_selectors_and_cell_source() {
+    // A supported write to another node preserves the cell's source.
+    // An opaque document mutation must not acquire that provenance.
+    for (script, proven) in [
+        (
+            "document.getElementById('tab').setAttribute('data-seen','yes');",
+            true,
+        ),
+        (
+            "document.querySelector('table > tbody > tr > td + td').setAttribute('data-seen', 'yes');",
+            false,
+        ),
+    ] {
+        let dir = tempfile::tempdir().expect("dir");
+        write_static_fixture(
+            dir.path(),
+            script,
+            r#"<style>table > tbody > tr > td {width:73px} table > tr > td {width:11px}</style><table><tr><td style="padding-top: 5px">Total</td><td style="padding-top: 8px">10</td></tr></table><script src="./site.js"></script>"#,
+        );
+        let out = dir.path().join("result.json");
+        let (response, stderr) = run_static_expand(dir.path(), &out, &["--execute"]);
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{response} {stderr}"
+        );
+        let root = expanded_root(&out, "index.html#document");
+        let cell = find_element_by_tag(&root, "td").expect("cell");
+        let row = find_element_by_tag(&root, "tr").expect("row");
+        let changed = if proven {
+            find_element_by_tag(&root, "button").expect("button")
+        } else {
+            &row["children"][1]
+        };
+        assert_eq!(changed["props"]["data-seen"]["value"], "yes");
+        assert_eq!(
+            cell["props"]["data-dui-execution-xpath"]["value"],
+            "/html[1]/body[1]/table[1]/tbody[1]/tr[1]/td[1]"
+        );
+        let widths = style_entries(cell, "width");
+        assert!(
+            widths
+                .iter()
+                .any(|d| d["value"]["value"].as_f64() == Some(73.0)),
+            "{cell}"
+        );
+        assert!(
+            !widths
+                .iter()
+                .any(|d| d["value"]["value"].as_f64() == Some(11.0))
+        );
+        let html =
+            fs::read_to_string(dir.path().join("static-project/index.html")).expect("original");
+        let start = html.find("<td style").expect("cell start");
+        let end = html.find(">Total").expect("cell end");
+        let padding = style_entries(cell, "paddingTop");
+        let entry = padding
+            .iter()
+            .find(|d| d["value"]["value"].as_f64() == Some(5.0))
+            .expect("first cell padding");
+        let location = &entry["from"]["location"];
+        if proven {
+            assert_eq!(location["file"], "index.html");
+            assert!(
+                location["start"]
+                    .as_u64()
+                    .is_some_and(|at| (start as u64..end as u64).contains(&at)),
+                "{cell}"
+            );
+        } else {
+            assert_eq!(location["file"], "browserless-dom.json");
+        }
+    }
+}
+
+#[test]
 fn static_document_removing_same_tag_sibling_preserves_the_survivor_source() {
     let dir = tempfile::tempdir().expect("dir");
     write_static_fixture(

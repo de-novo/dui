@@ -269,6 +269,7 @@ pub struct HtmlTokenizer {
     queue: VecDeque<HtmlTokenizerToken>,
     errors: Vec<HtmlTokenizerError>,
     redundant_data_attributes: usize,
+    duplicate_classes: usize,
     finished: bool,
     last_start_tag: Option<String>,
     foreign_content: bool,
@@ -318,6 +319,7 @@ impl HtmlTokenizer {
             queue: VecDeque::new(),
             errors,
             redundant_data_attributes: 0,
+            duplicate_classes: 0,
             finished: false,
             last_start_tag: last_start_tag.map(str::to_owned),
             foreign_content: false,
@@ -348,6 +350,10 @@ impl HtmlTokenizer {
     // Each count corresponds to one retained duplicate-attribute error.
     pub(crate) fn only_redundant_data_attributes(&self) -> bool {
         self.redundant_data_attributes != 0 && self.redundant_data_attributes == self.errors.len()
+    }
+
+    pub(crate) fn only_duplicate_classes(&self) -> bool {
+        self.duplicate_classes != 0 && self.duplicate_classes == self.errors.len()
     }
 
     pub fn next_token(&mut self) -> Option<HtmlTokenizerToken> {
@@ -486,6 +492,29 @@ impl HtmlTokenizer {
                     })
                 {
                     self.redundant_data_attributes += 1;
+                }
+                // The tokenizer has already retained the first class. Do not
+                // deduplicate attribute lists in a second, downstream parser.
+                // An SVG root starts in HTML, its descendants do not.
+                if !tag.is_end
+                    && !self.foreign_content
+                    && attr.name == "class"
+                    && !matches!(
+                        tag.name.as_str(),
+                        "html"
+                            | "head"
+                            | "body"
+                            | "math"
+                            | "script"
+                            | "style"
+                            | "template"
+                            | "noscript"
+                            | "base"
+                            | "link"
+                            | "meta"
+                    )
+                {
+                    self.duplicate_classes += 1;
                 }
                 self.error("duplicate-attribute", end);
             } else {
