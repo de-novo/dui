@@ -3121,7 +3121,13 @@ pub(crate) fn media_state(
         && !inner.contains(['(', ')', ','])
     {
         let single = dui_css::cascade::media_condition(arm.trim());
-        if single.color_scheme.is_some() && single.unsupported.is_empty() {
+        if single.unsupported.is_empty()
+            && (single.color_scheme.is_some()
+                || single.prefers_contrast.is_some()
+                || single.forced_colors.is_some()
+                || single.boolean_features == ["forced-colors"]
+                || single.boolean_features == ["prefers-contrast"])
+        {
             let (state, evidence) = media_state(&single, viewport, color_scheme);
             return (state.not(), evidence);
         }
@@ -3296,6 +3302,30 @@ pub(crate) fn media_state(
             }
         }
     }
+    for (name, selected) in [
+        (
+            "prefers-contrast",
+            condition
+                .prefers_contrast
+                .map(|expected| viewport.map(|v| v.media.prefers_contrast == expected)),
+        ),
+        (
+            "forced-colors",
+            condition
+                .forced_colors
+                .map(|expected| viewport.map(|v| v.media.forced_colors == expected)),
+        ),
+    ] {
+        let Some(selected) = selected else { continue };
+        state = state.and(match selected {
+            Some(true) => Tri::Yes,
+            Some(false) => Tri::No,
+            None => {
+                reasons.push(format!("media {name} environment is not available"));
+                Tri::Maybe
+            }
+        });
+    }
     if let Some(expected) = condition.prefers_reduced_motion {
         match viewport {
             Some(viewport) => {
@@ -3338,6 +3368,20 @@ pub(crate) fn media_state(
                         Tri::Yes
                     } else {
                         Tri::No
+                    }
+                }),
+                "forced-colors" => viewport.map_or(Tri::Maybe, |viewport| {
+                    if viewport.media.forced_colors == sm::MediaForcedColors::Active {
+                        Tri::Yes
+                    } else {
+                        Tri::No
+                    }
+                }),
+                "prefers-contrast" => viewport.map_or(Tri::Maybe, |viewport| {
+                    if viewport.media.prefers_contrast == sm::MediaContrast::NoPreference {
+                        Tri::No
+                    } else {
+                        Tri::Yes
                     }
                 }),
                 "prefers-reduced-motion" => viewport.map_or(Tri::Maybe, |viewport| {
@@ -11161,6 +11205,8 @@ mod tests {
             color_scheme: None,
             hover: Some(dui_core::source_model::MediaHover::Hover),
             pointer: Some(dui_core::source_model::MediaPointer::Fine),
+            prefers_contrast: None,
+            forced_colors: None,
             prefers_reduced_motion: Some(
                 dui_core::source_model::MediaReducedMotion::NoPreference,
             ),

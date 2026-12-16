@@ -32,6 +32,8 @@ pub struct MediaEnvironment {
     pub hover: sm::MediaHover,
     pub pointer: sm::MediaPointer,
     pub prefers_reduced_motion: sm::MediaReducedMotion,
+    pub prefers_contrast: sm::MediaContrast,
+    pub forced_colors: sm::MediaForcedColors,
     /// Selected media preference, independent of the document's color-scheme.
     pub prefers_color_scheme: Option<sm::ColorScheme>,
 }
@@ -43,6 +45,8 @@ impl Default for MediaEnvironment {
             hover: sm::MediaHover::Hover,
             pointer: sm::MediaPointer::Fine,
             prefers_reduced_motion: sm::MediaReducedMotion::NoPreference,
+            prefers_contrast: sm::MediaContrast::NoPreference,
+            forced_colors: sm::MediaForcedColors::None,
             prefers_color_scheme: None,
         }
     }

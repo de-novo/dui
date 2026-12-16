@@ -190,6 +190,10 @@ JSX 展开具名外部输入或有界条件对象时，组件实例通过 `propS
 
 无浏览器执行时，`matchMedia` 与视口展开使用相同的 `hover`、`pointer` 和 `prefers-reduced-motion` 设置。默认值依次为 `hover`、`fine` 和 `no-preference`。可通过 CLI 的 `--media-env` 覆盖设置。仅查询特性名时，值为 `none` 或 `no-preference` 则返回假。设置在单次执行期间保持不变。
 
+可选字段 `prefersContrast` 记录编译后的 `prefers-contrast` 条件。视口展开和无浏览器 `matchMedia` 共同使用 `--media-env prefers-contrast=no-preference|more|less|custom` 所选的值。默认值为 `no-preference`，仅在此值下不带值的查询为假。此设置不会启用强制颜色模式，也不会改变配色方案。编译后的条件中未知或互相冲突的值仍为不支持。
+
+可选字段 `forcedColors` 记录 `forced-colors`。可用 `--media-env forced-colors=none|active` 独立选择查询环境，默认值为 `none`。不带值的查询仅在 `active` 时为真。此设置控制编译后的 CSS 和脚本分支，不模拟系统调色板替换，也不验证最终颜色。
+
 通过 `--media-env prefers-color-scheme=light` 或 `--media-env prefers-color-scheme=dark` 为编译后的媒体查询和无浏览器运行时的 `matchMedia` 指定相同的用户偏好。无浏览器执行默认为 `light`。未指定时，静态展开保留已有的文档证据。该偏好不会设置根元素的类，也不会覆盖文档的 `color-scheme` 声明。
 
 每次 `ResizeObserver` 注册都有独立标识。取消注册后，即使再次观察同一元素，之前排队的通知也不会送达。在反馈回放中，如果查找顺序发生偏离，执行器可以通过现有进程管道请求一次通知时的文档布局。此前在通知时成功测量的目标也会重新测量。首次执行不会发出此请求。采集写入前文档的轮次只有在安排了独立矩形测量时才能发出请求。请求上限为 256 个排队注册、16,384 个元素和 1 MiB，响应上限为 256 KiB。保留原来的 4 轮限制和执行监控。
