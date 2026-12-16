@@ -598,6 +598,8 @@ struct Parser {
     nodes: Vec<HtmlNode>,
     stack: Vec<StackEntry>,
     parse_errors: bool,
+    implied_paragraph_error: Option<usize>,
+    implicit_paragraph_ends: Vec<usize>,
     first_error_byte: Option<usize>,
     pending_text: Option<PendingText>,
     raw_capture: Option<RawCapture>,
@@ -620,6 +622,8 @@ impl Parser {
             }],
             stack: Vec::new(),
             parse_errors: false,
+            implied_paragraph_error: None,
+            implicit_paragraph_ends: Vec::new(),
             first_error_byte: None,
             pending_text: None,
             raw_capture: None,
@@ -919,6 +923,7 @@ impl Parser {
             if let Some(entry) = self.stack.last()
                 && entry.tag == "p"
             {
+                self.implicit_paragraph_ends.push(tag_start);
                 self.close_top(tag_start);
             }
         }
@@ -1199,6 +1204,60 @@ impl Parser {
         }
     }
 
+    // In body, a stray paragraph end creates an empty paragraph. Limit
+    // recovery to a sibling block that just closed an explicit paragraph.
+    // Never infer scope through a table, template or foreign integration point.
+    fn recover_paragraph_end(&mut self, at: usize) -> bool {
+        let parent = self.current_parent();
+        // A paragraph can contain several sibling blocks with intervening
+        // text. Only a recorded implicit close can start this sequence.
+        let mut siblings = self.nodes[parent]
+            .children
+            .iter()
+            .rev()
+            .map(|&i| &self.nodes[i]);
+        let Some(last) = siblings.next() else {
+            return false;
+        };
+        if last.end != at
+            || !last.tag().is_some_and(|name| {
+                is_p_closing_tag(name) && !matches!(name, "p" | "table" | "form")
+            })
+        {
+            return false;
+        }
+        let Some(paragraph) = siblings.find(|n| n.tag() == Some("p")) else {
+            return false;
+        };
+        if paragraph.start == paragraph.end
+            || self
+                .implicit_paragraph_ends
+                .binary_search(&paragraph.end)
+                .is_err()
+            || !self.stack.iter().any(|e| Some(e.index) == self.body_index)
+            || self.stack.iter().any(|e| {
+                e.namespace != Namespace::Html
+                    || is_formatting_element(&e.tag)
+                    || matches!(
+                        e.tag.as_str(),
+                        "table"
+                            | "template"
+                            | "select"
+                            | "button"
+                            | "object"
+                            | "applet"
+                            | "marquee"
+                            | "frameset"
+                    )
+            })
+        {
+            return false;
+        }
+        self.insert_synthetic_html_element("p", parent, at, false);
+        self.implied_paragraph_error.get_or_insert(at);
+        true
+    }
+
     fn process_end_tag(&mut self, tag: String, token_start: usize, token_end: usize) {
         self.flush_text();
         let ends_raw_capture = self.raw_capture.as_ref().is_some_and(|capture| {
@@ -1221,6 +1280,9 @@ impl Parser {
             }
         }
         let Some(match_pos) = match_pos else {
+            if tag == "p" && self.recover_paragraph_end(token_start) {
+                return;
+            }
             self.note_error(token_start);
             return;
         };
@@ -1315,7 +1377,15 @@ impl Parser {
         if let Some(first) = self.tokenizer.errors().iter().map(|error| error.byte).min() {
             self.note_error(first);
         }
-        let recovery = if redundant_only {
+        let recovery = if let Some(at) = self.implied_paragraph_error {
+            let other_error = self.parse_errors;
+            self.note_error(at);
+            if other_error {
+                HtmlRecovery::Incomplete
+            } else {
+                HtmlRecovery::ImpliedParagraph
+            }
+        } else if redundant_only {
             HtmlRecovery::RedundantDataAttributes
         } else if self.parse_errors {
             HtmlRecovery::Incomplete
@@ -1469,6 +1539,8 @@ pub enum HtmlRecovery {
     None,
     /// Only repeated HTML data attributes with identical decoded values and presence.
     RedundantDataAttributes,
+    /// Only stray paragraph ends after proven implicit paragraph closures.
+    ImpliedParagraph,
     /// The document cannot supply complete structural evidence.
     Incomplete,
 }
@@ -1481,6 +1553,48 @@ pub fn parse_with_recovery(src: &str) -> (HtmlDocument, HtmlRecovery) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn implicit_paragraph_end_preserves_script_order_without_inventing_a_start_tag() {
+        let html = "<body><script>before()</script><p>A<div>B</div> or <div>C</div></p><p>D</p><script>after()</script></body>";
+        let (doc, recovery) = parse_with_recovery(html);
+        assert_eq!(recovery, HtmlRecovery::ImpliedParagraph);
+        let at = html.find("</p>").expect("stray end");
+        assert!(doc.parse_errors);
+        assert_eq!(doc.first_error_byte, Some(at));
+        let body = doc
+            .nodes
+            .iter()
+            .find(|n| n.tag() == Some("body"))
+            .expect("body");
+        let tags: Vec<_> = body
+            .children
+            .iter()
+            .filter_map(|&i| doc.nodes[i].tag())
+            .collect();
+        assert_eq!(tags, ["script", "p", "div", "div", "p", "p", "script"]);
+        let implied = doc.nodes.iter().find(|n| n.start == at).expect("implied p");
+        assert!(implied.children.is_empty() && implied.start == implied.end);
+        assert!(
+            matches!(implied.kind,HtmlNodeKind::Element{start_tag_start,start_tag_end,..} if start_tag_start==at && start_tag_end==at)
+        );
+        for bad in [
+            "<p></p><div></div></p>",
+            "<p><div></div></p></p>",
+            "<p><div></div></p><script>",
+            "<p><div></div></p><i data-a data-a></i>",
+            "<p><em><div></div></p>",
+            "<template><p><div></div></p></template>",
+            "<svg><foreignObject><p><div></div></p></foreignObject></svg>",
+            "<table><tr><td><p><div></div></p></td></tr></table>",
+        ] {
+            assert_eq!(
+                parse_with_recovery(bad).1,
+                HtmlRecovery::Incomplete,
+                "{bad}"
+            );
+        }
+    }
 
     #[test]
     fn redundant_data_attributes_preserve_diagnostics_and_exact_tag_spans() {
