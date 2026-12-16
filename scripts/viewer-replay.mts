@@ -175,6 +175,11 @@ const prefixes = [
     "execution-input-missing: a module entry requires the client boot-data contract",
     "missing-boot-data",
   ],
+  ["execution-input-missing: a document script could not be executed", "script-execution"],
+  [
+    "execution-input-missing: the offline document script package could not be verified",
+    "script-origin",
+  ],
   [
     "execution-input-missing: a same-origin document script could not be executed",
     "script-execution",

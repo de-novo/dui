@@ -296,6 +296,26 @@ CLI 对该快照应用构建后的样式级联和共享布局引擎。`deliveryT
 
 在静态 HTML 中，解析器插入的经典脚本以该脚本之前、非惰性标记中的第一个 `<base href>` 为基准解析 `src`。后面的基准地址不影响先前的请求。文档 URL 仍决定源和路由。如果先执行的脚本在文件加载前更改了解析后的 URL，查看器会保留带标记的静态回退视图。文件缺失时不会在 `dist/` 下再次查找。
 
+对于带 `crossorigin="anonymous"` 的跨源同步经典脚本，可信的构建方可提供随该构建记录的公开 HTTPS 响应。在构建根目录下放置 `dui-scripts/<html-sha256>.json` 和 `dui-scripts/<body-sha256>.js`。占位符分别替换为原始 HTML 字节和传输解压后的响应正文字节的 SHA-256 小写十六进制摘要。每个含查询参数的完整解析 URL 记录一份响应。构建方为响应元数据负责。摘要校验一致性，不能证明发布者身份。
+
+```json
+{
+  "version": 1,
+  "htmlSha256": "<html-sha256>",
+  "responses": [{
+    "url": "https://assets.example/lib.js?v=2",
+    "finalUrl": "https://assets.example/lib.js?v=2",
+    "redirected": false,
+    "status": 200,
+    "contentType": "application/javascript; charset=utf-8",
+    "accessControlAllowOrigin": "*",
+    "sha256": "<body-sha256>"
+  }]
+}
+```
+
+工作进程在运行文档脚本前检查全部响应。仅接受直接返回 200、允许通配符 CORS 且采用 UTF-8 的 `text/javascript` 或 `application/javascript` 响应。若指定完整性摘要，必须匹配最强算法。每份文档最多 32 个请求，元数据上限 64 KiB，单个正文上限 2 MiB，去重后正文总量上限 8 MiB。报告按 URL 和摘要标识 `recorded-script`，缓存跟踪元数据和正文。遇到重定向、凭据、证据缺失、字节变化、异步或延迟执行、记录代码中的动态导入时，保留带标记的静态回退视图。不会发起网络请求。
+
 文档执行要求根节点具有高置信度的 `static-html-document` 证据，且无运行时错误。工作进程在应用运行前按 DOM 对象身份记录原始路径。执行报告中的 `shippedXpath` 表示原始路径，`xpath` 表示当前位置。移动元素保留身份，克隆或设置属性不能获得原始身份。每次展开都按前序遍历为元素和非空文本分配各不相同的 `runtime-dom@` ID，作用域仅限该次展开。
 
 保留文档在运行时创建的叶节点时，其视觉效果标为未验证。工作进程必须确认在同一文档中直接调用了 `createElement`。所选树还须证明该节点是原 head 的直接子节点，仅有 `name`（`theme-color` 或 `color-scheme`）与 `content` 的空 `meta`，或原 body 的直接子节点，仅带非空内联样式的空 `div` 或 `span`。保留运行时布局框，不继承静态来源。文档须已稳定，且没有移除元素、替换外壳、待处理或失败的资源。克隆节点、注入的脚本和新增内容不在此证明范围内。

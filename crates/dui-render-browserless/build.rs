@@ -12,6 +12,11 @@ fn main() {
     println!("cargo:rerun-if-changed={}", worker.display());
     println!(
         "cargo:rerun-if-changed={}",
+        root.join("adapters/browserless-execute/document-scripts.mjs")
+            .display()
+    );
+    println!(
+        "cargo:rerun-if-changed={}",
         root.join("adapters/browserless-execute/remote-rules.mjs")
             .display()
     );

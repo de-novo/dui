@@ -521,6 +521,7 @@ fn html_has_module_scripts(html: &Path) -> bool {
 enum DocumentClassification {
     StaticDocument {
         executable_scripts: usize,
+        recorded_scripts: usize,
         module_scripts: usize,
     },
     ClientApplication,
@@ -846,6 +847,17 @@ fn classify_static_document(
         }
     };
     let mut executable_scripts = 0usize;
+    let mut recorded_scripts = 0usize;
+    // This only establishes eligibility. The worker checks the whole package
+    // against its own HTML bytes and records each file before running code.
+    let recorded = std::cell::LazyCell::new(|| {
+        let directory = artifact.join("dui-scripts");
+        directory.symlink_metadata().is_ok_and(|m| m.is_dir())
+            && directory
+                .join(format!("{}.json", sha256_hex(source.as_bytes())))
+                .symlink_metadata()
+                .is_ok_and(|m| m.is_file() && m.len() <= 65536)
+    });
     let mut module_scripts = 0usize;
     let mut unsupported = Vec::new();
     // Record categories where each fact is established. A script URL can
@@ -888,6 +900,15 @@ fn classify_static_document(
                 .map(|(_, href)| href.as_str());
             match same_origin_script_file(assets, base_url, href, src) {
                 Ok(Some(_)) => executable_scripts += usize::from(!unordered),
+                Ok(None)
+                    if !unordered
+                        && attribute_value(&attributes, "crossorigin")
+                            .is_some_and(|v| v.eq_ignore_ascii_case("anonymous"))
+                        && *recorded =>
+                {
+                    recorded_scripts += 1;
+                    executable_scripts += 1;
+                }
                 Ok(None) => {
                     blockers.insert("script-origin");
                     if !unordered {
@@ -922,6 +943,7 @@ fn classify_static_document(
     }
     DocumentClassification::StaticDocument {
         executable_scripts,
+        recorded_scripts,
         module_scripts,
     }
 }
@@ -2191,10 +2213,13 @@ fn validate_static_document_execution(
         .and_then(Value::as_array)
         .is_some_and(|failures| !failures.is_empty())
     {
-        return Err(
-            "execution-input-missing: a same-origin document script could not be executed"
-                .to_owned(),
-        );
+        if scripts["failures"][0]["source"] == "recorded-script" {
+            return Err(
+                "execution-input-missing: the offline document script package could not be verified"
+                    .to_owned(),
+            );
+        }
+        return Err("execution-input-missing: a document script could not be executed".to_owned());
     }
     if execution
         .get("errors")
@@ -8458,6 +8483,14 @@ pub fn prepare_model(
     let (_state_name, mut worker_state) = worker_state(inputs, state);
     // This sandbox setting is an explicit CLI selection, never a boot-data field.
     if let Some(fields) = worker_state.as_object_mut() {
+        fields.remove("_duiRecordedScripts");
+        if let DocumentClassification::StaticDocument {
+            recorded_scripts, ..
+        } = &classification
+            && *recorded_scripts > 0
+        {
+            fields.insert("_duiRecordedScripts".into(), json!(recorded_scripts));
+        }
         fields.remove("_duiMappedDocument");
         if let Some(binding) = mapped_document {
             fields.insert("_duiMappedDocument".into(), binding);

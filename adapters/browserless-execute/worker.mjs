@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Sandboxed browserless execution worker. Generic: project-specific bootstrap data is an explicit input.
+import { recordedScripts } from './document-scripts.mjs';
 import { JSDOM, requestInterceptor } from 'jsdom';
 import parseDataUrl from 'data-urls';
 import { corsDecision, imageResponseDecision, mimeEssence, remoteBodyBytes } from './remote-rules.mjs';
@@ -7552,7 +7553,7 @@ async function linkInlineModule(mod, referrerFile) {
 const executedScripts = new WeakSet();
 const documentScriptFailures = [];
 const documentScriptCounts = { inline: 0, external: 0 };
-function runWithCurrentScript(script, source, filename) {
+function runWithCurrentScript(script, source, filename, recorded = false) {
   const ownCurrentScript = Object.getOwnPropertyDescriptor(window.document, 'currentScript');
   Object.defineProperty(window.document, 'currentScript', {
     configurable: true,
@@ -7561,7 +7562,13 @@ function runWithCurrentScript(script, source, filename) {
   try {
     return vm.runInContext(source, context, {
       filename,
-      importModuleDynamically: async (spec) => loadDynamicHtmlModule(spec, filename),
+      importModuleDynamically: async (spec) => {
+        if (recorded) {
+          documentScriptFailures.push({ type: 'external-script-unavailable', reason: 'script-import-unproven' });
+          throw new TypeError('Recorded classic scripts cannot import modules');
+        }
+        return loadDynamicHtmlModule(spec, filename);
+      },
     });
   } finally {
     if (ownCurrentScript) Object.defineProperty(window.document, 'currentScript', ownCurrentScript);
@@ -7587,7 +7594,7 @@ function classicScriptUrl(script, base) {
   try { return new URL(script.getAttribute('src'), beforeBase ? baseUrl : window.document.baseURI); }
   catch { return null; }
 }
-function executeExternalClassicScript(script, initialUrl) {
+function executeExternalClassicScript(script, initialUrl, recorded) {
   if (executedScripts.has(script) || !executableClassicScript(script)) return;
   executedScripts.add(script);
   const src = script.getAttribute('src') ?? '';
@@ -7597,20 +7604,23 @@ function executeExternalClassicScript(script, initialUrl) {
     documentScriptFailures.push({ type: 'external-script-unavailable', reason: 'script-url-changed' });
     return;
   }
-  if (!url || url.username || url.password || url.origin !== new URL(baseUrl).origin) {
+  if (!url || url.username || url.password ||
+      (recorded ? url.href !== recorded.href : url.origin !== new URL(baseUrl).origin)) {
     network.pending.push({ url: src, type: 'script', source: 'unavailable' });
     documentScriptFailures.push({ type: 'external-script-unavailable', src, reason: 'not-same-origin' });
     return;
   }
-  const file = resolveLocal(url.href, documentScriptsMode);
+  const file = recorded ? url.href : resolveLocal(url.href, documentScriptsMode);
   if (!file) {
     network.pending.push({ url: url.href, type: 'script', source: 'unavailable' });
     documentScriptFailures.push({ type: 'external-script-unavailable', src, reason: 'no-local-artifact-file' });
     return;
   }
   try {
-    network.answered.push({ url: url.href, type: 'script', source: 'local-file', file });
-    runWithCurrentScript(script, readArtifact(file, 'utf8'), file);
+    network.answered.push(recorded
+      ? { url: url.href, type: 'script', source: 'recorded-script', sha256: recorded.sha256 }
+      : { url: url.href, type: 'script', source: 'local-file', file });
+    runWithCurrentScript(script, recorded?.source ?? readArtifact(file, 'utf8'), file, !!recorded);
     documentScriptCounts.external += 1;
   } catch (error) {
     const serialized = serializeError(error, { type: 'script-error', src });
@@ -7640,6 +7650,16 @@ function executableClassicScript(script) {
     'text/x-javascript',
   ].includes(type);
 }
+function readScriptRecord(name, limit) {
+  const dir = path.join(rootReal, 'dui-scripts');
+  const file = path.join(dir, name);
+  if (!lstatSync(dir).isDirectory() || realpathSync(file) !== file) throw new Error('script-path');
+  const info = lstatSync(file);
+  if (!info.isFile() || info.size > limit) throw new Error('script-size');
+  const bytes = readArtifact(file);
+  if (bytes.length !== info.size) throw new Error('script-size');
+  return bytes;
+}
 function executeInitialClassicScripts() {
   const scripts = [...window.document.querySelectorAll('script')];
   const base = window.document.querySelector('base[href]');
@@ -7651,10 +7671,35 @@ function executeInitialClassicScripts() {
       initialUrls.set(script, classicScriptUrl(script, base)?.href ?? null);
     }
   }
+  let responses;
+  if (documentScriptsMode && state._duiRecordedScripts) {
+    // Validate all inputs before running even the first inline classic.
+    try {
+      const requests = [];
+      for (const [script, href] of initialUrls) {
+        const url = new URL(href);
+        if (url.origin !== new URL(baseUrl).origin) requests.push({ script, url });
+      }
+      if (requests.length !== state._duiRecordedScripts) throw new Error('script-count');
+      responses = recordedScripts(artifactReads.get('html:').sha256, requests, readScriptRecord);
+    } catch (error) {
+      const reason = /^script-[a-z-]+$/.test(error.message) ? error.message : 'script-package-unavailable';
+      documentScriptFailures.push({ type: 'external-script-unavailable', source: 'recorded-script', reason });
+      return;
+    }
+  }
   for (const script of scripts) {
+    const recorded = responses?.get(script);
+    if (recorded && (!script.isConnected || !script.hasAttribute('src') || !executableClassicScript(script) ||
+        script.hasAttribute('async') || script.hasAttribute('defer') || script.hasAttribute('charset') ||
+        script.hasAttribute('attributionsrc') || script.getAttribute('crossorigin')?.toLowerCase() !== 'anonymous' ||
+        script.getAttribute('integrity') !== recorded.integrity)) {
+      documentScriptFailures.push({ type: 'external-script-unavailable', reason: 'script-changed' });
+      return;
+    }
     if (!executableClassicScript(script)) continue;
     if (script.hasAttribute('src')) {
-      if (documentScriptsMode || shellClassicScriptsMode) executeExternalClassicScript(script, initialUrls.get(script) ?? null);
+      if (documentScriptsMode || shellClassicScriptsMode) executeExternalClassicScript(script, initialUrls.get(script) ?? null, recorded);
     } else {
       executeInlineScript(script);
     }
