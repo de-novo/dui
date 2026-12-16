@@ -2,8 +2,9 @@ use crate::{Reply, analysis, failure, ports::TypeOracle, replay::io, typescript:
 use dui_core::surface::{
     MapSurfaceResolution, ProjectSurfaceSignals, SURFACE_GPUI_DESKTOP, SURFACE_VITE_WEB,
     SupportTier, SurfaceCapabilities, SurfaceDescriptor, SurfaceKind, UnrenderableReason,
-    UnsupportedSurface, classify_map_surface, resolve_surface_id,
+    UnsupportedSurface, classify_map_surface,
 };
+use dui_ports::SurfaceRegistry;
 pub use dui_ports::{NoopOracle, SurfaceAdapter, unrenderable_reply};
 use serde_json::{Value, json};
 use std::{fs, path::Path};
@@ -206,79 +207,38 @@ impl SurfaceAdapter for GpuiDesktopSurface {
     }
 }
 
-pub struct SurfaceRegistry {
-    adapters: Vec<Box<dyn SurfaceAdapter>>,
+pub fn default_registry() -> SurfaceRegistry {
+    let mut registry = SurfaceRegistry::new();
+    registry.register(Box::new(ViteWebSurface));
+    registry.register(Box::new(crate::universal_web::UniversalWebSurface));
+    registry.register(Box::new(crate::nextjs::NextJsWebSurface));
+    registry.register(Box::new(GpuiDesktopSurface));
+    registry.register(Box::new(crate::electron::ElectronDesktopSurface));
+    registry.register(Box::new(crate::tui::UniversalTuiSurface));
+    registry.register(Box::new(crate::android::AndroidSurface));
+    registry.register(Box::new(crate::ios::IosMobileSurface));
+    registry
 }
 
-impl SurfaceRegistry {
-    pub fn new() -> Self {
-        Self {
-            adapters: Vec::new(),
-        }
-    }
-
-    pub fn default_registry() -> Self {
-        let mut registry = Self::new();
-        registry.register(Box::new(ViteWebSurface));
-        registry.register(Box::new(crate::universal_web::UniversalWebSurface));
-        registry.register(Box::new(crate::nextjs::NextJsWebSurface));
-        registry.register(Box::new(GpuiDesktopSurface));
-        registry.register(Box::new(crate::electron::ElectronDesktopSurface));
-        registry.register(Box::new(crate::tui::UniversalTuiSurface));
-        registry.register(Box::new(crate::android::AndroidSurface));
-        registry.register(Box::new(crate::ios::IosMobileSurface));
-        registry
-    }
-
-    pub fn register(&mut self, adapter: Box<dyn SurfaceAdapter>) {
-        self.adapters.push(adapter);
-    }
-
-    #[cfg(test)]
-    pub fn descriptors(&self) -> Vec<SurfaceDescriptor> {
-        self.adapters.iter().map(|a| a.descriptor()).collect()
-    }
-
-    pub fn find(&self, surface_id: &str) -> Option<&dyn SurfaceAdapter> {
-        self.adapters
-            .iter()
-            .find(|a| a.descriptor().id == surface_id)
-            .map(Box::as_ref)
-    }
-
-    pub fn dispatch(&self, project: &Path, spec: &Path, out: &Path, force: bool) -> Reply {
-        let manifest: Value = match fs::read(spec)
-            .ok()
-            .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
-        {
-            Some(value) => value,
-            None => Value::Null,
-        };
-        let surface_id = resolve_surface_id(&manifest);
-        let Some(adapter) = self.find(surface_id) else {
-            let reply = unrenderable_reply(
-                surface_id,
-                &UnrenderableReason::new(
-                    "surface-not-registered",
-                    format!("surface adapter `{surface_id}` is not registered in this build"),
-                ),
-            );
+pub fn dispatch(
+    registry: &SurfaceRegistry,
+    project: &Path,
+    spec: &Path,
+    out: &Path,
+    force: bool,
+) -> Reply {
+    let adapter = registry
+        .prepare_run(spec, |surface_id| {
+            UnrenderableReason::new(
+                "surface-not-registered",
+                format!("surface adapter `{surface_id}` is not registered in this build"),
+            )
+        })
+        .inspect_err(|(_, reply)| {
             let _ = fs::create_dir_all(out);
-            let _ = crate::analysis::store(&out.join("report.json"), &reply);
-            return Err((5, reply));
-        };
-        // A map without capture needs no renderer environment at all: the analysis pipeline
-        // plans cells as not-rendered instead of falling back to a browser, dev server or device.
-        let plan_only = manifest["capture"] == false;
-        if !plan_only && let Err(reason) = adapter.check_env() {
-            let reply = unrenderable_reply(surface_id, &reason);
-            let _ = fs::create_dir_all(out);
-            let _ = crate::analysis::store(&out.join("report.json"), &reply);
-            // Nothing was captured, so the run must not pass: exit 5 with the same JSON.
-            return Err((5, reply));
-        }
-        adapter.run(project, spec, out, force)
-    }
+            let _ = crate::analysis::store(&out.join("report.json"), reply);
+        })?;
+    adapter.run(project, spec, out, force)
 }
 
 #[cfg(test)]
@@ -286,6 +246,11 @@ mod tests {
     use super::*;
     use dui_core::surface::SURFACE_ANDROID_MOBILE;
     use serde_json::json;
+
+    fn read_report(dir: &Path) -> Value {
+        serde_json::from_slice(&fs::read(dir.join("out/report.json")).expect("CLI report"))
+            .expect("JSON")
+    }
 
     struct MockAndroidSurface {
         has_adb: bool,
@@ -320,14 +285,40 @@ mod tests {
             }
         }
 
-        fn run(&self, _project: &Path, _spec: &Path, _out: &Path, _force: bool) -> Reply {
+        fn run(&self, _project: &Path, _spec: &Path, _out: &Path, force: bool) -> Reply {
+            if force {
+                return Err((
+                    5,
+                    json!({"status": "unrenderable", "reason": "adapter-failure"}),
+                ));
+            }
             Ok(json!({"status": "ok", "surface": SURFACE_ANDROID_MOBILE, "verified": 1}))
         }
     }
 
     #[test]
+    fn adapter_failures_keep_their_own_report_after_preflight() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let spec = dir.path().join("dui.json");
+        fs::write(&spec, r#"{"host":"android"}"#).expect("manifest");
+        let out = dir.path().join("out");
+        fs::create_dir(&out).expect("output");
+        fs::write(out.join("report.json"), r#"{"details":"adapter evidence"}"#).expect("report");
+        let mut registry = SurfaceRegistry::new();
+        registry.register(Box::new(MockAndroidSurface { has_adb: true }));
+        let (code, reply) =
+            dispatch(&registry, dir.path(), &spec, &out, true).expect_err("run failed");
+        assert_eq!(code, 5);
+        assert_eq!(reply["reason"], "adapter-failure");
+        assert_eq!(
+            read_report(dir.path()),
+            json!({"details":"adapter evidence"})
+        );
+    }
+
+    #[test]
     fn default_registry_contains_web_desktop_tui_and_android_surfaces() {
-        let registry = SurfaceRegistry::default_registry();
+        let registry = default_registry();
         let ids: Vec<String> = registry.descriptors().into_iter().map(|d| d.id).collect();
         assert_eq!(
             ids,
@@ -370,18 +361,23 @@ mod tests {
 
         let mut missing_env = SurfaceRegistry::new();
         missing_env.register(Box::new(MockAndroidSurface { has_adb: false }));
-        let (code, reply) = missing_env
-            .dispatch(dir.path(), &spec, &dir.path().join("out"), false)
-            .expect_err("a missing environment does not pass");
+        let (code, reply) = dispatch(
+            &missing_env,
+            dir.path(),
+            &spec,
+            &dir.path().join("out"),
+            false,
+        )
+        .expect_err("a missing environment does not pass");
         assert_eq!(code, 5);
         assert_eq!(reply["status"], "unrenderable");
         assert_eq!(reply["surface"], SURFACE_ANDROID_MOBILE);
         assert_eq!(reply["reason"], "no-android-emulator");
+        assert_eq!(read_report(dir.path()), reply);
 
         let mut ready = SurfaceRegistry::new();
         ready.register(Box::new(MockAndroidSurface { has_adb: true }));
-        let ok = ready
-            .dispatch(dir.path(), &spec, &dir.path().join("out"), false)
+        let ok = dispatch(&ready, dir.path(), &spec, &dir.path().join("out"), false)
             .expect("ready reply");
         assert_eq!(ok["status"], "ok");
         assert_eq!(ok["surface"], SURFACE_ANDROID_MOBILE);
@@ -392,11 +388,21 @@ mod tests {
             r#"{"host":"android","widths":[390],"capture":false}"#,
         )
         .expect("write plan manifest");
-        let planned = missing_env
-            .dispatch(dir.path(), &plan_spec, &dir.path().join("plan-out"), false)
-            .expect("plan-only dispatch skips check_env");
+        let planned = dispatch(
+            &missing_env,
+            dir.path(),
+            &plan_spec,
+            &dir.path().join("plan-out"),
+            false,
+        )
+        .expect("plan-only dispatch skips check_env");
         assert_eq!(planned["status"], "ok");
         assert_eq!(planned["surface"], SURFACE_ANDROID_MOBILE);
+        assert!(!dir.path().join("plan-out/report.json").exists());
+        let library = missing_env
+            .dispatch(dir.path(), &plan_spec, &dir.path().join("library"), false)
+            .expect("plan skips environment");
+        assert_eq!(library, planned);
     }
 
     #[test]
@@ -456,13 +462,19 @@ mod tests {
         fs::write(&spec, r#"{"host":"ios","widths":[390]}"#).expect("write manifest");
 
         let registry = SurfaceRegistry::new();
-        let (code, reply) = registry
-            .dispatch(dir.path(), &spec, &dir.path().join("out"), false)
+        let (code, reply) = dispatch(&registry, dir.path(), &spec, &dir.path().join("out"), false)
             .expect_err("an unregistered surface does not pass");
         assert_eq!(code, 5);
         assert_eq!(reply["status"], "unrenderable");
         assert_eq!(reply["surface"], "ios-mobile");
         assert_eq!(reply["reason"], "surface-not-registered");
+        assert_eq!(read_report(dir.path()), reply);
+        let (code, library) = registry
+            .dispatch(dir.path(), &spec, &dir.path().join("library"), false)
+            .expect_err("unregistered");
+        assert_eq!(code, 5);
+        assert_eq!(library["reason"], "unsupported-surface");
+        assert!(!dir.path().join("library/report.json").exists());
     }
 
     #[test]

@@ -47,27 +47,19 @@ flowchart LR
 
 ### 2.2 포트와 어댑터
 
-**포트 트레이트는 정확히 3개**이고, 모두 `dui-ports`에 있으며, 진짜 I/O 경계에만 둔다:
+파이프라인의 기본 입출력 계약 세 가지는 [`dui-ports`](../../crates/dui-ports/src/lib.rs)에 있다.
 
-```rust
-pub trait TypeOracle {
-    async fn query(&mut self, snapshot: &SourceSnapshot, queries: &[TypeQuery])
-        -> PortResult<CompilerAnswers>;
-}
-pub trait Host {
-    async fn start(&mut self, build: &DevBuild) -> PortResult<Target>;
-    async fn stop(&mut self, target: Target) -> PortResult<()>;
-}
-pub trait Renderer {
-    async fn open(&mut self, target: &Target, job: &RenderJob) -> PortResult<Session>;
-    async fn capture(&mut self, session: &mut Session) -> PortResult<Observation>;
-    async fn close(&mut self, session: Session) -> PortResult<()>;
-}
-```
+| 계약 | 동작 | 구현 |
+|---|---|---|
+| `TypeOracle` | `facts`가 사실을 제공한다. `type_service`는 컴파일러 질의를 위한 `TypeOracleSession`을 열 수 있다. 세션을 해제하면 수명이 끝난다. | `TypeScriptSemanticOracle` |
+| `Host` | `start`는 개발 빌드에 맞는 어댑터별 `Session`을 반환한다. 소스 변환은 언어 어댑터가 맡는다. | `ViteHost`가 `RunningHost`를 반환한다. |
+| `Renderer` | `execute_browserless`와 `execute_browserless_with_resize`가 빌드된 코드를 실행한다. `capture`와 `capture_batch`는 별도 동작이다. | `BrowserlessRenderer`가 실행을, `AdbRenderer`가 기기 캡처를 맡는다. |
+
+[바이너리](../../crates/dui/src/surface.rs)에서 `SurfaceAdapter`의 구체 구현을 등록한다. `SurfaceRegistry::prepare_run`은 매니페스트에서 어댑터를 선택하고 캡처 전에 환경을 확인한다. `capture: false`인 계획은 환경 검사를 건너뛴다. 어댑터는 이 계획도 전달받으며 무거운 렌더러를 실행하지 않아야 한다. CLI는 선택이나 사전 검사에 실패할 때만 거절 보고서를 쓴다. `run`이 시작된 뒤에는 어댑터가 보고서를 관리한다.
+
+영속성 계약은 별도다. `AppStore`는 도메인 모델 §5의 다섯 저장소에 아카이브와 블롭 작업을 추가한다. `SqliteStore`가 이를 구현한다. `npm run check:deps`는 워크스페이스의 의존 방향을 검사한다. 실행 테스트는 어댑터 선택과 환경 검사, 보고서 관리 책임을 확인한다.
 
 - **`TypeOracle`**은 프로젝트 자신의 공식 컴파일러(정확히 같은 버전)에 심볼과 타입을 묻는다. 답마다 질의 ID와 `Known | Unknown(reason)`이 붙는다. AST는 후보를 찾고, 컴파일러가 타입을 판정한다. AI는 빈 곳만 채우고 `Inferred`로 기록된다.
-- **`Host`**는 주입된 개발 빌드를 띄우고 `Target`(웹 URL 또는 네이티브 진입점)을 돌려준다. 소스 변환은 언어 어댑터 몫이다.
-- **`Renderer`**는 `Target`에서 칸 하나를 열고, 값·이미지·의미 트리·실행된 분기를 모은다.
 - **`Store` 포트**([도메인 모델 §5](domain-model.md#5-스토리지-포트))는 순수 `dui-core::model` 애그리게잇·값 객체 위에 `dui-core::storage`가 바운디드 컨텍스트별로 나눈 영속성 인터페이스(`WorkspaceRepository`, `RunRepository`, `ArtifactStore`, `CacheRepository`, `CommentRepository`, 조합 슈퍼트레이트 `Store`)다. 구체 스토리지 백엔드(로컬 파일 아카이브, `rusqlite` / Drizzle 기반 SQLite, 향후 원격 API)는 이 포트 뒤의 어댑터로 두며, `dui-core`에는 스토리지 의존성이 없다.
 - 어댑터는 프로세스·브라우저와 대화하므로 포트 트레이트는 `async`일 수 있다. async는 `dui-ports`에서 멈추고, `dui-core`는 절대 보지 않는다.
 - 프레임워크 지식은 **절대** 코어의 코드가 아니다: `if framework == …`도, 스택별 플러그인 계층도 없다. 규칙 팩(§2.5)이나 어댑터 crate 하나에 둔다.

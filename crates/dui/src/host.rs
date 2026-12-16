@@ -182,7 +182,13 @@ impl Renderer for LazyViteBrowser<'_> {
 }
 
 pub fn run_with_options(project: &Path, spec: &Path, out: &Path, force: bool) -> Reply {
-    crate::surface::SurfaceRegistry::default_registry().dispatch(project, spec, out, force)
+    crate::surface::dispatch(
+        &crate::surface::default_registry(),
+        project,
+        spec,
+        out,
+        force,
+    )
 }
 
 pub(crate) fn run_vite_web_with_facts(

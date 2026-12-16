@@ -43,27 +43,19 @@ Share rendering and measurement at the platform boundary. Web apps that run in C
 
 ### 2.2 Ports & Adapters
 
-There are exactly **three port traits**, all in `dui-ports`, and only at real I/O boundaries:
+The pipeline has three primary I/O contracts in [`dui-ports`](../../crates/dui-ports/src/lib.rs).
 
-```rust
-pub trait TypeOracle {
-    async fn query(&mut self, snapshot: &SourceSnapshot, queries: &[TypeQuery])
-        -> PortResult<CompilerAnswers>;
-}
-pub trait Host {
-    async fn start(&mut self, build: &DevBuild) -> PortResult<Target>;
-    async fn stop(&mut self, target: Target) -> PortResult<()>;
-}
-pub trait Renderer {
-    async fn open(&mut self, target: &Target, job: &RenderJob) -> PortResult<Session>;
-    async fn capture(&mut self, session: &mut Session) -> PortResult<Observation>;
-    async fn close(&mut self, session: Session) -> PortResult<()>;
-}
-```
+| Contract | Operations | Implementation |
+|---|---|---|
+| `TypeOracle` | `facts` supplies facts. `type_service` can open a `TypeOracleSession` for compiler queries. Dropping the session ends its lifetime. | `TypeScriptSemanticOracle` |
+| `Host` | `start` returns an adapter-specific `Session` for a development build. Source transforms belong to the language adapter. | `ViteHost` returns `RunningHost` |
+| `Renderer` | `execute_browserless` and `execute_browserless_with_resize` run built code. `capture` and `capture_batch` are separate operations. | `BrowserlessRenderer` handles execution. `AdbRenderer` handles device capture. |
+
+The [binary](../../crates/dui/src/surface.rs) registers concrete implementations of `SurfaceAdapter`. `SurfaceRegistry::prepare_run` selects an adapter from the manifest and checks its environment before capture. A plan with `capture: false` skips the environment check. The adapter still receives the plan and must keep it free of heavy rendering. The CLI writes a rejection report only if selection or preflight fails. Once `run` starts, the adapter owns its report.
+
+Persistence has a separate contract. `AppStore` extends the five repositories in §5 of the domain model with archive and blob operations. `SqliteStore` implements it. `npm run check:deps` checks workspace dependency direction. Runtime tests cover selection, environment checks and report ownership.
 
 - **`TypeOracle`** asks the project's own official compiler (same exact version) for symbols and types. Each answer carries its query ID and `Known | Unknown(reason)`. The AST finds candidates; the compiler decides types; AI only fills gaps and is recorded as `Inferred`. For TypeScript this is a semantic overlay on the syntax extraction, never a replacement: the syntax path stays complete for projects without a working compiler. The `typescript/unstable/*` API is used only behind this port with per-export feature detection, and a persistent compiler service is allowed only during `dui open`/hot reload under a memory cap ([RFC §12](rfc-compiler-first-typescript.md#12-decision)). The production adapter batches at most 1024 non-internal slot/prop locations per map or reload. It asks the checker by position rather than walking every project AST; broad binding spans are interpreted from their source range, and a whole-props object position is resolved to the named prop through the checker. `dui map` starts and drops that batch in one shot; `dui open` may reuse the service across snapshot updates. The service memory cap defaults to 1024 MiB (`DUI_TS_ORACLE_MEMORY_MB`) and its operation timeout to 120 seconds (`DUI_TS_ORACLE_TIMEOUT_MS`). Exceeding the cap, a failed health check, a timeout, a crash, or a missing export is unavailable evidence: the service is dropped and syntax facts remain authoritative.
-- **`Host`** starts the injected dev build and returns a `Target` (a web URL or a native entry point). Source transforms belong to the language adapter.
-- **`Renderer`** opens one cell at a `Target`, then collects values, image, semantic tree, and executed branches.
 - **`Store` ports** ([domain model §5](domain-model.md#5-storage-ports)) split persistence by bounded context (`WorkspaceRepository`, `RunRepository`, `ArtifactStore`, `CacheRepository`, `CommentRepository`, composed into `Store`) in `dui-core::storage` over pure `dui-core::model` aggregates and value objects. Concrete storage backends (local file archives, SQLite via `rusqlite` / Drizzle, or a future remote API) sit behind these ports as adapters; `dui-core` has zero storage dependencies.
 - Port traits may be `async` because adapters talk to processes and browsers. Async stops at `dui-ports`; `dui-core` never sees it.
 - Framework knowledge is **never** code in the core: no `if framework == …`, no per-stack plugin hierarchy. It lives in rule packs (§2.5) or in one adapter crate.

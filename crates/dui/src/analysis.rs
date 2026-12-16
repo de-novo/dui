@@ -63,7 +63,7 @@ pub(crate) fn store(path: &Path, data: &Value) -> Result<(), (u8, Value)> {
 /// Screen-identity evidence is a web-capture requirement: native surfaces navigate directly
 /// to their screens, so no separate source-model assertion applies to them.
 fn is_web_surface(spec: &Value) -> bool {
-    crate::surface::SurfaceRegistry::default_registry()
+    crate::surface::default_registry()
         .find(dui_core::surface::resolve_surface_id(spec))
         .is_some_and(|adapter| adapter.descriptor().kind == dui_core::surface::SurfaceKind::Web)
 }
@@ -194,7 +194,7 @@ pub fn analyze(project: &Path, spec: &Path) -> Reply {
     {
         let surface_id = dui_core::surface::resolve_surface_id(&manifest);
         if surface_id != dui_core::surface::SURFACE_VITE_WEB {
-            let registry = crate::surface::SurfaceRegistry::default_registry();
+            let registry = crate::surface::default_registry();
             if let Some(adapter) = registry.find(surface_id) {
                 return analyze_with_oracle(adapter.oracle(), project, spec);
             }
