@@ -184,6 +184,14 @@ const prefixes = [
     "unproven-document-mutation",
   ],
   [
+    "execution-proof-missing: shadow tree omitted from the selected document",
+    "shadow-tree-omitted",
+  ],
+  [
+    "execution-input-missing: runtime document additions have unresolved resources",
+    "runtime-leaf-resources",
+  ],
+  [
     "execution-proof-missing: the executed tree does not contain the requested component root with source-map, component-marker, or entry-mount provenance",
     "unproven-component-root",
   ],

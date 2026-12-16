@@ -190,6 +190,8 @@ test("one failing viewport fails the screen, missing evidence cannot earn credit
   proof.cases[2].geometryErrorsPx = [null];
   proof.cases[1].dynamic.scroll = false;
   const result = evaluate(plan, [report], proof);
+  assert.equal(result.observations.belowSsimTarget, 1);
+  assert.equal(result.observations.comparedImages, 6);
   assert.equal(result.checks.visual.passed, 1);
   assert.equal(result.checks.visual.total, 2);
   assert.equal(result.checks.scroll.status, "fail");
@@ -212,6 +214,12 @@ test("unmapped, blocked, untested and stale inputs remain in the denominator", (
   assert.equal(result.checks.discovery.passed, 2);
   assert.equal(result.replay.planned, 9);
   assert.equal(result.replay.failed, 4);
+  assert.equal(result.observations.comparedImages, 0);
+  assert.equal(result.observations.mismatchedLocales, 0);
+  assert.equal(result.observations.notRendered, 0);
+  assert.deepEqual(result.replay.byProject, [
+    { app: "app0", planned: 9, executed: 2, clean: 2, blocked: 4, unmeasured: 3 },
+  ]);
   assert.equal(result.replay.unmeasured, 3);
   assert.equal(result.replay.executed, 2);
   assert.equal(result.replay.causes["unbound-case"], 1);

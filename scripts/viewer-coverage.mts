@@ -621,9 +621,17 @@ function toolIdentity(binary: string) {
         process.arch,
         process.version,
         process.env.RUST_MIN_STACK,
-        ...[binary, node, import.meta.filename, join(import.meta.dirname, "viewer-replay.mts")].map(
-          (file) => hash(readFileSync(file)),
-        ),
+        // The harness may run via an absolute Node path while the CLI
+        // resolves its sandbox worker through PATH. Bind both binaries.
+        ...[
+          ...new Set([
+            binary,
+            realpathSync(process.execPath),
+            realpathSync(node),
+            import.meta.filename,
+            join(import.meta.dirname, "viewer-replay.mts"),
+          ]),
+        ].map((file) => hash(readFileSync(file))),
       ]),
     );
   } catch {
@@ -807,7 +815,7 @@ export async function collect(file: string, filter: Filter = {}, execute: typeof
     } catch {
       /* A missing build is still a discovery result. */
     }
-    if (app.build && build && app.build !== build)
+    if (app.build !== undefined && (!build || app.build !== build))
       throw new Error("Build digest mismatch: " + app.id);
     const modelHash = hash(modelBytes);
     const components = source.components.map((c: Raw) => ({

@@ -94,9 +94,14 @@ function capture(root: string, side: Raw, size: Raw) {
   check(createHash("sha256").update(bytes).digest("hex") === side.sha256, "Changed capture");
   // Check the pinned dimensions before allocating decoded pixels. Do not
   // silently composite alpha, animation or a palette onto a chosen background.
+  check(
+    bytes.subarray(0, 8).equals(Buffer.from("89504e470d0a1a0a", "hex")),
+    "Invalid PNG signature",
+  );
   let offset = 8,
     done = false;
   while (offset < bytes.length) {
+    check(offset + 12 <= bytes.length, "Incomplete PNG chunk");
     const length = bytes.readUInt32BE(offset),
       end = offset + 8 + length;
     const name = bytes.toString("latin1", offset + 4, offset + 8);
@@ -125,11 +130,20 @@ function capture(root: string, side: Raw, size: Raw) {
   return { image: decodePng(bytes), file: st };
 }
 const axes = ["x", "y", "width", "height"];
-function rectangle(boxes: Raw[], id: string) {
+function rectangle(boxes: Raw[], id: string, viewport: Raw) {
   const found = boxes.filter((b) => b?.id === id);
   if (found.length !== 1) return;
   const item = found[0];
-  if (axes.every((k) => Number.isFinite(item[k])) && item.width > 0 && item.height > 0) return item;
+  if (
+    axes.every((k) => Number.isFinite(item[k])) &&
+    item.width > 0 &&
+    item.height > 0 &&
+    item.x < viewport.width &&
+    item.y < viewport.height &&
+    item.x + item.width > 0 &&
+    item.y + item.height > 0
+  )
+    return item;
 }
 export function compare(assessment: Raw, pairs: Raw, directory: string) {
   check(
@@ -169,8 +183,8 @@ export function compare(assessment: Raw, pairs: Raw, directory: string) {
     );
     check(Array.isArray(reference?.boxes) && Array.isArray(viewer?.boxes), "Missing box lists");
     const geometryErrorsPx = ids.map((id) => {
-      const a = rectangle(reference.boxes, id),
-        b = rectangle(viewer.boxes, id);
+      const a = rectangle(reference.boxes, id, item),
+        b = rectangle(viewer.boxes, id, item);
       if (!a || !b) return null;
       const delta = Math.max(...axes.map((k) => Math.abs(a[k] - b[k])));
       return Number.isFinite(delta) ? delta : null;

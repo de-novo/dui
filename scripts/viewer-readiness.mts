@@ -108,7 +108,30 @@ function checkObservation(o: RecordData) {
 }
 
 function stress(checks: Record<string, Check>, run: RecordData) {
-  if ("runs" in run) requireValue(count(run.runs), "Invalid benchmark runs");
+  requireValue(typeof run === "object" && !Array.isArray(run), "Invalid benchmark");
+  for (const [name, value] of Object.entries(run)) {
+    if (["firstMapMs", "hundredScreensMs", "switchMs", "reloadMs"].includes(name))
+      requireValue(peak(value) !== null, "Invalid benchmark " + name);
+    else if (
+      [
+        "largeProjectScreens",
+        "elementsOnScreen",
+        "runs",
+        "missedUpdates",
+        "crashes",
+        "sourceWrites",
+        "unauthorizedRequests",
+        "sensitiveDataLeaks",
+        "defaultBrowserLaunches",
+      ].includes(name)
+    )
+      requireValue(count(value), "Invalid benchmark " + name);
+    else if (["normalPeakBytes", "largePeakBytes"].includes(name))
+      requireValue(count(value) && value > 0, "Invalid benchmark " + name);
+    else if (name === "panZoomFps") requireValue(number(value), "Invalid benchmark " + name);
+    else if (name === "platform" || name === "machine")
+      requireValue(nonempty(value), "Invalid benchmark " + name);
+  }
   const valid = nonempty(run.machine) && nonempty(run.platform);
   const b = valid ? run : {};
   checks.firstMapMs = limit(peak(b.firstMapMs), 3000, "<=");
@@ -193,6 +216,15 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
   const causes = new Map<string, number>();
   const impact = new Map<string, { apps: Set<string>; screens: Set<string>; cases: number }>();
   const cases: RecordData[] = [];
+  const byProject = [];
+  const observations = {
+    rendered: 0,
+    notRendered: 0,
+    comparedImages: 0,
+    belowSsimTarget: 0,
+    checkedLocales: 0,
+    mismatchedLocales: 0,
+  };
   const discovery = new ScreenChecks(),
     render = new ScreenChecks(),
     visual = new ScreenChecks(),
@@ -249,6 +281,15 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
         if (!inventory.has(entry.route)) inventory.set(entry.route, []);
         inventory.get(entry.route)!.push(entry);
       }
+    const projectSummary = {
+      app: p.app,
+      planned: 0,
+      executed: 0,
+      clean: 0,
+      blocked: 0,
+      unmeasured: 0,
+    };
+    byProject.push(projectSummary);
     const planned = new Set<string>();
     const mappedIds = new Map<string, string>();
     for (const screen of p.screens) {
@@ -352,6 +393,25 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
           }
           const o = observation ?? {};
           checkObservation(o);
+          projectSummary.planned++;
+          if (eligible) projectSummary.executed++;
+          else if (missing) projectSummary.unmeasured++;
+          else projectSummary.blocked++;
+          if (clean) projectSummary.clean++;
+          // These are independent observations, never inferred from a
+          // blocked execution, a language tag in the plan or a missing pair.
+          if (o.rendered === false) observations.notRendered++;
+          if (o.rendered === true) {
+            observations.rendered++;
+            if (number(o.ssim)) {
+              observations.comparedImages++;
+              if (o.ssim < 0.95) observations.belowSsimTarget++;
+            }
+            if (typeof o.localeMatched === "boolean") {
+              observations.checkedLocales++;
+              if (!o.localeMatched) observations.mismatchedLocales++;
+            }
+          }
           // A replay diagnostic is not evidence of a missing pixel. Keep
           // uncertain cases unmeasured unless an independent check failed.
           const failedCase = (!missing && !eligible) || o.rendered === false;
@@ -462,7 +522,9 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
     failed,
     unmeasured,
     checks,
+    observations,
     replay: {
+      byProject,
       screens: discovery.statuses.size,
       impact: [...impact]
         .map(([reason, group]) => ({

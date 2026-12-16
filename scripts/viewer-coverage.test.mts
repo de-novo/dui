@@ -366,6 +366,8 @@ test("a focused replay keeps the other view untested and preserves the input arc
   assert.equal(digest(root), before);
   writeFileSync(join(build, "index.html"), "changed");
   await assert.rejects(collect(join(root, "spec.json")), /digest mismatch/);
+  rmSync(build, { recursive: true, force: true });
+  await assert.rejects(collect(join(root, "spec.json")), /digest mismatch/);
 });
 
 test("document scroll counters preserve repeated unknowns beyond the selected sample", () => {
@@ -463,6 +465,14 @@ test("CLI execution causes stay bounded, independent of untrusted script paths",
       "execution-proof-missing: document scripts did not only mutate the shipped markup",
     ),
     "unproven-document-mutation",
+  );
+  assert.equal(
+    executionCause("execution-proof-missing: shadow tree omitted from the selected document"),
+    "shadow-tree-omitted",
+  );
+  assert.equal(
+    executionCause("execution-input-missing: runtime document additions have unresolved resources"),
+    "runtime-leaf-resources",
   );
   const result = assess(
     item,
