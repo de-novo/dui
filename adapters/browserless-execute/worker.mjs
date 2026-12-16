@@ -2374,8 +2374,27 @@ function snapshotLimit(doc) {
   if (html.length > 524_288) return 'delivery-html-limit';
   if (Buffer.byteLength(html) > snapshotFrameLimit) return 'delivery-byte-limit';
 }
-function rectangleBytes({ tree, stylesheets, settledUrl }) {
-  return JSON.stringify({ rectangle: true, targets: [], tree, stylesheets, settledUrl });
+// A synchronous layout read can precede the mutation observer callback.
+// Count the selected live nodes independently here. These partial counts
+// only travel on measurement snapshots, never as final mutation evidence.
+function liveDocumentCounts(doc) {
+  if (!documentScriptsMode) return undefined;
+  const counts = { runtimeOnlyLeafCount: 0, runtimeAccessibilityCount: 0, runtimeContainerCount: 0 };
+  for (const element of doc.querySelectorAll('*')) {
+    if (shippedPaths.has(element)) continue;
+    if (runtimeOnlyLeaf(element)) counts.runtimeOnlyLeafCount += 1;
+    else if (runtimeAccessibilityNode(element)) counts.runtimeAccessibilityCount += 1;
+    else if (runtimeDocumentOwner(element)) counts.runtimeContainerCount += 1;
+  }
+  return counts;
+}
+function liveDocumentSnapshot(doc) {
+  return { tree: serializeNode(doc.documentElement, false, true),
+    stylesheets: collectStylesheets(), settledUrl: window.location.href,
+    documentScripts: liveDocumentCounts(doc) };
+}
+function rectangleBytes(snapshot) {
+  return JSON.stringify({ rectangle: true, targets: [], ...snapshot });
 }
 // A viewport notification checks many targets synchronously. The worker
 // can reuse a live document layout only until control returns to the app.
@@ -2471,8 +2490,7 @@ function currentRectangle(element, key, purpose = 'rectangle') {
       liveIntersections.skippedSerialization = (liveIntersections.skippedSerialization ?? 0) + 1;
       return null;
     }
-    const snapshot = { tree: serializeNode(doc.documentElement, false, true),
-      stylesheets: collectStylesheets(), settledUrl: window.location.href };
+    const snapshot = liveDocumentSnapshot(doc);
     const bytes = rectangleBytes(snapshot);
     if (Buffer.byteLength(bytes) > snapshotDecodedLimit) return null;
     const digest = createHash('sha256').update(bytes).digest('hex');
@@ -2548,8 +2566,7 @@ function textRectangle(element, key, text) {
       capturingReadTime = true;
       if (snapshotLimit(doc)) return null;
       const bytes = JSON.stringify({ rectangle: true, targets: [key], probeTexts: layoutMeasurements.probeTexts,
-        tree: serializeNode(doc.documentElement, false, true), stylesheets: collectStylesheets(),
-        settledUrl: window.location.href });
+        ...liveDocumentSnapshot(doc) });
       if (Buffer.byteLength(bytes) > snapshotDecodedLimit) return null;
       const digest = createHash('sha256').update(bytes).digest('hex');
       if (!rectangleLayouts.has(digest)) {
@@ -2662,14 +2679,12 @@ function rectangleLookup(element, api) {
     capturingReadTime = true;
     const doc = window.document;
     if (snapshotLimit(doc)) return unproven;
-    const tree = serializeNode(doc.documentElement, false, true);
-    const stylesheets = collectStylesheets();
-    const settledUrl = window.location.href;
-    const bytes = JSON.stringify([tree, stylesheets, settledUrl]);
+    const snapshot = liveDocumentSnapshot(doc);
+    const bytes = JSON.stringify(snapshot);
     if (Buffer.byteLength(bytes) > 1048576) return unproven;
     const digest = createHash('sha256').update(bytes).digest('hex');
     if (!request.box) {
-      if (first && !found.box) readTimeSnapshot = { tree, stylesheets, settledUrl, digest };
+      if (first && !found.box) readTimeSnapshot = { ...snapshot, digest };
       return unproven;
     }
     const box = previous ? request.previousBox : request.box;
@@ -2981,11 +2996,8 @@ function installMeasurementBridge() {
       };
       try {
         capturingReadTime = true;
-        const snapshot = {
-          tree: serializeNode(doc.documentElement, false, true),
-          stylesheets: collectStylesheets(),
-          settledUrl: batch.url,
-        };
+        const snapshot = liveDocumentSnapshot(doc);
+        if (snapshot.settledUrl !== batch.url) return null;
         if (saved) {
           // Revalidate at the real checkpoint, after all synchronous writes.
           // A later registration must independently match its planned path.

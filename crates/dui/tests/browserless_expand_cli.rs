@@ -1991,6 +1991,84 @@ fn static_document_accessibility_metadata_cannot_authorize_other_additions() {
 }
 
 #[test]
+fn static_document_retries_script_failures_only_with_live_finite_rectangles() {
+    for (css, extra, recovered) in [
+        ("#panel {width:124px;height:52px}", "", true),
+        ("#panel {width:124px;height:52px;zoom:2}", "", false),
+        (
+            "#panel {width:124px;height:52px}",
+            "throw Error('unrelated');",
+            false,
+        ),
+    ] {
+        let dir = tempfile::tempdir().expect("dir");
+        write_static_fixture(
+            dir.path(),
+            &format!(
+                r#"
+            // These insertions precede the mutation observer checkpoint.
+            const statusBox=document.createElement('div');
+            statusBox.setAttribute('role','status');
+            document.body.append(statusBox);
+            const overlay=document.createElement('div');
+            overlay.className='overlay';
+            document.querySelector('main').append(overlay);
+            const panel=document.getElementById('panel');
+            const bounds=panel.getBoundingClientRect();
+            const ctx=document.getElementById('chart').getContext('2d');
+            ctx.createLinearGradient(0,0,bounds.width,bounds.height);
+            panel.style.width='217px';
+            {extra}
+            document.getElementById('tab').textContent='Measured '+bounds.width+' by '+bounds.height;
+        "#
+            ),
+            &format!(
+                r#"<style>{css}</style><div id="panel"><canvas id="chart"></canvas></div><script src="./site.js"></script>"#
+            ),
+        );
+        let out = dir.path().join("out.json");
+        let report = dir.path().join("report.json");
+        let (response, stderr) = run_static_expand(
+            dir.path(),
+            &out,
+            &[
+                "--execute",
+                "--execution-report",
+                report.to_str().expect("report"),
+            ],
+        );
+        let raw = read_expanded(&report);
+        if recovered {
+            assert_eq!(
+                response["execution"]["status"], "executed",
+                "{response} {stderr} {}",
+                raw["measurementReads"]
+            );
+            assert_eq!(raw["layoutBridge"]["recoveredRectangleSites"], 1);
+            assert_eq!(raw["documentScripts"]["runtimeContainerCount"], 1);
+            assert_eq!(raw["documentScripts"]["runtimeAccessibilityCount"], 1);
+            assert_eq!(
+                response["execution"]["verification"]["reason"],
+                "runtime-only-document-elements"
+            );
+            assert_eq!(raw["documentScripts"]["failures"], serde_json::json!([]));
+            let root = expanded_root(&out, "index.html#document");
+            assert_eq!(
+                expanded_text(find_element_by_tag(&root, "button").expect("tab")),
+                "Measured 124 by 52"
+            );
+        } else {
+            assert_eq!(
+                response["execution"]["status"], "execution-failed",
+                "{css} {extra} {response}"
+            );
+            assert_eq!(response["execution"]["fallback"], "static-labelled");
+            assert!(raw["layoutBridge"]["recoveredRectangleSites"].is_null());
+        }
+    }
+}
+
+#[test]
 fn static_document_preserves_runtime_container_markup_without_shipped_claims() {
     let dir = tempfile::tempdir().expect("dir");
     write_static_fixture(
