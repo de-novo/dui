@@ -433,7 +433,14 @@ impl SurfaceRegistry {
             .map(Box::as_ref)
     }
 
-    pub fn dispatch(&self, project: &Path, spec: &Path, out: &Path, force: bool) -> Reply {
+    /// Select and check the adapter before executing it. Shells may customize
+    /// the missing-registration diagnostic and persist preflight failures
+    /// without treating later adapter errors as failed environment checks.
+    pub fn prepare_run(
+        &self,
+        spec: &Path,
+        unregistered: impl FnOnce(&str) -> UnrenderableReason,
+    ) -> Result<&dyn SurfaceAdapter, (u8, Value)> {
         let manifest: Value = match fs::read(spec)
             .ok()
             .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
@@ -443,10 +450,7 @@ impl SurfaceRegistry {
         };
         let surface_id = resolve_surface_id(&manifest);
         let Some(adapter) = self.find(surface_id) else {
-            let reason = UnrenderableReason::new(
-                "unsupported-surface",
-                format!("no surface adapter registered for `{surface_id}`"),
-            );
+            let reason = unregistered(surface_id);
             return Err((5, unrenderable_reply(surface_id, &reason)));
         };
         // A map without capture needs no renderer environment at all: the analysis pipeline
@@ -455,6 +459,16 @@ impl SurfaceRegistry {
         if !plan_only && let Err(reason) = adapter.check_env() {
             return Err((5, unrenderable_reply(surface_id, &reason)));
         }
+        Ok(adapter)
+    }
+
+    pub fn dispatch(&self, project: &Path, spec: &Path, out: &Path, force: bool) -> Reply {
+        let adapter = self.prepare_run(spec, |surface_id| {
+            UnrenderableReason::new(
+                "unsupported-surface",
+                format!("no surface adapter registered for `{surface_id}`"),
+            )
+        })?;
         adapter.run(project, spec, out, force)
     }
 }

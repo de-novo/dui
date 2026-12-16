@@ -47,27 +47,19 @@ flowchart LR
 
 ### 2.2 端口与适配器
 
-**端口 trait 恰好三个**，都在 `dui-ports` 中，只位于真正的 I/O 边界：
+流水线的三个主要 I/O 契约位于 [`dui-ports`](../../crates/dui-ports/src/lib.rs)。
 
-```rust
-pub trait TypeOracle {
-    async fn query(&mut self, snapshot: &SourceSnapshot, queries: &[TypeQuery])
-        -> PortResult<CompilerAnswers>;
-}
-pub trait Host {
-    async fn start(&mut self, build: &DevBuild) -> PortResult<Target>;
-    async fn stop(&mut self, target: Target) -> PortResult<()>;
-}
-pub trait Renderer {
-    async fn open(&mut self, target: &Target, job: &RenderJob) -> PortResult<Session>;
-    async fn capture(&mut self, session: &mut Session) -> PortResult<Observation>;
-    async fn close(&mut self, session: Session) -> PortResult<()>;
-}
-```
+| 契约 | 操作 | 实现 |
+|---|---|---|
+| `TypeOracle` | `facts` 提供事实。`type_service` 可为编译器查询打开 `TypeOracleSession`。释放会话时其生命周期结束。 | `TypeScriptSemanticOracle` |
+| `Host` | `start` 返回适配器为开发构建定义的 `Session`。源码转换由语言适配器负责。 | `ViteHost` 返回 `RunningHost`。 |
+| `Renderer` | `execute_browserless` 和 `execute_browserless_with_resize` 执行已构建的代码。`capture` 和 `capture_batch` 是独立操作。 | `BrowserlessRenderer` 负责执行，`AdbRenderer` 负责设备捕获。 |
+
+[二进制程序](../../crates/dui/src/surface.rs)注册 `SurfaceAdapter` 的具体实现。`SurfaceRegistry::prepare_run` 根据清单选择适配器，在捕获前检查环境。`capture: false` 的计划跳过环境检查。适配器仍会收到该计划，且不得启动重型渲染器。CLI 仅在选择或预检失败时写入拒绝报告。`run` 启动后，报告由适配器管理。
+
+持久化具有独立的契约。`AppStore` 在领域模型 §5 的五个仓库基础上增加归档和二进制对象操作，由 `SqliteStore` 实现。`npm run check:deps` 检查工作区的依赖方向。运行测试覆盖适配器选择、环境检查和报告归属。
 
 - **`TypeOracle`** 向项目自己的官方编译器（完全相同的版本）询问符号和类型。每个答复带有查询 ID 和 `Known | Unknown(reason)`。AST 找候选，编译器判定类型；AI 只补空缺，并记录为 `Inferred`。
-- **`Host`** 启动注入后的开发构建，返回 `Target`（Web URL 或原生入口）。源码变换属于语言适配器。
-- **`Renderer`** 在 `Target` 上打开一个格子，然后收集值、图像、语义树和已执行的分支。
 - **`Store` 端口**（[领域模型 §5](domain-model.md#5-存储端口)）是在 `dui-core::storage` 中基于纯 `dui-core::model` 聚合与值对象、按限界上下文拆分的持久化接口（`WorkspaceRepository`、`RunRepository`、`ArtifactStore`、`CacheRepository`、`CommentRepository`，组合为 `Store`）。具体存储后端（本地文件归档、基于 `rusqlite` / Drizzle 的 SQLite，或未来的远程 API）作为适配器位于这些端口之后；`dui-core` 零存储依赖。
 - 端口 trait 可以是 `async`，因为适配器要与进程和浏览器通信。async 止于 `dui-ports`；`dui-core` 永远看不到它。
 - 框架知识**绝不**作为核心中的代码：没有 `if framework == …`，没有按技术栈划分的插件层级。它放在规则包（§2.5）或某一个适配器 crate 中。
