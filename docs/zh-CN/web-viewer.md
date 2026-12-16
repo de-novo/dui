@@ -155,6 +155,12 @@ node scripts/viewer-coverage.mts --summary coverage.json
 
 如果同一目录也提供 HTML 页面，请使用 `--execute-site-prefix /site/v1/` 代替 `--execute-asset-prefix`。映射中的字面路径 `/guide/page.html` 将在 `/site/v1/guide/page.html` 运行。必须有唯一对应的非索引 HTML 屏幕，并且映射的构建根目录下文件字节一致。模块成功执行后，地址、原始 main 元素、其中唯一的标题以及两者的文本都必须保留。仅监听片段事件不会推翻这些证据。片段发生变化、写入历史记录、正文被替换或文档不同均不符合条件。原有的组件、资源和布局检查仍然适用。覆盖率仅指定 `sitePrefix`，并将其 SHA-256 固定为 `sitePrefixHash`。站点路径和资源路径使用独立的证据。
 
+收集报告前，可对独立编制的清单运行 `--preflight`。它不读取报告或测量结果。它列出缺少 `probes` 或 `dynamic` 的路径和语言区域，按时间和视口统计受影响的用例，并检查是否覆盖 30 个项目、2 种主要语言且每种交互至少有一个适用用例。显式的 `dynamic: []` 表示该屏幕没有适用的交互。退出码 1 表示存在缺项，0 表示检查范围完整。只有下方的单独评估才能判断是否可发布。
+
+```sh
+npm run --silent check:viewer-readiness -- inventory.json --preflight > scope.json
+```
+
 ```sh
 npm run --silent check:viewer-readiness -- inventory.json > assessment.json
 npm run --silent check:viewer-readiness -- inventory.json --proof=proof.json > decision.json

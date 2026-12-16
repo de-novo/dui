@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { createHash } from "node:crypto";
 import test from "node:test";
-import { evaluate } from "./viewer-readiness.mts";
+import { evaluate, preflight } from "./viewer-readiness.mts";
 
 type Raw = Record<string, any>;
 const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
@@ -417,4 +421,87 @@ test("planned languages and malformed observations cannot certify a release", ()
   delete proof.cases[3].ssim;
   proof.benchmark.runs = "1000";
   assert.throws(() => evaluate(plan, [report], proof), /benchmark runs/);
+});
+
+test("preflight checks plan scope without reports or a release decision", () => {
+  const { plan } = example(30, 2);
+  const before = structuredClone(plan);
+  const result = preflight(plan);
+  assert.deepEqual(plan, before);
+  assert.equal(result.scopeComplete, true);
+  assert.deepEqual(result.gaps, []);
+  assert.equal(result.screens, 60);
+  assert.equal(result.plannedCases, 180);
+  assert.deepEqual(result.languages, ["en", "ko"]);
+  for (const field of ["ready", "campaign", "evidenceKey"]) assert.ok(!(field in result));
+});
+
+test("preflight distinguishes unplanned interactions, no applicability and timed variants", () => {
+  const { plan } = example(30, 1);
+  for (const p of plan.projects) p.screens[0].dynamic = [];
+  const first = plan.projects[0].screens[0];
+  first.times = [0, 200];
+  delete first.dynamic;
+  delete first.probes;
+  plan.projects[1].screens[0].locale = "en-US";
+  plan.projects[1].screens[0].dynamic = ["scroll"];
+  const result = preflight(plan);
+  assert.deepEqual(result.gaps, ["languages", "probes", "dynamic", "lazyLoad", "stateChange"]);
+  assert.equal(result.scopeComplete, false);
+  assert.deepEqual(result.languages, ["en"]);
+  assert.deepEqual(result.applicableCases, { lazyLoad: 0, scroll: 3, stateChange: 0 });
+  assert.equal(result.plannedCases, 96);
+  assert.equal(result.casesWithoutProbes, 9);
+  assert.equal(result.casesWithoutDynamicScope, 9);
+  assert.deepEqual(result.missing, [
+    {
+      app: "app0",
+      id: "screen0",
+      route: "/0",
+      locale: "en",
+      missingProbes: true,
+      missingDynamic: true,
+    },
+  ]);
+  first.times = [0, 0];
+  assert.throws(() => preflight(plan), /Duplicate planned case/);
+});
+
+test("preflight uses the scorer's project threshold and screen identity across locales", () => {
+  const { plan } = example(29, 1);
+  const p = plan.projects[0];
+  p.screens.push({ ...p.screens[0], route: "/ko", locale: "ko" });
+  assert.deepEqual(preflight(plan).gaps, ["projects"]);
+  assert.equal(preflight(plan).screens, 29);
+  plan.projects[1].repository = p.repository.toUpperCase();
+  assert.throws(() => preflight(plan), /Duplicate repository/);
+});
+
+test("preflight CLI reads only the inventory and cannot consume release proof", () => {
+  const dir = mkdtempSync(join(tmpdir(), "dui-scope-"));
+  try {
+    const file = join(dir, "inventory.json");
+    const run = (...args: string[]) =>
+      spawnSync(
+        process.execPath,
+        [join(import.meta.dirname, "viewer-readiness.mts"), file, "--preflight", ...args],
+        { encoding: "utf8" },
+      );
+    const { plan } = example(30, 2);
+    plan.reports = ["absent-report.json"];
+    writeFileSync(file, JSON.stringify(plan));
+    const full = run();
+    assert.equal(full.status, 0, full.stderr);
+    assert.deepEqual(JSON.parse(full.stdout), preflight(plan));
+    delete plan.projects[0].screens[0].probes;
+    writeFileSync(file, JSON.stringify(plan));
+    const partial = run();
+    assert.equal(partial.status, 1);
+    assert.deepEqual(JSON.parse(partial.stdout).gaps, ["probes"]);
+    const bad = run("--proof=absent-proof.json");
+    assert.notEqual(bad.status, 0);
+    assert.match(bad.stderr, /Invalid arguments/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
