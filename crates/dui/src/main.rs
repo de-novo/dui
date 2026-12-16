@@ -520,6 +520,22 @@ fn expand_command_with_os_language(
                 ("prefers-color-scheme", "dark") => {
                     media.prefers_color_scheme = Some(dui_core::source_model::ColorScheme::Dark)
                 }
+                ("forced-colors", value) => {
+                    media.forced_colors =
+                        dui_core::source_model::MediaForcedColors::from_keyword(value)
+                            .ok_or_else(|| failure(2, "expected forced-colors=none|active"))?;
+                }
+                ("prefers-contrast", value) => {
+                    media.prefers_contrast = dui_core::source_model::MediaContrast::from_keyword(
+                        value,
+                    )
+                    .ok_or_else(|| {
+                        failure(
+                            2,
+                            "expected prefers-contrast=no-preference|more|less|custom",
+                        )
+                    })?;
+                }
                 ("prefers-reduced-motion", "no-preference") => {
                     media.prefers_reduced_motion =
                         dui_core::source_model::MediaReducedMotion::NoPreference
@@ -531,7 +547,7 @@ fn expand_command_with_os_language(
                 _ => {
                     return Err(failure(
                         2,
-                        "unsupported --media-env; expected hover=none|hover, pointer=none|coarse|fine, prefers-color-scheme=light|dark, or prefers-reduced-motion=no-preference|reduce",
+                        "unsupported --media-env; expected hover=none|hover, pointer=none|coarse|fine, prefers-color-scheme=light|dark, forced-colors=none|active, prefers-contrast=no-preference|more|less|custom, or prefers-reduced-motion=no-preference|reduce",
                     ));
                 }
             }

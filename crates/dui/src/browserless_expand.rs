@@ -8833,6 +8833,8 @@ pub fn prepare_model(
         "hover": media.hover,
         "pointer": media.pointer,
         "prefers-reduced-motion": media.prefers_reduced_motion,
+        "prefers-contrast": media.prefers_contrast,
+        "forced-colors": media.forced_colors,
     });
     match options.execute_time {
         ExecuteTimeSelection::Combined => {}

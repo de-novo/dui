@@ -188,6 +188,10 @@ SVG에서 `getComputedStyle(element).fontSize`와 `getPropertyValue("font-size")
 
 브라우저 없는 실행에서 `matchMedia`는 뷰포트 확장과 같은 `hover`, `pointer`, `prefers-reduced-motion` 설정을 사용합니다. 기본값은 각각 `hover`, `fine`, `no-preference`입니다. CLI에서 `--media-env`로 값을 바꿀 수 있습니다. 값 없이 기능만 질의하면 `none` 또는 `no-preference`일 때 거짓입니다. 한 번 실행하는 동안 설정은 유지됩니다.
 
+선택 필드 `prefersContrast`는 컴파일된 `prefers-contrast` 조건을 기록합니다. 뷰포트 확장과 브라우저리스 `matchMedia`는 `--media-env prefers-contrast=no-preference|more|less|custom`에서 선택한 값을 함께 사용합니다. 기본값은 `no-preference`이며, 값 없이 조건만 쓴 경우 이 값에서만 거짓입니다. 이 설정은 강제 색상 모드를 켜거나 색 구성표를 바꾸지 않습니다. 컴파일된 조건에서 알 수 없거나 서로 충돌하는 값은 미지원 상태로 유지합니다.
+
+선택 필드 `forcedColors`는 `forced-colors`를 기록합니다. `--media-env forced-colors=none|active`에서 독립적으로 선택하며 기본값은 `none`입니다. 값 없이 조건만 쓰면 `active`에서만 참입니다. 이 설정은 컴파일된 CSS와 스크립트 분기에만 적용하며, 시스템 팔레트 대체를 재현하거나 결과 색상을 검증하지 않습니다.
+
 `--media-env prefers-color-scheme=light` 또는 `--media-env prefers-color-scheme=dark`를 선택하면 빌드된 미디어 쿼리와 브라우저 없는 실행의 `matchMedia`가 같은 사용자 설정을 읽습니다. 브라우저 없는 실행의 기본값은 `light`입니다. 선택하지 않은 정적 확장에서는 기존 문서 근거를 유지합니다. 이 설정은 루트 클래스를 추가하거나 문서의 `color-scheme` 선언을 덮어쓰지 않습니다.
 
 `ResizeObserver`의 각 등록에는 별도 식별자가 있습니다. 등록을 취소하면 같은 요소를 다시 등록해도 이전에 대기하던 알림은 전달되지 않습니다. 측정값을 반영해 다시 실행할 때 조회 순서가 어긋나면 실행기는 기존 프로세스 파이프를 통해 알림 시점의 문서 레이아웃을 한 번 요청할 수 있습니다. 앞서 알림 시점 측정에 성공한 경우에도 다시 측정합니다. 최초 실행에서는 요청하지 않습니다. 쓰기 전 문서를 수집하는 회차에서는 독립적인 사각형 측정이 예정된 경우에만 요청할 수 있습니다. 요청은 대기 중인 등록 256개, 요소 16,384개, 1 MiB까지 허용하며 응답은 256 KiB로 제한합니다. 기존 4회 실행 한도와 실행 감시를 유지합니다.

@@ -466,6 +466,85 @@ panel.animate([{opacity:0},{opacity:1}],250).finished.then(() => panel.textConte
 }
 
 #[test]
+fn contrast_media_matches_runtime_css_and_geometry_across_cache_changes() {
+    let directory = tempfile::tempdir().expect("fixture");
+    write_fixture(
+        directory.path(),
+        r#"
+const sheet = document.createElement('style');
+sheet.textContent = `
+  main { width:40px; height:20px }
+  @media (prefers-contrast) { main { height:30px } }
+  @media not (prefers-contrast) { main { height:24px } }
+  @media not (prefers-contrast:no-preference) { main { height:32px } }
+  @media (prefers-contrast:more) { main { width:60px } }
+  @media (prefers-contrast:less) { main { width:50px } }
+  @media (prefers-contrast:custom) { main { width:70px } }
+  @media (forced-colors) { main { height:36px } }
+  @media (forced-colors:active) and (prefers-contrast:custom) { main { width:88px } }
+  @media not (forced-colors:none) { main { height:38px } }
+`;
+document.head.appendChild(sheet);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+root.className = 'host';
+document.body.appendChild(root);
+const matches = ['(prefers-contrast)','(prefers-contrast:no-preference)',
+  '( PREFERS-CONTRAST : MORE )','(prefers-contrast:less)','(prefers-contrast:custom)',
+  '(prefers-contrast:high)','(prefers-contrast:more) and (prefers-contrast:less)',
+  '(forced-colors)','(forced-colors:none)','( FORCED-COLORS : ACTIVE )','not (forced-colors:active)']
+  .map(q=>Number(matchMedia(q).matches)).join('');
+root.dataset.values = [matches,root.offsetWidth,root.offsetHeight].join(',');
+"#,
+    );
+    let out = directory.path().join("expanded.json");
+    for (selected, forced, expected) in [
+        (None, None, "01000000101,40,24"),
+        (Some("more"), None, "10100000101,60,32"),
+        (Some("less"), None, "10010000101,50,32"),
+        (Some("custom"), None, "10001000101,70,32"),
+        (Some("custom"), Some("active"), "10001001010,88,38"),
+        (None, Some("active"), "01000001010,40,38"),
+        (Some("no-preference"), Some("none"), "01000000101,40,24"),
+        (None, None, "01000000101,40,24"),
+    ] {
+        let mut args = vec!["--execute"];
+        let contrast = selected.map(|v| format!("prefers-contrast={v}"));
+        let colors = forced.map(|v| format!("forced-colors={v}"));
+        for text in [contrast.as_deref(), colors.as_deref()]
+            .into_iter()
+            .flatten()
+        {
+            args.extend(["--media-env", text]);
+        }
+        let (response, stderr) = run_expand(directory.path(), &out, &args);
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{stderr} {response}"
+        );
+        let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+        let host = find_element_by_class(&root, "host").expect("host");
+        assert_eq!(
+            host["props"]["data-values"]["value"], expected,
+            "{selected:?} {}",
+            host["style"]
+        );
+    }
+    for (input, expected) in [
+        (
+            "prefers-contrast=high",
+            "prefers-contrast=no-preference|more|less|custom",
+        ),
+        ("forced-colors=on", "forced-colors=none|active"),
+    ] {
+        let (response, stderr) =
+            run_expand(directory.path(), &out, &["--execute", "--media-env", input]);
+        assert_ne!(response["status"], "ok");
+        assert!(format!("{response}{stderr}").contains(expected));
+    }
+}
+
+#[test]
 fn executed_color_preference_agrees_with_css_and_live_geometry_across_cache_changes() {
     let directory = tempfile::tempdir().expect("fixture");
     write_fixture(

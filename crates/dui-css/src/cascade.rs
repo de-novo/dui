@@ -1122,6 +1122,8 @@ pub fn media_condition(query: &str) -> m::BuiltCssMediaCondition {
         hover: None,
         pointer: None,
         prefers_reduced_motion: None,
+        prefers_contrast: None,
+        forced_colors: None,
         boolean_features: vec![],
         unsupported: vec![],
     };
@@ -1147,6 +1149,8 @@ pub fn media_condition(query: &str) -> m::BuiltCssMediaCondition {
                 | "hover"
                 | "pointer"
                 | "prefers-reduced-motion"
+                | "prefers-contrast"
+                | "forced-colors"
                 | "prefers-color-scheme"
         ) {
             out.boolean_features.push(inner.to_owned());
@@ -1203,6 +1207,20 @@ pub fn media_condition(query: &str) -> m::BuiltCssMediaCondition {
                     "none" => out.pointer = Some(m::MediaPointer::None),
                     "coarse" => out.pointer = Some(m::MediaPointer::Coarse),
                     "fine" => out.pointer = Some(m::MediaPointer::Fine),
+                    _ => out.unsupported.push(format!("media-feature:{inner}")),
+                }
+            } else if name == "forced-colors" {
+                match m::MediaForcedColors::from_keyword(value) {
+                    Some(choice) if out.forced_colors.is_none_or(|prior| prior == choice) => {
+                        out.forced_colors = Some(choice);
+                    }
+                    _ => out.unsupported.push(format!("media-feature:{inner}")),
+                }
+            } else if name == "prefers-contrast" {
+                match m::MediaContrast::from_keyword(value) {
+                    Some(choice) if out.prefers_contrast.is_none_or(|prior| prior == choice) => {
+                        out.prefers_contrast = Some(choice);
+                    }
                     _ => out.unsupported.push(format!("media-feature:{inner}")),
                 }
             } else if name == "prefers-reduced-motion" {
@@ -5078,6 +5096,41 @@ mod tests {
                 value: 0.0,
                 unit: m::LengthUnit::Px
             }
+        );
+    }
+
+    #[test]
+    fn contrast_media_requires_known_consistent_keywords() {
+        let active = media_condition("(PREFERS-CONTRAST: MORE) and (prefers-contrast:more)");
+        assert_eq!(active.prefers_contrast, Some(m::MediaContrast::More));
+        assert!(active.unsupported.is_empty());
+        assert_eq!(
+            media_condition("(prefers-contrast)").boolean_features,
+            ["prefers-contrast"]
+        );
+        for query in [
+            "(prefers-contrast:high)",
+            "(prefers-contrast:more) and (prefers-contrast:less)",
+        ] {
+            assert!(!media_condition(query).unsupported.is_empty(), "{query}");
+        }
+        assert_eq!(
+            media_condition("(forced-colors:active)").forced_colors,
+            Some(m::MediaForcedColors::Active)
+        );
+        for q in [
+            "(forced-colors:off)",
+            "(forced-colors:none) and (forced-colors:active)",
+        ] {
+            assert!(!media_condition(q).unsupported.is_empty());
+        }
+        let legacy = media_condition("(hover:hover)");
+        let encoded = serde_json::to_value(&legacy).expect("encode");
+        assert!(encoded.get("prefersContrast").is_none());
+        assert!(encoded.get("forcedColors").is_none());
+        assert_eq!(
+            serde_json::from_value::<m::BuiltCssMediaCondition>(encoded).expect("legacy"),
+            legacy
         );
     }
 

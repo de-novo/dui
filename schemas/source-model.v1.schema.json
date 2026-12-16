@@ -3919,6 +3919,20 @@
             "reduce"
           ]
         },
+        "forcedColors": {
+          "enum": [
+            "none",
+            "active"
+          ]
+        },
+        "prefersContrast": {
+          "enum": [
+            "no-preference",
+            "more",
+            "less",
+            "custom"
+          ]
+        },
         "booleanFeatures": {
           "type": "array",
           "uniqueItems": true,

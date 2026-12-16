@@ -1816,6 +1816,46 @@ pub enum MediaReducedMotion {
     Reduce,
 }
 
+/// Selected contrast preference for compiled CSS and browserless matchMedia.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum MediaContrast {
+    NoPreference,
+    More,
+    Less,
+    Custom,
+}
+
+impl MediaContrast {
+    pub fn from_keyword(value: &str) -> Option<Self> {
+        match value {
+            "no-preference" => Some(Self::NoPreference),
+            "more" => Some(Self::More),
+            "less" => Some(Self::Less),
+            "custom" => Some(Self::Custom),
+            _ => None,
+        }
+    }
+}
+
+/// The selected media query result, independent of palette substitution.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum MediaForcedColors {
+    None,
+    Active,
+}
+
+impl MediaForcedColors {
+    pub fn from_keyword(value: &str) -> Option<Self> {
+        match value {
+            "none" => Some(Self::None),
+            "active" => Some(Self::Active),
+            _ => None,
+        }
+    }
+}
+
 /// Size facts for one `@container` prelude (CSS Containment 3 §4.4). Only the conjunctive
 /// width/inline-size subset is structured; every other feature or logic stays listed in
 /// `unsupported` so the condition can never be proven false through it.
@@ -1862,6 +1902,10 @@ pub struct BuiltCssMediaCondition {
     pub pointer: Option<MediaPointer>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prefers_reduced_motion: Option<MediaReducedMotion>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prefers_contrast: Option<MediaContrast>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub forced_colors: Option<MediaForcedColors>,
     /// Feature names written in Media Queries boolean form, such as
     /// `(prefers-reduced-motion)`. Consumers evaluate them with the same environment
     /// state as the corresponding `name: value` form; unrecognized entries stay unknown.

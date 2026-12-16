@@ -1948,6 +1948,8 @@ if (!window.matchMedia) {
   // Standalone probes use the same baseline as MediaEnvironment::default.
   const selectedMedia = {
     'prefers-color-scheme': preferredColorScheme,
+    'forced-colors': state.media?.['forced-colors'] ?? 'none',
+    'prefers-contrast': state.media?.['prefers-contrast'] ?? 'no-preference',
     hover: state.media?.hover ?? 'hover',
     pointer: state.media?.pointer ?? 'fine',
     'prefers-reduced-motion': state.media?.['prefers-reduced-motion'] ?? 'no-preference',
@@ -1961,7 +1963,7 @@ if (!window.matchMedia) {
       const px = Number(raw);
       matches &&= bound === 'min' ? actual >= px : bound === 'max' ? actual <= px : actual === px;
     }
-    for (const [, feature, expected] of q.matchAll(/\(\s*(hover|pointer|prefers-reduced-motion|prefers-color-scheme)\s*(?::\s*([^()]*?))?\s*\)/g)) {
+    for (const [, feature, expected] of q.matchAll(/\(\s*(hover|pointer|prefers-reduced-motion|prefers-color-scheme|prefers-contrast|forced-colors)\s*(?::\s*([^()]*?))?\s*\)/g)) {
       const selected = selectedMedia[feature];
       matches &&= expected === undefined
         ? selected !== 'none' && selected !== 'no-preference'
