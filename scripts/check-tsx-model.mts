@@ -492,16 +492,24 @@ export default function View(){return <section><p className={sheet.card}/><p sty
   }
   writeFileSync(
     cssPath,
-    ".panel {flex-direction: column; align-items: flex-end; justify-content: space-evenly; flex-wrap: wrap;} .reverse {flex-direction: column-reverse;} .unknown {align-items: safe center; flex-direction: diagonal;}",
+    ".panel {flex-direction: column; align-items: flex-end; justify-content: space-evenly; flex-wrap: wrap;} .reverse {flex-direction: column-reverse;} .unknown {align-items: safe center; flex-direction: diagonal;} .stretch {justify-content: stretch;}",
   );
   writeFileSync(
     join(project, "Flex.tsx"),
-    `import s from "./View.module.css"; export function Flex({center}){return <main><p className={s.panel}/><p style={{flexDirection:"column",alignItems:"flex-end",justifyContent:"space-evenly",flexWrap:"wrap"}}/><p className={s.reverse}/><p style={{flexDirection:"row-reverse"}}/><p className={s.unknown}/><p style={{alignItems:center,justifyContent:"stretch"}}/></main>}`,
+    `import s from "./View.module.css"; export function Flex({center}){return <main><p className={s.panel}/><p style={{flexDirection:"column",alignItems:"flex-end",justifyContent:"space-evenly",flexWrap:"wrap"}}/><p className={s.reverse}/><p style={{flexDirection:"row-reverse"}}/><p className={s.unknown}/><p style={{alignItems:center,justifyContent:"diagonal"}}/><p className={s.stretch}/><p style={{justifyContent:"stretch"}}/></main>}`,
   );
   const flex = JSON.parse(extract(project, "Flex.tsx"));
   assert.ok(validate(flex));
-  const [sheet, inline, reverseSheet, reverseInline, unsupported, dynamic] =
-    flex.components[0].root.children;
+  const [
+    sheet,
+    inline,
+    reverseSheet,
+    reverseInline,
+    unsupported,
+    dynamic,
+    stretchSheet,
+    stretchInline,
+  ] = flex.components[0].root.children;
   for (const [i, node] of [sheet, inline].entries()) {
     assert.deepEqual(
       node.style.map((d: { property: string; value: unknown }) => [d.property, d.value]),
@@ -529,9 +537,16 @@ export default function View(){return <section><p className={sheet.card}/><p sty
     reverseInline.style.map((d: { property: string; value: unknown }) => [d.property, d.value]),
     [["direction", { kind: "keyword", value: "row-reverse" }]],
   );
+  for (const [i, node] of [stretchSheet, stretchInline].entries()) {
+    assert.deepEqual(
+      node.style.map((d: { property: string; value: unknown }) => [d.property, d.value]),
+      [["justifyContent", { kind: "keyword", value: "stretch" }]],
+    );
+    assert.equal(node.style[0].from.syntax, i === 0 ? "stylesheet" : "inline");
+  }
   for (const [node, texts] of [
     [unsupported, ["safe center", "diagonal"]],
-    [dynamic, ["center", '"stretch"']],
+    [dynamic, ["center", '"diagonal"']],
   ] as const) {
     assert.deepEqual(
       node.style.map((d: { value: { kind: string; text: string } }) => [
