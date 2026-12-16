@@ -6345,6 +6345,96 @@ fn attach_runtime_round_evidence(output: &mut Value, rounds: &[Value]) {
     );
 }
 
+// A document may throw before the normal layout bridge gets a tree. A
+// failed run can identify read sites, never supply boxes or a publishable
+// tree. Only a fresh, independently validated execution can recover it.
+fn failed_rectangle_sites(output: &Value) -> Option<BTreeSet<String>> {
+    let failures = output.pointer("/documentScripts/failures")?.as_array()?;
+    let reads = output.get("measurementReads")?;
+    if failures.is_empty()
+        || !failures.iter().all(|f| {
+            matches!(
+                f["type"].as_str(),
+                Some("inline-script-error" | "external-script-error")
+            )
+        })
+        || reads["truncated"] != 0
+        || reads["round"] != 0
+        || reads["nonFiniteAnswers"]["apis"]["getBoundingClientRect"].as_u64()? == 0
+    {
+        return None;
+    }
+    let sites = reads["reads"]
+        .as_array()?
+        .iter()
+        .filter(|r| r["status"] == "unknown" && r["api"] == "getBoundingClientRect")
+        .filter_map(|r| r["xpath"].as_str().map(str::to_owned))
+        .collect::<BTreeSet<_>>();
+    (!sites.is_empty() && sites.len() <= 256).then_some(sites)
+}
+
+fn retry_document_rectangles(
+    context: &ProbeContext,
+    model: &SourceModel,
+    component: &str,
+    input_provenance: &str,
+    options: &dui_expand::ExpandOptions,
+    fonts: &mut crate::archive_text::FontSession<'_>,
+    sites: &BTreeSet<String>,
+) -> Option<(Value, SourceModel)> {
+    let dir = tempfile::tempdir().ok()?;
+    let path = dir.path().join("rectangles.json");
+    fs::write(
+        &path,
+        serde_json::to_vec(&json!({"rectanglePaths": sites})).ok()?,
+    )
+    .ok()?;
+    let mut measured = BTreeSet::new();
+    let mut requests = 0;
+    let mut measure = |snapshot: &Value| {
+        // No callbacks or final-state estimates from the failed execution.
+        if snapshot["rectangle"] != true || requests >= 6 {
+            return None;
+        }
+        requests += 1;
+        let boxes = snapshot_boxes(snapshot, context, model, component, fonts, options)?;
+        let reply = rectangle_reply(boxes, sites)?;
+        measured.extend(
+            sites
+                .iter()
+                .filter(|s| reply.get(s.as_str()).is_some())
+                .cloned(),
+        );
+        Some(reply)
+    };
+    let result = execute_probe_detailed(
+        context,
+        model,
+        component,
+        Some(path),
+        input_provenance,
+        Some(&mut measure),
+    )
+    .ok()?;
+    (measured == *sites && live_rectangles_confirmed(&result.0, sites)).then_some(result)
+}
+
+// The layout bridge may replay again with settled boxes. A recovery remains
+// valid only if the published execution also measured every site at read time.
+fn live_rectangles_confirmed(output: &Value, sites: &BTreeSet<String>) -> bool {
+    let reads = &output["measurementReads"];
+    non_finite_layout_answers(output).is_none()
+        && reads["truncated"] == 0
+        && reads["lookups"].as_array().is_some_and(|lookups| {
+            sites.iter().all(|site| {
+                lookups.iter().any(|entry| {
+                    entry["measuredAtRead"] == true
+                        && entry["xpath"].as_str() == Some(site.as_str())
+                })
+            })
+        })
+}
+
 fn execute_context_with_runtime_resources(
     context: &ProbeContext,
     model: &SourceModel,
@@ -6352,6 +6442,7 @@ fn execute_context_with_runtime_resources(
     inputs: Option<&Value>,
     input_provenance: &str,
     detect_hash_routing: bool,
+    mut recover: impl FnMut(&ProbeFailure) -> Option<(Value, SourceModel)>,
 ) -> Result<(ProbeContext, Value, SourceModel), ProbeFailure> {
     let mut active = context.clone();
     let mut rounds = Vec::new();
@@ -6363,7 +6454,17 @@ fn execute_context_with_runtime_resources(
             inputs,
             input_provenance,
             detect_hash_routing,
-        )?;
+        )
+        .or_else(|failure| {
+            if round == 0
+                && context.static_document
+                && !failure.module_error
+                && let Some((output, converted)) = recover(&failure)
+            {
+                return Ok((active.clone(), output, converted));
+            }
+            Err(failure)
+        })?;
         active = returned;
         let automatic_hash = detect_hash_routing
             && active.base_url != context.base_url
@@ -8872,6 +8973,16 @@ pub fn prepare_model(
         execution_dependencies.insert(bootstrap.to_string_lossy().into_owned());
     }
     let before = hash_execution_dependencies(&context.artifact_root, &execution_dependencies);
+    let mut bootstrap_sites = BTreeSet::new();
+    let layout_options = |options: &dui_expand::ExpandOptions, active: &ProbeContext| {
+        let mut options = options.clone();
+        options.settled_execution = true;
+        if let Some(viewport) = &mut options.viewport {
+            viewport.media.screen_size = Some((active.width, active.height));
+            viewport.media.prefers_color_scheme = Some(preference);
+        }
+        options
+    };
     let (active_context, mut execution_output, mut executed_model) =
         match execute_context_with_runtime_resources(
             &context,
@@ -8880,6 +8991,22 @@ pub fn prepare_model(
             inputs,
             input_provenance,
             detect_hash_routing,
+            |failure| {
+                let sites = failed_rectangle_sites(failure.output.as_ref()?)?;
+                let options = layout_options(expand_options?, &context);
+                let mut fonts = crate::archive_text::FontSession::new(model_path);
+                let result = retry_document_rectangles(
+                    &context,
+                    model,
+                    component,
+                    input_provenance,
+                    &options,
+                    &mut fonts,
+                    &sites,
+                )?;
+                bootstrap_sites = sites;
+                Some(result)
+            },
         ) {
             Ok(success) => success,
             Err(probe_failure) => {
@@ -8963,12 +9090,7 @@ pub fn prepare_model(
             .viewport
             .and_then(|viewport| viewport.height)
             .unwrap_or_else(|| height.unwrap_or(920.0));
-        let mut execution_expand_options = expand_options.clone();
-        execution_expand_options.settled_execution = true;
-        if let Some(viewport) = &mut execution_expand_options.viewport {
-            viewport.media.screen_size = Some((active_context.width, active_context.height));
-            viewport.media.prefers_color_scheme = Some(preference);
-        }
+        let execution_expand_options = layout_options(expand_options, &active_context);
         let mut read_time: Option<Value> = None;
         let mut rectangle_cache = std::collections::BTreeMap::<_, Option<Value>>::new();
         // A fresh worker still verifies element and registration identity. Reuse
@@ -8977,7 +9099,7 @@ pub fn prepare_model(
         let mut last_delivery: Option<([u8; 32], Value)> = None;
         let mut probe_texts = BTreeSet::new();
         let mut probe_paths = BTreeSet::new();
-        let mut rectangle_paths = BTreeSet::new();
+        let mut rectangle_paths = bootstrap_sites.clone();
         let mut moved_metrics = BTreeSet::new();
         let mut moved_intersections = BTreeSet::new();
         let mut input_boxes: Option<Value> = None;
@@ -9296,6 +9418,14 @@ pub fn prepare_model(
                 expanded: None,
             });
         }
+        if !bootstrap_sites.is_empty()
+            && !live_rectangles_confirmed(&execution_output, &bootstrap_sites)
+        {
+            write_execution_report(options.report_path.as_deref(), &execution_output)?;
+            return Ok(fallback(
+                "execution-proof-missing: live rectangle retry could not be confirmed".into(),
+            ));
+        }
         attach_canvas_layout_evidence(
             &mut execution_output,
             final_expanded.as_mut(),
@@ -9323,6 +9453,9 @@ pub fn prepare_model(
             "stopReason": stop_reason,
             "rounds": rounds,
         });
+        if !bootstrap_sites.is_empty() {
+            bridge["recoveredRectangleSites"] = json!(bootstrap_sites.len());
+        }
         if let Some(evidence) = limit_evidence {
             bridge["limitEvidence"] = evidence;
         }
