@@ -7845,7 +7845,31 @@ function runtimeOnlyLeaf(element) {
     (element instanceof window.HTMLDivElement || element instanceof window.HTMLSpanElement) &&
     element.attributes.length === 1 && !!element.getAttribute('style')?.trim();
 }
-function accountedHelper(element) {
+// Selector feature tests may temporarily attach a form grouping element.
+// Unlike a plain box, a fieldset can own controls. Only an already-detached
+// root and empty, directly created probe boxes can qualify. Do not infer
+// safety from a missing final node, an id pattern, or a library name.
+function detachedSelectorProbe(element, mutation) {
+  if (element.isConnected || element.parentNode !== null ||
+      !plainProbeNode(element) ||
+      (element.attributes.length && (element.attributes.length !== 1 || !element.hasAttribute('id')))) return false;
+  if (mutation && (mutation.removedNodes.length ||
+      (mutation.type === 'attributes' && mutation.attributeName !== 'id'))) return false;
+  // Bound inspection per record even when the entire batch targets one node.
+  const child = element.firstChild;
+  return !child || (!child.nextSibling &&
+    (child instanceof window.HTMLDivElement || child instanceof window.HTMLSpanElement) &&
+    plainProbeNode(child) && !child.attributes.length && !child.firstChild);
+}
+function plainProbeNode(element) {
+  return elementProvenance.get(element)?.mechanism === 'createElement' &&
+    element.ownerDocument === window.document && !shippedPaths.has(element) &&
+    !hasShadowTree(element) && idlUtils.implForWrapper(element)?._isValue == null;
+}
+function accountedHelper(element, mutation) {
+  if (element instanceof window.HTMLFieldSetElement) return detachedSelectorProbe(element, mutation);
+  if (mutation && element.parentElement instanceof window.HTMLFieldSetElement &&
+      !shippedPaths.has(element.parentElement)) return false;
   if (runtimeOnlyLeaf(element)) {
     if (!liveLeaves.has(element)) {
       liveLeaves.add(element);
@@ -7878,7 +7902,7 @@ const documentScriptObserver = documentScriptsMode
         if (!mutationTargetIsShell(record.target)) {
           documentScriptMutations.nonShellMutationCount += 1;
           const target = record.target.nodeType === 1 ? record.target : record.target.parentElement;
-          if (!target || !accountedHelper(target)) documentScriptMutations.unprovenMutationCount += 1;
+          if (!target || !accountedHelper(target, record)) documentScriptMutations.unprovenMutationCount += 1;
         }
         if (record.type === 'attributes') {
           documentScriptMutations.attributeMutationCount += 1;

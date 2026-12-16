@@ -1547,6 +1547,123 @@ fn static_document_reinsertions_keep_identity_and_clones_never_inherit_it() {
 }
 
 #[test]
+fn static_document_selector_probes_require_temporary_control_free_ownership() {
+    for (name, setup, steps, expected) in [
+        ("empty", "", "p.id='probe';p.remove()", true),
+        (
+            "box",
+            "",
+            "p.append(document.createElement('div'));p.remove()",
+            true,
+        ),
+        (
+            "customized",
+            "p=document.createElement('fieldset',{is:'x-widget'});",
+            "p.remove()",
+            false,
+        ),
+        (
+            "disabled",
+            "",
+            "p.disabled=true;p.disabled=false;p.remove()",
+            false,
+        ),
+        (
+            "removed nested control",
+            "const d=document.createElement('div');d.append(document.createElement('input'));p.append(d);",
+            "d.firstChild.remove();p.remove()",
+            false,
+        ),
+        (
+            "active",
+            "p.append(document.createElement('script'));",
+            "p.remove()",
+            false,
+        ),
+        ("connected", "", "p.id='probe'", false),
+        ("survived", "", "queueMicrotask(()=>p.remove())", false),
+        (
+            "control",
+            "p.append(document.createElement('input'));",
+            "p.remove()",
+            false,
+        ),
+        (
+            "removed control",
+            "p.append(document.createElement('input'));",
+            "p.firstChild.remove();p.remove()",
+            false,
+        ),
+        ("cloned root", "p=p.cloneNode(false);", "p.remove()", false),
+        (
+            "cloned child",
+            "p.append(document.createElement('div').cloneNode(false));",
+            "p.remove()",
+            false,
+        ),
+        (
+            "shipped child",
+            "p.append(document.querySelector('#tab'));",
+            "p.remove()",
+            false,
+        ),
+        (
+            "shadow",
+            "const host=document.createElement('div');host.attachShadow({mode:'closed'});p.append(host);",
+            "p.remove()",
+            false,
+        ),
+        ("text", "", "p.textContent='visible';p.remove()", false),
+        (
+            "form association",
+            "p.setAttribute('form','app');",
+            "p.remove()",
+            false,
+        ),
+    ] {
+        let dir = tempfile::tempdir().expect("fixture");
+        let script = format!(
+            "let p=document.createElement('fieldset');{setup}document.body.append(p);{steps};document.querySelector('main').setAttribute('data-finished','yes');"
+        );
+        write_static_fixture(dir.path(), &script, r#"<script src="./site.js"></script>"#);
+        let out = dir.path().join("out.json");
+        let report = dir.path().join("report.json");
+        let (response, stderr) = run_static_expand(
+            dir.path(),
+            &out,
+            &[
+                "--execute",
+                "--execution-report",
+                report.to_str().expect("path"),
+            ],
+        );
+        let raw = read_expanded(&report);
+        assert_eq!(
+            raw["documentScripts"]["failures"],
+            serde_json::json!([]),
+            "{name}"
+        );
+        assert_eq!(
+            response["execution"]["status"],
+            if expected {
+                "executed"
+            } else {
+                "execution-failed"
+            },
+            "{name}: {response} {stderr}"
+        );
+        if expected {
+            assert!(find_element_by_tag(&raw["tree"], "fieldset").is_none());
+            let main = find_element_by_tag(&raw["tree"], "main").expect("main");
+            assert_eq!(main["shippedXpath"], "/html[1]/body[1]/main[1]");
+            assert_eq!(main["attributes"]["data-finished"], "yes");
+        } else {
+            assert_eq!(response["execution"]["fallback"], "static-labelled");
+        }
+    }
+}
+
+#[test]
 fn static_document_removing_same_tag_sibling_preserves_the_survivor_source() {
     let dir = tempfile::tempdir().expect("dir");
     write_static_fixture(
