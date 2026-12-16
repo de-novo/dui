@@ -518,7 +518,7 @@ enum DocumentClassification {
         module_scripts: usize,
     },
     ClientApplication,
-    UnsupportedStaticDocument(String),
+    UnsupportedStaticDocument(String, BTreeSet<&'static str>),
 }
 
 #[derive(Debug, Default)]
@@ -827,19 +827,24 @@ fn classify_static_document(
     let Ok(source) = fs::read_to_string(html) else {
         return DocumentClassification::UnsupportedStaticDocument(
             "the static document HTML is unreadable".to_owned(),
+            BTreeSet::new(),
         );
     };
     let scripts = match html_script_start_tags(&source) {
         Ok(tags) => tags,
         Err(error) => {
-            return DocumentClassification::UnsupportedStaticDocument(format!(
-                "static document script evidence is unavailable: {error}"
-            ));
+            return DocumentClassification::UnsupportedStaticDocument(
+                format!("static document script evidence is unavailable: {error}"),
+                BTreeSet::new(),
+            );
         }
     };
     let mut executable_scripts = 0usize;
     let mut module_scripts = 0usize;
     let mut unsupported = Vec::new();
+    // Record categories where each fact is established. A script URL can
+    // itself contain separators and CLI diagnostic text.
+    let mut blockers = BTreeSet::new();
     for (index, tag) in scripts.tags.iter().enumerate() {
         let attributes = html_attributes(tag);
         let type_value = attribute_value(&attributes, "type")
@@ -851,6 +856,7 @@ fn classify_static_document(
             continue;
         }
         if type_value == "importmap" {
+            blockers.insert("script-import-map");
             unsupported.push("an import map makes the module graph unproven".to_owned());
             continue;
         }
@@ -858,15 +864,15 @@ fn classify_static_document(
         if !classic || attributes.iter().any(|(name, _)| name == "nomodule") {
             continue;
         }
-        if attributes
+        let unordered = attributes
             .iter()
-            .any(|(name, _)| name == "async" || name == "defer")
-        {
+            .any(|(name, _)| name == "async" || name == "defer");
+        if unordered {
+            blockers.insert("script-order");
             unsupported.push(
                 "an asynchronous or deferred classic script has no proven execution order"
                     .to_owned(),
             );
-            continue;
         }
         if let Some(src) = attribute_value(&attributes, "src") {
             let href = scripts
@@ -875,13 +881,22 @@ fn classify_static_document(
                 .filter(|(first, _)| index >= *first)
                 .map(|(_, href)| href.as_str());
             match same_origin_script_file(assets, base_url, href, src) {
-                Ok(Some(_)) => executable_scripts += 1,
+                Ok(Some(_)) => executable_scripts += usize::from(!unordered),
                 Ok(None) => {
-                    unsupported.push(format!("script src is outside the document origin: {src}"))
+                    blockers.insert("script-origin");
+                    if !unordered {
+                        unsupported
+                            .push(format!("script src is outside the document origin: {src}"));
+                    }
                 }
-                Err(reason) => unsupported.push(format!("script src {src}: {reason}")),
+                Err(reason) => {
+                    blockers.insert("script-file");
+                    if !unordered {
+                        unsupported.push(format!("script src {src}: {reason}"));
+                    }
+                }
             }
-        } else {
+        } else if !unordered {
             executable_scripts += 1;
         }
     }
@@ -891,10 +906,13 @@ fn classify_static_document(
         return DocumentClassification::ClientApplication;
     }
     if !unsupported.is_empty() {
-        return DocumentClassification::UnsupportedStaticDocument(format!(
-            "static document script evidence is unsupported: {}",
-            unsupported.join("; ")
-        ));
+        return DocumentClassification::UnsupportedStaticDocument(
+            format!(
+                "static document script evidence is unsupported: {}",
+                unsupported.join("; ")
+            ),
+            blockers,
+        );
     }
     DocumentClassification::StaticDocument {
         executable_scripts,
@@ -8320,10 +8338,14 @@ pub fn prepare_model(
         &base_url,
         explicit_client_entry,
     );
-    if let DocumentClassification::UnsupportedStaticDocument(reason) = &classification
+    if let DocumentClassification::UnsupportedStaticDocument(reason, blockers) = &classification
         && !shell_classic_scripts
     {
-        return Ok(fallback(format!("execution-input-missing: {reason}")));
+        let mut result = fallback(format!("execution-input-missing: {reason}"));
+        if !blockers.is_empty() {
+            result.evidence = Some(json!({"scriptBlockers": blockers}));
+        }
+        return Ok(result);
     }
     let static_document = matches!(
         &classification,

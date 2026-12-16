@@ -104,6 +104,8 @@ Use `--jobs=2` or `--jobs=3` only when memory permits. The default is one job. E
 
 A blocked replay can include an `executionCause`. The summary groups it under `execution:` while keeping the original failure reason. The groups distinguish incomplete HTML parsing, script origin, file availability, execution order, import maps, script execution, boot data, document changes and component provenance. Only the first recognized leading diagnostic is classified. The category contains no script URL or path and grants no execution credit.
 
+For static documents, the CLI also emits a bounded `scriptBlockers` set for rejected classic scripts and import maps. Each case with valid structured evidence contributes once to `scriptGroups` under the sorted combination of classes. An absent set means the combination is unknown. These groups do not change the primary cause or scores.
+
 When the local loader confirms an absent module, `missing-module-entry` identifies the client entry and `missing-module-dependency` identifies an import, including a dynamic import. For a missing entry, select the matching compiled output directory. For a missing import, check that the full build was copied. Application error messages, unavailable paths and older reports without loader evidence cannot establish either cause. The original failure status and labelled static fallback remain in place.
 
 Use `heading` for one required `h1`, or `headings` for a nonempty list of all expected `h1` texts in document order. The list preserves repeated headings and joins inline text before normalizing whitespace. A missing, extra or reordered heading fails the check. Both forms exclude hidden subtrees using the same content filter. Neither establishes pixel visibility.

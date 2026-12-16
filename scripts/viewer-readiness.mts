@@ -3,7 +3,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
-import { knownExecutionCause } from "./viewer-replay.mts";
+import { knownExecutionCause, recordScriptGroup } from "./viewer-replay.mts";
 
 type RecordData = Record<string, any>;
 type Status = "pass" | "fail" | "unmeasured";
@@ -214,6 +214,7 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
   const measured = unique<RecordData>(proof?.cases ?? [], (r) => r.evidenceKey, "measurement");
   const checks: Record<string, Check> = {};
   const causes = new Map<string, number>();
+  const groupsByScript = new Map<string, number>();
   const impact = new Map<string, { apps: Set<string>; screens: Set<string>; cases: number }>();
   const cases: RecordData[] = [];
   const byProject = [];
@@ -354,7 +355,11 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
             problems.add("mismatched-case");
           else if (r.execution !== "executed") {
             problems.add(r.reason ?? r.execution);
-            if (r.execution === "blocked") detail = knownExecutionCause(r.executionCause);
+            if (r.execution === "blocked") {
+              detail = knownExecutionCause(r.executionCause);
+              if (r.reason === "execution-input-missing")
+                recordScriptGroup(groupsByScript, detail, r.scriptBlockers);
+            }
           } else if (!intact(r)) problems.add(r.reused ? "reused" : "unbound-case");
           const eligible = r && problems.size === 0;
           const missing =
@@ -526,6 +531,7 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
     replay: {
       byProject,
       screens: discovery.statuses.size,
+      scriptGroups: Object.fromEntries([...groupsByScript].sort()),
       impact: [...impact]
         .map(([reason, group]) => ({
           reason,

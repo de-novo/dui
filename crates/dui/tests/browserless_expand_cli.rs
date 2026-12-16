@@ -1950,6 +1950,46 @@ fn static_document_classic_scripts_share_global_lexical_bindings() {
 }
 
 #[test]
+fn static_document_script_blockers_are_structured_redacted_and_do_not_change_order() {
+    for (scripts, expected) in [
+        (
+            r#"<script async src="https://other.invalid/secret.js"></script><script defer src="absent.js"></script><script type="importmap">{}</script>"#,
+            serde_json::json!([
+                "script-file",
+                "script-import-map",
+                "script-order",
+                "script-origin"
+            ]),
+        ),
+        (
+            r#"<script src="/private; script src is outside the document origin: fake"></script><script src="/missing.js"></script>"#,
+            serde_json::json!(["script-file"]),
+        ),
+        (
+            r#"<script async src="https://elsewhere.invalid/private"></script>"#,
+            serde_json::json!(["script-order", "script-origin"]),
+        ),
+    ] {
+        let dir = tempfile::tempdir().expect("tempdir");
+        write_static_fixture(dir.path(), "throw Error('must not run')", scripts);
+        let (response, stderr) =
+            run_static_expand(dir.path(), &dir.path().join("out.json"), &["--execute"]);
+        assert_eq!(
+            response["execution"]["status"], "execution-failed",
+            "{response} {stderr}"
+        );
+        assert_eq!(response["execution"]["fallback"], "static-labelled");
+        assert_eq!(
+            response["execution"]["evidence"]["scriptBlockers"], expected,
+            "{response}"
+        );
+        if scripts.contains("async") {
+            assert!(response["execution"]["reason"].as_str().is_some_and(|r| r.starts_with("execution-input-missing: static document script evidence is unsupported: an asynchronous")));
+        }
+    }
+}
+
+#[test]
 fn static_document_deferred_classic_scripts_fail_closed() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_static_fixture(

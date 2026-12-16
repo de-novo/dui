@@ -239,6 +239,33 @@ export function knownExecutionCause(code: unknown) {
   );
 }
 
+const scriptClasses = new Set([
+  "script-origin",
+  "script-file",
+  "script-import-map",
+  "script-order",
+]);
+
+// Treat the full set as one combination, separate from primary failure counts.
+// Older executables have no inventory. Never infer a singleton from prose.
+export function scriptBlockers(primary: unknown, values: unknown): string[] | undefined {
+  if (
+    typeof primary !== "string" ||
+    !Array.isArray(values) ||
+    values.length > scriptClasses.size ||
+    !values.includes(primary) ||
+    new Set(values).size !== values.length ||
+    !values.every((value) => scriptClasses.has(value))
+  )
+    return;
+  return [...values].sort();
+}
+
+export function recordScriptGroup(counts: Map<string, number>, primary: unknown, values: unknown) {
+  const key = scriptBlockers(primary, values)?.join("+");
+  if (key) counts.set(key, (counts.get(key) ?? 0) + 1);
+}
+
 export async function replay(
   binary: string,
   model: string,
@@ -299,7 +326,12 @@ export async function replay(
       job,
       elapsedMs: Math.round(performance.now() - started),
       failure,
-      ...(cause ? { executionCause: cause } : {}),
+      ...(cause
+        ? {
+            executionCause: cause,
+            scriptBlockers: scriptBlockers(cause, summary.execution.evidence?.scriptBlockers),
+          }
+        : {}),
       component: summary.component,
       status: summary.execution?.status ?? "unknown",
       verification: summary.execution?.verification?.reason,

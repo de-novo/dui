@@ -6,6 +6,8 @@ import { delimiter, dirname, isAbsolute, join, relative, resolve, sep } from "no
 import {
   digest,
   knownExecutionCause,
+  recordScriptGroup,
+  scriptBlockers,
   replay,
   selectedInputs,
   stylesheetSnapshot,
@@ -390,6 +392,10 @@ export function assess(item: Plan, raw: Raw | undefined, paths: Set<string>, roo
     return {
       ...stop(reason, raw.status === "unsupported" ? "unsupported" : "blocked"),
       diagnostic,
+      scriptBlockers:
+        raw.status === "execution-failed" && raw.failure === "execution-input-missing"
+          ? scriptBlockers(raw.executionCause, raw.scriptBlockers)
+          : undefined,
       executionCause:
         raw.status === "execution-failed" ? knownExecutionCause(raw.executionCause) : undefined,
     };
@@ -538,6 +544,7 @@ function projectEvidence(rows: Raw[], projects: Raw[]) {
 export function summarize(rows: Raw[], projects: Raw[] = []) {
   const groups = new Map<string, Set<string>>(),
     counts: Record<string, number> = Object.create(null);
+  const groupsByScript = new Map<string, number>();
   const causes = new Map<string, { apps: Set<string>; flows: Set<string>; cases: number }>();
   for (const r of rows) {
     counts[r.execution] = (counts[r.execution] ?? 0) + 1;
@@ -549,7 +556,11 @@ export function summarize(rows: Raw[], projects: Raw[] = []) {
     if (r.reason && r.execution !== "untested") reasons.add(r.reason);
     if (r.diagnostic) reasons.add("diagnostic:" + r.diagnostic);
     const cause = knownExecutionCause(r.executionCause);
-    if (r.execution === "blocked" && cause) reasons.add("execution:" + cause);
+    if (r.execution === "blocked" && cause) {
+      reasons.add("execution:" + cause);
+      if (r.reason === "execution-input-missing")
+        recordScriptGroup(groupsByScript, cause, r.scriptBlockers);
+    }
     for (const reason of reasons) {
       if (!causes.has(reason)) causes.set(reason, { apps: new Set(), flows: new Set(), cases: 0 });
       const c = causes.get(reason)!;
@@ -565,6 +576,7 @@ export function summarize(rows: Raw[], projects: Raw[] = []) {
   return {
     counts,
     projects: projectEvidence(rows, projects),
+    scriptGroups: Object.fromEntries([...groupsByScript].sort()),
     freshElapsedMs: rows.reduce((total, r) => total + (r.reused ? 0 : (r.elapsedMs ?? 0)), 0),
     expectations: {
       matched: rows.filter((r) => r.expectationMatch === "matched").length,
