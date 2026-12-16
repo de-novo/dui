@@ -689,6 +689,13 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.justifyContent=end"
     },
     {
+      "cell": "style.justifyContent=stretch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for justifyContent",
+      "fixture": "adapters/render-web/fixtures/cells/style.justifyContent--stretch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.justifyContent=stretch"
+    },
+    {
       "cell": "style.justifyContent=spaceBetween",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for justifyContent",
