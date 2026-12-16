@@ -192,7 +192,7 @@ function content(
       }
       return;
     }
-    const start = tokens.length;
+
     if (n.tag === "a" && typeof a.href === "string" && a.href.trim()) {
       try {
         const url = new URL(a.href, path);
@@ -226,7 +226,7 @@ function content(
       headingParts.push(heading);
     }
     for (const child of n.children ?? []) visit(child, heading);
-    if (n.tag === "h1") headings.add(normalize(tokens.slice(start).join(" ")));
+    if (n.tag === "h1" && heading) headings.add(normalize(heading.join("")));
   }
   visit(tree);
   return {
@@ -432,7 +432,8 @@ export function assess(item: Plan, raw: Raw | undefined, paths: Set<string>, roo
   const localeMatch =
     typeof lang !== "string" || !lang
       ? "unknown"
-      : lang.toLowerCase() === (expected.locale ?? job.locale).toLowerCase()
+      : lang.toLowerCase() === job.locale.toLowerCase() &&
+          (!expected.locale || expected.locale.toLowerCase() === job.locale.toLowerCase())
         ? "matched"
         : "mismatch";
   const failed = d.network?.failed?.length ?? null,

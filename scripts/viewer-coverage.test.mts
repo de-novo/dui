@@ -1145,3 +1145,22 @@ test("reject malformed, unrelated, symlinked or oversized stylesheet responses",
   symlinkSync(entry, blob);
   reject();
 });
+
+test("an expectation cannot replace the planned locale, and inline text preserves word boundaries", () => {
+  const tree = { ...details.tree, attributes: { lang: "en" } };
+  assert.equal(row({ tree }, { ...item, expected: { locale: "en" } }).localeMatch, "mismatch");
+  const split = {
+    ...details.tree,
+    children: [
+      {
+        tag: "h1",
+        children: [
+          { kind: "text", value: "시" },
+          { tag: "span", children: [{ kind: "text", value: "작" }] },
+        ],
+      },
+    ],
+  };
+  for (const expected of [{ heading: "시작" }, { headings: ["시작"] }])
+    assert.equal(row({ tree: split }, { ...item, expected }).expectationMatch, "matched");
+});

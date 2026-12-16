@@ -171,7 +171,7 @@ npm run --silent check:viewer-readiness -- inventory.json --proof=proof.json > d
     "revision": "<commit>",
     "build": "<sha256>",
     "modelHash": "<sha256>",
-    "screens": [{"id": "checkout", "route": "/en/checkout", "locale": "en", "times": [500]}]
+    "screens": [{"id": "checkout", "route": "/en/checkout", "locale": "en", "times": [500], "probes": ["title", "toolbar", "total"], "dynamic": ["lazyLoad", "scroll", "stateChange"]}]
   }]
 }
 ```
@@ -184,6 +184,7 @@ npm run --silent check:viewer-readiness -- inventory.json --proof=proof.json > d
     "evidenceKey": "<assessment.cases[i].evidenceKey>",
     "rendered": true,
     "ssim": 0.96,
+    "probes": ["title", "toolbar", "total"],
     "geometryErrorsPx": [1, 3, null],
     "criticalMissing": 0,
     "falseVerified": 0,
@@ -193,6 +194,8 @@ npm run --silent check:viewer-readiness -- inventory.json --proof=proof.json > d
   "benchmark": {"machine": "<machine>", "platform": "<platform>"}
 }
 ```
+
+测量前在清单的每个屏幕中声明有序的 `probes` 和适用的 `dynamic` 检查。没有适用的交互时使用 `[]`。每项必需的交互都要在所有计划组合中无诊断问题地回放并观测到成功。未声明范围或没有适用用例的能力视为未测量。未预选的探针不计分。`null` 探针视为失败。两种必需语言各自的语言匹配率均须达到 99%。仅列入计划的语言不计分。
 
 每个案例都需要独立检查渲染、语言、关键内容和验证结论。为每个预先选定的关键元素记录 x、y、宽度和高度的最大绝对误差。缺少的测量值使用 `null`。对齐参考图像和查看器图像后测量 SSIM。屏幕级标准要求所有必需的变体都通过。受阻的案例保留在分母中。仅执行成功和标题匹配无法证明内容可见。
 

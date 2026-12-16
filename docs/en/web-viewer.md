@@ -156,7 +156,7 @@ The first command produces a `campaign` digest over the inventory and reports. T
     "revision": "<commit>",
     "build": "<sha256>",
     "modelHash": "<sha256>",
-    "screens": [{"id": "checkout", "route": "/en/checkout", "locale": "en", "times": [500]}]
+    "screens": [{"id": "checkout", "route": "/en/checkout", "locale": "en", "times": [500], "probes": ["title", "toolbar", "total"], "dynamic": ["lazyLoad", "scroll", "stateChange"]}]
   }]
 }
 ```
@@ -169,6 +169,7 @@ The first command produces a `campaign` digest over the inventory and reports. T
     "evidenceKey": "<assessment.cases[i].evidenceKey>",
     "rendered": true,
     "ssim": 0.96,
+    "probes": ["title", "toolbar", "total"],
     "geometryErrorsPx": [1, 3, null],
     "criticalMissing": 0,
     "falseVerified": 0,
@@ -178,6 +179,8 @@ The first command produces a `campaign` digest over the inventory and reports. T
   "benchmark": {"machine": "<machine>", "platform": "<platform>"}
 }
 ```
+
+Declare ordered `probes` and applicable `dynamic` checks on each inventory screen before measurement. Use `[]` for no applicable interactions. Each required interaction needs a clean replay and a positive observation for every planned variant. An omitted scope or a capability with no applicable case stays unmeasured. Unplanned probes earn no credit. A `null` probe is a known failure. Each of the two required languages must independently meet 99% locale correspondence. A planned locale alone earns no credit.
 
 Every case needs independent render, language, critical-content and verification checks. Record the absolute maximum error across x, y, width and height for each preselected key element. Use `null` for a missing probe. Collect SSIM from aligned reference and viewer images. A screen passes each screen-level check only when every required variant passes. Blocked cases stay in the denominator. Execution and matched headings alone cannot establish visibility.
 

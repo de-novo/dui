@@ -82,7 +82,33 @@ function peak(samples: unknown, p = 1) {
   if (!Array.isArray(samples) || !samples.length || !samples.every(number)) return null;
   return [...samples].sort((a, b) => a - b)[Math.ceil(samples.length * p) - 1];
 }
+const interactions = ["lazyLoad", "scroll", "stateChange"];
+function checkObservation(o: RecordData) {
+  for (const field of ["rendered", "localeMatched"])
+    if (field in o) requireValue(typeof o[field] === "boolean", "Invalid " + field);
+  for (const field of ["falseVerified", "criticalMissing"])
+    if (field in o) requireValue(count(o[field]), "Invalid " + field);
+  if ("ssim" in o) requireValue(number(o.ssim) && o.ssim <= 1, "Invalid SSIM");
+  if ("geometryErrorsPx" in o)
+    requireValue(
+      Array.isArray(o.geometryErrorsPx) &&
+        o.geometryErrorsPx.every((v: unknown) => v === null || number(v)),
+      "Invalid geometry error",
+    );
+  if ("dynamic" in o)
+    requireValue(
+      o.dynamic &&
+        typeof o.dynamic === "object" &&
+        !Array.isArray(o.dynamic) &&
+        Object.entries(o.dynamic).every(
+          ([k, v]) => interactions.includes(k) && typeof v === "boolean",
+        ),
+      "Invalid dynamic observation",
+    );
+}
+
 function stress(checks: Record<string, Check>, run: RecordData) {
+  if ("runs" in run) requireValue(count(run.runs), "Invalid benchmark runs");
   const valid = nonempty(run.machine) && nonempty(run.platform);
   const b = valid ? run : {};
   checks.firstMapMs = limit(peak(b.firstMapMs), 3000, "<=");
@@ -114,7 +140,7 @@ function stress(checks: Record<string, Check>, run: RecordData) {
     "sensitiveDataLeaks",
     "defaultBrowserLaunches",
   ])
-    checks[name] = limit(count(b[name]) && b.runs > 0 ? b[name] : null, 0, "<=");
+    checks[name] = limit(count(b[name]) && count(b.runs) && b.runs > 0 ? b[name] : null, 0, "<=");
 }
 
 // A case is the same build, route, locale, state and viewport. Link independently
@@ -171,9 +197,9 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
     render = new ScreenChecks(),
     visual = new ScreenChecks(),
     localeChecks = new ScreenChecks();
-  const locales = new Set<string>();
+  const languages = new Map<string, ScreenChecks>();
   const used = new Set<string>();
-  const dynamics = new Map<string, boolean>();
+  const dynamics = new Map(interactions.map((name) => [name, new ScreenChecks()]));
   let executed = 0,
     unknown = 0,
     withDiagnostics = 0,
@@ -227,6 +253,13 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
     const mappedIds = new Map<string, string>();
     for (const screen of p.screens) {
       const { route, locale, id, probes } = screen;
+      if (screen.dynamic !== undefined)
+        requireValue(
+          Array.isArray(screen.dynamic) &&
+            screen.dynamic.every((name: string) => interactions.includes(name)) &&
+            new Set(screen.dynamic).size === screen.dynamic.length,
+          "Invalid dynamic scope",
+        );
       if (probes !== undefined)
         requireValue(
           Array.isArray(probes) &&
@@ -244,7 +277,8 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
         "Expected screen ID, route and locale",
       );
       const sid = key(p.app, id);
-      locales.add(new Intl.Locale(locale).language);
+      const language = new Intl.Locale(locale).language;
+      if (!languages.has(language)) languages.set(language, new ScreenChecks());
       const matches = inventory.get(route) ?? [];
       const found =
         matches.length === 1 && nonempty(matches[0].screen) && nonempty(matches[0].component);
@@ -317,6 +351,7 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
             used.add(r.evidenceKey);
           }
           const o = observation ?? {};
+          checkObservation(o);
           // A replay diagnostic is not evidence of a missing pixel. Keep
           // uncertain cases unmeasured unless an independent check failed.
           const failedCase = (!missing && !eligible) || o.rendered === false;
@@ -330,14 +365,14 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
                 ? o.ssim >= 0.95
                 : undefined,
           );
-          localeChecks.record(
-            sid,
-            failedCase
+          const matched =
+            failedCase || o.localeMatched === false || (eligible && r.localeMatch === "mismatch")
               ? false
-              : observed && typeof o.localeMatched === "boolean"
-                ? o.localeMatched
-                : undefined,
-          );
+              : observed && o.localeMatched === true && clean
+                ? true
+                : undefined;
+          localeChecks.record(sid, matched);
+          languages.get(language)!.record(sid, matched);
           if (count(o.criticalMissing)) issueCount += o.criticalMissing;
           else criticalMissing++;
           if (count(o.falseVerified)) unsafe += o.falseVerified;
@@ -349,20 +384,32 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
                 JSON.stringify(o.probes) === JSON.stringify(probes),
               "Geometry probes differ from the inventory",
             );
-          if (Array.isArray(o.geometryErrorsPx) && o.geometryErrorsPx.length) {
-            for (const error of o.geometryErrorsPx) {
-              geometry++;
-              if (!number(error) || !observed) missingGeometry++;
-              else if (error <= 4) near++;
-            }
-          } else {
-            geometry += probes?.length ?? 1;
-            missingGeometry += probes?.length ?? 1;
+          // The inventory fixes the denominator before measurements exist.
+          // A measured missing element is a failure. An absent measurement is unknown.
+          geometry += probes?.length ?? 1;
+          if (!probes) missingGeometry++;
+          else if (!failedCase) {
+            if (!o.geometryErrorsPx) missingGeometry += probes.length;
+            else
+              for (const error of o.geometryErrorsPx) {
+                if (error === null || error > 4) continue;
+                if (observed) near++;
+                else missingGeometry++;
+              }
           }
-          for (const name of ["lazyLoad", "scroll", "stateChange"]) {
-            const ok = o.dynamic?.[name];
-            if (typeof ok === "boolean")
-              dynamics.set(name, ok && observed && dynamics.get(name) !== false);
+          for (const [name, results] of dynamics) {
+            if (screen.dynamic === undefined) results.record(k, undefined);
+            else if (screen.dynamic.includes(name)) {
+              const ok = o.dynamic?.[name];
+              results.record(
+                k,
+                failedCase || ok === false
+                  ? false
+                  : clean && observed && ok === true
+                    ? true
+                    : undefined,
+              );
+            }
           }
           // Keep the original case totals. Only refine the diagnosis for a bound
           // blocked replay, never for a stale row or an unrecognized payload.
@@ -382,6 +429,7 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
           cases.push({
             ...labels,
             ...(probes ? { probes } : {}),
+            ...(screen.dynamic ? { dynamic: screen.dynamic } : {}),
             problems: [...problems].sort(),
             evidenceKey: eligible ? r.evidenceKey : null,
           });
@@ -396,11 +444,14 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
   checks.geometry = ratio(near, geometry, missingGeometry, 0.98);
   checks.visual = visual.score(0.95);
   checks.localization = localeChecks.score(0.99);
-  checks.locales = limit(locales.size, 2);
+  const languageScores = [...languages.values()].map((v) => v.score(0.99));
+  const verified = languageScores.filter((v) => v.status === "pass").length;
+  checks.locales = limit(verified, 2);
+  if (verified < 2 && languageScores.filter((v) => v.status !== "fail").length >= 2)
+    checks.locales.status = "unmeasured";
   checks.criticalMissing = limit(criticalMissing && !issueCount ? null : issueCount, 0, "<=");
   checks.falseVerified = limit(unknownSafety && !unsafe ? null : unsafe, 0, "<=");
-  for (const name of ["lazyLoad", "scroll", "stateChange"])
-    checks[name] = limit(dynamics.has(name) ? Number(dynamics.get(name)) : null, 1);
+  for (const [name, results] of dynamics) checks[name] = results.score(1);
   stress(checks, proof?.benchmark ?? {});
   const failed = Object.keys(checks).filter((k) => checks[k].status === "fail");
   const unmeasured = Object.keys(checks).filter((k) => checks[k].status === "unmeasured");
