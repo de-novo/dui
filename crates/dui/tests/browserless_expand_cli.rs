@@ -1778,6 +1778,9 @@ fn static_document_distinguishes_runtime_leaves_from_shipped_content() {
 fn static_document_runtime_leaves_cannot_prove_new_content_or_replacements() {
     for change in [
         "box.textContent='new content'",
+        "box.attachShadow({mode:'closed'}).textContent='hidden from light DOM'",
+        "box.attachShadow({mode:'open'}).textContent='shadow content'",
+        "Promise.resolve().then(()=>box.remove())",
         "box.setAttribute('data-dui-component','pretend')",
         "document.getElementById('tab').replaceWith(box)",
         "document.body.append(box.cloneNode(true))",
@@ -1802,6 +1805,30 @@ fn static_document_runtime_leaves_cannot_prove_new_content_or_replacements() {
         );
         assert_eq!(response["execution"]["fallback"], "static-labelled");
     }
+}
+
+#[test]
+fn static_document_closed_shadow_on_shipped_host_is_not_light_dom_evidence() {
+    let dir = tempfile::tempdir().expect("dir");
+    write_static_fixture(
+        dir.path(),
+        "document.body.attachShadow({mode:'closed'}).textContent='replacement'",
+        r#"<script src="./site.js"></script>"#,
+    );
+    let (response, stderr) =
+        run_static_expand(dir.path(), &dir.path().join("out.json"), &["--execute"]);
+    assert_eq!(
+        response["execution"]["status"], "execution-failed",
+        "{response} {stderr}"
+    );
+    assert!(
+        response["execution"]["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.starts_with(
+                "execution-proof-missing: shadow tree omitted from the selected document"
+            )),
+        "{response}"
+    );
 }
 
 #[test]

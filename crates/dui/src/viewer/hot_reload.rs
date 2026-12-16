@@ -44,6 +44,7 @@ struct Inner {
 }
 
 struct HotState {
+    source_edit_ns: u128,
     revision: u64,
     status_revision: u64,
     watch_status: &'static str,
@@ -390,16 +391,18 @@ fn scan_sources(root: &Path) -> BTreeMap<String, (u64, u128)> {
             let path = entry.path();
             let name = entry.file_name();
             let name = name.to_string_lossy();
-            if matches!(
-                name.as_ref(),
-                ".git" | "node_modules" | "target" | ".next" | ".dui"
-            ) {
+            if matches!(name.as_ref(), ".git" | "node_modules" | "target" | ".dui") {
                 continue;
             }
             let Ok(kind) = entry.file_type() else {
                 continue;
             };
             if kind.is_dir() {
+                if dir.ends_with(".next")
+                    && matches!(name.as_ref(), "cache" | "dev" | "diagnostics" | "types")
+                {
+                    continue;
+                }
                 pending.push(path);
                 continue;
             }
@@ -407,6 +410,10 @@ fn scan_sources(root: &Path) -> BTreeMap<String, (u64, u128)> {
                 path.extension().and_then(|ext| ext.to_str()),
                 Some(
                     "ts" | "tsx"
+                        | "js"
+                        | "jsx"
+                        | "mjs"
+                        | "cjs"
                         | "json"
                         | "astro"
                         | "md"
@@ -450,6 +457,41 @@ fn scan_sources(root: &Path) -> BTreeMap<String, (u64, u128)> {
         }
     }
     out
+}
+
+fn generated_output(path: &str) -> bool {
+    path.split('/')
+        .any(|part| matches!(part, ".next" | "build" | "dist" | "out"))
+}
+
+fn source_edit(changed: &[String], scan: &BTreeMap<String, (u64, u128)>) -> Option<u128> {
+    changed
+        .iter()
+        .filter(|path| {
+            !generated_output(path)
+                && matches!(
+                    Path::new(path).extension().and_then(|ext| ext.to_str()),
+                    Some(
+                        "ts" | "tsx"
+                            | "jsx"
+                            | "astro"
+                            | "mdx"
+                            | "vue"
+                            | "css"
+                            | "js"
+                            | "mjs"
+                            | "cjs"
+                    )
+                )
+        })
+        .map(|path| {
+            scan.get(path).map(|(_, time)| *time).unwrap_or_else(|| {
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map_or(u128::MAX, |time| time.as_nanos())
+            })
+        })
+        .max()
 }
 
 fn resolution_config(path: &Path) -> bool {
@@ -512,6 +554,7 @@ impl HotSession {
         let archive_model = Arc::new(archive_model);
         let inner = Arc::new(Inner {
             state: Mutex::new(HotState {
+                source_edit_ns: 0,
                 revision: 0,
                 status_revision: 0,
                 watch_status: "starting",
@@ -612,12 +655,14 @@ impl HotSession {
         self.inner.executions.clone()
     }
 
-    pub(crate) fn execution_snapshot(&self) -> Option<(u64, Arc<SourceModel>)> {
-        self.inner
-            .state
-            .lock()
-            .ok()
-            .map(|state| (state.revision, Arc::clone(&state.model)))
+    pub(crate) fn execution_snapshot(&self) -> Option<(u64, Arc<SourceModel>, u128)> {
+        self.inner.state.lock().ok().map(|state| {
+            (
+                state.revision,
+                Arc::clone(&state.model),
+                state.source_edit_ns,
+            )
+        })
     }
 }
 
@@ -943,6 +988,7 @@ fn watch_loop(
     let mut cache = ParseCache::for_source_root(&source_root, &project);
     let mut roots = dui_lang_typescript::WatchedEntries::default();
     let mut scan = scan_sources(&source_root);
+    let mut source_edit_ns = 0;
     // A Next project can also archive an explicit component entry. Reuse its original
     // mapping mode so hot edits keep that component screen and its invalidation signal.
     let discovery = state_discovery(&inner);
@@ -1050,6 +1096,14 @@ fn watch_loop(
                 continue;
             }
             let changed = scan_changed(&scan, &next);
+            let edit = source_edit(&changed, &next);
+            if let Some(time) = edit {
+                source_edit_ns = source_edit_ns.max(time);
+            }
+            let runtime_changed = edit.is_some()
+                || changed
+                    .iter()
+                    .any(|p| generated_output(p) || p.ends_with(".html") || p.ends_with(".htm"));
             let structure_changed = dependency_structure_changed(&scan, &next, &changed);
             scan = next;
             inner.executions.cancel_stale();
@@ -1094,6 +1148,19 @@ fn watch_loop(
                         diff_model(&previous, &model, 0, &changed, &stats.parsed);
                     let diff_ms = diff_started.elapsed().as_secs_f64() * 1000.0;
                     if !model_changed {
+                        // A rebuild can change only the executed tree. Send a fresh
+                        // revision even if the static projection is byte-identical.
+                        if runtime_changed {
+                            publish_state(&inner, |state| {
+                                state.source_edit_ns = source_edit_ns;
+                                state.revision += 1;
+                                state.status_revision += 1;
+                                state.watch_status = "ready";
+                                state.reason = None;
+                                state.patch = None;
+                                state.graph_patch = None;
+                            });
+                        }
                         continue;
                     }
                     let projection_started = Instant::now();
@@ -1109,6 +1176,7 @@ fn watch_loop(
                     let projection_ms = projection_started.elapsed().as_secs_f64() * 1000.0;
                     let publish_started = Instant::now();
                     publish_state(&inner, |state| {
+                        state.source_edit_ns = source_edit_ns;
                         state.revision += 1;
                         state.status_revision += 1;
                         state.watch_status = "ready";
@@ -1472,6 +1540,34 @@ mod tests {
             assert_eq!(patch[entity]["upsert"], json!([]), "{entity} upsert");
             assert_eq!(patch[entity]["remove"], json!([]), "{entity} remove");
         }
+    }
+
+    #[test]
+    fn source_edits_and_output_only_rebuilds_are_distinct() {
+        let temp = tempfile::tempdir().expect("dir");
+        let root = temp.path();
+        for path in [
+            "src/Page.tsx",
+            "dist/main.js",
+            ".next/static/chunks/a.mjs",
+            ".next/cache/opaque.js",
+            "build/chunk.cjs",
+        ] {
+            let file = root.join(path);
+            fs::create_dir_all(file.parent().expect("parent")).expect("parent");
+            fs::write(file, "a").expect("file");
+        }
+        let before = scan_sources(root);
+        assert_eq!(before.len(), 4);
+        assert!(!before.contains_key(".next/cache/opaque.js"));
+        assert!(source_edit(&["src/Page.tsx".to_owned()], &before).is_some());
+        fs::write(root.join("dist/main.js"), "changed").expect("rebuild");
+        fs::remove_file(root.join(".next/static/chunks/a.mjs")).expect("remove");
+        let after = scan_sources(root);
+        let changes = scan_changed(&before, &after);
+        assert_eq!(changes.len(), 2);
+        assert!(changes.iter().all(|path| generated_output(path)));
+        assert_eq!(source_edit(&changes, &after), None);
     }
 
     #[test]

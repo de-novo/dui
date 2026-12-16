@@ -565,6 +565,19 @@ pub(crate) fn store_archive(path: &Path, inputs: &Value) -> Result<(), (u8, Valu
     crate::analysis::store(path, &externalized)
 }
 
+/// Resolve the same state for CLI expansion and background viewer execution.
+/// Only the implicit empty/default selection can run without an inputs archive.
+pub(crate) fn selected_values(
+    inputs: Option<&Value>,
+    state: Option<&str>,
+) -> Result<dui_expand::InputValues, String> {
+    match (inputs, state) {
+        (Some(inputs), _) => dui_expand::input_values(inputs, state).map_err(|e| e.to_string()),
+        (None, None | Some("default")) => Ok(dui_expand::InputValues::default()),
+        (None, Some(_)) => Err("the selected state requires sourceInputs".to_owned()),
+    }
+}
+
 /// Hydrate externalized archive asset payloads before handing source inputs to the pure
 /// expander. The hash remains the identity established when the adapter read the project;
 /// expansion itself performs no file or clock access.
