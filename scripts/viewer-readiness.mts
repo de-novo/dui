@@ -557,20 +557,81 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
   };
 }
 
+// Use the scorer's inventory validation and exact case expansion without
+// opening reports. Never issue a campaign digest or decision for a plan.
+export function preflight(plan: RecordData) {
+  const { checks, cases, replay } = evaluate(plan, []);
+  const languages = new Set<string>();
+  const missing = [];
+  const applicable = new Map(interactions.map((name) => [name, 0]));
+  let missingProbes = 0;
+  let missingDynamic = 0;
+  for (const project of plan.projects) {
+    for (const screen of project.screens) {
+      const { id, route, locale, probes, dynamic } = screen;
+      languages.add(new Intl.Locale(locale).language);
+      if (!probes || !dynamic) {
+        missing.push({
+          app: project.app,
+          id,
+          route,
+          locale,
+          missingProbes: !probes,
+          missingDynamic: !dynamic,
+        });
+      }
+    }
+  }
+  for (const item of cases) {
+    if (!item.probes) missingProbes++;
+    if (!item.dynamic) missingDynamic++;
+    for (const name of item.dynamic ?? []) {
+      applicable.set(name, (applicable.get(name) ?? 0) + 1);
+    }
+  }
+  const gaps = [];
+  if (checks.projects.status !== "pass") gaps.push("projects");
+  if (languages.size < checks.locales.target) gaps.push("languages");
+  if (missingProbes) gaps.push("probes");
+  if (missingDynamic) gaps.push("dynamic");
+  for (const [name, n] of applicable) if (!n) gaps.push(name);
+  return {
+    version: 1,
+    scopeComplete: gaps.length === 0,
+    gaps,
+    projects: plan.projects.length,
+    minimumProjects: checks.projects.target,
+    screens: replay.screens,
+    languages: [...languages].sort(),
+    minimumLanguages: checks.locales.target,
+    plannedCases: cases.length,
+    casesWithoutProbes: missingProbes,
+    casesWithoutDynamicScope: missingDynamic,
+    applicableCases: Object.fromEntries(applicable),
+    missing,
+  };
+}
+
 if (import.meta.main) {
   const [spec, ...args] = process.argv.slice(2);
   if (!spec)
     throw new Error(
-      "Usage: node scripts/viewer-readiness.mts INVENTORY.json [--proof=MEASUREMENTS.json]",
+      "Usage: node scripts/viewer-readiness.mts INVENTORY.json [--preflight | --proof=MEASUREMENTS.json]",
     );
   const read = (p: string) => JSON.parse(readFileSync(p, "utf8"));
   const plan = read(spec);
-  requireValue(
-    args.length <= 1 && args.every((a) => a.startsWith("--proof=")),
-    "Invalid arguments",
-  );
-  const reports = plan.reports.map((p: string) => read(resolve(dirname(spec), p)));
-  const result = evaluate(plan, reports, args.length ? read(args[0].slice(8)) : undefined);
-  console.log(JSON.stringify(result, null, 2));
-  if (!result.ready) process.exitCode = 1;
+  if (args.length === 1 && args[0] === "--preflight") {
+    const scope = preflight(plan);
+    console.log(JSON.stringify(scope, null, 2));
+    if (!scope.scopeComplete) process.exitCode = 1;
+  } else {
+    requireValue(
+      args.length <= 1 && args.every((a) => a.startsWith("--proof=")),
+      "Invalid arguments",
+    );
+    const reports = plan.reports.map((p: string) => read(resolve(dirname(spec), p)));
+    const result = evaluate(plan, reports, args.length ? read(args[0].slice(8)) : undefined);
+    console.log(JSON.stringify(result, null, 2));
+    if (!result.ready) process.exitCode = 1;
+  }
 }

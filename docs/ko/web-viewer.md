@@ -155,6 +155,12 @@ node scripts/viewer-coverage.mts --summary coverage.json
 
 같은 디렉터리에서 HTML 페이지도 제공한다면 `--execute-asset-prefix` 대신 `--execute-site-prefix /site/v1/`를 선택합니다. 지도에 기록된 `/guide/page.html`은 `/site/v1/guide/page.html`에서 실행됩니다. 인덱스가 아닌 HTML 화면의 대응이 유일하고 매핑한 빌드 루트의 파일 바이트가 일치해야 합니다. 모듈 실행에 성공한 뒤에도 같은 주소에서 원래의 main 요소, 그 안의 유일한 제목과 두 요소의 텍스트가 유지돼야 합니다. 프래그먼트 이벤트 구독만으로는 이 근거를 뒤집지 않습니다. 프래그먼트 변경, 방문 기록 쓰기, 본문 교체나 다른 문서에는 적용하지 않습니다. 기존 컴포넌트, 자원과 레이아웃 검사는 유지합니다. 커버리지에는 `sitePrefix`만 지정하고 SHA-256을 `sitePrefixHash`로 고정합니다. 사이트 경로와 자산 경로의 근거는 분리합니다.
 
+보고서를 수집하기 전에 독립적으로 작성한 목록에 `--preflight`를 실행할 수 있습니다. 보고서와 측정값은 읽지 않습니다. `probes` 또는 `dynamic`이 누락된 경로와 로케일을 나열하고 시간과 화면 크기별로 영향을 받는 사례를 셉니다. 프로젝트 30개, 기본 언어 2개, 상호작용별로 적용 가능한 사례가 하나 이상 있는지 검사합니다. `dynamic: []`는 해당 화면에 적용할 상호작용이 없음을 뜻합니다. 종료 코드 1은 누락이 있음을, 0은 검사 범위가 완전함을 뜻합니다. 배포 가능 여부는 아래 별도 평가에서만 판단합니다.
+
+```sh
+npm run --silent check:viewer-readiness -- inventory.json --preflight > scope.json
+```
+
 ```sh
 npm run --silent check:viewer-readiness -- inventory.json > assessment.json
 npm run --silent check:viewer-readiness -- inventory.json --proof=proof.json > decision.json
