@@ -7173,7 +7173,7 @@ function serializeNode(node, insertedByTimer = false, exactTimeState = false, no
     xpath: nodePath,
     shippedXpath: shippedPaths.get(node),
     measurement: measurementReadsForNode ? { status: 'unresolved', reads: measurementReadsForNode } : undefined,
-    provenance: documentScriptsMode && runtimeOnlyLeaf(node)
+    provenance: documentScriptsMode && (runtimeOnlyLeaf(node) || runtimeAccessibilityNode(node))
       ? { label: 'runtime-created', confidence: 'low', mechanism: 'createElement', runtimeOnly: true }
       : provenanceFor(node),
     timeDependent: timeDependent || undefined,
@@ -7841,8 +7841,8 @@ function countElements(node) {
 // held since parsing can prove that the inserted element came from the shell.
 const generatedInsertions = new WeakSet();
 let distinctGeneratedCount = 0;
-const liveLeaves = new WeakSet();
-let witnessedLeaves = 0;
+const liveAdditions = new WeakSet();
+let witnessedAdditions = 0;
 // The public shadowRoot accessor hides closed roots. Neither mode is in
 // the light DOM serialized below, so neither can be counted as an empty box.
 function hasShadowTree(element) {
@@ -7852,23 +7852,25 @@ function documentMutationEvidence() {
   if (!documentScriptsMode) return undefined;
   let connectedGeneratedCount = 0;
   let runtimeOnlyLeafCount = 0;
+  let runtimeAccessibilityCount = 0;
   let shadowHostCount = 0;
-  let survivingLeaves = 0;
+  let survivingAdditions = 0;
   for (const element of window.document.querySelectorAll('*')) {
     if (hasShadowTree(element)) shadowHostCount += 1;
     if (!generatedInsertions.has(element)) continue;
     connectedGeneratedCount += 1;
-    if (runtimeOnlyLeaf(element)) {
-      runtimeOnlyLeafCount += 1;
-      if (liveLeaves.has(element)) survivingLeaves += 1;
-    }
+    if (runtimeOnlyLeaf(element)) runtimeOnlyLeafCount += 1;
+    else if (runtimeAccessibilityNode(element)) runtimeAccessibilityCount += 1;
+    else continue;
+    if (liveAdditions.has(element)) survivingAdditions += 1;
   }
   return {
     ...documentScriptMutations,
     shadowHostCount,
-    unprovenMutationCount: documentScriptMutations.unprovenMutationCount + witnessedLeaves - survivingLeaves,
+    unprovenMutationCount: documentScriptMutations.unprovenMutationCount + witnessedAdditions - survivingAdditions,
     connectedGeneratedCount,
     runtimeOnlyLeafCount,
+    runtimeAccessibilityCount,
     detachedGeneratedCount: distinctGeneratedCount - connectedGeneratedCount,
   };
 }
@@ -7890,13 +7892,33 @@ function runtimeOnlyLeaf(element) {
     (element instanceof window.HTMLDivElement || element instanceof window.HTMLSpanElement) &&
     element.attributes.length === 1 && !!element.getAttribute('style')?.trim();
 }
+// The worker witnesses identity and effective link destinations. The host
+// independently checks the shape and attributes of the whole selected group.
+function runtimeAccessibilityNode(element) {
+  if (!element.isConnected || !directlyCreatedElement(element)) return false;
+  if (element instanceof window.HTMLAnchorElement) {
+    const fragment = element.getAttribute('href');
+    if (!fragment?.startsWith('#') || fragment.length === 1 ||
+        !element.parentElement || !directlyCreatedElement(element.parentElement) ||
+        shippedPaths.get(element.parentElement.parentElement) !== '/html[1]/body[1]') return false;
+    try {
+      return new URL(fragment, element.baseURI).href.split('#')[0] === window.location.href.split('#')[0];
+    } catch { return false; }
+  }
+  if (shippedPaths.get(element.parentElement) !== '/html[1]/body[1]') return false;
+  if (element instanceof window.HTMLDivElement && element.getAttribute('role') === 'status') {
+    return !element.firstChild;
+  }
+  return (element instanceof window.HTMLDivElement || element.localName === 'nav') &&
+    element.firstElementChild instanceof window.HTMLAnchorElement;
+}
 // Selector feature tests may temporarily attach a form grouping element.
 // Unlike a plain box, a fieldset can own controls. Only an already-detached
 // root and empty, directly created probe boxes can qualify. Do not infer
 // safety from a missing final node, an id pattern, or a library name.
 function detachedSelectorProbe(element, mutation) {
   if (element.isConnected || element.parentNode !== null ||
-      !plainProbeNode(element) ||
+      !directlyCreatedElement(element) ||
       (element.attributes.length && (element.attributes.length !== 1 || !element.hasAttribute('id')))) return false;
   if (mutation && (mutation.removedNodes.length ||
       (mutation.type === 'attributes' && mutation.attributeName !== 'id'))) return false;
@@ -7904,9 +7926,9 @@ function detachedSelectorProbe(element, mutation) {
   const child = element.firstChild;
   return !child || (!child.nextSibling &&
     (child instanceof window.HTMLDivElement || child instanceof window.HTMLSpanElement) &&
-    plainProbeNode(child) && !child.attributes.length && !child.firstChild);
+    directlyCreatedElement(child) && !child.attributes.length && !child.firstChild);
 }
-function plainProbeNode(element) {
+function directlyCreatedElement(element) {
   return elementProvenance.get(element)?.mechanism === 'createElement' &&
     element.ownerDocument === window.document && !shippedPaths.has(element) &&
     !hasShadowTree(element) && idlUtils.implForWrapper(element)?._isValue == null;
@@ -7915,10 +7937,10 @@ function accountedHelper(element, mutation) {
   if (element instanceof window.HTMLFieldSetElement) return detachedSelectorProbe(element, mutation);
   if (mutation && element.parentElement instanceof window.HTMLFieldSetElement &&
       !shippedPaths.has(element.parentElement)) return false;
-  if (runtimeOnlyLeaf(element)) {
-    if (!liveLeaves.has(element)) {
-      liveLeaves.add(element);
-      witnessedLeaves += 1;
+  if (runtimeOnlyLeaf(element) || runtimeAccessibilityNode(element)) {
+    if (!liveAdditions.has(element)) {
+      liveAdditions.add(element);
+      witnessedAdditions += 1;
     }
     return true;
   }

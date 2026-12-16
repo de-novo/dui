@@ -1891,6 +1891,105 @@ fn static_document_distinguishes_runtime_leaves_from_shipped_content() {
     assert!(expanded_text(&expanded).contains("Static"));
 }
 
+const ADD_ACCESSIBILITY: &str = r#"
+    const group = document.createElement('nav');
+    const link = document.createElement('a');
+    link.href='#tab';link.textContent='Go to tab';
+    group.append(link);document.body.prepend(group);
+    const statusBox = document.createElement('div');
+    statusBox.setAttribute('role','status');statusBox.setAttribute('aria-live','polite');
+    document.body.append(statusBox);
+"#;
+
+#[test]
+fn static_document_keeps_runtime_fragment_navigation_and_live_status_without_source_claims() {
+    let dir = tempfile::tempdir().expect("directory");
+    write_static_fixture(
+        dir.path(),
+        ADD_ACCESSIBILITY,
+        r#"<style>#tab{width:27px}</style><script src="./site.js"></script>"#,
+    );
+    let out = dir.path().join("out.json");
+    let report = dir.path().join("report.json");
+    let (response, stderr) = run_static_expand(
+        dir.path(),
+        &out,
+        &[
+            "--execute",
+            "--execution-report",
+            report.to_str().expect("report"),
+        ],
+    );
+    let raw = read_expanded(&report);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{response} {stderr} {}",
+        raw["documentScripts"]
+    );
+    assert_eq!(
+        response["execution"]["verification"]["status"],
+        "unverified"
+    );
+    assert_eq!(raw["documentScripts"]["runtimeAccessibilityCount"], 3);
+    let root = expanded_root(&out, "index.html#document");
+    let nav = find_element_by_tag(&root, "nav").expect("nav");
+    let link = find_element_by_tag(nav, "a").expect("runtime link");
+    assert_eq!(expanded_text(link), "Go to tab");
+    assert_eq!(link["location"]["file"], "browserless-dom.json");
+    let original = find_element_by_tag(&root, "button").expect("button");
+    // Static extraction marks attributes opaque when scripts can change them.
+    // The worker can prove identity without attributing runtime CSS to HTML.
+    let button = find_element_by_tag(&raw["tree"], "button").expect("shipped button");
+    assert_eq!(button["shippedXpath"], "/html[1]/body[1]/main[1]/button[1]");
+    let generated = find_element_by_tag(&raw["tree"], "nav").expect("generated nav");
+    assert!(generated["shippedXpath"].is_null());
+    assert_eq!(generated["provenance"]["runtimeOnly"], true);
+    assert_eq!(button["provenance"]["label"], "static-html-document");
+    assert!(
+        style_entries(original, "marginTop")
+            .iter()
+            .any(|d| d["value"]["value"].as_f64() == Some(10.0)
+                && d["from"]["location"]["file"] == "browserless-dom.json"),
+        "{original}"
+    );
+    assert_eq!(
+        find_element_by_tag(&root, "div").expect("status")["props"]["role"]["value"],
+        "status"
+    );
+}
+
+#[test]
+fn static_document_accessibility_metadata_cannot_authorize_other_additions() {
+    for edit in [
+        "link.href='/elsewhere#tab'",
+        "link.setAttribute('target','_blank')",
+        "link.setAttribute('onclick','return false')",
+        "link.setAttribute('data-dui-component','forged')",
+        "group.append(document.createElement('button'))",
+        "group.append(document.querySelector('main a'))",
+        "group.append(link.cloneNode(true))",
+        "group.append('other content')",
+        "statusBox.textContent='new content'",
+        "statusBox.attachShadow({mode:'closed'})",
+        "document.querySelector('main').remove()",
+        "fetch('/missing').catch(()=>{})",
+    ] {
+        let dir = tempfile::tempdir().expect("directory");
+        write_static_fixture(
+            dir.path(),
+            &format!("{ADD_ACCESSIBILITY}{edit}"),
+            r#"<script src="./site.js"></script>"#,
+        );
+        let (response, stderr) =
+            run_static_expand(dir.path(), &dir.path().join("out.json"), &["--execute"]);
+        assert_eq!(
+            response["execution"]["status"], "execution-failed",
+            "{edit}: {response} {stderr}"
+        );
+        assert_eq!(response["execution"]["fallback"], "static-labelled");
+    }
+}
+
 #[test]
 fn static_document_runtime_leaves_cannot_prove_new_content_or_replacements() {
     for change in [

@@ -2261,7 +2261,7 @@ fn validate_static_document_execution(
         if accounted != connected {
             return Err(invalid());
         }
-        if json_u64(scripts.get("runtimeOnlyLeafCount")) > 0 {
+        if has_runtime_additions(scripts) {
             if mount
                 .get("initialShellMarkupReplaced")
                 .and_then(Value::as_bool)
@@ -2785,13 +2785,80 @@ fn static_document_evidence_map(root: &Value) -> std::collections::BTreeMap<Stri
     out
 }
 
+fn has_runtime_additions(scripts: &Map<String, Value>) -> bool {
+    ["runtimeOnlyLeafCount", "runtimeAccessibilityCount"]
+        .iter()
+        .any(|key| json_u64(scripts.get(*key)) > 0)
+}
+
+fn directly_created(node: &Value) -> bool {
+    node["shippedXpath"].is_null()
+        && node["provenance"]["runtimeOnly"] == true
+        && node["provenance"]["mechanism"] == "createElement"
+        && node["provenance"]["label"] == "runtime-created"
+}
+
+// A complete, additive subtree can have a runtime location only. Validate
+// every child here so no nested node can claim a shipped source via a path.
+fn runtime_accessibility_group(node: &Value, current: &str, parent: Option<&str>) -> Option<u64> {
+    let tag = node["tag"].as_str()?;
+    if parent != Some("/html[1]/body[1]")
+        || !matches!(tag, "div" | "nav")
+        || !directly_created(node)
+        || current.matches('/').count() != 3
+        || !current.starts_with(&format!("/html[1]/body[1]/{tag}["))
+    {
+        return None;
+    }
+    let attrs = node["attributes"].as_object()?;
+    let children = node["children"].as_array()?;
+    if tag == "div" && node["attributes"]["role"] == "status" && children.is_empty() {
+        return (attrs.keys().all(|k| {
+            matches!(
+                k.as_str(),
+                "id" | "class" | "role" | "aria-live" | "aria-atomic" | "aria-label"
+            )
+        }) && matches!(
+            node["attributes"]["aria-live"].as_str(),
+            None | Some("polite" | "assertive")
+        ))
+        .then_some(1);
+    }
+    if children.is_empty()
+        || !attrs
+            .keys()
+            .all(|k| matches!(k.as_str(), "id" | "class" | "aria-label"))
+    {
+        return None;
+    }
+    for (i, child) in children.iter().enumerate() {
+        let label = child["children"].as_array()?;
+        if !directly_created(child)
+            || child["tag"] != "a"
+            || child["xpath"] != format!("{current}/a[{}]", i + 1)
+            || !child["attributes"]
+                .as_object()?
+                .keys()
+                .all(|k| matches!(k.as_str(), "class" | "id" | "aria-label" | "href"))
+            || !child["attributes"]["href"]
+                .as_str()?
+                .strip_prefix('#')
+                .is_some_and(|id| !id.trim().is_empty())
+            || label.len() != 1
+            || label[0]["kind"] != "text"
+            || label[0]["value"].as_str()?.trim().is_empty()
+        {
+            return None;
+        }
+    }
+    Some(1 + children.len() as u64)
+}
+
 fn runtime_only_leaf(node: &Value, current: &str, parent: Option<&str>) -> bool {
     let Some(attrs) = node["attributes"].as_object() else {
         return false;
     };
-    if node["provenance"]["runtimeOnly"] != true
-        || node["provenance"]["mechanism"] != "createElement"
-        || node["provenance"]["label"] != "runtime-created"
+    if !directly_created(node)
         || !node["children"].as_array().is_some_and(Vec::is_empty)
         || current.matches('/').count() != 3
     {
@@ -2826,6 +2893,7 @@ fn shipped_paths(
     let mut remaining = vec![(&execution["tree"], None)];
     let mut styles = 0;
     let mut leaves = 0;
+    let mut accessibility = 0;
     let mut current_paths = std::collections::BTreeSet::new();
     let mut sheets = std::collections::BTreeMap::new();
     for sheet in execution["stylesheets"].as_array().into_iter().flatten() {
@@ -2851,6 +2919,19 @@ fn shipped_paths(
         let Some(original) = node["shippedXpath"].as_str() else {
             if runtime_only_leaf(node, current, parent) {
                 leaves += 1;
+                continue;
+            }
+            if let Some(count) = runtime_accessibility_group(node, current, parent) {
+                for child in node["children"].as_array().into_iter().flatten() {
+                    if !current_paths.insert(
+                        child["xpath"]
+                            .as_str()
+                            .ok_or("execution-proof-missing: no live link path")?,
+                    ) {
+                        return Err("execution-proof-missing: duplicate live path".into());
+                    }
+                }
+                accessibility += count;
                 continue;
             }
             // Generated CSS needs a readable owner at the exact path.
@@ -2890,7 +2971,10 @@ fn shipped_paths(
     if leaves != json_u64(execution["documentScripts"].get("runtimeOnlyLeafCount")) {
         return Err("execution-proof-missing: inconsistent runtime-only leaf evidence".into());
     }
-    Ok((paths, styles + leaves))
+    if accessibility != json_u64(execution["documentScripts"].get("runtimeAccessibilityCount")) {
+        return Err("execution-proof-missing: inconsistent runtime accessibility evidence".into());
+    }
+    Ok((paths, styles + leaves + accessibility))
 }
 
 fn html_attribute_string(expression: &Value) -> Option<String> {
@@ -3264,10 +3348,14 @@ fn model_with_executed_root(
             }
         }
     }
-    if static_document && json_u64(execution["documentScripts"].get("runtimeOnlyLeafCount")) > 0 {
+    if static_document
+        && execution["documentScripts"]
+            .as_object()
+            .is_some_and(has_runtime_additions)
+    {
         converted.diagnostics.push(sm::Diagnostic {
             code:"runtime-only-document-elements".into(),
-            message:"Generated document leaves have no shipped source. Their visual effects are unverified.".into(),
+            message:"Generated document elements have no shipped source. Their visual effects are unverified.".into(),
             location:None,
         });
     }
