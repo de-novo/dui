@@ -415,13 +415,18 @@ fn execute_work(work: &ExecutionWork, cancel: &Arc<AtomicBool>, files: &mut Hash
     );
     let expanded = match prepared {
         Some(browserless_expand::PreparedExpansion::Expanded(expanded)) => {
-            serde_json::to_value(&expanded.model).ok()
+            drop(expanded.report);
+            serde_json::to_value(expanded.model).ok()
         }
         Some(browserless_expand::PreparedExpansion::Cached { model, .. }) => Some(model),
         None => dui_expand::expand_model(&preparation.model, &expand_options)
             .ok()
-            .and_then(|expanded| serde_json::to_value(&expanded.model).ok()),
+            .and_then(|expanded| {
+                drop(expanded.report);
+                serde_json::to_value(expanded.model).ok()
+            }),
     };
+    drop(preparation.model);
     let Some(mut expanded_model) = expanded else {
         return error_response(
             work,
@@ -446,7 +451,7 @@ fn execute_work(work: &ExecutionWork, cancel: &Arc<AtomicBool>, files: &mut Hash
     };
     let language = expand_options.values.environment.language.clone();
     let language_source = expand_options.values.environment.language_source;
-    json!({
+    let mut response = json!({
         "status":"ok",
         "execution":{
             "status":if failed.is_some() { "execution-failed" } else { "executed" },
@@ -466,8 +471,9 @@ fn execute_work(work: &ExecutionWork, cancel: &Arc<AtomicBool>, files: &mut Hash
                 "bytes":materialized.bytes,
             },
         },
-        "model":expanded_model,
-    })
+    });
+    response["model"] = expanded_model;
+    response
 }
 
 #[cfg(test)]

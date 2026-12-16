@@ -16,6 +16,7 @@ mod electron;
 mod executed_routes;
 mod expand_font_assets;
 mod expand_image_assets;
+mod expanded_json;
 mod gpui;
 mod host;
 mod html_map;
@@ -736,11 +737,10 @@ fn expand_command_with_os_language(
         ),
     };
     drop(execution_preparation.model);
-    let (mut expanded_model, expanded_report, typed_cascade) = match prepared {
+    let (mut output, expanded_report, typed_cascade) = match prepared {
         browserless_expand::PreparedExpansion::Expanded(expanded) => {
-            let model =
-                serde_json::to_value(&expanded.model).map_err(|e| failure(3, &e.to_string()))?;
-            drop(expanded.model);
+            let model = expanded_json::Document::new(expanded.model)
+                .map_err(|e| failure(3, &e.to_string()))?;
             let report = if omit_expansion_report {
                 Value::Null
             } else {
@@ -749,13 +749,15 @@ fn expand_command_with_os_language(
             let cascade = cascade_report_path.map(|_| expanded.report.built_css_cascade);
             (model, report, cascade)
         }
-        browserless_expand::PreparedExpansion::Cached { model, report } => (model, report, None),
+        browserless_expand::PreparedExpansion::Cached { model, report } => {
+            (expanded_json::Document::cached(model), report, None)
+        }
     };
     if let Some(reason) = execution_preparation.failure.as_deref() {
-        browserless_expand::label_fallback(&mut expanded_model, reason);
+        browserless_expand::label_fallback(&mut output.metadata, reason);
     } else if execute.enabled {
         browserless_expand::label_success(
-            &mut expanded_model,
+            &mut output.metadata,
             execution_preparation.evidence.as_ref(),
         );
     }
@@ -765,12 +767,11 @@ fn expand_command_with_os_language(
     {
         fs::create_dir_all(parent).map_err(|e| failure(3, &e.to_string()))?;
     }
-    let materialized =
-        expand_image_assets::materialize_expanded_model(&mut expanded_model, model_path, out_path);
+    let materialized = expand_image_assets::materialize_output(&mut output, model_path, out_path);
     let materialized_fonts =
-        expand_font_assets::materialize_font_assets(&expanded_model, model_path, out_path);
+        expand_font_assets::materialize_font_assets(&output.metadata, model_path, out_path);
     let materialized_remote =
-        remote_resources::materialize_remote_assets(&expanded_model, out_path);
+        remote_resources::materialize_remote_assets(&output.metadata, out_path);
     if let Some(cascade_report_path) = cascade_report_path {
         let report_json = if let Some(cascade) = typed_cascade {
             serde_json::to_vec_pretty(&cascade).map_err(|e| failure(3, &e.to_string()))?
@@ -792,7 +793,7 @@ fn expand_command_with_os_language(
         use std::io::Write;
         let file = fs::File::create(out_path).map_err(|e| failure(3, &e.to_string()))?;
         let mut writer = std::io::BufWriter::with_capacity(128 * 1024, file);
-        serde_json::to_writer_pretty(&mut writer, &expanded_model)
+        serde_json::to_writer_pretty(&mut writer, &output)
             .map_err(|e| failure(3, &e.to_string()))?;
         writer.flush().map_err(|e| failure(3, &e.to_string()))?;
         let mut summary = json!({
@@ -800,7 +801,7 @@ fn expand_command_with_os_language(
             "component": component,
             "output": out_path,
             "execution": execution_preparation.failure.as_ref().map_or_else(
-                || if execute.enabled { json!({"status":"executed","evidence":execution_preparation.evidence,"verification":browserless_expand::executed_verification(&expanded_model)}) } else { json!({"status":"off"}) },
+                || if execute.enabled { json!({"status":"executed","evidence":execution_preparation.evidence,"verification":browserless_expand::executed_verification(&output.metadata)}) } else { json!({"status":"off"}) },
                 |reason| {
                     let mut entry = json!({"status":"execution-failed","reason":reason,"fallback":"static-labelled"});
                     // A resource limit says nothing about the model: the same input completes
@@ -832,8 +833,7 @@ fn expand_command_with_os_language(
         }
         Ok(summary)
     } else {
-        let text = serde_json::to_string_pretty(&expanded_model)
-            .map_err(|e| failure(3, &e.to_string()))?;
+        let text = serde_json::to_string_pretty(&output).map_err(|e| failure(3, &e.to_string()))?;
         Ok(Value::Object(serde_json::Map::from_iter([(
             "__rawStdout".into(),
             Value::String(text),
@@ -1884,6 +1884,52 @@ mod expand_command_tests {
     }
 
     #[test]
+    fn consuming_expansion_preserves_derived_json_for_mixed_trees() {
+        use dui_core::source_model::{Fragment, Node};
+        let dir = tempfile::tempdir().expect("fixture");
+        write(
+            dir.path(),
+            "src/App.tsx",
+            r#"
+            export function Aside() { return <aside />; }
+            export default function Screen() {
+                return <main><section><strong>Content</strong></section><hr /></main>;
+            }
+        "#,
+        );
+        let mut model =
+            dui_lang_typescript::extract_with_css(dir.path(), Path::new("src/App.tsx"), None)
+                .expect("extract");
+        assert!(model.components.len() >= 2);
+        let location = model.components[0].location.clone();
+        let empty = Node::Fragment(Fragment {
+            provides: None,
+            id: "empty".into(),
+            children: vec![],
+            location: location.clone(),
+        });
+        let original = model.components[0].root.clone();
+        model.components[0].root = Node::Fragment(Fragment {
+            provides: None,
+            id: "outer".into(),
+            children: vec![original, empty],
+            location,
+        });
+        let expected = serde_json::to_value(&model).expect("derived");
+        let stream = crate::expanded_json::Document::new(model).expect("stream");
+        let actual = serde_json::to_value(&stream).expect("consuming");
+        assert_eq!(
+            serde_json::to_vec_pretty(&stream).expect("stream bytes"),
+            serde_json::to_vec_pretty(&expected).expect("original bytes")
+        );
+        assert_eq!(actual, expected);
+        assert_eq!(
+            actual["components"][0]["root"]["children"][1]["children"],
+            serde_json::json!([])
+        );
+    }
+
+    #[test]
     fn cascade_report_is_opt_in_and_does_not_change_expand_output() {
         let dir = tempfile::tempdir().expect("temporary fixture");
         write(
@@ -1952,6 +1998,20 @@ export default function Screen({flag}: any) {
         let report_json: serde_json::Value =
             serde_json::from_slice(&std::fs::read(&report).expect("cascade report"))
                 .expect("report json");
+        let original_report = std::fs::read(&report).expect("cascade");
+        std::fs::remove_file(&report).expect("clear cascade");
+        let compact = run_with(args(&[
+            "--omit-expansion-report",
+            "--cascade-report",
+            report.to_str().expect("report path"),
+        ]))
+        .expect("compact model with cascade");
+        assert!(compact.get("report").is_none());
+        assert_eq!(std::fs::read(&out).expect("compact model"), bytes);
+        assert_eq!(
+            std::fs::read(&report).expect("compact cascade"),
+            original_report
+        );
         let rows = report_json["rows"].as_array().expect("rows");
         assert!(!rows.is_empty());
         assert!(rows.iter().all(|row| {

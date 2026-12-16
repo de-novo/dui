@@ -1,3 +1,4 @@
+use crate::expanded_json::Document;
 use dui_core::source_model::{Node, SourceModel};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -519,7 +520,7 @@ fn annotate_node(
 }
 
 fn materialize_expanded_model_with_destinations(
-    model: &mut Value,
+    document: &mut Document,
     model_path: &Path,
     project_destinations: Vec<PathBuf>,
     archive_destinations: Vec<PathBuf>,
@@ -529,7 +530,7 @@ fn materialize_expanded_model_with_destinations(
         return outcome;
     };
     let project = project_root_near_model(model_path);
-    let served_root = served_root_of(model);
+    let served_root = served_root_of(&document.metadata);
     let mut materializer = Materializer {
         project,
         served_root,
@@ -542,13 +543,7 @@ fn materialize_expanded_model_with_destinations(
         written: BTreeSet::new(),
         written_names: BTreeSet::new(),
     };
-    if let Some(components) = model.get_mut("components").and_then(Value::as_array_mut) {
-        for component in components {
-            if let Some(root) = component.get_mut("root") {
-                materialize_node(root, &mut materializer, &mut outcome);
-            }
-        }
-    }
+    document.visit_assets(|node| materialize_node(node, &mut materializer, &mut outcome));
     outcome.copied = materializer.written_names.len();
     outcome.bytes = materializer.total;
     outcome
@@ -558,8 +553,8 @@ fn materialize_expanded_model_with_destinations(
 /// materialized in the run archive beside the expanded model. The pure expander stays
 /// I/O-free; this composition-root shell performs containment, digest, size and magic
 /// validation and writes only content-addressed names.
-pub fn materialize_expanded_model(
-    model: &mut Value,
+pub fn materialize_output(
+    document: &mut Document,
     model_path: &Path,
     out_path: Option<&Path>,
 ) -> MaterializeOutcome {
@@ -578,7 +573,7 @@ pub fn materialize_expanded_model(
         .into_iter()
         .collect();
     materialize_expanded_model_with_destinations(
-        model,
+        document,
         model_path,
         project_destinations,
         archive_destinations,
@@ -593,12 +588,27 @@ pub fn materialize_expanded_model_into(
     destination: &Path,
 ) -> MaterializeOutcome {
     let destination = destination.to_path_buf();
-    materialize_expanded_model_with_destinations(
-        model,
+    let mut document = Document::cached(model.take());
+    let result = materialize_expanded_model_with_destinations(
+        &mut document,
         model_path,
         vec![destination.clone()],
         vec![destination],
-    )
+    );
+    *model = document.metadata;
+    result
+}
+
+#[cfg(test)]
+fn materialize_expanded_model(
+    model: &mut Value,
+    model_path: &Path,
+    out_path: Option<&Path>,
+) -> MaterializeOutcome {
+    let mut output = Document::cached(model.take());
+    let result = materialize_output(&mut output, model_path, out_path);
+    *model = output.metadata;
+    result
 }
 
 #[cfg(test)]
@@ -667,6 +677,7 @@ mod tests {
         });
         let mut typed: SourceModel = serde_json::from_value(wire.clone()).expect("typed model");
         let path = dir.path().join("source-model.json");
+        let mut document = Document::new(typed.clone()).expect("document");
         annotate_intrinsic_dimensions(&mut typed, &path);
         assert_eq!(fs::read_dir(dir.path()).expect("archive").count(), 1);
         let measured = serde_json::to_value(&typed).expect("feedback");
@@ -674,7 +685,24 @@ mod tests {
         assert_eq!(children[0]["props"]["intrinsicWidth"]["value"], 31);
         assert_eq!(children[0]["props"]["intrinsicHeight"]["value"], 17);
         assert!(children[1]["props"].get("assetSrc").is_none());
-        materialize_expanded_model(&mut wire, &path, Some(&dir.path().join("out.json")));
+        let out = dir.path().join("out.json");
+        let streamed = materialize_output(&mut document, &path, Some(&out));
+        let stream_json = serde_json::to_value(&document).expect("materialized");
+        // Both first writes must start with an empty archive.
+        let reference = tempfile::tempdir().expect("reference");
+        let published = materialize_expanded_model(
+            &mut wire,
+            &reference.path().join("source-model.json"),
+            Some(&reference.path().join("out.json")),
+        );
+        assert_eq!(stream_json["components"], wire["components"]);
+        assert_eq!(streamed.copied, 1);
+        let repeated = materialize_expanded_model(&mut wire, &path, Some(&out));
+        assert_eq!(repeated.copied, 0);
+        assert_eq!(
+            (streamed.linked, streamed.copied, streamed.bytes),
+            (published.linked, published.copied, published.bytes)
+        );
         assert_eq!(
             typed,
             serde_json::from_value::<SourceModel>(wire).expect("published")
