@@ -2347,6 +2347,243 @@ fn static_document_runtime_leaves_cannot_prove_new_content_or_replacements() {
 }
 
 #[test]
+fn shadow_projection_requires_the_exact_default_slot_and_preserves_light_children() {
+    let dir = tempfile::tempdir().expect("dir");
+    write_static_fixture(
+        dir.path(),
+        "const host=document.querySelector('main');host.attachShadow({mode:'open'}).append(document.createElement('slot'));",
+        r#"<script src="./site.js"></script>"#,
+    );
+    let out = dir.path().join("out.json");
+    let report = dir.path().join("report.json");
+    let (response, stderr) = run_static_expand(
+        dir.path(),
+        &out,
+        &[
+            "--execute",
+            "--execution-report",
+            report.to_str().expect("path"),
+        ],
+    );
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{response} {stderr}"
+    );
+    let raw = read_expanded(&report);
+    assert_eq!(raw["documentScripts"]["shadowHostCount"], 1);
+    let main = find_element_by_tag(&raw["tree"], "main").expect("main");
+    assert_eq!(main["shadowBoundary"]["projection"], "default-slot");
+    assert_eq!(main["shadowBoundary"]["assigned"], 2);
+    let root = expanded_root(&out, "index.html#document");
+    let button = expanded_element_by_id(&root, "tab").expect("button");
+    assert_eq!(expanded_text(button), "Static");
+    assert!(find_element_by_tag(&root, "slot").is_none());
+}
+
+#[test]
+fn client_shadow_content_cannot_be_certified_from_its_light_tree() {
+    for (mode, change) in [
+        ("closed", "root.textContent='private-content'"),
+        ("open", "root.innerHTML='<slot name=x></slot>'"),
+        ("open", "root.innerHTML='<slot>fallback</slot>'"),
+        (
+            "open",
+            "root.innerHTML='<slot></slot><style>:host{display:none}</style>'",
+        ),
+        (
+            "open",
+            "root.innerHTML='<slot></slot>';root.adoptedStyleSheets=[new CSSStyleSheet()]",
+        ),
+        (
+            "open",
+            "root.innerHTML='<slot></slot>';host.firstChild.slot='other'",
+        ),
+        (
+            "open",
+            "root.innerHTML='<div></div>';root.firstChild.attachShadow({mode:'closed'})",
+        ),
+        ("open", "root.innerHTML='<span></span>'.repeat(2049)"),
+    ] {
+        let dir = tempfile::tempdir().expect("dir");
+        write_fixture(
+            dir.path(),
+            &runtime_style_script(&format!(
+                "const host=document.createElement('div');host.innerHTML='<span>Light</span>';const root=host.attachShadow({{mode:'{mode}'}});{change};window.__duiTarget=host;"
+            )),
+        );
+        let out = dir.path().join("out.json");
+        let report = dir.path().join("report.json");
+        let (response, stderr) = run_expand(
+            dir.path(),
+            &out,
+            &[
+                "--execute",
+                "--execution-report",
+                report.to_str().expect("path"),
+            ],
+        );
+        assert_eq!(
+            response["execution"]["status"], "execution-failed",
+            "{change}: {response} {stderr}"
+        );
+        assert!(
+            response["execution"]["reason"]
+                .as_str()
+                .is_some_and(|r| r.contains("shadow tree omitted")),
+            "{change}: {response} {stderr}"
+        );
+        let raw = read_expanded(&report);
+        let boundary = &find_element_by_tag(&raw["tree"], "main").expect("mount")["children"][0]["shadowBoundary"];
+        assert_eq!(boundary["mode"], mode);
+        assert_eq!(boundary["projection"], "omitted");
+        if mode == "closed" {
+            assert_eq!(boundary.as_object().expect("boundary").len(), 3);
+            assert!(!raw.to_string().contains("private-content"));
+        }
+        if change.contains("2049") {
+            assert_eq!(boundary["truncated"], true);
+        }
+        if change.contains("attachShadow") {
+            assert_eq!(boundary["nestedHosts"], 1);
+        }
+        if change.contains("adoptedStyleSheets") {
+            assert_eq!(boundary["adoptedSheets"], 1);
+        }
+    }
+}
+
+#[test]
+fn only_an_empty_clipped_live_region_can_be_omitted_from_an_empty_host() {
+    for (change, expected) in [
+        ("", "executed"),
+        ("region.textContent='Saved'", "execution-failed"),
+        ("region.style.clip='auto'", "execution-failed"),
+        ("region.style.position='relative'", "execution-failed"),
+        ("region.style.transform='scale(2)'", "execution-failed"),
+        ("region.style.paddingLeft='5px'", "execution-failed"),
+        ("host.textContent='Unassigned'", "execution-failed"),
+        ("region.setAttribute('tabindex','0')", "execution-failed"),
+    ] {
+        let dir = tempfile::tempdir().expect("dir");
+        write_fixture(
+            dir.path(),
+            &runtime_style_script(&format!(
+                r#"
+            const host=document.createElement('section');
+            const root=host.attachShadow({{mode:'open'}});
+            const region=document.createElement('span');
+            region.setAttribute('role','status');
+            region.setAttribute('aria-live','polite');
+            region.id='private-identifier';
+            region.style.cssText='clip:rect(0px, 0px, 0px, 0px); width:1px; height:1px; margin:-1px; padding:0; border:0; overflow:hidden; position:absolute';
+            root.append(region);
+            {change};
+            window.__duiTarget=host;
+        "#
+            )),
+        );
+        let report = dir.path().join("report.json");
+        let (response, stderr) = run_expand(
+            dir.path(),
+            &dir.path().join("out.json"),
+            &[
+                "--execute",
+                "--execution-report",
+                report.to_str().expect("path"),
+            ],
+        );
+        assert_eq!(
+            response["execution"]["status"], expected,
+            "{change}: {response} {stderr}"
+        );
+        let raw = read_expanded(&report);
+        let host = find_element_by_tag(&raw["tree"], "section").expect("host");
+        assert!(!host.to_string().contains("private-identifier"));
+        if expected == "executed" {
+            assert_eq!(host["shadowBoundary"]["projection"], "empty-live-region");
+            assert_eq!(host["shadowBoundary"]["region"]["live"], "polite");
+        } else {
+            assert_eq!(host["shadowBoundary"]["projection"], "omitted");
+            assert!(
+                response["execution"]["reason"]
+                    .as_str()
+                    .is_some_and(|r| r.contains("shadow tree omitted"))
+            );
+        }
+    }
+}
+
+#[test]
+fn transient_shadow_content_cannot_borrow_a_settled_light_child_box() {
+    let html = r#"<!doctype html><html><head><style>body{margin:0}div{height:20px;width:75px}</style></head><body><main><div></div></main><script type="module" src="/assets/index.js"></script></body></html>"#;
+    let script = r#"
+const host = document.querySelector('main');
+const light = host.firstChild;
+const root = host.attachShadow({mode:'open'});
+root.textContent='No slot yet';
+host.dataset.borrowed=String(light.getBoundingClientRect().width === 75);
+root.replaceChildren(document.createElement('slot'));
+"#;
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_document_app_fixture(root, html, html, script, &[]);
+    let path = root.join("report.json");
+    let (response, stderr) = run_document_app_expand(
+        root,
+        "index.html#document",
+        &root.join("expanded.json"),
+        &["--execution-report", path.to_str().expect("report")],
+    );
+    let report = report_json(&path);
+    let document = report["html"].as_str().expect("html");
+    assert!(
+        document.contains("data-borrowed=\"false\""),
+        "{document} {response} {stderr}"
+    );
+}
+
+#[test]
+fn shadow_projection_is_bound_to_the_selected_virtual_time() {
+    let dir = tempfile::tempdir().expect("dir");
+    write_fixture(
+        dir.path(),
+        &runtime_style_script(
+            r#"
+        const host=document.createElement('div');
+        host.innerHTML='First<span>Second</span>';
+        const root=host.attachShadow({mode:'open'});
+        root.append(document.createElement('slot'));
+        setTimeout(()=>root.textContent='Different',3000);
+        window.__duiTarget=host;
+    "#,
+        ),
+    );
+    for (time, expected) in [("500", "executed"), ("3000", "execution-failed")] {
+        let out = dir.path().join(format!("time-{time}.json"));
+        let (response, stderr) =
+            run_expand(dir.path(), &out, &["--execute", "--execute-time-ms", time]);
+        assert_eq!(
+            response["execution"]["status"], expected,
+            "{time} {response} {stderr}"
+        );
+        if expected == "executed" {
+            let tree = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+            assert_eq!(
+                expanded_text(find_element_by_tag(&tree, "main").expect("main")),
+                "FirstSecond"
+            );
+        } else {
+            assert!(
+                response["execution"]["reason"]
+                    .as_str()
+                    .is_some_and(|r| r.contains("shadow tree omitted")),
+                "{response}"
+            );
+        }
+    }
+}
+
+#[test]
 fn static_document_closed_shadow_on_shipped_host_is_not_light_dom_evidence() {
     let dir = tempfile::tempdir().expect("dir");
     write_static_fixture(
