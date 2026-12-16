@@ -227,11 +227,21 @@ export class ChromeCdp {
       this.process.kill("SIGTERM");
     }
     this.socket.close();
-    await new Promise<void>((resolve) => {
-      if (this.process.exitCode !== null) resolve();
-      else this.process.once("exit", () => resolve());
-      setTimeout(resolve, 2000);
-    });
+    if (this.process.exitCode === null && this.process.signalCode === null) {
+      await new Promise<void>((resolve) => {
+        const finish = () => {
+          clearTimeout(timeout);
+          this.process.off("exit", finish);
+          resolve();
+        };
+        const timeout = setTimeout(finish, 2000);
+        this.process.once("exit", finish);
+      });
+    }
+    // A browser helper can inherit the pipes and outlive Chrome. The runner
+    // has finished reading them and must not wait for the helper to exit.
+    this.process.stdout.destroy();
+    this.process.stderr.destroy();
     rmSync(this.profile, { recursive: true, force: true });
   }
 }
