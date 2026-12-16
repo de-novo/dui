@@ -2201,9 +2201,30 @@ fn validate_static_document_execution(
         return Err(invalid());
     }
     if added > 0 {
-        let (_, styles) = shipped_paths(execution).map_err(|_| invalid())?;
-        if styles != connected {
+        let (_, accounted) = shipped_paths(execution).map_err(|_| invalid())?;
+        if accounted != connected {
             return Err(invalid());
+        }
+        if json_u64(scripts.get("runtimeOnlyLeafCount")) > 0 {
+            if mount
+                .get("initialShellMarkupReplaced")
+                .and_then(Value::as_bool)
+                != Some(false)
+                || count("removedElementCount")? != 0
+                || execution["settled"] != true
+            {
+                return Err(invalid());
+            }
+            if ["pending", "failed"].iter().any(|key| {
+                !execution["network"][key]
+                    .as_array()
+                    .is_some_and(Vec::is_empty)
+            }) {
+                return Err(
+                    "execution-input-missing: runtime document additions have unresolved resources"
+                        .into(),
+                );
+            }
         }
     }
     Ok(())
@@ -2708,13 +2729,48 @@ fn static_document_evidence_map(root: &Value) -> std::collections::BTreeMap<Stri
     out
 }
 
+fn runtime_only_leaf(node: &Value, current: &str, parent: Option<&str>) -> bool {
+    let Some(attrs) = node["attributes"].as_object() else {
+        return false;
+    };
+    if node["provenance"]["runtimeOnly"] != true
+        || node["provenance"]["mechanism"] != "createElement"
+        || node["provenance"]["label"] != "runtime-created"
+        || !node["children"].as_array().is_some_and(Vec::is_empty)
+        || current.matches('/').count() != 3
+    {
+        return false;
+    }
+    match (parent, node["tag"].as_str()) {
+        (Some("/html[1]/head[1]"), Some("meta")) => {
+            current.starts_with("/html[1]/head[1]/meta[")
+                && attrs.len() == 2
+                && attrs.get("content").is_some_and(Value::is_string)
+                && matches!(
+                    node["attributes"]["name"].as_str(),
+                    Some("theme-color" | "color-scheme")
+                )
+        }
+        (Some("/html[1]/body[1]"), Some(tag @ ("div" | "span"))) => {
+            current.starts_with(&format!("/html[1]/body[1]/{tag}["))
+                && attrs.len() == 1
+                && node["attributes"]["style"]
+                    .as_str()
+                    .is_some_and(|s| !s.trim().is_empty())
+        }
+        _ => false,
+    }
+}
+
 // Index only the worker's own fields. Attributes supplied by the application
 // are never proof, and a shipped element may occur at most once in a snapshot.
 fn shipped_paths(
     execution: &Value,
 ) -> Result<(std::collections::BTreeMap<&str, &str>, u64), String> {
-    let mut remaining = vec![&execution["tree"]];
+    let mut remaining = vec![(&execution["tree"], None)];
     let mut styles = 0;
+    let mut leaves = 0;
+    let mut current_paths = std::collections::BTreeSet::new();
     let mut sheets = std::collections::BTreeMap::new();
     for sheet in execution["stylesheets"].as_array().into_iter().flatten() {
         if let Some(owner) = sheet["ownerXpath"].as_str() {
@@ -2726,16 +2782,22 @@ fn shipped_paths(
     }
     let mut paths = std::collections::BTreeMap::new();
     let mut seen = std::collections::BTreeSet::new();
-    while let Some(node) = remaining.pop() {
+    while let Some((node, parent)) = remaining.pop() {
         if node["kind"] == "text" {
             continue;
         }
         let current = node["xpath"]
             .as_str()
             .ok_or("execution-proof-missing: no live element path")?;
+        if !current_paths.insert(current) {
+            return Err("execution-proof-missing: duplicate live path".into());
+        }
         let Some(original) = node["shippedXpath"].as_str() else {
-            // Only an exact, readable CSS owner in the document head can
-            // exist outside the shipped tree. It gets no static evidence.
+            if runtime_only_leaf(node, current, parent) {
+                leaves += 1;
+                continue;
+            }
+            // Generated CSS needs a readable owner at the exact path.
             let owner = sheets.remove(current).flatten();
             if node["tag"] != "style"
                 || !current.starts_with("/html[1]/head[1]/style[")
@@ -2766,10 +2828,13 @@ fn shipped_paths(
             return Err("execution-proof-missing: ambiguous shipped element identity".into());
         }
         if let Some(children) = node["children"].as_array() {
-            remaining.extend(children);
+            remaining.extend(children.iter().map(|child| (child, Some(original))));
         }
     }
-    Ok((paths, styles))
+    if leaves != json_u64(execution["documentScripts"].get("runtimeOnlyLeafCount")) {
+        return Err("execution-proof-missing: inconsistent runtime-only leaf evidence".into());
+    }
+    Ok((paths, styles + leaves))
 }
 
 fn html_attribute_string(expression: &Value) -> Option<String> {
@@ -3142,6 +3207,13 @@ fn model_with_executed_root(
                 });
             }
         }
+    }
+    if static_document && json_u64(execution["documentScripts"].get("runtimeOnlyLeafCount")) > 0 {
+        converted.diagnostics.push(sm::Diagnostic {
+            code:"runtime-only-document-elements".into(),
+            message:"Generated document leaves have no shipped source. Their visual effects are unverified.".into(),
+            location:None,
+        });
     }
     converted.diagnostics.push(sm::Diagnostic {
         code: "browserless-execution".to_owned(),
@@ -8916,7 +8988,8 @@ pub fn executed_verification(expanded_model: &Value) -> Option<Value> {
             matches!(
                 diagnostic.get("code").and_then(Value::as_str),
                 Some(
-                    LAYOUT_READ_UNKNOWN
+                    "runtime-only-document-elements"
+                        | LAYOUT_READ_UNKNOWN
                         | NEVER_SETTLED_TIME_DEPENDENT
                         | SCRIPT_ANIMATION_UNVERIFIED
                 )
