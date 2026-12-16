@@ -1064,15 +1064,15 @@ fn execute_with_locales(
                     let input = json!(row);
 
                     let mut capture_spec = locale_spec.clone();
-                    capture_spec["assertions"] = checks.clone();
+                    let fields = capture_spec
+                        .as_object_mut()
+                        .ok_or_else(|| failure(2, "expected a capture specification object"))?;
+                    fields.insert("assertions".into(), checks.clone());
                     if forced_overlay {
-                        capture_spec["forcedOverlay"] = json!(true);
+                        fields.insert("forcedOverlay".into(), json!(true));
                     }
                     if index != 0 {
-                        capture_spec
-                            .as_object_mut()
-                            .unwrap()
-                            .remove("routeSelector");
+                        fields.remove("routeSelector");
                     }
                     let cache_inputs = cache.as_deref().and_then(|c| {
                         c.build_inputs(&scenario, &capture_spec, &row, *width, *locale)
@@ -2278,23 +2278,23 @@ pub(crate) fn apply_generated(spec: &mut Value, mocks: &Value) {
     }
 }
 pub(crate) fn state_id(scenario: &str, spec: &Value, row: &BTreeMap<String, Value>) -> String {
-    let mut parts = json!([
-        scenario,
-        spec["path"],
-        spec["cookies"],
-        spec["mockResponses"],
-        row
-    ]);
+    let mut parts = vec![
+        json!(scenario),
+        spec["path"].clone(),
+        spec["cookies"].clone(),
+        spec["mockResponses"].clone(),
+        json!(row),
+    ];
     if let Some(generated) = spec.get("generatedGetResponses") {
-        parts.as_array_mut().unwrap().push(generated.clone());
+        parts.push(generated.clone());
     }
     if let Some(csv) = spec.get("generatedCsvResponses") {
-        parts.as_array_mut().unwrap().push(json!({"csv":csv}));
+        parts.push(json!({"csv":csv}));
     }
     if let Some(locale) = spec.get("locale").filter(|v| v.is_string()) {
-        parts.as_array_mut().unwrap().push(locale.clone());
+        parts.push(locale.clone());
     }
-    format!("{:x}", Sha256::digest(parts.to_string()))
+    format!("{:x}", Sha256::digest(Value::Array(parts).to_string()))
 }
 
 fn build_locale_audit(

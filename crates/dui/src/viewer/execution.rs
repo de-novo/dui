@@ -2,6 +2,7 @@
 //! these jobs before painting: requests are queued here, at most two sandboxed Node/jsdom
 //! executions run at once, and a hot-reload generation change kills and forgets stale work.
 
+use crate::browserless_expand::build_evidence::{self, Hashes};
 use crate::{browserless_expand, expand_image_assets, source_inputs};
 use dui_core::source_model::SourceModel;
 use serde_json::{Value, json};
@@ -25,7 +26,7 @@ pub(crate) struct ExecutionService {
     inner: Arc<ServiceInner>,
 }
 
-type Runner = Arc<dyn Fn(&ExecutionWork, &Arc<AtomicBool>) -> Value + Send + Sync>;
+type Runner = Arc<dyn Fn(&ExecutionWork, &Arc<AtomicBool>, &mut Hashes) -> Value + Send + Sync>;
 
 struct ServiceInner {
     state: Mutex<ServiceState>,
@@ -47,7 +48,7 @@ struct JobEntry {
     generation: u64,
     sequence: u64,
     running: bool,
-    result: Option<Value>,
+    result: Option<(Value, Arc<Hashes>)>,
 }
 
 #[derive(Clone)]
@@ -104,40 +105,56 @@ impl ExecutionService {
             Err(reason) => return error_response(&work, reason),
         };
         let key = job_key(&work);
-        let (response, should_pump) = {
+        // File reads must not hold the scheduler lock. Check the sequence again
+        // before using the result in case a rebuild cancelled it meanwhile.
+        let cached_generation = self.inner.generation.load(Ordering::SeqCst);
+        let cached = {
+            let Ok(state) = self.inner.state.lock() else {
+                return error_response(&work, "execution-state-poisoned");
+            };
+            state.jobs.get(&key).and_then(|job| {
+                job.result
+                    .as_ref()
+                    .map(|(_, files)| (job.sequence, Arc::clone(files)))
+            })
+        };
+        let checked = cached.map(|(seq, files)| (seq, build_evidence::current(&files)));
+        {
             let Ok(mut state) = self.inner.state.lock() else {
                 return error_response(&work, "execution-state-poisoned");
             };
             if let Some(job) = state.jobs.get(&key) {
-                let response = job
-                    .result
-                    .clone()
-                    .unwrap_or_else(|| pending_response(&work));
-                (response, false)
-            } else {
-                let generation = self.inner.generation.load(Ordering::SeqCst);
-                state.next_sequence = state.next_sequence.saturating_add(1);
-                let sequence = state.next_sequence;
-                let cancel = Arc::new(AtomicBool::new(false));
-                state.jobs.insert(
-                    key.clone(),
-                    JobEntry {
-                        work: work.clone(),
-                        cancel,
-                        generation,
-                        sequence,
-                        running: false,
-                        result: None,
-                    },
-                );
-                state.queued.push_back(key);
-                (pending_response(&work), true)
+                match (&job.result, checked) {
+                    (Some((value, _)), Some((seq, true))) if seq == job.sequence => {
+                        return value.clone();
+                    }
+                    (Some(_), Some((seq, false))) if seq == job.sequence => {
+                        state.jobs.remove(&key);
+                    }
+                    _ => return pending_response(&work),
+                }
+            } else if cached_generation != self.inner.generation.load(Ordering::SeqCst) {
+                return error_response(&work, "execution-cancelled: stale hot-reload generation");
             }
-        };
-        if should_pump {
-            self.pump();
+            let generation = self.inner.generation.load(Ordering::SeqCst);
+            state.next_sequence = state.next_sequence.saturating_add(1);
+            let sequence = state.next_sequence;
+            let cancel = Arc::new(AtomicBool::new(false));
+            state.jobs.insert(
+                key.clone(),
+                JobEntry {
+                    work: work.clone(),
+                    cancel,
+                    generation,
+                    sequence,
+                    running: false,
+                    result: None,
+                },
+            );
+            state.queued.push_back(key);
         }
-        response
+        self.pump();
+        pending_response(&work)
     }
 
     fn pump(&self) {
@@ -153,13 +170,14 @@ impl ExecutionService {
         for (key, work, cancel, generation) in selected {
             let inner = Arc::clone(&self.inner);
             thread::spawn(move || {
-                let result = (inner.runner)(&work, &cancel);
+                let mut files = Hashes::new();
+                let result = (inner.runner)(&work, &cancel, &mut files);
                 if let Ok(mut state) = inner.state.lock() {
                     state.running = state.running.saturating_sub(1);
                     let current = inner.generation.load(Ordering::SeqCst) == generation
                         && !cancel.load(Ordering::SeqCst);
                     if current && let Some(job) = state.jobs.get_mut(&key) {
-                        job.result = Some(result);
+                        job.result = Some((result, Arc::new(files)));
                         job.running = false;
                     } else {
                         state.jobs.remove(&key);
@@ -297,7 +315,7 @@ fn archive_inputs(work: &ExecutionWork) -> Result<ArchiveInputs, &'static str> {
     Ok((Some(inputs), Some(digest.finalize().into())))
 }
 
-fn execute_work(work: &ExecutionWork, cancel: &Arc<AtomicBool>) -> Value {
+fn execute_work(work: &ExecutionWork, cancel: &Arc<AtomicBool>, files: &mut Hashes) -> Value {
     let model_path = work.archive_root.join("source-model.json");
     let inputs_json = match archive_inputs(work) {
         Ok((inputs, hash)) if hash == work.inputs_hash => inputs,
@@ -389,6 +407,7 @@ fn execute_work(work: &ExecutionWork, cancel: &Arc<AtomicBool>) -> Value {
             return error_response(work, reason);
         }
     };
+    *files = preparation.dependencies;
     let prepared = preparation.expanded.take();
     let cached = matches!(
         &prepared,
@@ -506,7 +525,7 @@ mod tests {
                 fs::write(&path, data).expect("inputs");
             }
             job.inputs_hash = archive_inputs(&job).expect("read").1;
-            let response = execute_work(&job, &cancel);
+            let response = execute_work(&job, &cancel, &mut Hashes::new());
             assert_eq!(response["execution"]["result"], "static");
             assert_eq!(
                 response["execution"]["reason"],
@@ -544,7 +563,7 @@ mod tests {
         job.inputs_hash = archive_inputs(&job).expect("read").1;
         let key = job_key(&job);
         fs::write(&asset, "2").expect("second");
-        let response = execute_work(&job, &Arc::new(AtomicBool::new(false)));
+        let response = execute_work(&job, &Arc::new(AtomicBool::new(false)), &mut Hashes::new());
         assert_eq!(
             response["execution"]["reason"],
             "execution-input-missing: archive changed while queued"
@@ -597,7 +616,7 @@ mod tests {
 
         let mut unrouted = alpha.clone();
         unrouted.route = None;
-        let unrouted_response = execute_work(&unrouted, &cancel);
+        let unrouted_response = execute_work(&unrouted, &cancel, &mut Hashes::new());
         let unrouted_reason = unrouted_response["execution"]["reason"]
             .as_str()
             .unwrap_or_default();
@@ -606,7 +625,7 @@ mod tests {
             "component-only work must still fail closed: {unrouted_reason}"
         );
 
-        let routed_response = execute_work(&alpha, &cancel);
+        let routed_response = execute_work(&alpha, &cancel, &mut Hashes::new());
         let routed_reason = routed_response["execution"]["reason"]
             .as_str()
             .unwrap_or_default();
@@ -622,7 +641,7 @@ mod tests {
         let cancelled = Arc::new(AtomicBool::new(false));
         let entered_runner = Arc::clone(&entered);
         let cancelled_runner = Arc::clone(&cancelled);
-        let service = ExecutionService::with_runner(Arc::new(move |_, cancel| {
+        let service = ExecutionService::with_runner(Arc::new(move |_, cancel, _| {
             entered_runner.fetch_add(1, Ordering::SeqCst);
             while !cancel.load(Ordering::SeqCst) {
                 thread::sleep(std::time::Duration::from_millis(1));
@@ -650,7 +669,7 @@ mod tests {
 
     #[test]
     fn a_completed_job_is_served_for_the_same_key() {
-        let service = ExecutionService::with_runner(Arc::new(|_, _| {
+        let service = ExecutionService::with_runner(Arc::new(|_, _, _| {
             json!({
                 "status":"ok",
                 "execution":{"status":"executed","result":"executed"},
@@ -671,12 +690,51 @@ mod tests {
     }
 
     #[test]
+    fn completed_jobs_revalidate_dependencies_even_with_unchanged_revision_and_mtime() {
+        let dir = tempfile::tempdir().expect("cache");
+        let path = dir.path().join("late.js");
+        fs::write(&path, "Alpha").expect("first chunk");
+        let stamp = path.metadata().expect("metadata").modified().expect("time");
+        let file = path.canonicalize().expect("resolved chunk");
+        let service = ExecutionService::with_runner(Arc::new(move |_, _, files| {
+            let text = fs::read_to_string(&file).expect("chunk");
+            files.insert(
+                file.to_string_lossy().into_owned(),
+                format!("{:x}", Sha256::digest(text.as_bytes())),
+            );
+            json!({"text":text})
+        }));
+        for expected in ["Alpha", "Bravo"] {
+            fs::write(&path, expected).expect("replace");
+            fs::File::options()
+                .write(true)
+                .open(&path)
+                .expect("file")
+                .set_modified(stamp)
+                .expect("time");
+            assert_eq!(
+                service.request(work(3, "same"))["execution"]["status"],
+                "pending"
+            );
+            for _ in 0..200 {
+                let response = service.request(work(3, "same"));
+                if response.get("text").is_some() {
+                    assert_eq!(response["text"], expected);
+                    break;
+                }
+                thread::sleep(std::time::Duration::from_millis(1));
+            }
+            assert_eq!(service.request(work(3, "same"))["text"], expected);
+        }
+    }
+
+    #[test]
     fn at_most_two_jobs_run_in_parallel() {
         let running = Arc::new(AtomicUsize::new(0));
         let maximum = Arc::new(AtomicUsize::new(0));
         let running_runner = Arc::clone(&running);
         let maximum_runner = Arc::clone(&maximum);
-        let service = ExecutionService::with_runner(Arc::new(move |_, _| {
+        let service = ExecutionService::with_runner(Arc::new(move |_, _, _| {
             let now = running_runner.fetch_add(1, Ordering::SeqCst) + 1;
             loop {
                 let seen = maximum_runner.load(Ordering::SeqCst);
