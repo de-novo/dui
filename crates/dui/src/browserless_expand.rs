@@ -2786,9 +2786,13 @@ fn static_document_evidence_map(root: &Value) -> std::collections::BTreeMap<Stri
 }
 
 fn has_runtime_additions(scripts: &Map<String, Value>) -> bool {
-    ["runtimeOnlyLeafCount", "runtimeAccessibilityCount"]
-        .iter()
-        .any(|key| json_u64(scripts.get(*key)) > 0)
+    [
+        "runtimeOnlyLeafCount",
+        "runtimeAccessibilityCount",
+        "runtimeContainerCount",
+    ]
+    .iter()
+    .any(|key| json_u64(scripts.get(*key)) > 0)
 }
 
 fn directly_created(node: &Value) -> bool {
@@ -2885,6 +2889,112 @@ fn runtime_only_leaf(node: &Value, current: &str, parent: Option<&str>) -> bool 
     }
 }
 
+// Reconstruct sibling ordinals from the selected tree. A runtime fragment
+// must account for every element under its root, including nested markup.
+// Unlike a fragment, a directly created empty box can have shipped siblings.
+fn runtime_container_nodes<'a>(
+    container: &'a Value,
+    owner: &str,
+    paths: &mut std::collections::BTreeSet<&'a str>,
+) -> Option<u64> {
+    if !owner.starts_with("/html[1]/body[1]/")
+        || !matches!(
+            container["tag"].as_str()?,
+            "div"
+                | "span"
+                | "main"
+                | "section"
+                | "article"
+                | "aside"
+                | "header"
+                | "footer"
+                | "output"
+        )
+        || container["attributes"].get("is").is_some()
+    {
+        return None;
+    }
+    let fragment = container["children"]
+        .as_array()?
+        .iter()
+        .any(|child| child["provenance"]["mechanism"] == "innerHTML");
+    let mut pending = vec![container];
+    let mut count = 0;
+    while let Some(parent) = pending.pop() {
+        let prefix = parent["xpath"].as_str()?;
+        let mut ordinals = std::collections::BTreeMap::<&str, usize>::new();
+        for node in parent["children"].as_array()? {
+            if node["kind"] == "text" {
+                node["value"].as_str()?;
+                continue;
+            }
+            let tag = node["tag"].as_str()?;
+            let index = ordinals.entry(tag).or_default();
+            *index += 1;
+            if !fragment && node["provenance"].get("runtimeOwner").is_none() {
+                continue;
+            }
+            let provenance = &node["provenance"];
+            let path = node["xpath"].as_str()?;
+            if node["kind"] != "element"
+                || !node["shippedXpath"].is_null()
+                || provenance["label"] != "runtime-created"
+                || provenance["runtimeOnly"] != true
+                || provenance["runtimeOwner"].as_str()? != owner
+                || path != format!("{prefix}/{tag}[{index}]")
+                || !paths.insert(path)
+            {
+                return None;
+            }
+            let attrs = node["attributes"].as_object()?;
+            if !attrs
+                .iter()
+                .all(|(key, value)| matches!(key.as_str(), "class" | "style") && value.is_string())
+            {
+                return None;
+            }
+            if fragment {
+                if provenance["mechanism"] != "innerHTML"
+                    || !matches!(
+                        tag,
+                        "div"
+                            | "p"
+                            | "span"
+                            | "code"
+                            | "strong"
+                            | "em"
+                            | "b"
+                            | "i"
+                            | "small"
+                            | "br"
+                            | "pre"
+                            | "ul"
+                            | "ol"
+                            | "li"
+                            | "mark"
+                            | "s"
+                            | "sub"
+                            | "sup"
+                    )
+                {
+                    return None;
+                }
+                pending.push(node);
+            } else if !directly_created(node)
+                || !matches!(tag, "div" | "span")
+                || !node["children"].as_array()?.is_empty()
+                || !attrs
+                    .values()
+                    .any(|v| v.as_str().is_some_and(|s| !s.trim().is_empty()))
+            {
+                return None;
+            }
+            count += 1;
+        }
+    }
+    Some(count)
+}
+
 // Index only the worker's own fields. Attributes supplied by the application
 // are never proof, and a shipped element may occur at most once in a snapshot.
 fn shipped_paths(
@@ -2894,6 +3004,7 @@ fn shipped_paths(
     let mut styles = 0;
     let mut leaves = 0;
     let mut accessibility = 0;
+    let mut additions = 0;
     let mut current_paths = std::collections::BTreeSet::new();
     let mut sheets = std::collections::BTreeMap::new();
     for sheet in execution["stylesheets"].as_array().into_iter().flatten() {
@@ -2965,7 +3076,17 @@ fn shipped_paths(
             return Err("execution-proof-missing: ambiguous shipped element identity".into());
         }
         if let Some(children) = node["children"].as_array() {
-            remaining.extend(children.iter().map(|child| (child, Some(original))));
+            let has_owner = |child: &Value| child["provenance"].get("runtimeOwner").is_some();
+            if children.iter().any(has_owner) {
+                additions += runtime_container_nodes(node, original, &mut current_paths)
+                    .ok_or("execution-proof-missing: invalid runtime container subtree")?;
+            }
+            remaining.extend(
+                children
+                    .iter()
+                    .filter(|child| !has_owner(child))
+                    .map(|child| (child, Some(original))),
+            );
         }
     }
     if leaves != json_u64(execution["documentScripts"].get("runtimeOnlyLeafCount")) {
@@ -2974,7 +3095,10 @@ fn shipped_paths(
     if accessibility != json_u64(execution["documentScripts"].get("runtimeAccessibilityCount")) {
         return Err("execution-proof-missing: inconsistent runtime accessibility evidence".into());
     }
-    Ok((paths, styles + leaves + accessibility))
+    if additions != json_u64(execution["documentScripts"].get("runtimeContainerCount")) {
+        return Err("execution-proof-missing: inconsistent runtime container evidence".into());
+    }
+    Ok((paths, styles + leaves + accessibility + additions))
 }
 
 fn html_attribute_string(expression: &Value) -> Option<String> {
@@ -9629,6 +9753,52 @@ mod tests {
                 .map(|id| format!("runtime-dom@{id}"))
                 .collect::<Vec<_>>()
         );
+    }
+
+    #[test]
+    fn runtime_container_evidence_is_bound_to_each_owner_path_and_count() {
+        let owner = "/html[1]/body[1]/main[1]";
+        let provenance = json!({"runtimeOnly":true,"runtimeOwner":owner,"mechanism":"innerHTML","label":"runtime-created"});
+        let execution = json!({
+            "documentScripts":{"runtimeContainerCount":2},
+            "tree":{"kind":"element","tag":"main","xpath":owner,"shippedXpath":owner,
+                "attributes":{},"children":[
+                    {"kind":"element","tag":"p","attributes":{},"provenance":provenance,
+                    "xpath":format!("{owner}/p[1]"),"children":[
+                    {"kind":"element","tag":"code","attributes":{},"provenance":provenance,
+                     "xpath":format!("{owner}/p[1]/code[1]"),"children":[{"kind":"text","value":"ok"}]}]}]}
+        });
+        let (shipped, count) = shipped_paths(&execution).expect("bound runtime children");
+        assert_eq!(count, 2);
+        assert_eq!(shipped.len(), 1);
+        for (pointer, value) in [
+            ("/documentScripts/runtimeContainerCount", json!(1)),
+            (
+                "/tree/children/0/children/0/provenance/runtimeOwner",
+                json!("/html[1]/body[1]/main[2]"),
+            ),
+            (
+                "/tree/children/0/children/0/provenance/mechanism",
+                json!("cloneNode"),
+            ),
+            (
+                "/tree/children/0/children/0/xpath",
+                json!(format!("{owner}/p[1]/code[2]")),
+            ),
+            (
+                "/tree/children/0/children/0/attributes",
+                json!({"is":"custom-code"}),
+            ),
+            ("/tree/children/0/children/0/tag", json!("script")),
+        ] {
+            let mut changed = execution.clone();
+            *changed.pointer_mut(pointer).expect("test path") = value;
+            assert!(shipped_paths(&changed).is_err(), "{pointer}");
+        }
+        let mut changed = execution.clone();
+        changed["tree"]["children"][0]["children"][0]["shippedXpath"] =
+            json!("/html[1]/body[1]/code[1]");
+        assert!(shipped_paths(&changed).is_err());
     }
 
     #[test]
