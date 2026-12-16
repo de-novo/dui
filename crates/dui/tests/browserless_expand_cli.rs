@@ -1991,6 +1991,97 @@ fn static_document_accessibility_metadata_cannot_authorize_other_additions() {
 }
 
 #[test]
+fn static_document_preserves_runtime_container_markup_without_shipped_claims() {
+    let dir = tempfile::tempdir().expect("dir");
+    write_static_fixture(
+        dir.path(),
+        r#"const panel=document.getElementById('panel');
+           panel.innerHTML='<p class="label">Total <strong>42</strong></p><p><code>ok</code></p>';
+           const overlay = document.createElement('div');
+           overlay.className='shade';
+           document.querySelector('main').append(overlay);"#,
+        r#"<div id="panel"></div><script src="./site.js"></script>"#,
+    );
+    let out = dir.path().join("out.json");
+    let report = dir.path().join("report.json");
+    let (response, stderr) = run_static_expand(
+        dir.path(),
+        &out,
+        &[
+            "--execute",
+            "--execution-report",
+            report.to_str().expect("report"),
+        ],
+    );
+    let raw = read_expanded(&report);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{response} {stderr} {}",
+        raw["documentScripts"]
+    );
+    assert_eq!(
+        response["execution"]["verification"]["reason"],
+        "runtime-only-document-elements"
+    );
+    assert_eq!(raw["documentScripts"]["runtimeContainerCount"], 5);
+    let strong = find_element_by_tag(&raw["tree"], "strong").expect("strong");
+    assert!(strong["shippedXpath"].is_null());
+    assert_eq!(strong["provenance"]["runtimeOnly"], true);
+    assert_eq!(strong["provenance"]["mechanism"], "innerHTML");
+    assert_eq!(
+        strong["provenance"]["runtimeOwner"],
+        "/html[1]/body[1]/div[1]"
+    );
+    let root = expanded_root(&out, "index.html#document");
+    let amount = find_element_by_tag(&root, "strong").expect("amount");
+    assert_eq!(expanded_text(amount), "42");
+    assert_eq!(amount["location"]["file"], "browserless-dom.json");
+    assert_eq!(
+        expanded_text(find_element_by_tag(&root, "code").expect("code")),
+        "ok"
+    );
+    assert_eq!(
+        expanded_text(find_element_by_tag(&root, "button").expect("button")),
+        "Static"
+    );
+}
+
+#[test]
+fn static_document_runtime_container_cannot_hide_changes_or_active_content() {
+    for change in [
+        "existing.innerHTML='<b>Replacement</b>'",
+        "panel.innerHTML='<p><button>Submit</button></p>'",
+        "panel.innerHTML='<p><span onclick=\"alert(1)\">Go</span></p>'",
+        "panel.innerHTML='<p data-dui-execution-xpath=\"/html[1]\">Pretend</p>'",
+        "panel.innerHTML='<p><img src=\"missing.png\"></p>'",
+        "panel.innerHTML='<p>One</p>';panel.firstChild.attachShadow({mode:'closed'})",
+        "panel.innerHTML='<p>One</p>';panel.append(panel.firstChild.cloneNode(true))",
+        "panel.innerHTML='<p>One</p>';existing.append(panel.firstChild)",
+        "panel.innerHTML='<p>One</p>';panel.innerHTML='<p>Two</p>'",
+        "panel.innerHTML='<p>One</p>';fetch('/pending').catch(()=>{})",
+        "const box=document.createElement('div');box.className='box';box.innerText='New';box.textContent='New';existing.append(box)",
+        "const box=document.createElement('div');box.className='box';existing.append(box.cloneNode(true))",
+        "const box=document.createElement('div');box.className='box';box.setAttribute('tabindex','0');existing.append(box)",
+    ] {
+        let dir = tempfile::tempdir().expect("dir");
+        write_static_fixture(
+            dir.path(),
+            &format!(
+                "const panel=document.getElementById('panel'),existing=document.querySelector('main');{change}"
+            ),
+            r#"<div id="panel"></div><script src="./site.js"></script>"#,
+        );
+        let (response, stderr) =
+            run_static_expand(dir.path(), &dir.path().join("out.json"), &["--execute"]);
+        assert_eq!(
+            response["execution"]["status"], "execution-failed",
+            "{change}: {response} {stderr}"
+        );
+        assert_eq!(response["execution"]["fallback"], "static-labelled");
+    }
+}
+
+#[test]
 fn static_document_runtime_leaves_cannot_prove_new_content_or_replacements() {
     for change in [
         "box.textContent='new content'",

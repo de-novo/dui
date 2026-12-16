@@ -7173,9 +7173,7 @@ function serializeNode(node, insertedByTimer = false, exactTimeState = false, no
     xpath: nodePath,
     shippedXpath: shippedPaths.get(node),
     measurement: measurementReadsForNode ? { status: 'unresolved', reads: measurementReadsForNode } : undefined,
-    provenance: documentScriptsMode && (runtimeOnlyLeaf(node) || runtimeAccessibilityNode(node))
-      ? { label: 'runtime-created', confidence: 'low', mechanism: 'createElement', runtimeOnly: true }
-      : provenanceFor(node),
+    provenance: documentElementProvenance(node),
     timeDependent: timeDependent || undefined,
     children: [...node.childNodes].map((child) => {
       if (child.nodeType !== 1) return serializeNode(child, inserted, exactTimeState, '');
@@ -7736,6 +7734,70 @@ const initialContentEmpty = new WeakMap();
 for (const element of window.document.querySelectorAll('*')) {
   initialContentEmpty.set(element, element.children.length === 0 && (element.textContent ?? '').trim() === '');
 }
+// Preserve ownership of parsed markup without assigning the container's
+// source location to its children. The native setter runs exactly once.
+// Only an initially empty, still empty shipped container can qualify.
+const parsedDocumentNodes = new WeakMap();
+function documentContainer(node) {
+  const path = shippedPaths.get(node);
+  return path?.startsWith('/html[1]/body[1]/') && node.ownerDocument === window.document &&
+    node instanceof window.HTMLElement && !hasShadowTree(node) &&
+    ['main', 'div', 'span', 'section', 'article', 'aside', 'header', 'footer', 'output'].includes(node.localName) &&
+    !node.hasAttribute('is') && idlUtils.implForWrapper(node)?._isValue == null;
+}
+if (documentScriptsMode) {
+  const proto = window.Element.prototype;
+  const descriptor = Object.getOwnPropertyDescriptor(proto, 'innerHTML');
+  if (descriptor?.configurable && descriptor.set) {
+    Object.defineProperty(proto, 'innerHTML', {
+      ...descriptor,
+      set(value) {
+        const eligible = initialContentEmpty.get(this) && documentContainer(this) &&
+          this.isConnected && !this.firstChild && typeof value === 'string';
+        descriptor.set.call(this, value);
+        if (!eligible) return;
+        // Record actual references and their direct owners. Never transfer
+        // proof to clones, nodes adopted from another tree or later moves.
+        const pending = [this];
+        while (pending.length) {
+          const parent = pending.pop();
+          for (const child of parent.children) {
+            if (shippedPaths.has(child) || elementProvenance.has(child)) continue;
+            parsedDocumentNodes.set(child, { parent, owner: this });
+            pending.push(child);
+          }
+        }
+      },
+    });
+  }
+}
+function runtimeDocumentOwner(element) {
+  if (shippedPaths.has(element)) return undefined;
+  const parsed = parsedDocumentNodes.get(element);
+  if (parsed) {
+    if (parsed.parent !== element.parentElement || !element.isConnected ||
+        element.ownerDocument !== window.document || !(element instanceof window.HTMLElement) ||
+        hasShadowTree(element) || idlUtils.implForWrapper(element)?._isValue != null ||
+        !documentContainer(parsed.owner)) return undefined;
+    return { mechanism: 'innerHTML', owner: shippedPaths.get(parsed.owner) };
+  }
+  if (directlyCreatedElement(element) && element.isConnected && !element.firstChild &&
+      (element instanceof window.HTMLDivElement || element instanceof window.HTMLSpanElement) &&
+      documentContainer(element.parentElement)) {
+    return { mechanism: 'createElement', owner: shippedPaths.get(element.parentElement) };
+  }
+  return undefined;
+}
+function documentElementProvenance(node) {
+  if (documentScriptsMode && !shippedPaths.has(node)) {
+    const addition = runtimeDocumentOwner(node);
+    if (addition || runtimeOnlyLeaf(node) || runtimeAccessibilityNode(node)) {
+      return { label: 'runtime-created', confidence: 'low', runtimeOnly: true,
+        mechanism: addition?.mechanism ?? 'createElement', runtimeOwner: addition?.owner };
+    }
+  }
+  return provenanceFor(node);
+}
 const NON_MARKUP_BODY_TAGS = new Set(['script', 'style', 'template', 'link', 'meta', 'noscript']);
 const initialMeaningfulChildren = new WeakMap();
 // A classic prelude to a separate module is not the app entry.
@@ -7853,6 +7915,7 @@ function documentMutationEvidence() {
   let connectedGeneratedCount = 0;
   let runtimeOnlyLeafCount = 0;
   let runtimeAccessibilityCount = 0;
+  let runtimeContainerCount = 0;
   let shadowHostCount = 0;
   let survivingAdditions = 0;
   for (const element of window.document.querySelectorAll('*')) {
@@ -7861,6 +7924,7 @@ function documentMutationEvidence() {
     connectedGeneratedCount += 1;
     if (runtimeOnlyLeaf(element)) runtimeOnlyLeafCount += 1;
     else if (runtimeAccessibilityNode(element)) runtimeAccessibilityCount += 1;
+    else if (runtimeDocumentOwner(element)) runtimeContainerCount += 1;
     else continue;
     if (liveAdditions.has(element)) survivingAdditions += 1;
   }
@@ -7871,6 +7935,7 @@ function documentMutationEvidence() {
     connectedGeneratedCount,
     runtimeOnlyLeafCount,
     runtimeAccessibilityCount,
+    runtimeContainerCount,
     detachedGeneratedCount: distinctGeneratedCount - connectedGeneratedCount,
   };
 }
@@ -7937,7 +8002,7 @@ function accountedHelper(element, mutation) {
   if (element instanceof window.HTMLFieldSetElement) return detachedSelectorProbe(element, mutation);
   if (mutation && element.parentElement instanceof window.HTMLFieldSetElement &&
       !shippedPaths.has(element.parentElement)) return false;
-  if (runtimeOnlyLeaf(element) || runtimeAccessibilityNode(element)) {
+  if (runtimeOnlyLeaf(element) || runtimeAccessibilityNode(element) || runtimeDocumentOwner(element)) {
     if (!liveAdditions.has(element)) {
       liveAdditions.add(element);
       witnessedAdditions += 1;
