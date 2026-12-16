@@ -93,7 +93,33 @@ if (!htmlPath) {
   process.exit(2);
 }
 const started = performance.now();
-const html = readFileSync(htmlPath, 'utf8');
+// Hash the actual bytes passed to the runtime, including lazy imports. A
+// post-run stat cannot identify the bytes consumed during a concurrent build.
+// Paths travel only to the host, which checks containment and strips this
+// private field before returning application evidence.
+const artifactReads = new Map();
+let artifactConflict = false;
+function readArtifact(file, encoding, kind = 'asset') {
+  const bytes = readFileSync(file);
+  // Local resource resolution can return a canonical path even when the
+  // CLI's temporary directory has a platform alias (for example /var).
+  let relative = '';
+  if (kind === 'asset') {
+    const base = file.startsWith(rootReal + path.sep) ? rootReal : root;
+    relative = path.relative(base, file).split(path.sep).join('/');
+  }
+  const key = kind + ':' + relative;
+  const digest = createHash('sha256').update(bytes).digest('hex');
+  const prior = artifactReads.get(key);
+  if ((prior && prior.sha256 !== digest) || (!prior && artifactReads.size >= 8192) ||
+      Buffer.byteLength(relative) > 4096) {
+    artifactConflict = true;
+  } else if (!prior) {
+    artifactReads.set(key, { kind, relative, sha256: digest });
+  }
+  return encoding ? bytes.toString(encoding) : bytes;
+}
+const html = readArtifact(htmlPath, 'utf8', 'html');
 const state = statePath ? JSON.parse(readFileSync(statePath, 'utf8')) : {};
 // Remote stylesheets the shell read before execution (#935), keyed by absolute URL. This
 // process never uses the network: a remote URL is answered only from this input.
@@ -146,7 +172,7 @@ const localResourceInterceptor = requestInterceptor(async (request, { element } 
   if (file) {
     let bytes;
     try {
-      bytes = readFileSync(file);
+      bytes = readArtifact(file);
     } catch {
       return new Response(null, { status: 404 });
     }
@@ -3467,7 +3493,7 @@ function requestImage(element, src, token) {
     outcome = { loaded: true, dimensions: null };
   } else if (local) {
     try {
-      const bytes = readFileSync(local);
+      const bytes = readArtifact(local);
       noteImageNetwork('answered', src, { source: 'local-file', file: local });
       outcome = { loaded: true, dimensions: imageDimensions(bytes, servedContentType(local)),
         servedPath: assetPrefix ? '/' + path.relative(rootReal, local).split(path.sep).join('/') : undefined };
@@ -3639,7 +3665,7 @@ function processExternalResource(element) {
   const local = resolveLocal(raw);
   if (local) {
     try {
-      const bytes = readFileSync(local);
+      const bytes = readArtifact(local);
       const contentType = servedContentType(local);
       if (!imageContentTypeAcceptedForWorker(contentType)) return fail(`local resource is served as ${contentType ?? 'no content type'}, not an image type`, 'local-file');
       return load('local-file', { file: local, bytes: bytes.length });
@@ -5609,7 +5635,7 @@ function loadSourceMap(file) {
   if (sourceMapCache.has(key)) return sourceMapCache.get(key);
   let decoded = null;
   try {
-    const source = readFileSync(key, 'utf8');
+    const source = readArtifact(key, 'utf8');
     const match = /\/\/# sourceMappingURL=([^\s]+)\s*$/.exec(source) ?? /\/\*# sourceMappingURL=([^*]+)\*\/\s*$/.exec(source);
     let mapFile = `${key}.map`;
     let mapText = null;
@@ -5624,11 +5650,11 @@ function loadSourceMap(file) {
         const resolved = path.resolve(path.dirname(key), decodeURIComponent(target));
         if (insideRoot(resolved) && existsSync(resolved)) {
           mapFile = resolved;
-          mapText = readFileSync(resolved, 'utf8');
+          mapText = readArtifact(resolved, 'utf8');
         }
       }
     } else if (insideRoot(mapFile) && existsSync(mapFile)) {
-      mapText = readFileSync(mapFile, 'utf8');
+      mapText = readArtifact(mapFile, 'utf8');
     }
     if (mapText) {
       const map = JSON.parse(mapText);
@@ -6007,7 +6033,7 @@ function withResponseUrl(response, url, type) {
   return response;
 }
 function responseFor(file) {
-  const bytes = readFileSync(file);
+  const bytes = readArtifact(file);
   return withResponseUrl(
     new globalThis.Response(bytes, {
       status: 200,
@@ -6240,7 +6266,7 @@ if (typeof window.EventTarget !== 'undefined') {
       }
       if (local) {
         network.answered.push({ url: absolute, type: 'XMLHttpRequest', source: 'local-file', file: local });
-        queueMicrotask(() => this.#complete(readFileSync(local), servedContentType(local)));
+        queueMicrotask(() => this.#complete(readArtifact(local), servedContentType(local)));
         return;
       }
       if (declared.failed) {
@@ -7247,7 +7273,7 @@ function linkedStylesheetEvidence(node, sheet) {
     try {
       return {
         status: 'readable', source: 'local-file', file, contentType: decision.contentType,
-        cssText: readFileSync(file, 'utf8'),
+        cssText: readArtifact(file, 'utf8'),
       };
     } catch (error) {
       return { status: 'unreadable', source: 'local-file', file, reason: `local stylesheet could not be read: ${error instanceof Error ? error.message : String(error)}` };
@@ -7425,7 +7451,7 @@ function instantiateModule(specifier, referrerFile = null, role = 'dependency') 
     registerModule(file, mod);
     return mod;
   }
-  const source = readFileSync(file, 'utf8');
+  const source = readArtifact(file, 'utf8');
   const mod = new vm.SourceTextModule(source, {
     context,
     identifier: asFileUrl(file),
@@ -7584,7 +7610,7 @@ function executeExternalClassicScript(script, initialUrl) {
   }
   try {
     network.answered.push({ url: url.href, type: 'script', source: 'local-file', file });
-    runWithCurrentScript(script, readFileSync(file, 'utf8'), file);
+    runWithCurrentScript(script, readArtifact(file, 'utf8'), file);
     documentScriptCounts.external += 1;
   } catch (error) {
     const serialized = serializeError(error, { type: 'script-error', src });
@@ -7997,7 +8023,7 @@ try {
   // emit hydration data can supply it here without changing the executor.
   if (bootstrapPath) {
     define('__browserlessState', state);
-    window.eval(readFileSync(path.resolve(bootstrapPath), 'utf8'));
+    window.eval(readArtifact(path.resolve(bootstrapPath), 'utf8', 'bootstrap'));
   }
   // Execute classic document scripts in document order. External same-origin files are
   // part of the explicit static-document contract; module graphs stay on the explicit loader.
@@ -8153,7 +8179,7 @@ function artifactJavaScriptSources() {
   artifactJsCache = [];
   for (const file of artifactJavaScriptFiles()) {
     try {
-      const text = readFileSync(file, 'utf8');
+      const text = readArtifact(file, 'utf8');
       if (text.length <= 8 * 1024 * 1024) artifactJsCache.push({ file, text });
     } catch { /* absent or unreadable files stay unavailable */ }
   }
@@ -8190,7 +8216,7 @@ function annotateFunctionProbe(value) {
   }
   if (unique.length === 1) {
     const [{ file, index }] = unique;
-    const position = lineColumnAt(readFileSync(file, 'utf8'), index);
+    const position = lineColumnAt(readArtifact(file, 'utf8'), index);
     value.generated = { file, ...position };
     const original = lookupOriginal(file, position.line, position.column);
     if (original) value.original = original;
@@ -8466,6 +8492,7 @@ const result = {
 };
 await memoryCheckpoint('output');
 result.memory = memoryEvidence();
+result.artifactReads = artifactConflict ? null : [...artifactReads.values()];
 mkdirSync(path.dirname(out), { recursive: true });
 writeFileSync(out, `${JSON.stringify(result)}\n`);
 window.close();

@@ -4,6 +4,7 @@
 //! renderer-port probe, and converts the untrusted settled DOM into schema-v1 data for the
 //! unchanged pure expander. Static expansion remains the labelled fallback on every failure.
 
+pub(crate) mod build_evidence;
 use crate::{failure, session_state};
 use dui_core::source_model::{self as sm, Node, SourceModel};
 use dui_layout::{BoxNode, LayoutInput, layout_model_with_inline_containment};
@@ -65,6 +66,7 @@ pub enum PreparedExpansion {
 }
 
 pub struct ExecutionPreparation {
+    pub dependencies: build_evidence::Hashes,
     pub model: SourceModel,
     pub evidence: Option<Value>,
     pub failure: Option<String>,
@@ -151,11 +153,15 @@ fn execution_overlay(
     (Some(selected), environment, execution)
 }
 
-fn project_root_near_model(model_path: &Path) -> Option<PathBuf> {
-    let snapshot = model_path.parent()?.join("snapshot.json");
-    let value: Value = serde_json::from_slice(&fs::read(snapshot).ok()?).ok()?;
+fn project_snapshot(model_path: &Path) -> Option<(PathBuf, PathBuf, String, Value)> {
+    let path = model_path.parent()?.join("snapshot.json");
+    let bytes = fs::read(&path).ok()?;
+    let value: Value = serde_json::from_slice(&bytes).ok()?;
     let root = value.get("projectRoot")?.as_str()?;
-    (!root.is_empty()).then(|| PathBuf::from(root))
+    if root.is_empty() {
+        return None;
+    }
+    Some((PathBuf::from(root), path, sha256_hex(&bytes), value))
 }
 
 fn project_app_root_near_model(model_path: &Path, project_root: &Path) -> Option<PathBuf> {
@@ -4953,6 +4959,7 @@ fn server_document_html(
 
 #[derive(Clone)]
 struct ProbeContext {
+    build: Arc<build_evidence::Evidence>,
     artifact_root: PathBuf,
     html: PathBuf,
     module: Option<String>,
@@ -4970,7 +4977,7 @@ struct ProbeContext {
     timeout: Duration,
     memory_cap_bytes: u64,
     cancellation: Option<Arc<AtomicBool>>,
-    _server_html_tempdir: Option<Arc<tempfile::TempDir>>,
+    server_html_tempdir: Option<Arc<tempfile::TempDir>>,
     /// Provenance of the remote stylesheets and fonts read for this document (#935).
     remote_records: Arc<[sm::RemoteResource]>,
     /// `url: reason` for each remote resource that could not be read.
@@ -5163,6 +5170,10 @@ fn execute_probe_detailed(
                     module_error,
                 }
             })?;
+    let reads = execution
+        .output
+        .as_object_mut()
+        .and_then(|map| map.remove("artifactReads"));
     let observed_mode = observed_routing_mode_from_output(&execution.output).map(str::to_owned);
     if let Some(selection_error) = execution
         .output
@@ -5193,6 +5204,16 @@ fn execute_probe_detailed(
             evidence: Some(evidence),
             observed_routing_mode: observed_mode,
             module_error,
+        });
+    }
+    if !context.build.record(context, reads) {
+        return Err(ProbeFailure {
+            reason: "execution-input-missing: runtime file identities conflict or are unavailable"
+                .into(),
+            output: None,
+            evidence: None,
+            observed_routing_mode: None,
+            module_error: false,
         });
     }
     let proof_url = context.proof_url();
@@ -7584,6 +7605,7 @@ fn execution_cache_key(
     let build = executable_identity()?;
     let key = json!({
         "format": 1,
+        "snapshotSha256":context.build.snapshot_hash,
         "requestedUrlSha256": sha256_hex(requested_url.as_bytes()),
         "detectHashRouting": detect_hash_routing,
         "build": build,
@@ -7952,10 +7974,8 @@ fn read_executed_cache(path: &Path, key: &Value) -> Option<ExecutedExpansionCach
         execution_output,
         dependencies,
     };
-    for (path, expected) in &entry.dependencies {
-        if file_sha256(Path::new(path)).as_deref() != Some(expected.as_str()) {
-            return None;
-        }
+    if !build_evidence::current(&entry.dependencies) {
+        return None;
     }
     // Mark the entry as recently used so eviction removes colder entries first.
     if let Ok(file) = fs::File::options().write(true).open(path) {
@@ -8029,6 +8049,7 @@ pub fn prepare_model(
 ) -> Result<ExecutionPreparation, (u8, Value)> {
     if !options.enabled {
         return Ok(ExecutionPreparation {
+            dependencies: Default::default(),
             model: model.clone(),
             evidence: None,
             failure: None,
@@ -8036,6 +8057,7 @@ pub fn prepare_model(
         });
     }
     let fallback = |reason: String| ExecutionPreparation {
+        dependencies: Default::default(),
         model: model.clone(),
         evidence: None,
         failure: Some(reason),
@@ -8080,7 +8102,8 @@ pub fn prepare_model(
             ));
         }
     }
-    let Some(project) = project_root_near_model(model_path) else {
+    let Some((project, snapshot_path, snapshot_hash, snapshot)) = project_snapshot(model_path)
+    else {
         return Ok(fallback(
             "execution-input-missing: snapshot.json does not declare projectRoot".into(),
         ));
@@ -8501,7 +8524,21 @@ pub fn prepare_model(
     {
         environment.insert("language".into(), Value::String(language.to_owned()));
     }
+    let Some(build) = build_evidence::Evidence::new(
+        &snapshot_path,
+        snapshot_hash,
+        snapshot.get("buildProof"),
+        model,
+        &project,
+        &artifact,
+        inputs,
+    ) else {
+        return Ok(fallback(
+            "execution-input-missing: build proof does not match model, inputs or artifacts".into(),
+        ));
+    };
     let context = ProbeContext {
+        build,
         artifact_root: artifact,
         html,
         module,
@@ -8525,7 +8562,7 @@ pub fn prepare_model(
         timeout,
         memory_cap_bytes: memory,
         cancellation: options.cancellation.clone(),
-        _server_html_tempdir: server_html_tempdir.map(Arc::new),
+        server_html_tempdir: server_html_tempdir.map(Arc::new),
         remote_records: remote.records.into(),
         remote_unavailable: remote.unavailable.into(),
         redirect: redirect.clone(),
@@ -8561,8 +8598,14 @@ pub fn prepare_model(
         if !build_after_edit(options.source_edit_ns, entry.dependencies.keys()) {
             return Ok(stale_build());
         }
+        if !build_evidence::current(&context.build.pinned) {
+            return Ok(stale_build());
+        }
+        let mut dependencies = entry.dependencies;
+        dependencies.extend(context.build.pinned.clone());
         write_execution_report(options.report_path.as_deref(), &entry.execution_output)?;
         return Ok(ExecutionPreparation {
+            dependencies,
             model: model.clone(),
             evidence: entry.execution_output.get("metrics").cloned(),
             failure: None,
@@ -8599,6 +8642,7 @@ pub fn prepare_model(
                     write_execution_report(options.report_path.as_deref(), output)?;
                 }
                 return Ok(ExecutionPreparation {
+                    dependencies: Default::default(),
                     model: model.clone(),
                     evidence: probe_failure.evidence,
                     failure: Some(probe_failure.reason),
@@ -8606,6 +8650,9 @@ pub fn prepare_model(
                 });
             }
         };
+    let changed_build = || {
+        fallback("execution-input-missing: runtime file bytes changed or were absent from the build proof".into())
+    };
     // Runtime resource input is discovered only by executing once. The cache key used before
     // that execution cannot contain it, so the authoritative key is the final context's key.
     // A hit here still has the exact responses in `workerStateSha256`; a miss is written below.
@@ -8628,8 +8675,22 @@ pub fn prepare_model(
         if !build_after_edit(options.source_edit_ns, entry.dependencies.keys()) {
             return Ok(stale_build());
         }
+        // A hit after resource discovery must also agree with the bytes
+        // consumed in the just-completed discovery probes.
+        let Some((observed, _)) = context.build.verified() else {
+            return Ok(changed_build());
+        };
+        if !observed
+            .iter()
+            .all(|(path, sha)| entry.dependencies.get(path) == Some(sha))
+        {
+            return Ok(changed_build());
+        }
+        let mut dependencies = entry.dependencies;
+        dependencies.extend(context.build.pinned.clone());
         write_execution_report(options.report_path.as_deref(), &entry.execution_output)?;
         return Ok(ExecutionPreparation {
+            dependencies,
             model: model.clone(),
             evidence: entry.execution_output.get("metrics").cloned(),
             failure: None,
@@ -8966,6 +9027,7 @@ pub fn prepare_model(
                         write_execution_report(options.report_path.as_deref(), output)?;
                     }
                     return Ok(ExecutionPreparation {
+                        dependencies: Default::default(),
                         model: model.clone(),
                         evidence: probe_failure.evidence,
                         failure: Some(probe_failure.reason),
@@ -8980,6 +9042,7 @@ pub fn prepare_model(
         {
             write_execution_report(options.report_path.as_deref(), &execution_output)?;
             return Ok(ExecutionPreparation {
+                dependencies: Default::default(),
                 model: model.clone(),
                 evidence: execution_output.get("timeStates").cloned(),
                 failure: Some(format!(
@@ -9045,31 +9108,54 @@ pub fn prepare_model(
         }
     }
 
+    let Some((mut dependencies, summary)) = context.build.verified() else {
+        return Ok(changed_build());
+    };
+    execution_output["metrics"]["buildEvidence"] = summary;
     if executed_cache.is_some() || options.source_edit_ns != 0 {
         let after =
             hash_execution_dependencies(&active_context.artifact_root, &execution_dependencies);
         if options.source_edit_ns != 0
+            && !build_after_edit(options.source_edit_ns, dependencies.keys())
             && !after
                 .as_ref()
                 .is_some_and(|deps| build_after_edit(options.source_edit_ns, deps.keys()))
         {
             return Ok(stale_build());
         }
-        if let (Some(before), Some(after)) = (before, after) {
+        if let (Some(before), Some(mut after)) = (before, after) {
             if !stable_dependencies(&before, &after, start_ns) {
                 return Ok(fallback(
                     "execution-input-missing: built artifacts changed during execution".into(),
                 ));
             }
-            if let (Some((key, path)), Some(expanded)) =
-                (executed_cache.as_ref(), final_expanded.as_ref())
+            if context.server_html_tempdir.is_none()
+                && let (Some((key, path)), Some(expanded)) =
+                    (executed_cache.as_ref(), final_expanded.as_ref())
             {
+                if dependencies
+                    .iter()
+                    .any(|(k, v)| after.get(k).is_some_and(|d| d != v))
+                {
+                    return Ok(changed_build());
+                }
+                after.extend(dependencies.clone());
                 write_executed_cache(path, key, expanded, &execution_output, &after);
             }
         }
     }
     write_execution_report(options.report_path.as_deref(), &execution_output)?;
+    // Server HTML is transient. Validate it while alive, but never keep
+    // a dependency on a temporary file that disappears before the first poll.
+    if context.server_html_tempdir.is_some()
+        && let Ok(path) = context.html.canonicalize()
+        && let Some(path) = path.to_str()
+    {
+        dependencies.remove(path);
+    }
+    dependencies.extend(context.build.pinned.clone());
     Ok(ExecutionPreparation {
+        dependencies,
         model: executed_model,
         evidence: execution_output.get("metrics").cloned(),
         failure: None,
