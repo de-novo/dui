@@ -863,6 +863,52 @@ test("per-project evidence keeps successful exits, source-only checks and missed
   assert.equal(summarize([], [{ app: "empty" }]).projects[0].planned, 0);
 });
 
+test("a mounted site must run in the mapped application directory, even for identical builds", async (t) => {
+  const base = mkdtempSync(join(tmpdir(), "mounted-site-"));
+  t.after(() => rmSync(base, { recursive: true, force: true }));
+  const put = (file: string, data: unknown) =>
+    writeFileSync(join(base, file), JSON.stringify(data));
+  const spec = join(base, "spec.json");
+  const site = { ...app, root: "project/site", sitePrefix: "/manual/" };
+  const snapshot = { projectRoot: join(base, "project"), app: "site" };
+  for (const dir of ["project/site", "copy"]) {
+    mkdirSync(join(base, dir), { recursive: true });
+    put(dir + "/index.html", "same bytes");
+  }
+  put("map.json", { output: base, cells, snapshot });
+  put("source-model.json", { screens: [page], components: [{ id: "root", root: {} }] });
+  put("spec.json", { apps: [site] });
+  let calls = 0;
+  const execute: Parameters<typeof collect>[2] = async (_, _model, job) => {
+    calls++;
+    put("snapshot.json", { projectRoot: join(base, "copy") });
+    return { ...raw, job, elapsedMs: 1, verification: undefined, failure: undefined };
+  };
+  const mismatch = /^Error: Site prefix requires the mapped application root: sample$/;
+  await assert.rejects(collect(spec, { planOnly: true }), mismatch);
+  symlinkSync(join(base, "copy"), join(base, "project/alias"), "dir");
+  for (const app of ["../copy", "alias", 42, "/site", "site\\child"]) {
+    put("snapshot.json", { ...snapshot, app });
+    put("spec.json", { apps: [{ ...site, root: "copy" }] });
+    await assert.rejects(collect(spec, {}, execute), mismatch);
+  }
+  put("snapshot.json", snapshot);
+  await assert.rejects(collect(spec, { planOnly: true }), mismatch);
+  await assert.rejects(collect(spec, {}, execute), mismatch);
+  assert.equal(calls, 0);
+  put("spec.json", { apps: [{ ...app, root: "copy", assetPrefix: "/assets/" }] });
+  await collect(spec, { planOnly: true });
+  put("spec.json", { apps: [site] });
+  put("snapshot.json", { ...snapshot, app: "site/" });
+  const planned = await collect(spec, { planOnly: true });
+  assert.equal(planned.rows.length, 2);
+  assert.ok(!JSON.stringify(planned).includes(base));
+  put("snapshot.json", { projectRoot: join(base, "project/site"), app: "." });
+  await collect(spec, { planOnly: true });
+  await assert.rejects(collect(spec, {}, execute), mismatch);
+  assert.ok(calls > 0);
+});
+
 test("bounded workers retain plan order, invalidate changed evidence and never fill filtered cases", async (t) => {
   const root = mkdtempSync(join(tmpdir(), "viewer-reuse-"));
   const original = process.env.DUI_BIN;

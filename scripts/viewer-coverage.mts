@@ -978,6 +978,31 @@ type Filter = {
   reuse?: string;
   planOnly?: boolean;
 };
+// Match the CLI's project_app_root_near_model and mapped_document_binding.
+// The archive sidecar travels with the model. The outer map report alone
+// cannot prove which root will own the document in an isolated replay.
+function mountedRoot(archive: string, root: string, id: string) {
+  try {
+    const snapshot = read(join(archive, "snapshot.json"));
+    const app = snapshot.app ?? "";
+    if (
+      typeof snapshot.projectRoot === "string" &&
+      isAbsolute(snapshot.projectRoot) &&
+      typeof app === "string" &&
+      !app.includes("\\") &&
+      !isAbsolute(app) &&
+      !app.startsWith("./") &&
+      !app.split("/").includes("..")
+    ) {
+      const candidate = resolve(realpathSync(snapshot.projectRoot), app);
+      if (statSync(candidate).isDirectory() && realpathSync(root) === candidate) return candidate;
+    }
+  } catch {
+    // Keep missing files, malformed metadata and local paths out of reports.
+  }
+  throw new Error("Site prefix requires the mapped application root: " + id);
+}
+
 export async function collect(file: string, filter: Filter = {}, execute: typeof replay = replay) {
   const spec = read(file);
   const dir = dirname(file);
@@ -1084,6 +1109,7 @@ export async function collect(file: string, filter: Filter = {}, execute: typeof
     const inputs = selectedInputs(model, override);
     const { inputsHash, inputAssetsHash } = inputEvidence(inputs);
     const root = resolve(dir, app.root ?? join(archive, "browserless-next"));
+    const mount = sitePrefix ? mountedRoot(archive, root, app.id) : undefined;
     const modelBytes = readFileSync(model);
     const source = JSON.parse(modelBytes.toString("utf8"));
     const plans = plan(app, source.screens, report.cells ?? [], sizes);
@@ -1205,6 +1231,8 @@ export async function collect(file: string, filter: Filter = {}, execute: typeof
       }
     }
     await Promise.all(Array.from({ length: jobs }, worker));
+    if (mount && mountedRoot(archive, root, app.id) !== mount)
+      throw new Error("Site prefix root changed during replay: " + app.id);
     rows.push(...results);
     const after = inputEvidence(selectedInputs(model, override));
     if (
