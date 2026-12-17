@@ -6871,6 +6871,9 @@ fn retry_document_rectangles(
         serde_json::to_vec(&json!({"rectanglePaths": sites, "followRectangleReads": true})).ok()?,
     )
     .ok()?;
+    // Only the original sites determine retry coverage. A later path can
+    // reserve space for its own proven box, never provide its coordinates.
+    let mut priority = sites.clone();
     let mut measured = BTreeSet::new();
     let mut requests = 0;
     let mut replies = 0;
@@ -6890,7 +6893,14 @@ fn retry_document_rectangles(
             options,
             Some((&sites, &mut trace)),
         )?;
-        let reply = rectangle_reply(boxes, &sites)?;
+        if let Some(path) = snapshot.get("rectanglePath") {
+            let path = path.as_str()?;
+            if !path.starts_with('/') || (priority.len() >= 256 && !priority.contains(path)) {
+                return None;
+            }
+            priority.insert(path.to_owned());
+        }
+        let reply = rectangle_reply(boxes, &priority)?;
         replies += 1;
         measured.extend(
             sites

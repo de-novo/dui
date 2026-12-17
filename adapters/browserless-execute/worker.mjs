@@ -2592,7 +2592,13 @@ function currentRectangle(element, key, purpose = 'rectangle') {
       // Count failed exchanges against the frame limit too.
       rectangleAttributeCounts.add(snapshotAttributeCount(snapshot.tree));
       rectangleLayouts.set(digest, null);
-      rectangleLayouts.set(digest, requestLayoutSnapshot(bytes));
+      // A live answer may have unlocked a new call site. Carry its path as
+      // reply priority only. It must not change the document digest, and
+      // a repeated read of this document cannot spend a second layout.
+      const dependent = layoutMeasurements.followRectangleReads &&
+        rectanglePaths.has(key) && !layoutMeasurements.rectanglePaths?.includes(key);
+      const request = dependent ? rectangleBytes({ ...snapshot, rectanglePath: key }) : bytes;
+      rectangleLayouts.set(digest, requestLayoutSnapshot(request));
     }
     if (siblings) saveSiblingLayout(doc, element.parentElement, rectangleLayouts.get(digest));
     if (observation) saveSweepLayout(doc, digest, false);
