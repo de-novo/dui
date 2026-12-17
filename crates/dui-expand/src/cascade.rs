@@ -10580,6 +10580,9 @@ fn collect_user_agent_decisions(
     }
 }
 
+// Keyframe overrides on modeled declarations do not cover an animation
+// of an otherwise absent property. Retain the animation declaration for
+// layout consumers even when no base declaration had a winner.
 fn is_handled_css_property(css_property: &str) -> bool {
     !model_properties_for_css_property(css_property).is_empty()
         || logical_competitors(css_property).is_some()
@@ -10592,10 +10595,6 @@ fn is_handled_css_property(css_property: &str) -> bool {
                 | "background-size"
                 | "background-clip"
                 | "writing-mode"
-                | "animation"
-                | "animation-name"
-                | "-webkit-animation"
-                | "-webkit-animation-name"
                 | "grid-gap"
                 | "grid-row-gap"
                 | "grid-column-gap"
@@ -10767,6 +10766,12 @@ fn collect_unmodeled_decisions(
             if let Decision::Winner { from, .. } = decision
                 && from.syntax != sm::StyleSyntax::UserAgent
             {
+                if animation_declaration_property(css_property)
+                    && custom_declaration_raw_text(&from.text)
+                        .is_some_and(|raw| raw.trim().eq_ignore_ascii_case("none"))
+                {
+                    continue;
+                }
                 let effect = dui_css::property_effects::classify(css_property);
                 let substituted_value = if css_property == "border-spacing" {
                     custom_declaration_raw_text(&from.text).and_then(|raw| {

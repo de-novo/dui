@@ -6386,6 +6386,19 @@ fn typography_proofs_respect_cascade_text_and_marker_contents() {
             "glyphs",
             false,
         ),
+        ("ul { list-style:inside none }", "no marker", true),
+        (
+            "main { list-style-image:url(dot.png) } ul { list-style:outside none }",
+            "reset image",
+            true,
+        ),
+        ("ul { list-style:inside disc }", "disc", false),
+        (
+            "ul { list-style:inside none } li::marker {content:'+'}",
+            "generated",
+            false,
+        ),
+        ("ul { list-style:none url(dot.png) }", "image", false),
         (
             "ul { list-style:none } li { list-style-image:url(marker.svg) }",
             "image",
@@ -13953,6 +13966,79 @@ root.dataset.measured = [pane.clientHeight,pane.scrollHeight,pane.getBoundingCli
                 .any(|s| s["reason"] == format!("unmodeled property {property}")),
             "{property}"
         );
+    }
+}
+
+#[test]
+fn animation_geometry_requires_known_paint_only_keyframes() {
+    for inline in [false, true] {
+        for (animation, frames, known) in [
+            (
+                "pulse 2s infinite",
+                "@keyframes pulse{0%{box-shadow:0 0 red}to{box-shadow:0 0 5px blue}}",
+                true,
+            ),
+            ("pulse 2s", "@keyframes pulse{to{opacity:.5}}", true),
+            (
+                "pulse 2s, move 1s",
+                "@keyframes pulse{to{color:red}} @keyframes move{to{margin-left:3px}}",
+                false,
+            ),
+            (
+                "pulse 2s",
+                "@keyframes pulse{to{transform:scale(2)}}",
+                false,
+            ),
+            ("pulse 2s", "@keyframes pulse{to{filter:blur(2px)}}", false),
+            (
+                "pulse 2s",
+                "@keyframes pulse{to{opacity:.5}} @media (min-width:1px){@keyframes pulse{to{height:40px}}}",
+                false,
+            ),
+            ("pulse 2s", "@keyframes pulse{to{--distance:80px}}", false),
+            ("pulse 2s", "", false),
+        ] {
+            let declaration = format!("animation:{animation};");
+            let (sheet_rule, inline_rule) = if inline {
+                ("", declaration.as_str())
+            } else {
+                (declaration.as_str(), "")
+            };
+            let directory = tempfile::tempdir().expect("fixture");
+            write_fixture(
+                directory.path(),
+                &format!(
+                    r#"
+const style=document.createElement('style');
+style.textContent='.row{{width:73px;height:10px;{sheet_rule}}} {frames}';
+document.head.appendChild(style);
+const root=document.createElement('main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+const row=document.createElement('div');
+row.className='row';
+if ('{inline_rule}') row.setAttribute('style','{inline_rule}');
+root.appendChild(row);
+document.body.appendChild(root);
+root.dataset.measured=String(row.getBoundingClientRect().width);
+"#
+                ),
+            );
+            let out = directory.path().join("out.json");
+            let report = directory.path().join("report.json");
+            let (result, err) = run_execute_with_report(directory.path(), &out, &report);
+            assert_eq!(result["execution"]["status"], "executed", "{err}");
+            let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+            let main = find_element_by_tag(&root, "main").expect("main");
+            let row = find_element_by_class(&root, "row").expect("row");
+            assert_eq!(
+                main["props"]["data-measured"]["value"],
+                if known { "73" } else { "NaN" },
+                "inline={inline} {animation} {frames} {} {} {}",
+                report_json(&report)["measurementReads"],
+                row["unmodeledStyle"],
+                row["unresolvedStyle"]
+            );
+        }
     }
 }
 

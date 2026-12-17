@@ -118,7 +118,8 @@ struct Context<'a> {
     estimated_advances_only: bool,
     marker_content_possible: bool,
     placeholder_metrics_unknown: bool,
-    inline_animation_reset_safe: bool,
+    animation_cascade_safe: bool,
+    paint_animations: BTreeSet<String>,
     size_containment_excluded: bool,
     zero_indent: Option<sm::StyleSource>,
     // Proven inline-size winners with no potentially matching container rules.
@@ -734,132 +735,51 @@ impl ListStyleValues {
     }
 }
 
-fn list_style_shorthand(value: &str) -> Option<(Option<String>, Option<String>, Option<String>)> {
-    let words = dui_css::properties::css_words(value);
-    if words.is_empty() {
-        return None;
-    }
-    if words.len() == 1
-        && matches!(
-            words[0].to_ascii_lowercase().as_str(),
-            "initial" | "inherit" | "unset" | "revert" | "revert-layer"
-        )
-    {
-        let keyword = words[0].to_ascii_lowercase();
-        return Some((Some(keyword.clone()), Some(keyword.clone()), Some(keyword)));
-    }
-    let mut type_ = None::<String>;
-    let mut image = None::<String>;
-    let mut position = None::<String>;
-    let mut none_count = 0usize;
-    for word in words {
-        let lower = word.to_ascii_lowercase();
-        if matches!(lower.as_str(), "inside" | "outside") {
-            if position.replace(lower).is_some() {
-                return None;
-            }
-        } else if lower == "none" {
-            none_count += 1;
-            if none_count > 2 {
-                return None;
-            }
-        } else if lower.starts_with("url(")
-            || lower.starts_with("image(")
-            || lower.starts_with("image-set(")
-            || lower.starts_with("-webkit-image-set(")
-            || lower.starts_with("linear-gradient(")
-            || lower.starts_with("radial-gradient(")
-            || lower.starts_with("conic-gradient(")
-            || lower.starts_with("repeating-linear-gradient(")
-            || lower.starts_with("repeating-radial-gradient(")
-            || lower.starts_with("repeating-conic-gradient(")
-        {
-            if image.replace(lower).is_some() {
-                return None;
-            }
-        } else if lower.contains('(') && !lower.starts_with("symbols(") {
-            return None;
-        } else if type_.replace(lower).is_some() {
-            return None;
-        }
-    }
-    match none_count {
-        0 => {}
-        1 => {
-            if type_.is_some() && image.is_none() {
-                image = Some("none".to_owned());
-            } else if image.is_some() && type_.is_none() {
-                type_ = Some("none".to_owned());
-            } else if type_.is_none() && image.is_none() {
-                type_ = Some("none".to_owned());
-                image = Some("none".to_owned());
-            } else {
-                return None;
-            }
-        }
-        2 => {
-            if type_.is_some() || image.is_some() {
-                return None;
-            }
-            type_ = Some("none".to_owned());
-            image = Some("none".to_owned());
-        }
-        _ => return None,
-    }
-    Some((type_, image, position))
-}
-
+// Each cascade winner keeps its source declaration. A shorthand may have
+// lost one longhand to a later rule. Only take the winning component here.
 fn apply_list_declaration(values: &mut ListStyleValues, property: &str, raw: &str) -> bool {
-    let Some(keyword) = simple_css_keyword(raw).or_else(|| {
-        let text = declaration_value_text(raw).trim().to_owned();
-        (!text.is_empty()).then_some(text)
-    }) else {
+    let value = declaration_value_text(raw);
+    if value.is_empty() {
         return false;
-    };
-    let lower = keyword.to_ascii_lowercase();
-    match property {
-        "list-style-type" => {
-            let Some(next) = apply_css_wide_keyword(&lower, "disc", values.type_.clone()) else {
-                return false;
-            };
-            values.type_ = next;
-        }
-        "list-style-image" => {
-            let Some(next) = apply_css_wide_keyword(&lower, "none", values.image.clone()) else {
-                return false;
-            };
-            values.image = next;
-        }
-        "list-style" => {
-            if matches!(
-                lower.as_str(),
-                "initial" | "inherit" | "unset" | "revert" | "revert-layer"
-            ) {
-                let Some(next_type) = apply_css_wide_keyword(&lower, "disc", values.type_.clone())
-                else {
-                    return false;
-                };
-                let Some(next_image) = apply_css_wide_keyword(&lower, "none", values.image.clone())
-                else {
-                    return false;
-                };
-                values.type_ = next_type;
-                values.image = next_image;
-                return true;
-            }
-            let Some((type_, image, _)) = list_style_shorthand(declaration_value_text(raw)) else {
-                return false;
-            };
-            if let Some(type_) = type_ {
-                values.type_ = Some(type_);
-            }
-            if let Some(image) = image {
-                values.image = Some(image);
-            }
-        }
-        _ => {}
     }
-    values.type_.is_some() && values.image.is_some()
+    let shorthand = property == "list-style"
+        || raw
+            .split_once(':')
+            .is_some_and(|(name, _)| name.trim().eq_ignore_ascii_case("list-style"));
+    let keyword = value.to_ascii_lowercase();
+    let wide = matches!(
+        keyword.as_str(),
+        "initial" | "inherit" | "unset" | "revert" | "revert-layer"
+    );
+    let parts = if shorthand && !wide {
+        let Some(parts) = dui_css::cascade::parse_list_style(value) else {
+            return false;
+        };
+        Some(parts)
+    } else {
+        None
+    };
+    for (name, initial, target) in [
+        ("list-style-image", "none", &mut values.image),
+        ("list-style-type", "disc", &mut values.type_),
+    ] {
+        if property != "list-style" && property != name {
+            continue;
+        }
+        let token = if let Some(parts) = &parts {
+            let Some((_, part)) = parts.iter().find(|(p, _)| *p == name) else {
+                return false;
+            };
+            part.to_ascii_lowercase()
+        } else {
+            keyword.clone()
+        };
+        let Some(next) = apply_css_wide_keyword(&token, initial, target.clone()) else {
+            return false;
+        };
+        *target = next;
+    }
+    values.proven()
 }
 
 fn list_property(property: &str) -> bool {
@@ -1064,13 +984,21 @@ fn legacy_clamp_fits(element: &sm::Element, facts: &NodeLayoutFacts) -> bool {
         })
 }
 
-fn display_unresolved(node: Option<&BoxNode>) -> bool {
-    node.is_some_and(|node| {
-        node.unresolved.iter().any(|entry| {
-            dui_layout::unresolved_entry_property(entry)
-                .is_none_or(|property| property == sm::StyleProperty::Display)
+// An engine-level sizing failure also prevents proving the box. Preserve
+// its reason instead of attributing every such failure to CSS display.
+fn box_resolution_issue(node: Option<&BoxNode>) -> Option<&str> {
+    node?
+        .unresolved
+        .iter()
+        .find_map(|entry| match dui_layout::unresolved_entry_property(entry) {
+            Some(sm::StyleProperty::Display) => Some("display is unresolved"),
+            Some(_) => None,
+            None => Some(entry.as_str()),
         })
-    })
+}
+
+fn display_unresolved(node: Option<&BoxNode>) -> bool {
+    box_resolution_issue(node).is_some()
 }
 
 fn selector_has_marker_subject(ast: &sm::CssSelectorAst) -> bool {
@@ -1082,10 +1010,123 @@ fn selector_has_marker_subject(ast: &sm::CssSelectorAst) -> bool {
     })
 }
 
+// Keep paint diagnostics. Geometry can ignore a named effect only when
+// every definition, including conditional duplicates, is paint-only.
+fn paint_animations(cascade: Option<&sm::BuiltCssCascade>) -> BTreeSet<String> {
+    let Some(table) = cascade.filter(|table| table.unknown_sheets.is_empty()) else {
+        return BTreeSet::new();
+    };
+    let mut names = BTreeSet::new();
+    let mut unsafe_names = BTreeSet::new();
+    for frame in &table.keyframes {
+        if !frame.properties_unknown
+            && !frame.properties.is_empty()
+            && frame.properties.iter().all(|p| {
+                matches!(
+                    p.as_str(),
+                    "box-shadow"
+                        | "opacity"
+                        | "color"
+                        | "background-color"
+                        | "border-left-color"
+                        | "border-right-color"
+                        | "border-top-color"
+                        | "border-bottom-color"
+                )
+            })
+        {
+            names.insert(frame.name.clone());
+        } else {
+            unsafe_names.insert(&frame.name);
+        }
+    }
+    names.retain(|name| !unsafe_names.contains(name));
+    names
+}
+
+// CSS Animations 1 §3.2. Check the original executed inline style too.
+// A style object alone loses duplicates and priorities.
+fn geometry_safe_animation<'a>(
+    element: &'a sm::Element,
+    safe: &BTreeSet<String>,
+) -> Option<&'a str> {
+    let mut entries = element.unmodeled_style.iter().filter(|entry| {
+        matches!(
+            entry.css_property.as_str(),
+            "animation" | "animation-name" | "-webkit-animation" | "-webkit-animation-name" | "all"
+        )
+    });
+    let winner = entries.next()?;
+    if entries.next().is_some() || winner.css_property == "all" {
+        return None;
+    }
+    let declared = declaration_value_text(&winner.text);
+    let reset = winner.syntax == sm::StyleSyntax::Inline
+        && matches!(
+            winner.css_property.as_str(),
+            "animation-name" | "-webkit-animation-name"
+        )
+        && declared.eq_ignore_ascii_case("none");
+    if !reset && safe.is_empty() {
+        return None;
+    }
+    if winner.syntax == sm::StyleSyntax::Inline {
+        let sm::Expr::Literal {
+            value: Value::String(raw),
+        } = element.props.get("data-dui-execution-inline-style")?
+        else {
+            return None;
+        };
+        if raw.contains("/*") || raw.contains('\\') {
+            return None;
+        }
+        let mut matching = false;
+        for part in dui_css::split_declarations(raw) {
+            let (key, value) = part.split_once(':')?;
+            let key = key.trim().to_ascii_lowercase();
+            if matches!(
+                key.as_str(),
+                "animation"
+                    | "animation-name"
+                    | "-webkit-animation"
+                    | "-webkit-animation-name"
+                    | "all"
+            ) {
+                if matching
+                    || key != winner.css_property
+                    || !(value.trim() == declared
+                        || (reset && value.trim().eq_ignore_ascii_case("none")))
+                {
+                    return None;
+                }
+                matching = true;
+            }
+        }
+        if !matching {
+            return None;
+        }
+    } else if winner.syntax != sm::StyleSyntax::Stylesheet {
+        return None;
+    }
+    if reset {
+        return Some(&winner.css_property);
+    }
+    let (name, _) = winner.text.split_once(':')?;
+    if !name.trim().eq_ignore_ascii_case(&winner.css_property) {
+        return None;
+    }
+    let dui_css::animation::AnimationNames::Names(names) =
+        dui_css::animation::animation_names(&winner.css_property, declared)
+    else {
+        return None;
+    };
+    (!names.is_empty() && names.is_subset(safe)).then_some(&winner.css_property)
+}
+
 // CSS Cascade 5 §6.1. A normal inline reset wins over ordinary rules.
 // Keep this check independent of selector matching: even one potentially
 // active important animation anywhere in the sheet prevents the shortcut.
-fn inline_animation_reset_safe(cascade: Option<&sm::BuiltCssCascade>) -> bool {
+fn animation_cascade_safe(cascade: Option<&sm::BuiltCssCascade>) -> bool {
     cascade.is_some_and(|table| {
         table.unknown_sheets.is_empty()
             && !table.rules.iter().any(|rule| {
@@ -1108,58 +1149,6 @@ fn inline_animation_reset_safe(cascade: Option<&sm::BuiltCssCascade>) -> bool {
                 })
             })
     })
-}
-
-// CSS Animations 1 §3.2. Require the original executed style as well as
-// the winning entry. A style object alone loses duplicates and priorities.
-fn inactive_inline_animation(element: &sm::Element) -> Option<&str> {
-    let mut entries = element.unmodeled_style.iter().filter(|entry| {
-        matches!(
-            entry.css_property.as_str(),
-            "animation" | "animation-name" | "-webkit-animation" | "-webkit-animation-name" | "all"
-        )
-    });
-    let name = entries.next()?;
-    if entries.next().is_some()
-        || name.syntax != sm::StyleSyntax::Inline
-        || !matches!(
-            name.css_property.as_str(),
-            "animation-name" | "-webkit-animation-name"
-        )
-        || !declaration_value_text(&name.text).eq_ignore_ascii_case("none")
-    {
-        return None;
-    }
-    let sm::Expr::Literal {
-        value: Value::String(raw),
-    } = element.props.get("data-dui-execution-inline-style")?
-    else {
-        return None;
-    };
-    if raw.contains("/*") || raw.contains('\\') {
-        return None;
-    }
-    let mut found = false;
-    for part in dui_css::split_declarations(raw) {
-        let (key, value) = part.split_once(':')?;
-        let key = key.trim().to_ascii_lowercase();
-        match key.as_str() {
-            "animation-name" | "-webkit-animation-name"
-                if !found
-                    && key == name.css_property
-                    && value.trim().eq_ignore_ascii_case("none") =>
-            {
-                found = true
-            }
-            "animation-name"
-            | "-webkit-animation-name"
-            | "animation"
-            | "-webkit-animation"
-            | "all" => return None,
-            _ => {}
-        }
-    }
-    found.then_some(name.css_property.as_str())
 }
 
 /// Whether any author `::marker` rule may give the marker contents directly. The cascade
@@ -2371,8 +2360,8 @@ impl<'a> Context<'a> {
         {
             out.insert("text-indent".to_owned());
         }
-        if self.inline_animation_reset_safe
-            && let Some(name) = inactive_inline_animation(entry.element)
+        if self.animation_cascade_safe
+            && let Some(name) = geometry_safe_animation(entry.element, &self.paint_animations)
         {
             out.insert(name.to_owned());
         }
@@ -3100,15 +3089,13 @@ impl<'a> Context<'a> {
                 }
                 Proof::Unproven(_) | Proof::Proven => {}
             }
-            if display_unresolved(self.boxes.get(&parent).copied())
+            if let Some(issue) = box_resolution_issue(self.boxes.get(&parent).copied())
                 && !self
                     .no_effect_cache
                     .get(&parent)
                     .is_some_and(|ignored| ignored.contains("display"))
             {
-                return inherited(Proof::Unproven(
-                    "an ancestor's display is unresolved".to_owned(),
-                ));
+                return inherited(Proof::Unproven(format!("an ancestor's {issue}")));
             }
             // SVG shapes have no CSS box of their own. Requiring one here would mistake the
             // shape tree for missing HTML layout; their measurements are proved separately
@@ -3135,8 +3122,10 @@ impl<'a> Context<'a> {
         if inside_svg {
             return inherited(Proof::Unproven("SVG content has no CSS box".to_owned()));
         }
-        if display_unresolved(node) && !ignored_unmodeled.contains("display") {
-            return own(Proof::Unproven("display is unresolved".to_owned()));
+        if let Some(issue) = box_resolution_issue(node)
+            && !ignored_unmodeled.contains("display")
+        {
+            return own(Proof::Unproven(issue.to_owned()));
         }
         let display = self.display_value(id);
         match display.as_deref() {
@@ -5354,7 +5343,8 @@ pub(crate) fn measurement_boxes(
         estimated_advances_only,
         marker_content_possible: marker_content_may_override(cascade),
         placeholder_metrics_unknown: controls::placeholder_metrics_unknown(cascade),
-        inline_animation_reset_safe: inline_animation_reset_safe(cascade),
+        animation_cascade_safe: animation_cascade_safe(cascade),
+        paint_animations: paint_animations(cascade),
         size_containment_excluded: size_containment_excluded(cascade),
         zero_indent: compiled_zero_indent(cascade),
         query_containers: index.query_containers,
@@ -5542,7 +5532,8 @@ mod tests {
             estimated_advances_only: true,
             marker_content_possible: false,
             placeholder_metrics_unknown: false,
-            inline_animation_reset_safe: false,
+            animation_cascade_safe: false,
+            paint_animations: BTreeSet::new(),
             size_containment_excluded: false,
             zero_indent: None,
             query_containers: BTreeSet::new(),
@@ -5668,7 +5659,7 @@ mod tests {
             affects_paint: true,
             location: location(),
         });
-        assert_eq!(inactive_inline_animation(&row), None);
+        assert_eq!(geometry_safe_animation(&row, &BTreeSet::new()), None);
         for raw in [
             "animation-name: var(--name);",
             "animation-name: none, grow;",
@@ -5681,13 +5672,20 @@ mod tests {
         ] {
             row.props
                 .insert("data-dui-execution-inline-style".into(), literal(raw));
-            assert_eq!(inactive_inline_animation(&row), None, "{raw}");
+            assert_eq!(
+                geometry_safe_animation(&row, &BTreeSet::new()),
+                None,
+                "{raw}"
+            );
         }
         row.props.insert(
             "data-dui-execution-inline-style".into(),
             literal("color:red;animation-name:NONE"),
         );
-        assert_eq!(inactive_inline_animation(&row), Some("animation-name"));
+        assert_eq!(
+            geometry_safe_animation(&row, &BTreeSet::new()),
+            Some("animation-name")
+        );
     }
 
     fn xpath(element: &mut sm::Element, xpath: &str) {
@@ -6137,6 +6135,22 @@ mod tests {
                 "{missing:?}"
             );
         }
+    }
+
+    #[test]
+    fn box_failure_preserves_engine_diagnostics_without_releasing_geometry() {
+        let mut node = test_box("x", "input", 0., 0., 10., 10., vec![]);
+        node.unresolved.push("color: unknown".into());
+        assert_eq!(box_resolution_issue(Some(&node)), None);
+        node.unresolved.push("display: missing".into());
+        assert_eq!(
+            box_resolution_issue(Some(&node)),
+            Some("display is unresolved")
+        );
+        let reason = "replaced element size is unknown: missing intrinsic width";
+        node.unresolved[1] = reason.into();
+        assert_eq!(box_resolution_issue(Some(&node)), Some(reason));
+        assert!(display_unresolved(Some(&node)));
     }
 
     #[test]
@@ -6715,14 +6729,30 @@ mod tests {
 
     #[test]
     fn list_style_none_parses_as_no_marker_type_or_image() {
-        let (type_, image, _) = list_style_shorthand("none").expect("none shorthand");
-        let values = ListStyleValues { type_, image };
+        let mut values = ListStyleValues::initial();
+        assert!(apply_list_declaration(&mut values, "list-style", "none"));
         assert!(values.no_marker_contents_proven());
-        let (type_, image, _) = list_style_shorthand("inside none").expect("positioned none");
-        assert_eq!(type_.as_deref(), Some("none"));
-        assert_eq!(image.as_deref(), Some("none"));
-        let (_, image, _) = list_style_shorthand("none url(marker.png)").expect("image shorthand");
-        assert_ne!(image.as_deref(), Some("none"));
+        assert!(apply_list_declaration(
+            &mut values,
+            "list-style",
+            "none url(marker.png)"
+        ));
+        assert!(!values.no_marker_contents_proven());
+        assert!(apply_list_declaration(
+            &mut values,
+            "list-style-image",
+            "list-style:inside none;"
+        ));
+        assert!(values.no_marker_contents_proven());
+        assert!(apply_list_declaration(&mut values, "list-style", "decimal"));
+        assert_eq!(values.image.as_deref(), Some("none"));
+        assert_eq!(values.type_.as_deref(), Some("decimal"));
+        assert!(!values.no_marker_contents_proven());
+        assert!(!apply_list_declaration(
+            &mut values,
+            "list-style-image",
+            "list-style:var(--unknown)"
+        ));
     }
 
     #[test]
