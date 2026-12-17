@@ -63,7 +63,22 @@ fn parent_directory(path: &Path) -> Option<PathBuf> {
 pub(crate) fn read_font_asset(model_path: &Path, asset: &str) -> Option<Vec<u8>> {
     let (digest, extension) = font_asset_name_parts(asset)?;
     let path = parent_directory(model_path)?.join(asset);
-    let metadata = fs::symlink_metadata(&path).ok()?;
+    verified_bytes(&path, digest, extension)
+}
+
+/// Read the same bounded, content-addressed bytes for materialization and
+/// measurement. Never resolve a path from a URL or from a response filename.
+pub(crate) fn recorded_font(cache: &Path, asset: &str, size: u64) -> Option<Vec<u8>> {
+    let (digest, extension) = font_asset_name_parts(asset)?;
+    if size == 0 || size > MAX_FONT_BYTES {
+        return None;
+    }
+    verified_bytes(&cache.join("blobs").join(digest), digest, extension)
+        .filter(|data| data.len() as u64 == size)
+}
+
+fn verified_bytes(path: &Path, digest: &str, extension: &str) -> Option<Vec<u8>> {
+    let metadata = fs::symlink_metadata(path).ok()?;
     if !metadata.is_file() || metadata.len() > MAX_FONT_BYTES {
         return None;
     }
@@ -156,12 +171,7 @@ pub fn materialize_font_assets(
         let from_archive = archived.is_some();
         let Some(bytes) = archived.or_else(|| {
             let (_, size) = executed.iter().find(|(name, _)| name == &asset)?;
-            let (hash, ext) = font_asset_name_parts(&asset)?;
-            if *size > MAX_FONT_BYTES {
-                return None;
-            }
-            let bytes = dui_built_css::remote::cached_blob(hash).ok()??;
-            (*size == bytes.len() as u64 && font_magic_matches(ext, &bytes)).then_some(bytes)
+            recorded_font(&dui_built_css::remote::cache_root()?, &asset, *size)
         }) else {
             continue;
         };
