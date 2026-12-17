@@ -265,6 +265,12 @@ The load check rejects a different report inventory before starting. It compares
 
 Append `--map-rss` after the binary path to run four additional maps on fresh inputs. `workload.mapRssBytes` reports peak resident bytes for 10, 100 and 1,000 pages and one page with 10,000 items, using `/usr/bin/time` on macOS or GNU time on Linux. Missing or invalid readings abort this option. The peaks cover individual map commands. They exclude viewer sessions and cannot establish `normalPeakBytes` or `largePeakBytes`.
 
+Append `--viewer-session` to the same load command for an explicit desktop check on macOS or Linux. It opens the generated 10- and 1,000-page maps in separate headless Chromium profiles at 1440×920. This option is for verification only. Keep a single benchmark file per campaign.
+
+In each session, 12 synthetic pointer selections must reach a different card with the expected rendered text. Timing ends after the selected marker survives another animation frame. This measures selection on a loaded map, excluding cold navigation and physical display latency. Separate wheel and Ctrl-wheel traces each last at least 2 seconds. Count frames with changed horizontal position or scale over the entire interval, including stalls. Use the slowest rate across both maps. These are observed transform updates, not hardware presentation timestamps.
+
+`workload.session` retains the traces, browser version and RSS sampling details. From before navigation through interaction, sample the server and browser process trees together every 100 ms using `ps`. Report each session’s largest observed sum in bytes. Shared pages can count twice, and short spikes between samples can be missed. Missing samples or unconfirmed interactions abort collection. This check provides no independent pixel or safety evidence.
+
 ### Plan languages by path
 
 In a web manifest (`dui.json`), root-level `routeLocales` selects one language per exact pathname. It creates no routes. Query strings and fragments do not change the binding. Each value must be a language tag in `locales` if that list is nonempty. Unbound paths retain the usual language choices.

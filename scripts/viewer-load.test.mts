@@ -3,6 +3,7 @@ import test from "node:test";
 import { mkdtempSync, rmSync, symlinkSync, writeFileSync, renameSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { sessionBytes, motionFps } from "./viewer-session.mts";
 import { measureLoad, verifyLoad, mapPeakBytes, snapshotInputs } from "./viewer-load.mts";
 
 function fixture() {
@@ -87,4 +88,40 @@ test("input snapshots detect changed contents and replacements without following
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test("viewer RSS follows the two process trees, including nested and out-of-order children", () => {
+  const sample = "  10  1  100\n 23  22  40\n 12  10  60\n 22  20  30\n 20  1  200\n 9  1  999";
+  assert.equal(sessionBytes(sample, 10, 20), 430 * 1024);
+  for (const broken of [
+    "",
+    sample + "\njunk",
+    sample + "\n20 1 200",
+    sample.replace("20  1  200", "20 1 0"),
+    sample.replace("22  20", "22  9"),
+    sample.replace("10  1", "11 1"),
+  ])
+    assert.throws(() => sessionBytes(broken, 10, 20));
+});
+
+test("camera FPS counts changed transforms over all elapsed time and rejects idle or incomplete traces", () => {
+  const pan = [
+    { ms: 0, x: 1, zoom: 1 },
+    { ms: 20, x: 2, zoom: 1 },
+    { ms: 2000, x: 2, zoom: 1 },
+  ];
+  assert.equal(motionFps(pan, "pan"), 0.5);
+  assert.throws(() => motionFps(pan, "zoom"));
+  const zoom = pan.map((p) => ({ ...p, zoom: p.x }));
+  assert.equal(motionFps(zoom, "zoom"), 0.5);
+  assert.throws(() => motionFps(zoom, "pan"));
+  for (const bad of [
+    [],
+    pan.slice(0, 2),
+    pan.slice(1),
+    [...pan, pan[2]],
+    [pan[0], { ...pan[2], x: NaN }],
+    [pan[0], { ...pan[2], ms: Infinity }],
+  ])
+    assert.throws(() => motionFps(bad, "pan"));
 });

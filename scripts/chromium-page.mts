@@ -19,6 +19,7 @@ export function findChrome(): string {
 }
 
 export type ChromiumPage = {
+  pid: number;
   ws: WebSocket;
   call: (method: string, params?: Record<string, unknown>) => Promise<Record<string, unknown>>;
 };
@@ -111,7 +112,8 @@ export async function withChromiumPage<T>(verify: (page: ChromiumPage) => Promis
     await call("Page.enable");
 
     try {
-      return await verify({ ws, call });
+      if (!chrome.pid) throw Error("Missing Chromium process");
+      return await verify({ pid: chrome.pid, ws, call });
     } finally {
       ws.close();
     }
