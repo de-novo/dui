@@ -9,7 +9,7 @@ function requireProof(ok, reason) {
   if (!ok) throw new Error(reason);
 }
 
-function checkIntegrity(bytes, value) {
+export function checkIntegrity(bytes, value) {
   if (value === null) return;
   // Reject unsupported metadata. A weaker digest cannot rescue a stronger
   // mismatch, and multiple alternatives at the strongest level are allowed.

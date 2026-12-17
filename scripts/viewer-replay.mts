@@ -208,6 +208,23 @@ export function executionCause(reason: unknown, evidence?: unknown) {
   // Module messages can be thrown by application code. Only the worker's
   // structured loader evidence identifies a missing entry or import.
   if (typeof reason !== "string") return;
+  // New CLI reports identify the first failure independently from guest
+  // paths or diagnostic wording. Only legacy reports need the prefixes below.
+  if (
+    reason.startsWith(scriptEvidence) &&
+    evidence &&
+    typeof evidence === "object" &&
+    "primaryScriptBlocker" in evidence
+  ) {
+    const primary = evidence.primaryScriptBlocker;
+    if (
+      typeof primary === "string" &&
+      "scriptBlockers" in evidence &&
+      scriptBlockers(primary, evidence.scriptBlockers)
+    )
+      return primary;
+    return;
+  }
   const failure = ["execution-module-error", "execution-runtime-error"].find((code) =>
     reason.startsWith(code + ":"),
   );

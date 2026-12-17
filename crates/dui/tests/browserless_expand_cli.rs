@@ -3428,6 +3428,14 @@ fn static_document_script_blockers_are_structured_redacted_and_do_not_change_ord
             response["execution"]["evidence"]["scriptBlockers"], expected,
             "{response}"
         );
+        assert_eq!(
+            response["execution"]["evidence"]["primaryScriptBlocker"],
+            if scripts.contains("async") {
+                "script-order"
+            } else {
+                "script-file"
+            }
+        );
         if scripts.contains("async") {
             assert!(response["execution"]["reason"].as_str().is_some_and(|r| r.starts_with("execution-input-missing: static document script evidence is unsupported: an asynchronous")));
         }
@@ -3435,24 +3443,105 @@ fn static_document_script_blockers_are_structured_redacted_and_do_not_change_ord
 }
 
 #[test]
-fn static_document_deferred_classic_scripts_fail_closed() {
-    let directory = tempfile::tempdir().expect("tempdir");
+fn static_document_deferred_classics_follow_sync_scripts_and_precede_readiness() {
+    let dir = tempfile::tempdir().expect("fixture");
+    let root = dir.path();
     write_static_fixture(
-        directory.path(),
-        "document.querySelector('#tab').textContent = 'deferred script executed';",
-        r#"<script src="./site.js" defer></script>"#,
+        root,
+        r#"log.push(document.currentScript.id,document.readyState);
+           Promise.resolve().then(()=>Promise.resolve()).then(()=>log.push('micro'));"#,
+        r#"<script defer src="site.js" id="first"></script>
+           <script async defer>const log=[document.readyState];</script>
+           <script defer src="second.js" id="second"></script>
+           <script>
+             log.push('sync');
+             document.addEventListener('readystatechange',()=>log.push(document.readyState));
+             document.addEventListener('DOMContentLoaded',()=>log.push('dom'));
+             window.addEventListener('load',()=>document.getElementById('tab').textContent=log.join('/'));
+           </script>"#,
     );
-    let out = directory.path().join("static-deferred.json");
-    let (response, stderr) = run_static_expand(directory.path(), &out, &["--execute"]);
-    assert_eq!(response["status"], "ok", "{stderr} {response}");
-    assert_eq!(response["execution"]["status"], "execution-failed");
-    assert!(
-        response["execution"]["reason"]
-            .as_str()
-            .is_some_and(|reason| reason.contains("no proven execution order")),
-        "{}",
-        response["execution"]["reason"]
+    fs::write(root.join("static-project/second.js"),
+        "log.push(document.currentScript.id); document.currentScript.onload=()=>log.push('loaded');").expect("second script");
+    let out = root.join("out.json");
+    let report = root.join("report.json");
+    let (response, stderr) = run_static_expand(
+        root,
+        &out,
+        &[
+            "--execute",
+            "--execution-report",
+            report.to_str().expect("path"),
+        ],
     );
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{response} {stderr}"
+    );
+    let expanded = fs::read_to_string(out).expect("expanded");
+    assert_eq!(
+        expanded_text_by_id(&expanded, "index.html#document", "tab").as_deref(),
+        Some("loading/sync/interactive/first/interactive/micro/second/loaded/dom/complete")
+    );
+    let evidence = &read_expanded(&report)["documentScripts"];
+    assert_eq!(evidence["executedDeferredScriptCount"], 2);
+    assert_eq!(evidence["executedExternalScriptCount"], 2);
+    assert_eq!(evidence["executedInlineScriptCount"], 2);
+}
+
+#[test]
+fn static_document_deferred_classic_integrity_tracks_the_bytes_across_cache_hits() {
+    use base64::Engine;
+    use sha2::{Digest, Sha256};
+
+    let dir = tempfile::tempdir().expect("fixture");
+    let root = dir.path();
+    let code = "document.getElementById('tab').textContent='checked'";
+    let digest = base64::engine::general_purpose::STANDARD.encode(Sha256::digest(code));
+    write_static_fixture(
+        root,
+        code,
+        &format!(r#"<script defer src="site.js" integrity="sha256-{digest}"></script>"#),
+    );
+    let out = root.join("out.json");
+    let run = || run_static_expand(root, &out, &["--execute"]).0["execution"]["status"].clone();
+    assert_eq!(run(), "executed");
+    assert_eq!(run(), "executed");
+    fs::write(root.join("static-project/site.js"), format!("{code};")).expect("change bytes");
+    assert_eq!(run(), "execution-failed");
+}
+
+#[test]
+fn static_document_deferred_classics_reject_ambiguous_or_changed_inputs() {
+    for markup in [
+        r#"<script async defer src="site.js"></script>"#,
+        r#"<script>document.querySelector('#s').defer=true</script><script id="s" src="site.js"></script>"#,
+        r#"<script defer src="site.js"></script><script async src="site.js"></script>"#,
+        r#"<script type="module"></script><script defer src="site.js"></script>"#,
+        r#"<script defer src="https://example.invalid/site.js"></script>"#,
+        r#"<script defer src="missing.js"></script>"#,
+        r#"<script defer src="site.js" integrity="sha256-YQ=="></script>"#,
+        r#"<script defer src="site.js" charset="windows-1252"></script>"#,
+        r#"<script id="s" defer src="site.js"></script><script>document.querySelector('#s').removeAttribute('defer')</script>"#,
+        r#"<script id="s" defer src="site.js"></script><script>Promise.resolve().then(()=>document.querySelector('#s').src='other.js')</script>"#,
+        r#"<script id="s" defer src="site.js"></script><script>document.querySelector('#s').remove()</script>"#,
+    ] {
+        let dir = tempfile::tempdir().expect("fixture");
+        write_static_fixture(
+            dir.path(),
+            "document.querySelector('#tab').textContent='unexpected';",
+            markup,
+        );
+        let (response, stderr) =
+            run_static_expand(dir.path(), &dir.path().join("out.json"), &["--execute"]);
+        assert_eq!(
+            response["execution"]["status"], "execution-failed",
+            "{markup} {response} {stderr}"
+        );
+        assert_eq!(
+            response["execution"]["fallback"], "static-labelled",
+            "{markup}"
+        );
+    }
 }
 
 #[test]

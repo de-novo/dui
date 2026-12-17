@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Sandboxed browserless execution worker. Generic: project-specific bootstrap data is an explicit input.
-import { classicScriptUrl, executableClassicScript, recordedScripts } from './document-scripts.mjs';
+import { checkIntegrity, classicScriptUrl, executableClassicScript, recordedScripts } from './document-scripts.mjs';
 import { JSDOM, requestInterceptor } from 'jsdom';
 import parseDataUrl from 'data-urls';
 import { corsDecision, imageResponseDecision, mimeEssence, remoteBodyBytes } from './remote-rules.mjs';
@@ -7787,7 +7787,7 @@ async function linkInlineModule(mod, referrerFile) {
 
 const executedScripts = new WeakSet();
 const documentScriptFailures = [];
-const documentScriptCounts = { inline: 0, external: 0 };
+const documentScriptCounts = { inline: 0, external: 0, deferred: 0 };
 function runWithCurrentScript(script, source, filename, recorded = false) {
   const ownCurrentScript = Object.getOwnPropertyDescriptor(window.document, 'currentScript');
   Object.defineProperty(window.document, 'currentScript', {
@@ -7823,7 +7823,7 @@ function executeInlineScript(script) {
     if (documentScriptsMode) documentScriptFailures.push({ ...serialized, type: 'inline-script-error' });
   }
 }
-function executeExternalClassicScript(script, initialUrl, recorded) {
+function executeExternalClassicScript(script, initialUrl, recorded, deferred = false) {
   if (executedScripts.has(script) || !executableClassicScript(script)) return;
   executedScripts.add(script);
   const src = script.getAttribute('src') ?? '';
@@ -7846,10 +7846,17 @@ function executeExternalClassicScript(script, initialUrl, recorded) {
     return;
   }
   try {
+    let source = recorded?.source;
+    if (deferred) {
+      const bytes = readArtifact(file);
+      checkIntegrity(bytes, script.getAttribute('integrity'));
+      source = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    }
     network.answered.push(recorded
       ? { url: url.href, type: 'script', source: 'recorded-script', sha256: recorded.sha256 }
       : { url: url.href, type: 'script', source: 'local-file', file });
-    runWithCurrentScript(script, recorded?.source ?? readArtifact(file, 'utf8'), file, !!recorded);
+    runWithCurrentScript(script, source ?? readArtifact(file, 'utf8'), file, !!recorded);
+    if (deferred) documentScriptCounts.deferred += 1;
     documentScriptCounts.external += 1;
   } catch (error) {
     const serialized = serializeError(error, { type: 'script-error', src });
@@ -7866,6 +7873,56 @@ function readScriptRecord(name, limit) {
   const bytes = readArtifact(file);
   if (bytes.length !== info.size) throw new Error('script-size');
   return bytes;
+}
+// The sandbox finishes loading the shipped DOM and local CSS before guest
+// execution. Expose a virtual readiness sequence only for the ordered queue.
+// Each task boundary drains guest microtasks without advancing virtual timers.
+async function executeDeferredDocument(scripts, initialUrls, responses, deferred) {
+  const doc = window.document;
+  const requestFields = ['src', 'type', 'async', 'defer', 'nomodule', 'crossorigin',
+    'charset', 'integrity', 'attributionsrc'];
+  const signature = script => JSON.stringify(requestFields.map(name => script.getAttribute(name)));
+  const originals = new Map(scripts.map(script => [script, signature(script)]));
+  const reject = reason => documentScriptFailures.push({ type: 'external-script-unavailable', reason });
+  const ready = Object.getOwnPropertyDescriptor(doc, 'readyState');
+  let phase = 'loading';
+  Object.defineProperty(doc, 'readyState', { configurable: true, get: () => phase });
+  try {
+    for (const delayed of [false, true]) {
+      if (delayed) {
+        phase = 'interactive';
+        doc.dispatchEvent(new window.Event('readystatechange'));
+        await hostTaskBoundary();
+      }
+      for (const script of scripts) {
+        if (deferred.has(script) !== delayed) continue;
+        if (!script.isConnected || script.ownerDocument !== doc || signature(script) !== originals.get(script)) {
+          return reject('script-changed');
+        }
+        if (!executableClassicScript(script)) continue;
+        if (initialUrls.has(script)) {
+          executeExternalClassicScript(script, initialUrls.get(script), responses?.get(script), delayed);
+          if (documentScriptFailures.length) return;
+          await hostTaskBoundary();
+          script.dispatchEvent(new window.Event('load'));
+        } else {
+          executeInlineScript(script);
+          if (documentScriptFailures.length) return;
+        }
+        await hostTaskBoundary();
+      }
+    }
+    if (documentScriptCounts.deferred !== deferred.size) return reject('script-count');
+    doc.dispatchEvent(new window.Event('DOMContentLoaded', { bubbles: true }));
+    await hostTaskBoundary();
+    phase = 'complete';
+    doc.dispatchEvent(new window.Event('readystatechange'));
+    await hostTaskBoundary();
+    window.dispatchEvent(new window.Event('load'));
+  } finally {
+    if (ready) Object.defineProperty(doc, 'readyState', ready);
+    else delete doc.readyState;
+  }
 }
 function executeInitialClassicScripts() {
   const scripts = [...window.document.querySelectorAll('script')];
@@ -7895,8 +7952,26 @@ function executeInitialClassicScripts() {
       return;
     }
   }
+  if (documentScriptsMode) {
+    const external = [...initialUrls.keys()];
+    const deferred = new Set(external.filter(script => script.hasAttribute('defer')));
+    if (deferred.size !== (state._duiDeferredScripts ?? 0) ||
+        external.some(script => script.hasAttribute('async')) ||
+        (deferred.size && (scripts.some(script => script.getAttribute('type')?.trim().toLowerCase() === 'module') ||
+          [...deferred].some(script => responses?.has(script) || script.hasAttribute('charset') ||
+            script.hasAttribute('attributionsrc'))))) {
+      documentScriptFailures.push({ type: 'external-script-unavailable', reason: 'script-order-unproven' });
+      return;
+    }
+    if (deferred.size) return executeDeferredDocument(scripts, initialUrls, responses, deferred);
+  }
   for (const script of scripts) {
     const recorded = responses?.get(script);
+    if (documentScriptsMode && executableClassicScript(script) && script.hasAttribute('src') &&
+        (script.hasAttribute('async') || script.hasAttribute('defer'))) {
+      documentScriptFailures.push({ type: 'external-script-unavailable', reason: 'script-order-changed' });
+      return;
+    }
     if (recorded && (!script.isConnected || !script.hasAttribute('src') || !executableClassicScript(script) ||
         script.hasAttribute('async') || script.hasAttribute('defer') || script.hasAttribute('charset') ||
         script.hasAttribute('attributionsrc') || script.getAttribute('crossorigin')?.toLowerCase() !== 'anonymous' ||
@@ -8543,6 +8618,8 @@ try {
   // A bootstrap is explicit input, not a framework special case. Build tools that
   // emit hydration data can supply it here without changing the executor.
   if (bootstrapPath) {
+    // A bootstrap could replace a deferred request before the queue is bound.
+    if (documentScriptsMode && state._duiDeferredScripts) throw new Error('deferred-bootstrap-unproven');
     define('__browserlessState', state);
     window.eval(readArtifact(path.resolve(bootstrapPath), 'utf8', 'bootstrap'));
   }
@@ -8551,7 +8628,8 @@ try {
   // An archived document can start its entire client graph inside a
   // classic script. Its first mount may precede the next task boundary.
   if (archivedClassicBoot) observeMount();
-  executeInitialClassicScripts();
+  const pendingDocument = executeInitialClassicScripts();
+  if (pendingDocument) await pendingDocument;
   await memoryCheckpoint('document-scripts');
   let entries = [];
   if (entryOverride) {
@@ -8956,6 +9034,7 @@ const result = {
         ...(selectedSnapshot?.documentMutations ?? documentMutationEvidence()),
         executedInlineScriptCount: documentScriptCounts.inline,
         executedExternalScriptCount: documentScriptCounts.external,
+        ...(documentScriptCounts.deferred ? { executedDeferredScriptCount: documentScriptCounts.deferred } : {}),
         failures: documentScriptFailures,
       }
     : undefined,

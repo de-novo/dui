@@ -308,6 +308,10 @@ CLI 对该快照应用构建后的样式级联和共享布局引擎。`deliveryT
 
 在静态 HTML 中，解析器插入的经典脚本以该脚本之前、非惰性标记中的第一个 `<base href>` 为基准解析 `src`。后面的基准地址不影响先前的请求。文档 URL 仍决定源和路由。如果先执行的脚本在文件加载前更改了解析后的 URL，查看器会保留带标记的静态回退视图。文件缺失时不会在 `dist/` 下再次查找。
 
+静态 HTML 含本地外部经典脚本的 [`defer`](https://html.spec.whatwg.org/multipage/scripting.html#attr-script-defer) 时，工作进程从已解析的完整 DOM 和可用的本地样式表开始。在 `loading` 状态下运行同步脚本，忽略内联经典脚本的调度属性。在 `interactive` 状态下按文档顺序执行延迟脚本，处理各脚本的微任务，然后派发 `DOMContentLoaded`，转为 `complete` 并向窗口派发 `load`。此过程不模拟流式解析，也不在脚本之间推进虚拟计时器。报告中的 `executedDeferredScriptCount` 计入外部脚本总数。外部经典脚本含 `async`、延迟脚本与模块或显式引导脚本混用、待处理请求发生变化、完整性或 UTF-8 校验失败时，保留带标记的静态回退视图。脚本执行本身不能证明生成元素的身份。
+
+脚本请求受阻时，`execution.evidence.primaryScriptBlocker` 记录最先发现的原因，`scriptBlockers` 列出经去重和排序的全部原因。覆盖率工具检查首个原因是否在列表中，仅对旧报告使用消息前缀。
+
 对于带 `crossorigin="anonymous"` 的跨源同步经典脚本，可信的构建方可提供随该构建记录的公开 HTTPS 响应。在构建根目录下放置 `dui-scripts/<html-sha256>.json` 和 `dui-scripts/<body-sha256>.js`。占位符分别替换为原始 HTML 字节和传输解压后的响应正文字节的 SHA-256 小写十六进制摘要。每个含查询参数的完整解析 URL 记录一份响应。构建方为响应元数据负责。摘要校验一致性，不能证明发布者身份。
 
 ```json

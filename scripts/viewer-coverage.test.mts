@@ -499,6 +499,20 @@ test("CLI execution causes stay bounded, independent of untrusted script paths",
     "script src is outside the document origin: https://example.invalid/private; " +
     prefix +
     "an import map makes the module graph unproven";
+  const ordered = {
+    primaryScriptBlocker: "script-order",
+    scriptBlockers: ["script-file", "script-order"],
+  };
+  assert.equal(executionCause(prefix + "updated diagnostic", ordered), "script-order");
+  assert.equal(executionCause("unrelated " + reason, ordered), undefined);
+  for (const invalid of [
+    { ...ordered, primaryScriptBlocker: "script-origin" },
+    { ...ordered, primaryScriptBlocker: "unsafe", scriptBlockers: ["unsafe"] },
+    { ...ordered, scriptBlockers: ["script-order", "script-order"] },
+    { primaryScriptBlocker: "script-order" },
+  ]) {
+    assert.equal(executionCause(reason, invalid), undefined);
+  }
   assert.equal(executionCause(reason), "script-origin");
   assert.equal(
     executionCause(
