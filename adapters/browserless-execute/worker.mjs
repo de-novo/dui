@@ -2074,6 +2074,7 @@ const layoutMeasurements = (() => {
       lookups: Array.isArray(value.lookups) ? value.lookups : [],
       readTime: value.readTime,
       rectanglePaths: value.rectanglePaths,
+      followRectangleReads: value.followRectangleReads === true,
       movedMetrics: value.movedMetrics,
       movedIntersections: value.movedIntersections,
       probeTexts: value.probeTexts,
@@ -2401,6 +2402,7 @@ let readTimeSnapshot;
 let readTimeTarget;
 let capturingReadTime = false;
 const rectanglePaths = new Set(layoutMeasurements.rectanglePaths ?? []);
+let recoveredRectangle = false;
 // Reading a real box can make a virtualized list mount more children.
 // This set schedules work only. It never supplies coordinates.
 const measuredParents = new WeakSet();
@@ -2707,9 +2709,18 @@ function rectangleLookup(element, api) {
     return liveMetric(element, found);
   }
   const wasMeasured = boxLookupsAligned && previousLookup?.measuredAtRead && previousLookup.xpath === found.key;
+  // A script that threw on its first unknown rectangle can now reach a
+  // second read. Only the independent retry can schedule it. The same
+  // snapshot and lookup budgets apply, and no prior geometry is reused.
+  if (layoutMeasurements.followRectangleReads && recoveredRectangle &&
+      api === 'getBoundingClientRect' && !found.box && !capturingReadTime &&
+      rectanglePaths.size < 256 && boxLookups[found.lookupIndex]) {
+    rectanglePaths.add(found.key);
+  }
   if (liveResizeEnabled && rectanglePaths.has(found.key) && (!found.box || wasMeasured) && !capturingReadTime) {
     const box = currentRectangle(element, found.key);
     if (box || wasMeasured) {
+      if (box && api === 'getBoundingClientRect') recoveredRectangle = true;
       if (boxLookups[found.lookupIndex]) boxLookups[found.lookupIndex].measuredAtRead = true;
       return { ...found, box, readTime: box ? true : undefined };
     }
