@@ -6868,7 +6868,7 @@ fn retry_document_rectangles(
     let path = dir.path().join("rectangles.json");
     fs::write(
         &path,
-        serde_json::to_vec(&json!({"rectanglePaths": sites})).ok()?,
+        serde_json::to_vec(&json!({"rectanglePaths": sites, "followRectangleReads": true})).ok()?,
     )
     .ok()?;
     let mut measured = BTreeSet::new();
@@ -6912,7 +6912,21 @@ fn retry_document_rectangles(
         && measured == sites
         && live_rectangles_confirmed(output, &sites)
     {
-        return result.ok().map(|(output, model)| (output, model, sites));
+        // Successful live reads can reach new sites after the original throw.
+        // Carry their paths, never their coordinates, into final verification.
+        let mut required = sites.clone();
+        required.extend(
+            output
+                .pointer("/measurementReads/lookups")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter(|entry| entry["measuredAtRead"] == true)
+                .filter_map(|entry| entry["xpath"].as_str().map(str::to_owned)),
+        );
+        if required.len() <= 256 {
+            return result.ok().map(|(output, model)| (output, model, required));
+        }
     }
     // Preserve the original failure. Summarize only the independent attempt,
     // without exposing its DOM, script messages, addresses or geometry.

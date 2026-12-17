@@ -2145,6 +2145,68 @@ fn static_document_accessibility_metadata_cannot_authorize_other_additions() {
 }
 
 #[test]
+fn dependent_rectangle_reads_need_fresh_evidence_for_each_path() {
+    for (second, repeats, success) in [
+        ("width:97px", 1, true),
+        ("width:97px;zoom:2", 1, false),
+        ("width:97px", 7, false),
+    ] {
+        let dir = tempfile::tempdir().expect("dir");
+        write_static_fixture(
+            dir.path(),
+            &format!(
+                r#"
+            const ctx = document.getElementById('chart').getContext('2d');
+            const first = document.getElementById('first').getBoundingClientRect();
+            ctx.createLinearGradient(0,0,first.width,first.height);
+            const next = document.getElementById('second');
+            let second;
+            for (let i = 0; i < {repeats}; i++) {{
+                next.style.height = (first.height + 7 + i) + 'px';
+                second = next.getBoundingClientRect();
+                ctx.createLinearGradient(0,0,second.width,second.height);
+            }}
+            document.getElementById('tab').textContent='Measured '+first.width+' '+second.width+' '+second.height;
+            "#
+            ),
+            &format!(
+                r#"<style>#first{{width:123px;height:41px}} #second{{{second}}}</style><div id="first"><canvas id="chart"></canvas></div><div id="second"></div><script src="./site.js"></script>"#
+            ),
+        );
+        let out = dir.path().join("out.json");
+        let report = dir.path().join("report.json");
+        let (response, stderr) = run_static_expand(
+            dir.path(),
+            &out,
+            &[
+                "--execute",
+                "--execution-report",
+                report.to_str().expect("path"),
+            ],
+        );
+        let raw = read_expanded(&report);
+        if success {
+            assert_eq!(
+                response["execution"]["status"], "executed",
+                "{stderr} {response}"
+            );
+            assert_eq!(raw["layoutBridge"]["recoveredRectangleSites"], 2);
+            let root = expanded_root(&out, "index.html#document");
+            assert_eq!(
+                expanded_text(find_element_by_tag(&root, "button").expect("tab")),
+                "Measured 123 97 48"
+            );
+        } else {
+            assert_eq!(response["execution"]["status"], "execution-failed");
+            if repeats > 6 {
+                assert_eq!(raw["layoutBridge"]["rectangleRetry"]["snapshots"], 6);
+            }
+            assert!(raw["layoutBridge"].get("recoveredRectangleSites").is_none());
+        }
+    }
+}
+
+#[test]
 fn static_document_retries_script_failures_only_with_live_finite_rectangles() {
     for (css, extra, recovered) in [
         ("#panel {width:124px;height:52px}", "", true),
