@@ -109,6 +109,7 @@ pub fn materialize_font_assets(
         return outcome;
     };
     let mut names = BTreeSet::new();
+    let mut executed = BTreeSet::new();
     for face in model
         .get("documentStyle")
         .and_then(|document| document.get("fontFaces"))
@@ -124,13 +125,44 @@ pub fn materialize_font_assets(
         {
             if let Some(asset) = source.get("asset").and_then(Value::as_str) {
                 names.insert(asset.to_owned());
+                if source["kind"] == "external"
+                    && face["screenEvidence"]["status"] == "applies"
+                    && let Some((hash, _)) = font_asset_name_parts(asset)
+                    && source["sha256"] == hash
+                    && model
+                        .pointer("/executedDocument/remoteResources")
+                        .and_then(Value::as_array)
+                        .into_iter()
+                        .flatten()
+                        .any(|r| {
+                            r["kind"] == "font"
+                                && r["sha256"] == hash
+                                && r["url"] == source["url"]
+                                && r["finalUrl"] == source["retrievedUrl"]
+                                && r["accessControlAllowOrigin"] == "*"
+                                && r["bytes"] == source["bytes"]
+                        })
+                    && let Some(size) = source["bytes"].as_u64()
+                {
+                    executed.insert((asset.to_owned(), size));
+                }
             }
         }
     }
     let mut total = 0u64;
     let mut written = BTreeSet::new();
     for asset in names {
-        let Some(bytes) = read_font_asset(model_path, &asset) else {
+        let archived = read_font_asset(model_path, &asset);
+        let from_archive = archived.is_some();
+        let Some(bytes) = archived.or_else(|| {
+            let (_, size) = executed.iter().find(|(name, _)| name == &asset)?;
+            let (hash, ext) = font_asset_name_parts(&asset)?;
+            if *size > MAX_FONT_BYTES {
+                return None;
+            }
+            let bytes = dui_built_css::remote::cached_blob(hash).ok()??;
+            (*size == bytes.len() as u64 && font_magic_matches(ext, &bytes)).then_some(bytes)
+        }) else {
             continue;
         };
         total = total.saturating_add(bytes.len() as u64);
@@ -138,7 +170,9 @@ pub fn materialize_font_assets(
             break;
         }
         outcome.linked += 1;
-        if destination != archive && write_asset(&destination, &asset, &bytes).is_some() {
+        if (!from_archive || destination != archive)
+            && write_asset(&destination, &asset, &bytes).is_some()
+        {
             written.insert(asset);
         }
     }

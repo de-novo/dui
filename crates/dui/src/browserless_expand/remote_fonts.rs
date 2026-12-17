@@ -1,0 +1,435 @@
+//! Bind remote font rules to the selected execution, including maps made offline.
+//! A preloaded response alone is never evidence that its owner applies here.
+use super::{FontSheetApplicability, font_family_norm, font_sheet_applicability, sha256_hex};
+use dui_built_css::remote;
+use dui_core::source_model::{self as sm, RemoteResource, RemoteResourceKind};
+use serde_json::{Map, Value};
+use std::collections::BTreeSet;
+use url::Url;
+
+fn one<'a>(
+    records: &'a [RemoteResource],
+    kind: RemoteResourceKind,
+    url: &str,
+) -> Option<&'a RemoteResource> {
+    let mut found = records.iter().filter(|r| r.kind == kind && r.url == url);
+    let r = found.next()?;
+    (found.next().is_none() && r.url.starts_with("https://") && r.final_url.starts_with("https://"))
+        .then_some(r)
+}
+
+// Only a leading, unconditional import can establish ownership. A suffix such
+// as supports(), layer() or a media list requires separate application proof.
+fn leading_imports(css: &str) -> Vec<String> {
+    if !css.contains("@import") {
+        return vec![];
+    }
+    let Ok(parsed) = dui_css::StylesheetFile::parse("owner.css", css.to_owned()) else {
+        return vec![];
+    };
+    let mut result = vec![];
+    let mut cursor = 0;
+    for import in dui_css::fonts::scan_fonts(&parsed).imports {
+        let start = import.location.start as usize;
+        let end = import.location.end as usize;
+        let Some(mut gap) = css.get(cursor..start) else {
+            break;
+        };
+        while let Some(rest) = gap
+            .trim_start()
+            .strip_prefix("/*")
+            .and_then(|s| s.split_once("*/"))
+            .map(|p| p.1)
+        {
+            gap = rest;
+        }
+        if !gap.trim().is_empty() {
+            break;
+        }
+        let Some(arg) = css
+            .get(start..end)
+            .and_then(|s| s.strip_prefix("@import"))
+            .and_then(|s| s.strip_suffix(';'))
+            .map(str::trim)
+        else {
+            break;
+        };
+        let raw = arg
+            .strip_prefix("url(")
+            .and_then(|s| s.strip_suffix(')'))
+            .map(str::trim)
+            .unwrap_or(arg);
+        if raw == format!("'{}'", import.url)
+            || raw == format!("\"{}\"", import.url)
+            || (raw == import.url && raw != arg)
+        {
+            result.push(import.url);
+        }
+        cursor = end;
+    }
+    result
+}
+
+fn source(src: &str, base: &Url, records: &[RemoteResource]) -> Option<sm::FontSource> {
+    let entries = dui_css::fonts::parse_font_src(src);
+    let [(Some(raw), format)] = entries.as_slice() else {
+        return None;
+    };
+    // Reject extra functions and unsupported hints instead of dropping them.
+    let (token, rest) = src.trim().strip_prefix("url(")?.split_once(')')?;
+    let matches_token = |token: &str, expected: &str| {
+        token == expected || token == format!("'{expected}'") || token == format!("\"{expected}\"")
+    };
+    if !matches_token(token.trim(), raw)
+        || match format.as_deref() {
+            None => !rest.trim().is_empty(),
+            Some(hint) => !rest
+                .trim()
+                .strip_prefix("format(")
+                .and_then(|s| s.strip_suffix(')'))
+                .is_some_and(|arg| matches_token(arg.trim(), hint)),
+        }
+    {
+        return None;
+    }
+    let url = base.join(raw).ok()?;
+    let font = one(records, RemoteResourceKind::Font, url.as_str())?;
+    if font.access_control_allow_origin.as_deref() != Some("*")
+        || font.bytes == 0
+        || font.bytes > remote::MAX_FONT_BYTES
+    {
+        return None;
+    }
+    let (ext, hint) = crate::remote_resources::font_container(font)?;
+    if format
+        .as_deref()
+        .is_some_and(|s| !s.eq_ignore_ascii_case(hint))
+    {
+        return None;
+    }
+    Some(sm::FontSource::External {
+        url: font.url.clone(),
+        format: format.clone(),
+        asset: Some(format!("asset-{}.{ext}", font.sha256)),
+        sha256: Some(font.sha256.clone()),
+        bytes: Some(font.bytes),
+        retrieved_url: Some(font.final_url.clone()),
+        license: None,
+    })
+}
+
+fn append(
+    model: &mut sm::SourceModel,
+    records: &[RemoteResource],
+    url: &str,
+    body: &str,
+    media: Option<String>,
+) {
+    let Some(sheet) = one(records, RemoteResourceKind::Stylesheet, url) else {
+        return;
+    };
+    if sheet.bytes != body.len() as u64
+        || sheet.sha256 != sha256_hex(body.as_bytes())
+        || sheet
+            .content_type
+            .as_deref()
+            .map(remote::mime_essence)
+            .as_deref()
+            != Some("text/css")
+    {
+        return;
+    }
+    let Ok(base) = Url::parse(&sheet.final_url) else {
+        return;
+    };
+    // Identical CSS served from different locations can resolve relative URLs differently.
+    let owner = sha256_hex(url.as_bytes());
+    let path = format!("browserless-runtime-stylesheet/remote-{owner}.css");
+    let Ok(file) = dui_css::StylesheetFile::parse(&path, body.to_owned()) else {
+        return;
+    };
+    let index = match model.files.binary_search_by(|f| f.path.cmp(&path)) {
+        Ok(i) if model.files[i].sha256 == sheet.sha256 => None,
+        Ok(_) => return,
+        Err(i) => Some(i),
+    };
+    let rules = dui_css::fonts::scan_fonts(&file).faces;
+    if rules.len() > 256 {
+        return;
+    }
+    let mut added = false;
+    for rule in rules {
+        let Some(text) = body.get(rule.location.start as usize..rule.location.end as usize) else {
+            continue;
+        };
+        if !text
+            .split_once('{')
+            .is_some_and(|(name, _)| name.trim().eq_ignore_ascii_case("@font-face"))
+        {
+            continue;
+        }
+        let d = rule.descriptors;
+        if !d.keys().all(|key| {
+            matches!(
+                key.as_str(),
+                "font-family"
+                    | "src"
+                    | "font-weight"
+                    | "font-style"
+                    | "font-stretch"
+                    | "font-display"
+                    | "unicode-range"
+            )
+        }) {
+            continue;
+        }
+        let Some(family) = d
+            .get("font-family")
+            .map(|s| font_family_norm(s))
+            .filter(|s| !s.is_empty())
+        else {
+            continue;
+        };
+        let Some(source) = d.get("src").and_then(|s| source(s, &base, records)) else {
+            continue;
+        };
+        let faces = &mut model
+            .document_style
+            .get_or_insert_with(Default::default)
+            .font_faces;
+        let id = format!("{path}#font-face-{:010}", rule.start);
+        if faces.iter().any(|f| {
+            f.id == id
+                || (f.stylesheet.as_deref() == Some(url)
+                    && f.stylesheet_sha256.as_ref() == Some(&sheet.sha256)
+                    && f.family == family
+                    && f.style.as_ref() == d.get("font-style")
+                    && f.weight.as_ref() == d.get("font-weight")
+                    && f.stretch.as_ref() == d.get("font-stretch")
+                    && f.unicode_range.as_ref() == d.get("unicode-range")
+                    && f.display.as_ref() == d.get("font-display")
+                    && f.screen_evidence
+                        .as_ref()
+                        .is_some_and(|e| e.status == sm::FontFaceScreenApplicability::Applies)
+                    && f.sources.as_slice() == std::slice::from_ref(&source))
+        }) {
+            continue;
+        }
+        faces.push(sm::FontFace {
+            id,
+            family,
+            style: d.get("font-style").cloned(),
+            weight: d.get("font-weight").cloned(),
+            stretch: d.get("font-stretch").cloned(),
+            display: d.get("font-display").cloned(),
+            unicode_range: d.get("unicode-range").cloned(),
+            stylesheet: Some(url.to_owned()),
+            stylesheet_sha256: Some(sheet.sha256.clone()),
+            screen_evidence: Some(sm::FontFaceScreenEvidence {
+                status: sm::FontFaceScreenApplicability::Applies,
+                media: media.clone(),
+                owner_has_event_handler: None,
+                reason: None,
+            }),
+            sources: vec![source],
+            origin: sm::Origin::Syntax,
+            location: rule.location,
+        });
+        added = true;
+    }
+    if added {
+        if let Some(i) = index {
+            model.files.insert(
+                i,
+                sm::SourceFile {
+                    path,
+                    language: sm::Language::Css,
+                    sha256: sheet.sha256.clone(),
+                    imports: vec![],
+                },
+            );
+        }
+        if let Some(doc) = &mut model.document_style {
+            doc.font_faces.sort_by(|a, b| a.id.cmp(&b.id));
+        }
+    }
+}
+
+pub(super) fn bind(
+    model: &mut sm::SourceModel,
+    execution: &Value,
+    remote: &Map<String, Value>,
+    records: &[RemoteResource],
+    width: f64,
+    height: f64,
+) {
+    if !records.iter().any(|r| r.kind == RemoteResourceKind::Font) {
+        return;
+    }
+    let mut seen = BTreeSet::new();
+    for owner in execution["stylesheets"].as_array().into_iter().flatten() {
+        if owner["runtimeModified"] == true
+            || font_sheet_applicability(owner, width, Some(height), None)
+                != FontSheetApplicability::Applies
+        {
+            continue;
+        }
+        let Some(css) = owner["cssText"].as_str() else {
+            continue;
+        };
+        let media = owner["media"].as_str().map(str::to_owned);
+        if owner["source"] == "remote-resource"
+            && let Some(url) = owner["resolvedHref"].as_str()
+            && seen.insert(url.to_owned())
+        {
+            append(model, records, url, css, media.clone());
+        }
+        for url in leading_imports(css) {
+            let Some(response) = remote.get(&url) else {
+                continue;
+            };
+            if response["status"] == "fetched"
+                && let Some(body) = response["body"].as_str()
+                && seen.insert(url.clone())
+            {
+                append(model, records, &url, body, media.clone());
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+    const SHEET: &str = "https://style.invalid/demo.css";
+    const CSS: &str =
+        "@font-face {font-family:'Fixture'; font-weight:400; src:url(a.ttf) format('truetype');}";
+
+    fn records() -> Vec<RemoteResource> {
+        [
+            (
+                SHEET,
+                "https://static.invalid/css/demo.css",
+                RemoteResourceKind::Stylesheet,
+                "text/css",
+                CSS.as_bytes(),
+            ),
+            (
+                "https://static.invalid/css/a.ttf",
+                "https://fonts.invalid/a.ttf",
+                RemoteResourceKind::Font,
+                "font/ttf",
+                b"\0\x01\0\0test",
+            ),
+        ]
+        .into_iter()
+        .map(|(url, final_url, kind, mime, bytes)| {
+            let sha256 = sha256_hex(bytes);
+            RemoteResource {
+                url: url.into(),
+                final_url: final_url.into(),
+                kind,
+                content_type: Some(mime.into()),
+                access_control_allow_origin: Some("*".into()),
+                asset: format!("remote-{sha256}"),
+                sha256,
+                bytes: bytes.len() as u64,
+                fetched_at: "2026-01-01T00:00:00Z".into(),
+            }
+        })
+        .collect()
+    }
+
+    fn run(owner: Value, records: &[RemoteResource]) -> sm::SourceModel {
+        let mut model: sm::SourceModel = serde_json::from_value(json!({"schemaVersion":1,
+            "extractor":{"name":"test","version":"0"},"files":[],"screens":[],"components":[]}))
+        .expect("fixture");
+        let execution = json!({"stylesheets":[owner,owner]});
+        let responses =
+            Map::from_iter([(SHEET.to_owned(), json!({"status":"fetched","body":CSS}))]);
+        bind(&mut model, &execution, &responses, records, 390., 844.);
+        sm::validate(&model).expect("model still valid");
+        model
+    }
+
+    fn direct() -> Value {
+        json!({"source":"remote-resource","kind":"link","resolvedHref":SHEET,"status":"readable","cssText":CSS})
+    }
+
+    #[test]
+    fn exact_active_link_and_leading_import_resolve_relative_to_final_sheet_url() {
+        for owner in [
+            direct(),
+            json!({"status":"readable","cssText":format!("/* header */ @import url(\"{SHEET}\"); body{{margin:0}}")}),
+        ] {
+            let records = records();
+            let model = run(owner, &records);
+            assert_eq!(model.files.len(), 1);
+            let faces = model.document_style.expect("document").font_faces;
+            assert_eq!(faces.len(), 1);
+            assert_eq!(faces[0].family, "Fixture");
+            assert_eq!(
+                faces[0].stylesheet_sha256.as_ref(),
+                Some(&records[0].sha256)
+            );
+            assert_eq!(faces[0].location.file, model.files[0].path);
+            let sm::FontSource::External {
+                asset,
+                retrieved_url,
+                ..
+            } = &faces[0].sources[0]
+            else {
+                panic!("remote")
+            };
+            assert_eq!(
+                asset.as_ref(),
+                Some(&format!("asset-{}.ttf", records[1].sha256))
+            );
+            assert_eq!(retrieved_url.as_ref(), Some(&records[1].final_url));
+        }
+    }
+
+    #[test]
+    fn cached_responses_cannot_activate_ineligible_owners() {
+        for (name, value) in [
+            ("disabled", json!(true)),
+            ("runtimeModified", json!(true)),
+            ("status", json!("failed")),
+            ("media", json!("print")),
+            ("media", json!("(min-width: 900px)")),
+            ("source", json!("declared-resource")),
+            ("cssText", json!(format!("{CSS} "))),
+        ] {
+            let mut owner = direct();
+            owner[name] = value;
+            assert!(run(owner, &records()).document_style.is_none(), "{name}");
+        }
+        for css in [
+            format!("@import '{SHEET}' print;"),
+            format!("p{{}}@import url({SHEET});"),
+            format!("@import url({SHEET}) supports(display:flex);"),
+            format!("/* @import url({SHEET}); */"),
+        ] {
+            assert!(
+                run(json!({"status":"readable","cssText":css}), &records())
+                    .document_style
+                    .is_none()
+            );
+        }
+    }
+
+    #[test]
+    fn missing_ambiguous_disallowed_or_mismatched_fonts_stay_unbound() {
+        let mut data = records();
+        assert!(run(direct(), &data[..1]).document_style.is_none());
+        data.push(data[1].clone());
+        assert!(run(direct(), &data).document_style.is_none());
+        data.pop();
+        data[1].access_control_allow_origin = None;
+        assert!(run(direct(), &data).document_style.is_none());
+        data[1].access_control_allow_origin = Some("*".into());
+        data[1].content_type = Some("font/woff".into());
+        assert!(run(direct(), &data).document_style.is_none());
+    }
+}

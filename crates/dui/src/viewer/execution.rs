@@ -475,6 +475,17 @@ fn execute_work(work: &ExecutionWork, cancel: &Arc<AtomicBool>, files: &mut Hash
         &model_path,
         &work.asset_root,
     );
+    if failed.is_none()
+        && expanded_model
+            .pointer("/executedDocument/remoteResources")
+            .is_some()
+    {
+        crate::expand_font_assets::materialize_font_assets(
+            &expanded_model,
+            &model_path,
+            Some(&work.asset_root.join("expanded.json")),
+        );
+    }
     let verification = if failed.is_some() {
         None
     } else {
