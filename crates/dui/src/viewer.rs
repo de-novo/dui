@@ -618,7 +618,7 @@ fn send_response_with(
     let _ = stream.flush();
 }
 
-fn send_json(stream: &mut TcpStream, status: u16, body: &Value) {
+fn send_json(stream: &mut TcpStream, status: u16, body: &impl serde::Serialize) {
     let bytes = serde_json::to_vec(body).unwrap_or_else(|_| b"{}".to_vec());
     send_response(
         stream,

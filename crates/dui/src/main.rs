@@ -726,9 +726,6 @@ fn expand_command_with_os_language(
         &execute,
         execute.enabled.then_some(&expand_options),
     )?;
-    // The prepared model owns the selected tree. Avoid retaining several
-    // full typed copies while materializing its JSON and diagnostic report.
-    drop(model);
     let prepared = match execution_preparation.expanded.take() {
         Some(prepared) => prepared,
         None => browserless_expand::PreparedExpansion::Expanded(
@@ -736,7 +733,11 @@ fn expand_command_with_os_language(
                 .map_err(|e| failure(3, &e.to_string()))?,
         ),
     };
+    // Static and cached preparations borrow the input until expansion.
+    let execution_failure = execution_preparation.failure;
+    let execution_evidence = execution_preparation.evidence;
     drop(execution_preparation.model);
+    drop(model);
     let (mut output, expanded_report, typed_cascade) = match prepared {
         browserless_expand::PreparedExpansion::Expanded(expanded) => {
             let model = expanded_json::Document::new(expanded.model)
@@ -753,13 +754,10 @@ fn expand_command_with_os_language(
             (expanded_json::Document::cached(model), report, None)
         }
     };
-    if let Some(reason) = execution_preparation.failure.as_deref() {
+    if let Some(reason) = execution_failure.as_deref() {
         browserless_expand::label_fallback(&mut output.metadata, reason);
     } else if execute.enabled {
-        browserless_expand::label_success(
-            &mut output.metadata,
-            execution_preparation.evidence.as_ref(),
-        );
+        browserless_expand::label_success(&mut output.metadata, execution_evidence.as_ref());
     }
     if let Some(parent) = out_path
         .and_then(Path::parent)
@@ -800,8 +798,8 @@ fn expand_command_with_os_language(
             "status": "ok",
             "component": component,
             "output": out_path,
-            "execution": execution_preparation.failure.as_ref().map_or_else(
-                || if execute.enabled { json!({"status":"executed","evidence":execution_preparation.evidence,"verification":browserless_expand::executed_verification(&output.metadata)}) } else { json!({"status":"off"}) },
+            "execution": execution_failure.as_ref().map_or_else(
+                || if execute.enabled { json!({"status":"executed","evidence":execution_evidence,"verification":browserless_expand::executed_verification(&output.metadata)}) } else { json!({"status":"off"}) },
                 |reason| {
                     let mut entry = json!({"status":"execution-failed","reason":reason,"fallback":"static-labelled"});
                     // A resource limit says nothing about the model: the same input completes
@@ -810,7 +808,7 @@ fn expand_command_with_os_language(
                     if let Some(limit) = dui_render_browserless::budget::resource_limit_of(reason) {
                         entry["resourceLimit"] = json!(limit);
                     }
-                    if let Some(evidence) = execution_preparation.evidence.as_ref() {
+                    if let Some(evidence) = execution_evidence.as_ref() {
                         entry["evidence"] = evidence.clone();
                     }
                     entry

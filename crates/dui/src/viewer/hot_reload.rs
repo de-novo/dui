@@ -1,6 +1,6 @@
 //! Source watching and incremental source-model updates for the embedded viewer. This module
 //! never writes to the immutable run archive and never starts an app host, browser or emulator.
-use super::execution::ExecutionService;
+use super::execution::{ExecutionModel, ExecutionService};
 use crate::tsx_map;
 use dui_core::source_model::{Node, SourceModel};
 use dui_lang_typescript::{
@@ -43,13 +43,37 @@ struct Inner {
     executions: ExecutionService,
 }
 
+// Keep the immutable snapshot alive through serialization without converting
+// the model to a second, untyped JSON tree under the watcher lock.
+pub(crate) struct HotResponse {
+    fields: Value,
+    model: Option<Arc<ExecutionModel>>,
+}
+
+impl serde::Serialize for HotResponse {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        #[derive(serde::Serialize)]
+        struct Wire<'a> {
+            #[serde(flatten)]
+            fields: &'a Value,
+            #[serde(skip_serializing_if = "Option::is_none")]
+            model: Option<&'a SourceModel>,
+        }
+        Wire {
+            fields: &self.fields,
+            model: self.model.as_ref().map(|model| model.source()),
+        }
+        .serialize(serializer)
+    }
+}
+
 struct HotState {
     source_edit_ns: u128,
     revision: u64,
     status_revision: u64,
     watch_status: &'static str,
     reason: Option<String>,
-    model: Arc<SourceModel>,
+    model: Arc<ExecutionModel>,
     nodes: Vec<Value>,
     edges: Vec<Value>,
     discovery: Value,
@@ -575,7 +599,7 @@ impl HotSession {
                 status_revision: 0,
                 watch_status: "starting",
                 reason: None,
-                model: Arc::clone(&archive_model),
+                model: ExecutionModel::new(Arc::clone(&archive_model)),
                 nodes: archive_nodes,
                 edges: archive_edges,
                 discovery: archive_discovery,
@@ -598,9 +622,12 @@ impl HotSession {
         since: Option<u64>,
         status_since: Option<u64>,
         wait: bool,
-    ) -> Value {
+    ) -> HotResponse {
         let Ok(mut guard) = self.inner.state.lock() else {
-            return json!({"status":"error","reason":"watch-state-poisoned"});
+            return HotResponse {
+                fields: json!({"status":"error","reason":"watch-state-poisoned"}),
+                model: None,
+            };
         };
         self.inner.client_active_until_ms.store(
             now_millis() + CLIENT_ACTIVITY_GRACE.as_millis() as u64,
@@ -619,7 +646,10 @@ impl HotSession {
                     break;
                 };
                 let Ok((next, timeout)) = self.inner.changed.wait_timeout(guard, remaining) else {
-                    return json!({"status":"error","reason":"watch-state-poisoned"});
+                    return HotResponse {
+                        fields: json!({"status":"error","reason":"watch-state-poisoned"}),
+                        model: None,
+                    };
                 };
                 guard = next;
                 if timeout.timed_out() {
@@ -643,11 +673,9 @@ impl HotSession {
                     .and_then(|patch| patch["baseRevision"].as_u64())
                     != Some(since)
         });
-        if since.is_none() || stale_client {
+        let snapshot = since.is_none() || stale_client;
+        if snapshot {
             body["kind"] = json!("snapshot");
-            if let Ok(model) = serde_json::to_value(guard.model.as_ref()) {
-                body["model"] = model;
-            }
             body["graph"] = json!({
                 "nodes":guard.nodes,
                 "edges":guard.edges,
@@ -664,14 +692,17 @@ impl HotSession {
         if let Some(patch) = &guard.graph_patch {
             body["graphPatch"] = patch.clone();
         }
-        body
+        HotResponse {
+            fields: body,
+            model: snapshot.then(|| Arc::clone(&guard.model)),
+        }
     }
 
     pub(crate) fn execution_service(&self) -> ExecutionService {
         self.inner.executions.clone()
     }
 
-    pub(crate) fn execution_snapshot(&self) -> Option<(u64, Arc<SourceModel>, u128)> {
+    pub(crate) fn execution_snapshot(&self) -> Option<(u64, Arc<ExecutionModel>, u128)> {
         self.inner.state.lock().ok().map(|state| {
             (
                 state.revision,
@@ -1061,7 +1092,7 @@ fn watch_loop(
                         state.status_revision += 1;
                         state.watch_status = "ready";
                         state.reason = None;
-                        state.model = Arc::clone(&model);
+                        state.model = ExecutionModel::new(Arc::clone(&model));
                         state.nodes = nodes;
                         state.edges = edges;
                         state.discovery = discovery;
@@ -1084,8 +1115,8 @@ fn watch_loop(
                         state.reason = None;
                         // The archive may predate the watcher. The first extraction still publishes
                         // the current source as a patch relative to that immutable baseline.
-                        if state.revision == 0 && state.model.as_ref() != previous.as_ref() {
-                            state.model = Arc::clone(&previous);
+                        if state.revision == 0 && state.model.source() != previous.as_ref() {
+                            state.model = ExecutionModel::new(Arc::clone(&previous));
                         }
                     });
                 }
@@ -1206,7 +1237,7 @@ fn watch_loop(
                         state.status_revision += 1;
                         state.watch_status = "ready";
                         state.reason = None;
-                        state.model = Arc::clone(&model);
+                        state.model = ExecutionModel::new(Arc::clone(&model));
                         state.nodes = projection.nodes;
                         state.edges = projection.edges;
                         state.discovery = projection.discovery;
@@ -1588,6 +1619,27 @@ mod tests {
         assert!(super::dependency_structure_changed(
             &before, &after, &changed
         ));
+    }
+
+    #[test]
+    fn response_serializes_the_captured_model_only_for_snapshots() {
+        let model = Arc::new(model(vec![], vec![]));
+        let fields = json!({"kind":"snapshot","revision":2,"graph":{"nodes":[],"edges":[]}});
+        let response = HotResponse {
+            fields: fields.clone(),
+            model: Some(ExecutionModel::new(Arc::clone(&model))),
+        };
+        let mut expected = fields;
+        expected["model"] = serde_json::to_value(model.as_ref()).expect("model");
+        assert_eq!(serde_json::to_value(response).expect("snapshot"), expected);
+        for kind in ["patch", "unchanged"] {
+            let fields = json!({"kind":kind,"revision":3});
+            let response = HotResponse {
+                fields: fields.clone(),
+                model: None,
+            };
+            assert_eq!(serde_json::to_value(response).expect("metadata"), fields);
+        }
     }
 
     #[test]
