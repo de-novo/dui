@@ -603,6 +603,60 @@
       "category": "paint",
       "spec": "CSS Text Decoration Module Level 3 §4 (text-shadow): text shadows are painted and do not affect layout."
     },
+    "clip-rule": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Masking 1 §6.2 (clip-rule): selects the interior of a clipping shape without changing CSS box dimensions."
+    },
+    "fill-rule": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "SVG 2 §13.4.2 (fill-rule): selects the interior of a painted shape without changing CSS box dimensions."
+    },
+    "fill-opacity": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "SVG 2 §13.4.3 (fill-opacity): sets the alpha of interior paint without changing CSS box dimensions."
+    },
+    "stroke-opacity": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "SVG 2 §13.5.2 (stroke-opacity): sets the alpha of the stroke without changing its extent without changing CSS box dimensions."
+    },
+    "paint-order": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "SVG 2 §13.8 (paint-order): orders fill, stroke and marker painting without changing CSS box dimensions."
+    },
+    "color-interpolation": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "SVG 2 §13.9 (color-interpolation): chooses the interpolation color space without changing CSS box dimensions."
+    },
+    "stop-color": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "SVG 2 §14.2.4.2 (stop-color): specifies a gradient stop color without changing CSS box dimensions."
+    },
+    "stop-opacity": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "SVG 2 §14.2.4.2 (stop-opacity): sets a gradient stop alpha without changing CSS box dimensions."
+    },
+    "forced-color-adjust": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Color Adjustment 1 §3.2 (forced-color-adjust): controls use of the forced color palette without changing CSS box dimensions."
+    },
     "fill": {
       "affectsPaint": true,
       "affectsLayout": false,
@@ -772,6 +826,12 @@
       "affectsLayout": false,
       "category": "paint",
       "spec": "CSS 2.1 §11.1.2 (clip): specifies the visible portion of an absolutely positioned element; clipping changes painting and overflow visibility, not the element's CSS boxes or layout."
+    },
+    "mask-type": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Masking 1 §9.2 (mask-type): selects luminance or alpha for a mask source without changing CSS box dimensions."
     },
     "mask": {
       "affectsPaint": true,

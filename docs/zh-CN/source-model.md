@@ -160,7 +160,7 @@ JSX 展开具名外部输入或有界条件对象时，组件实例通过 `propS
 
 无浏览器客户端和 Web 验证渲染器将请求的宽度和高度用作虚拟屏幕的 CSS 像素尺寸。对于已执行的布局，级联可据此判断以像素表示的 `device-width` 和 `device-height`，包括带 `min-` 和 `max-` 前缀的形式。执行器的 `screen.width`、`screen.height` 和简单的 `matchMedia` 比较使用相同的尺寸。仅凭静态视口无法确定设备屏幕尺寸。其他单位和不支持的逻辑在级联中保持未确定状态。
 
-变量替换后，显式网格轨道中的 `calc()` 可以计算同单位长度的和与差。不同单位的运算仍未确定。已知无效的字面量（如 `overflow: none`）在两个轴参与级联竞争之前被排除。等待替换的声明仍参与竞争。对于尺寸独立确定且两个轴都裁剪的外层 SVG，仅描边端点和连接样式不会导致周围布局失去证明。图形边界和变换依赖仍需单独的证据。
+变量替换后，显式网格轨道中的 `calc()` 可以计算同单位长度的和与差。不同单位的运算仍未确定。已知无效的字面量（如 `overflow: none`）在两个轴参与级联竞争之前被排除。等待替换的声明仍参与竞争。对于尺寸独立确定且两个轴都裁剪的外层 SVG，仅描边端点、连接样式、斜接限制和虚线模式不会导致周围布局失去证明。图形边界和变换依赖仍需单独的证据。未解析的绕组规则、绘制不透明度、绘制顺序、渐变颜色、遮罩解释和颜色调整仍会降低绘制可信度。这些属性不影响无关的 CSS 盒测量。
 
 `measurementReads.nonFiniteDimensions` 最多记录 32 次向自定义属性写入 `NaNpx` 或 `Infinityrem` 等疑似非有限尺寸的 `setProperty` 调用。有限的字符串检查会略过带引号、含转义或过长的输入，不判断 CSS 是否有效。每条记录包含 `property`、调用时的读取次数（`afterRead`）、最近一次非有限响应的读取序号（`precedingNonFiniteRead`，从 1 开始，无则为 `null`），以及在所选快照中能匹配内联声明时的 `snapshotXpath`。额外匹配次数记入 `truncated`。仅凭顺序无法证明哪次读取导致写入，也无法证明该值在层叠中获胜。选择较早的快照时会排除之后的写入、观察和响应。
 
@@ -510,7 +510,7 @@ TypeScript 适配器可以用确定性的示例数据初始化查询槽位。它
 
 ## 6. 样式
 
-当无浏览器 HTML 布局只使用估算的字形前进宽度时，编译后唯一胜出的 `font-optical-sizing: auto | none`、`font-synthesis: style | weight | none` 或标准 `text-rendering` 关键字不会给估算增加不确定性。使用归档字形前进宽度时，这些声明仍未得到验证。正常词间距不增加额外宽度。对于 `hyphens: none | manual`，还必须确认整个子树的文本已知且不含软连字符 (U+00AD)。后代元素的覆盖声明单独检查。自动断字和可能出现的列表标记仍未得到验证。原始声明会保留。这些测量不能验证浏览器像素。
+当无浏览器 HTML 布局只使用估算的字形前进宽度时，编译后唯一胜出的 `font-optical-sizing: auto | none`、`text-spacing-trim: space-all`、`text-autospace: no-autospace`、`font-synthesis: style | weight | none` 或标准 `text-rendering` 关键字不会给估算增加不确定性。使用归档字形前进宽度时，这些声明仍未得到验证。正常词间距不增加额外宽度。对于 `hyphens: none | manual`，还必须确认整个子树的文本已知且不含软连字符 (U+00AD)。后代元素的覆盖声明单独检查。自动断字和可能出现的列表标记仍未得到验证。原始声明会保留。这些测量不能验证浏览器像素。
 
 展开阶段在子元素继承之前，将编译后的 `text-wrap`、`text-wrap-mode` 与 `white-space` 一起参与层叠，确定换行模式。现有的 `whiteSpace` 值同时表达两种效果。例如，`nowrap` 将 `normal` 变为 `nowrap`，将 `pre-wrap` 变为 `pre`，同时保留空白字符的处理方式。当 `text-wrap: balance` 或 `text-wrap: pretty` 简写声明胜出时，换行模式重置为 `wrap`。除非纯文本叶元素禁止换行，否则保留未建模的断行样式证据。在该简写声明胜出的普通水平块中，若完整的字面文本位于一行且没有溢出，DOM 测量无需选择断行位置。此判断采用布局引擎估算的字符宽度。根据 [CSS Text 4](https://drafts.csswg.org/css-text-4/#valdef-text-wrap-style-balance)，`balance` 在不超过 5 行时保持行数。对于单一样式、直接作为子节点的 ASCII 文本，若 2–5 行完整显示，实测各行高度相同且符合显式行高，总和等于内容高度，并且没有溢出或分栏，测量桥也可确定块尺寸。该平衡检查无法确定具体断行位置或嵌套文本的几何信息。遇到参与竞争的 `white-space-collapse` 或无法用一个关键字表达的组合（如 `pre-line` 与 `nowrap`）时，保留未建模的证据。
 
