@@ -300,6 +300,17 @@ fn show_json_file(path: &Path) -> Reply {
     Ok(json!({ "__rawStdout": pretty }))
 }
 
+fn failed_execution_summary(reason: &str, evidence: Option<&Value>, fallback: &str) -> Value {
+    let mut entry = json!({"status":"execution-failed","reason":reason,"fallback":fallback});
+    if let Some(limit) = dui_render_browserless::budget::resource_limit_of(reason) {
+        entry["resourceLimit"] = json!(limit);
+    }
+    if let Some(evidence) = evidence {
+        entry["evidence"] = evidence.clone();
+    }
+    entry
+}
+
 fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
     expand_command_with_os_language(tail, os_language::preferred_language)
 }
@@ -320,6 +331,7 @@ fn expand_command_with_os_language(
     let mut out_path: Option<&Path> = None;
     let mut cascade_report_path: Option<&Path> = None;
     let mut omit_expansion_report = false;
+    let mut omit_static_fallback = false;
     let mut media = dui_expand::MediaEnvironment::default();
     let mut cli_language: Option<String> = None;
     let mut cli_resources: Vec<(String, dui_expand::ResourceAvailability)> = Vec::new();
@@ -373,6 +385,8 @@ fn expand_command_with_os_language(
                     .parse::<f64>()
                     .map_err(|_| failure(2, "invalid --font-size"))?,
             );
+        } else if arg == "--omit-static-fallback" {
+            omit_static_fallback = true;
         } else if arg == "--omit-expansion-report" {
             omit_expansion_report = true;
         } else if arg == "--out" {
@@ -561,6 +575,17 @@ fn expand_command_with_os_language(
             ));
         }
     }
+    if omit_static_fallback
+        && (!execute.enabled
+            || !omit_expansion_report
+            || out_path.is_none()
+            || cascade_report_path.is_some())
+    {
+        return Err(failure(
+            2,
+            "--omit-static-fallback requires --execute, --out and --omit-expansion-report, without --cascade-report",
+        ));
+    }
     if omit_expansion_report && out_path.is_none() {
         return Err(failure(2, "--omit-expansion-report requires --out"));
     }
@@ -726,6 +751,16 @@ fn expand_command_with_os_language(
         &execute,
         execute.enabled.then_some(&expand_options),
     )?;
+    // Offline proof collection needs the execution evidence, never the
+    // substitute model. Leave existing outputs untouched on rejection.
+    if omit_static_fallback && let Some(reason) = execution_preparation.failure.as_deref() {
+        return Ok(json!({
+            "status": "execution-failed",
+            "component": component,
+            "output": null,
+            "execution": failed_execution_summary(reason, execution_preparation.evidence.as_ref(), "omitted"),
+        }));
+    }
     let prepared = match execution_preparation.expanded.take() {
         Some(prepared) => prepared,
         None => browserless_expand::PreparedExpansion::Expanded(
@@ -809,19 +844,7 @@ fn expand_command_with_os_language(
             "output": out_path,
             "execution": execution_failure.as_ref().map_or_else(
                 || if execute.enabled { json!({"status":"executed","evidence":execution_evidence,"verification":browserless_expand::executed_verification(&output.metadata)}) } else { json!({"status":"off"}) },
-                |reason| {
-                    let mut entry = json!({"status":"execution-failed","reason":reason,"fallback":"static-labelled"});
-                    // A resource limit says nothing about the model: the same input completes
-                    // inside its budget. Name it, so a reader never compares the fallback as a
-                    // model change.
-                    if let Some(limit) = dui_render_browserless::budget::resource_limit_of(reason) {
-                        entry["resourceLimit"] = json!(limit);
-                    }
-                    if let Some(evidence) = execution_evidence.as_ref() {
-                        entry["evidence"] = evidence.clone();
-                    }
-                    entry
-                },
+                |reason| failed_execution_summary(reason, execution_evidence.as_ref(), "static-labelled"),
             ),
             "materializedImages": {
                 "linked": materialized.linked,

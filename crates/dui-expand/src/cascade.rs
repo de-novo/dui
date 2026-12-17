@@ -3151,24 +3151,43 @@ pub(crate) fn media_state(
             }
         }
     }
-    // A comma joins complete media queries with OR. Only split flat, single-feature
-    // alternatives so commas in functions and unknown logical structure stay opaque.
+    // A comma joins complete queries with OR. Keep nested functions and
+    // unsupported logical structure opaque. Evaluate each conjunct separately
+    // so repeated constraints on the same axis cannot overwrite one another.
     if condition.query.contains(',')
         && condition.unsupported == [format!("media-logic:{}", condition.query)]
     {
         let mut result = Tri::No;
         let mut reasons = Vec::new();
         for arm in condition.query.split(',').map(str::trim) {
-            let Some(inner) = arm.strip_prefix('(').and_then(|s| s.strip_suffix(')')) else {
-                return (Tri::Maybe, condition.unsupported.clone());
-            };
-            if inner.contains(['(', ')']) || inner.is_empty() {
-                return (Tri::Maybe, condition.unsupported.clone());
+            let normalized = arm
+                .split_ascii_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ")
+                .to_ascii_lowercase();
+            let features = [
+                "only screen and ",
+                "only all and ",
+                "screen and ",
+                "all and ",
+            ]
+            .iter()
+            .find_map(|prefix| normalized.strip_prefix(prefix))
+            .unwrap_or(&normalized);
+            let mut state = Tri::Yes;
+            for term in features.split(" and ") {
+                let Some(inner) = term.strip_prefix('(').and_then(|s| s.strip_suffix(')')) else {
+                    return (Tri::Maybe, condition.unsupported.clone());
+                };
+                if inner.contains(['(', ')']) || inner.trim().is_empty() {
+                    return (Tri::Maybe, condition.unsupported.clone());
+                }
+                let feature = dui_css::cascade::media_condition(term);
+                let (part, evidence) = media_state(&feature, viewport, color_scheme);
+                state = state.and(part);
+                reasons.extend(evidence);
             }
-            let feature = dui_css::cascade::media_condition(arm);
-            let (state, evidence) = media_state(&feature, viewport, color_scheme);
             result = result.or(state);
-            reasons.extend(evidence);
         }
         if result != Tri::Maybe {
             reasons.clear();
@@ -11104,6 +11123,42 @@ mod tests {
             "not all and (min-width:calc(10px + 1em))",
         ] {
             assert_eq!(evaluate(query, Some(390.0)), Tri::Maybe, "{query}");
+        }
+    }
+
+    #[test]
+    fn flat_media_lists_evaluate_whole_screen_conjunctions() {
+        let matches = |query: &str, width| {
+            let condition = dui_css::cascade::media_condition(query);
+            let viewport = crate::Viewport {
+                width,
+                height: Some(840.),
+                initial_font_size: 16.,
+                color_scheme: None,
+                media: Default::default(),
+            };
+            media_state(&condition, Some(viewport), None).0
+        };
+        let list = "ONLY screen and (min-width: 40em) and (max-width: 61em), (max-width: 500px)";
+        assert_eq!(matches(list, 390.), Tri::Yes);
+        assert_eq!(matches(list, 580.), Tri::No);
+        assert_eq!(matches(list, 640.), Tri::Yes);
+        assert_eq!(matches(list, 976.), Tri::Yes);
+        assert_eq!(matches(list, 1240.), Tri::No);
+        assert_eq!(
+            matches(
+                "(min-width: 900px) and (min-width: 400px), (max-width: 200px)",
+                600.
+            ),
+            Tri::No
+        );
+        for query in [
+            "(min-width: 100px), (width: min(20px,30px))",
+            "screen and (max-width: 700px) and bad, (max-width: 400px)",
+            "(max-width: 200px), (unknown-feature: fast)",
+            "(max-width: 700px),",
+        ] {
+            assert_eq!(matches(query, 600.), Tri::Maybe, "{query}");
         }
     }
 

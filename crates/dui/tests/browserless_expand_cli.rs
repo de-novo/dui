@@ -385,6 +385,55 @@ fn compact_expansion_requires_output_and_preserves_labelled_failure() {
     assert!(details.is_file());
 }
 
+#[test]
+fn verification_only_expansion_skips_only_the_rejected_output() {
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_fixture(root, "throw new Error('rejected');");
+    let out = root.join("out.json");
+    let details = root.join("details.json");
+    let flags = [
+        "--execute",
+        "--omit-expansion-report",
+        "--omit-static-fallback",
+        "--execution-report",
+        details.to_str().expect("path"),
+    ];
+    for invalid in [
+        vec![flags[2]],
+        vec![flags[0], flags[2]],
+        vec![flags[1], flags[2]],
+        vec![flags[0], flags[1], flags[2], "--cascade-report", "bad.json"],
+    ] {
+        let (response, _) = run_expand(root, &out, &invalid);
+        assert!(
+            response["reason"]
+                .as_str()
+                .is_some_and(|r| r.contains("--omit-static-fallback"))
+        );
+    }
+    fs::write(&out, "previous model").expect("prior output");
+    let (rejected, stderr) = run_expand(root, &out, &flags);
+    assert_eq!(
+        rejected["status"], "execution-failed",
+        "{stderr} {rejected}"
+    );
+    assert_eq!(rejected["execution"]["status"], "execution-failed");
+    assert_eq!(rejected["execution"]["fallback"], "omitted");
+    assert!(rejected["execution"]["reason"].is_string());
+    assert!(rejected["output"].is_null());
+    assert_eq!(fs::read(&out).expect("previous"), b"previous model");
+    assert!(details.is_file());
+    write_fixture(root, successful_script());
+    let (accepted, stderr) = run_expand(root, &out, &flags);
+    assert_eq!(
+        accepted["execution"]["status"], "executed",
+        "{stderr} {accepted}"
+    );
+    assert_eq!(accepted["status"], "ok");
+    assert!(read_expanded(&out)["components"].is_array());
+}
+
 fn successful_script() -> &'static str {
     r#"
 const main = document.createElement('main');
@@ -3440,6 +3489,62 @@ fn static_document_script_blockers_are_structured_redacted_and_do_not_change_ord
             assert!(response["execution"]["reason"].as_str().is_some_and(|r| r.starts_with("execution-input-missing: static document script evidence is unsupported: an asynchronous")));
         }
     }
+}
+
+#[test]
+fn static_document_sync_classics_observe_readiness_and_apply_load_styles_once() {
+    let dir = tempfile::tempdir().expect("fixture");
+    let root = dir.path();
+    write_static_fixture(
+        root,
+        r#"const phases = [document.readyState];
+           document.currentScript.onload = () => phases.push("external");
+           Promise.resolve().then(() => phases.push("micro"));
+           document.addEventListener("DOMContentLoaded", () => phases.push(document.readyState));
+           window.addEventListener("load", () => {
+             phases.push(document.readyState);
+             const tab = document.getElementById("tab");
+             tab.style.display = "none";
+             tab.textContent = phases.join("/");
+           });"#,
+        r#"<style>#tab { display: flex }</style>
+           <script src="site.js"></script><script>phases.push("inline")</script>"#,
+    );
+    let out = root.join("out.json");
+    let (response, stderr) = run_static_expand(root, &out, &["--execute"]);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{response} {stderr}"
+    );
+    let expanded = fs::read_to_string(&out).expect("model");
+    assert_eq!(
+        expanded_text_by_id(&expanded, "index.html#document", "tab").as_deref(),
+        Some("loading/micro/external/inline/interactive/complete")
+    );
+    let tree = expanded_root(&out, "index.html#document");
+    let tab = element_with_id(&tree, "tab").expect("load target");
+    let display = style_entries(tab, "display");
+    assert_eq!(display.len(), 1);
+    assert_eq!(display[0]["value"]["value"], "none", "{display:?}");
+    assert_eq!(display[0]["from"]["syntax"], "inline");
+}
+
+#[test]
+fn static_document_sync_microtask_cannot_change_a_pending_script() {
+    let dir = tempfile::tempdir().expect("fixture");
+    let root = dir.path();
+    write_static_fixture(
+        root,
+        "document.title='stale'",
+        r#"<script>
+         Promise.resolve().then(()=>document.getElementById('next').removeAttribute('src'));
+       </script><script id="next" src="site.js"></script>"#,
+    );
+    let (response, stderr) = run_static_expand(root, &root.join("out.json"), &["--execute"]);
+    assert_eq!(
+        response["execution"]["status"], "execution-failed",
+        "{response} {stderr}"
+    );
 }
 
 #[test]

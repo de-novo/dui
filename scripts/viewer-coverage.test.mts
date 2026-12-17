@@ -1294,6 +1294,89 @@ echo '{"execution":{"status":"executed"}}'
   assert.throws(() => stylesheetSnapshot(cache), /stylesheet cache/);
 });
 
+function archivedFont(cache: string, url: string, data: Buffer, changes = {}) {
+  const sha256 = createHash("sha256").update(data).digest("hex");
+  const blob = join(cache, "blobs", sha256);
+  const name = createHash("sha256")
+    .update("remote-resource-v1\n" + url)
+    .digest("hex");
+  const entry = join(cache, "entries", name + ".json");
+  writeFileSync(blob, data);
+  writeFileSync(
+    entry,
+    JSON.stringify({
+      version: 1,
+      url,
+      finalUrl: url,
+      status: 200,
+      accessControlAllowOrigin: "*",
+      bytes: data.length,
+      sha256,
+      contentType: "font/woff2",
+      ...changes,
+    }),
+  );
+  return { blob, entry };
+}
+
+test("offline fonts bind the campaign and each staged copy retains the reviewed bytes", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "viewer-font-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const { cache, entry, blob } = cssFixture(root);
+  const before = stylesheetSnapshot(cache);
+  const data = Buffer.alloc(48);
+  data.write("wOF2");
+  const font = archivedFont(cache, "https://static.invalid/type.woff2", data);
+  const snapshot = stylesheetSnapshot(cache);
+  assert.notEqual(before.hash, snapshot.hash);
+  assert.equal(snapshot.hash, digest(cache));
+  writeFileSync(font.blob, "changed");
+  const staged = snapshot.stage(root);
+  assert.equal(digest(staged), snapshot.hash);
+  assert.throws(() => stylesheetSnapshot(cache), /stylesheet cache/);
+  writeFileSync(font.blob, data);
+  rmSync(entry);
+  rmSync(blob);
+  assert.throws(() => stylesheetSnapshot(cache), /stylesheet cache/);
+});
+
+test("offline font records require matching signatures, URL, origin policy and response size", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "viewer-font-evidence-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const { cache } = cssFixture(root);
+  const data = Buffer.alloc(48);
+  data.write("wOF2");
+  const url = "https://static.invalid/font.woff2";
+  for (const [address, changes] of [
+    [url, { contentType: "font/woff" }],
+    [url, { bytes: 1 }],
+    [url, { accessControlAllowOrigin: null }],
+    [url, { finalUrl: "https://other.invalid/font.woff2" }],
+    ["http://static.invalid/f", {}],
+    ["https://editor@static.invalid/f", {}],
+    ["https://static.invalid/f#part", {}],
+  ] as const) {
+    const { entry } = archivedFont(cache, address, data, changes);
+    assert.throws(() => stylesheetSnapshot(cache), /stylesheet cache/);
+    rmSync(entry);
+  }
+  archivedFont(cache, url, data);
+  archivedFont(cache, url + "?alias", data, { contentType: "text/css" });
+  assert.throws(() => stylesheetSnapshot(cache), /stylesheet cache/);
+});
+
+test("each font URL consumes its budget even when URLs share a blob", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "viewer-font-alias-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const { cache } = cssFixture(root);
+  const data = Buffer.alloc(4 * 1024 * 1024);
+  data.write("wOF2");
+  for (let n = 0; n < 6; n++) archivedFont(cache, "https://static.invalid/f" + n, data);
+  assert.equal(stylesheetSnapshot(cache).hash, digest(cache));
+  archivedFont(cache, "https://static.invalid/overflow", data);
+  assert.throws(() => stylesheetSnapshot(cache), /stylesheet cache/);
+});
+
 test("reject malformed, unrelated, symlinked or oversized stylesheet responses", (t) => {
   const root = mkdtempSync(join(tmpdir(), "viewer-css-invalid-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
