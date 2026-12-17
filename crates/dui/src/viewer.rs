@@ -12,7 +12,7 @@ use std::{
     net::{Ipv4Addr, TcpListener, TcpStream},
     path::{Path, PathBuf},
     process::Command,
-    sync::{Arc, Mutex},
+    sync::{Arc, Mutex, OnceLock},
     thread,
     time::Duration,
 };
@@ -42,7 +42,7 @@ struct ViewerState {
     archive_images: BTreeMap<String, Arc<BTreeSet<String>>>,
     archive_graphs: BTreeMap<String, Arc<ArchiveGraph>>,
     audit_cache: BTreeMap<String, Value>,
-    hot_sessions: BTreeMap<String, hot_reload::HotSession>,
+    hot_sessions: HotSessions,
     execution_enabled: bool,
     execution_assets: tempfile::TempDir,
 }
@@ -611,6 +611,105 @@ fn send_json(stream: &mut TcpStream, status: u16, body: &impl serde::Serialize) 
     );
 }
 
+type SessionResult = Result<hot_reload::HotSession, (u16, &'static str)>;
+type SessionSlot = Arc<OnceLock<SessionResult>>;
+
+#[derive(Default)]
+struct HotSessions(BTreeMap<String, SessionSlot>);
+
+impl HotSessions {
+    fn reserve(&mut self, key: &str) -> SessionSlot {
+        Arc::clone(self.0.entry(key.to_owned()).or_default())
+    }
+
+    fn discard_failed(&mut self, key: &str, failed: &SessionSlot) {
+        // A late waiter must not evict a retry that already replaced its slot.
+        if self
+            .0
+            .get(key)
+            .is_some_and(|slot| Arc::ptr_eq(slot, failed))
+        {
+            self.0.remove(key);
+        }
+    }
+}
+
+fn start_hot_session(root: &Path) -> SessionResult {
+    let archive_model = {
+        let text = fs::read_to_string(root.join("source-model.json"))
+            .map_err(|_| (404, "source-model-unavailable"))?;
+        dui_core::source_model::SourceModel::from_json(&text)
+            .map_err(|_| (500, "invalid-archived-source-model"))?
+    };
+    let mut graph = read_optional_json(&root.join("graph.json")).unwrap_or_else(|| json!({}));
+    let report = read_optional_json(&root.join("report.json")).unwrap_or_else(|| json!({}));
+    let meta = read_optional_json(&root.join("snapshot.json"));
+    let project = resolve_project_path(meta.as_ref()).ok_or((404, "project-unavailable"))?;
+    let declared_entry = graph["sourceEntry"]
+        .as_str()
+        .or_else(|| report["sourceEntry"].as_str())
+        .map(PathBuf::from);
+    let inferred_entry = if crate::vue::is_vue_project(&project) {
+        Some(PathBuf::new())
+    } else {
+        declared_entry.or_else(|| {
+            let files: BTreeSet<&str> = archive_model
+                .screens
+                .iter()
+                .map(|screen| screen.location.file.as_str())
+                .collect();
+            if let [file] = files.iter().copied().collect::<Vec<_>>().as_slice() {
+                Some(PathBuf::from(file))
+            } else {
+                crate::tsx_map::entry(&project)
+                    .ok()
+                    .flatten()
+                    .and_then(|entry| {
+                        crate::tsx_map::project_relative_entry(&project, &entry).map(PathBuf::from)
+                    })
+            }
+        })
+    };
+    let declared_entries: Vec<PathBuf> = graph["sourceEntries"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(PathBuf::from)
+        .collect();
+    let entries = if declared_entries.is_empty() {
+        inferred_entry.clone().into_iter().collect::<Vec<_>>()
+    } else {
+        declared_entries
+    };
+    if entries.is_empty() {
+        return Err((404, "source-entry-unavailable"));
+    }
+    let nodes = graph
+        .get_mut("nodes")
+        .and_then(Value::as_array_mut)
+        .map(std::mem::take)
+        .unwrap_or_default();
+    let edges = graph
+        .get_mut("edges")
+        .and_then(Value::as_array_mut)
+        .map(std::mem::take)
+        .unwrap_or_default();
+    let discovery = graph
+        .get_mut("screenDiscovery")
+        .map(Value::take)
+        .unwrap_or_default();
+    Ok(hot_reload::HotSession::start(
+        project,
+        entries,
+        archive_model,
+        nodes,
+        edges,
+        discovery,
+        read_optional_json(&root.join("astro-source-state.json")),
+    ))
+}
+
 fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>) {
     let _ = stream.set_read_timeout(Some(Duration::from_secs(15)));
     let _ = stream.set_write_timeout(Some(Duration::from_secs(30)));
@@ -752,115 +851,27 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>) {
             );
             return;
         };
-        let existing_session = {
-            let Ok(guard) = state.lock() else {
+        let slot = {
+            let Ok(mut guard) = state.lock() else {
                 send_json(&mut stream, 500, &json!({"status":"error"}));
                 return;
             };
-            guard.hot_sessions.get(&run_key).cloned()
+            guard.hot_sessions.reserve(&run_key)
         };
-        let session = if let Some(session) = existing_session {
-            session
-        } else {
-            let Some(model_text) = fs::read_to_string(root.join("source-model.json")).ok() else {
-                send_json(
-                    &mut stream,
-                    404,
-                    &json!({"status":"error","reason":"source-model-unavailable"}),
-                );
-                return;
-            };
-            let archive_model = match dui_core::source_model::SourceModel::from_json(&model_text) {
-                Ok(model) => model,
-                Err(_) => {
-                    send_json(
-                        &mut stream,
-                        500,
-                        &json!({"status":"error","reason":"invalid-archived-source-model"}),
-                    );
-                    return;
+        // Parse and validate once, outside the server lock. A simultaneous poll
+        // and the first execution requests all wait for the same watcher.
+        let session = match slot.get_or_init(|| start_hot_session(&root)) {
+            Ok(session) => session,
+            Err((status, reason)) => {
+                if let Ok(mut guard) = state.lock() {
+                    guard.hot_sessions.discard_failed(&run_key, &slot);
                 }
-            };
-            let graph = read_optional_json(&root.join("graph.json")).unwrap_or_else(|| json!({}));
-            let report = read_optional_json(&root.join("report.json")).unwrap_or_else(|| json!({}));
-            let meta = read_optional_json(&root.join("snapshot.json"));
-            let Some(project) = resolve_project_path(meta.as_ref()) else {
                 send_json(
                     &mut stream,
-                    404,
-                    &json!({"status":"error","reason":"project-unavailable"}),
+                    *status,
+                    &json!({"status":"error","reason":reason}),
                 );
                 return;
-            };
-            let declared_entry = graph["sourceEntry"]
-                .as_str()
-                .or_else(|| report["sourceEntry"].as_str())
-                .map(PathBuf::from);
-            let inferred_entry = if crate::vue::is_vue_project(&project) {
-                Some(PathBuf::new())
-            } else {
-                declared_entry.or_else(|| {
-                    let files: BTreeSet<&str> = archive_model
-                        .screens
-                        .iter()
-                        .map(|screen| screen.location.file.as_str())
-                        .collect();
-                    if let [file] = files.iter().copied().collect::<Vec<_>>().as_slice() {
-                        Some(PathBuf::from(file))
-                    } else {
-                        crate::tsx_map::entry(&project)
-                            .ok()
-                            .flatten()
-                            .and_then(|entry| {
-                                crate::tsx_map::project_relative_entry(&project, &entry)
-                                    .map(PathBuf::from)
-                            })
-                    }
-                })
-            };
-            let declared_entries: Vec<PathBuf> = graph["sourceEntries"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter_map(Value::as_str)
-                .map(PathBuf::from)
-                .collect();
-            let entries = if declared_entries.is_empty() {
-                inferred_entry.clone().into_iter().collect::<Vec<_>>()
-            } else {
-                declared_entries
-            };
-            if entries.is_empty() {
-                send_json(
-                    &mut stream,
-                    404,
-                    &json!({"status":"error","reason":"source-entry-unavailable"}),
-                );
-                return;
-            }
-            let nodes = graph["nodes"].as_array().cloned().unwrap_or_default();
-            let edges = graph["edges"].as_array().cloned().unwrap_or_default();
-            let discovery = graph["screenDiscovery"].clone();
-            {
-                let Ok(mut guard) = state.lock() else {
-                    send_json(&mut stream, 500, &json!({"status":"error"}));
-                    return;
-                };
-                if let Some(session) = guard.hot_sessions.get(&run_key) {
-                    session.clone()
-                } else {
-                    let session = hot_reload::HotSession::start(
-                        project,
-                        entries,
-                        archive_model,
-                        nodes,
-                        edges,
-                        discovery,
-                        read_optional_json(&root.join("astro-source-state.json")),
-                    );
-                    guard.hot_sessions.insert(run_key.clone(), session.clone());
-                    session
-                }
             }
         };
         let since = query
@@ -1619,7 +1630,7 @@ pub fn serve(
         archive_images: BTreeMap::new(),
         archive_graphs: BTreeMap::new(),
         audit_cache: BTreeMap::new(),
-        hot_sessions: BTreeMap::new(),
+        hot_sessions: HotSessions::default(),
         execution_enabled,
         execution_assets,
     }));
@@ -1638,6 +1649,50 @@ pub fn serve(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn overlapping_session_requests_share_one_attempt_and_late_errors_cannot_evict_retries() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let mut sessions = HotSessions::default();
+        let first = sessions.reserve("first");
+        let other = sessions.reserve("other");
+        let starts = AtomicUsize::new(0);
+        thread::scope(|scope| {
+            for _ in 0..5 {
+                let slot = sessions.reserve("first");
+                let starts = &starts;
+                scope.spawn(move || {
+                    let result = slot.get_or_init(|| {
+                        starts.fetch_add(1, Ordering::SeqCst);
+                        Err((404, "source-model-unavailable"))
+                    });
+                    assert!(matches!(result, Err((404, "source-model-unavailable"))));
+                });
+            }
+        });
+        assert_eq!(starts.load(Ordering::SeqCst), 1);
+        assert!(other.get().is_none());
+        sessions.discard_failed("first", &first);
+        let retry = sessions.reserve("first");
+        assert!(retry.get().is_none());
+        sessions.discard_failed("first", &first);
+        assert!(Arc::ptr_eq(&sessions.reserve("first"), &retry));
+        assert!(Arc::ptr_eq(&sessions.reserve("other"), &other));
+    }
+
+    #[test]
+    fn session_start_preserves_missing_and_invalid_model_errors() {
+        let dir = tempfile::tempdir().expect("archive");
+        assert!(matches!(
+            start_hot_session(dir.path()),
+            Err((404, "source-model-unavailable"))
+        ));
+        fs::write(dir.path().join("source-model.json"), b"{}").expect("invalid archive");
+        assert!(matches!(
+            start_hot_session(dir.path()),
+            Err((500, "invalid-archived-source-model"))
+        ));
+    }
 
     #[test]
     fn source_archive_exposes_only_present_flat_media_without_loading_the_model() {
