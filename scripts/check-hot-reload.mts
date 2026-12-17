@@ -11,7 +11,7 @@ const home = join(root, "home");
 cpSync("fixtures/source-model", project, { recursive: true });
 execFileSync("mkdir", ["-p", home]);
 execFileSync("cargo", ["build", "-p", "dui", "--locked"], { stdio: "inherit" });
-const bin = join(process.cwd(), "target/debug/dui");
+const bin = join(process.env.CARGO_TARGET_DIR ?? join(process.cwd(), "target"), "debug/dui");
 const env = { ...process.env, HOME: home };
 const mapped = JSON.parse(
   execFileSync(bin, ["map", project, "--entry", "src/App.tsx"], { env, encoding: "utf8" }),
@@ -82,12 +82,21 @@ try {
       />Orders(?: hot \d+)?<\/h1>/,
       `>${marker}</h1>`,
     );
+    if (i === 0) {
+      // Exercise the gap between truncating an existing file and writing it.
+      writeFileSync(ordersPath, "");
+      await new Promise((resolve) => setTimeout(resolve, 8));
+    }
     writeFileSync(ordersPath, source);
     const written = performance.now();
     const result = await waitRevision(state.revision);
     // The write promise is synchronous in this test, so the timer starts at write completion and
     // ends when the viewer server's patched in-memory model is observable over HTTP.
     latencies.push(performance.now() - written);
+    assert.equal(result.hot.revision, state.revision + 1);
+    assert.ok(
+      JSON.stringify(result.hot.patch?.components?.upsert ?? []).includes(JSON.stringify(marker)),
+    );
     assert.deepEqual(result.hot.patch?.parsedFiles, ["src/Orders.tsx"]);
     assert.deepEqual(result.hot.patch?.changedFiles, ["src/Orders.tsx"]);
     assert.ok(result.hot.patch?.affectedScreens?.includes("route:/"));
