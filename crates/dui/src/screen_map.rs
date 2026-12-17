@@ -394,6 +394,7 @@ fn vite_discovery(project: &Path) -> Reply {
     )
     .map_err(io)?;
     let adapter = if crate::vue::is_vue_project(project) {
+        crate::vue::write_routes_module(work.path())?;
         include_str!(concat!(env!("OUT_DIR"), "/vue/discover.mjs"))
     } else {
         include_str!(concat!(env!("OUT_DIR"), "/vite/discover.mjs"))

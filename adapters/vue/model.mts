@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { basename, dirname, extname, join, resolve } from "node:path";
+import { generatedRoutes, screenRoutes, type RouteFact } from "./routes.mts";
 
 const [root] = process.argv.slice(2);
 const configPath = join(root, "dui.json");
@@ -12,7 +13,6 @@ const require = createRequire(join(app, "package.json"));
 
 type Any = any;
 type Location = { file: string; line: number; column: number; start: number; end: number };
-type RouteFact = { name: string; path: string; file?: string };
 type Binding = {
   name: string;
   kind: "component" | "value" | "unknown";
@@ -75,72 +75,11 @@ function loc(file: string, text: string, start: number, end = start): Location {
   const at = lineColumn(text, safeStart);
   return { file, line: at.line, column: at.column, start: safeStart, end: safeEnd };
 }
-function normalizePath(path: string) {
-  return path.startsWith("/") ? path : `/${path}`;
-}
-function isConcrete(path: string) {
-  return !path.includes("[") && !path.includes(":") && !path.includes("*");
-}
-function routeFileForName(name: string): string | undefined {
-  if (name === "/") return "src/pages/index.vue";
-  const clean = name.replace(/\/+$/, "");
-  const parts = clean.split("/").filter(Boolean);
-  if (!parts.length) return undefined;
-  const last = parts.at(-1)!;
-  const directory = parts.slice(0, -1).join("/");
-  const base = directory ? `src/pages/${directory}` : "src/pages";
-  if (name.endsWith("/")) return `${base}/${last}/index.vue`;
-  return `${base}/${last}.vue`;
-}
 function vueRoutes(): RouteFact[] {
-  const typeFile = ["src/types/route-map.d.ts", "src/route-map.d.ts", "route-map.d.ts"].find(
-    (candidate) => existsSync(join(app, candidate)),
-  );
-  const facts: RouteFact[] = [];
-  if (typeFile) {
-    addFile(typeFile, "typescript");
-    const source = readFileSync(join(app, typeFile), "utf8");
-    const named = source.match(/export\s+interface\s+RouteNamedMap\s*\{([\s\S]*?)\n\s*\}/);
-    const body = named?.[1] ?? "";
-    const routePattern =
-      /["'](\/[^"']*)["']:\s*RouteRecordInfo<\s*["']\/[^"']*["'],\s*["'](\/[^"']*)["']/gs;
-    for (const match of body.matchAll(routePattern))
-      facts.push({ name: match[1], path: normalizePath(match[2]) });
-    const filesToRoutes = new Map<string, string[]>();
-    const filePattern =
-      /["']((?:src\/)?pages\/[^"']+\.vue)["']:\s*\{\s*routes:\s*([\s\S]*?)\n\s*views:/g;
-    for (const match of source.matchAll(filePattern)) {
-      filesToRoutes.set(
-        match[1],
-        [...match[2].matchAll(/["'](\/[^"']*)["']/g)].map((name) => name[1]),
-      );
-    }
-    for (const fact of facts) {
-      for (const [page, names] of filesToRoutes) {
-        if (names.includes(fact.name) && (!fact.file || routeFileForName(fact.name) === page))
-          fact.file = page;
-      }
-      fact.file ??= routeFileForName(fact.name);
-    }
-  }
-  const usable = facts.filter(
-    (fact) => isConcrete(fact.path) && fact.file && existsSync(join(app, fact.file)),
-  );
-  // Nested routes can share one declared URL when a parent record only supplies layout and its
-  // index child supplies the leaf page. The leaf chain already contains that parent, so keep the
-  // index record rather than emitting two screens for the same URL.
-  const byPath = new Map<string, RouteFact>();
-  for (const fact of usable) {
-    const existing = byPath.get(fact.path);
-    if (!existing) {
-      byPath.set(fact.path, fact);
-      continue;
-    }
-    const leaf = (candidate: RouteFact) => (candidate.name.endsWith("/") ? 1 : 0);
-    if (leaf(fact) > leaf(existing) || (leaf(fact) === leaf(existing) && fact.name < existing.name))
-      byPath.set(fact.path, fact);
-  }
-  return [...byPath.values()];
+  const { typeFile, facts } = generatedRoutes(app);
+  if (typeFile) addFile(typeFile, "typescript");
+  const { byPath } = screenRoutes(facts);
+  return [...byPath.values()].filter((fact) => fact.file && existsSync(join(app, fact.file)));
 }
 
 function loadVueCompiler() {

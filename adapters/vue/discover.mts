@@ -1,6 +1,7 @@
 // Discover Vue Router file routes without importing application modules.
 import { existsSync, globSync, readFileSync } from "node:fs";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import { generatedRoutes, screenRoutes, type RouteFact } from "./routes.mts";
 
 const [root] = process.argv.slice(2);
 const configPath = join(root, "dui.json");
@@ -18,7 +19,6 @@ if (
 )
   throw Error("appRoot must point to a package.json inside the project");
 
-type RouteFact = { name: string; path: string; file?: string };
 const excluded = new Set([
   "node_modules",
   ".git",
@@ -30,27 +30,6 @@ const excluded = new Set([
   "__tests__",
   "__fixtures__",
 ]);
-
-function routeFileForName(name: string): string | undefined {
-  if (name === "/") return "src/pages/index.vue";
-  const clean = name.replace(/\/+$/, "");
-  const parts = clean.split("/").filter(Boolean);
-  if (!parts.length) return undefined;
-  const last = parts.at(-1)!;
-  const directory = parts.slice(0, -1).join("/");
-  const base = directory ? `src/pages/${directory}` : "src/pages";
-  if (last === "index") return `${base}/index.vue`;
-  if (name.endsWith("/")) return `${base}/${last}/index.vue`;
-  return `${base}/${last}.vue`;
-}
-
-function normalizePath(path: string): string {
-  return path.startsWith("/") ? path : `/${path}`;
-}
-
-function isConcrete(path: string): boolean {
-  return !path.includes("[") && !path.includes(":") && !path.includes("*");
-}
 
 type RouteFileFacts = {
   requiresAuthentication: boolean;
@@ -85,40 +64,6 @@ function routeFileFacts(file: string | undefined): RouteFileFacts {
   return { requiresAuthentication, layoutOnly, redirectTo };
 }
 
-function generatedRoutes(): RouteFact[] {
-  const candidates = ["src/types/route-map.d.ts", "src/route-map.d.ts", "route-map.d.ts"];
-  const file = candidates.find((candidate) => existsSync(join(app, candidate)));
-  if (!file) return [];
-  const source = readFileSync(join(app, file), "utf8");
-  const named = source.match(/export\s+interface\s+RouteNamedMap\s*\{([\s\S]*?)\n\s*\}/);
-  if (!named) return [];
-  const body = named[1];
-  const facts: RouteFact[] = [];
-  const routePattern = /'(\/[^']*)':\s*RouteRecordInfo<\s*'\/[^']*',\s*'(\/[^']*)'/gs;
-  for (const match of body.matchAll(routePattern)) {
-    facts.push({ name: match[1], path: normalizePath(match[1]) });
-  }
-  const files = new Map<string, string[]>();
-  const filePattern = /'((?:src\/)?pages\/[^']+\.vue)':\s*\{\s*routes:\s*([\s\S]*?)\n\s*views:/g;
-  for (const match of source.matchAll(filePattern)) {
-    files.set(
-      match[1],
-      [...match[2].matchAll(/'(\/[^']*)'/g)].map((name) => name[1]),
-    );
-  }
-  for (const fact of facts) {
-    for (const [page, names] of files) {
-      if (names.includes(fact.name)) {
-        // A parent layout file also lists its nested routes. Prefer the file whose own
-        // route name exactly corresponds to its path; nested leaf files are exact matches.
-        if (!fact.file || routeFileForName(fact.name) === page) fact.file = page;
-      }
-    }
-    fact.file ??= routeFileForName(fact.name);
-  }
-  return facts;
-}
-
 function conventionRoutes(): RouteFact[] {
   const pages = globSync("src/pages/**/*.vue", {
     cwd: app,
@@ -127,20 +72,17 @@ function conventionRoutes(): RouteFact[] {
   return pages.map((page) => {
     const inner = page.replace(/^src\/pages\//, "").replace(/\.vue$/, "");
     const parts = inner.split("/").filter(Boolean);
-    if (parts.at(-1) === "index") parts.pop();
+    const index = parts.at(-1) === "index";
+    if (index) parts.pop();
     const path = "/" + parts.join("/");
-    return { name: path || "/", path: normalizePath(path), file: page };
+    const name = index && path !== "/" ? path + "/" : path;
+    return { name, path, file: page };
   });
 }
 
-const all = generatedRoutes();
-const facts = all.length ? all : conventionRoutes();
-const byPath = new Map<string, RouteFact>();
-const unresolved = new Set<string>();
-for (const fact of facts) {
-  if (isConcrete(fact.path)) byPath.set(fact.path, fact);
-  else unresolved.add(fact.path);
-}
+const { facts: generated } = generatedRoutes(app);
+const facts = generated.length ? generated : conventionRoutes();
+const { byPath, unresolved } = screenRoutes(facts);
 const paths = [...byPath.keys()].sort((a, b) =>
   a === "/" ? -1 : b === "/" ? 1 : a.localeCompare(b),
 );
