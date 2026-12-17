@@ -16135,6 +16135,73 @@ fn literal_document_path_requires_unchanged_content_and_listener_only_routing() 
 }
 
 #[test]
+fn static_directory_mount_binds_relative_and_absolute_scripts_before_classification() {
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    let project = root.join("static-project");
+    let report = root.join("route.json");
+    let out = root.join("out.json");
+    write_static_fixture(
+        root,
+        "window.first = true;",
+        r#"<script src="./site.js"></script><script src="/site/v2/next.js"></script>"#,
+    );
+    let second = project.join("next.js");
+    fs::write(&second, "if (!window.first) throw Error('order'); document.querySelector('button').setAttribute('aria-selected', 'true');").expect("script");
+    let run = |flag: &str| {
+        run_static_expand_component(
+            root,
+            "index.html#document",
+            &out,
+            &[
+                "--execute",
+                "--execute-root",
+                project.to_str().expect("root"),
+                flag,
+                "/site/v2/",
+                "--execution-report",
+                report.to_str().expect("report"),
+            ],
+        )
+        .0
+    };
+    let ok = run("--execute-site-prefix");
+    assert_eq!(ok["execution"]["status"], "executed", "{ok}");
+    let details: Value = serde_json::from_slice(&fs::read(&report).expect("report")).expect("json");
+    assert_eq!(details["routing"]["retainedMappedRoute"], "/");
+    assert_eq!(details["routing"]["documentBinding"]["retainedBody"], true);
+    assert_eq!(details["settledUrl"], "https://dui.local/site/v2/");
+    assert_eq!(
+        run("--execute-asset-prefix")["execution"]["status"],
+        "execution-failed"
+    );
+    for change in [
+        "document.querySelector('button').textContent='Changed';",
+        "document.body.replaceWith(document.body.cloneNode(true));",
+        "document.querySelector('button').hidden=true;",
+        "document.querySelector('main').setAttribute('aria-hidden','true');",
+        "document.querySelector('main').prepend(document.querySelector('button'));",
+        "history.replaceState({}, '', '/site/v2/other');",
+        "location.hash='/other';",
+    ] {
+        fs::write(&second, change).expect("changed script");
+        let result = run("--execute-site-prefix");
+        assert_eq!(
+            result["execution"]["status"], "execution-failed",
+            "{change} {result}"
+        );
+    }
+    fs::write(&second, "window.ready=true;").expect("script");
+    let page = project.join("index.html");
+    let markup = fs::read_to_string(&page).expect("html");
+    fs::write(&page, format!("{markup}<!-- drift -->")).expect("drift");
+    assert_eq!(
+        run("--execute-site-prefix")["execution"]["status"],
+        "execution-failed"
+    );
+}
+
+#[test]
 fn public_document_prefix_binds_only_the_mapped_page_and_keeps_failed_hydration_blocked() {
     let directory = tempfile::tempdir().expect("fixture");
     let root = directory.path();
