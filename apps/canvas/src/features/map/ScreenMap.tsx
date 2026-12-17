@@ -388,6 +388,10 @@ function wantsSnapshotFrame(
   );
 }
 
+// Fit and measurement change the outer card position and compositor hints.
+// Keep the content mounted with its own selection, theme and execution updates.
+const CardContent = memo(CaptureCard);
+
 const MeasuredCard = memo(function MeasuredCard({
   position,
   height,
@@ -484,6 +488,7 @@ const MeasuredCard = memo(function MeasuredCard({
       className={[
         "react-flow__node denovo-html-node",
         selected && "selected-screen",
+        dimmed && "diff-muted",
         related && "related-screen",
       ]
         .filter(Boolean)
@@ -507,7 +512,7 @@ const MeasuredCard = memo(function MeasuredCard({
       }}
     >
       <div ref={root} className="denovo-html-scaler" style={{ width: cardWidth }}>
-        <CaptureCard
+        <CardContent
           screen={screen}
           cell={cell}
           imageUrl={imageUrl}
@@ -1544,7 +1549,11 @@ export function ScreenMap({
                     placed.position,
                     height,
                   )}
-                  small={cardWidth * cameraZoom * devicePixelRatio <= THUMBNAIL_WIDTH}
+                  small={Boolean(
+                    cell?.thumbnail &&
+                    !screenDiff &&
+                    cardWidth * cameraZoom * devicePixelRatio <= THUMBNAIL_WIDTH,
+                  )}
                   selected={isSelected}
                   related={isRelated}
                   anchors={anchors.get(placed.screen.id)}
