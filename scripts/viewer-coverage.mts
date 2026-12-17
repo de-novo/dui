@@ -6,6 +6,7 @@ import { delimiter, dirname, isAbsolute, join, relative, resolve, sep } from "no
 import {
   digest,
   knownExecutionCause,
+  recordMutationGroup,
   recordScriptGroup,
   scriptBlockers,
   replay,
@@ -430,6 +431,78 @@ function observedNavigation(job: Job, raw: Raw, root: string, app: App) {
 
 const stateName = (job: Job) => (job.timeMs === undefined ? "combined" : "time:" + job.timeMs);
 
+// Only describe a complete selected tree consistent with the worker counters.
+// Never export tag names, attributes, paths, text or app-provided identifiers.
+function mutationPattern(d: Raw | undefined, job: Job, root: string) {
+  const m = d?.documentScripts;
+  if (
+    !d?.tree ||
+    !m ||
+    d.input?.root !== root ||
+    d.input.width !== job.width ||
+    d.input.height !== job.height ||
+    d.tree.shippedXpath !== "/html[1]"
+  )
+    return;
+  const labels = new Set<string>();
+  for (const [field, label] of [
+    ["detachedGeneratedCount", "detached"],
+    ["removedElementCount", "removed"],
+    ["reinsertedElementCount", "reinserted"],
+    ["shadowHostCount", "shadow"],
+  ]) {
+    if (!Number.isSafeInteger(m[field]) || m[field] < 0) return;
+    if (m[field]) labels.add(label);
+  }
+  let generated = 0;
+  const pending = [d.tree];
+  let remaining = 250_000;
+  while (pending.length) {
+    const node = pending.pop();
+    if (node?.kind === "text") continue;
+    if (node?.kind !== "element" || typeof node.tag !== "string" || !Array.isArray(node.children))
+      return;
+    if (node.children.length >= remaining) return;
+    remaining -= node.children.length;
+    for (const child of node.children) pending.push(child);
+    if (node.shippedXpath !== undefined) {
+      if (typeof node.shippedXpath !== "string" || !node.shippedXpath.startsWith("/")) return;
+      continue;
+    }
+    generated++;
+    if (node.provenance?.mechanism === "cloneNode") labels.add("clone");
+    if (node.provenance?.mechanism === "innerHTML") labels.add("fragment");
+    switch (node.tag) {
+      case "script":
+        labels.add("script");
+        break;
+      case "style":
+        labels.add("style");
+        break;
+      case "a":
+        labels.add("link");
+        break;
+      case "button":
+      case "input":
+      case "textarea":
+      case "select":
+        labels.add("control");
+        break;
+      case "svg":
+      case "canvas":
+      case "img":
+        labels.add("graphics");
+        break;
+      case "noscript":
+        labels.add("fallback");
+        break;
+      default:
+        labels.add("other");
+    }
+  }
+  if (generated === m.connectedGeneratedCount && labels.size) return [...labels].sort();
+}
+
 export function assess(
   item: Plan,
   raw: Raw | undefined,
@@ -495,6 +568,12 @@ export function assess(
       ...stop(reason, raw.status === "unsupported" ? "unsupported" : "blocked"),
       ...observation,
       diagnostic,
+      mutationPattern:
+        raw.status === "execution-failed" &&
+        raw.failure === "execution-proof-missing" &&
+        raw.executionCause === "unproven-document-mutation"
+          ? mutationPattern(raw.details, job, root)
+          : undefined,
       scriptBlockers:
         raw.status === "execution-failed" && raw.failure === "execution-input-missing"
           ? scriptBlockers(raw.executionCause, raw.scriptBlockers)
@@ -661,6 +740,7 @@ export function summarize(rows: Raw[], projects: Raw[] = []) {
   const groups = new Map<string, Set<string>>(),
     counts: Record<string, number> = Object.create(null);
   const groupsByScript = new Map<string, number>();
+  const groupsByMutation = new Map<string, number>();
   const causes = new Map<string, { apps: Set<string>; flows: Set<string>; cases: number }>();
   for (const r of rows) {
     counts[r.execution] = (counts[r.execution] ?? 0) + 1;
@@ -674,6 +754,7 @@ export function summarize(rows: Raw[], projects: Raw[] = []) {
     const cause = knownExecutionCause(r.executionCause);
     if (r.execution === "blocked" && cause) {
       reasons.add("execution:" + cause);
+      recordMutationGroup(groupsByMutation, r);
       if (r.reason === "execution-input-missing")
         recordScriptGroup(groupsByScript, cause, r.scriptBlockers);
     }
@@ -693,6 +774,7 @@ export function summarize(rows: Raw[], projects: Raw[] = []) {
     counts,
     projects: projectEvidence(rows, projects),
     scriptGroups: Object.fromEntries([...groupsByScript].sort()),
+    mutationGroups: Object.fromEntries([...groupsByMutation].sort()),
     freshElapsedMs: rows.reduce((total, r) => total + (r.reused ? 0 : (r.elapsedMs ?? 0)), 0),
     expectations: {
       matched: rows.filter((r) => r.expectationMatch === "matched").length,

@@ -556,3 +556,24 @@ test("input checks distinguish missing, unexpected and duplicate projects and ca
     assert.ok(!("ready" in result));
   }
 });
+
+test("mutation combinations count only matching planned failures and never confer eligibility", () => {
+  const { plan, report } = example(2, 2);
+  for (const row of report.rows) {
+    row.execution = "blocked";
+    row.reason = "execution-proof-missing";
+    row.executionCause = "unproven-document-mutation";
+  }
+  const before = evaluate(plan, [report]);
+  for (const row of report.rows) row.mutationPattern = ["script", "clone"];
+  const after = evaluate(plan, [report]);
+  assert.deepEqual(after.replay.mutationGroups, { "clone+script": report.rows.length });
+  assert.deepEqual(after.checks, before.checks);
+  assert.deepEqual(after.replay.impact, before.replay.impact);
+  report.rows[0].mutationPattern = ["private-tag"];
+  report.rows[1].build = hash("stale");
+  report.rows[2].reason = "execution-input-missing";
+  assert.deepEqual(evaluate(plan, [report]).replay.mutationGroups, {
+    "clone+script": report.rows.length - 3,
+  });
+});

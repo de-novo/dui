@@ -271,6 +271,41 @@ export function recordScriptGroup(counts: Map<string, number>, primary: unknown,
   if (key) counts.set(key, (counts.get(key) ?? 0) + 1);
 }
 
+// These describe co-occurring structures in a rejected snapshot. They do
+// not identify a culprit or establish that any mutation is safe.
+const mutationKinds = new Set([
+  "script",
+  "style",
+  "link",
+  "control",
+  "graphics",
+  "fallback",
+  "other",
+  "clone",
+  "fragment",
+  "detached",
+  "removed",
+  "reinserted",
+  "shadow",
+]);
+
+export function recordMutationGroup(counts: Map<string, number>, row: Record<string, unknown>) {
+  const values = row.mutationPattern;
+  if (
+    row.execution !== "blocked" ||
+    row.reason !== "execution-proof-missing" ||
+    row.executionCause !== "unproven-document-mutation" ||
+    !Array.isArray(values) ||
+    !values.length ||
+    values.length > mutationKinds.size ||
+    new Set(values).size !== values.length ||
+    !values.every((value) => mutationKinds.has(value))
+  )
+    return;
+  const key = [...values].sort().join("+");
+  counts.set(key, (counts.get(key) ?? 0) + 1);
+}
+
 export async function replay(
   binary: string,
   model: string,
