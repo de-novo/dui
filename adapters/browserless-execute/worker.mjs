@@ -818,6 +818,7 @@ function captureExecutionTimeSnapshot(kind, timeMs) {
     canvases: collectCanvases(),
     tree: serializeDocumentTree(true),
     documentMutations: documentMutationEvidence(),
+    retainedMountedBody: retainsMountedBody(),
     stylesheets: collectStylesheets(),
     measurementReadCount,
     measurementReadsTruncated,
@@ -7957,6 +7958,30 @@ function documentContent() {
   return { main, heading, text, title: heading.textContent };
 }
 const originalContent = mappedPath ? documentContent() : null;
+// Static pages can have several headings or none. Pin the shipped body
+// itself and its contents, independently of the module hydration proof.
+const mountedBody = mappedPath && sitePrefix && documentScriptsMode ? window.document.body : null;
+// Compare identities, parentage and text in document order. A script
+// setting attributes on the original elements is still subject to the
+// host's static mutation and runtime style checks.
+function mountedBodyNodes(body) {
+  const walker = window.document.createTreeWalker(body, 5 /* elements and text */);
+  const nodes = [];
+  for (let node = body; node; node = walker.nextNode()) {
+    nodes.push({ node, parent: node.parentNode, text: node.nodeValue,
+      hidden: node.nodeType === 1 && (node.hidden || node.hasAttribute('inert') || node.getAttribute('aria-hidden') === 'true') });
+  }
+  return nodes;
+}
+const mountedNodes = mountedBody ? mountedBodyNodes(mountedBody) : null;
+function retainsMountedBody() {
+  if (!mountedBody || mountedBody !== window.document.body || mountedNodes.length < 2) return false;
+  const current = mountedBodyNodes(mountedBody);
+  return current.length === mountedNodes.length && current.every(({ node, parent, text, hidden }, i) => {
+    const initial = mountedNodes[i];
+    return node === initial.node && parent === initial.parent && text === initial.text && hidden === initial.hidden;
+  });
+}
 const initialBodyElements = bodyElementCount();
 const initialMeaningfulBodyElements = meaningfulBodyElementCount();
 const initialShellMarkupNodes = collectInitialShellMarkupNodes();
@@ -8590,7 +8615,9 @@ const retainedMappedContent = currentContent && originalContent.main === current
   shellModuleScripts > 0 && moduleCache.size > 0 && !moduleError && !uncaughtErrors.length;
 const unchangedAddress = outputLocation.href === baseUrl && !routingEvidence.initialHash &&
   !settledHash && !observedFragmentChange && !routingEvidence.hashHistoryCalls;
-const retainedMappedPath = unchangedAddress && retainedMappedContent && !routingEvidence.pathHistoryCalls;
+const retainedBody = Boolean(mountedBody && !moduleError && !uncaughtErrors.length &&
+  (selectedSnapshot ? selectedSnapshot.retainedMountedBody : retainsMountedBody()));
+const retainedMappedPath = unchangedAddress && (retainedMappedContent || retainedBody) && !routingEvidence.pathHistoryCalls;
 const retainedDocumentPath = unchangedAddress &&
   ((state.archivedRoute === routingEvidence.initialPathname && routingEvidence.pathHistoryCalls > 0) ||
    (retainedMappedPath && hashEvidenceCount > 0));
@@ -8633,6 +8660,7 @@ const result = {
     ...(retainedMappedPath && sitePrefix ? { retainedMappedRoute: mappedDocument.route } : {}),
     ...(mappedDocument ? { documentBinding: {
       matched: mappedPath,
+      ...(mountedBody ? { retainedBody } : {}),
       original: Boolean(originalContent),
       retainedMain: Boolean(currentContent && originalContent.main === currentContent.main),
       retainedHeading: Boolean(currentContent && originalContent.heading === currentContent.heading),

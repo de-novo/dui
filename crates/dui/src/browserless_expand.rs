@@ -701,8 +701,9 @@ fn static_document_component(model: &SourceModel, component: &str) -> bool {
         && matches!(&component_model.root, Node::Element(root) if root.tag == "html")
 }
 
-/// A document-specific path can disambiguate passive fragment listeners. An index
-/// shell, a route alias, a copied build and a shared document cannot supply this proof.
+/// A document-specific path can disambiguate passive fragment listeners.
+/// Only an explicitly mounted static site can bind a directory index. A route
+/// alias, a copied build or a shared document cannot supply this proof.
 fn mapped_document_binding(
     model: &SourceModel,
     component: &str,
@@ -710,27 +711,35 @@ fn mapped_document_binding(
     artifact: &Path,
     html: &Path,
     base_url: &str,
+    allow_directory: bool,
 ) -> Option<Value> {
     if !static_document_component(model, component) {
         return None;
     }
     let url = url::Url::parse(base_url).ok()?;
     let path = url.path();
-    let file = path.strip_prefix('/')?;
+    let relative = path.strip_prefix('/')?;
+    let file = component.strip_suffix("#document")?;
+    let index =
+        allow_directory && path.ends_with('/') && file.strip_suffix("index.html") == Some(relative);
     if url.fragment().is_some()
         || url.query().is_some()
         || file.contains('%')
         || file.split('/').any(|part| matches!(part, "" | "." | ".."))
-        || file.ends_with("/index.html")
-        || file == "index.html"
-        || component.strip_suffix("#document")? != file
+        || (!index && (file != relative || file.ends_with("/index.html") || file == "index.html"))
     {
         return None;
     }
-    let mut owners = model
-        .screens
-        .iter()
-        .filter(|screen| screen.route.as_deref() == Some(path) || screen.component == component);
+    let alias = format!("/{file}");
+    let mut owners = model.screens.iter().filter(|screen| {
+        screen.route.as_deref() == Some(path)
+            || screen.component == component
+            || (index
+                && screen
+                    .route
+                    .as_deref()
+                    .is_some_and(|r| r == alias || r == path.trim_end_matches('/')))
+    });
     let screen = owners.next()?;
     if owners.next().is_some()
         || screen.component != component
@@ -2673,6 +2682,31 @@ fn validate_executed_tree(
         })
         && !bound_screens.is_empty();
     if static_document {
+        if let Some(prefix) = execution
+            .pointer("/input/sitePrefix")
+            .and_then(Value::as_str)
+        {
+            let route = execution
+                .pointer("/routing/retainedMappedRoute")
+                .and_then(Value::as_str);
+            let mounted = url::Url::parse(base_url).ok();
+            if !valid_asset_prefix(prefix)
+                || execution["settledUrl"] != base_url
+                || execution.pointer("/routing/documentBinding/matched") != Some(&Value::Bool(true))
+                || execution.pointer("/routing/documentBinding/retainedBody")
+                    != Some(&Value::Bool(true))
+                || !route.is_some_and(|path| {
+                    mounted.as_ref().is_some_and(|url| {
+                        url.path().strip_prefix(prefix) == path.strip_prefix('/')
+                    }) && model
+                        .screens
+                        .iter()
+                        .any(|s| s.component == component && s.route.as_deref() == Some(path))
+                })
+            {
+                return Err("execution-proof-missing: mounted static document did not retain its original body and address".into());
+            }
+        }
         if static_document_root_proof(tree, root_tag) {
             return Ok(None);
         }
@@ -8902,6 +8936,43 @@ pub fn prepare_model(
             ));
         }
     }
+    // Resolve relative script URLs against the deployed document, before
+    // classifying them. The lookup above still uses the archive route.
+    let mut mapped_document = if !explicit_client_entry
+        && !has_archived_document
+        && !route_shell
+        && redirect.is_none()
+        && execution.get("routingMode").is_none()
+    {
+        mapped_document_binding(
+            model,
+            component,
+            app_root.as_deref(),
+            &artifact,
+            &html,
+            &base_url,
+            options.site_prefix,
+        )
+    } else {
+        None
+    };
+    let base_url = if options.site_prefix {
+        let (Some(binding), Some(prefix), Ok(mut public)) =
+            (mapped_document.as_mut(), prefix, url::Url::parse(&base_url))
+        else {
+            return Ok(fallback(
+                "execution-input-missing: a site prefix requires a unique literal mapped document"
+                    .into(),
+            ));
+        };
+        let deployed = format!("{prefix}{}", public.path().trim_start_matches('/'));
+        binding["route"] = json!(public.path());
+        binding["path"] = json!(deployed);
+        public.set_path(&deployed);
+        public.to_string()
+    } else {
+        base_url
+    };
     let classification = classify_static_document(
         model,
         component,
@@ -8934,41 +9005,19 @@ pub fn prepare_model(
             ..
         }
     );
-    let mut mapped_document = if !static_document
-        && !explicit_client_entry
-        && !has_archived_document
-        && !route_shell
-        && redirect.is_none()
-        && execution.get("routingMode").is_none()
+    if static_document && !options.site_prefix {
+        mapped_document = None;
+    }
+    if options.site_prefix
+        && !static_document
+        && mapped_document
+            .as_ref()
+            .is_some_and(|binding| binding["route"].as_str().is_some_and(|r| r.ends_with('/')))
     {
-        mapped_document_binding(
-            model,
-            component,
-            app_root.as_deref(),
-            &artifact,
-            &html,
-            &base_url,
-        )
-    } else {
-        None
-    };
-    let base_url = if options.site_prefix {
-        let (Some(binding), Some(prefix), Ok(mut public)) =
-            (mapped_document.as_mut(), prefix, url::Url::parse(&base_url))
-        else {
-            return Ok(fallback(
-                "execution-input-missing: a site prefix requires a unique literal mapped document"
-                    .into(),
-            ));
-        };
-        let deployed = format!("{prefix}{}", public.path().trim_start_matches('/'));
-        binding["route"] = json!(public.path());
-        binding["path"] = json!(deployed);
-        public.set_path(&deployed);
-        public.to_string()
-    } else {
-        base_url
-    };
+        return Ok(fallback(
+            "execution-input-missing: directory mount requires a static document".into(),
+        ));
+    }
     let module = if static_document {
         None
     } else {
