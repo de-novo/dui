@@ -468,6 +468,7 @@ export async function replay(
         "--out",
         out,
         "--omit-expansion-report",
+        "--omit-static-fallback",
       ],
       {
         env: {

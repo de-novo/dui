@@ -385,6 +385,55 @@ fn compact_expansion_requires_output_and_preserves_labelled_failure() {
     assert!(details.is_file());
 }
 
+#[test]
+fn verification_only_expansion_skips_only_the_rejected_output() {
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_fixture(root, "throw new Error('rejected');");
+    let out = root.join("out.json");
+    let details = root.join("details.json");
+    let flags = [
+        "--execute",
+        "--omit-expansion-report",
+        "--omit-static-fallback",
+        "--execution-report",
+        details.to_str().expect("path"),
+    ];
+    for invalid in [
+        vec![flags[2]],
+        vec![flags[0], flags[2]],
+        vec![flags[1], flags[2]],
+        vec![flags[0], flags[1], flags[2], "--cascade-report", "bad.json"],
+    ] {
+        let (response, _) = run_expand(root, &out, &invalid);
+        assert!(
+            response["reason"]
+                .as_str()
+                .is_some_and(|r| r.contains("--omit-static-fallback"))
+        );
+    }
+    fs::write(&out, "previous model").expect("prior output");
+    let (rejected, stderr) = run_expand(root, &out, &flags);
+    assert_eq!(
+        rejected["status"], "execution-failed",
+        "{stderr} {rejected}"
+    );
+    assert_eq!(rejected["execution"]["status"], "execution-failed");
+    assert_eq!(rejected["execution"]["fallback"], "omitted");
+    assert!(rejected["execution"]["reason"].is_string());
+    assert!(rejected["output"].is_null());
+    assert_eq!(fs::read(&out).expect("previous"), b"previous model");
+    assert!(details.is_file());
+    write_fixture(root, successful_script());
+    let (accepted, stderr) = run_expand(root, &out, &flags);
+    assert_eq!(
+        accepted["execution"]["status"], "executed",
+        "{stderr} {accepted}"
+    );
+    assert_eq!(accepted["status"], "ok");
+    assert!(read_expanded(&out)["components"].is_array());
+}
+
 fn successful_script() -> &'static str {
     r#"
 const main = document.createElement('main');
