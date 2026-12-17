@@ -3486,7 +3486,19 @@ function intersectionEvidence() {
 }
 
 const intersectionObservers = new Set();
+function deliverIntersections(pending) {
+  clearSweepLayout();
+  const previous = checkingSweep;
+  checkingSweep = true;
+  try {
+    for (const [observer, registrations] of pending) observer.deliver(registrations);
+  } finally {
+    clearSweepLayout();
+    checkingSweep = previous;
+  }
+}
 class LayoutIntersectionObserver {
+  #pending = new Map();
   constructor(callback, options = {}) {
     this.callback = callback;
     this.root = options?.root ?? null;
@@ -3509,17 +3521,49 @@ class LayoutIntersectionObserver {
     const ticket = {};
     this.observed.set(element, ticket);
     intersectionObservers.add(this);
-    queueMicrotask(() => this.deliver(element, ticket));
+    const pending = this.#pending;
+    pending.set(element, ticket);
+    if (pending.size === 1) {
+      queueMicrotask(() => {
+        if (pending !== this.#pending) return;
+        this.#pending = new Map();
+        deliverIntersections([[this, pending]]);
+      });
+    }
   }
   unobserve(element) {
     this.observed.delete(element);
+    if (this.#pending.delete(element) && !this.#pending.size) this.#pending = new Map();
   }
   disconnect() {
     this.observed.clear();
+    this.#pending = new Map();
     intersectionObservers.delete(this);
   }
   takeRecords() { return []; }
-  deliver(element, ticket) {
+  deliver(registrations) {
+    // Capture a single ordered list before the callback can change the DOM.
+    // Each subsequent observer or nested scroll gets a fresh layout decision.
+    const entries = [];
+    for (const [element, ticket] of registrations) {
+      const entry = this.#check(element, ticket);
+      if (entry) entries.push(entry);
+    }
+    if (!entries.length) return;
+    // Even writes invisible to mutation records (such as a control value)
+    // can change another observer's layout. Never share across app code.
+    clearSweepLayout();
+    const previous = checkingSweep;
+    checkingSweep = false;
+    try {
+      this.callback(entries, this);
+    } catch (error) {
+      errors.push(serializeError(error, { type: 'intersection-observer-error' }));
+    } finally {
+      checkingSweep = previous;
+    }
+  }
+  #check(element, ticket) {
     if (this.observed.get(element) !== ticket) return;
     const result = computeIntersection(element, this.root, this.rootMargin, 'IntersectionObserver');
     recordIntersectionCheck(element, result);
@@ -3537,7 +3581,7 @@ class LayoutIntersectionObserver {
     if (ticket.thresholdIndex === low && ticket.isIntersecting === isIntersecting) return;
     ticket.thresholdIndex = low;
     ticket.isIntersecting = isIntersecting;
-    const entry = {
+    return {
       time: 0,
       target: element,
       boundingClientRect: result.targetRect,
@@ -3546,18 +3590,6 @@ class LayoutIntersectionObserver {
       intersectionRatio: result.intersectionRatio,
       isIntersecting,
     };
-    // Even writes invisible to mutation records, such as a form control's
-    // current value, can change the next target's layout.
-    clearSweepLayout();
-    const wasChecking = checkingSweep;
-    checkingSweep = false;
-    try {
-      this.callback([entry], this);
-    } catch (error) {
-      errors.push(serializeError(error, { type: 'intersection-observer-error' }));
-    } finally {
-      checkingSweep = wasChecking;
-    }
   }
 }
 define('IntersectionObserver', LayoutIntersectionObserver);
@@ -5284,17 +5316,7 @@ function notifyViewportScroll() {
   // Callbacks can disconnect or resubscribe while this notification runs.
   // Newly registered targets have their own queued initial delivery.
   const pending = Array.from(intersectionObservers, observer => [observer, [...observer.observed]]);
-  clearSweepLayout();
-  const previous = checkingSweep;
-  checkingSweep = true;
-  try {
-    for (const [observer, entries] of pending) {
-      for (const [element, ticket] of entries) observer.deliver(element, ticket);
-    }
-  } finally {
-    clearSweepLayout();
-    checkingSweep = previous;
-  }
+  deliverIntersections(pending);
 }
 function setViewportScroll(x, y) {
   viewportScroll.x = Math.max(0, Number(x) || 0);
