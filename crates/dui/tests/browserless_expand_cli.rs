@@ -2278,6 +2278,109 @@ fn static_document_preserves_runtime_container_markup_without_shipped_claims() {
     );
 }
 
+fn run_vector_fixture(change: &str, expected: bool) {
+    let dir = tempfile::tempdir().expect("dir");
+    let program = format!(
+        r#"
+        const old = document.querySelector('i'), owner=old.parentElement;
+        const ns = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(ns, 'svg');
+        svg.setAttribute('viewBox','0 0 16 16');
+        svg.setAttribute('aria-hidden','true');
+        svg.setAttribute('focusable','false');
+        svg.setAttribute('role','img');
+        const path = document.createElementNS(ns,'path');
+        path.setAttribute('fill','currentColor');
+        path.setAttribute('d','M0 0L12 5L1 6Z');
+        svg.append(path);
+        {change}
+    "#
+    );
+    write_static_fixture(
+        dir.path(),
+        &program,
+        r#"<button class="vector-owner">Return <i class="symbol"></i><span>home</span></button><p>Elsewhere</p><script src="./site.js"></script>"#,
+    );
+    let out = dir.path().join("out.json");
+    let report = dir.path().join("report.json");
+    let (response, stderr) = run_static_expand(
+        dir.path(),
+        &out,
+        &[
+            "--execute",
+            "--execution-report",
+            report.to_str().expect("report"),
+        ],
+    );
+    let raw = read_expanded(&report);
+    if !expected {
+        assert_eq!(
+            response["execution"]["status"], "execution-failed",
+            "{change} {response} {stderr}"
+        );
+        assert_eq!(response["execution"]["fallback"], "static-labelled");
+        return;
+    }
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{response} {stderr} {}",
+        raw["documentScripts"]
+    );
+    assert_eq!(
+        response["execution"]["verification"]["reason"],
+        "runtime-only-document-elements"
+    );
+    assert_eq!(raw["documentScripts"]["runtimeIconCount"], 1);
+    let svg = find_element_by_tag(&raw["tree"], "svg").expect("svg");
+    assert_eq!(
+        svg["provenance"]["replaced"],
+        "/html[1]/body[1]/button[1]/i[1]"
+    );
+    let root = expanded_root(&out, "index.html#document");
+    let parent = find_element_by_class(&root, "vector-owner").expect("button");
+    assert_eq!(
+        parent["props"]["data-dui-provenance"]["value"],
+        "static-html-document"
+    );
+    assert!(expanded_text(parent).contains("home"));
+    for tag in ["svg", "path"] {
+        let node = find_element_by_tag(parent, tag).expect("generated vector");
+        assert_eq!(
+            node["props"]["data-dui-provenance"]["value"],
+            "runtime-created"
+        );
+        assert_ne!(node["id"], parent["id"]);
+    }
+    assert!(find_element_by_tag(parent, "i").is_none());
+}
+
+#[test]
+fn decorative_vector_replacement_keeps_runtime_identity() {
+    run_vector_fixture("old.replaceWith(svg)", true);
+    run_vector_fixture("owner.insertBefore(svg,old);old.remove()", true);
+}
+
+#[test]
+fn decorative_vector_replacement_rejects_ambiguous_or_active_subtrees() {
+    for change in [
+        "old.replaceWith(svg.cloneNode(true))",
+        "owner.append(svg);old.remove()",
+        "old.replaceWith(svg);document.querySelector('p').append(svg)",
+        "old.replaceWith(svg);document.querySelector('p').remove()",
+        "old.replaceWith(svg);svg.setAttribute('onclick','x()')",
+        "old.replaceWith(svg);path.setAttribute('fill','url(#external)')",
+        "old.replaceWith(svg);svg.setAttribute('data-dui-execution-xpath','/fake')",
+        "old.replaceWith(svg);svg.setAttribute('focusable','true')",
+        "old.replaceWith(svg);svg.append(document.createElementNS(ns,'use'))",
+        "old.replaceWith(svg);svg.append(document.createElementNS(ns,'foreignObject'))",
+        "old.replaceWith(svg);svg.firstChild.append('unaccounted')",
+        "old.replaceWith(svg);fetch('/missing').catch(()=>{})",
+        "old.replaceWith(svg);old.textContent='lost'",
+    ] {
+        run_vector_fixture(change, false);
+    }
+}
+
 #[test]
 fn runtime_annotations_preserve_shipped_text_and_keep_runtime_locations() {
     let dir = tempfile::tempdir().expect("dir");

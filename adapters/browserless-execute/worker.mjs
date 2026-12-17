@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Sandboxed browserless execution worker. Generic: project-specific bootstrap data is an explicit input.
-import { recordedScripts } from './document-scripts.mjs';
+import { classicScriptUrl, executableClassicScript, recordedScripts } from './document-scripts.mjs';
 import { JSDOM, requestInterceptor } from 'jsdom';
 import parseDataUrl from 'data-urls';
 import { corsDecision, imageResponseDecision, mimeEssence, remoteBodyBytes } from './remote-rules.mjs';
@@ -2455,10 +2455,11 @@ function snapshotLimit(doc) {
 // only travel on measurement snapshots, never as final mutation evidence.
 function liveDocumentCounts(doc) {
   if (!documentScriptsMode) return undefined;
-  const counts = { runtimeOnlyLeafCount: 0, runtimeAccessibilityCount: 0, runtimeContainerCount: 0 };
+  const counts = { runtimeOnlyLeafCount: 0, runtimeAccessibilityCount: 0, runtimeContainerCount: 0, runtimeIconCount: 0 };
   for (const element of doc.querySelectorAll('*')) {
     if (shippedPaths.has(element)) continue;
-    if (runtimeOnlyLeaf(element)) counts.runtimeOnlyLeafCount += 1;
+    if (vectorReplacement(element) && element.localName === 'svg') counts.runtimeIconCount += 1;
+    else if (runtimeOnlyLeaf(element)) counts.runtimeOnlyLeafCount += 1;
     else if (runtimeAccessibilityNode(element)) counts.runtimeAccessibilityCount += 1;
     else if (runtimeDocumentOwner(element)) counts.runtimeContainerCount += 1;
   }
@@ -7675,18 +7676,12 @@ function executeInlineScript(script) {
     if (documentScriptsMode) documentScriptFailures.push({ ...serialized, type: 'inline-script-error' });
   }
 }
-function classicScriptUrl(script, base) {
-  // A later base cannot affect an earlier parser-inserted script.
-  const beforeBase = base && (script.compareDocumentPosition(base) & window.Node.DOCUMENT_POSITION_FOLLOWING);
-  try { return new URL(script.getAttribute('src'), beforeBase ? baseUrl : window.document.baseURI); }
-  catch { return null; }
-}
 function executeExternalClassicScript(script, initialUrl, recorded) {
   if (executedScripts.has(script) || !executableClassicScript(script)) return;
   executedScripts.add(script);
   const src = script.getAttribute('src') ?? '';
   const base = initialUrl === undefined ? null : window.document.querySelector('base[href]');
-  const url = classicScriptUrl(script, base);
+  const url = classicScriptUrl(script, base, window, baseUrl);
   if (documentScriptsMode && initialUrl !== undefined && url?.href !== initialUrl) {
     documentScriptFailures.push({ type: 'external-script-unavailable', reason: 'script-url-changed' });
     return;
@@ -7715,28 +7710,6 @@ function executeExternalClassicScript(script, initialUrl, recorded) {
     documentScriptFailures.push({ ...serialized, type: 'external-script-error' });
   }
 }
-function executableClassicScript(script) {
-  if (script.hasAttribute('nomodule')) return false;
-  const type = (script.getAttribute('type') ?? '').split(';')[0].trim().toLowerCase();
-  return !type || [
-    'application/ecmascript',
-    'application/javascript',
-    'application/x-ecmascript',
-    'application/x-javascript',
-    'text/ecmascript',
-    'text/javascript',
-    'text/javascript1.0',
-    'text/javascript1.1',
-    'text/javascript1.2',
-    'text/javascript1.3',
-    'text/javascript1.4',
-    'text/javascript1.5',
-    'text/jscript',
-    'text/livescript',
-    'text/x-ecmascript',
-    'text/x-javascript',
-  ].includes(type);
-}
 function readScriptRecord(name, limit) {
   const dir = path.join(rootReal, 'dui-scripts');
   const file = path.join(dir, name);
@@ -7755,7 +7728,7 @@ function executeInitialClassicScripts() {
   const initialUrls = new Map();
   for (const script of scripts) {
     if (script.hasAttribute('src') && executableClassicScript(script)) {
-      initialUrls.set(script, classicScriptUrl(script, base)?.href ?? null);
+      initialUrls.set(script, classicScriptUrl(script, base, window, baseUrl)?.href ?? null);
     }
   }
   let responses;
@@ -7825,8 +7798,75 @@ const annotationHosts = new Set(['label', 'legend', 'caption', 'figcaption', 'dt
   'h1', 'h2', 'h3', 'h4', 'h5', 'h6']);
 const annotationTags = new Set(['span', 'small', 'strong', 'em', 'mark', 'sup', 'sub']);
 const annotationContent = new WeakMap();
+// Bind a generated decorative vector to the exact slot of a removed
+// empty inline placeholder. Never transfer the placeholder's identity.
+const iconSlots = new WeakMap();
+const iconSiblings = new WeakMap();
+const vectorWitnesses = new WeakMap();
+const vectorNamespace = 'http://www.w3.org/2000/svg';
+function emptyIconSlot(node) {
+  return node instanceof window.HTMLElement && ['i', 'span'].includes(node.localName) &&
+    !node.firstChild && !hasShadowTree(node) && node.attributes.length === 1 &&
+    !!node.getAttribute('class')?.trim() && idlUtils.implForWrapper(node)?._isValue == null;
+}
+function newVectorNode(node, name) {
+  return node?.namespaceURI === vectorNamespace && node.localName === name &&
+    node.ownerDocument === window.document && !shippedPaths.has(node) &&
+    elementProvenance.get(node)?.mechanism === 'createElementNS' && !hasShadowTree(node);
+}
+function vectorAtSlot(slot) {
+  const { parent, old, before } = slot;
+  if (old.parentNode || !emptyIconSlot(old) || !parent.isConnected || hasShadowTree(parent) ||
+      parent.childNodes.length > 256) return;
+  let i = 0, svg;
+  for (const node of parent.childNodes) {
+    if (node.nodeType === 8) continue;
+    const pair = before[i++];
+    if (!pair) return;
+    if (pair[0] === old) svg = node;
+    else if (pair[0] !== node || pair[1] !== node.nodeValue) return;
+  }
+  if (i !== before.length || !newVectorNode(svg, 'svg') || svg.childNodes.length !== 1 ||
+      !newVectorNode(svg.firstChild, 'path') || svg.firstChild.firstChild) return;
+  return svg;
+}
+function witnessVectors(records) {
+  const added = new Set();
+  for (const r of records) for (const node of r.addedNodes) {
+    if (newVectorNode(node, 'svg') && !generatedInsertions.has(node) && node.parentElement === r.target)
+      added.add(node);
+  }
+  if (!added.size) return;
+  for (const r of records) for (const node of r.removedNodes) {
+    const slot = iconSlots.get(node);
+    if (!slot || r.target !== slot.parent) continue;
+    const svg = vectorAtSlot(slot);
+    if (!svg || !added.delete(svg)) continue;
+    const witness = { slot, svg, path: svg.firstChild };
+    vectorWitnesses.set(svg, witness);
+    vectorWitnesses.set(svg.firstChild, witness);
+  }
+}
+function vectorReplacement(node) {
+  const w = vectorWitnesses.get(node);
+  if (!w || vectorAtSlot(w.slot) !== w.svg || w.svg.firstChild !== w.path) return;
+  return shippedPaths.get(w.slot.old);
+}
 const initialContentEmpty = new WeakMap();
 for (const element of window.document.querySelectorAll('*')) {
+  if (documentScriptsMode && emptyIconSlot(element)) {
+    const parent = element.parentElement;
+    if (parent instanceof window.HTMLElement && shippedPaths.get(parent)?.startsWith('/html[1]/body[1]/') &&
+        parent.childNodes.length <= 256 && !parent.hasAttribute('is') && !hasShadowTree(parent) &&
+        idlUtils.implForWrapper(parent)?._isValue == null) {
+      let before = iconSiblings.get(parent);
+      if (!before) {
+        before = [...parent.childNodes].filter(n => n.nodeType !== 8).map(n => [n, n.nodeValue]);
+        iconSiblings.set(parent, before);
+      }
+      iconSlots.set(element, { parent, old: element, before });
+    }
+  }
   if (documentScriptsMode && annotationHosts.has(element.localName) &&
       [...element.childNodes].some(n => n.nodeType === 3 && n.data.trim())) {
     annotationContent.set(element, [...element.childNodes].map(node => [node, node.nodeValue]));
@@ -7911,6 +7951,9 @@ function runtimeDocumentOwner(element) {
 }
 function documentElementProvenance(node) {
   if (documentScriptsMode && !shippedPaths.has(node)) {
+    const replaced = vectorReplacement(node);
+    if (replaced) return { label: 'runtime-created', confidence: 'low', runtimeOnly: true,
+      mechanism: 'createElementNS', replaced };
     const addition = runtimeDocumentOwner(node);
     if (addition || runtimeOnlyLeaf(node) || runtimeAccessibilityNode(node)) {
       return { label: 'runtime-created', confidence: 'low', runtimeOnly: true,
@@ -8061,6 +8104,7 @@ function documentMutationEvidence() {
   let connectedGeneratedCount = 0;
   let runtimeOnlyLeafCount = 0;
   let runtimeAccessibilityCount = 0;
+  let runtimeIconCount = 0;
   let runtimeContainerCount = 0;
   let shadowHostCount = 0;
   let survivingAdditions = 0;
@@ -8068,7 +8112,9 @@ function documentMutationEvidence() {
     if (hasShadowTree(element)) shadowHostCount += 1;
     if (!generatedInsertions.has(element)) continue;
     connectedGeneratedCount += 1;
-    if (runtimeOnlyLeaf(element)) runtimeOnlyLeafCount += 1;
+    if (vectorReplacement(element)) {
+      if (element.localName === 'svg') runtimeIconCount += 1;
+    } else if (runtimeOnlyLeaf(element)) runtimeOnlyLeafCount += 1;
     else if (runtimeAccessibilityNode(element)) runtimeAccessibilityCount += 1;
     else if (runtimeDocumentOwner(element)) runtimeContainerCount += 1;
     else continue;
@@ -8082,6 +8128,7 @@ function documentMutationEvidence() {
     runtimeOnlyLeafCount,
     runtimeAccessibilityCount,
     runtimeContainerCount,
+    runtimeIconCount,
     detachedGeneratedCount: distinctGeneratedCount - connectedGeneratedCount,
   };
 }
@@ -8148,7 +8195,7 @@ function accountedHelper(element, mutation) {
   if (element instanceof window.HTMLFieldSetElement) return detachedSelectorProbe(element, mutation);
   if (mutation && element.parentElement instanceof window.HTMLFieldSetElement &&
       !shippedPaths.has(element.parentElement)) return false;
-  if (runtimeOnlyLeaf(element) || runtimeAccessibilityNode(element) || runtimeDocumentOwner(element)) {
+  if (vectorReplacement(element) || runtimeOnlyLeaf(element) || runtimeAccessibilityNode(element) || runtimeDocumentOwner(element)) {
     if (!liveAdditions.has(element)) {
       liveAdditions.add(element);
       witnessedAdditions += 1;
@@ -8176,6 +8223,7 @@ function recordDocumentInsertion(element) {
 }
 const documentScriptObserver = documentScriptsMode
   ? new window.MutationObserver((records) => {
+      witnessVectors(records);
       for (const record of records) {
         if (!mutationTargetIsShell(record.target)) {
           documentScriptMutations.nonShellMutationCount += 1;
