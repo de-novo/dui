@@ -569,6 +569,15 @@ impl<'a, 's> ArchiveText<'a, 's> {
 }
 
 impl TextMeasurer for ArchiveText<'_, '_> {
+    fn uniform_ascii_advance(&self, word: &str, style: &TextStyle) -> Option<f64> {
+        // Match the whole-run fallback in local(). Shaping just the first
+        // MAX_RUN_BYTES would mix two different fonts within one word.
+        if self.families.is_empty() || word.len() > MAX_RUN_BYTES {
+            return self.fallback.uniform_ascii_advance(word, style);
+        }
+        None
+    }
+
     fn font_metrics(&mut self, style: &TextStyle) -> FontMetrics {
         self.fallback.font_metrics(style)
     }
@@ -662,6 +671,12 @@ mod tests {
         let model = serde_json::from_value(model).expect("model");
         let mut session = FontSession::new(&path);
         let mut m = ArchiveText::new(&model, &mut session);
+        assert_eq!(
+            m.uniform_ascii_advance(&"a".repeat(MAX_RUN_BYTES), &style),
+            None
+        );
+        let long = "a".repeat(MAX_RUN_BYTES + 1);
+        assert_eq!(m.uniform_ascii_advance(&long, &style), Some(5.2));
         assert_eq!(m.measure("   ", &style, None).width, 0.);
         let mut preserved = style.clone();
         preserved.white_space = "pre".to_owned();

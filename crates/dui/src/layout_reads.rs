@@ -114,6 +114,8 @@ struct Context<'a> {
     children: BTreeMap<String, Vec<String>>,
     boxes: BTreeMap<String, &'a BoxNode>,
     box_parents: BTreeMap<String, String>,
+    // Populated on the first emergency-wrap check, after the tree has been indexed.
+    text_fits: std::cell::OnceCell<BTreeMap<&'a str, bool>>,
     facts: &'a LayoutFacts,
     estimated_advances_only: bool,
     marker_content_possible: bool,
@@ -819,12 +821,8 @@ fn text_has_line_overflow(node: &BoxNode) -> bool {
 /// the unit must overflow a content box narrower than one glyph. Several nonempty fragments
 /// on the same line are reducible because emergency breaks may occur inside the word even
 /// across inline formatting boundaries.
-fn text_line_overflow_is_irreducible(node: &BoxNode, line: usize) -> bool {
-    let mut units = node
-        .text_lines
-        .iter()
-        .filter(|fragment| fragment.line == line && !fragment.text.is_empty())
-        .flat_map(|fragment| fragment.text.chars());
+fn text_line_overflow_is_irreducible(line: &[dui_layout::TextLineFragment]) -> bool {
+    let mut units = line.iter().flat_map(|fragment| fragment.text.chars());
     let Some(ch) = units.next() else {
         return false;
     };
@@ -832,14 +830,20 @@ fn text_line_overflow_is_irreducible(node: &BoxNode, line: usize) -> bool {
 }
 
 fn text_has_unproven_line_overflow(node: &BoxNode) -> bool {
-    if !text_has_line_overflow(node) {
-        return false;
-    }
     let content_right = text_line_content_right(node);
+    // Layout emits contiguous lines. Never treat separated parts of one line as
+    // independent irreducible glyphs if a producer breaks that invariant.
+    if !content_right.is_finite() || !node.text_lines.is_sorted_by_key(|fragment| fragment.line) {
+        return true;
+    }
     node.text_lines
-        .iter()
-        .filter(|fragment| fragment.x + fragment.width > content_right + EPSILON)
-        .any(|fragment| !text_line_overflow_is_irreducible(node, fragment.line))
+        .chunk_by(|a, b| a.line == b.line)
+        .any(|line| {
+            line.iter()
+                .any(|f| !f.x.is_finite() || !f.width.is_finite() || f.width < 0.0)
+                || (line.iter().any(|f| f.x + f.width > content_right + EPSILON)
+                    && !text_line_overflow_is_irreducible(line))
+        })
 }
 
 fn vertical_align_length_value(value: &sm::StyleValue) -> bool {
@@ -2098,33 +2102,36 @@ impl<'a> Context<'a> {
         false
     }
 
-    /// The box whose line fragments contain this element's direct text. Inline elements
-    /// are folded into the nearest block container's inline formatting context.
-    fn text_fragment_box(&self, id: &str) -> Option<&'a BoxNode> {
-        if self.boxes.contains_key(id) {
-            let mut current = Some(id.to_owned());
-            while let Some(candidate) = current {
-                if let Some(node) = self.boxes.get(&candidate)
-                    && !node.text_lines.is_empty()
-                {
-                    return Some(node);
-                }
-                current = self.box_parents.get(&candidate).cloned();
-            }
-        }
-        let mut current = self.elements.get(id).and_then(|entry| entry.parent.clone());
-        while let Some(candidate) = current {
-            if let Some(node) = self.boxes.get(&candidate)
-                && !node.text_lines.is_empty()
+    /// A block may lay out direct text in several anonymous children. Folded
+    /// inlines and flex text items can also have a different formatting owner.
+    /// Use the source text ID on the actual lines, never an unrelated ancestor.
+    fn direct_text_fits(&self, element: &sm::Element) -> bool {
+        let index = self.text_fits.get_or_init(|| {
+            let mut fits = BTreeMap::new();
+            for &node in self
+                .boxes
+                .values()
+                .filter(|node| !node.text_lines.is_empty())
             {
-                return Some(node);
+                let safe = !text_has_unproven_line_overflow(node);
+                for fragment in &node.text_lines {
+                    if let Some(id) = fragment.node_id.as_deref()
+                        && !fragment.text.trim().is_empty()
+                    {
+                        *fits.entry(id).or_insert(true) &= safe;
+                    }
+                }
             }
-            current = self
-                .elements
-                .get(&candidate)
-                .and_then(|entry| entry.parent.clone());
-        }
-        None
+            fits
+        });
+        element.children.iter().all(|child| {
+            let sm::Node::Text(text) = child else {
+                return true;
+            };
+            literal_text(&text.parts).is_some_and(|content| {
+                content.trim().is_empty() || index.get(text.id.as_str()) == Some(&true)
+            })
+        })
     }
 
     /// Scan the text that can inherit this element's `overflow-wrap` value. Text inside a
@@ -2162,10 +2169,7 @@ impl<'a> Context<'a> {
                     scan.relevant_text = true;
                     if self.wrapping_allows_wrap(id) {
                         scan.wrappable_text = true;
-                        if self
-                            .text_fragment_box(id)
-                            .is_none_or(|node| text_has_unproven_line_overflow(node))
-                        {
+                        if !self.direct_text_fits(entry.element) {
                             scan.overflow = true;
                         }
                     }
@@ -5339,6 +5343,7 @@ pub(crate) fn measurement_boxes(
         children: index.children,
         boxes: BTreeMap::new(),
         box_parents: BTreeMap::new(),
+        text_fits: Default::default(),
         facts,
         estimated_advances_only,
         marker_content_possible: marker_content_may_override(cascade),
@@ -5528,6 +5533,7 @@ mod tests {
             children: index.children,
             boxes: BTreeMap::new(),
             box_parents: BTreeMap::new(),
+            text_fits: Default::default(),
             facts,
             estimated_advances_only: true,
             marker_content_possible: false,
@@ -6862,9 +6868,8 @@ mod tests {
         assert_eq!(context.compute_local_proof("block").proof, Proof::Proven);
     }
 
-    #[test]
-    fn measured_text_lines_detect_unbreakable_overflow() {
-        let mut node = BoxNode {
+    fn measured_line_box() -> BoxNode {
+        BoxNode {
             id: "node".to_owned(),
             kind: "element".to_owned(),
             tag: Some("div".to_owned()),
@@ -6898,12 +6903,62 @@ mod tests {
                 },
             }],
             children: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn break_word_requires_all_direct_text_ids_and_all_their_fragments() {
+        let text = |id: &str| {
+            sm::Node::Text(sm::Text {
+                id: id.to_owned(),
+                parts: vec![literal("fits")],
+                location: location(),
+            })
         };
+        let parent = element("parent", "div", vec![text("prefix"), text("suffix")]);
+        let root = sm::Node::Element(parent.clone());
+        let facts = LayoutFacts::new();
+        let line = |id: &str, width: f64| {
+            let mut node = measured_line_box();
+            node.text_lines[0].node_id = Some(id.to_owned());
+            node.width = width;
+            node
+        };
+        for (id, width, expected) in [
+            ("other", 40., false),
+            ("suffix", 30., false),
+            ("suffix", 40., true),
+        ] {
+            let first = line("prefix", 40.);
+            let second = line(id, width);
+            let mut context = dependency_context(&root, &facts);
+            context.boxes.insert("parent".into(), &first);
+            context.boxes.insert("anonymous".into(), &second);
+            assert_eq!(context.direct_text_fits(&parent), expected);
+        }
+        // One fragment fits, but a second fragment of that source overflows.
+        let prefix = line("prefix", 40.);
+        let suffix = line("suffix", 40.);
+        let overflow = line("suffix", 30.);
+        let mut context = dependency_context(&root, &facts);
+        context.boxes.insert("first".into(), &prefix);
+        context.boxes.insert("second".into(), &overflow);
+        context.boxes.insert("third".into(), &suffix);
+        assert!(!context.direct_text_fits(&parent));
+    }
+
+    #[test]
+    fn measured_text_lines_detect_unbreakable_overflow() {
+        let mut node = measured_line_box();
         assert!(!text_has_line_overflow(&node));
         node.text_lines[0].width = 41.0;
         assert!(text_has_line_overflow(&node));
         assert!(text_has_unproven_line_overflow(&node));
         node.text_lines[0].text = "x".to_owned();
+        assert!(!text_has_unproven_line_overflow(&node));
+        node.text_lines.push(node.text_lines[0].clone());
+        assert!(text_has_unproven_line_overflow(&node));
+        node.text_lines[1].line = 1;
         assert!(!text_has_unproven_line_overflow(&node));
         node.text_lines.push(node.text_lines[0].clone());
         assert!(text_has_unproven_line_overflow(&node));

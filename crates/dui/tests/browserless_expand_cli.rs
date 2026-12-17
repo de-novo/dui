@@ -2145,6 +2145,71 @@ fn static_document_accessibility_metadata_cannot_authorize_other_additions() {
 }
 
 #[test]
+fn dependent_rectangle_is_retained_when_optional_siblings_exceed_the_reply_limit() {
+    check_large_rectangle_reply(3600, true);
+}
+
+#[test]
+fn dependent_rectangle_in_the_same_document_survives_an_oversized_reply() {
+    check_large_rectangle_reply(1800, false);
+}
+
+fn check_large_rectangle_reply(count: usize, mutate: bool) {
+    let dir = tempfile::tempdir().expect("dir");
+    let siblings = "<div></div>".repeat(count);
+    let update = if mutate {
+        "next.style.width = (first.width + 5) + 'px';"
+    } else {
+        ""
+    };
+    write_static_fixture(
+        dir.path(),
+        &format!(
+            r#"
+        const ctx = document.getElementById('chart').getContext('2d');
+        const first = document.getElementById('first').getBoundingClientRect();
+        ctx.createLinearGradient(0, 0, first.width, first.height);
+        const next = document.getElementById('second');
+        {update}
+        const second = next.getBoundingClientRect();
+        ctx.createLinearGradient(0, 0, second.width, second.height);
+        document.getElementById('tab').textContent = 'Measured ' + second.width;
+        "#
+        ),
+        &format!(
+            r#"<style>#first{{width:123px;height:41px}} #second{{width:92px;height:20px}}</style><div id="first"><canvas id="chart"></canvas></div><div id="second"></div>{siblings}<script src="./site.js"></script>"#
+        ),
+    );
+    let out = dir.path().join("out.json");
+    let report = dir.path().join("report.json");
+    let (response, stderr) = run_static_expand(
+        dir.path(),
+        &out,
+        &[
+            "--execute",
+            "--execution-report",
+            report.to_str().expect("path"),
+        ],
+    );
+    let raw = read_expanded(&report);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {} {}",
+        response["execution"]["reason"], raw["layoutBridge"]
+    );
+    assert_eq!(raw["layoutBridge"]["recoveredRectangleSites"], 2);
+    let root = expanded_root(&out, "index.html#document");
+    assert_eq!(
+        expanded_text(find_element_by_tag(&root, "button").expect("tab")),
+        if mutate {
+            "Measured 128"
+        } else {
+            "Measured 92"
+        }
+    );
+}
+
+#[test]
 fn dependent_rectangle_reads_need_fresh_evidence_for_each_path() {
     for (second, repeats, success) in [
         ("width:97px", 1, true),
@@ -6216,6 +6281,47 @@ if (top === top) probe.setAttribute('data-top', String(top));
         probe["props"]["data-top"]["value"].as_str().is_some(),
         "{probe}"
     );
+}
+
+#[test]
+fn break_word_uses_each_anonymous_block_including_folded_inline_text() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const style = document.createElement('style');
+style.textContent = 'body { margin: 0; } .words { overflow-wrap: break-word; width: 50px; font: 20px/20px monospace; } .bar { height: 6px; } .probe { height: 2px; }';
+document.head.appendChild(style);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const words = document.createElement('div');
+words.className = 'words';
+const label = document.createElement('span');
+label.textContent = 'abc';
+const bar = document.createElement('div');
+bar.className = 'bar';
+words.append('a', label, bar, 'abcdefgh');
+const probe = document.createElement('div');
+probe.className = 'probe';
+root.append(words, probe);
+document.body.appendChild(root);
+const top = probe.getBoundingClientRect().top;
+if (Number.isFinite(top)) probe.setAttribute('data-top', String(top));
+"#,
+    );
+    let out = directory.path().join("mixed-lines.json");
+    let report = directory.path().join("mixed-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    let report = report_json(&report);
+    assert_eq!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{}",
+        report["measurementReads"]
+    );
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let probe = find_element_by_class(&root, "probe").expect("probe");
+    assert_eq!(probe["props"]["data-top"]["value"], "66", "{probe}");
 }
 
 /// `overflow-wrap: break-word` breaks an otherwise unbreakable word only when it would

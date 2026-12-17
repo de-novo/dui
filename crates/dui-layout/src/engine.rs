@@ -4107,10 +4107,21 @@ fn split_break_word_token(token: &InlineToken, width: f64) -> Option<Vec<InlineT
                     last.width += unit.width;
                     continue;
                 }
-                let mut segment = unit.segment.clone();
-                segment.text = unit.ch.to_string();
-                segment.width = unit.width;
-                segment.break_widths = Vec::new();
+                // A narrow line can split every character. Copy only the
+                // fragment metadata, never the entire word and prefix table.
+                let source = unit.segment;
+                let segment = InlineSegment {
+                    item: source.item,
+                    node_id: source.node_id.clone(),
+                    text: unit.ch.to_string(),
+                    width: unit.width,
+                    height: source.height,
+                    ascent: source.ascent,
+                    layout_ascent: source.layout_ascent,
+                    layout_descent: source.layout_descent,
+                    style: source.style.clone(),
+                    break_widths: Vec::new(),
+                };
                 grouped.push((unit.segment_index, segment));
             }
             let segments: Vec<InlineSegment> =
@@ -4625,12 +4636,19 @@ fn inline_content_for_parts(
                 && measure_style.font.letter_spacing == 0.0
                 && text.is_ascii()
             {
-                let mut widths = Vec::with_capacity(text.chars().count() + 1);
+                let mut widths = Vec::with_capacity(text.len() + 1);
                 widths.push(0.0);
-                let mut prefix = String::new();
-                for ch in text.chars() {
-                    prefix.push(ch);
-                    widths.push(measurer.measure(&prefix, measure_style, None).width);
+                if let Some(advance) = measurer.uniform_ascii_advance(&text, measure_style) {
+                    // Accumulate in the same order as full-run measurement.
+                    let mut sum = 0.0;
+                    for _ in text.bytes() {
+                        sum += advance;
+                        widths.push(sum);
+                    }
+                } else {
+                    for end in 1..=text.len() {
+                        widths.push(measurer.measure(&text[..end], measure_style, None).width);
+                    }
                 }
                 widths
             } else {
@@ -11174,6 +11192,28 @@ mod tests {
         for mode in ["nowrap", "pre"] {
             assert_eq!(layout(30.0, mode, false), ["ab cdefg"]);
         }
+    }
+
+    #[test]
+    fn break_word_preserves_long_identifiers_in_narrow_lines() {
+        let label = "Ab9_".repeat(4096);
+        let mut root = sized_text_root("root", &label, 21.0);
+        root.style.push(declaration(
+            sm::StyleProperty::OverflowWrap,
+            keyword("break-word"),
+        ));
+        let tree = layout_test_tree(root);
+        let lines = &box_by_id(&tree, "root").text_lines;
+        assert_eq!(lines.len(), 4096);
+        assert!(
+            lines
+                .iter()
+                .enumerate()
+                .all(|(index, line)| line.line == index
+                    && line.text == "Ab9_"
+                    && line.width <= 21.0
+                    && line.node_id.as_deref() == Some("copy"))
+        );
     }
 
     #[test]

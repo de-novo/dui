@@ -53,6 +53,12 @@ pub trait TextMeasurer {
         available_width: Option<f64>,
     ) -> TextMeasure;
 
+    /// Constant per-character advance for an entire ASCII word, when known.
+    /// Contextual shapers keep the default so each prefix is measured in context.
+    fn uniform_ascii_advance(&self, _word: &str, _style: &TextStyle) -> Option<f64> {
+        None
+    }
+
     /// Raw ascent/descent metrics for the shaped text run, when the platform
     /// measurer exposes them. These may include glyph fallback fonts and are
     /// independent of the CSS line-height. They are used for `line-height:
@@ -108,6 +114,12 @@ impl DeterministicTextMeasurer {
 }
 
 impl TextMeasurer for DeterministicTextMeasurer {
+    fn uniform_ascii_advance(&self, word: &str, style: &TextStyle) -> Option<f64> {
+        word.bytes()
+            .all(|b| b.is_ascii_graphic())
+            .then(|| self.grapheme_width('0', style.font.size.max(0.0)) + style.font.letter_spacing)
+    }
+
     fn font_metrics(&mut self, style: &TextStyle) -> FontMetrics {
         let size = style.font.size.max(0.0);
         FontMetrics {
