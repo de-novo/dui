@@ -3443,6 +3443,62 @@ fn static_document_script_blockers_are_structured_redacted_and_do_not_change_ord
 }
 
 #[test]
+fn static_document_sync_classics_observe_readiness_and_apply_load_styles_once() {
+    let dir = tempfile::tempdir().expect("fixture");
+    let root = dir.path();
+    write_static_fixture(
+        root,
+        r#"const phases = [document.readyState];
+           document.currentScript.onload = () => phases.push("external");
+           Promise.resolve().then(() => phases.push("micro"));
+           document.addEventListener("DOMContentLoaded", () => phases.push(document.readyState));
+           window.addEventListener("load", () => {
+             phases.push(document.readyState);
+             const tab = document.getElementById("tab");
+             tab.style.display = "none";
+             tab.textContent = phases.join("/");
+           });"#,
+        r#"<style>#tab { display: flex }</style>
+           <script src="site.js"></script><script>phases.push("inline")</script>"#,
+    );
+    let out = root.join("out.json");
+    let (response, stderr) = run_static_expand(root, &out, &["--execute"]);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{response} {stderr}"
+    );
+    let expanded = fs::read_to_string(&out).expect("model");
+    assert_eq!(
+        expanded_text_by_id(&expanded, "index.html#document", "tab").as_deref(),
+        Some("loading/micro/external/inline/interactive/complete")
+    );
+    let tree = expanded_root(&out, "index.html#document");
+    let tab = element_with_id(&tree, "tab").expect("load target");
+    let display = style_entries(tab, "display");
+    assert_eq!(display.len(), 1);
+    assert_eq!(display[0]["value"]["value"], "none", "{display:?}");
+    assert_eq!(display[0]["from"]["syntax"], "inline");
+}
+
+#[test]
+fn static_document_sync_microtask_cannot_change_a_pending_script() {
+    let dir = tempfile::tempdir().expect("fixture");
+    let root = dir.path();
+    write_static_fixture(
+        root,
+        "document.title='stale'",
+        r#"<script>
+         Promise.resolve().then(()=>document.getElementById('next').removeAttribute('src'));
+       </script><script id="next" src="site.js"></script>"#,
+    );
+    let (response, stderr) = run_static_expand(root, &root.join("out.json"), &["--execute"]);
+    assert_eq!(
+        response["execution"]["status"], "execution-failed",
+        "{response} {stderr}"
+    );
+}
+
+#[test]
 fn static_document_deferred_classics_follow_sync_scripts_and_precede_readiness() {
     let dir = tempfile::tempdir().expect("fixture");
     let root = dir.path();

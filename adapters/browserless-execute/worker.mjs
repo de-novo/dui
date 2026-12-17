@@ -7877,7 +7877,7 @@ function readScriptRecord(name, limit) {
 // The sandbox finishes loading the shipped DOM and local CSS before guest
 // execution. Expose a virtual readiness sequence only for the ordered queue.
 // Each task boundary drains guest microtasks without advancing virtual timers.
-async function executeDeferredDocument(scripts, initialUrls, responses, deferred) {
+async function executeOrderedDocument(scripts, initialUrls, responses, deferred) {
   const doc = window.document;
   const requestFields = ['src', 'type', 'async', 'defer', 'nomodule', 'crossorigin',
     'charset', 'integrity', 'attributionsrc'];
@@ -7963,7 +7963,13 @@ function executeInitialClassicScripts() {
       documentScriptFailures.push({ type: 'external-script-unavailable', reason: 'script-order-unproven' });
       return;
     }
-    if (deferred.size) return executeDeferredDocument(scripts, initialUrls, responses, deferred);
+    // The sandbox's native load completed before any app listener existed.
+    // A synchronous-only document needs the same readiness boundaries as a
+    // deferred queue. Never finish a document ahead of a separate entry.
+    const classicOnly = !bootstrapPath && !entryOverride &&
+      !scripts.some(script => script.getAttribute('type')?.trim().toLowerCase() === 'module') &&
+      scripts.some(executableClassicScript);
+    if (deferred.size || classicOnly) return executeOrderedDocument(scripts, initialUrls, responses, deferred);
   }
   for (const script of scripts) {
     const recorded = responses?.get(script);
