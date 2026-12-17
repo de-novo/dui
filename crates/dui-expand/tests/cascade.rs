@@ -7579,23 +7579,25 @@ fn unreadable_sheet_leaves_the_inherited_initial_value_unproven() {
 #[test]
 fn readable_winner_resolves_where_the_unreadable_sheet_media_is_proven_false() {
     let readable = || width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
-    let (_, wide) = card_width_case(
+    let (a, wide) = card_width_case(
         vec![readable()],
         vec![],
         narrow_media_unknown_sheet(),
         800.0,
     );
+    assert_eq!(a.report.built_css_cascade.unknown_sheet_count, Some(0));
     assert!(
         matches!(width(&wide), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
         "the unread sheet cannot apply at 800px: {:?}",
         width(&wide)
     );
-    let (_, narrow) = card_width_case(
+    let (b, narrow) = card_width_case(
         vec![readable()],
         vec![],
         narrow_media_unknown_sheet(),
         390.0,
     );
+    assert_eq!(b.report.built_css_cascade.unknown_sheet_count, Some(1));
     assert_eq!(
         unreadable_reason(width(&narrow)),
         Some(UNREADABLE_STYLESHEET)
@@ -7607,7 +7609,8 @@ fn unknown_media_does_not_bound_an_unreadable_sheet() {
     let readable = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
     let sheets = json!([{"position":0,"reason":"no CSSOM sheet",
         "when":[{"query":"(unknown-feature: fast)","unsupported":["media-feature:unknown-feature: fast"]}]}]);
-    let (_, target) = card_width_case(vec![readable], vec![], sheets, 800.0);
+    let (c, target) = card_width_case(vec![readable], vec![], sheets, 800.0);
+    assert_eq!(c.report.built_css_cascade.unknown_sheet_count, Some(1));
     assert_eq!(
         unreadable_reason(width(&target)),
         Some(UNREADABLE_STYLESHEET)

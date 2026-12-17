@@ -738,7 +738,7 @@ fn expand_command_with_os_language(
     let execution_evidence = execution_preparation.evidence;
     drop(execution_preparation.model);
     drop(model);
-    let (mut output, expanded_report, typed_cascade) = match prepared {
+    let (mut output, expanded_report, typed_cascade, unknown_sheets) = match prepared {
         browserless_expand::PreparedExpansion::Expanded(expanded) => {
             let model = expanded_json::Document::new(expanded.model)
                 .map_err(|e| failure(3, &e.to_string()))?;
@@ -747,11 +747,20 @@ fn expand_command_with_os_language(
             } else {
                 serde_json::to_value(&expanded.report).map_err(|e| failure(3, &e.to_string()))?
             };
+            let unknown = expanded.report.built_css_cascade.unknown_sheet_count;
             let cascade = cascade_report_path.map(|_| expanded.report.built_css_cascade);
-            (model, report, cascade)
+            (model, report, cascade, unknown.map(|count| count as u64))
         }
         browserless_expand::PreparedExpansion::Cached { model, report } => {
-            (expanded_json::Document::cached(model), report, None)
+            let unknown = report
+                .pointer("/builtCssCascade/unknownSheetCount")
+                .and_then(Value::as_u64);
+            (
+                expanded_json::Document::cached(model),
+                report,
+                None,
+                unknown,
+            )
         }
     };
     if let Some(reason) = execution_failure.as_deref() {
@@ -824,6 +833,7 @@ fn expand_command_with_os_language(
                 "copied": materialized_fonts.copied,
                 "bytes": materialized_fonts.bytes,
             },
+            "unknownSheetCount": unknown_sheets,
             "materializedRemoteResources": materialized_remote,
         });
         if !omit_expansion_report {

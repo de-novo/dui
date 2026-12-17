@@ -71,7 +71,14 @@ const details = {
   stylesheets: [],
   measurementReads: { count: 0, nonFiniteAnswers: { count: 0 }, pendingResizes: 0 },
 };
-const raw = { job: item.job, component: "root", status: "executed", expanded: true, details };
+const raw = {
+  job: item.job,
+  component: "root",
+  status: "executed",
+  expanded: true,
+  unknownSheetCount: 0,
+  details,
+};
 function row(change: Record<string, unknown> = {}, config = item): Record<string, any> {
   return assess(
     config,
@@ -1685,5 +1692,19 @@ test("script failures keep bounded counts and known categories from the matching
     run({ nonFiniteAnswers: "private" }),
   ]) {
     assert.equal("rectangleRetry" in row && row.rectangleRetry, undefined);
+  }
+});
+
+test("unknown imports block clean coverage independently of network success", () => {
+  const inspect = (unknownSheetCount: unknown) =>
+    assess(item, { ...raw, unknownSheetCount }, paths, "build") as Record<string, any>;
+  assert.equal(inspect(0).unknownSheetCount, 0);
+  assert.equal(inspect(1).execution, "executed");
+  assert.deepEqual(inspect(1).blockers, ["unreadable-stylesheet"]);
+  for (const count of [undefined, null, -1, 0.25, { href: "private-marker" }]) {
+    const observed = inspect(count);
+    assert.equal(observed.unknownSheetCount, null);
+    assert.deepEqual(observed.blockers, ["stylesheet-evidence-missing"]);
+    assert.ok(!JSON.stringify(observed).includes("private-marker"));
   }
 });

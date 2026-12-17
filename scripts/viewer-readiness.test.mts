@@ -60,6 +60,7 @@ function example(apps = 1, screens = 1) {
             expectationMatch: "matched",
             stateMatch: "matched",
             mockedResources: false,
+            unknownSheetCount: 0,
             localeMatch: "matched",
             blockers: [],
           }),
@@ -767,5 +768,19 @@ test("readiness CLI binds load and observation files to the reports and binary",
     }
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("legacy and incomplete cascade evidence cannot count as a clean rendering", () => {
+  for (const unknownSheetCount of [undefined, null, -1, 0.5, "0", {}, 2]) {
+    const { plan, report } = example();
+    const { evidenceKey: _key, checksum: _checksum, reused: _reused, ...payload } = report.rows[0];
+    report.rows[0] = row({ ...payload, unknownSheetCount });
+    const result = evaluate(plan, [report]);
+    assert.equal(result.replay.executed, 3);
+    assert.equal(result.replay.withDiagnostics, 1);
+    assert.deepEqual(result.cases[0].problems, [
+      unknownSheetCount === 2 ? "unreadable-stylesheet" : "stylesheet-evidence-missing",
+    ]);
   }
 });

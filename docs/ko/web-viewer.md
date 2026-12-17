@@ -155,6 +155,8 @@ node scripts/viewer-coverage.mts --summary coverage.json
 
 커버리지는 응답을 받은 요청과 선택한 스타일시트에서 `mockedResources`를 기록합니다. 이미지와 스타일시트를 포함해 미리 지정한 응답을 사용하면 `mocked-resource`를 추가하고 `stateMatch`를 미확인으로 남깁니다. 이 기록의 응답 본문, 요청 URL, 헤더는 커버리지에 복사하지 않습니다. 이전 보고서 등에서 근거가 누락되면 `resource-evidence-missing`으로 표시해 정상 재생 집계에서 제외합니다. 배포 평가에는 새로 측정한 커버리지를 사용합니다.
 
+`dui expand --out` 요약과 실행된 커버리지 행의 `unknownSheetCount`는 선택한 화면에 적용될 수 있는 스타일시트 중 읽지 못했거나 가져오기가 불완전한 항목의 수입니다. 미디어 조건이 거짓으로 확인된 항목은 제외합니다. 양수이면 `unreadable-stylesheet`, 이전 보고서처럼 수치가 없거나 유효하지 않으면 `stylesheet-evidence-missing`을 기록합니다. 두 경우 모두 실행은 성공할 수 있지만 진단 없는 재생으로 인정하지 않습니다. 커버리지에는 URL과 CSS 원문을 기록하지 않습니다.
+
 커버리지 보고서는 기본적으로 `inputEvidenceVersion: 1`을 사용합니다. 직접 지정한 입력 파일의 SHA-256을 `inputsHash`로 고정합니다. 파일을 지정하지 않으면 모델과 같은 폴더의 `source-inputs.json`을 사용합니다. 외부 파일을 참조하는 에셋은 중복을 제거한 `[relativeFile, sha256]` 쌍을 JavaScript 문자열 순서로 파일명에 따라 정렬하고 JSON으로 인코딩한 뒤 SHA-256을 `inputAssetsHash`로 고정합니다. `scripts/viewer-coverage.mts`의 `inputEvidence`로 검토한 파일에서 두 해시를 계산할 수 있습니다. 대응하는 입력이 없을 때만 해시를 생략합니다. 이전 보고서는 입력 없음과 자동 선택을 구별할 수 없어 새로 실행해야 합니다.
 
 외부에서 컴파일된 CSS를 오프라인으로 재생하려면 프로젝트의 `stylesheetCache`에 커버리지 명세 파일 기준의 전용 디렉터리 경로를 지정합니다. v1 원격 캐시의 `entries/`와 `blobs/`에 성공한 `text/css` 응답 1–32개만 넣습니다. 응답당 메타데이터는 최대 64 KiB, CSS는 최대 1 MiB입니다. 관련 없는 파일과 심볼릭 링크는 거부합니다. `scripts/viewer-replay.mts`의 `stylesheetSnapshot(directory).hash`로 독립 검증 목록의 `stylesheetCacheHash`를 고정합니다. 보고서는 `inputEvidenceVersion: 2`와 해시를 기록합니다. 각 작업은 별도 복사본을 사용합니다. 바이트가 바뀌면 이전 결과를 재사용하지 않습니다. 옵션을 생략하면 캐시는 비어 있습니다. 빠진 글꼴과 측정하지 않은 픽셀은 미검증 상태로 남습니다.

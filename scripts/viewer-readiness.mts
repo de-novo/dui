@@ -7,6 +7,7 @@ import {
   knownExecutionCause,
   recordRectangleGroup,
   recordMutationGroup,
+  stylesheetProblem,
   recordScriptGroup,
 } from "./viewer-replay.mts";
 
@@ -458,6 +459,8 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
               problems.add("unverified-content");
             if (!Array.isArray(r.blockers)) problems.add("missing-diagnostics");
             else for (const reason of r.blockers) problems.add(reason);
+            const styleProblem = stylesheetProblem(r.unknownSheetCount);
+            if (styleProblem) problems.add(styleProblem);
             if (r.mockedResources !== false)
               problems.add(
                 r.mockedResources === true ? "mocked-resource" : "resource-evidence-missing",

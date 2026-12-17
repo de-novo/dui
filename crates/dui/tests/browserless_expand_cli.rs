@@ -13714,6 +13714,7 @@ fn remote_stylesheet_replays_from_the_cache_with_provenance_and_font_copies() {
             bytes
         );
     }
+    assert_eq!(response["unknownSheetCount"], 0, "{response}");
     assert_eq!(response["materializedRemoteResources"], 2, "{response}");
     assert!(diagnostics_with_code(&model, "remote-resource-unavailable").is_empty());
 }
@@ -13726,6 +13727,7 @@ fn offline_remote_stylesheet_without_a_cache_entry_stays_unknown_with_its_reason
     let out = directory.path().join("offline-sheet.json");
     let (response, stderr) = run_expand_offline(directory.path(), &out, &cache, &[]);
     assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["unknownSheetCount"], 1, "{response}");
     // The unread sheet could override the local winner, so it is not proven.
     assert_eq!(runtime_order_font_size(&out), None);
     let model: Value =

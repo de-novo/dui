@@ -155,6 +155,8 @@ node scripts/viewer-coverage.mts --summary coverage.json
 
 覆盖率报告根据已响应的请求和所选样式表记录 `mockedResources`。使用预设响应（包括图片和样式表）时，会添加 `mocked-resource` 并将 `stateMatch` 保持为未验证。覆盖率报告不会从这些记录中复制响应正文、请求 URL 或请求头。旧报告等缺少证据时，`resource-evidence-missing` 会阻止将其计为无异常重放。发布评估需要重新采集覆盖率。
 
+`dui expand --out` 摘要和已执行的覆盖率记录包含 `unknownSheetCount`，统计可能适用于所选屏幕但无法读取或导入不完整的样式表。已确认媒体条件为假的样式表不计入。正数会添加 `unreadable-stylesheet`，计数缺失或无效（包括旧报告）会添加 `stylesheet-evidence-missing`。两种情况均可执行成功，但不能计为无诊断回放。覆盖率记录不包含 URL 或 CSS 原文。
+
 覆盖率报告默认使用 `inputEvidenceVersion: 1`。将 `inputsHash` 固定为显式指定的输入文件的 SHA-256。未指定时使用模型同目录的 `source-inputs.json`。对于引用文件的资源，将去重后的 `[relativeFile, sha256]` 对按文件名以 JavaScript 字符串顺序排序，计算其 JSON 编码的 SHA-256 并固定为 `inputAssetsHash`。使用 `scripts/viewer-coverage.mts` 中的 `inputEvidence` 从已审核的文件计算两项哈希。仅在对应输入不存在时省略哈希。旧报告无法区分无输入与自动选择，需要重新运行。
 
 要离线回放外部编译的 CSS，请将项目的 `stylesheetCache` 设为相对于覆盖率规范文件的专用目录。只使用 v1 远程缓存的 `entries/` 和 `blobs/`，其中仅含 1–32 个成功的 `text/css` 响应，每个响应的元数据上限为 64 KiB，CSS 上限为 1 MiB。无关文件和符号链接会被拒绝。使用 `scripts/viewer-replay.mts` 中的 `stylesheetSnapshot(directory).hash` 在独立清单中固定 `stylesheetCacheHash`。报告使用 `inputEvidenceVersion: 2` 并记录摘要。每个任务使用独立副本。字节发生变化后不能复用旧结果。省略此选项时缓存为空。缺失的字体和未测量的像素仍未验证。
