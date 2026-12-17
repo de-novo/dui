@@ -380,7 +380,23 @@ fn patch_has_changes(patch: &Value) -> bool {
         || patch.get("screenDiscovery").is_some()
 }
 
-fn scan_sources(root: &Path) -> BTreeMap<String, (u64, u128)> {
+type SourceScan = BTreeMap<String, (u64, u128)>;
+
+// In-place saves can truncate a file before writing it. A build can also
+// replace a related set of outputs. Diff against the last published scan
+// only after a quiet sample, without starving a continuously busy project.
+fn settle_changes(mut current: SourceScan, mut sample: impl FnMut() -> SourceScan) -> SourceScan {
+    for _ in 0..3 {
+        let next = sample();
+        if next == current {
+            break;
+        }
+        current = next;
+    }
+    current
+}
+
+fn scan_sources(root: &Path) -> SourceScan {
     let mut out = BTreeMap::new();
     let mut pending = vec![root.to_owned()];
     while let Some(dir) = pending.pop() {
@@ -1089,12 +1105,22 @@ fn watch_loop(
             });
             let scan_started = Instant::now();
             let scan_start_wall = hot_wall_ms();
-            let next = scan_sources(&source_root);
-            let scan_ms = scan_started.elapsed().as_secs_f64() * 1000.0;
-            let scan_end_wall = hot_wall_ms();
+            let first = scan_sources(&source_root);
+            if first == scan {
+                continue;
+            }
+            inner.executions.cancel_stale();
+            let next = settle_changes(first, || {
+                thread::sleep(ACTIVE_POLL_INTERVAL * 2);
+                scan_sources(&source_root)
+            });
+            // Also cancel work queued while the editor was still saving.
+            inner.executions.cancel_stale();
             if next == scan {
                 continue;
             }
+            let scan_ms = scan_started.elapsed().as_secs_f64() * 1000.0;
+            let scan_end_wall = hot_wall_ms();
             let changed = scan_changed(&scan, &next);
             let edit = source_edit(&changed, &next);
             if let Some(time) = edit {
@@ -1106,7 +1132,6 @@ fn watch_loop(
                     .any(|p| generated_output(p) || p.ends_with(".html") || p.ends_with(".htm"));
             let structure_changed = dependency_structure_changed(&scan, &next, &changed);
             scan = next;
-            inner.executions.cancel_stale();
             let changed_paths = semantic_changed_paths(&source_root, &changed);
             if let Some(service) = semantic_service.as_mut()
                 && service
@@ -1495,6 +1520,50 @@ mod tests {
             .flatten()
             .filter_map(|value| value["id"].as_str().map(str::to_owned))
             .collect()
+    }
+
+    #[test]
+    fn in_place_save_and_build_burst_use_the_complete_change_set() {
+        let before = SourceScan::from([("src/page.tsx".into(), (80, 1))]);
+        let truncated = SourceScan::from([("src/page.tsx".into(), (0, 2))]);
+        let written = SourceScan::from([("src/page.tsx".into(), (91, 3))]);
+        let mut built = written.clone();
+        built.insert("dist/client.js".into(), (500, 4));
+        let mut samples = [written, built.clone(), built.clone()].into_iter();
+        let next = settle_changes(truncated, || samples.next().expect("bounded rescan"));
+        assert_eq!(next, built);
+        let changed = scan_changed(&before, &next);
+        assert_eq!(changed, ["dist/client.js", "src/page.tsx"]);
+        assert_eq!(source_edit(&changed, &next), Some(3));
+    }
+
+    #[test]
+    fn quiet_files_including_intentional_deletions_settle_on_one_rescan() {
+        for scan in [
+            SourceScan::new(),
+            SourceScan::from([("file.tsx".into(), (0, 10))]),
+        ] {
+            let mut calls = 0;
+            assert_eq!(
+                settle_changes(scan.clone(), || {
+                    calls += 1;
+                    scan.clone()
+                }),
+                scan
+            );
+            assert_eq!(calls, 1);
+        }
+    }
+
+    #[test]
+    fn continuously_changing_output_cannot_starve_updates() {
+        let mut calls = 0;
+        let next = settle_changes(SourceScan::new(), || {
+            calls += 1;
+            SourceScan::from([("dist/client.js".into(), (10, calls))])
+        });
+        assert_eq!(calls, 3);
+        assert_eq!(next["dist/client.js"], (10, 3));
     }
 
     #[test]
