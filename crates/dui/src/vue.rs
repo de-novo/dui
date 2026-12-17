@@ -43,8 +43,17 @@ pub(crate) fn is_vue_project(project: &Path) -> bool {
             .unwrap_or(false)
 }
 
+pub(crate) fn write_routes_module(work: &Path) -> Result<(), (u8, Value)> {
+    fs::write(
+        work.join("routes.mjs"),
+        include_str!(concat!(env!("OUT_DIR"), "/vue/routes.mjs")),
+    )
+    .map_err(io)
+}
+
 pub(crate) fn extract_source_model(project: &Path) -> Result<SourceModel, (u8, Value)> {
     let work = tempfile::tempdir().map_err(io)?;
+    write_routes_module(work.path())?;
     let script = work.path().join("model.mjs");
     fs::write(
         &script,

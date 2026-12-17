@@ -882,3 +882,105 @@ history.replaceState({{}}, '', location.pathname);
         }
     }
 }
+
+#[test]
+fn vue_discovery_and_model_use_declared_urls_and_the_same_index_file() {
+    // Use the workspace compiler installed for the adapters.
+    let project = tempfile::tempdir_in(env!("CARGO_MANIFEST_DIR")).expect("project");
+    let root = project.path();
+    fs::create_dir_all(root.join("src/pages/reports")).expect("pages");
+    fs::write(root.join("package.json"), r#"{"dependencies":{"vue":"3"}}"#).expect("package");
+    fs::write(
+        root.join("tsconfig.json"),
+        r#"{"files":["src/route-map.d.ts"]}"#,
+    )
+    .expect("tsconfig");
+    for name in ["reports", "reports/index", "extra", "other"] {
+        fs::write(
+            root.join(format!("src/pages/{name}.vue")),
+            "<template><main>Report</main></template>",
+        )
+        .expect("page");
+    }
+    let map = root.join("src/route-map.d.ts");
+    for (quote, reverse) in [("'", false), ("\"", true)] {
+        let mut rows = [
+            "'/reports': RouteRecordInfo<'/reports', '/public', {}, {}>;",
+            "'/reports/': RouteRecordInfo<'/reports/', '/public', {}, {}>;",
+            "'/extra': RouteRecordInfo<'/extra', '/extra/', {}, {}>;",
+            "'/other': RouteRecordInfo<'/other', '/item/:id', {}, {}>;",
+            "'/a': RouteRecordInfo<'/a', '/conflict', {}, {}>;",
+            "'/b': RouteRecordInfo<'/b', '/conflict', {}, {}>;",
+        ];
+        if reverse {
+            rows.reverse();
+        }
+        let source = format!(
+            "export interface RouteNamedMap {{\n{}\n}}\n",
+            rows.join("\n")
+        );
+        fs::write(&map, source.replace('\'', quote)).expect("routes");
+        let home = tempfile::tempdir().expect("home");
+        let out = map_project(root, home.path());
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stdout)
+        );
+        let report: Value = serde_json::from_slice(&out.stdout).expect("report");
+        let archive = Path::new(report["output"].as_str().expect("archive"));
+        let model: Value =
+            serde_json::from_slice(&fs::read(archive.join("source-model.json")).expect("model"))
+                .expect("json");
+        let discovery = &report["screenDiscovery"];
+        assert_eq!(
+            discovery["sources"]["/public"],
+            "src/pages/reports/index.vue"
+        );
+        assert_eq!(
+            discovery["unresolved"],
+            serde_json::json!(["/conflict", "/item/:id"])
+        );
+        let expected = vec!["/extra/", "/public"];
+        for list in [&report["cells"], &model["screens"]] {
+            let mut paths: Vec<_> = list
+                .as_array()
+                .expect("rows")
+                .iter()
+                .map(|row| {
+                    row["path"]
+                        .as_str()
+                        .or_else(|| row["route"].as_str())
+                        .expect("URL")
+                })
+                .collect();
+            paths.sort_unstable();
+            paths.dedup();
+            assert_eq!(paths, expected);
+        }
+        for screen in model["screens"].as_array().expect("screens") {
+            let route = screen["route"].as_str().expect("URL");
+            assert_eq!(screen["location"]["file"], discovery["sources"][route]);
+        }
+    }
+    // File conventions still apply to discovery without a generated table.
+    fs::remove_file(map).expect("remove fixture routes");
+    fs::write(root.join("src/app.ts"), "export {};").expect("entry");
+    fs::write(root.join("tsconfig.json"), r#"{"files":["src/app.ts"]}"#).expect("config");
+    let home = tempfile::tempdir().expect("home");
+    let out = map_project(root, home.path());
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stdout)
+    );
+    let report: Value = serde_json::from_slice(&out.stdout).expect("report");
+    assert_eq!(
+        report["screenDiscovery"]["sources"]["/extra"],
+        "src/pages/extra.vue"
+    );
+    assert_eq!(
+        report["screenDiscovery"]["sources"]["/reports"],
+        "src/pages/reports/index.vue"
+    );
+}

@@ -203,6 +203,8 @@ A **location** is `file`, 1-based `line` and `column` (column counts Unicode sca
 
 ## 3. Identifiers
 
+For generated Vue route maps, screen discovery and the source model read the URL from the path argument of `RouteRecordInfo`. The record name binds the page file. If a parent and its index declare the same URL, the index supplies the screen and the parent stays in the component chain. Unrelated records that claim the same URL and paths with unbound parameters stay unresolved. A trailing slash in the declared URL is significant.
+
 Identifiers are opaque strings. Only adapters create them, and they must stay the same while a declaration's file, name and position in its tree stay the same, so hot reload can patch only what changed. The reference uses this pattern. Other adapters should follow it.
 
 | Entity | Pattern | Example |
