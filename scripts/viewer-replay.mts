@@ -48,6 +48,26 @@ export function selectedInputs(model: string, override?: string) {
   return override ?? (existsSync(sibling) ? sibling : undefined);
 }
 
+// A response signature identifies a candidate font. Only the renderer can
+// establish that the font decoded and actually supplied a glyph.
+const fontSignatures = new Map([
+  ["font/woff", 0x774f4646],
+  ["font/woff2", 0x774f4632],
+  ["font/ttf", 0x00010000],
+  ["font/otf", 0x4f54544f],
+]);
+
+function directFontUrl(url: string) {
+  const parsed = URL.parse(url);
+  return (
+    parsed?.protocol === "https:" &&
+    !parsed.username &&
+    !parsed.password &&
+    !parsed.hash &&
+    parsed.href === url
+  );
+}
+
 // Read a deliberately small subset of the v1 remote cache. Hold the exact
 // bytes we hashed so parallel jobs cannot observe different cache generations.
 export function stylesheetSnapshot(root: string) {
@@ -70,7 +90,11 @@ export function stylesheetSnapshot(root: string) {
   if (directory(root).sort().join(",") !== "blobs,entries") throw invalid();
   const entries = directory(join(root, "entries"));
   const blobs = new Set(directory(join(root, "blobs")));
-  if (!entries.length || entries.length > 32 || blobs.size > entries.length) throw invalid();
+  if (!entries.length || entries.length > 32 + 96 || blobs.size > entries.length) throw invalid();
+  let sheets = 0,
+    fonts = 0,
+    fontBytes = 0;
+  const kinds = new Map<string, string>();
   for (const name of entries) {
     if (!/^[a-f0-9]{64}\.json$/.test(name)) throw invalid();
     const metadata = read("entries/" + name, 65536);
@@ -87,18 +111,44 @@ export function stylesheetSnapshot(root: string) {
       !/^https?:\/\//.test(entry.url) ||
       name !== sha("remote-resource-v1\n" + entry.url) + ".json" ||
       typeof entry.contentType !== "string" ||
-      entry.contentType.split(";")[0].trim().toLowerCase() !== "text/css" ||
       typeof entry.sha256 !== "string" ||
       !/^[a-f0-9]{64}$/.test(entry.sha256)
     )
       throw invalid();
+    const mime = entry.contentType.split(";")[0].trim().toLowerCase();
+    const signature = fontSignatures.get(mime);
+    const limit = signature === undefined ? 1024 * 1024 : 4 * 1024 * 1024;
+    if (signature === undefined) {
+      if (mime !== "text/css" || ++sheets > 32) throw invalid();
+    } else if (
+      ++fonts > 96 ||
+      !directFontUrl(entry.url) ||
+      entry.finalUrl !== entry.url ||
+      entry.accessControlAllowOrigin !== "*"
+    )
+      throw invalid();
     const blob = "blobs/" + entry.sha256;
-    if (!files.has(blob)) {
-      if (!blobs.delete(entry.sha256) || sha(read(blob, 1024 * 1024)) !== entry.sha256)
+    let data = files.get(blob);
+    if (!data) {
+      if (!blobs.delete(entry.sha256)) throw invalid();
+      data = read(blob, limit);
+      if (sha(data) !== entry.sha256) throw invalid();
+      kinds.set(blob, mime);
+    }
+    if (kinds.get(blob) !== mime || data.length > limit) throw invalid();
+    if (signature !== undefined) {
+      // The remote loader budgets each URL, including aliases of a shared blob.
+      fontBytes += data.length;
+      if (
+        entry.bytes !== data.length ||
+        data.length < 12 ||
+        data.readUInt32BE(0) !== signature ||
+        fontBytes > 24 * 1024 * 1024
+      )
         throw invalid();
     }
   }
-  if (blobs.size) throw invalid();
+  if (!sheets || blobs.size) throw invalid();
   const hash = createHash("sha256");
   for (const name of [...files.keys()].sort()) {
     const data = files.get(name)!;

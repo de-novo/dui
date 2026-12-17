@@ -161,7 +161,9 @@ node scripts/viewer-coverage.mts --summary coverage.json
 
 离线验证使用 `dui expand --execute --out FILE --omit-expansion-report --omit-static-fallback`。请为模型与执行报告使用不同的路径。最后一个选项不能与 `--cascade-report` 同时使用。执行失败时，JSON 摘要返回 `status: "execution-failed"`、`output: null` 和 `execution.fallback: "omitted"`。命令保留可用的执行诊断并跳过写入替代模型。读取已有输出文件前请检查状态。普通展开和查看器保留带标记的静态回退视图。
 
-要离线回放外部编译的 CSS，请将项目的 `stylesheetCache` 设为相对于覆盖率规范文件的专用目录。只使用 v1 远程缓存的 `entries/` 和 `blobs/`，其中仅含 1–32 个成功的 `text/css` 响应，每个响应的元数据上限为 64 KiB，CSS 上限为 1 MiB。无关文件和符号链接会被拒绝。使用 `scripts/viewer-replay.mts` 中的 `stylesheetSnapshot(directory).hash` 在独立清单中固定 `stylesheetCacheHash`。报告使用 `inputEvidenceVersion: 2` 并记录摘要。每个任务使用独立副本。字节发生变化后不能复用旧结果。省略此选项时缓存为空。缺失的字体和未测量的像素仍未验证。
+要离线回放外部编译的 CSS，请将项目的 `stylesheetCache` 设为相对于覆盖率规范文件的专用目录。只使用 v1 远程缓存的 `entries/` 和 `blobs/`，其中包含 1–32 个成功的 `text/css` 响应，每个响应的元数据上限为 64 KiB，CSS 上限为 1 MiB。无关文件和符号链接会被拒绝。使用 `scripts/viewer-replay.mts` 中的 `stylesheetSnapshot(directory).hash` 在独立清单中固定 `stylesheetCacheHash`。报告使用 `inputEvidenceVersion: 2` 并记录摘要。每个任务使用独立副本。字节发生变化后不能复用旧结果。省略此选项时缓存为空。缺失的字体和未测量的像素仍未验证。
+
+同一缓存还可以在 CSS 之外包含最多 96 个字体响应。每个请求必须使用无凭据、无片段且无重定向的直接 HTTPS URL。响应状态必须是 200，并以 `Access-Control-Allow-Origin: *` 允许匿名跨域访问。字节数、SHA-256 和格式签名必须与记录的 `font/woff`、`font/woff2`、`font/ttf` 或 `font/otf` 响应一致。每个字体上限为 4 MiB，合计不超过 24 MiB，相同文件也按 URL 分别计算。快照摘要涵盖所有条目和文件内容。仅凭签名无法确认解码成功或字形实际被使用。
 
 当构建的公开资源位于子目录时，选择构建根目录并运行 `dui expand --execute --execute-asset-prefix /site/v1/`。这会将 `/site/v1/assets/page.js` 映射到该根目录下的 `assets/page.js`，并保持页面 URL、路由和组件证明条件不变。请指定一个以斜杠结尾、由未转义的 ASCII 路径段组成的绝对目录。脚本必须由文档直接指定。若构建内存在同一前缀的另一个目录，或另行指定了入口模块，则会阻止执行。只有该前缀下的同源文件可用作本地模块、样式表和图片。此模式禁用远程读取。无法确定的映射保持未验证状态。静态发现保持不变。
 
