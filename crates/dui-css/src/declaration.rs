@@ -162,16 +162,19 @@ pub fn grid_preview(source: &str, unresolved: &str) -> Option<V> {
 }
 
 fn auto_fit_grid_minimum(raw: &str) -> Option<V> {
-    let compact: String = raw.split_ascii_whitespace().collect();
-    if compact == "minmax(0,1fr)" {
-        return Some(V::Keyword {
-            value: "single".into(),
-        });
-    }
-    let minimum = compact
-        .strip_prefix("repeat(auto-fit,minmax(")?
-        .strip_suffix(",1fr))")?;
-    length(minimum)
+    // Whitespace separates tokens. Removing it would also accept invalid
+    // minima such as "2 4px" or a split "auto- fit" keyword.
+    let inner = raw.trim().strip_prefix("repeat(")?.strip_suffix(')')?;
+    let parts = split_top_level_commas(inner)?;
+    let ["auto-fit", track] = parts.as_slice() else {
+        return None;
+    };
+    let bounds = split_top_level_commas(track.strip_prefix("minmax(")?.strip_suffix(')')?)?;
+    let [minimum, "1fr"] = bounds.as_slice() else {
+        return None;
+    };
+    let value = length(minimum)?;
+    (!matches!(value,V::Length {value, ..} if value < 0.0 || !value.is_finite())).then_some(value)
 }
 
 fn grid_template_value(raw: &str) -> Option<(Vec<P>, V)> {
@@ -643,6 +646,35 @@ mod tests {
                 "{invalid}: {value:?}"
             );
         }
+    }
+
+    #[test]
+    fn auto_fit_minimum_preserves_token_boundaries_and_nonnegative_breadths() {
+        let name = "grid-template-columns";
+        let (_, value) =
+            declaration(name, "repeat( auto-fit , minmax( 10% , 1fr ) )").expect("auto-fit");
+        assert_eq!(
+            crate::properties::projected(name, &value),
+            vec![P::GridColumnMinimum]
+        );
+        for bad in [
+            "repeat(auto- fit,minmax(24px,1fr))",
+            "repeat(auto-fit,minmax(2 4px,1fr))",
+            "repeat(auto-fit,minmax(-24px,1fr))",
+            "repeat(auto-fit,minmax(24px,1 fr))",
+            "repeat(auto-fit,minmax(24px,1fr), 1fr)",
+        ] {
+            assert!(declaration(name, bad).is_none(), "{bad}");
+        }
+        let unknown = V::Unresolved {
+            text: "var(--cols)".into(),
+            reason: "unknown tracks".into(),
+            refinement: None,
+        };
+        assert_eq!(
+            crate::properties::projected(name, &unknown),
+            vec![P::GridTemplateColumns, P::GridColumnMinimum]
+        );
     }
 
     #[test]

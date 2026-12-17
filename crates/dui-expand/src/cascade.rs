@@ -9071,12 +9071,9 @@ fn project_shared_css_declaration(
             declaration_css_property,
         };
     }
-    // `gridColumnMinimum` is the model's auto-fit track minimum projection, not a
-    // second computed value of `grid-template-columns`. CSS Grid 2 §7.2 explicit
-    // track lists (including expanded fixed-count repeat/minmax tracks) fully
-    // populate `gridTemplateColumns`; they have no auto-fit minimum to project.
-    if property == sm::StyleProperty::GridColumnMinimum
-        && matches!(value, sm::StyleValue::Tracks { .. })
+    if declaration_css_property == "grid-template-columns"
+        && let Some(projection) = dui_css::properties::grid_column_projection(&value)
+        && projection != property
     {
         return Decision::Absent;
     }
@@ -10238,16 +10235,20 @@ fn collect_decisions(
                 {
                     continue;
                 }
-                // Both projections belong to the same CSS property. Completing
-                // the auto-fit minimum from a losing rule would undo an
-                // explicit inline track list. Keep potential important rivals.
-                if property == sm::StyleProperty::GridColumnMinimum
+                // A losing rule must not populate the alternate grid form
+                // when the inline value wins. Keep possible important rivals.
+                if css_property == "grid-template-columns"
                     && let Some(inline) = element.style.iter().rev().find(|d| {
-                        d.property == sm::StyleProperty::GridTemplateColumns
-                            && d.from.syntax == sm::StyleSyntax::Inline
+                        matches!(
+                            d.property,
+                            sm::StyleProperty::GridTemplateColumns
+                                | sm::StyleProperty::GridColumnMinimum
+                        ) && d.from.syntax == sm::StyleSyntax::Inline
                     })
                     && inline.when.is_none()
-                    && matches!(inline.value, sm::StyleValue::Tracks { .. })
+                    && inline.property != property
+                    && dui_css::properties::grid_column_projection(&inline.value)
+                        == Some(inline.property)
                     && !important_element_attached_challenger(
                         table,
                         &rule_ids,
@@ -14114,8 +14115,8 @@ fn inline_text_value(css: &str, raw: &str) -> Option<sm::StyleValue> {
 /// to author important rules, and inline important declarations lose only to user-agent
 /// important rules. When a rule-table winner outranks the inline declaration, the winner
 /// is appended after it so render order (last wins) produces the correct computed value.
-/// Inline declarations remain as evidence except for explicit columns
-/// displaced by the mutually exclusive auto-fit representation.
+/// A losing inline grid projection must be removed when the winner uses
+/// the other representation. Consumers would otherwise see both forms.
 #[allow(clippy::too_many_arguments)]
 fn apply_inline_cascade_competition(
     node: &mut sm::Node,
@@ -14225,19 +14226,40 @@ fn apply_inline_cascade_competition(
                 if rule_ids.is_empty() {
                     continue;
                 }
-                let decision = decide_declaration(
-                    table,
-                    direction_rule_ids.clone(),
-                    writing_mode_rule_ids.clone(),
-                    property,
-                    &reference,
-                    Some(rule_ids.clone()),
-                    tree,
-                    element_index,
-                    viewport,
-                    color_scheme,
-                    settled_execution,
-                );
+                let decide = |property| {
+                    decide_declaration(
+                        table,
+                        direction_rule_ids.clone(),
+                        writing_mode_rule_ids.clone(),
+                        property,
+                        &reference,
+                        Some(rule_ids.clone()),
+                        tree,
+                        element_index,
+                        viewport,
+                        color_scheme,
+                        settled_execution,
+                    )
+                };
+                let mut decision = decide(property);
+                let mut winner_property = property;
+                // An absent projection can mean the competing rule uses the
+                // other grid representation. Compare its actual priority
+                // before discarding either inline value.
+                if matches!(decision, Decision::Absent) && css_property == "grid-template-columns" {
+                    let other = if property == sm::StyleProperty::GridTemplateColumns {
+                        sm::StyleProperty::GridColumnMinimum
+                    } else {
+                        sm::StyleProperty::GridTemplateColumns
+                    };
+                    let alternative = decide(other);
+                    if let Decision::Winner { value, .. } = &alternative
+                        && dui_css::properties::grid_column_projection(value) == Some(other)
+                    {
+                        decision = alternative;
+                        winner_property = other;
+                    }
+                }
                 let inline_wins = match &decision {
                     Decision::Absent => true,
                     Decision::Winner { .. } => {
@@ -14265,9 +14287,24 @@ fn apply_inline_cascade_competition(
                 }
                 match decision {
                     Decision::Winner { value, from, .. } => {
+                        if winner_property != property {
+                            element.style.retain(|d| {
+                                d.property != property
+                                    || d.from.syntax != sm::StyleSyntax::Inline
+                                    || d.when.is_some()
+                            });
+                            if element.style.iter().any(|d| {
+                                d.property == winner_property
+                                    && d.when.is_none()
+                                    && d.from == from
+                                    && d.value == value
+                            }) {
+                                continue;
+                            }
+                        }
                         additions.push(sm::StyleDeclaration {
                             important: None,
-                            property,
+                            property: winner_property,
                             value,
                             when: None,
                             provenance: None,
@@ -14281,32 +14318,6 @@ fn apply_inline_cascade_competition(
                         winner_from,
                         ..
                     } => {
-                        // An important auto-fit winner can only be represented
-                        // by its minimum. Keeping losing explicit tracks would
-                        // give them precedence in every consumer of this model.
-                        if property == sm::StyleProperty::GridTemplateColumns
-                            && reason == crate::UNREPRESENTABLE_CSS_WINNER
-                            && let Some(source) = &winner_from
-                            && element.style.iter().any(|d| {
-                                d.property == sm::StyleProperty::GridColumnMinimum
-                                    && d.when.is_none()
-                                    && d.from == *source
-                                    && matches!(d.value, sm::StyleValue::Length { .. })
-                            })
-                            && element
-                                .style
-                                .iter()
-                                .filter(|d| d.property == property)
-                                .all(|d| {
-                                    d.from.syntax == sm::StyleSyntax::Inline
-                                        && d.when.is_none()
-                                        && d.important == Some(false)
-                                        && matches!(d.value, sm::StyleValue::Tracks { .. })
-                                })
-                        {
-                            element.style.retain(|d| d.property != property);
-                            continue;
-                        }
                         let (text, from) = if let Some(winner_from) = winner_from {
                             (winner_from.text.clone(), winner_from)
                         } else {

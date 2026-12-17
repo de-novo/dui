@@ -8151,6 +8151,53 @@ fn css_wide_unset_on_non_inherited_width_uses_the_initial_value() {
 }
 
 #[test]
+fn auto_fit_projects_only_the_winning_minimum_not_an_unresolved_track_list() {
+    use sm::StyleProperty as P;
+    let css = "grid-template-columns";
+    let auto = "repeat(auto-fit, minmax(12rem, 1fr))";
+    for (first, second) in [("50px 1fr", auto), (auto, "50px 1fr")] {
+        let root = element(
+            "root@0",
+            "section",
+            "shell",
+            vec![element("target@0", "div", "card", vec![], vec![])],
+            vec![],
+        );
+        let source = model(
+            root,
+            vec![
+                grid_rule("r1", 1, css, first),
+                grid_rule("r2", 2, css, second),
+            ],
+            vec![],
+        );
+        let expanded = expand(&source, Some(800.0));
+        let el = target(&expanded.model);
+        let columns = grid_style_value(&el, P::GridTemplateColumns);
+        let minimum = grid_style_value(&el, P::GridColumnMinimum);
+        if second == auto {
+            assert!(
+                matches!(
+                    minimum,
+                    Some(sm::StyleValue::Length {
+                        value: 12.0,
+                        unit: sm::LengthUnit::Rem
+                    })
+                ),
+                "{minimum:?}"
+            );
+            assert!(columns.is_none(), "{columns:?}");
+        } else {
+            assert!(
+                matches!(columns, Some(sm::StyleValue::Tracks { tracks }) if tracks.len()==2),
+                "{columns:?}"
+            );
+            assert!(minimum.is_none(), "{minimum:?}");
+        }
+    }
+}
+
+#[test]
 fn explicit_repeat_minmax_tracks_do_not_produce_an_auto_fit_minimum_projection() {
     let target = grid_target("grid-template-columns", "repeat(3,minmax(0,1fr))");
     let tracks = grid_style_value(&target, sm::StyleProperty::GridTemplateColumns);

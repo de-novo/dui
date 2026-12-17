@@ -268,7 +268,7 @@ CLI 对该快照应用构建后的样式级联和共享布局引擎。`deliveryT
 
 交叉观察器回调尚未触发时，布局反馈会使用回调前的当前属性。实际匹配的动画仍会阻止相关属性的判定。最终发布的展开结果保留执行稳定后的保守判定。内联尺寸与偏移量可使用已证明的继承自定义属性长度。[深度为 0 的平移](https://drafts.csswg.org/css-transforms-2/)仍保留包含块。[滚动锚定](https://drafts.csswg.org/css-scroll-anchoring-1/)不决定盒子尺寸。只有证明没有贡献时，才从[可滚动溢出区域](https://drafts.csswg.org/css-overflow-3/#scrollable)排除被裁剪的内容和固定定位的后代。外露文本和不确定的[包含块](https://drafts.csswg.org/css-position-3/#def-cb)仍可能阻止得出数值。
 
-对于 `grid-template-columns`，已确定类型的显式轨道列表（包括固定次数的 `repeat()`）只提供 `gridTemplateColumns`。另一种表示 `gridColumnMinimum` 描述 auto-fit 的最小值。编译后的规则、内联 CSS 和已解析的样式对象均遵循这一区分。显式内联列表优先时，不应用优先级更低的 auto-fit 最小值。若重要规则胜出且 auto-fit 最小值已确定，则该值替代内联轨道。 未知值仍保持未确定状态。
+对于 `grid-template-columns`，已确定类型的显式轨道列表（包括固定次数的 `repeat()`）只提供 `gridTemplateColumns`。支持的 `repeat(auto-fit, minmax(…, 1fr))` 在最小值为非负长度或百分比时只提供 `gridColumnMinimum`。编译后的规则、内联 CSS 和已解析的样式对象均遵循这一区分。两种形式按同一 CSS 属性比较优先级。内联值优先于普通作者规则，胜出的重要规则会替代落败的内联值。未知值仍保持未确定状态。
 
 如果网格以字面量明确指定了行轨道和列轨道，展开时可将胜出的 `grid-template-areas` 声明转换为从 1 开始的网格线编号。每个命名区域必须是矩形，矩阵的行数和列数必须分别与轨道数一致。未指定网格线的子项保持自动定位。其余直接网格项都必须有无条件胜出的 `grid-area` 声明，四条边指定的区域名称和大小写必须一致。原始声明保留在编译后的层叠中。如果存在无法读取的样式表、冲突的定位或不支持的矩阵，网格会保持未解析状态。区域字面量最多允许 4,096 个单元格和 65,536 字节。
 

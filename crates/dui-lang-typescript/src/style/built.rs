@@ -2695,6 +2695,12 @@ impl<'a> Sheet<'a> {
         ) {
             return dui_css::declaration(rule.name, raw).map(|(_, value)| value);
         }
+        if rule.name == "grid-template-columns"
+            && matches!(property, P::GridTemplateColumns | P::GridColumnMinimum)
+            && let Some((properties, value)) = modules::declaration(rule.name, raw)
+        {
+            return properties.contains(&property).then_some(value);
+        }
         if matches!(property, P::GridTemplateColumns | P::GridTemplateRows) {
             return super::grid_tracks(raw);
         }
@@ -2733,17 +2739,7 @@ impl<'a> Sheet<'a> {
             return super::grid_line_value(token, end);
         }
         if property == P::GridColumnMinimum {
-            let compact = raw.split_ascii_whitespace().collect::<String>();
-            if compact == "minmax(0,1fr)" {
-                return Some(V::Keyword {
-                    value: "single".into(),
-                });
-            }
-            return super::length(
-                compact
-                    .strip_prefix("repeat(auto-fit,minmax(")?
-                    .strip_suffix(",1fr))")?,
-            );
+            return None;
         }
         if rule.name == "flex-flow" {
             let mut direction = None;
@@ -3026,6 +3022,31 @@ impl<'a> Sheet<'a> {
                 &scoped.ancestors,
                 scoped.ancestors_complete,
             );
+        }
+        // Both projections participate in winner selection. Drop a missing
+        // projection only when the exact same declaration and condition
+        // supplied the other representation. Keep uncertain rivals intact.
+        for index in (0..el.style.len()).rev() {
+            let d = &el.style[index];
+            if matches!(d.property, P::GridColumnMinimum | P::GridTemplateColumns)
+                && d.from.syntax == m::StyleSyntax::Stylesheet
+                && d.cascade.is_none()
+                && matches!(
+                    d.value,
+                    V::Unresolved {
+                        refinement: None,
+                        ..
+                    }
+                )
+                && el.style.iter().any(|other| {
+                    other.property != d.property
+                        && other.from == d.from
+                        && other.when == d.when
+                        && grid_column_projection(&other.value) == Some(other.property)
+                })
+            {
+                el.style.remove(index);
+            }
         }
         if trace {
             eprintln!(
@@ -5787,6 +5808,47 @@ mod tests {
                 ));
             }
             other => panic!("expected literal grid row tracks, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn built_grid_columns_emit_one_projection_only_for_known_values() {
+        use dui_core::source_model::{StyleProperty as P, StyleValue as V};
+        for (raw, expected) in [
+            (
+                "repeat(auto-fit,minmax(14rem,1fr))",
+                Some(P::GridColumnMinimum),
+            ),
+            ("repeat(3,minmax(0,1fr))", Some(P::GridTemplateColumns)),
+            ("minmax(0,1fr)", Some(P::GridTemplateColumns)),
+            ("var(--unknown)", None),
+            ("repeat(auto-fit,minmax(2 4px,1fr))", None),
+        ] {
+            let el = apply_built(
+                &format!(".x{{display:grid;grid-template-columns:{raw}}}"),
+                r#"export function A() { return <div className="x" />; }"#,
+                "div",
+                Some("x"),
+            );
+            let grid = el
+                .style
+                .iter()
+                .filter(|d| matches!(d.property, P::GridColumnMinimum | P::GridTemplateColumns))
+                .collect::<Vec<_>>();
+            if let Some(property) = expected {
+                assert_eq!(grid.len(), 1, "{raw} {grid:?}");
+                assert_eq!(grid[0].property, property);
+                assert_eq!(
+                    dui_css::properties::grid_column_projection(&grid[0].value),
+                    expected
+                );
+            } else {
+                assert_eq!(grid.len(), 2, "{raw} {grid:?}");
+                assert!(
+                    grid.iter().all(|d| matches!(d.value, V::Unresolved { .. })),
+                    "{raw} {grid:?}"
+                );
+            }
         }
     }
 
