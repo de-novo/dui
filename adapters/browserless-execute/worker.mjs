@@ -873,9 +873,11 @@ let runningMessageTarget = null;
 function virtualTaskPriority(task) {
   return typeof task.priority === 'function' ? task.priority() : task.priority ?? TASK_PRIORITY_USER_VISIBLE;
 }
+// Map traversal is enqueue order. Keep the first equal-priority candidate:
+// an interval keeps its cancellation ID when it rejoins the back of the queue.
 function preferSameTimeTask(best, id, task) {
   const priority = virtualTaskPriority(task);
-  if (!best || priority > best.priority || (priority === best.priority && id < best.id)) {
+  if (!best || priority > best.priority) {
     return { id, timer: task, priority };
   }
   return best;
@@ -886,7 +888,7 @@ function chooseVirtualTask() {
   let earliestIdleBlocker = Infinity;
   for (const [id, task] of virtualTimers) {
     if (task.kind === TASK_KIND_IDLE) {
-      if (!idle || id < idle.id) idle = { id, timer: task, priority: virtualTaskPriority(task) };
+      if (!idle) idle = { id, timer: task, priority: virtualTaskPriority(task) };
       continue;
     }
     if (task.time <= virtualNow) due = preferSameTimeTask(due, id, task);
@@ -901,7 +903,7 @@ function chooseVirtualTask() {
     const priority = virtualTaskPriority(task);
     if (!future
       || task.time < future.timer.time
-      || (task.time === future.timer.time && (priority > future.priority || (priority === future.priority && id < future.id)))) {
+      || (task.time === future.timer.time && priority > future.priority)) {
       future = { id, timer: task, priority };
     }
   }
@@ -1789,9 +1791,10 @@ async function drainVirtualTimers(maxRecurringCallbacks = 512, maxCallbacks = 81
     }
     virtualNow = Math.max(virtualNow, chosen.timer.time);
     if (chosen.timer.repeat) {
-      chosen.timer.time = virtualNow + chosen.timer.interval;
-      chosen.timer.stateTime = chosen.timer.time;
-      virtualTimers.set(chosen.id, chosen.timer);
+      // The active firing and any zero-delay continuations still own the
+      // current deadline. clearInterval inside the callback cancels this copy.
+      const time = virtualNow + chosen.timer.interval;
+      virtualTimers.set(chosen.id, { ...chosen.timer, time, stateTime: time });
     }
     fired += 1;
     if (chosen.timer.recurring) recurringFired += 1;

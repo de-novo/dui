@@ -5677,8 +5677,18 @@ fn execute_probe_detailed(
         .pointer("/timeStates/selectionError")
         .and_then(Value::as_str)
     {
+        // A provisional layout read can schedule a mutation that moves the
+        // quiet point past the requested time. Let layout feedback run first.
+        // prepare_model rejects any remaining selection error before use.
+        let provisional_settle = selection_error == "time-before-settle"
+            && execution
+                .output
+                .pointer("/measurementReads/count")
+                .and_then(Value::as_u64)
+                .is_some_and(|n| n > 0);
         if selection_error != "not-an-offered-due-time"
             && selection_error != "time-state-not-captured"
+            && !provisional_settle
         {
             let evidence = execution.output.get("timeStates").cloned();
             return Err(ProbeFailure {

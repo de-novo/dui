@@ -8368,6 +8368,56 @@ setTimeout(() => step(), 0);
 }
 
 #[test]
+fn explicit_time_selection_waits_for_layout_feedback_but_requires_a_final_offer() {
+    // A first-pass unknown width can move settle in either direction.
+    // Even a persistent early mutation must never select the default tree.
+    for (condition, selectable) in [
+        ("!Number.isFinite(width)", true),
+        ("width > 0", false),
+        ("true", false),
+    ] {
+        let directory = tempfile::tempdir().expect("tempdir");
+        let root = directory.path();
+        let script = overflow_switch_script("false")
+            + &format!(
+                r#"
+const width = cell.getBoundingClientRect().width;
+if ({condition}) {{
+  setTimeout(() => {{ status.textContent = 'still loading'; }}, 300);
+}}
+setTimeout(() => {{ status.textContent = 'selected'; }}, 600);
+"#
+            );
+        write_fixture(root, &script);
+        let out = root.join("time-layout.json");
+        let (response, stderr) = run_expand(root, &out, &["--execute", "--execute-time-ms", "600"]);
+        if selectable {
+            assert_eq!(
+                response["execution"]["status"], "executed",
+                "{stderr} {response}"
+            );
+            let model = expanded_model(&out);
+            let tree = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+            let status = find_element_by_class(&tree, "status").expect("status");
+            assert_eq!(expanded_text(status), "selected");
+            assert_eq!(
+                model["executedDocument"]["time"]["selection"]["timeMs"],
+                600
+            );
+        } else {
+            assert_eq!(
+                response["execution"]["status"], "execution-failed",
+                "{stderr} {response}"
+            );
+            assert!(
+                response.to_string().contains("time-before-settle"),
+                "{response}"
+            );
+        }
+    }
+}
+
+#[test]
 fn settle_time_state_can_be_selected_explicitly() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_time_state_fixture(directory.path());
@@ -8438,6 +8488,115 @@ fn selected_time_state_makes_timer_and_zero_delay_continuation_facts() {
         "the later interval state is not part of t3000: {}",
         serde_json::to_string_pretty(carousel).unwrap_or_default()
     );
+}
+
+#[test]
+fn interval_states_belong_to_the_firing_and_requeue_after_existing_deadlines() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    let root = directory.path();
+    write_fixture(
+        root,
+        &runtime_target_script(
+            r#"
+target.id = 'ticks';
+target.textContent = '';
+let count = 0;
+const timer = setInterval(() => {
+  count += 1;
+  target.textContent += 'tick' + count;
+  Promise.resolve().then(() => setTimeout(() => {
+    target.textContent += '/continued';
+  }, 0));
+  if (count === 2) clearInterval(timer);
+}, 1000);
+setTimeout(() => { target.textContent += '/already-queued/'; }, 2000);
+"#,
+        ),
+    );
+    for (time, expected) in [
+        ("1000", "tick1/continued"),
+        ("2000", "tick1/continued/already-queued/tick2/continued"),
+    ] {
+        let out = root.join(format!("tick-{time}.json"));
+        let report = root.join(format!("report-{time}.json"));
+        let (reply, stderr) = run_expand(
+            root,
+            &out,
+            &[
+                "--execute",
+                "--execute-time-ms",
+                time,
+                "--execution-report",
+                report.to_str().expect("report path"),
+            ],
+        );
+        let raw = report_json(&report);
+        let times: Vec<_> = raw["timeStates"]["offered"]
+            .as_array()
+            .expect("offered times")
+            .iter()
+            .filter(|s| s["kind"] == "time")
+            .filter_map(|s| s["timeMs"].as_u64())
+            .collect();
+        assert_eq!(times, [1000, 2000]);
+        assert_eq!(reply["execution"]["status"], "executed", "{stderr}");
+        let tree = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+        let target = expanded_element_by_id(&tree, "ticks").expect("selected target");
+        assert_eq!(expanded_text(target), expected);
+    }
+}
+
+#[test]
+fn cancelled_interval_does_not_invent_a_state_beyond_the_horizon() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    let root = directory.path();
+    write_fixture(
+        root,
+        &runtime_target_script(
+            r#"
+const interval = setInterval(() => {
+  clearInterval(interval);
+  target.textContent = 'done';
+}, 6000);
+"#,
+        ),
+    );
+    let report = root.join("report.json");
+    let (reply, stderr) = run_execute_with_report(root, &root.join("expanded.json"), &report);
+    assert_eq!(reply["execution"]["status"], "executed", "{stderr}");
+    let raw = report_json(&report);
+    let states = &raw["timeStates"];
+    assert_eq!(states["beyondHorizon"], false);
+    assert_eq!(states["capped"], false);
+    let offered = states["offered"].as_array().expect("offered times");
+    assert_eq!(offered.len(), 2);
+    assert_eq!(offered[1]["timeMs"], 6000);
+}
+
+#[test]
+fn zero_delay_interval_yields_to_a_queued_cancellation_without_changing_its_id() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    let root = directory.path();
+    write_fixture(
+        root,
+        &runtime_target_script(
+            r#"
+target.id = 'counter';
+let calls = 0;
+const interval = setInterval(() => { calls++; }, 0);
+setTimeout(() => {
+  clearInterval(interval);
+  target.textContent = String(calls);
+}, 0);
+"#,
+        ),
+    );
+    let out = root.join("counter.json");
+    let (reply, stderr) = run_expand(root, &out, &["--execute"]);
+    assert_eq!(reply["execution"]["status"], "executed", "{stderr}");
+    let tree = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let target = expanded_element_by_id(&tree, "counter").expect("counter");
+    assert_eq!(expanded_text(target), "1");
 }
 
 #[test]
