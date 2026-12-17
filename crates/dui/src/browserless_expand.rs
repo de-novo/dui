@@ -8221,6 +8221,45 @@ fn rectangle_reply(mut boxes: Value, paths: &BTreeSet<String>) -> Option<Value> 
     if serde_json::to_vec(&boxes).ok()?.len() <= 262_144 {
         return Some(boxes);
     }
+    // A later read may address another element in this exact snapshot.
+    // Before dropping all optional rectangles, omit their separate metric
+    // and observer answers. Keep every visibility and transform constraint.
+    for (path, entry) in boxes.as_object_mut()? {
+        if paths.contains(path) || entry["scrollFlow"] == true {
+            continue;
+        }
+        let fields = entry.as_object_mut()?;
+        for key in [
+            "resize",
+            "clientWidth",
+            "clientHeight",
+            "clientLeft",
+            "clientTop",
+            "offsetWidth",
+            "offsetHeight",
+            "offsetLeft",
+            "offsetTop",
+            "scrollWidth",
+            "scrollHeight",
+        ] {
+            fields.remove(key);
+        }
+        // The worker falls back to the corresponding layout coordinate
+        // when a visual coordinate is absent. Never discard a difference.
+        for (visual, layout) in [
+            ("visualX", "x"),
+            ("visualY", "y"),
+            ("visualWidth", "width"),
+            ("visualHeight", "height"),
+        ] {
+            if fields.get(visual) == fields.get(layout) {
+                fields.remove(visual);
+            }
+        }
+    }
+    if serde_json::to_vec(&boxes).ok()?.len() <= 262_144 {
+        return Some(boxes);
+    }
     boxes
         .as_object_mut()?
         .retain(|path, entry| paths.contains(path) || entry["scrollFlow"] == true);
@@ -10403,6 +10442,42 @@ mod tests {
             rectangle_reply(large, &paths),
             Some(json!({"/current":{"width":17}}))
         );
+    }
+
+    #[test]
+    fn compact_live_reply_keeps_visual_uncertainty_and_requested_metrics() {
+        let paths = BTreeSet::from(["/current".to_owned()]);
+        let mut boxes = json!({
+            "/current":{"offsetWidth":77},
+            "/flow":{"scrollFlow":true,"scrollWidth":88},
+            "/fixed":{"x":1,"y":2,"width":30,"height":14,"visualX":1,"visualY":8,
+                      "viewportAnchored":true,"visualStatus":"known","offsetTop":2},
+            "/uncertain":{"x":1,"y":2,"width":30,"height":14,"visualStatus":"unresolved",
+                          "insideScrollport":true,"inline":true,"resize":{"contentWidth":30}},
+            "/none":{"x":0,"y":0,"width":0,"height":0,"hidden":true}
+        });
+        for i in 0..1400 {
+            boxes[format!("/row[{i}]")] = json!({
+                "x":0,"y":i,"width":30,"height":14,"offsetWidth":30,"offsetHeight":14,
+                "clientWidth":30,"clientHeight":14,"clientLeft":0,"clientTop":0,
+                "resize":{"contentWidth":30,"contentHeight":14,"borderWidth":30,"borderHeight":14}
+            });
+        }
+        assert!(serde_json::to_vec(&boxes).expect("input").len() > 262_144);
+        let reply = rectangle_reply(boxes, &paths).expect("compact reply");
+        assert!(serde_json::to_vec(&reply).expect("output").len() <= 262_144);
+        assert_eq!(reply["/current"]["offsetWidth"], 77);
+        assert_eq!(reply["/flow"]["scrollWidth"], 88);
+        assert_eq!(reply["/fixed"]["viewportAnchored"], true);
+        assert_eq!(reply["/fixed"]["visualY"], 8);
+        assert_eq!(reply["/fixed"]["x"], 1);
+        assert!(reply["/fixed"].get("visualX").is_none());
+        assert_eq!(reply["/uncertain"]["visualStatus"], "unresolved");
+        assert_eq!(reply["/uncertain"]["insideScrollport"], true);
+        assert_eq!(reply["/uncertain"]["inline"], true);
+        assert_eq!(reply["/none"]["hidden"], true);
+        assert!(reply["/uncertain"].get("resize").is_none());
+        assert!(reply["/row[1]"].get("offsetWidth").is_none());
     }
 
     #[test]

@@ -2146,22 +2146,38 @@ fn static_document_accessibility_metadata_cannot_authorize_other_additions() {
 
 #[test]
 fn dependent_rectangle_is_retained_when_optional_siblings_exceed_the_reply_limit() {
+    check_large_rectangle_reply(3600, true);
+}
+
+#[test]
+fn dependent_rectangle_in_the_same_document_survives_an_oversized_reply() {
+    check_large_rectangle_reply(1800, false);
+}
+
+fn check_large_rectangle_reply(count: usize, mutate: bool) {
     let dir = tempfile::tempdir().expect("dir");
-    let siblings = "<div></div>".repeat(1800);
+    let siblings = "<div></div>".repeat(count);
+    let update = if mutate {
+        "next.style.width = (first.width + 5) + 'px';"
+    } else {
+        ""
+    };
     write_static_fixture(
         dir.path(),
-        r#"
+        &format!(
+            r#"
         const ctx = document.getElementById('chart').getContext('2d');
         const first = document.getElementById('first').getBoundingClientRect();
         ctx.createLinearGradient(0, 0, first.width, first.height);
         const next = document.getElementById('second');
-        next.style.width = (first.width + 5) + 'px';
+        {update}
         const second = next.getBoundingClientRect();
         ctx.createLinearGradient(0, 0, second.width, second.height);
         document.getElementById('tab').textContent = 'Measured ' + second.width;
-        "#,
+        "#
+        ),
         &format!(
-            r#"<style>#first{{width:123px;height:41px}} #second{{height:20px}}</style><div id="first"><canvas id="chart"></canvas></div><div id="second"></div>{siblings}<script src="./site.js"></script>"#
+            r#"<style>#first{{width:123px;height:41px}} #second{{width:92px;height:20px}}</style><div id="first"><canvas id="chart"></canvas></div><div id="second"></div>{siblings}<script src="./site.js"></script>"#
         ),
     );
     let out = dir.path().join("out.json");
@@ -2185,7 +2201,11 @@ fn dependent_rectangle_is_retained_when_optional_siblings_exceed_the_reply_limit
     let root = expanded_root(&out, "index.html#document");
     assert_eq!(
         expanded_text(find_element_by_tag(&root, "button").expect("tab")),
-        "Measured 128"
+        if mutate {
+            "Measured 128"
+        } else {
+            "Measured 92"
+        }
     );
 }
 
