@@ -6,6 +6,7 @@
 > 2026-12-10：英文版新增 HTML tokenizer html5lib 校验、SVG/MathML 属性大小写调整以及 HTML tree-construction 支持子集与 `incomplete-document` 规则的说明（#879/#1013）。本译文尚未同步。
 > 也未同步“每个轴都有确定 inset 的 absolute/fixed 盒只依赖其包含块和自身子树”的布局读取证明规则（#958）。
 > 也未同步 Chromium 双重 font-size 状态、`fontSizeEvidence`、输入状态 `environment.fontMinimums` 及对应读取器功能协商规则（#957）。
+> 也未同步以下规则：在派发自动滚动扫描的 scroll 事件期间调度的任务及其后续调度的任务，其截止时刻不作为时间状态提供，只将其变更保留为 `time-dependent`（#1481）。
 > 也未同步 element-attached（inline）样式的层叠优先级的说明（#957）。
 > 也未同步 `captionSide`、`verticalAlign`、`overflowWrap` 词汇，以及 `display: contents` 子盒提升、原子 inline 内窄范围 float 提取和 emergency wrapping 边界说明（#957）。
 > 也未同步在派发视口 scroll 事件期间请求的 animation-frame 回调属于同一次渲染更新、不计为时间状态的规则（#957）。
