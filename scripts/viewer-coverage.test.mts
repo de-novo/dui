@@ -1198,3 +1198,70 @@ test("an expectation cannot replace the planned locale, and inline text preserve
   for (const expected of [{ heading: "시작" }, { headings: ["시작"] }])
     assert.equal(row({ tree: split }, { ...item, expected }).expectationMatch, "matched");
 });
+
+function arrival(href: string, mode: string, extra: Record<string, unknown> = {}, failed = false) {
+  return assess(
+    item,
+    {
+      ...raw,
+      ...(failed
+        ? { status: "execution-failed", failure: "execution-proof-missing", expanded: false }
+        : {}),
+      details: {
+        ...details,
+        location: { href },
+        settledUrl: href,
+        routing: { observedMode: mode },
+        ...extra,
+      },
+    },
+    paths,
+    "build",
+    { ...app, expect: { "/en/next": {}, "/dashboard/": {} } },
+  ) as Record<string, any>;
+}
+
+test("a path change before failed root proof preserves only reviewed navigation evidence", () => {
+  const r = arrival("https://dui.local/dashboard", "path", {}, true);
+  assert.deepEqual(r.observedNavigation, {
+    mode: "path",
+    reviewedRoute: "/dashboard/",
+    match: "trailing-slash-difference",
+    documentLanguage: "ko",
+  });
+  assert.equal(r.execution, "blocked");
+  assert.equal(r.reason, "execution-proof-missing");
+  assert.equal(r.localeMatch, "unknown");
+  assert.deepEqual(r.links, []);
+});
+
+test("a hash navigation is a candidate only on the same document", () => {
+  const r = arrival(start + "#/en/next", "hash");
+  assert.equal(r.observedNavigation.match, "exact");
+  assert.equal(r.observedNavigation.reviewedRoute, "/en/next");
+  assert.equal(r.reason, "different-destination");
+  assert.equal(r.execution, "blocked");
+  assert.equal(arrival("https://dui.local/other#/en/next", "hash").observedNavigation, undefined);
+  assert.equal(arrival(start + "#/en/next", "unresolved").observedNavigation, undefined);
+});
+
+test("guards, literal strings and conflicting snapshots cannot promote a reviewed route", () => {
+  const guarded = arrival("https://dui.local/login/private-code", "path");
+  assert.equal(guarded.observedNavigation.match, "unlisted");
+  assert.equal(guarded.observedNavigation.reviewedRoute, null);
+  assert.ok(!JSON.stringify(guarded).includes("private-code"));
+  const end = "https://dui.local/en/next";
+  for (const r of [
+    arrival(start, "path", {
+      tree: { ...details.tree, children: [{ kind: "text", value: "/en/next" }] },
+    }),
+    arrival(end + "?token=private", "path"),
+    arrival("https://external.invalid/en/next", "path"),
+    arrival(end, "path", { settledUrl: start }),
+    arrival(end, "path", { settled: false }),
+    arrival(end, "path", { input: { ...details.input, width: 100 } }),
+    arrival(end, "path", { timeStates: { selection: { timeMs: 10 } } }),
+    arrival(end, "path", { moduleError: { message: "bad" } }),
+  ])
+    assert.equal(r.observedNavigation, undefined);
+});

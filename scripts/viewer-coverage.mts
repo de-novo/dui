@@ -336,7 +336,83 @@ function measurement(details: Raw) {
   };
 }
 
-export function assess(item: Plan, raw: Raw | undefined, paths: Set<string>, root: string) {
+// The selected URL is evidence of arrival for one run, even if the document
+// cannot be associated with its original component. It proves no route edge.
+// Only echo paths already in the review list, never arbitrary session URLs.
+function observedNavigation(job: Job, raw: Raw, root: string, app: App) {
+  const d = raw.details,
+    input = d?.input;
+  const mode = d?.routing?.observedMode;
+  if (
+    !input ||
+    !d.settled ||
+    !d.completedWithoutFatalError ||
+    d.moduleError ||
+    d.uncaughtErrors?.length ||
+    !d.tree ||
+    !d.location?.href ||
+    d.location.href !== d.settledUrl ||
+    (mode !== "path" && mode !== "hash") ||
+    raw.component !== job.component ||
+    input.root !== root ||
+    input.width !== job.width ||
+    input.height !== job.height ||
+    input.assetPrefix !== (app.sitePrefix ?? app.assetPrefix) ||
+    input.sitePrefix !== app.sitePrefix ||
+    !d.timeStates ||
+    d.timeStates.selectionError ||
+    (job.timeMs === undefined
+      ? d.timeStates.selection !== null
+      : d.timeStates.selection?.timeMs !== job.timeMs)
+  )
+    return;
+  try {
+    const start = new URL(input.baseUrl),
+      end = new URL(d.settledUrl);
+    const prefix = app.sitePrefix?.slice(0, -1) ?? "";
+    if (
+      !["http:", "https:"].includes(start.protocol) ||
+      start.origin !== end.origin ||
+      (app.origin && app.origin !== start.origin) ||
+      start.href !== start.origin + prefix + job.route ||
+      start.href === end.href ||
+      end.username ||
+      end.password ||
+      end.search ||
+      (mode === "hash" && start.pathname !== end.pathname) ||
+      (mode === "path" && !end.pathname.startsWith(prefix + "/"))
+    )
+      return;
+    const path =
+      mode === "hash" ? routeOf(end, true) : end.hash ? null : end.pathname.slice(prefix.length);
+    if (!path || !/^\/(?!\/)[^?#\\]*$/.test(path) || path === job.route) return;
+    const variant = path.endsWith("/") ? path.slice(0, -1) : path + "/";
+    const reviewed = app.expect ?? {};
+    const route = Object.hasOwn(reviewed, path)
+      ? path
+      : variant && Object.hasOwn(reviewed, variant)
+        ? variant
+        : null;
+    const lang = d.tree.attributes?.lang;
+    return {
+      mode,
+      reviewedRoute: route,
+      match: !route ? "unlisted" : route === path ? "exact" : "trailing-slash-difference",
+      documentLanguage:
+        typeof lang === "string" && /^[a-z]{2,3}(?:-[a-z0-9]{2,8}){0,2}$/i.test(lang) ? lang : null,
+    };
+  } catch {
+    return;
+  }
+}
+
+export function assess(
+  item: Plan,
+  raw: Raw | undefined,
+  paths: Set<string>,
+  root: string,
+  app?: App,
+) {
   const { job, expected } = item;
   const base = {
     ...job,
@@ -375,6 +451,8 @@ export function assess(item: Plan, raw: Raw | undefined, paths: Set<string>, roo
     )
   )
     return stop("case-mismatch");
+  const navigation = app && observedNavigation(job, raw, root, app);
+  const observation = navigation ? { observedNavigation: navigation } : {};
   if (raw.status !== "executed") {
     const failure = raw.details?.failure;
     const method = failure?.error?.message?.match(
@@ -391,6 +469,7 @@ export function assess(item: Plan, raw: Raw | undefined, paths: Set<string>, roo
         : undefined;
     return {
       ...stop(reason, raw.status === "unsupported" ? "unsupported" : "blocked"),
+      ...observation,
       diagnostic,
       scriptBlockers:
         raw.status === "execution-failed" && raw.failure === "execution-input-missing"
@@ -419,7 +498,7 @@ export function assess(item: Plan, raw: Raw | undefined, paths: Set<string>, roo
   )
     return stop("input-mismatch");
   const location = d.location;
-  if (!matchesEntry(d, job.route)) return stop("different-destination");
+  if (!matchesEntry(d, job.route)) return { ...stop("different-destination"), ...observation };
   const selection = d.timeStates?.selection;
   if (
     !d.timeStates ||
@@ -880,6 +959,7 @@ export async function collect(file: string, filter: Filter = {}, execute: typeof
           ...(sitePrefix ? ["site", sitePrefix] : assetPrefix ? [assetPrefix] : []),
           build,
           [...paths],
+          Object.keys(app.expect ?? {}).sort(),
         ]),
       );
     const results: Raw[] = [];
@@ -921,7 +1001,7 @@ export async function collect(file: string, filter: Filter = {}, execute: typeof
             raw.details?.input?.sitePrefix !== sitePrefix)
         )
           entry.blocked = "asset-prefix-mismatch";
-        const row = saved || { app: app.id, build, ...assess(entry, raw, paths, root) };
+        const row = saved || { app: app.id, build, ...assess(entry, raw, paths, root, app) };
         results[index] =
           evidenceKey && row.execution === "executed"
             ? {
