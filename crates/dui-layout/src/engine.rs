@@ -4032,6 +4032,37 @@ fn fit_replaced_tokens(
     std::borrow::Cow::Owned(fitted)
 }
 
+fn has_anywhere(token: &InlineToken) -> bool {
+    !token.space
+        && !token.hard_break
+        && token
+            .segments
+            .iter()
+            .any(|s| !s.text.is_empty() && s.style.overflow_wrap == "anywhere")
+}
+
+// Emergency breaks affect min-content only for anywhere. Use the same
+// advances as line splitting, including the widest character in a mixed run.
+fn anywhere_min_width(token: &InlineToken) -> Option<f64> {
+    if !has_anywhere(token)
+        || !break_word_token_splittable(token)
+        || token
+            .segments
+            .iter()
+            .any(|s| s.style.overflow_wrap != "anywhere")
+    {
+        return None;
+    }
+    Some(
+        token
+            .segments
+            .iter()
+            .flat_map(|s| s.break_widths.windows(2))
+            .map(|pair| (pair[1] - pair[0]).max(0.0))
+            .fold(0.0, f64::max),
+    )
+}
+
 fn break_word_token_splittable(token: &InlineToken) -> bool {
     !token.space
         && !token.hard_break
@@ -4041,9 +4072,13 @@ fn break_word_token_splittable(token: &InlineToken) -> bool {
             .iter()
             .any(|segment| !segment.text.is_empty())
         && token.segments.iter().all(|segment| {
-            segment.item.is_none()
+            (segment.item.is_none()
+                || (token.segments.len() == 1 && segment.style.overflow_wrap == "anywhere"))
                 && !segment.text.is_empty()
-                && segment.style.overflow_wrap == "break-word"
+                && matches!(
+                    segment.style.overflow_wrap.as_str(),
+                    "break-word" | "anywhere"
+                )
                 && segment.style.font.letter_spacing == 0.0
                 && segment.text.is_ascii()
                 && segment.break_widths.len() == segment.text.chars().count() + 1
@@ -4144,10 +4179,8 @@ fn split_break_word_token(token: &InlineToken, width: f64) -> Option<Vec<InlineT
     Some(out)
 }
 
-/// Apply definite replaced widths and break-word emergency chunks for a uniform-width line.
-/// Min-content measurement deliberately uses the unbroken token widths first (CSS Text 3
-/// §5.4); this split only happens when line layout has a definite width. Floats make the
-/// available width line-dependent, so they stay on the conservative unbroken path.
+/// Apply emergency chunks only after intrinsic sizing has determined a line
+/// width. Floats make that width line-dependent and stay on the unbroken path.
 fn prepare_inline_tokens<'a>(
     tokens: &'a [InlineToken],
     width: Option<f64>,
@@ -4553,6 +4586,7 @@ fn inline_content_for_parts(
     }
 
     fn measured_token(
+        items: &[InlineItem],
         chars: &[InlineChar],
         measurer: &mut dyn TextMeasurer,
         space: bool,
@@ -4631,8 +4665,29 @@ fn inline_content_for_parts(
             } else {
                 shaped_metrics
             };
+            // The line builder already keeps an item ID on each split
+            // fragment. Only split a plain inline when no item edge, atomic
+            // sizing or nested container has to be redistributed.
+            let plain_run = chars[start].item.is_none_or(|index| {
+                let item = &items[index];
+                !item.atomic
+                    && item.container.is_none()
+                    && item.display == "inline"
+                    && item.unresolved.is_empty()
+                    && item.horizontal_start == 0.0
+                    && item.horizontal_end == 0.0
+                    && item.margin_left == 0.0
+                    && item.margin_right == 0.0
+                    && item.vertical_extras == 0.0
+                    && item.vertical_align.is_none()
+                    && !matches!(style.white_space.as_str(), "nowrap" | "pre")
+            });
             let break_widths = if !space
-                && measure_style.overflow_wrap == "break-word"
+                && plain_run
+                && matches!(
+                    measure_style.overflow_wrap.as_str(),
+                    "break-word" | "anywhere"
+                )
                 && measure_style.font.letter_spacing == 0.0
                 && text.is_ascii()
             {
@@ -4645,6 +4700,10 @@ fn inline_content_for_parts(
                         sum += advance;
                         widths.push(sum);
                     }
+                } else if measure_style.overflow_wrap == "anywhere" && text.len() > 1024 {
+                    // Nonuniform advances need repeated prefix shaping. Bound
+                    // that quadratic work and leave the intrinsic width unknown.
+                    widths.clear();
                 } else {
                     for end in 1..=text.len() {
                         widths.push(measurer.measure(&text[..end], measure_style, None).width);
@@ -4791,7 +4850,7 @@ fn inline_content_for_parts(
             .filter(|item_index| items[*item_index].atomic)
         {
             if !word.is_empty() {
-                tokens.push(measured_token(&word, measurer, false));
+                tokens.push(measured_token(&items, &word, measurer, false));
                 word.clear();
             }
             let mut end = index + 1;
@@ -4802,7 +4861,7 @@ fn inline_content_for_parts(
             {
                 end += 1;
             }
-            let mut token = measured_token(&normalized[index..end], measurer, false);
+            let mut token = measured_token(&items, &normalized[index..end], measurer, false);
             // Nested replaced elements are part of the containing atomic inline box (CSS 2.1
             // §9.2.2/§10.8): they contribute their used object size to the container's line
             // content instead of measuring U+FFFC as glyph text.
@@ -4968,7 +5027,7 @@ fn inline_content_for_parts(
                                 node_id: None,
                                 style: text_style(&probe_inherited, env),
                             };
-                            measured_token(&[probe], measurer, false)
+                            measured_token(&items, &[probe], measurer, false)
                                 .segments
                                 .first()
                                 .map(|segment| (segment.layout_ascent, segment.layout_descent))
@@ -5068,10 +5127,10 @@ fn inline_content_for_parts(
         let part = normalized[index].clone();
         if wrapping_space(part.ch) {
             if !word.is_empty() {
-                tokens.push(measured_token(&word, measurer, false));
+                tokens.push(measured_token(&items, &word, measurer, false));
                 word.clear();
             }
-            tokens.push(measured_token(&[part], measurer, true));
+            tokens.push(measured_token(&items, &[part], measurer, true));
         } else {
             // CSS Text 3 §5.1: these are ordinary soft opportunities, including for
             // min-content sizing. Keep punctuation and non-ASCII clusters intact.
@@ -5088,21 +5147,21 @@ fn inline_content_for_parts(
                         word.last().and_then(|last| last.item) == Some(item_index)
                     });
                 if !same_atomic_item {
-                    tokens.push(measured_token(&word, measurer, false));
+                    tokens.push(measured_token(&items, &word, measurer, false));
                     word.clear();
                 }
             }
             let break_after = part.ch == '-';
             word.push(part);
             if break_after {
-                tokens.push(measured_token(&word, measurer, false));
+                tokens.push(measured_token(&items, &word, measurer, false));
                 word.clear();
             }
         }
         index += 1;
     }
     if !word.is_empty() {
-        tokens.push(measured_token(&word, measurer, false));
+        tokens.push(measured_token(&items, &word, measurer, false));
     }
     (items, tokens)
 }
@@ -5637,6 +5696,13 @@ impl<'a> Builder<'a> {
         {
             unresolved
                 .push("wordBreak: non-ASCII break-all opportunities are unresolved".to_owned());
+        }
+        if !no_wrap
+            && inline_tokens
+                .iter()
+                .any(|token| has_anywhere(token) && anywhere_min_width(token).is_none())
+        {
+            unresolved.push("overflow-wrap anywhere has unproven intrinsic breaks".to_owned());
         }
         self.records.push(Record {
             model_id: id,
@@ -6818,7 +6884,7 @@ fn measure_inline_tokens(
         let width = fitted
             .iter()
             .filter(|token| !token.space || token.preserved_space)
-            .map(|token| token.width)
+            .map(|token| anywhere_min_width(token).unwrap_or(token.width))
             .fold(0.0f64, f64::max);
         return measure_inline_tokens(tokens, Some(width), false, false, fallback_line_height, &[]);
     }
@@ -7722,7 +7788,9 @@ fn compute_tree_layout(
                         && !context
                             .inline_tokens
                             .iter()
-                            .any(|token| token.tab.is_some())
+                            // A whole-string remeasure loses emergency opportunities
+                            // and can inflate the intrinsic width back to a whole word.
+                            .any(|token| token.tab.is_some() || has_anywhere(token))
                     {
                         measured =
                             measurer.measure(&context.text, &context.style, Some(measured.width));
@@ -8592,7 +8660,7 @@ fn update_float_line_contexts(
     constraints: &BTreeMap<String, Vec<FloatRect>>,
 ) -> Result<Vec<String>, LayoutError> {
     let mut updates = Vec::new();
-    for record in &builder.records {
+    for record in &mut builder.records {
         if record.inline_tokens.is_empty() {
             continue;
         }
@@ -8600,6 +8668,9 @@ fn update_float_line_contexts(
             .get(&record.model_id)
             .cloned()
             .unwrap_or_default();
+        if !rects.is_empty() && record.inline_tokens.iter().any(has_anywhere) {
+            record_unresolved(record, "overflow-wrap anywhere with variable float widths");
+        }
         let current = builder
             .tree
             .get_node_context(record.taffy)
@@ -11236,6 +11307,45 @@ mod tests {
             layout(sm::StyleProperty::OverflowWrap, "break-word"),
             ["ab", "cdefg"]
         );
+    }
+
+    #[test]
+    fn anywhere_has_its_own_minimum_but_uses_emergency_line_breaks() {
+        let env = LayoutEnvironment {
+            width: 500.0,
+            height: 500.0,
+            root_font_size: 16.0,
+            font_scale: 1.0,
+            dark: false,
+            font: FontUnitMetrics::default(),
+        };
+        let mut measurer = DeterministicTextMeasurer::default();
+        let mut style = ComputedStyle {
+            values: BTreeMap::new(),
+            font_size_evidence: None,
+            unresolved: Vec::new(),
+            unresolved_values: BTreeMap::new(),
+        };
+        let label = "abcdefghij";
+        for rule in ["normal", "break-word", "anywhere"] {
+            style
+                .values
+                .insert(sm::StyleProperty::OverflowWrap, keyword(rule));
+            let (_, tokens) = inline_content_for(&[text("id", label)], &style, env, &mut measurer);
+            let measure =
+                |limit, min, nowrap| measure_inline_tokens(&tokens, limit, min, nowrap, 12.0, &[]);
+            let (max, height) = measure(None, false, false);
+            let (min, _) = measure(None, true, false);
+            assert_eq!(measure(None, true, true).0, max);
+            assert_eq!(measure(Some(max / 2.0), false, true).0, max);
+            if rule == "anywhere" {
+                assert!((min * label.len() as f64 - max).abs() < 0.01);
+            } else {
+                assert_eq!(min, max);
+            }
+            let (_, narrow) = measure(Some(max / 2.0), false, false);
+            assert_eq!(narrow > height, rule != "normal");
+        }
     }
 
     #[test]

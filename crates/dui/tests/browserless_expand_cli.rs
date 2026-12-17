@@ -6448,6 +6448,71 @@ if (top === top) probe.setAttribute('data-top', String(top));
     assert_eq!(probe["props"]["data-top"]["value"], "100", "{probe}");
 }
 
+#[test]
+fn anywhere_inherits_breaks_and_keeps_unsupported_intrinsic_reads_unknown() {
+    for (style, label, inline, expected) in [
+        ("", "abcdefghijklmnopq", None, Some("100")),
+        (
+            "overflow-wrap:normal",
+            "abcdefghijklmnopq",
+            None,
+            Some("20"),
+        ),
+        ("white-space:nowrap", "abcdefghijklmnopq", None, Some("20")),
+        ("letter-spacing:1px", "abc", None, None),
+        ("", "한글", None, None),
+        ("", "abcdefghijklmnopq", Some(""), Some("100")),
+        ("", "abcdefghijklmnopq", Some("padding-left:3px"), None),
+        ("", "abcdefghijklmnopq", Some("display:inline-block"), None),
+    ] {
+        let directory = tempfile::tempdir().expect("tempdir");
+        let content = match inline {
+            None => format!("line.textContent = '{label}';"),
+            Some(css) => format!(
+                "const token = document.createElement('span'); token.style.cssText = '{css}'; token.textContent = '{label}'; line.appendChild(token);"
+            ),
+        };
+        let script = format!(
+            r#"
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+root.style.overflowWrap = 'anywhere';
+const line = document.createElement('div');
+line.className = 'measured-line';
+line.style.cssText = 'width:50px;font-size:20px;line-height:20px;font-family:monospace;{style}';
+{content}
+root.appendChild(line);
+document.body.appendChild(root);
+line.setAttribute('data-height', String(line.offsetHeight));
+"#
+        );
+        write_fixture(directory.path(), &script);
+        let out = directory.path().join("expanded.json");
+        let report = directory.path().join("run.json");
+        let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{stderr} {response}"
+        );
+        let details = report_json(&report);
+        let reads = &details["measurementReads"];
+        assert_eq!(
+            reads["nonFiniteAnswers"]["count"],
+            u64::from(expected.is_none()),
+            "{style} {label} {inline:?} {reads}"
+        );
+        if let Some(height) = expected {
+            let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+            assert_eq!(
+                find_element_by_class(&root, "measured-line").expect("line")["props"]["data-height"]
+                    ["value"],
+                height,
+                "{style} {label} {root}"
+            );
+        }
+    }
+}
+
 /// Inline-level replaced boxes use the bottom margin edge as their baseline (CSS 2.1
 /// §10.8.1), and their horizontal margins take space in the line. Geometry measured in
 /// Chrome: svg (7,4,16,16), probe top 34 with margin 4px 5px 6px 7px. The deterministic
