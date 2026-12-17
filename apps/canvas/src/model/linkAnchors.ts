@@ -53,6 +53,39 @@ export function modelEdgeNodeIdsByPair(
   return byPair;
 }
 
+/** Retain href-only sources even when the model has no node IDs for them. */
+export function navigationSources(
+  links: readonly Pick<ScreenLink, "source" | "target" | "origin">[],
+  byPair: ReadonlyMap<string, ReadonlySet<string>>,
+) {
+  const sources = new Map<string, Set<string>>();
+  for (const { source, target, origin } of links) {
+    if (origin === "overlay") continue;
+    const ids = sources.get(source) ?? new Set<string>();
+    for (const id of byPair.get(screenPairKey(source, target)) ?? []) ids.add(id);
+    sources.set(source, ids);
+  }
+  return sources;
+}
+
+/** The first four distinct, reachable destinations in archive order per phone card. */
+export function deckLinks(
+  screens: readonly Screen[],
+  links: readonly Pick<ScreenLink, "source" | "target">[],
+) {
+  const byId = new Map(screens.map((screen) => [screen.id, screen]));
+  const result = new Map<string, Screen[]>();
+  for (const { source, target } of links) {
+    const screen = byId.get(target);
+    if (!screen || source === target) continue;
+    const list = result.get(source) ?? [];
+    if (list.length === 4 || list.includes(screen)) continue;
+    list.push(screen);
+    result.set(source, list);
+  }
+  return result;
+}
+
 export function hrefLeadsTo(href: string, sourcePath: string, targetPath: string): boolean {
   try {
     const url = new URL(href, new URL(sourcePath, base));
@@ -116,7 +149,7 @@ export function measureModelAnchorCandidates(
   frame: Element,
   navigationNodeIds: ReadonlySet<string>,
 ): ModelAnchorCandidate[] {
-  const frameRect = frame.getBoundingClientRect();
+  let frameRect: DOMRect | undefined;
   const candidates: ModelAnchorCandidate[] = [];
   const modelNodeSelectors = [...navigationNodeIds].map(
     (id) => `[data-model-node=${cssString(id)}]`,
@@ -130,6 +163,7 @@ export function measureModelAnchorCandidates(
         : undefined;
     if (!href && !(nodeId && navigationNodeIds.has(nodeId))) continue;
     if (!visiblyRendered(element)) continue;
+    frameRect ??= frame.getBoundingClientRect();
     const box = measuredBox(frameRect, element.getBoundingClientRect());
     if (box) candidates.push({ ...(nodeId ? { nodeId } : {}), ...(href ? { href } : {}), box });
   }

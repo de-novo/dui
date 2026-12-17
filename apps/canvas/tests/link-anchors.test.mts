@@ -3,6 +3,9 @@ import test from "node:test";
 import type { Cell, RenderNode, Screen, ScreenLink } from "../src/data/overview.ts";
 import {
   anchorsTo,
+  deckLinks,
+  measureModelAnchorCandidates,
+  navigationSources,
   hrefLeadsTo,
   linkPath,
   modelAnchorsTo,
@@ -156,4 +159,49 @@ test("hrefLeadsTo resolves model hrefs like capture hrefs", () => {
   assert.equal(hrefLeadsTo("http://dui.invalid/target", "/docs/", "/target"), true);
   assert.equal(hrefLeadsTo("https://example.test/target", "/docs/", "/target"), false);
   assert.equal(hrefLeadsTo("mailto:hello@example.test", "/docs/", "/target"), false);
+});
+
+test("measure only outgoing sources, preserving href-only links and per-card node IDs", () => {
+  const links = [
+    { source: "a", target: "b" },
+    { source: "a", target: "c" },
+    { source: "b", target: "a" },
+    { source: "c", target: "d" },
+    { source: "d", target: "a", origin: "overlay" },
+  ];
+  const ids = navigationSources(
+    links,
+    new Map([
+      [screenPairKey("a", "b"), new Set(["one"])],
+      [screenPairKey("a", "c"), new Set(["two"])],
+      [screenPairKey("b", "a"), new Set(["other"])],
+    ]),
+  );
+  assert.deepEqual(ids.get("a"), new Set(["one", "two"]));
+  assert.deepEqual(ids.get("b"), new Set(["other"]));
+  assert.deepEqual(ids.get("c"), new Set());
+  assert.equal(ids.has("d"), false);
+  let reads = 0;
+  const frame = {
+    getBoundingClientRect() {
+      reads++;
+    },
+  } as unknown as Element;
+  const root = { querySelectorAll: () => [] } as unknown as ParentNode;
+  assert.deepEqual(measureModelAnchorCandidates(root, frame, new Set()), []);
+  assert.equal(reads, 0);
+});
+
+test("phone destinations keep the first four unique, present, non-self links", () => {
+  const screens = ["a", "b", "c", "d", "e", "f"].map((id) => ({ id, path: "/" + id, cells: [] }));
+  const links = ["a", "b", "absent", "c", "b", "f", "d", "e"].map((target) => ({
+    source: "a",
+    target,
+  }));
+  assert.deepEqual(
+    deckLinks(screens, links)
+      .get("a")
+      ?.map((s) => s.id),
+    ["b", "c", "f", "d"],
+  );
 });
