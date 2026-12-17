@@ -266,7 +266,7 @@ exit 1
   );
   const liveViewer = await startViewer([], "live-home", liveArchive.output);
   try {
-    const api = liveViewer.url + "/api/source-model?";
+    let api = liveViewer.url + "/api/source-model?";
     const pause = () => new Promise((resolve) => setTimeout(resolve, 100));
     const revisionAfter = async (last: number) => {
       for (let attempt = 0; attempt < 100; attempt++) {
@@ -296,6 +296,7 @@ exit 1
             result: string;
             reason: string;
             origin: string;
+            modelRevision: number;
             mocked: boolean;
           };
           model?: unknown;
@@ -318,14 +319,40 @@ exit 1
     const src = join(live, "src/Orders.tsx");
     writeFileSync(src, readFileSync(src, "utf8").replace("No orders yet", "New source"));
     const edited = await revisionAfter(first);
+    const superseded = await execute(first);
+    assert.equal(superseded.execution.status, "stale");
+    assert.equal(superseded.execution.modelRevision, edited);
+    assert.equal(superseded.model, undefined);
     const stale = await execute(edited);
     assert.equal(stale.execution.result, "static");
     assert.match(stale.execution.reason, /predate/);
     bundle("New output");
-    const now = await execute(await revisionAfter(edited));
+    const rebuilt = await revisionAfter(edited);
+    const now = await execute(rebuilt);
     assert.equal(now.execution.status, "executed");
     assert.match(JSON.stringify(now.model), /New output/);
     assert.doesNotMatch(JSON.stringify(now.model), /Old content/);
+    // Both fresh and disk-cached execution must retain mocked session provenance.
+    writeFileSync(
+      join(live, "dist/assets/index.js"),
+      `document.getElementById("root").innerHTML = localStorage.getItem("session")
+        ? '<main data-dui-component="src/Orders.tsx#Orders">Orders</main>'
+        : '<form><h1>Sign in</h1><input type="password"><button>Sign in</button></form>'`,
+    );
+    const mocked = await execute(await revisionAfter(rebuilt));
+    assert.equal(mocked.execution.status, "executed");
+    assert.equal(mocked.execution.mocked, true);
+    assert.equal(mocked.execution.origin, "run");
+    const reopened = await startViewer([], "live-home", liveArchive.output);
+    try {
+      api = reopened.url + "/api/source-model?";
+      const cached = await execute(await revisionAfter(-1));
+      assert.equal(cached.execution.status, "executed");
+      assert.equal(cached.execution.origin, "cache");
+      assert.equal(cached.execution.mocked, true);
+    } finally {
+      reopened.child.kill("SIGTERM");
+    }
     assert.equal(existsSync(viewerChromeLog), false);
   } finally {
     liveViewer.child.kill("SIGTERM");

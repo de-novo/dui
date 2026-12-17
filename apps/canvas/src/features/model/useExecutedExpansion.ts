@@ -1,21 +1,14 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { sourceModelApiUrl } from "../../data/archiveUrls";
-import { decodeTrustedModel, type Model } from "./modelDocument";
+import type { Model } from "./modelDocument";
+import { decodeExecution, type ExecutedExpansion } from "./executionStatus";
+
+export type { ExecutedExpansion } from "./executionStatus";
 
 /** Whether this viewer may schedule browserless execution. Static Pages archives cannot. */
 export const ExecutionEnabledContext = createContext(true);
 /** The hot source-model revision. Execution results are valid only for this exact revision. */
 export const SourceModelRevisionContext = createContext(0);
-
-export type ExecutedExpansion = {
-  status: "pending" | "executed" | "execution-failed" | "disabled" | "unavailable";
-  reason?: string;
-  /** Screen verification of an executed result, e.g. `unverified (layout-read-unknown)`. */
-  verification?: { status: "unverified"; reason: string };
-  language?: string;
-  languageSource?: string;
-  model?: Model;
-};
 
 type ResultForKey = {
   key: string;
@@ -121,53 +114,9 @@ export function useExecutedExpansion({
           }
           return;
         }
-        const raw = await response.json();
-        const execution = raw?.execution;
-        if (!execution || typeof execution.status !== "string") {
-          if (!stopped) {
-            setStored({
-              key: requestKey,
-              value: { status: "unavailable", reason: "execution-response-invalid" },
-            });
-          }
-          return;
-        }
-        const terminal =
-          execution.status === "executed" ||
-          execution.status === "execution-failed" ||
-          execution.status === "disabled";
-        const next: ExecutedExpansion = {
-          status:
-            execution.status === "executed"
-              ? "executed"
-              : execution.status === "execution-failed"
-                ? "execution-failed"
-                : execution.status === "disabled"
-                  ? "disabled"
-                  : "pending",
-          reason: typeof execution.reason === "string" ? execution.reason : undefined,
-          verification:
-            execution.verification?.status === "unverified" &&
-            typeof execution.verification.reason === "string"
-              ? { status: "unverified", reason: execution.verification.reason }
-              : undefined,
-          language: typeof execution.language === "string" ? execution.language : undefined,
-          languageSource:
-            typeof execution.languageSource === "string" ? execution.languageSource : undefined,
-        };
-        if (raw.model) {
-          try {
-            next.model = decodeTrustedModel(raw.model);
-          } catch {
-            next.model = undefined;
-            if (terminal) {
-              next.status = "unavailable";
-              next.reason = "execution-output-invalid";
-            }
-          }
-        }
+        const next = decodeExecution(await response.json(), revision);
         if (!stopped) setStored({ key: requestKey, value: next });
-        if (!terminal && !stopped) {
+        if (next.status === "pending" && !stopped) {
           timer = window.setTimeout(() => void pollOnce(), 350);
         }
       } catch {

@@ -478,7 +478,7 @@ h2 {
 .screen-card-large .card-caption strong {
   font-size: 1.5rem;
 }
-.screen-card-large .card-caption small {
+.screen-card-large .card-caption :is(small, output) {
   font-size: 1rem;
 }
 .zoom-1x-label {
@@ -502,7 +502,14 @@ h2 {
   white-space: nowrap;
   font: 600 var(--text-body)/1.4 var(--font-mono);
 }
-.card-caption small {
+.card-caption [data-execution-status] {
+  flex-basis: 100%;
+}
+[data-execution-status] {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.card-caption :is(small, output) {
   font-size: var(--text-meta);
   color: var(--muted-foreground);
   font-variant-numeric: tabular-nums;
@@ -1338,7 +1345,7 @@ h2 {
   .relation-stage .card-caption strong {
     font-size: var(--text-meta);
   }
-  .relation-stage .card-caption small {
+  .relation-stage .card-caption :is(small, output) {
     font-size: 0.6875rem;
   }
 }

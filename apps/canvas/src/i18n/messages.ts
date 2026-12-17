@@ -64,6 +64,9 @@ export type Messages = {
   openModel: string;
   approximateModel: string;
   executedModel: string;
+  executionCached: string;
+  executionMocked: string;
+  executionStale: string;
   executedUnverifiedModel: (reason: string) => string;
   executionPendingStatic: string;
   executionFailedModel: (reason: string) => string;
@@ -318,6 +321,9 @@ export const MESSAGES: Record<UiLocale, Messages> = {
     openModel: "Open source model",
     approximateModel: "Approximate model",
     executedModel: "Executed",
+    executionCached: "Disk cache",
+    executionMocked: "Mock data",
+    executionStale: "Static — source changed",
     executedUnverifiedModel: (reason) => `Executed — unverified (${reason})`,
     executionPendingStatic: "Static — execution pending",
     executionFailedModel: (reason) => `Static — execution failed (${reason})`,
@@ -592,6 +598,9 @@ export const MESSAGES: Record<UiLocale, Messages> = {
     openModel: "打开源模型",
     approximateModel: "近似模型",
     executedModel: "已执行",
+    executionCached: "磁盘缓存",
+    executionMocked: "模拟数据",
+    executionStale: "静态结果 — 源码已更改",
     executedUnverifiedModel: (reason) => `已执行 — 未验证（${reason}）`,
     executionPendingStatic: "静态结果 — 正在后台执行",
     executionFailedModel: (reason) => `静态结果 — 执行失败（${reason}）`,
@@ -857,6 +866,9 @@ export const MESSAGES: Record<UiLocale, Messages> = {
     openModel: "소스 모델 열기",
     approximateModel: "근사 모델",
     executedModel: "실행됨",
+    executionCached: "디스크 캐시",
+    executionMocked: "모의 데이터",
+    executionStale: "정적 결과 — 소스 변경됨",
     executedUnverifiedModel: (reason) => `실행됨 — 미검증(${reason})`,
     executionPendingStatic: "정적 결과 — 백그라운드 실행 중",
     executionFailedModel: (reason) => `정적 결과 — 실행 실패(${reason})`,

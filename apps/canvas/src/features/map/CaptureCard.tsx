@@ -11,6 +11,7 @@ import {
 } from "../model/ApproximateModelFrame";
 import type { Model, SourceModelRenderer } from "../model/modelDocument";
 import type { SourceInputRenderContext, SourceInputs } from "../model/sourceInputs";
+import { executionLabel } from "../model/executionStatus";
 import { executionRouteForScreen, useExecutedExpansion } from "../model/useExecutedExpansion";
 import { SourceStatePicker } from "../model/StatePicker";
 import { defaultModelViewportHeight } from "../../model/selection";
@@ -167,19 +168,6 @@ export function CaptureCard({
   // The image takes precedence in the frame. Its caption and geometry must
   // describe that capture even when an approximate model is also available.
   const modelCard = !screenDiff && !resolvedSrc ? modelRender : undefined;
-  const executionLabel = modelCard
-    ? execution.status === "executed"
-      ? execution.verification
-        ? t.executedUnverifiedModel(execution.verification.reason)
-        : t.executedModel
-      : execution.status === "execution-failed"
-        ? t.executionFailedModel(execution.reason ?? "unknown")
-        : execution.status === "disabled"
-          ? t.executionDisabledModel
-          : execution.status === "unavailable"
-            ? t.executionUnavailableModel(execution.reason ?? "unknown")
-            : t.executionPendingStatic
-    : undefined;
   const sourceCard = !resolvedSrc && screen.cells.length === 0 ? screen.nativeSource : undefined;
   const displayedImage =
     resolvedSrc === fallbackSrc
@@ -422,15 +410,17 @@ export function CaptureCard({
             />
           </span>
         )}
-        {modelCard && executionLabel && (
-          <small
+        {modelCard && (
+          <output
             data-execution-status={execution.status}
+            data-execution-origin={execution.origin}
+            data-execution-mocked={execution.mocked}
             data-execution-reason={execution.reason}
             data-execution-language={execution.language}
             data-execution-language-source={execution.languageSource}
           >
-            {executionLabel}
-          </small>
+            {executionLabel(t, execution)}
+          </output>
         )}
         {modelCard && modelCard.unresolved.length > 0 && (
           <small
