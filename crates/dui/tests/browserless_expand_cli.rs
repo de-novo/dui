@@ -5159,6 +5159,70 @@ root.dataset.values = [before.width, list.length, changed.width, moved.y, moved.
 }
 
 #[test]
+fn compact_feedback_remeasures_dimension_writes_without_reusing_old_boxes() {
+    let html = r#"<!doctype html><html><head><style>body{margin:0}div{width:var(--track,50px);height:20px}</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
+    let script = r#"
+const root = document.querySelector('main');
+const item = root.appendChild(document.createElement('div'));
+const answers = [];
+for (let i = 0; i < 14; i++) {
+  const width = item.getBoundingClientRect().width;
+  answers.push(width);
+  item.style.setProperty('--track', (width + 1) + 'px');
+  item.dataset.step = String(i);
+}
+document.body.dataset.values = answers.join(',');
+root.innerHTML = '<p>Done</p>';
+"#;
+    for (padding, expected, unknown) in [
+        ("", "50,51,52,53,54,55,56,57,58,59,60,61,NaN,NaN", 2),
+        // More than 512 KiB of UTF-8 but well within the HTML code unit limit.
+        (
+            "document.body.dataset.padding='한'.repeat(180000);",
+            "50,51,52,53,54,55,NaN,NaN,NaN,NaN,NaN,NaN,NaN,NaN",
+            8,
+        ),
+    ] {
+        let directory = tempfile::tempdir().expect("fixture");
+        let root = directory.path();
+        write_document_app_fixture(root, html, html, &format!("{padding}{script}"), &[]);
+        let path = root.join("report.json");
+        let (response, stderr) = run_document_app_expand(
+            root,
+            "index.html#document",
+            &root.join("expanded.json"),
+            &["--execution-report", path.to_str().expect("report")],
+        );
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{stderr} {response}"
+        );
+        let report = report_json(&path);
+        let document = report["html"].as_str().expect("html");
+        assert!(
+            document.contains(&format!(r#"data-values="{expected}""#)),
+            "unexpected chain of width measurements"
+        );
+        assert_eq!(
+            report["measurementReads"]["nonFiniteAnswers"]["count"],
+            unknown
+        );
+        if padding.is_empty() {
+            // The live read already answered the sampled occurrence. Waiting
+            // another round would leave a later branch too little time to settle.
+            assert_eq!(
+                report["layoutBridge"]["rounds"][1]["measurementReads"]["nonFiniteAnswers"]["count"],
+                2
+            );
+        }
+        assert_eq!(
+            response["execution"]["verification"]["reason"],
+            "layout-read-unknown"
+        );
+    }
+}
+
+#[test]
 fn rectangle_feedback_stops_when_the_document_budget_is_exhausted() {
     let html = r#"<!doctype html><html><head><style>body{margin:0}div{height:20px}</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
     let script = r#"

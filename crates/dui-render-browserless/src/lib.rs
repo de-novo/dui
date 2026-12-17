@@ -126,8 +126,10 @@ fn snapshot_exchange(
     let mut header = [0; 4];
     from_worker.read_exact(&mut header)?;
     let mut output = Vec::new();
-    // Six read-time documents plus one observer delivery per replay.
-    for _ in 0..7 {
+    // Count a compact, uncompressed rectangle as half a frame. Even
+    // with twelve of them there is room for a full observer delivery.
+    let mut units = 14usize;
+    for _ in 0..13 {
         if header[0] != 0 {
             break;
         }
@@ -137,7 +139,14 @@ fn snapshot_exchange(
         }
         let mut request = vec![0; len];
         from_worker.read_exact(&mut request)?;
-        let reply = decode_snapshot(&request)
+        let snapshot = decode_snapshot(&request);
+        let compact = len <= 524_288
+            && request.first() != Some(&0)
+            && snapshot.as_ref().is_some_and(|s| s["rectangle"] == true);
+        units = units
+            .checked_sub(if compact { 1 } else { 2 })
+            .ok_or(ErrorKind::InvalidData)?;
+        let reply = snapshot
             .and_then(|snapshot| measure(&snapshot))
             .and_then(|answer| serde_json::to_vec(&answer).ok())
             .filter(|bytes| bytes.len() <= 262_144)
@@ -516,6 +525,23 @@ mod tests {
         })
         .expect("ordinary output");
         assert_eq!(stdout, completion);
+    }
+
+    #[test]
+    fn compact_rectangles_share_a_bounded_pipe_with_one_delivery() {
+        let doc = br#"{"rectangle":true}"#;
+        let frame = [&(doc.len() as u32).to_be_bytes()[..], doc].concat();
+        let mut input = frame.repeat(12);
+        input.extend_from_slice(b"\0\0\0\x02{}");
+        let mut extra = input.clone();
+        extra.extend_from_slice(&frame);
+        for (mut data, valid) in [(input, true), (extra, false)] {
+            data.extend_from_slice(br#"{"settled":true}"#);
+            let mut reply = Vec::new();
+            let result = snapshot_exchange(data.as_slice(), &mut reply, &mut |_| None);
+            assert_eq!(result.is_ok(), valid);
+            assert_eq!(reply.len(), 13 * 4);
+        }
     }
 
     #[test]

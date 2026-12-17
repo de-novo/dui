@@ -9804,6 +9804,8 @@ pub fn prepare_model<'a>(
         let execution_expand_options = layout_options(expand_options, &active_context);
         let mut read_time: Option<Value> = None;
         let mut rectangle_cache = std::collections::BTreeMap::<_, Option<Value>>::new();
+        let mut dimension_feedback = false;
+        let mut compact_documents = true;
         // A fresh worker still verifies element and registration identity. Reuse
         // only the pure layout result of an identical request (including targets)
         // in this expansion, under the same model, viewport and font session.
@@ -10000,6 +10002,16 @@ pub fn prepare_model<'a>(
                 && (read_count == 0
                     || (input_boxes.as_ref() == Some(&boxes) && input_lookups == lookups)
                     || (input_boxes.is_none() && empty_measurement_input(Some(&boxes))));
+            // A non-finite write can invalidate every later measurement.
+            // It schedules more work only. Answers still require live layout.
+            dimension_feedback |= reads
+                .pointer("/nonFiniteDimensions/writes")
+                .and_then(Value::as_array)
+                .is_some_and(|writes| {
+                    writes
+                        .iter()
+                        .any(|w| w["precedingNonFiniteRead"].as_u64().is_some_and(|i| i > 0))
+                });
             rounds.push(json!({
                 "round": round,
                 "measurementInputRound": input_round,
@@ -10027,6 +10039,9 @@ pub fn prepare_model<'a>(
             }
             drop(publish);
             let mut next_feedback = feedback;
+            if dimension_feedback && compact_documents {
+                next_feedback["compactFeedback"] = json!(true);
+            }
             if let Some(request) = &read_time {
                 next_feedback["readTime"] = request.clone();
             }
@@ -10052,15 +10067,23 @@ pub fn prepare_model<'a>(
             input_lookups = lookups;
             input_round = round;
             let mut measure = |snapshot: &Value| {
-                let key: [u8; 32] = Sha256::digest(serde_json::to_vec(snapshot).ok()?).into();
+                let document = serde_json::to_vec(snapshot).ok()?;
+                let compact = document.len() <= 524_288;
+                let key: [u8; 32] = Sha256::digest(document).into();
                 let rectangle = snapshot["rectangle"] == true;
                 if rectangle {
                     if let Some(entry) = rectangle_cache.get(&key) {
                         return entry.clone();
                     }
-                    if rectangle_cache.len() >= 6 {
+                    let limit = if dimension_feedback && compact_documents && compact {
+                        12
+                    } else {
+                        6
+                    };
+                    if rectangle_cache.len() >= limit {
                         return None;
                     }
+                    compact_documents &= compact;
                 } else if let Some((previous, boxes)) = &last_delivery
                     && *previous == key
                 {
