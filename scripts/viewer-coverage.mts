@@ -668,6 +668,20 @@ export function assess(
         };
   if (sessionEvidence)
     blockers.add(sessionEvidence.mocked ? "mocked-session" : "session-unverified");
+  // URL, header, body and stylesheet content do not belong in coverage.
+  // A declared response can change the screen despite a clean request ledger.
+  const answered = d.network?.answered;
+  const sheets = d.stylesheets;
+  const mockedResources =
+    Array.isArray(answered) &&
+    Array.isArray(sheets) &&
+    answered.every((entry) => typeof entry?.source === "string") &&
+    sheets.every((entry) => typeof entry?.kind === "string")
+      ? answered.some((entry) => entry.source === "declared" || entry.provenance === "mock") ||
+        sheets.some((entry) => entry.source === "declared-resource")
+      : null;
+  if (mockedResources === null) blockers.add("resource-evidence-missing");
+  if (mockedResources) blockers.add("mocked-resource");
   if (!dom.signature) blockers.add("no-content-evidence");
   if (base.sourceMatch === "mismatch" || !item.source) blockers.add("source-" + base.sourceMatch);
   if (localeMatch !== "matched") blockers.add("locale-" + localeMatch);
@@ -717,7 +731,8 @@ export function assess(
     signature: dom.signature,
     localeMatch,
     documentLanguage: lang ?? null,
-    stateMatch: sessionEvidence ? "unverified" : "matched",
+    stateMatch: sessionEvidence || mockedResources !== false ? "unverified" : "matched",
+    mockedResources,
     ...(sessionEvidence ? { sessionEvidence } : {}),
     offeredTimes: d.timeStates.offered?.map((s: Raw) => s.timeMs) ?? [],
     truncatedStates: Boolean(d.timeStates.capped || d.timeStates.beyondHorizon),

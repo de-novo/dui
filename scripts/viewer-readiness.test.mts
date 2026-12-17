@@ -59,6 +59,7 @@ function example(apps = 1, screens = 1) {
             expectations: ["heading"],
             expectationMatch: "matched",
             stateMatch: "matched",
+            mockedResources: false,
             localeMatch: "matched",
             blockers: [],
           }),
@@ -273,6 +274,21 @@ test("reject duplicated identities, mismatched campaigns and unrelated measureme
   assert.throws(() => evaluate(plan, [report], proof), /does not match/);
   project.screens.push(project.screens[0]);
   assert.throws(() => evaluate(plan, [report]), /Duplicate planned/);
+});
+
+test("default screen proof requires explicit resource evidence even with a clean blocker list", () => {
+  for (const mockedResources of [true, undefined, null, "false"]) {
+    const { plan, report } = example();
+    const { evidenceKey: _key, checksum: _checksum, reused: _reused, ...payload } = report.rows[0];
+    report.rows[0] = row({ ...payload, mockedResources });
+    const result = evaluate(plan, [report]);
+    assert.equal(result.replay.withDiagnostics, 1);
+    assert.ok(
+      result.cases[0].problems.includes(
+        mockedResources === true ? "mocked-resource" : "resource-evidence-missing",
+      ),
+    );
+  }
 });
 
 test("observer and time diagnostics keep the screen uncertain without inventing missing pixels", () => {

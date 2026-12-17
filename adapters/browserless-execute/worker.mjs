@@ -6006,26 +6006,19 @@ function executedOrigin() {
 function crossOriginUrl(urlText) {
   try { return new URL(urlText).origin !== executedOrigin(); } catch { return false; }
 }
-function appendHeaderFacts(out, headers) {
-  if (!headers) return;
+// Only the presence of author headers matters for fixed-request replay.
+// Normalize HeadersInit once, including tuple lists and cross-realm iterables.
+// An unreadable list cannot prove an ordinary, header-free GET.
+function hasAuthorHeaders(input, init) {
   try {
-    if (typeof headers.entries === 'function') {
-      for (const [name, value] of headers.entries()) out.push({ name: String(name), value: String(value) });
-      return;
-    }
-  } catch { return; }
-  if (Array.isArray(headers)) {
-    for (const pair of headers) if (Array.isArray(pair) && pair.length >= 2) out.push({ name: String(pair[0]), value: String(pair[1]) });
-    return;
-  }
-  if (typeof headers === 'object') {
-    for (const [name, value] of Object.entries(headers)) out.push({ name, value: String(value) });
+    const override = init?.headers;
+    const headers = override === undefined ? input?.headers : override;
+    return headers != null && !new globalThis.Headers(headers).keys().next().done;
+  } catch {
+    return true;
   }
 }
 function fetchRequestFacts(input, init) {
-  const headers = [];
-  appendHeaderFacts(headers, input?.headers);
-  appendHeaderFacts(headers, init?.headers);
   const hasOwnBody = init && Object.prototype.hasOwnProperty.call(init, 'body');
   const body = hasOwnBody ? init.body : input?.body;
   const method = String(init?.method ?? input?.method ?? 'GET').toUpperCase();
@@ -6035,7 +6028,7 @@ function fetchRequestFacts(input, init) {
     method,
     mode,
     credentials,
-    headers,
+    hasAuthorHeaders: hasAuthorHeaders(input, init),
     hasBody: body !== undefined && body !== null,
     explicitCredentials: credentials === 'include',
   };
@@ -6064,23 +6057,40 @@ function elementRequestFacts(element, initiator) {
     explicitCredentials: false,
   };
 }
-function credentialHeaderPresent(headers) {
-  return (headers ?? []).some((header) => {
-    const name = String(header?.name ?? '').toLowerCase();
-    return name === 'authorization' || name === 'cookie';
-  });
+// Never resolve embedded credentials to a public file or copy them to the
+// request ledger. A failed request has no candidate for the host to replay.
+function credentialedRequest(type, absolute) {
+  const url = new URL(absolute);
+  if (!url.username && !url.password) return false;
+  network.failed.push({ type, url: url.origin, reason: 'URL credentials are unsupported' });
+  return true;
+}
+function incompatibleRequestReason(fact) {
+  if (fact.method !== 'GET') return 'the request method is not GET';
+  if (fact.hasBody) return 'the request carries a body';
+  if (fact.hasAuthorHeaders) return 'the request sets author headers or its headers could not be read';
+  return null;
 }
 function ineligibleRemoteRequestReason(fact, urlText) {
   let url;
   try { url = new URL(urlText); } catch { return 'the request URL is invalid'; }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return 'the request URL is not http(s)';
+  const incompatible = incompatibleRequestReason(fact);
+  if (incompatible) return incompatible;
   if (url.origin === executedOrigin()) return 'the request is same-origin to the executed document';
-  if (fact.method !== 'GET') return `the request method ${fact.method} is not GET`;
-  if (fact.hasBody) return 'the request carries a body';
   if (fact.credentials === 'include' && fact.explicitCredentials !== false) return 'the request would carry credentials';
-  if (credentialHeaderPresent(fact.headers)) return 'the request carries an Authorization or Cookie header';
-  if ((fact.headers ?? []).length > 0) return 'the request sets author headers, which the fixed replay request does not carry (a browser may also send a CORS preflight)';
   return null;
+}
+// A static build serves same-origin files. withCredentials does not change
+// that request. Never use a directory, or count a failed read as an answer.
+function localRequestFile(absolute, fact) {
+  if (incompatibleRequestReason(fact)) return null;
+  try {
+    const file = resolveLocal(absolute);
+    return file && statSync(file).isFile() ? file : null;
+  } catch {
+    return null;
+  }
 }
 function pendingRemoteRequest(type, url, fact, reason) {
   network.pending.push({
@@ -6089,7 +6099,7 @@ function pendingRemoteRequest(type, url, fact, reason) {
     method: fact.method,
     mode: fact.mode,
     credentials: fact.credentials,
-    headers: fact.headers,
+    hasAuthorHeaders: fact.hasAuthorHeaders,
     hasBody: fact.hasBody,
     explicitCredentials: fact.explicitCredentials,
     init: { method: fact.method },
@@ -6256,23 +6266,25 @@ function inlineFetch(absolute, input, init) {
 async function controlledFetch(input, init = {}) {
   const urlText = typeof input === 'string' ? input : input?.url ?? String(input);
   const absolute = absoluteRequestUrl(urlText);
-  if (!absolute) throw new TypeError(`fetch URL cannot be parsed: ${urlText}`);
+  if (!absolute) throw new TypeError('fetch URL cannot be parsed');
+  if (credentialedRequest('fetch', absolute)) throw new TypeError('fetch URL contains credentials');
   if (absolute.startsWith('data:')) return inlineFetch(absolute, input, init);
   const declared = answerDeclaredResource(absolute);
-  const local = resolveLocal(urlText);
   if (declared.response) {
     network.answered.push({ url: absolute, type: 'fetch', source: 'declared', provenance: 'mock' });
     return declared.response;
   }
+  const fact = fetchRequestFacts(input, init);
+  const local = localRequestFile(absolute, fact);
   if (local) {
+    const response = responseFor(local);
     network.answered.push({ url: absolute, type: 'fetch', source: 'local-file', file: local });
-    return responseFor(local);
+    return response;
   }
   if (declared.failed) {
     network.failed.push({ url: absolute, type: 'fetch', source: 'declared' });
     throw new TypeError('fetch failed (declared resource failure)');
   }
-  const fact = fetchRequestFacts(input, init);
   const ineligible = ineligibleRemoteRequestReason(fact, absolute);
   if (ineligible) {
     pendingRemoteRequest('fetch', absolute, fact, ineligible);
@@ -6315,6 +6327,7 @@ if (typeof window.EventTarget !== 'undefined') {
   const parseResponseJson = window.JSON.parse;
   class ControlledXHR extends window.EventTarget {
     #text = '';
+    #hasAuthorHeaders = false;
     get responseText() {
       if (this.responseType !== '' && this.responseType !== 'text') {
         throw new XhrError('The response is not text.', 'InvalidStateError');
@@ -6338,16 +6351,15 @@ if (typeof window.EventTarget !== 'undefined') {
     open(method, url) {
       this.response = null;
       this.#text = '';
+      this.#hasAuthorHeaders = false;
       this.__duiMethod = String(method ?? 'GET');
       this.__duiUrl = String(url);
       this.readyState = 1;
     }
     setRequestHeader(name, value) {
-      const headerName = String(name);
-      const lower = headerName.toLowerCase();
-      const existing = (this.__duiHeaders ??= []).find((header) => header.name.toLowerCase() === lower);
-      if (existing) existing.value += `, ${String(value)}`;
-      else this.__duiHeaders.push({ name: headerName, value: String(value) });
+      String(name);
+      String(value);
+      this.#hasAuthorHeaders = true;
     }
     getAllResponseHeaders() { return this.__duiContentType ? `content-type: ${this.__duiContentType}\r\n` : ''; }
     getResponseHeader(name) { return String(name).toLowerCase() === 'content-type' ? (this.__duiContentType ?? null) : null; }
@@ -6386,20 +6398,29 @@ if (typeof window.EventTarget !== 'undefined') {
     send(body = null) {
       const urlText = this.__duiUrl ?? '';
       const absolute = absoluteRequestUrl(urlText);
-      if (!absolute) {
+      if (!absolute || credentialedRequest('XMLHttpRequest', absolute)) {
         queueMicrotask(() => this.__dispatch('error'));
         return;
       }
       const declared = answerDeclaredResource(absolute);
-      const local = resolveLocal(urlText);
       if (declared.response) {
         network.answered.push({ url: absolute, type: 'XMLHttpRequest', source: 'declared', provenance: 'mock' });
         queueMicrotask(async () => this.#complete(new Uint8Array(await declared.response.arrayBuffer()), declared.response.headers.get('content-type')));
         return;
       }
+      const fact = {
+        method: String(this.__duiMethod ?? 'GET').toUpperCase(),
+        mode: 'cors',
+        credentials: this.withCredentials ? 'include' : 'same-origin',
+        hasAuthorHeaders: this.#hasAuthorHeaders,
+        hasBody: body !== null && body !== undefined,
+        explicitCredentials: this.withCredentials === true,
+      };
+      const local = localRequestFile(absolute, fact);
       if (local) {
+        const bytes = readArtifact(local);
         network.answered.push({ url: absolute, type: 'XMLHttpRequest', source: 'local-file', file: local });
-        queueMicrotask(() => this.#complete(readArtifact(local), servedContentType(local)));
+        queueMicrotask(() => this.#complete(bytes, servedContentType(local)));
         return;
       }
       if (declared.failed) {
@@ -6407,14 +6428,6 @@ if (typeof window.EventTarget !== 'undefined') {
         queueMicrotask(() => this.__dispatch('error'));
         return;
       }
-      const fact = {
-        method: String(this.__duiMethod ?? 'GET').toUpperCase(),
-        mode: 'cors',
-        credentials: this.withCredentials ? 'include' : 'same-origin',
-        headers: [...(this.__duiHeaders ?? [])],
-        hasBody: body !== null && body !== undefined,
-        explicitCredentials: this.withCredentials === true,
-      };
       const ineligible = ineligibleRemoteRequestReason(fact, absolute);
       if (ineligible) {
         pendingRemoteRequest('XMLHttpRequest', absolute, fact, ineligible);

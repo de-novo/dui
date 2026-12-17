@@ -8992,6 +8992,93 @@ fetch('/unanswered');
 }
 
 #[test]
+fn offline_request_identity_keeps_private_headers_and_writes_out_of_static_replay() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    let root = directory.path();
+    write_fixture(
+        root,
+        r#"
+const main = document.createElement('main');
+main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+main.textContent = 'offline requests';
+document.body.appendChild(main);
+const url = '/local-data.json';
+fetch(url, {method: 'POST', body: 'synthetic-request-body'});
+fetch('https://example.invalid/local-data.json', {credentials: 'include'});
+fetch('/directory?variant=1');
+const directoryRead = new XMLHttpRequest();
+directoryRead.open('GET', '/directory');
+directoryRead.send();
+fetch(url, {method: 'DELETE'});
+const privateUrl = 'https://user:synthetic-password@cdn.example/file';
+fetch(privateUrl).catch(() => {});
+const privateRead = new XMLHttpRequest();
+privateRead.open('GET', privateUrl);
+privateRead.send();
+fetch(url, {headers: [['Range', 'bytes=0-1']]});
+fetch('/missing', {headers: {Authorization: 'synthetic-auth-token'}});
+fetch('/tuple', {headers: [['X-Private-Name', 'synthetic-tuple-value']]});
+fetch(new Request('/request', {headers: {'X-Custom': 'synthetic-request-value'}}));
+fetch('/broken', {headers: { [Symbol.iterator]() { throw Error('synthetic-iterator-error'); } }});
+const write = new XMLHttpRequest();
+write.open('PUT', url);
+write.send('synthetic-xhr-body');
+const auth = new XMLHttpRequest();
+auth.open('GET', '/auth');
+auth.setRequestHeader('X-Private-Name', 'synthetic-xhr-value');
+auth.send();
+const read = new XMLHttpRequest();
+read.open('GET', url);
+read.setRequestHeader('Authorization', 'synthetic-stale-token');
+read.open('GET', url);
+read.withCredentials = true;
+read.send();
+fetch(url);
+"#,
+    );
+    fs::create_dir(root.join("project/dist/directory")).expect("directory");
+    fs::write(root.join("project/dist/local-data.json"), "{}").expect("local json");
+    let report = root.join("report.json");
+    let (response, stderr) = run_execute_with_report(root, &root.join("expanded.json"), &report);
+    assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+    let evidence = report_json(&report);
+    let network = &evidence["network"];
+    let answered = network["answered"].as_array().expect("answered");
+    let pending = network["pending"].as_array().expect("pending");
+    assert_eq!(answered.len(), 2);
+    for api in ["fetch", "XMLHttpRequest"] {
+        assert!(
+            answered
+                .iter()
+                .any(|r| r["type"] == api && r["source"] == "local-file")
+        );
+        assert!(
+            pending
+                .iter()
+                .any(|r| r["type"] == api && r["hasBody"] == true)
+        );
+    }
+    assert_eq!(pending.len(), 12);
+    let failed = network["failed"].as_array().expect("failed");
+    assert_eq!(failed.len(), 2);
+    assert!(failed.iter().all(|r| r["url"] == "https://cdn.example"));
+    assert_eq!(
+        pending
+            .iter()
+            .filter(|r| r["hasAuthorHeaders"] == true)
+            .count(),
+        6
+    );
+    let serialized = evidence.to_string().to_lowercase();
+    for marker in ["synthetic-", "x-private-name", "bytes=0-1"] {
+        assert!(
+            !serialized.contains(marker),
+            "private request data in report"
+        );
+    }
+}
+
+#[test]
 fn fetch_api_classes_and_controlled_fetch_return_standard_instances() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_fixture(
