@@ -2144,6 +2144,7 @@ impl<'a> Context<'a> {
         id: &str,
         inherited: Option<String>,
         inside_select: bool,
+        target: &str,
         scan: &mut OverflowWrapTextScan,
     ) {
         if self.hidden_by_display(id) {
@@ -2165,7 +2166,7 @@ impl<'a> Context<'a> {
         let control_text = inside_select || matches!(tag, "select" | "option" | "optgroup");
         if entry.has_text && !control_text {
             match computed.as_str() {
-                "break-word" => {
+                value if value == target => {
                     scan.relevant_text = true;
                     if self.wrapping_allows_wrap(id) {
                         scan.wrappable_text = true;
@@ -2174,15 +2175,19 @@ impl<'a> Context<'a> {
                         }
                     }
                 }
-                // A descendant's own `anywhere` is a separate declaration and is assessed
-                // on that descendant. For this inherited break-word scan it is an override,
-                // so the inherited value cannot affect that text.
-                "normal" | "anywhere" => {}
+                // A descendant with a different winner is assessed separately.
+                "normal" | "break-word" | "anywhere" => {}
                 _ => scan.unknown = true,
             }
         }
         for child in self.element_children(id) {
-            self.scan_overflow_wrap_text(&child, Some(computed.clone()), control_text, scan);
+            self.scan_overflow_wrap_text(
+                &child,
+                Some(computed.clone()),
+                control_text,
+                target,
+                scan,
+            );
         }
     }
 
@@ -2197,7 +2202,13 @@ impl<'a> Context<'a> {
             Some("normal") => true,
             Some("break-word") => {
                 let mut scan = OverflowWrapTextScan::default();
-                self.scan_overflow_wrap_text(id, Some("normal".to_owned()), false, &mut scan);
+                self.scan_overflow_wrap_text(
+                    id,
+                    Some("normal".to_owned()),
+                    false,
+                    "break-word",
+                    &mut scan,
+                );
                 !scan.unknown && (!scan.relevant_text || !scan.wrappable_text || !scan.overflow)
             }
             _ => false,
@@ -2208,8 +2219,8 @@ impl<'a> Context<'a> {
     /// cannot yet implement. `break-word` layouts that no longer overflow are proven by
     /// their resulting geometry; remaining overflow can come from fragmented inline boxes,
     /// floats, non-ASCII grapheme clusters, or an impossible sub-character line width, so
-    /// the effect is left unknown. `anywhere` also changes min-content size and is not yet
-    /// implemented at all.
+    /// the effect is left unknown. The engine also flags unsupported intrinsic
+    /// opportunities for `anywhere` on the box that owns the inline tokens.
     fn modeled_overflow_wrap_unknown(&self, id: &str) -> Option<String> {
         let entry = self.elements.get(id)?;
         if entry
@@ -2241,13 +2252,15 @@ impl<'a> Context<'a> {
         }
         match computed.as_str() {
             "normal" => None,
-            "anywhere" => Some(
-                "overflow-wrap:anywhere affects min-content sizing and is not implemented"
-                    .to_owned(),
-            ),
-            "break-word" => {
+            "break-word" | "anywhere" => {
                 let mut scan = OverflowWrapTextScan::default();
-                self.scan_overflow_wrap_text(id, Some("normal".to_owned()), false, &mut scan);
+                self.scan_overflow_wrap_text(
+                    id,
+                    Some("normal".to_owned()),
+                    false,
+                    &computed,
+                    &mut scan,
+                );
                 if scan.unknown {
                     Some("overflow-wrap inheritance is ambiguous".to_owned())
                 } else if scan.relevant_text && scan.wrappable_text && scan.overflow {
