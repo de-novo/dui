@@ -7916,7 +7916,7 @@ fn custom_property_color_mix_keeps_interpolation_space() {
 }
 
 #[test]
-fn inherited_spacing_requires_proven_parent_absence_or_computed_value() {
+fn inherited_box_lengths_require_proven_parent_absence_or_computed_value() {
     use sm::StyleProperty as P;
     let scenario =
         |tag: &str, css: &str, prop: P, specified: Option<&str>, web: bool, unknown: bool| {
@@ -7939,6 +7939,40 @@ fn inherited_spacing_requires_proven_parent_absence_or_computed_value() {
             let child = target(&expand(&source, Some(800.)).model);
             style_value(&child, prop).cloned()
         };
+    for (css, prop) in [("width", P::Width), ("height", P::Height)] {
+        let resolve = |raw| scenario("div", css, prop, raw, true, false);
+        assert_eq!(
+            resolve(None),
+            Some(sm::StyleValue::Keyword {
+                value: "auto".into()
+            }),
+            "{css}"
+        );
+        assert_eq!(
+            resolve(Some("2em")),
+            Some(sm::StyleValue::Length {
+                value: 32.,
+                unit: sm::LengthUnit::Px
+            })
+        );
+        assert_eq!(
+            resolve(Some("50%")),
+            Some(sm::StyleValue::Length {
+                value: 50.,
+                unit: sm::LengthUnit::Percent
+            })
+        );
+        for value in [
+            resolve(Some("2ch")),
+            scenario("div", css, prop, None, true, true),
+            scenario("div", css, prop, None, false, false),
+        ] {
+            assert!(
+                matches!(value, Some(sm::StyleValue::Unresolved { .. })),
+                "{css}: {value:?}"
+            );
+        }
+    }
     for (css, prop) in [
         ("margin-bottom", P::MarginBottom),
         ("margin-top", P::MarginTop),

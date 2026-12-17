@@ -12192,11 +12192,13 @@ fn compute_inherited_value(
     }
 }
 
-fn is_box_spacing(property: sm::StyleProperty) -> bool {
+fn is_box_length(property: sm::StyleProperty) -> bool {
     use sm::StyleProperty as P;
     matches!(
         property,
-        P::MarginStart
+        P::Width
+            | P::Height
+            | P::MarginStart
             | P::MarginEnd
             | P::MarginTop
             | P::MarginBottom
@@ -12218,14 +12220,14 @@ fn value_compounds_on_inheritance(
         // An unbounded token chain proves nothing about its unit.
         return true;
     }
-    if !inherits_font_relative_length(property) && !is_box_spacing(property) {
+    if !inherits_font_relative_length(property) && !is_box_length(property) {
         return false;
     }
-    // Percentages on margins and padding stay percentages at computed-value
+    // Percentages on box dimensions and spacing stay percentages at computed-value
     // time, unlike font-relative dimensions that depend on the parent.
     let compounds = |unit| {
         length_unit_compounds_on_inheritance(unit)
-            && (unit != sm::LengthUnit::Percent || !is_box_spacing(property))
+            && (unit != sm::LengthUnit::Percent || !is_box_length(property))
     };
     match value {
         sm::StyleValue::Token { resolved, .. } => resolved
@@ -13899,16 +13901,16 @@ fn proven_parent_style_value(
     let active =
         |d: &sm::StyleDeclaration| style_condition_state(d.when.as_ref(), viewport, color_scheme);
     let mut candidates = parent_style.iter().filter(|d| d.property == property);
-    if is_box_spacing(property) && candidates.clone().any(|d| active(d) == Tri::Maybe) {
+    if is_box_length(property) && candidates.clone().any(|d| active(d) == Tri::Maybe) {
         return None;
     }
     let winner = candidates.rfind(|d| active(d) == Tri::Yes)?;
     if !accepts_style_value(property, &winner.value) {
         return None;
     }
-    // Freeze an em spacing value at the parent's font size. Reusing the
+    // Freeze an em box length at the parent's font size. Reusing the
     // declaration would scale it again when the child changes font size.
-    if is_box_spacing(property)
+    if is_box_length(property)
         && let sm::StyleValue::Length {
             value,
             unit: sm::LengthUnit::Em,
@@ -13933,7 +13935,7 @@ fn proven_parent_style_value(
 fn resolve_explicit_inherit_node(
     node: &mut sm::Node,
     parent: Option<(&str, &[sm::StyleDeclaration])>,
-    spacing_default: &dyn Fn(&str, sm::StyleProperty) -> Option<sm::StyleValue>,
+    box_default: &dyn Fn(&str, sm::StyleProperty) -> Option<sm::StyleValue>,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
 ) {
@@ -13976,7 +13978,7 @@ fn resolve_explicit_inherit_node(
                     {
                         return None;
                     }
-                    spacing_default(id, declaration.property)
+                    box_default(id, declaration.property)
                 })
                 .filter(|value| !value_compounds_on_inheritance(declaration.property, value, 0))
                 .unwrap_or_else(|| sm::StyleValue::Unresolved {
@@ -13990,14 +13992,14 @@ fn resolve_explicit_inherit_node(
             resolve_explicit_inherit_node(
                 child,
                 Some((&element.id, &element.style)),
-                spacing_default,
+                box_default,
                 viewport,
                 color_scheme,
             );
         }
     } else {
         for child in node.children_mut() {
-            resolve_explicit_inherit_node(child, parent, spacing_default, viewport, color_scheme);
+            resolve_explicit_inherit_node(child, parent, box_default, viewport, color_scheme);
         }
     }
 }
@@ -14530,8 +14532,8 @@ fn decide_with_merged_table(
     );
     // Completion can omit both absent and undecidable properties. Ask the
     // merged author + user-agent cascade which it was, only on demand.
-    let spacing_default = |id: &str, property: sm::StyleProperty| {
-        if !complete_web_input || !is_box_spacing(property) || !table.unknown_sheets.is_empty() {
+    let box_default = |id: &str, property: sm::StyleProperty| {
+        if !complete_web_input || !is_box_length(property) || !table.unknown_sheets.is_empty() {
             return None;
         }
         let index = *tree.by_id.get(id)?;
@@ -14562,7 +14564,7 @@ fn decide_with_merged_table(
             .then(|| initial_model_value(property, viewport))
             .flatten()
     };
-    resolve_explicit_inherit_node(root, None, &spacing_default, viewport, color_scheme);
+    resolve_explicit_inherit_node(root, None, &box_default, viewport, color_scheme);
     compose_grid_placement_node(root);
     compute_border_widths_node(root, viewport, color_scheme);
     let unknown_sheets = applicable_unknown_sheets(table, viewport, color_scheme);
