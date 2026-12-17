@@ -1104,6 +1104,108 @@ setTimeout(() => {}, 600);
         );
     }
 
+    fn run_sweep_fixture(script: &str, state: serde_json::Value) -> serde_json::Value {
+        let directory = tempfile::tempdir().expect("fixture");
+        let build = directory.path().join("build");
+        fs::create_dir_all(&build).expect("build");
+        let measurements = directory.path().join("measurements.json");
+        fs::write(
+            &measurements,
+            serde_json::to_vec_pretty(&serde_json::json!({
+                "round": 1,
+                "boxes": {
+                    "/html[1]/body[1]/div[1]": {"x": 0, "y": 0, "width": 800, "height": 40},
+                    "/html[1]/body[1]/div[2]": {"x": 0, "y": 40, "width": 800, "height": 40},
+                    "/html[1]/body[1]/div[3]": {"x": 0, "y": 1400, "width": 800, "height": 100}
+                },
+                "lookups": []
+            }))
+            .expect("measurements json"),
+        )
+        .expect("measurements");
+        let html = build.join("index.html");
+        fs::write(
+            &html,
+            r#"<!doctype html><html><head></head><body><div id="bar">bar</div><div id="clock">clock</div><div id="far">far</div></body></html>"#,
+        )
+        .expect("html");
+        fs::write(build.join("app.js"), script).expect("module");
+        let job = BrowserlessExecutionJob {
+            artifact_root: build.clone(),
+            html,
+            module: Some("app.js".into()),
+            project_root: None,
+            base_url: "https://dui.local/".into(),
+            width: 800,
+            height: 600,
+            state,
+            bootstrap_js: None,
+            measurement_feedback: Some(measurements),
+            probe_global: None,
+            document_scripts: true,
+            shell_classic_scripts: false,
+            timeout: Duration::from_secs(10),
+            memory_cap_bytes: 512 * 1024 * 1024,
+            output_size_cap_bytes: 64 * 1024 * 1024,
+            cancellation: None,
+        };
+        let mut renderer = BrowserlessRenderer::new();
+        renderer
+            .execute_browserless(&job)
+            .expect("execution")
+            .output
+    }
+
+    #[test]
+    fn work_caused_by_the_viewport_sweep_is_not_a_time_state() {
+        let script = r#"const bar = document.getElementById('bar');
+document.addEventListener('scroll', () => {
+  setTimeout(() => { bar.dataset.at = String(scrollY); }, 100);
+  setTimeout(() => setTimeout(() => { bar.dataset.chained = 'yes'; }, 50), 100);
+}, { passive: true });
+new IntersectionObserver(() => {}).observe(document.getElementById('far'));
+setTimeout(() => { document.getElementById('clock').dataset.tick = 'app'; }, 2000);
+"#;
+        let output = run_sweep_fixture(
+            script,
+            serde_json::json!({"environment": {"resources": {}}}),
+        );
+        assert_eq!(output["settled"], true, "{output}");
+        assert_eq!(output["viewportScrollThrough"]["scrolled"], true);
+        let times = &output["timeStates"];
+        let offered: Vec<_> = times["offered"]
+            .as_array()
+            .expect("times")
+            .iter()
+            .map(|state| state["timeMs"].clone())
+            .collect();
+        assert_eq!(
+            offered,
+            [serde_json::json!(500), serde_json::json!(2000)],
+            "{times}"
+        );
+        assert_eq!(times["capped"], false);
+        assert_eq!(times["beyondHorizon"], false);
+        // The sweep's listeners still ran and changed the combined document.
+        let bar = tree_node_with_id(&output["tree"], "bar").expect("bar in tree");
+        assert_eq!(bar["attributes"]["data-at"], "0", "{bar}");
+        assert_eq!(bar["attributes"]["data-chained"], "yes", "{bar}");
+        assert_eq!(
+            bar.get("timeDependent"),
+            Some(&serde_json::json!(true)),
+            "{bar}"
+        );
+        let selected = run_sweep_fixture(
+            script,
+            serde_json::json!({"environment": {"resources": {}}, "executionTime": {"selection": "time", "timeMs": 2100}}),
+        );
+        assert_eq!(
+            selected["timeStates"]["selectionError"], "not-an-offered-due-time",
+            "{}",
+            selected["timeStates"]
+        );
+    }
+
     #[test]
     fn unchanged_viewport_does_not_start_a_timed_screen() {
         let result = run_timer_fixture(&order_recorder(

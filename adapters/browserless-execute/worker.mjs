@@ -763,6 +763,14 @@ let runningAnimationFrame = false;
 // rendering update, before that frame is painted: it is part of the scroll's own frame,
 // not a later time state a reader may or may not reach.
 let dispatchingViewportScroll = false;
+// The viewport sweep moves the viewport so viewport intersection observers receive
+// entries for the whole measured document. The `scroll` events it fires are a side
+// effect of that mechanism: a reader at the initial position never fires them. A task
+// scheduled while such an event is dispatched, and the tasks it schedules in turn, can
+// still change the document, so their mutations stay time-dependent, but their due
+// times are not time states of the page. Intersection callbacks are not covered.
+let sweepScrollDispatch = false;
+let runningSweepInduced = false;
 let runningCallbackStateTime = null;
 // A timer can reschedule itself through a fresh closure, a posted message
 // or a microtask. Follow the chain, not callback identity. Only count new
@@ -996,6 +1004,7 @@ function enqueueVirtualTask(callback, options = {}) {
       settleTime !== null && runningCallbackStateTime !== null &&
       runningCallbackStateTime - settleTime > TIME_STATE_HORIZON_MS),
     scrollFrame: Boolean(options.scrollFrame),
+    sweepInduced: (sweepScrollDispatch && dispatchingViewportScroll) || runningSweepInduced,
     kind: options.kind ?? TASK_KIND_TIMER,
     priority: options.priority ?? TASK_PRIORITY_USER_VISIBLE,
     messageTarget: options.messageTarget ?? null,
@@ -1872,6 +1881,7 @@ async function drainVirtualTimers(maxRecurringCallbacks = 512, maxCallbacks = 81
     runningTimeDependentCallback = !chosen.timer.scrollFrame && settleTime !== null && virtualNow >= settleTime;
     runningAnimationFrame = Boolean(chosen.timer.animationFrame);
     runningCallbackStateTime = typeof chosen.timer.stateTime === 'number' ? chosen.timer.stateTime : virtualNow;
+    runningSweepInduced = Boolean(chosen.timer.sweepInduced);
     distantTimerDepth = chosen.timer.distantTimerDepth;
     runningTimerCallback = chosen.timer.callback;
     runningMessageTarget = chosen.timer.messageTarget;
@@ -1885,7 +1895,7 @@ async function drainVirtualTimers(maxRecurringCallbacks = 512, maxCallbacks = 81
     await hostTaskBoundary();
     attributeTimeMutations(timeObserver.takeRecords());
     timeObserver.disconnect();
-    if (!chosen.timer.scrollFrame && settleTime !== null && runningCallbackStateTime > settleTime) {
+    if (!chosen.timer.scrollFrame && !chosen.timer.sweepInduced && settleTime !== null && runningCallbackStateTime > settleTime) {
       notePostSettleTime(runningCallbackStateTime);
       await captureRequestedTimeSnapshot('time', runningCallbackStateTime);
     }
@@ -1893,6 +1903,7 @@ async function drainVirtualTimers(maxRecurringCallbacks = 512, maxCallbacks = 81
     runningAnimationFrame = false;
     distantTimerDepth = 0;
     runningCallbackStateTime = null;
+    runningSweepInduced = false;
     runningTimerCallback = null;
     runningMessageTarget = null;
   }
@@ -5625,6 +5636,14 @@ Object.defineProperty(window, 'scrollX', { configurable: true, get: () => viewpo
 Object.defineProperty(window, 'scrollY', { configurable: true, get: () => viewportScroll.y });
 Object.defineProperty(window, 'pageXOffset', { configurable: true, get: () => viewportScroll.x });
 Object.defineProperty(window, 'pageYOffset', { configurable: true, get: () => viewportScroll.y });
+function sweepViewportTo(y) {
+  sweepScrollDispatch = true;
+  try {
+    setViewportScroll(0, y);
+  } finally {
+    sweepScrollDispatch = false;
+  }
+}
 async function scrollViewportThrough() {
   if (!intersectionObservers.size) return { scrolled: false, positions: 0, scrollHeight: 0 };
   // Late timers can make the final document lose the boxes that caused
@@ -5638,16 +5657,16 @@ async function scrollViewportThrough() {
   const step = Math.max(200, Math.floor(height / 2));
   let positions = 0;
   for (let y = 0; y < maximum; y += step) {
-    setViewportScroll(0, y);
+    sweepViewportTo(y);
     positions += 1;
     await drainVirtualTimers(64);
     await hostTaskBoundary();
   }
-  setViewportScroll(0, maximum);
+  sweepViewportTo(maximum);
   positions += 1;
   await drainVirtualTimers(64);
   await hostTaskBoundary();
-  setViewportScroll(0, 0);
+  sweepViewportTo(0);
   await drainVirtualTimers(64);
   await hostTaskBoundary();
   return { scrolled: true, positions, scrollHeight };
