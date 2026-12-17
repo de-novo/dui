@@ -982,6 +982,7 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>) {
             let body = session
                 .execution_service()
                 .request(execution::ExecutionWork {
+                    background: query.get("background").is_some_and(|value| value == "1"),
                     archive_root: root,
                     asset_root,
                     model,

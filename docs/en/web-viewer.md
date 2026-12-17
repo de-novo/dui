@@ -474,7 +474,7 @@ The map and deck draw card previews without building a second document for the w
 
 The viewer subscribes from the archived model at revision zero. It applies a patch only to its declared base revision. After a missed update, the full model and graph replace the local projection together.
 
-The map and mobile deck share four active card requests per viewer tab. A request holds its place between polls. A newly selected card gets the next free place, while other cards wait in arrival order with their static content. A cancelled request leaves the queue. Transport failures release the place before retrying. The server still runs at most two executions at once.
+The map and mobile deck share up to 4 active card requests per viewer tab. Background cards take up to 3 places, leaving 1 for selection. A request holds its place between polls. Selecting a waiting card wakes the queue. If the server already has the job, its next foreground poll promotes it without restarting it. Background polls send `background=1`. This hint does not change execution identity or results. Each server session runs up to 2 executions, at most 1 of them in the background. This reduces peak worker memory but can delay completion of all previews. Waiting cards keep their static content. Cancellation removes queued requests and transport failures release the place before retrying.
 
 Desktop and mobile cards label disk cache results and mock data separately, alongside any verification warning. Only a pending reply for the current model revision continues polling. A stale or incompatible revision keeps the static card until the selection or current revision changes.
 
