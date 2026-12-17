@@ -869,10 +869,20 @@ document.querySelector("output").textContent=JSON.stringify([...document.querySe
     const prop = (styles: Array<{ property: string; value: unknown }>, name: string) =>
       styles.find((d) => d.property === name)?.value;
     assert.deepEqual(
-      prop(root.style, "gridColumnMinimum"),
+      root.style
+        .filter(
+          ({ property }: { property: string }) =>
+            property === "gridTemplateColumns" || property === "gridColumnMinimum",
+        )
+        .map(({ property, value }: { property: string; value: unknown }) => [property, value]),
       width === 390
-        ? { kind: "keyword", value: "single" }
-        : { kind: "length", value: 300, unit: "px" },
+        ? [
+            [
+              "gridTemplateColumns",
+              { kind: "tracks", tracks: [{ min: { value: 0, unit: "px" }, max: { fr: 1 } }] },
+            ],
+          ]
+        : [["gridColumnMinimum", { kind: "length", value: 300, unit: "px" }]],
     );
     for (const [name, value] of Object.entries({
       borderTopStyle: "dashed",
