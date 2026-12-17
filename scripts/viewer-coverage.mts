@@ -795,7 +795,7 @@ function previousRows(file?: string) {
   return previous;
 }
 
-type Filter = { app?: string; route?: string; jobs?: number; reuse?: string };
+type Filter = { app?: string; route?: string; jobs?: number; reuse?: string; planOnly?: boolean };
 export async function collect(file: string, filter: Filter = {}, execute: typeof replay = replay) {
   const spec = read(file);
   const dir = dirname(file);
@@ -975,7 +975,7 @@ export async function collect(file: string, filter: Filter = {}, execute: typeof
         if (!entry.blocked && !byComponent.has(entry.job.component))
           entry.blocked = "missing-component";
         if (!entry.blocked && !build) entry.blocked = "missing-build";
-        const run = active && !entry.blocked;
+        const run = !filter.planOnly && active && !entry.blocked;
         const evidenceKey = run && identity ? hash(JSON.stringify([identity, entry])) : null;
         const saved = evidenceKey && previous.get(evidenceKey);
         const raw =

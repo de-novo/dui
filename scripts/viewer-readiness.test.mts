@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
 import test from "node:test";
-import { evaluate, preflight } from "./viewer-readiness.mts";
+import { compareInputs, evaluate, preflight } from "./viewer-readiness.mts";
 
 type Raw = Record<string, any>;
 const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
@@ -503,5 +503,56 @@ test("preflight CLI reads only the inventory and cannot consume release proof", 
     assert.match(bad.stderr, /Invalid arguments/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("local input preflight binds the same artifacts as the release scorer", () => {
+  const { plan, report } = example(2);
+  assert.deepEqual(compareInputs(plan, [report]), {
+    inputsMatch: true,
+    mismatches: [],
+    missingCases: [],
+  });
+  for (const key of [
+    "binaryHash",
+    "build",
+    "revision",
+    "modelHash",
+    "inputsHash",
+    "inputAssetsHash",
+    "inputEvidenceVersion",
+    "stylesheetCacheHash",
+    "originHash",
+    "assetPrefixHash",
+    "sitePrefixHash",
+  ]) {
+    const changed = structuredClone(report);
+    (key === "binaryHash" ? changed : changed.projects[0])[key] = hash("new");
+    const result = compareInputs(plan, [changed]);
+    assert.equal(result.inputsMatch, false, key);
+    assert.deepEqual(result.mismatches[0], { app: "app0", fields: [key] });
+    assert.equal(evaluate(plan, [changed]).cases[0].evidenceKey, null);
+  }
+  delete report.projects[0].inputsHash;
+  assert.deepEqual(compareInputs(plan, [report]).mismatches[0].fields, ["inputsHash"]);
+});
+
+test("input checks distinguish missing, unexpected and duplicate projects and cases", () => {
+  const { plan, report } = example(2);
+  assert.throws(() => compareInputs(plan, [report, report]), /Duplicate application/);
+  const changed = structuredClone(report);
+  changed.projects[0].app = "other";
+  assert.deepEqual(compareInputs(plan, [changed]).mismatches, [
+    { app: "app0", fields: ["missingProject"] },
+    { app: "other", fields: ["unexpectedProject"] },
+  ]);
+  for (const key of ["locale", "state", "width", "height", "route"] as const) {
+    const change = structuredClone(report);
+    change.rows[0][key] = "changed";
+    const result = compareInputs(plan, [change]);
+    assert.equal(result.inputsMatch, false);
+    assert.equal(result.missingCases.length, 1);
+    assert.equal(result.missingCases[0][key], report.rows[0][key]);
+    assert.ok(!("ready" in result));
   }
 });
