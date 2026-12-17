@@ -1,3 +1,4 @@
+import { deckLinks } from "../../model/linkAnchors";
 import { ArrowRight, Search, Layers, Map as MapIcon } from "lucide-react";
 import { DiscoveryLimitations, SourceCardBody } from "../../components/NativeSourceEvidence";
 import { Button } from "../../components/ui/button";
@@ -21,7 +22,7 @@ import { executionLabel } from "../model/executionStatus";
 import { executionRouteForScreen, useExecutedExpansion } from "../model/useExecutedExpansion";
 import { liveCell, useLiveFrame } from "./liveFrames";
 import { defaultModelViewportHeight } from "../../model/selection";
-import { memo, useContext, useState } from "react";
+import { memo, useContext, useMemo, useState } from "react";
 
 /** A deck card without a capture, rendered from source when asked: rendering holds a browser. */
 function LiveDeckFrame({
@@ -61,92 +62,81 @@ function LiveDeckFrame({
   );
 }
 
-const MobileApproximateCard = memo(
-  function MobileApproximateCard({
+const MobileApproximateCard = memo(function MobileApproximateCard({
+  renderer,
+  model,
+  screen,
+  width,
+  height,
+  imageUrl,
+  input,
+  runKey,
+  requestedState,
+  selected,
+}: {
+  renderer?: SourceModelRenderer;
+  model?: Model;
+  screen: Screen;
+  width: number;
+  height?: number;
+  imageUrl: (name: string) => string;
+  input?: SourceInputRenderContext;
+  runKey?: string;
+  requestedState?: string | null;
+  selected: boolean;
+}) {
+  const { t } = useI18n();
+  const hideUnresolvedMarkers = useContext(HideUnresolvedMarkersContext);
+  const execution = useExecutedExpansion({
+    selected,
+    runKey,
+    component: screen.component,
+    route: executionRouteForScreen(model, screen),
+    width,
+    height,
+    state: requestedState,
+    sourceModel: model,
+  });
+  const renderedModel = execution.model ?? model;
+  const render = useApproximateModelRender(
     renderer,
-    model,
-    screen,
+    renderedModel,
+    screen.component,
     width,
     height,
     imageUrl,
     input,
-    runKey,
-    requestedState,
-    selected,
-  }: {
-    renderer?: SourceModelRenderer;
-    model?: Model;
-    screen: Screen;
-    width: number;
-    height?: number;
-    imageUrl: (name: string) => string;
-    input?: SourceInputRenderContext;
-    runKey?: string;
-    requestedState?: string | null;
-    selected: boolean;
-  }) {
-    const { t } = useI18n();
-    const hideUnresolvedMarkers = useContext(HideUnresolvedMarkersContext);
-    const execution = useExecutedExpansion({
-      selected,
-      runKey,
-      component: screen.component,
-      route: executionRouteForScreen(model, screen),
-      width,
-      height,
-      state: requestedState,
-      sourceModel: model,
-    });
-    const renderedModel = execution.model ?? model;
-    const render = useApproximateModelRender(
-      renderer,
-      renderedModel,
-      screen.component,
-      width,
-      height,
-      imageUrl,
-      input,
-    );
-    if (!render) return null;
-    return (
-      <>
-        <div className="mobile-deck-status-row">
-          <output
-            data-execution-status={execution.status}
-            data-execution-origin={execution.origin}
-            data-execution-mocked={execution.mocked}
-            data-execution-reason={execution.reason}
-            data-execution-language={execution.language}
-            data-execution-language-source={execution.languageSource}
-          >
-            {executionLabel(t, execution)}
-          </output>
+  );
+  if (!render) return null;
+  return (
+    <>
+      <div className="mobile-deck-status-row">
+        <output
+          data-execution-status={execution.status}
+          data-execution-origin={execution.origin}
+          data-execution-mocked={execution.mocked}
+          data-execution-reason={execution.reason}
+          data-execution-language={execution.language}
+          data-execution-language-source={execution.languageSource}
+        >
+          {executionLabel(t, execution)}
+        </output>
+      </div>
+      <div className="mobile-deck-frame mobile-deck-frame-model" data-showing="model">
+        <ApproximateModelFrame render={render} showUnresolved={false} />
+      </div>
+      {render.unresolved.length > 0 && (
+        <div
+          className="mobile-model-unresolved"
+          title={render.unresolved.join("\n")}
+          style={{ visibility: hideUnresolvedMarkers ? "hidden" : undefined }}
+        >
+          {t.unresolvedModelParts(render.unresolved.length)}
         </div>
-        <div className="mobile-deck-frame mobile-deck-frame-model" data-showing="model">
-          <ApproximateModelFrame render={render} showUnresolved={false} />
-        </div>
-        {render.unresolved.length > 0 && (
-          <div
-            className="mobile-model-unresolved"
-            title={render.unresolved.join("\n")}
-            style={{ visibility: hideUnresolvedMarkers ? "hidden" : undefined }}
-          >
-            {t.unresolvedModelParts(render.unresolved.length)}
-          </div>
-        )}
-      </>
-    );
-  },
-  (before, after) =>
-    before.renderer === after.renderer &&
-    before.screen === after.screen &&
-    before.width === after.width &&
-    before.height === after.height &&
-    before.imageUrl === after.imageUrl &&
-    before.input === after.input &&
-    before.runKey === after.runKey &&
-    before.requestedState === after.requestedState,
-);
+      )}
+    </>
+  );
+});
 
 export type MobileViewMode = "deck" | "map";
 
@@ -212,7 +202,10 @@ export function MobileScreenDeck({
   onSelectScreen: (id: string) => void;
 }) {
   const { t } = useI18n();
-  const screenById = new Map(archive.screens.map((s) => [s.id, s]));
+  const destinations = useMemo(
+    () => deckLinks(archive.screens, archive.links),
+    [archive.screens, archive.links],
+  );
 
   return (
     <div className="mobile-deck" aria-label={t.screenMap}>
@@ -279,12 +272,7 @@ export function MobileScreenDeck({
           const { notCaptured, unverifiedAfterCapture, unavailable } = captureBadgeCounts(
             screen.cells,
           );
-          const outgoing = archive.links
-            .filter((l) => l.source === screen.id && l.target !== screen.id)
-            .map((l) => screenById.get(l.target))
-            .filter((target): target is Screen => Boolean(target))
-            .filter((target, idx, arr) => arr.findIndex((x) => x.id === target.id) === idx)
-            .slice(0, 4);
+          const outgoing = destinations.get(screen.id) ?? [];
 
           return (
             <article

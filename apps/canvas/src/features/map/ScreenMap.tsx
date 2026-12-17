@@ -24,6 +24,7 @@ import {
   anchorsTo,
   modelAnchorsTo,
   modelEdgeNodeIdsByPair,
+  navigationSources,
   screenPairKey,
   treeCell,
   type AnchorBox,
@@ -411,7 +412,7 @@ const MeasuredCard = memo(function MeasuredCard({
   beforeRunKey,
   afterRunKey,
   frameHeight,
-  onHeight,
+  observeHeight,
   modelNavigationNodeIds,
   onModelAnchors,
 }: {
@@ -441,7 +442,7 @@ const MeasuredCard = memo(function MeasuredCard({
   beforeRunKey?: string;
   afterRunKey?: string;
   frameHeight: number;
-  onHeight: (id: string, height: number) => void;
+  observeHeight: (element: HTMLElement) => () => void;
   modelNavigationNodeIds?: ReadonlySet<string>;
   onModelAnchors?: (id: string, candidates: ModelAnchorCandidate[]) => void;
 }) {
@@ -466,16 +467,8 @@ const MeasuredCard = memo(function MeasuredCard({
   useLayoutEffect(() => {
     const element = root.current;
     if (!element) return;
-    // The scaler has no padding or border. Its logical height is independent
-    // of the map transform, including during interactive zoom.
-    const measure = (height: number) => {
-      if (Number.isFinite(height) && height > 0) onHeight(id, height);
-    };
-    measure(Number.parseFloat(getComputedStyle(element).height));
-    const observer = new ResizeObserver(([entry]) => measure(entry.contentRect.height));
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [id, onHeight]);
+    return observeHeight(element);
+  }, [observeHeight]);
 
   return (
     <div ref={root} className="denovo-html-scaler" style={{ width: cardWidth }}>
@@ -501,7 +494,7 @@ const MeasuredCard = memo(function MeasuredCard({
         requestedState={requestedState}
         onSelectSourceState={onSelectSourceState}
         modelNavigationNodeIds={modelNavigationNodeIds}
-        onModelAnchors={reportModelAnchors}
+        onModelAnchors={onModelAnchors ? reportModelAnchors : undefined}
         openComments={openComments}
         screenDiff={screenDiff}
         diffVisualMode={diffVisualMode}
@@ -705,14 +698,34 @@ export function ScreenMap({
     return () => observer.disconnect();
   }, []);
 
-  const onHeight = useCallback((id: string, height: number) => {
-    setHeights((previous) => {
-      const rounded = Math.round(height * 10) / 10;
-      if (Math.abs((previous.get(id) ?? 0) - rounded) < 0.5) return previous;
-      const next = new Map(previous);
-      next.set(id, rounded);
-      return next;
+  const observeHeight = useMemo(() => {
+    // One delivery covers the full layout pass. Reading computed styles during
+    // each card mount forces repeated layout while other previews are inserted.
+    const observer = new ResizeObserver((entries) => {
+      const measured: [string, number][] = [];
+      for (const entry of entries) {
+        const id = entry.target.parentElement?.dataset.id;
+        const height = entry.contentRect.height;
+        if (id && Number.isFinite(height) && height > 0) {
+          measured.push([id, Math.round(height * 10) / 10]);
+        }
+      }
+      setHeights((previous) => {
+        let next: Map<string, number> | undefined;
+        for (const [id, height] of measured) {
+          if (Math.abs((previous.get(id) ?? 0) - height) < 0.5) continue;
+          next ??= new Map(previous);
+          next.set(id, height);
+        }
+        return next ?? previous;
+      });
     });
+    return (element: HTMLElement) => {
+      observer.observe(element);
+      return () => {
+        observer.unobserve(element);
+      };
+    };
   }, []);
 
   const onModelAnchors = useCallback((id: string, candidates: ModelAnchorCandidate[]) => {
@@ -798,13 +811,20 @@ export function ScreenMap({
     () => modelEdgeNodeIdsByPair(sourceModel, archive.links),
     [sourceModel, archive.links],
   );
-  const modelNavigationNodeIds = useMemo(() => {
-    const ids = new Set<string>();
-    for (const pair of modelAnchorNodeIds.values()) {
-      for (const id of pair) ids.add(id);
+  const modelNavigationNodeIds = useMemo(
+    () => navigationSources(archive.links, modelAnchorNodeIds),
+    [archive.links, modelAnchorNodeIds],
+  );
+  const relatedScreens = useMemo(() => {
+    const related = new Set<string>();
+    if (dimming) {
+      for (const link of layout.links) {
+        if (link.source === selectedId) related.add(link.target);
+        if (link.target === selectedId) related.add(link.source);
+      }
     }
-    return ids;
-  }, [modelAnchorNodeIds]);
+    return related;
+  }, [layout.links, selectedId, dimming]);
 
   const anchors = useMemo(() => {
     const placed = new Map(layout.nodes.map((n) => [n.screen.id, n]));
@@ -1432,15 +1452,11 @@ export function ScreenMap({
           <div ref={cardContentRef} className="map-card-plane-content">
             {layout.nodes.map((placed) => {
               const isSelected = placed.screen.id === selectedId;
-              const isRelated = Boolean(
-                dimming &&
-                !isSelected &&
-                layout.links.some(
-                  (link) =>
-                    (link.source === selectedId && link.target === placed.screen.id) ||
-                    (link.target === selectedId && link.source === placed.screen.id),
-                ),
-              );
+              const isRelated = !isSelected && relatedScreens.has(placed.screen.id);
+              const navigation =
+                !diffActive && edgeStart !== "card"
+                  ? modelNavigationNodeIds.get(placed.screen.id)
+                  : undefined;
               const screenDiff = diffsByPath?.[placed.screen.path];
               const height = heights.get(placed.screen.id) ?? placed.frameHeight + 64;
               // At overview scale a card occupies only a small tile. Let the
@@ -1511,9 +1527,9 @@ export function ScreenMap({
                     beforeRunKey={beforeRunKey}
                     afterRunKey={afterRunKey}
                     frameHeight={placed.frameHeight}
-                    onHeight={onHeight}
-                    modelNavigationNodeIds={modelNavigationNodeIds}
-                    onModelAnchors={onModelAnchors}
+                    observeHeight={observeHeight}
+                    modelNavigationNodeIds={navigation}
+                    onModelAnchors={navigation ? onModelAnchors : undefined}
                   />
                 </div>
               );
