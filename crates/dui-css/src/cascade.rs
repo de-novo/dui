@@ -2755,7 +2755,9 @@ fn parse_font(raw: &str) -> Option<Vec<(&'static str, String)>> {
     Some(out)
 }
 
-fn parse_list_style(raw: &str) -> Option<Vec<(&'static str, String)>> {
+/// Expand a list marker shorthand to its three component values, including
+/// resets for omitted components. Callers handle CSS-wide keywords first.
+pub fn parse_list_style(raw: &str) -> Option<Vec<(&'static str, String)>> {
     let words = css_words(raw.trim());
     if words.is_empty() {
         return None;
