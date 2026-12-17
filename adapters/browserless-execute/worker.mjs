@@ -2149,6 +2149,7 @@ const layoutMeasurements = (() => {
       lookups: Array.isArray(value.lookups) ? value.lookups : [],
       readTime: value.readTime,
       rectanglePaths: value.rectanglePaths,
+      compactFeedback: value.compactFeedback === true,
       followRectangleReads: value.followRectangleReads === true,
       movedMetrics: value.movedMetrics,
       movedIntersections: value.movedIntersections,
@@ -2486,6 +2487,7 @@ const movedMetrics = new Set(layoutMeasurements.movedMetrics ?? []);
 // A previous path only schedules work. The box must belong to the live
 // document at this call, even if a new element now owns the path.
 const rectangleLayouts = new Map();
+let compactLayouts = layoutMeasurements.compactFeedback === true;
 // Once the layout budget is full, a different attribute count rules out
 // every recorded document without rebuilding paths, provenance or CSS.
 // Equal counts never establish a hit. Only the full digest can do that.
@@ -2591,6 +2593,15 @@ function saveSiblingLayout(doc, parent, boxes) {
   queueMicrotask(clear);
 }
 let checkingSweep = false;
+// Once the requested occurrence (including its companion) has passed
+// without capturing a sample, the reservation cannot serve that request.
+// Release capacity only, never an answer from another occurrence.
+function needsPrewriteSample() {
+  const request = layoutMeasurements.readTime;
+  if (!request || request.box) return false;
+  return !compactLayouts || !!readTimeSnapshot ||
+    measurementReadCount < request.index + (request.pair ? 1 : 0);
+}
 function currentRectangle(element, key, purpose = 'rectangle') {
   const siblings = purpose === 'siblings';
   const flowRead = purpose === 'flow';
@@ -2638,8 +2649,11 @@ function currentRectangle(element, key, purpose = 'rectangle') {
   try {
     capturingReadTime = true;
     if (snapshotLimit(doc)) return null;
-    const sampling = layoutMeasurements.readTime && !layoutMeasurements.readTime.box;
-    const full = rectangleLayouts.size >= (sampling ? 4 : 6);
+    const sampling = needsPrewriteSample();
+    // Preserve the four-frame sampling pass and six-frame retry. A failed
+    // dimension write may need a longer chain of small exact documents.
+    const extended = compactLayouts && purpose === 'rectangle' && !sampling;
+    let full = rectangleLayouts.size >= (sampling ? 4 : extended ? 12 : 6);
     const retryRead = layoutMeasurements.followRectangleReads && purpose === 'rectangle';
     if ((observation || retryRead) && full && !deliveryPossible() &&
         !rectangleAttributeCounts.has(liveAttributeCount(doc))) {
@@ -2656,7 +2670,9 @@ function currentRectangle(element, key, purpose = 'rectangle') {
     }
     const snapshot = liveDocumentSnapshot(doc);
     const bytes = rectangleBytes(snapshot);
-    if (Buffer.byteLength(bytes) > snapshotDecodedLimit) return null;
+    const size = Buffer.byteLength(bytes);
+    if (size > snapshotDecodedLimit) return null;
+    if (size > 524288 && rectangleLayouts.size >= 6) full = true;
     const digest = createHash('sha256').update(bytes).digest('hex');
     // Resize delivery may already have measured this exact document.
     // Check both the digest and element identity before spending a layout.
@@ -2676,6 +2692,7 @@ function currentRectangle(element, key, purpose = 'rectangle') {
       }
       // Reserve two layouts for branches reached after pre-write sampling.
       // Count failed exchanges against the frame limit too.
+      compactLayouts &&= size <= 524288;
       rectangleAttributeCounts.add(snapshotAttributeCount(snapshot.tree));
       rectangleLayouts.set(digest, null);
       // A live answer may have unlocked a new call site. Carry its path as
@@ -2746,6 +2763,7 @@ function textRectangle(element, key, text) {
       if (Buffer.byteLength(bytes) > snapshotDecodedLimit) return null;
       const digest = createHash('sha256').update(bytes).digest('hex');
       if (!rectangleLayouts.has(digest)) {
+        compactLayouts &&= Buffer.byteLength(bytes) <= 524288;
         rectangleLayouts.set(digest, null);
         rectangleLayouts.set(digest, requestLayoutSnapshot(bytes));
       }
