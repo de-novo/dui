@@ -9344,3 +9344,100 @@ fn named_grid_areas_require_an_exact_rectangular_explicit_grid() {
         );
     }
 }
+
+fn generated_source(css: &str) -> sm::SourceModel {
+    let sheet =
+        dui_css::StylesheetFile::parse("styles/compiled.css", css.into()).expect("stylesheet");
+    let child = element("glyph", "i", "glyph", vec![], vec![]);
+    let mut source = model(
+        element("panel", "div", "panel", vec![child], vec![]),
+        vec![],
+        vec![],
+    );
+    source.extractor.name = "dui-lang-html".into();
+    let mut css_file = source.files[0].clone();
+    css_file.path = "styles/compiled.css".into();
+    source.files.push(css_file);
+    source.built_css_cascade = Some(dui_css::parse_file(&sheet).model);
+    source
+}
+
+fn generated_icon(css: &str, width: f64) -> sm::Element {
+    target(&expand(&generated_source(css), Some(width)).model)
+}
+
+#[test]
+fn generated_text_uses_compiled_content_without_inventing_dom_children() {
+    let css = r#"::before { box-sizing: border-box }
+      .panel .glyph::before { content: "\eb0f" }
+      .other::before { content: "bad" }
+      .glyph::before { content: "lower specificity" }
+      .glyph::after { content: "가\"나" }
+      @media (min-width: 900px) { .glyph::before { content: "wide" !important } }"#;
+    let small = generated_icon(css, 390.);
+    assert!(small.children.is_empty());
+    let both = small.generated_text.expect("generated text");
+    let before = both.before.expect("before");
+    assert_eq!(before.text, "\u{eb0f}");
+    assert_eq!(before.location.file, "styles/compiled.css");
+    assert_eq!(both.after.expect("after").text, "가\"나");
+    let wide = generated_icon(css, 1440.);
+    assert_eq!(
+        wide.generated_text
+            .expect("wide")
+            .before
+            .expect("before")
+            .text,
+        "wide"
+    );
+}
+
+#[test]
+fn generated_text_withholds_nonliteral_or_separately_styled_pseudo_elements() {
+    for extra in [
+        "content:none",
+        "content:attr(title)",
+        "content:counter(item)",
+        "content:var(--content)",
+        "content:'a' 'b'",
+        "content:url(image.png)",
+        "display:none",
+        "font-size:20px",
+        "position:absolute",
+        "all:unset",
+    ] {
+        let css = format!(".glyph::before{{content:'old'}} .glyph::before{{{extra}}}");
+        assert!(generated_icon(&css, 390.).generated_text.is_none(), "{css}");
+    }
+}
+
+#[test]
+fn generated_text_requires_closed_sheet_and_selector_evidence() {
+    let source = generated_source(".glyph::before{content:'label'}");
+    let unreadable = with_unknown_sheets(source, unbounded_unknown_sheet());
+    assert!(
+        target(&expand(&unreadable, Some(390.)).model)
+            .generated_text
+            .is_none()
+    );
+    let uncertain = generated_source(
+        ".glyph::before{content:'label'} @media (min-width:800px){.glyph::before{content:'large'}}",
+    );
+    assert!(
+        target(&expand(&uncertain, None).model)
+            .generated_text
+            .is_none()
+    );
+}
+
+#[test]
+fn generated_text_does_not_turn_the_host_into_a_nonempty_element() {
+    let icon = generated_icon(
+        ".glyph:empty::before{content:'A'} .glyph:not(:empty)::after{content:'B'}",
+        390.,
+    );
+    let text = icon.generated_text.expect("generated label");
+    assert_eq!(text.before.expect("before").text, "A");
+    assert!(text.after.is_none());
+    assert!(icon.children.is_empty());
+}

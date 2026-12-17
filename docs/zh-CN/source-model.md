@@ -562,6 +562,8 @@ TypeScript 适配器可以用确定性的示例数据初始化查询槽位。它
 
 在行内内容中，处于正常流且为 `display: inline` 或 `display: block` 的 `br` 会结束当前行。隐藏的换行不添加空格或新行。不换行空格保留在词内。纯文本的 `pretty` 调整按强制换行分段进行。对于含换行和简单行内文本的 `balance` 标题，只有每段都匹配一条完整且等高的实测行时才能确认块高度。此依据无法确定换行元素自身的坐标。
 
+展开后的 HTML 元素可包含 `generatedText.before` 和 `generatedText.after`。每项的 `text` 保存编译后 CSS 中胜出的字符串，`location` 保存声明位置。仅支持单个带引号的字符串，源文本最多 4096 字节，解码 CSS 转义后必须是非空的 UTF-8 字符串且不超过 512 字节。渲染器从原元素继承样式。若需要单独的盒子或字体、匹配不确定、样式表不可读或内容为计数器等动态值，则无法确定字符串。这些伪元素不添加 DOM 子节点或源文本，也不改变选择器匹配结果。若未测量生成字符的宽度，无浏览器执行中依赖该宽度的几何读取仍标为未验证。
+
 当编译后的 `table-layout: fixed` 声明胜出且表格宽度为显式长度或百分比时，布局引擎采用首行单元格的非百分比宽度，将剩余宽度平均分给自动列。后续行即使内容溢出也使用相同的列宽。分离边框时，在单元格之间及表格外沿预留水平和垂直 `border-spacing`，合并边框时间距为 0。可选字段 `unmodeledStyle[].substitutedValue` 在保留原始声明的同时记录有界变量替换后的间距值。非继承的已注册 `<length>` 必须在替换后通过校验。相对长度在布局时计算。该近似结果保留未验证证据。间距未知、合并单元格、显式列元素或不支持的宽度仍采用固有尺寸计算。参见 [CSS 2 表格布局](https://www.w3.org/TR/CSS22/tables.html#fixed-table-layout)。
 
 v1 架构接受 `backgroundClip` 和最多 512 个字符的可选字符串 `unmodeledStyle[].substitutedValue`。对应的读取功能为 `StyleProperty(BackgroundClip)` 和 `SubstitutedStyleValue`。未提供替换值时无需额外功能。架构检查会将所有样式属性和未建模声明的字段名称与 Rust 读取器逐一核对。

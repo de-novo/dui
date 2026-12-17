@@ -181,6 +181,7 @@ export type ModelNode = {
   arguments?: Expr[];
   style?: Declaration[];
   unresolvedStyle?: { text: string; reason?: string }[];
+  generatedText?: { before?: { text: string }; after?: { text: string } };
 };
 type Node = ModelNode;
 type Slot = {
@@ -498,6 +499,8 @@ const compositeProperties = new Set([
 ]);
 
 const baseCss = `
+[data-dui-before]::before{content:attr(data-dui-before)}
+[data-dui-after]::after{content:attr(data-dui-after)}
 :host{display:block}.dui-placeholder{display:inline-block;max-width:100%;padding:1px 4px;border:1px dashed var(--dui-placeholder-border,#737373);border-radius:3px;background-color:var(--dui-placeholder-fill,#f5f5f5);background-image:repeating-linear-gradient(135deg,transparent 0,transparent 5px,var(--dui-placeholder-hatch,rgba(0,0,0,.045)) 5px,var(--dui-placeholder-hatch,rgba(0,0,0,.045)) 6px);font:11px/1.4 ui-monospace,monospace;overflow:hidden;vertical-align:baseline;position:relative}.dui-placeholder-reason{visibility:hidden}.dui-placeholder-content{position:absolute;inset:1px 4px;display:flex;align-items:center;justify-content:center;gap:3px;min-width:0;overflow:hidden;color:var(--dui-placeholder-ink,#404040);white-space:nowrap;pointer-events:none}.dui-placeholder-glyph{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;width:12px;height:12px;border:1px dashed currentColor;border-radius:999px;font-size:9px;line-height:1;opacity:.82}.dui-placeholder-subject{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dui-overlay{display:grid}.dui-overlay>*{grid-area:1/1}[data-model-module]{outline:1px dashed color-mix(in srgb,currentColor 24%,transparent);outline-offset:-1px}
 `;
 
@@ -2480,6 +2483,11 @@ function prepareDrawing(
       el.dataset.modelNode = n.id;
       applyStyles(el, n, scope);
       applyProps(el, n, scope);
+      // attr() keeps generated strings out of CSS syntax and the DOM child list.
+      for (const side of ["before", "after"] as const) {
+        const text = n.generatedText?.[side]?.text;
+        if (typeof text === "string" && text) el.setAttribute("data-dui-" + side, text);
+      }
       const offset = readElementScroll(model.executedDocument, n.props);
       if (offset && n.tag !== "body" && n.tag !== "html") {
         note(n, "Element scroll position is unverified");

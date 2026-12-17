@@ -530,6 +530,9 @@ fn own_geometry_unknowns(
     float_inapplicable: bool,
 ) -> Vec<(Option<sm::StyleProperty>, String)> {
     let mut out = Vec::new();
+    if element.generated_text.is_some() {
+        out.push((None, "generated CSS text advance is not measured".into()));
+    }
     let empty_independent_grid = empty_size_independent_grid_container(element);
     if let Some(node) = node {
         for entry in &node.unresolved {
@@ -5506,6 +5509,7 @@ mod tests {
             style: Vec::new(),
             unresolved_style: Vec::new(),
             unmodeled_style: Vec::new(),
+            generated_text: None,
             children,
             location: location(),
         }

@@ -768,6 +768,24 @@ pub struct ElementClassEvidence {
     pub classes: Vec<ElementClassFact>,
 }
 
+/// A literal CSS string at an originating element. The string is paint and
+/// layout evidence, never a DOM child, a text edit target or a translated label.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct GeneratedString {
+    pub text: String,
+    pub location: Location,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct GeneratedText {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub before: Option<GeneratedString>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub after: Option<GeneratedString>,
+}
+
 /// A platform element or a component the model does not describe.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -804,6 +822,9 @@ pub struct Element {
     /// Winning CSS declarations for properties outside the neutral StyleProperty vocabulary.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unmodeled_style: Vec<UnmodeledStyle>,
+    /// Expansion-only literal text from compiled ::before and ::after rules.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub generated_text: Option<Box<GeneratedText>>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<Node>,
     pub location: Location,

@@ -1397,3 +1397,27 @@ test("card rendering builds only one document and indexes each immutable model s
     assert.equal(renderer.renderCard(model, page, { width: 390, height: 844 }).markup, card.markup);
   });
 });
+
+test("compiled generated text is inert in card and iframe output", () => {
+  const model = modelWithRoot({
+    id: "caption",
+    kind: "element",
+    tag: "span",
+    props: {
+      "data-dui-before": { kind: "literal", value: "spoofed" },
+      "data-dui-after": { kind: "literal", value: "spoofed" },
+    },
+    generatedText: {
+      before: { text: '"><img src=x>' },
+      after: { text: "◀" },
+    },
+  });
+  const result = withMockDom(() => drawModel(model, "src/Page.tsx#Page", { width: 390 }));
+  for (const markup of [result.html, result.markup]) {
+    assert.match(markup, /data-dui-before="&quot;&gt;&lt;img src=x&gt;"/);
+    assert.match(markup, /data-dui-after="◀"/);
+    assert.match(markup, /::before\{content:attr\(data-dui-before\)\}/);
+    assert.match(markup, /::after\{content:attr\(data-dui-after\)\}/);
+    assert.doesNotMatch(markup, /<img|spoofed/);
+  }
+});
