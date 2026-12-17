@@ -6489,6 +6489,36 @@ if (probe.getBoundingClientRect().left === probe.getBoundingClientRect().left) {
 }
 
 #[test]
+fn inherited_dimensions_use_parent_font_and_preserve_auto_height() {
+    let directory = tempfile::tempdir().expect("fixture");
+    write_fixture(
+        directory.path(),
+        r#"
+const sheet = document.createElement('style');
+sheet.textContent = 'html,body{margin:0;padding:0} main{font-size:20px;width:8em} section{font-size:10px;width:inherit;height:inherit} p{margin:0;height:24px}';
+document.head.appendChild(sheet);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+root.className = 'host';
+root.innerHTML = '<section><p></p></section>';
+document.body.appendChild(root);
+const child = root.querySelector('section');
+root.dataset.probe = [child.offsetWidth, child.offsetHeight,root.offsetWidth].join(',');
+"#,
+    );
+    let out = directory.path().join("expanded.json");
+    let report = directory.path().join("report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let host = find_element_by_class(&root, "host").expect("host");
+    assert_eq!(host["props"]["data-probe"]["value"], "160,24,160");
+}
+
+#[test]
 fn inherited_spacing_from_an_undeclared_parent_unblocks_nested_geometry() {
     let directory = tempfile::tempdir().expect("fixture");
     write_fixture(
