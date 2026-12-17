@@ -144,6 +144,8 @@ A blocked coverage row can include `observedNavigation` when a settled same-orig
 
 Before collecting reports, optionally run `--preflight` on the independent inventory. It reads no reports or measurements. It lists routes and locales missing `probes` or `dynamic`, counts affected cases across times and viewports, and checks for 30 projects, 2 primary languages and at least one applicable case per interaction. An explicit `dynamic: []` records no applicable interactions for that screen. Exit 1 indicates gaps. Exit 0 means the scope is complete. Only the separate assessment below can decide readiness.
 
+To check the actual local inputs before replay, add one `--coverage=SPEC.json` per coverage specification after `--preflight`. Select the intended CLI with `DUI_BIN`. This reads the maps and hashes the artifacts without starting the app or the CLI. It applies the scorer’s project identity checks and checks the route, locale, state and viewport of every planned case. A mismatch yields `inputsMatch: false` and exit 1. Invalid or changed artifacts can raise an error. A matching plan can still contain blocked or missing screens. This mode produces no execution or release evidence.
+
 ```sh
 npm run --silent check:viewer-readiness -- inventory.json --preflight > scope.json
 ```

@@ -839,7 +839,15 @@ test("bounded workers retain plan order, invalidate changed evidence and never f
       },
     };
   };
+  const planned = await collect(file, { planOnly: true }, execute);
+  assert.equal(calls, 0);
+  assert.ok(
+    planned.rows.length > 0 &&
+      planned.rows.every((r) => r.execution === "untested" && !r.evidenceKey),
+  );
   const first = await collect(file, { jobs: 2 }, execute);
+  assert.deepEqual(planned.projects, first.projects);
+  assert.equal(planned.binaryHash, first.binaryHash);
   assert.equal(peak, 2);
   assert.deepEqual(
     first.rows.map((r) => r.width),

@@ -175,6 +175,23 @@ function intact(row: RecordData) {
   const { evidenceKey, checksum, reused, ...payload } = row;
   return reused === false && digest(evidenceKey) && checksum === hash([evidenceKey, payload]);
 }
+// Use exactly the same identity rules before and after a costly replay.
+function inputDifferences(binaryHash: string, p: RecordData, source: RecordData) {
+  const expected: RecordData = {
+    binaryHash,
+    build: p.build,
+    revision: p.revision,
+    modelHash: p.modelHash,
+    inputEvidenceVersion: p.stylesheetCacheHash ? 2 : 1,
+    inputsHash: p.inputsHash ?? null,
+    inputAssetsHash: p.inputAssetsHash ?? null,
+  };
+  const fields = Object.keys(expected).filter((k) => source[k] !== expected[k]);
+  for (const k of ["stylesheetCacheHash", "originHash", "assetPrefixHash", "sitePrefixHash"])
+    if ((source[k] ?? null) !== (p[k] ?? null)) fields.push(k);
+  return fields;
+}
+
 export function evaluate(plan: RecordData, reports: RecordData[], proof?: RecordData) {
   requireValue(
     plan.version === 1 &&
@@ -263,19 +280,7 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
       "Expected project repository, revision, build, model hash and expected screens",
     );
     const source = sources.get(p.app);
-    const bound =
-      source &&
-      source.binaryHash === plan.binaryHash &&
-      source.build === p.build &&
-      source.revision === p.revision &&
-      source.modelHash === p.modelHash &&
-      source.inputEvidenceVersion === (p.stylesheetCacheHash ? 2 : 1) &&
-      (source.stylesheetCacheHash ?? null) === (p.stylesheetCacheHash ?? null) &&
-      source.inputsHash === (p.inputsHash ?? null) &&
-      source.inputAssetsHash === (p.inputAssetsHash ?? null) &&
-      (source.originHash ?? null) === (p.originHash ?? null) &&
-      (source.assetPrefixHash ?? null) === (p.assetPrefixHash ?? null) &&
-      (source.sitePrefixHash ?? null) === (p.sitePrefixHash ?? null);
+    const bound = source && inputDifferences(plan.binaryHash, p, source).length === 0;
     const inventory = new Map<string, RecordData[]>();
     if (bound)
       for (const entry of source.inventory) {
@@ -612,18 +617,73 @@ export function preflight(plan: RecordData) {
   };
 }
 
+// Inspect local artifacts only. Never treat this as actual execution or
+// consume a prior report. Unknown screens remain in the independent plan.
+export function compareInputs(plan: RecordData, inventories: RecordData[]) {
+  const expected = new Map<string, RecordData>(plan.projects.map((p: RecordData) => [p.app, p]));
+  const actual = unique<RecordData>(
+    inventories.flatMap((i) =>
+      i.projects.map((p: RecordData) => ({ ...p, binaryHash: i.binaryHash })),
+    ),
+    (p) => p.app,
+    "application",
+  );
+  const rows = unique<RecordData>(
+    inventories.flatMap((i) => i.rows),
+    identity,
+    "planned input",
+  );
+  const mismatches = [];
+  for (const app of new Set([...expected.keys(), ...actual.keys()])) {
+    const p = expected.get(app),
+      source = actual.get(app);
+    const fields = !p
+      ? ["unexpectedProject"]
+      : !source
+        ? ["missingProject"]
+        : inputDifferences(plan.binaryHash, p, source);
+    if (fields.length) mismatches.push({ app, fields });
+  }
+  const { cases } = evaluate(plan, []);
+  const missingCases = cases
+    .filter((c) => !rows.has(identity(c)))
+    .map(({ app, route, locale, state, width, height }) => ({
+      app,
+      route,
+      locale,
+      state,
+      width,
+      height,
+    }));
+  return {
+    inputsMatch: mismatches.length === 0 && missingCases.length === 0,
+    mismatches,
+    missingCases,
+  };
+}
+
 if (import.meta.main) {
   const [spec, ...args] = process.argv.slice(2);
   if (!spec)
     throw new Error(
-      "Usage: node scripts/viewer-readiness.mts INVENTORY.json [--preflight | --proof=MEASUREMENTS.json]",
+      "Usage: node scripts/viewer-readiness.mts INVENTORY.json [--preflight [--coverage=SPEC.json ...] | --proof=MEASUREMENTS.json]",
     );
   const read = (p: string) => JSON.parse(readFileSync(p, "utf8"));
   const plan = read(spec);
-  if (args.length === 1 && args[0] === "--preflight") {
+  if (args[0] === "--preflight" && args.slice(1).every((arg) => /^--coverage=.+/.test(arg))) {
     const scope = preflight(plan);
-    console.log(JSON.stringify(scope, null, 2));
-    if (!scope.scopeComplete) process.exitCode = 1;
+    let inputs;
+    if (args.length > 1) {
+      const { collect } = await import("./viewer-coverage.mts");
+      const inventories = [];
+      for (const option of args.slice(1))
+        inventories.push(
+          await collect(resolve(option.slice("--coverage=".length)), { planOnly: true }),
+        );
+      inputs = compareInputs(plan, inventories);
+    }
+    console.log(JSON.stringify({ ...scope, ...inputs }, null, 2));
+    if (!scope.scopeComplete || inputs?.inputsMatch === false) process.exitCode = 1;
   } else {
     requireValue(
       args.length <= 1 && args.every((a) => a.startsWith("--proof=")),

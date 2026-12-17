@@ -159,6 +159,8 @@ node scripts/viewer-coverage.mts --summary coverage.json
 
 收集报告前，可对独立编制的清单运行 `--preflight`。它不读取报告或测量结果。它列出缺少 `probes` 或 `dynamic` 的路径和语言区域，按时间和视口统计受影响的用例，并检查是否覆盖 30 个项目、2 种主要语言且每种交互至少有一个适用用例。显式的 `dynamic: []` 表示该屏幕没有适用的交互。退出码 1 表示存在缺项，0 表示检查范围完整。只有下方的单独评估才能判断是否可发布。
 
+要在回放前检查本地实际输入，可在 `--preflight` 后为每个覆盖率规格添加一个 `--coverage=SPEC.json`，并通过 `DUI_BIN` 指定待检查的 CLI。此模式读取地图并计算产物的哈希值，无需启动应用或 CLI。它采用与最终评分相同的项目身份检查，并核对每个计划用例的路径、语言、状态和视口。若不匹配，则返回 `inputsMatch: false` 并以退出码 1 结束。产物无效或在检查中发生变化时可能报错。即使输入匹配，仍可能存在被阻止或缺失的画面。此检查不生成执行或发布证据。
+
 ```sh
 npm run --silent check:viewer-readiness -- inventory.json --preflight > scope.json
 ```
