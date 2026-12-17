@@ -8970,6 +8970,96 @@ setTimeout(() => {
 }
 
 #[test]
+fn unfinished_timer_deadline_keeps_combined_preview_unverified() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        &runtime_target_script(
+            r#"
+setTimeout(() => target.textContent = 'complete', 600);
+setTimeout(() => {
+  target.textContent = 'partial';
+  setInterval(() => {}, 0);
+}, 700);
+setTimeout(() => target.textContent = 'later', 800);
+"#,
+        ),
+    );
+    for label in ["fresh", "repeat"] {
+        let path = directory.path().join(format!("{label}.json"));
+        let (response, stderr) = run_expand(directory.path(), &path, &["--execute"]);
+        let execution = &response["execution"];
+        assert_eq!(execution["status"], "executed", "{stderr} {response}");
+        assert_eq!(
+            execution["verification"]["reason"], "timer-drain-incomplete",
+            "{response}"
+        );
+        let model = expanded_model(&path);
+        let times = &model["executedDocument"]["time"];
+        assert_eq!(
+            times["offered"].as_array().expect("states").len(),
+            2,
+            "{times}"
+        );
+        assert_eq!(times["offered"][1]["timeMs"], 600);
+    }
+    for ms in ["600", "700", "800"] {
+        let path = directory.path().join(format!("at-{ms}.json"));
+        let (response, stderr) = run_expand(
+            directory.path(),
+            &path,
+            &["--execute", "--execute-time-ms", ms],
+        );
+        let execution = &response["execution"];
+        if ms == "600" {
+            assert_eq!(execution["status"], "executed", "{stderr} {response}");
+            assert!(execution["verification"].is_null(), "{response}");
+            assert_eq!(
+                expanded_model(&path)["executedDocument"]["time"]["selection"]["id"],
+                "t600"
+            );
+        } else {
+            assert!(
+                execution["reason"]
+                    .as_str()
+                    .is_some_and(|s| s.contains("not-an-offered-due-time")),
+                "{stderr} {response}"
+            );
+        }
+    }
+}
+
+#[test]
+fn recurring_work_past_the_horizon_keeps_combined_preview_verifiable() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        &runtime_target_script(
+            r#"
+let ticks = 0;
+setInterval(() => target.textContent = String(++ticks), 2000);
+"#,
+        ),
+    );
+    let path = directory.path().join("interval.json");
+    let (response, stderr) = run_expand(directory.path(), &path, &["--execute"]);
+    let execution = &response["execution"];
+    assert_eq!(execution["status"], "executed", "{stderr} {response}");
+    assert!(execution["verification"].is_null(), "{response}");
+    let model = expanded_model(&path);
+    assert!(
+        model["diagnostics"]
+            .as_array()
+            .expect("diagnostics")
+            .iter()
+            .all(|diagnostic| diagnostic["code"] != "timer-drain-incomplete"),
+        "{}",
+        model["diagnostics"]
+    );
+    assert_eq!(model["executedDocument"]["time"]["beyondHorizon"], true);
+}
+
+#[test]
 fn time_state_beyond_the_virtual_horizon_is_explicitly_unavailable() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_fixture(

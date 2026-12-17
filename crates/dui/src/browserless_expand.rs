@@ -3748,6 +3748,16 @@ fn model_with_executed_root(
         converted
             .diagnostics
             .push(never_settled_time_dependent_diagnostic(execution));
+    } else if execution["settled"] == true
+        && execution["timeStates"]["selection"].is_null()
+        && let Some(due) = execution["timeStates"]["unfinishedFromMs"].as_u64()
+    {
+        let pending = execution["settle"]["pendingTimers"].as_u64().unwrap_or(0);
+        converted.diagnostics.push(sm::Diagnostic {
+            code: TIMER_DRAIN_INCOMPLETE.into(),
+            location: None,
+            message: format!("A drain bound stopped execution with {pending} virtual task(s) pending, the earliest due at {due} ms inside the time-state horizon. The combined document is drawn but may lack their effects, so the whole screen is unverified ({TIMER_DRAIN_INCOMPLETE}). Only completed deadlines are offered or selectable."),
+        });
     }
     if unverified {
         let mut message = layout_taint
@@ -3818,6 +3828,11 @@ const SCRIPT_ANIMATION_UNVERIFIED: &str = "script-animation-unverified";
 /// and styles; the model has no per-value unresolved form for all of those facts, so the whole
 /// screen is not verification evidence.
 const NEVER_SETTLED_TIME_DEPENDENT: &str = "never-settled-time-dependent";
+/// #1479: a drain bound stopped a settled execution while virtual work due inside the time-state
+/// horizon was still pending. Such work never ran, so the combined document carries no
+/// `time-dependent` mark for the values it would change. Work due only past the horizon is the
+/// explicit `beyondHorizon` limit instead.
+const TIMER_DRAIN_INCOMPLETE: &str = "timer-drain-incomplete";
 
 fn never_settled_time_dependent(execution: &Value) -> bool {
     execution.get("settled") == Some(&Value::Bool(false))
@@ -10286,7 +10301,8 @@ pub fn prepare_model<'a>(
 }
 
 /// Screen verification of an executed expansion: `unverified` when execution evidence cannot
-/// bound the values it drew (#922 layout reads, #1001 never-settled combined output), else
+/// bound the values it drew (#922 layout reads, #1001 never-settled combined output, #1479
+/// unfinished deadlines), else
 /// `None`. The status is design-v0 `VerificationStatus`; the cell itself is never marked verified
 /// here.
 pub fn executed_verification(expanded_model: &Value) -> Option<Value> {
@@ -10301,6 +10317,7 @@ pub fn executed_verification(expanded_model: &Value) -> Option<Value> {
                     "runtime-only-document-elements"
                         | LAYOUT_READ_UNKNOWN
                         | NEVER_SETTLED_TIME_DEPENDENT
+                        | TIMER_DRAIN_INCOMPLETE
                         | SCRIPT_ANIMATION_UNVERIFIED
                 )
             )

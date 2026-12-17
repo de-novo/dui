@@ -8930,12 +8930,30 @@ function probeOutput() {
 await hostTaskBoundary();
 await memoryCheckpoint('before-serialization');
 documentScriptObserver?.disconnect();
-for (const timer of virtualTimers.values()) notePostSettleTime(timer.stateTime);
+// A queued task proves a deadline exists, not that we observed its result.
+// A zero-delay continuation can also leave an already captured deadline
+// unfinished. Retain earlier completed states and the independent horizon bit.
+let incompleteFrom = Infinity;
+for (const timer of virtualTimers.values()) {
+  incompleteFrom = Math.min(incompleteFrom, timer.stateTime);
+  if (settleTime !== null && timer.stateTime - settleTime > TIME_STATE_HORIZON_MS) {
+    timeStateBeyondHorizon = true;
+  }
+}
+// Work left inside the horizon was due before the bounded drain stopped. The
+// combined document may lack its effects, and those values carry no
+// time-dependent mark. Work only past the horizon is the explicit horizon limit.
+const unfinishedFromMs = settleTime !== null && Number.isFinite(incompleteFrom) &&
+  incompleteFrom - settleTime <= TIME_STATE_HORIZON_MS
+  ? incompleteFrom
+  : null;
 const finalMedia = serializeMediaEvidence();
 const finalStylesheets = collectStylesheets();
 const finalCanvases = collectCanvases();
 const finalTree = serializeDocumentTree();
-const sortedPostSettleTimes = [...postSettleStateTimes].sort((a, b) => a - b);
+const sortedPostSettleTimes = [...postSettleStateTimes]
+  .filter(time => time < incompleteFrom)
+  .sort((a, b) => a - b);
 const offeredPostSettleTimes = sortedPostSettleTimes.slice(0, TIME_STATE_MAX_COUNT - 1);
 const timeStateCapped = sortedPostSettleTimes.length > offeredPostSettleTimes.length;
 const timeStateOptions = settleTime === null
@@ -9075,9 +9093,10 @@ const result = {
     offered: timeStateOptions,
     capped: timeStateCapped,
     beyondHorizon: timeStateBeyondHorizon,
+    unfinishedFromMs,
     unknown: timeStateCapped || timeStateBeyondHorizon
       ? 'time-states-beyond-the-count-or-horizon-bound-are-unknown'
-      : undefined,
+      : unfinishedFromMs !== null ? 'unfinished-timer-deadlines-are-unknown' : undefined,
   },
   viewportScrollThrough,
   shellScripts: shellClassicScriptsMode

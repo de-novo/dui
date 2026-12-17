@@ -1177,6 +1177,18 @@ setTimeout(() => {
         environment: serde_json::Value,
         files: &[(&str, &[u8])],
     ) -> serde_json::Value {
+        run_selected_fixture(
+            script,
+            serde_json::json!({"environment": environment}),
+            files,
+        )
+    }
+
+    fn run_selected_fixture(
+        script: &str,
+        state: serde_json::Value,
+        files: &[(&str, &[u8])],
+    ) -> serde_json::Value {
         let directory = tempfile::tempdir().expect("fixture");
         let build = directory.path().join("build");
         fs::create_dir_all(&build).expect("build");
@@ -1199,7 +1211,7 @@ setTimeout(() => {
             base_url: "https://dui.local/".into(),
             width: 800,
             height: 600,
-            state: serde_json::json!({"environment": environment}),
+            state,
             bootstrap_js: None,
             measurement_feedback: None,
             probe_global: None,
@@ -1995,6 +2007,66 @@ if (!('execCommand' in document) && typeof navigator.clipboard.writeText === 'fu
         );
         let html = output["html"].as_str().expect("html");
         assert!(html.contains(r#"id="done""#), "{}", output["timerDrain"]);
+    }
+
+    #[test]
+    fn unfinished_timer_deadlines_are_not_selectable() {
+        let script = r#"
+setTimeout(() => { document.body.dataset.first = 'complete'; }, 600);
+setTimeout(() => {
+  document.body.dataset.partial = 'yes';
+  setInterval(() => {}, 0);
+}, 700);
+setTimeout(() => { document.body.dataset.future = 'yes'; }, 800);
+"#;
+        for ms in [600, 700, 800] {
+            let out = run_selected_fixture(
+                script,
+                serde_json::json!({"executionTime": {"selection":"time","timeMs":ms}}),
+                &[],
+            );
+            assert_eq!(out["settle"]["pendingTimers"], 2);
+            let times = &out["timeStates"];
+            assert_eq!(
+                times["offered"].as_array().expect("times").len(),
+                2,
+                "{times}"
+            );
+            assert_eq!(times["offered"][1]["timeMs"], 600);
+            assert_eq!(times["beyondHorizon"], false);
+            assert_eq!(times["capped"], false);
+            assert_eq!(times["unfinishedFromMs"], 700);
+            if ms == 600 {
+                assert_eq!(times["selection"]["timeMs"], 600);
+                let html = out["html"].as_str().expect("html");
+                assert!(html.contains("data-first"));
+                assert!(!html.contains("data-partial"));
+            } else {
+                assert!(times["selection"].is_null());
+                assert_eq!(times["selectionError"], "not-an-offered-due-time");
+            }
+        }
+    }
+
+    #[test]
+    fn recurring_work_pending_only_past_the_horizon_is_not_unfinished() {
+        let output = run_timer_fixture(
+            r#"
+let ticks = 0;
+setInterval(() => { document.body.dataset.ticks = String(++ticks); }, 2000);
+"#,
+        );
+        let times = &output["timeStates"];
+        assert_eq!(output["settle"]["pendingTimers"], 1);
+        assert_eq!(times["beyondHorizon"], true, "{times}");
+        assert!(times["unfinishedFromMs"].is_null(), "{times}");
+        let offered = times["offered"].as_array().expect("times");
+        assert_eq!(offered.len(), 6, "{times}");
+        assert!(
+            offered
+                .iter()
+                .all(|state| state["afterSettleMs"].as_u64() <= Some(10000))
+        );
     }
 
     #[test]
