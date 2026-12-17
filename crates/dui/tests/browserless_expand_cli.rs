@@ -17826,3 +17826,51 @@ fn build_evidence_requires_the_modeled_sources_consumed_outputs_and_selected_inp
     .expect("rebuild");
     check(run(&proof));
 }
+
+#[test]
+fn remote_font_binding_tracks_font_only_changes_across_executions() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let root = dir.path();
+    write_remote_stylesheet_fixture(root);
+    let home = root.join("home");
+    let cache = root.join("remote-cache");
+    let sheet_sha = seed_remote_cache(
+        &cache,
+        REMOTE_SHEET,
+        "text/css",
+        b"@font-face{font-family:Probe;src:url(files/remote.woff2) format('woff2')}",
+    );
+    for (index, tag) in [1u8, 1, 2, 0].into_iter().enumerate() {
+        // Same route, archive, CSS and URL throughout. Only the recorded font changes.
+        let mut bytes = [tag; 68];
+        if tag != 0 {
+            bytes[..4].copy_from_slice(b"wOF2");
+        }
+        let digest = seed_remote_cache(&cache, REMOTE_FONT, "font/woff2", &bytes);
+        let out = root.join(format!("attempt-{index}/output.json"));
+        let (result, stderr) = run_expand_offline_with_home(root, &out, &cache, &home, &[]);
+        assert_eq!(
+            result["execution"]["status"], "executed",
+            "{stderr} {result}"
+        );
+        let model = read_expanded(&out);
+        let face = model["documentStyle"]["fontFaces"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|f| f["family"] == "Probe");
+        let asset = format!("asset-{digest}.woff2");
+        let file = out.with_file_name(&asset);
+        if tag == 0 {
+            assert!(face.is_none());
+            assert!(!file.exists());
+        } else {
+            let face = face.expect("screen-bound face");
+            assert_eq!(face["screenEvidence"]["status"], "applies");
+            assert_eq!(face["stylesheetSha256"], sheet_sha);
+            assert_eq!(face["sources"][0]["asset"], asset);
+            assert_eq!(fs::read(file).expect("output asset"), bytes);
+            assert!(!root.join("model").join(asset).exists());
+        }
+    }
+}

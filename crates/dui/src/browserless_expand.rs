@@ -5,6 +5,7 @@
 //! unchanged pure expander. Static expansion remains the labelled fallback on every failure.
 
 pub(crate) mod build_evidence;
+mod remote_fonts;
 use crate::{failure, session_state};
 use dui_core::source_model::{self as sm, Node, SourceModel};
 use dui_layout::{BoxNode, LayoutInput, layout_model_with_inline_containment};
@@ -5476,6 +5477,7 @@ struct ProbeContext {
     server_html_tempdir: Option<Arc<tempfile::TempDir>>,
     /// Provenance of the remote stylesheets and fonts read for this document (#935).
     remote_records: Arc<[sm::RemoteResource]>,
+    font_inputs: Arc<[sm::RemoteResource]>,
     /// `url: reason` for each remote resource that could not be read.
     remote_unavailable: Arc<[String]>,
     /// Set when the requested route is a declared redirect source (#915).
@@ -5831,6 +5833,14 @@ fn execute_probe_detailed(
         remote,
         f64::from(context.width),
         Some(f64::from(context.height)),
+    );
+    remote_fonts::bind(
+        &mut converted,
+        &execution.output,
+        remote,
+        context.font_inputs.as_ref(),
+        f64::from(context.width),
+        f64::from(context.height),
     );
     converted.executed_document =
         executed_document(&execution.output, &context.base_url, &context.artifact_root).map(
@@ -8626,6 +8636,8 @@ fn execution_cache_key(
         "baseUrl": context.base_url,
         "width": context.width,
         "height": context.height,
+        // Stylesheet bodies are in worker state. Font responses are host-only.
+        "remoteInputsSha256": sha256_hex(&serde_json::to_vec(&(&*context.remote_records, &*context.remote_unavailable)).ok()?),
         "workerStateSha256": serde_json::to_vec(&context.state).ok().map(|bytes| sha256_hex(&bytes)),
         "timeoutMs": context.timeout.as_millis(),
         "memoryCapBytes": context.memory_cap_bytes,
@@ -9609,6 +9621,7 @@ pub fn prepare_model<'a>(
         cancellation: options.cancellation.clone(),
         server_html_tempdir: server_html_tempdir.map(Arc::new),
         remote_records: remote.records.into(),
+        font_inputs: remote.font_inputs.into(),
         remote_unavailable: remote.unavailable.into(),
         redirect: redirect.clone(),
     };

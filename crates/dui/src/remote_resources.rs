@@ -31,6 +31,9 @@ pub struct RemoteDocumentResources {
     pub worker: Map<String, Value>,
     /// Provenance of every response read, sorted by URL.
     pub records: Vec<sm::RemoteResource>,
+    /// Subset of intake eligible for executed font rules. Keep all responses
+    /// as provenance even if a font container contradicts its content type.
+    pub font_inputs: Vec<sm::RemoteResource>,
     /// `url: reason` for every resource that could not be read.
     pub unavailable: Vec<String>,
 }
@@ -252,6 +255,16 @@ fn sheet_references(sheet_url: &url::Url, css: &str) -> (Vec<url::Url>, Vec<Vec<
     (imports, faces)
 }
 
+pub(crate) fn font_container(font: &sm::RemoteResource) -> Option<(&'static str, &'static str)> {
+    match remote::mime_essence(font.content_type.as_deref()?).as_str() {
+        "font/ttf" => Some(("ttf", "truetype")),
+        "font/otf" => Some(("otf", "opentype")),
+        "font/woff" => Some(("woff", "woff")),
+        "font/woff2" => Some(("woff2", "woff2")),
+        _ => None,
+    }
+}
+
 fn record(resource: &remote::RemoteResource, kind: sm::RemoteResourceKind) -> sm::RemoteResource {
     sm::RemoteResource {
         url: resource.url.clone(),
@@ -388,7 +401,14 @@ pub fn read_document_resources(
                 Ok(resource) => {
                     font_count += 1;
                     font_bytes = font_bytes.saturating_add(resource.bytes.len() as u64);
-                    records.insert(key, record(&resource, sm::RemoteResourceKind::Font));
+                    let entry = record(&resource, sm::RemoteResourceKind::Font);
+                    if font_bytes <= MAX_TOTAL_FONT_BYTES
+                        && let Some((ext, _)) = font_container(&entry)
+                        && dui_css::fonts::font_magic_matches(ext, &resource.bytes)
+                    {
+                        out.font_inputs.push(entry.clone());
+                    }
+                    records.insert(key, entry);
                     continue 'faces;
                 }
                 Err(reason) => reasons.push(format!("{key}: {reason}")),
@@ -397,6 +417,14 @@ pub fn read_document_resources(
         out.unavailable.extend(reasons);
     }
     out.records = records.into_values().collect();
+    if !out.font_inputs.is_empty() {
+        out.font_inputs.extend(
+            out.records
+                .iter()
+                .filter(|r| r.kind == sm::RemoteResourceKind::Stylesheet)
+                .cloned(),
+        );
+    }
     out.unavailable.sort();
     out.unavailable.dedup();
     out
