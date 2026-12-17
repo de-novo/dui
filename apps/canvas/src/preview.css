@@ -325,17 +325,30 @@ h2 {
    cards keep their component objects and do not re-render. */
 .map
   .react-flow[data-node-focus]
-  .react-flow__node:not(.selected-screen):not(.related-screen)
+  .react-flow__node:not([data-overview-tile], .selected-screen, .related-screen)
   .screen-card {
   opacity: 0.22;
   filter: saturate(0.45);
 }
 .map
   .react-flow[data-node-focus]
-  .react-flow__node:not(.selected-screen):not(.related-screen)
+  .react-flow__node:not([data-overview-tile], .selected-screen, .related-screen)
   .screen-card:hover {
   opacity: 0.62;
   filter: saturate(0.8);
+}
+/* Overview tiles already have a compositor layer. Fade that layer instead of
+   making a second filtered surface for every card on the first selection.
+   Changed-only comparisons keep their own dimming on the inner card. */
+.map
+  .react-flow[data-node-focus]
+  .react-flow__node[data-overview-tile]:not(.selected-screen, .related-screen, .diff-muted) {
+  opacity: 0.22;
+}
+.map
+  .react-flow[data-node-focus]
+  .react-flow__node[data-overview-tile]:not(.selected-screen, .related-screen, .diff-muted):hover {
+  opacity: 0.62;
 }
 /* At overview scale the map can dim hundreds of thumbnails in one frame.
    Keep the selected and related states, without animating all those filters. */
