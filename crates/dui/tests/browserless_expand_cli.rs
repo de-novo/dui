@@ -2279,6 +2279,105 @@ fn static_document_preserves_runtime_container_markup_without_shipped_claims() {
 }
 
 #[test]
+fn runtime_annotations_preserve_shipped_text_and_keep_runtime_locations() {
+    let dir = tempfile::tempdir().expect("dir");
+    write_static_fixture(
+        dir.path(),
+        r#"for (const owner of document.querySelectorAll('label,legend,h2,figcaption,th')) {
+          const hint = document.createElement(owner.localName === 'label' ? 'span' : 'small');
+          hint.className = 'note';
+          hint.textContent = ' (optional)';
+          owner.append(hint);
+        }"#,
+        r##"<fieldset><legend>Shipping</legend><label>Name <span>here</span> <a href="#help">Help</a></label></fieldset>
+        <h2>Address</h2><figure><figcaption>Map</figcaption></figure>
+        <table><tr><th>City</th></tr></table><script src="./site.js"></script>"##,
+    );
+    let out = dir.path().join("out.json");
+    let report = dir.path().join("report.json");
+    let (response, stderr) = run_static_expand(
+        dir.path(),
+        &out,
+        &[
+            "--execute",
+            "--execution-report",
+            report.to_str().expect("report"),
+        ],
+    );
+    let raw = read_expanded(&report);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{response} {stderr} {}",
+        raw["documentScripts"]
+    );
+    assert_eq!(
+        response["execution"]["verification"]["reason"],
+        "runtime-only-document-elements"
+    );
+    assert_eq!(raw["documentScripts"]["runtimeContainerCount"], 5);
+    let label = find_element_by_tag(&raw["tree"], "label").expect("label");
+    let last = label["children"]
+        .as_array()
+        .expect("children")
+        .last()
+        .expect("note");
+    assert_eq!(last["provenance"]["runtimeOwner"], label["shippedXpath"]);
+    assert_eq!(last["provenance"]["runtimeAnnotation"], true);
+    assert!(last["shippedXpath"].is_null());
+    let root = expanded_root(&out, "index.html#document");
+    let label = find_element_by_tag(&root, "label").expect("label");
+    let text = expanded_text(label);
+    assert!(
+        text.contains("Name") && text.contains("Help") && text.contains("(optional)"),
+        "{text}"
+    );
+    let hint = find_element_by_class(label, "note").expect("note");
+    assert_eq!(hint["location"]["file"], "browserless-dom.json");
+    assert_eq!(
+        label["props"]["data-dui-provenance"]["value"],
+        "static-html-document"
+    );
+    assert_eq!(
+        hint["props"]["data-dui-provenance"]["value"],
+        "runtime-created"
+    );
+    assert_ne!(label["id"], hint["id"]);
+}
+
+#[test]
+fn runtime_annotation_rejects_replacements_ambiguous_owners_and_active_content() {
+    for change in [
+        "owner.firstChild.data='Edited';owner.append(hint)",
+        "owner.textContent='Original';owner.append(hint)",
+        "owner.prepend(hint)",
+        "owner.append(hint.cloneNode(true))",
+        "hint.innerHTML='<em>Other</em>';owner.append(hint)",
+        "hint.setAttribute('onclick','return false');owner.append(hint)",
+        "hint.setAttribute('data-dui-execution-xpath','/html[1]');owner.append(hint)",
+        "owner.append(hint);hint.attachShadow({mode:'closed'})",
+        "owner.append(hint);fetch('/absent').catch(()=>{})",
+        "owner.append(Object.assign(document.createElement('button'),{textContent:'Go'}))",
+        "owner.append(hint);document.querySelector('h2').append(hint)",
+    ] {
+        let dir = tempfile::tempdir().expect("dir");
+        write_static_fixture(
+            dir.path(),
+            &format!(
+                "const owner=document.querySelector('label'),hint=document.createElement('span');hint.textContent='Hint';{change}"
+            ),
+            r#"<label>Original</label><h2>Other</h2><script src="./site.js"></script>"#,
+        );
+        let (response, stderr) =
+            run_static_expand(dir.path(), &dir.path().join("out.json"), &["--execute"]);
+        assert_eq!(
+            response["execution"]["status"], "execution-failed",
+            "{change}: {response} {stderr}"
+        );
+        assert_eq!(response["execution"]["fallback"], "static-labelled");
+    }
+}
+
+#[test]
 fn static_document_runtime_container_cannot_hide_changes_or_active_content() {
     for change in [
         "existing.innerHTML='<b>Replacement</b>'",

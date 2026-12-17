@@ -7819,8 +7819,18 @@ window.addEventListener('unhandledrejection', (event) => {
   recordUncaughtError('unhandledrejection', event.reason);
 });
 
+// A text annotation may extend an existing caption. Preserve references to
+// the original children, not markup or an application-supplied identifier.
+const annotationHosts = new Set(['label', 'legend', 'caption', 'figcaption', 'dt', 'th', 'p',
+  'h1', 'h2', 'h3', 'h4', 'h5', 'h6']);
+const annotationTags = new Set(['span', 'small', 'strong', 'em', 'mark', 'sup', 'sub']);
+const annotationContent = new WeakMap();
 const initialContentEmpty = new WeakMap();
 for (const element of window.document.querySelectorAll('*')) {
+  if (documentScriptsMode && annotationHosts.has(element.localName) &&
+      [...element.childNodes].some(n => n.nodeType === 3 && n.data.trim())) {
+    annotationContent.set(element, [...element.childNodes].map(node => [node, node.nodeValue]));
+  }
   initialContentEmpty.set(element, element.children.length === 0 && (element.textContent ?? '').trim() === '');
 }
 // Preserve ownership of parsed markup without assigning the container's
@@ -7860,8 +7870,30 @@ if (documentScriptsMode) {
     });
   }
 }
+function annotationOwner(element) {
+  const parent = element.parentElement;
+  const original = annotationContent.get(parent);
+  if (!original || !annotationTags.has(element.localName) || !element.isConnected ||
+      !(element instanceof window.HTMLElement) || !directlyCreatedElement(element) ||
+      !(parent instanceof window.HTMLElement) || parent.hasAttribute('is') ||
+      idlUtils.implForWrapper(parent)?._isValue != null || hasShadowTree(parent) ||
+      element.childNodes.length !== 1 || element.firstChild.nodeType !== 3 ||
+      !element.firstChild.data.trim() || parent.lastChild !== element ||
+      parent.childNodes.length !== original.length + 1) return undefined;
+  // Only the trailing element can be a candidate, so this prefix check is
+  // linear across all owners, even under a very large sibling list.
+  let current = parent.firstChild;
+  for (const [node, value] of original) {
+    if (current !== node || node.nodeValue !== value) return undefined;
+    current = current.nextSibling;
+  }
+  const owner = shippedPaths.get(parent);
+  return current === element && owner?.startsWith('/html[1]/body[1]/') ? owner : undefined;
+}
 function runtimeDocumentOwner(element) {
   if (shippedPaths.has(element)) return undefined;
+  const annotation = annotationOwner(element);
+  if (annotation) return { mechanism: 'createElement', owner: annotation, annotation: true };
   const parsed = parsedDocumentNodes.get(element);
   if (parsed) {
     if (parsed.parent !== element.parentElement || !element.isConnected ||
@@ -7882,7 +7914,8 @@ function documentElementProvenance(node) {
     const addition = runtimeDocumentOwner(node);
     if (addition || runtimeOnlyLeaf(node) || runtimeAccessibilityNode(node)) {
       return { label: 'runtime-created', confidence: 'low', runtimeOnly: true,
-        mechanism: addition?.mechanism ?? 'createElement', runtimeOwner: addition?.owner };
+        mechanism: addition?.mechanism ?? 'createElement', runtimeOwner: addition?.owner,
+        runtimeAnnotation: addition?.annotation };
     }
   }
   return provenanceFor(node);
