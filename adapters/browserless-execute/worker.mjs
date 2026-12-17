@@ -2847,9 +2847,18 @@ function liveMetric(element, found) {
 function measuredNumber(element, api) {
   const sizeOnly = api === 'offsetWidth' || api === 'offsetHeight';
   let found = measurementBoxFor(element, sizeOnly, api);
-  if ((sizeOnly || api === 'clientWidth' || api === 'clientHeight') &&
-      liveResizeEnabled && movedMetrics.has(found.key) && !capturingReadTime &&
-      !found.disconnected && !found.flowRead && !found.deliveryTime) {
+  const client = api === 'clientWidth' || api === 'clientHeight';
+  const viewportClient = client && element === window.document.documentElement &&
+    window.document.compatMode === 'CSS1Compat';
+  if ((sizeOnly || client) && liveResizeEnabled && !capturingReadTime &&
+      !found.disconnected && !found.flowRead && !found.deliveryTime &&
+      (movedMetrics.has(found.key) ||
+       (layoutMeasurements.followRectangleReads && recoveredRectangle && !viewportClient &&
+        !found.box && found.key.length <= 512 && boxLookups[found.lookupIndex] &&
+        (rectanglePaths.has(found.key) || rectanglePaths.size < 256)))) {
+    // A successful rectangle can unlock a size read before the next
+    // mutation. Only a fresh full box can supply its pixel-snapped metric.
+    if (layoutMeasurements.followRectangleReads) rectanglePaths.add(found.key);
     found = liveMetric(element, found);
     if (boxLookups[found.lookupIndex]) {
       boxLookups[found.lookupIndex].metricAtRead = [api, found.box?.[api] ?? null];

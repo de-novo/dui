@@ -6949,10 +6949,12 @@ fn retry_document_rectangles(
                 .and_then(Value::as_array)
                 .into_iter()
                 .flatten()
-                .filter(|entry| entry["measuredAtRead"] == true)
+                .filter(|entry| {
+                    entry["measuredAtRead"] == true && entry.get("metricAtRead").is_none()
+                })
                 .filter_map(|entry| entry["xpath"].as_str().map(str::to_owned)),
         );
-        if required.len() <= 256 {
+        if required.len() <= 256 && live_size_reads(output).is_some() {
             return result.ok().map(|(output, model)| (output, model, required));
         }
     }
@@ -6967,7 +6969,7 @@ fn retry_document_rectangles(
         .and_then(Value::as_array)
         .into_iter()
         .flatten()
-        .filter(|entry| entry["measuredAtRead"] == true)
+        .filter(|entry| entry["measuredAtRead"] == true && entry.get("metricAtRead").is_none())
         .filter_map(|entry| entry["xpath"].as_str())
         .filter(|path| sites.contains(*path))
         .collect::<BTreeSet<_>>()
@@ -6990,6 +6992,29 @@ fn retry_document_rectangles(
     None
 }
 
+// A path alone does not distinguish an offset read from a client read or
+// from a rectangle on the same element. Keep occurrence order and require
+// a finite, independently measured value for each call on final replay.
+fn live_size_reads(output: &Value) -> Option<Vec<(String, String)>> {
+    let mut required = Vec::new();
+    for entry in output.pointer("/measurementReads/lookups")?.as_array()? {
+        if entry["measuredAtRead"] != true || entry.get("metricAtRead").is_none() {
+            continue;
+        }
+        let metric = &entry["metricAtRead"];
+        let api = metric[0].as_str()?;
+        if !matches!(
+            api,
+            "offsetWidth" | "offsetHeight" | "clientWidth" | "clientHeight"
+        ) || !metric[1].is_number()
+        {
+            return None;
+        }
+        required.push((entry["xpath"].as_str()?.to_owned(), api.to_owned()));
+    }
+    Some(required)
+}
+
 // The layout bridge may replay again with settled boxes. A recovery remains
 // valid only if the published execution also measured every site at read time.
 fn live_rectangles_confirmed(output: &Value, sites: &BTreeSet<String>) -> bool {
@@ -7000,6 +7025,7 @@ fn live_rectangles_confirmed(output: &Value, sites: &BTreeSet<String>) -> bool {
             sites.iter().all(|site| {
                 lookups.iter().any(|entry| {
                     entry["measuredAtRead"] == true
+                        && entry.get("metricAtRead").is_none()
                         && entry["xpath"].as_str() == Some(site.as_str())
                 })
             })
@@ -9628,6 +9654,7 @@ pub fn prepare_model(
     }
     let before = hash_execution_dependencies(&context.artifact_root, &execution_dependencies);
     let mut bootstrap_sites = BTreeSet::new();
+    let mut bootstrap_sizes = Vec::new();
     let layout_options = |options: &dui_expand::ExpandOptions, active: &ProbeContext| {
         let mut options = options.clone();
         options.settled_execution = true;
@@ -9657,6 +9684,7 @@ pub fn prepare_model(
                     &mut fonts,
                     failure.output.as_mut()?,
                 )?;
+                bootstrap_sizes = live_size_reads(&output)?;
                 bootstrap_sites = sites;
                 Some((output, converted))
             },
@@ -9753,7 +9781,11 @@ pub fn prepare_model(
         let mut probe_texts = BTreeSet::new();
         let mut probe_paths = BTreeSet::new();
         let mut rectangle_paths = bootstrap_sites.clone();
-        let mut moved_metrics = BTreeSet::new();
+        let mut moved_metrics: BTreeSet<String> = bootstrap_sizes
+            .iter()
+            .map(|(path, _)| path.clone())
+            .collect();
+        rectangle_paths.extend(moved_metrics.iter().cloned());
         let mut moved_intersections = BTreeSet::new();
         let mut input_boxes: Option<Value> = None;
         let mut input_lookups = Value::Array(Vec::new());
@@ -10073,7 +10105,9 @@ pub fn prepare_model(
             });
         }
         if !bootstrap_sites.is_empty()
-            && !live_rectangles_confirmed(&execution_output, &bootstrap_sites)
+            && (!live_rectangles_confirmed(&execution_output, &bootstrap_sites)
+                || (!bootstrap_sizes.is_empty()
+                    && live_size_reads(&execution_output).as_ref() != Some(&bootstrap_sizes)))
         {
             write_execution_report(options.report_path.as_deref(), &execution_output)?;
             return Ok(fallback(
@@ -10109,6 +10143,9 @@ pub fn prepare_model(
         });
         if !bootstrap_sites.is_empty() {
             bridge["recoveredRectangleSites"] = json!(bootstrap_sites.len());
+            if !bootstrap_sizes.is_empty() {
+                bridge["recoveredSizeReads"] = json!(bootstrap_sizes.len());
+            }
         }
         if let Some(evidence) = limit_evidence {
             bridge["limitEvidence"] = evidence;
@@ -10611,6 +10648,22 @@ mod tests {
         let mut bad = valid;
         bad["tree"]["children"][0]["children"][1]["attributes"]["slot"] = json!("named");
         assert!(validate_shadow_boundaries(&bad).is_err());
+    }
+
+    #[test]
+    fn a_live_metric_never_confirms_a_rectangle_at_the_same_path() {
+        let mut output = json!({"measurementReads":{"truncated":0,"lookups":[
+            {"xpath":"/a","metricAtRead":["offsetWidth",12],"measuredAtRead":true},
+            {"xpath":"/a","metricAtRead":["clientWidth",10],"measuredAtRead":true}
+        ]}});
+        let sites = BTreeSet::from(["/a".to_owned()]);
+        assert!(!live_rectangles_confirmed(&output, &sites));
+        let required = live_size_reads(&output).expect("known size reads");
+        assert_eq!(required.len(), 2);
+        output["measurementReads"]["lookups"][0]["metricAtRead"][0] = json!("clientWidth");
+        assert_ne!(live_size_reads(&output).as_ref(), Some(&required));
+        output["measurementReads"]["lookups"][0]["metricAtRead"][1] = Value::Null;
+        assert_eq!(live_size_reads(&output), None);
     }
 
     #[test]

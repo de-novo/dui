@@ -2210,6 +2210,61 @@ fn check_large_rectangle_reply(count: usize, mutate: bool) {
 }
 
 #[test]
+fn dependent_size_reads_are_measured_before_mutation_and_confirmed_independently() {
+    for (css, success) in [("", true), ("zoom:2", false)] {
+        let dir = tempfile::tempdir().expect("dir");
+        write_static_fixture(
+            dir.path(),
+            r#"
+            const ctx = document.querySelector('canvas').getContext('2d');
+            const first = document.getElementById('first').getBoundingClientRect();
+            ctx.createLinearGradient(0,0,first.width,first.height);
+            const next = document.getElementById('next');
+            next.style.width = (first.width + 1) + 'px';
+            const sizes = [next.offsetWidth, next.offsetHeight, next.clientWidth, next.clientHeight];
+            next.style.width = '200px';
+            sizes.push(next.offsetWidth);
+            ctx.createLinearGradient(...sizes.slice(0,4));
+            document.getElementById('tab').textContent = sizes.join(',');
+            "#,
+            &format!(
+                r#"<style>#first{{width:120px;height:20px}} #next{{height:23px;{css}}}</style><div id="first"><canvas></canvas></div><div id="next"></div><script src="./site.js"></script>"#
+            ),
+        );
+        let out = dir.path().join("out.json");
+        let report = dir.path().join("report.json");
+        let (response, stderr) = run_static_expand(
+            dir.path(),
+            &out,
+            &[
+                "--execute",
+                "--execution-report",
+                report.to_str().expect("path"),
+            ],
+        );
+        let raw = read_expanded(&report);
+        let bridge = &raw["layoutBridge"];
+        if success {
+            assert_eq!(
+                response["execution"]["status"], "executed",
+                "{stderr} {response} {bridge}"
+            );
+            assert_eq!(bridge["recoveredRectangleSites"], 1);
+            assert_eq!(bridge["recoveredSizeReads"], 5);
+            let root = expanded_root(&out, "index.html#document");
+            assert_eq!(
+                expanded_text(find_element_by_tag(&root, "button").expect("tab")),
+                "121,23,121,23,200"
+            );
+        } else {
+            assert_eq!(response["execution"]["status"], "execution-failed");
+            assert!(bridge.get("recoveredSizeReads").is_none());
+            assert_eq!(bridge["rectangleRetry"]["confirmedSites"], 1);
+        }
+    }
+}
+
+#[test]
 fn dependent_rectangle_reads_need_fresh_evidence_for_each_path() {
     for (second, repeats, success) in [
         ("width:97px", 1, true),
