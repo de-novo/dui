@@ -3386,6 +3386,7 @@ fn shallow_element(element: &sm::Element) -> sm::Element {
         style: element.style.clone(),
         unresolved_style: element.unresolved_style.clone(),
         unmodeled_style: element.unmodeled_style.clone(),
+        generated_text: element.generated_text.clone(),
         children: Vec::new(),
         location: element.location.clone(),
     }
@@ -5856,6 +5857,7 @@ impl<'a> Builder<'a> {
                     style: layer.style.clone(),
                     unresolved_style: Vec::new(),
                     unmodeled_style: Vec::new(),
+                    generated_text: None,
                     children: layer.children.clone(),
                     location: layer.location.clone(),
                 };
@@ -9863,6 +9865,7 @@ mod tests {
             style: Vec::new(),
             unresolved_style: Vec::new(),
             unmodeled_style: Vec::new(),
+            generated_text: None,
             children,
             location: location(),
         }

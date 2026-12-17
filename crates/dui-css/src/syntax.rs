@@ -170,6 +170,49 @@ fn consume_comment_token(src: &str, start: usize) -> usize {
     pos
 }
 
+/// Accept one complete CSS string token. Quotes, counters, images, adjacent
+/// strings and alternatives require separate generated-content semantics.
+pub fn literal_content(raw: &str) -> Option<String> {
+    let raw = raw.trim_matches([' ', '\t', '\r', '\n', '\x0c']);
+    let quote = raw.chars().next()?;
+    if !matches!(quote, '\'' | '"') || raw.len() > 4096 {
+        return None;
+    }
+    let mut text = String::new();
+    let mut pos = 1;
+    while pos < raw.len() {
+        let c = raw[pos..].chars().next()?;
+        if c == quote {
+            return (pos + 1 == raw.len() && !text.is_empty() && text.len() <= 512).then_some(text);
+        }
+        if matches!(c, '\0' | '\n' | '\r' | '\x0c') {
+            return None;
+        }
+        if c == '\\' {
+            let end = consume_css_escape(raw, pos)?;
+            let escape = &raw[pos + 1..end];
+            let first = escape.chars().next()?;
+            if first.is_ascii_hexdigit() {
+                let code = u32::from_str_radix(escape.trim_end(), 16).ok()?;
+                text.push(
+                    char::from_u32(code)
+                        .filter(|&c| c != '\0')
+                        .unwrap_or('\u{fffd}'),
+                );
+            } else if first == '\0' {
+                return None;
+            } else {
+                text.push(first);
+            }
+            pos = end;
+        } else {
+            text.push(c);
+            pos += c.len_utf8();
+        }
+    }
+    None
+}
+
 fn consume_string_token(src: &str, start: usize) -> usize {
     let Some(quote) = src[start..].chars().next() else {
         return src.len();
@@ -1189,5 +1232,38 @@ mod importance_tests {
             ("red !important 0", Some(false))
         );
         assert_eq!(split_declaration_importance("red"), ("red", Some(false)));
+    }
+}
+
+#[cfg(test)]
+mod generated_string_tests {
+    use super::literal_content;
+
+    #[test]
+    fn decodes_one_css_string_and_bounds_decoded_bytes() {
+        for (raw, expected) in [
+            (r#""\000041 B""#, "AB"),
+            (r#""\110000""#, "\u{fffd}"),
+            (r#"'\0' "#, "\u{fffd}"),
+            (r#""가\"나""#, "가\"나"),
+            (r#""\41 B""#, "A\u{a0}B"),
+            ("' '", " "),
+        ] {
+            assert_eq!(literal_content(raw).as_deref(), Some(expected));
+        }
+        for raw in [
+            "",
+            "''",
+            "'abc",
+            "'a' 'b'",
+            "var(--word)",
+            "'a\nb'",
+            "'a' / 'alt'",
+            "'\\'",
+        ] {
+            assert!(literal_content(raw).is_none(), "{raw:?}");
+        }
+        assert!(literal_content(&format!("'{}'", "é".repeat(256))).is_some());
+        assert!(literal_content(&format!("'{}'", "é".repeat(257))).is_none());
     }
 }

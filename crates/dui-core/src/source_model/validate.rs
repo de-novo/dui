@@ -1508,6 +1508,24 @@ impl<'a> Check<'a> {
                     self.non_empty(format!("{style_pointer}/reason"), &style.reason);
                     self.location(&format!("{style_pointer}/location"), &style.location);
                 }
+                if let Some(generated) = &element.generated_text {
+                    if generated.before.is_none() && generated.after.is_none() {
+                        self.error(format!("{pointer}/generatedText"), "missing generated text");
+                    }
+                    for (side, text) in [("before", &generated.before), ("after", &generated.after)]
+                    {
+                        if let Some(text) = text {
+                            let path = format!("{pointer}/generatedText/{side}");
+                            if text.text.is_empty()
+                                || text.text.len() > 512
+                                || text.text.contains('\0')
+                            {
+                                self.error(format!("{path}/text"), "invalid generated text");
+                            }
+                            self.location(&format!("{path}/location"), &text.location);
+                        }
+                    }
+                }
                 for (index, style) in element.unmodeled_style.iter().enumerate() {
                     let style_pointer = format!("{pointer}/unmodeledStyle/{index}");
                     if style

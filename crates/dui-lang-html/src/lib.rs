@@ -801,6 +801,7 @@ impl Build<'_> {
             style,
             unresolved_style,
             unmodeled_style,
+            generated_text: None,
             children,
             location: node.location.clone(),
         }))

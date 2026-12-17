@@ -96,6 +96,7 @@ function fixtureModel(rootBackground: Json[]): Json {
               kind: "element",
               id: "target",
               tag: "div",
+              generatedText: { before: { text: "◆", location } },
               style: [
                 declaration("width", {
                   kind: "unresolved",
@@ -2088,6 +2089,18 @@ async function main(): Promise<void> {
     const model = fixtureModel(resolvedBackground);
     const input = { component: "root", colorScheme: "dark", unresolvedLabels: true };
     const on = await openModel(cdp, scratch, "labels-on", model, input);
+    assert.equal(
+      await cdp.evaluate(
+        on.page,
+        `(() => {
+        const target = document.querySelector('[data-dui-node="target"]');
+        return target.dataset.duiBefore === "◆" &&
+          getComputedStyle(target, "::before").content !== "none" &&
+          !target.textContent.includes("◆");
+      })()`,
+      ),
+      true,
+    );
     const diagnostics = (await cdp.evaluate(
       on.page,
       `(() => {

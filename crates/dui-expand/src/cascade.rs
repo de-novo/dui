@@ -1,5 +1,6 @@
 //! Pure per-instance evaluation of additive built-CSS cascade evidence.
 
+mod generated;
 mod grid_areas;
 
 use crate::Viewport;
@@ -14660,6 +14661,9 @@ fn decide_with_merged_table(
             &mut residue,
         );
     }
+    if complete_web_input && unknown_sheets.is_empty() {
+        generated::apply(root, table, &tree, viewport, color_scheme);
+    }
     report.decided_winner = counts.0;
     report.decided_absent = counts.1;
     report.still_unresolved = counts.2;
@@ -15098,6 +15102,7 @@ fn mark_time_dependent(node: &mut sm::Node) -> u64 {
             .and_then(literal)
             .is_some_and(|value| value.as_str() == Some("timer"))
     {
+        element.generated_text = None;
         for declaration in &mut element.style {
             if declaration.when.is_some()
                 || matches!(&declaration.value, sm::StyleValue::Unresolved { reason, .. } if reason == TIME_DEPENDENT_REASON)

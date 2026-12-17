@@ -6593,6 +6593,7 @@ impl<'a> Expander<'a> {
             style: Vec::new(),
             unresolved_style: Vec::new(),
             unmodeled_style: Vec::new(),
+            generated_text: None,
             children,
             location: location.clone(),
         })
@@ -7284,6 +7285,7 @@ impl<'a> Expander<'a> {
             style: resolved_style,
             unresolved_style,
             unmodeled_style,
+            generated_text: None,
             children: expanded_children,
             location: location.clone(),
         })]
@@ -8564,6 +8566,7 @@ fn expand_model_inner(
             style: Vec::new(),
             unresolved_style: Vec::new(),
             unmodeled_style: Vec::new(),
+            generated_text: None,
             children: expanded,
             location: target_location,
         })

@@ -1496,6 +1496,19 @@
                 "$ref": "#/$defs/unresolvedStyle"
               }
             },
+            "generatedText": {
+              "type": "object",
+              "additionalProperties": false,
+              "minProperties": 1,
+              "properties": {
+                "before": {
+                  "$ref": "#/$defs/generatedString"
+                },
+                "after": {
+                  "$ref": "#/$defs/generatedString"
+                }
+              }
+            },
             "unmodeledStyle": {
               "type": "array",
               "items": {
@@ -2943,6 +2956,25 @@
         },
         "reason": {
           "$ref": "#/$defs/text"
+        },
+        "location": {
+          "$ref": "#/$defs/location"
+        }
+      }
+    },
+    "generatedString": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text",
+        "location"
+      ],
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\u0000]*$",
+          "maxLength": 512
         },
         "location": {
           "$ref": "#/$defs/location"
