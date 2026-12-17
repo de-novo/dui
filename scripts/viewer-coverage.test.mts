@@ -610,6 +610,12 @@ test("a separate build is explicitly selected and misspelled expectations fail b
     { headings: ["A", 4] },
     { heading: "A", headings: ["A"] },
     { controls: [] },
+    { controlsByViewport: {} },
+    { controlsByViewport: { "390x884": ["button"] } },
+    { controlsByViewport: { "390x844": [] } },
+    { controlsByViewport: { "390x844": "input" } },
+    { controlsByViewport: { "390x844": [" "] } },
+    { controlsByViewport: { "390x844": [23] } },
     { links: "/start" },
     { locale: " " },
   ]) {
@@ -1352,4 +1358,61 @@ test("planned collection prunes extra work without erasing discovery or missing 
   project.modelHash = "c".repeat(64);
   await assert.rejects(collectPlanned(inventory, [spec], 1, run), /preflight/);
   assert.deepEqual(seen, []);
+});
+
+test("viewport controls add to shared checks at exact sizes across time states", () => {
+  const controlsByViewport = { "390x844": ["button", "contenteditable"], "1440x920": ["textarea"] };
+  const expected = { controls: ["button"], controlsByViewport };
+  const cases = plan({ ...app, times: [0], expect: { [page.route]: expected } }, [page], cells, [
+    [390, 844],
+    [390, 900],
+    [1440, 920],
+  ]);
+  assert.deepEqual(
+    cases.map((c) => c.expected.controls),
+    [
+      ["button", "contenteditable"],
+      ["button", "contenteditable"],
+      ["button"],
+      ["button"],
+      ["button", "textarea"],
+      ["button", "textarea"],
+    ],
+  );
+  assert.deepEqual(expected.controls, ["button"]);
+  assert.deepEqual(cases[2].expected, { controls: ["button"] });
+  const [other] = plan(
+    { ...app, expect: { [page.route]: { controlsByViewport } } },
+    [page],
+    cells,
+    [[768, 1024]],
+  );
+  assert.deepEqual(other.expected, {});
+  const check = (children: unknown[]) => row({ tree: { ...details.tree, children } }, cases[0]);
+  const button = { tag: "button" };
+  for (const value of ["", "trUE", "plaintext-only"]) {
+    const editor = { tag: "div", attributes: { contenteditable: value } };
+    const result = check([button, editor]);
+    assert.deepEqual(result.controls, ["button", "contenteditable"]);
+    assert.equal(result.expectationMatch, "matched");
+    assert.ok(check([editor]).blockers.includes("missing-control"));
+  }
+  for (const node of [
+    { tag: "textarea" },
+    { tag: "div", attributes: { role: "textbox" } },
+    { tag: "div", attributes: { contenteditable: "false" } },
+    { tag: "div", attributes: { contenteditable: "inherit" } },
+    { tag: "div", attributes: { contenteditable: "true", "aria-hidden": "TRUE" } },
+    { tag: "input", attributes: { type: "HIDDEN", contenteditable: "true" } },
+    {
+      tag: "div",
+      attributes: { style: "display:none !important" },
+      children: [{ tag: "div", attributes: { contenteditable: "" } }],
+    },
+  ]) {
+    const result = check([button, node]);
+    assert.ok(result.blockers.includes("missing-control"));
+    assert.ok(!result.controls.includes("contenteditable"));
+    assert.ok(!result.controls.includes("input"));
+  }
 });

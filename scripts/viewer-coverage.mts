@@ -21,6 +21,7 @@ type Expectation = {
   links?: string[];
   source?: string;
   controls?: string[];
+  controlsByViewport?: Record<string, string[]>;
   locale?: string;
 };
 type Screen = {
@@ -75,6 +76,15 @@ function replayLocales(bindings: App["routeLocales"]) {
   return new Map(entries);
 }
 
+// Resolve requirements before computing evidence keys. A control required
+// at one size must never supply a screen check for another size.
+function forViewport(expected: Expectation, width: number, height: number): Expectation {
+  const { controlsByViewport, ...common } = expected;
+  const extra = controlsByViewport?.[width + "x" + height];
+  if (!extra) return common;
+  return { ...common, controls: [...new Set([...(common.controls ?? []), ...extra])] };
+}
+
 export function plan(app: App, screens: Screen[], cells: Raw[], sizes: [number, number][]): Plan[] {
   const bindings = replayLocales(app.routeLocales);
   const routes = new Map<string, Screen[]>();
@@ -118,7 +128,7 @@ export function plan(app: App, screens: Screen[], cells: Raw[], sizes: [number, 
           job: { component: target?.component ?? "", route, locale, width, height, timeMs },
           screen: target?.id ?? "",
           source: target?.location?.file,
-          expected,
+          expected: forViewport(expected, width, height),
           blocked,
         });
       }
@@ -181,8 +191,10 @@ function content(
     if (
       ["head", "style", "script", "template", "noscript"].includes(n.tag) ||
       a.hidden != null ||
-      a["aria-hidden"] === "true" ||
-      /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)\s*(?:;|$)/i.test(a.style ?? "")
+      a["aria-hidden"]?.toLowerCase() === "true" ||
+      /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*(?:hidden|collapse))\s*(?:!\s*important\s*)?(?:;|$)/i.test(
+        a.style ?? "",
+      )
     )
       return;
     if (n.kind === "text" && typeof n.value === "string") {
@@ -216,12 +228,22 @@ function content(
         unmappedLinks++;
       }
     }
-    if (
-      ["form", "button", "input", "select", "textarea", "canvas", "dialog"].includes(n.tag) &&
-      a.type !== "hidden"
-    ) {
+    const native = ["form", "button", "input", "select", "textarea", "canvas", "dialog"].includes(
+      n.tag,
+    );
+    if (native && !(n.tag === "input" && a.type?.toLowerCase() === "hidden")) {
       controls.add(n.tag);
       tokens.push("<" + n.tag + ">");
+    } else if (
+      !native &&
+      n.tag &&
+      typeof a.contenteditable === "string" &&
+      ["", "true", "plaintext-only"].includes(a.contenteditable.toLowerCase())
+    ) {
+      // Only an explicit HTML declaration, never a role, classname or a
+      // descendant inheriting editability. No assertion of interactivity.
+      controls.add("contenteditable");
+      tokens.push("<contenteditable>");
     }
     if (n.tag === "h1") {
       heading = [];
@@ -797,6 +819,14 @@ function previousRows(file?: string) {
   return previous;
 }
 
+function nonemptyStrings(value: unknown) {
+  return (
+    Array.isArray(value) &&
+    value.length > 0 &&
+    value.every((v) => typeof v === "string" && v.trim())
+  );
+}
+
 type Filter = {
   // Apply this only to execution. Discovery, same-origin link checks and
   // model inventories still need the complete set of paths.
@@ -852,12 +882,19 @@ export async function collect(file: string, filter: Filter = {}, execute: typeof
         typeof expected !== "object" ||
         ("heading" in expected && "headings" in expected) ||
         Object.entries(expected).some(([key, value]) => {
-          if (key === "links" || key === "controls" || key === "headings")
+          if (key === "controlsByViewport")
             return (
-              !Array.isArray(value) ||
-              !value.length ||
-              value.some((v) => typeof v !== "string" || !v.trim())
+              !value ||
+              typeof value !== "object" ||
+              Array.isArray(value) ||
+              !Object.keys(value).length ||
+              Object.entries(value).some(
+                ([viewport, names]) =>
+                  !sizes.some(([w, h]) => viewport === w + "x" + h) || !nonemptyStrings(names),
+              )
             );
+          if (key === "links" || key === "controls" || key === "headings")
+            return !nonemptyStrings(value);
           return (
             !["heading", "locale", "source"].includes(key) ||
             typeof value !== "string" ||
