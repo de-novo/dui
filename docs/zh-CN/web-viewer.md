@@ -127,6 +127,8 @@ node scripts/viewer-coverage.mts --summary coverage.json
 
 对于因 `script-execution` 受阻的用例，`rectangleGroups` 将非零的实时查询未命中类型排序，每个用例只统计一次组合。类型为 `layoutLimit`、`missingBox` 和 `noReply`。重复调用不会增加用例数。发布就绪报告仅计入匹配的计划用例。计数缺失、无效或全为 0 时不分组。快照与调用的区别见[实时布局证据](source-model.md)。
 
+每次执行的 `timeEvidence` 记录稳定时刻、工作进程的上限（8 个状态，稳定后 10000 ms）和两个截断标志。`offeredTimes` 的首项必须等于稳定时刻，后续时刻必须在范围内严格递增。所选时刻必须在列表中。覆盖率和就绪度报告的 `timeGroups` 将每次受影响的执行仅计入 `count`、`horizon`、`count+horizon` 或 `missing` 中的一组。就绪度只统计与计划匹配的新执行。证据缺失或矛盾时，包括旧报告缺少标志的情况，添加 `time-evidence-missing`，该次回放不能通过验证。确认超限时仍添加 `truncated-states`。
+
 本地加载器确认模块文件缺失时，`missing-module-entry` 表示客户端入口缺失，`missing-module-dependency` 表示导入的依赖缺失，包括动态导入。入口缺失时，请选择对应的编译输出目录。依赖缺失时，请检查是否已复制完整的构建产物。仅凭应用错误消息、无法访问的路径或没有加载器证据的旧报告，无法确定这两种原因。原有的失败状态和带标记的静态回退结果保持不变。
 
 用 `heading` 指定一个必须存在的 `h1`，或用 `headings` 按文档顺序列出全部预期的 `h1` 文本，列表不能为空。列表保留重复标题，先拼接行内文本再归一化空白。标题缺失、多出或顺序改变都会导致检查失败。两种形式都使用相同的内容过滤器排除隐藏的子树。像素可见性仍需单独验证。

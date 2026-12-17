@@ -61,6 +61,15 @@ function example(apps = 1, screens = 1) {
             stateMatch: "matched",
             mockedResources: false,
             unknownSheetCount: 0,
+            timeEvidence: {
+              settleMs: 500,
+              capped: false,
+              beyondHorizon: false,
+              maxStates: 8,
+              horizonMs: 10000,
+            },
+            truncatedStates: false,
+            offeredTimes: [500],
             localeMatch: "matched",
             blockers: [],
           }),
@@ -290,6 +299,40 @@ test("default screen proof requires explicit resource evidence even with a clean
       ),
     );
   }
+});
+
+test("time evidence is checked independently for each planned fresh execution", () => {
+  const { plan, report } = example();
+  const { evidenceKey: _key, checksum: _checksum, reused: _reused, ...payload } = report.rows[0];
+  const horizon = { ...payload.timeEvidence, beyondHorizon: true };
+  for (const patch of [
+    { timeEvidence: undefined },
+    { truncatedStates: undefined },
+    { timeEvidence: horizon },
+    { offeredTimes: [500, 501, 501] },
+    { offeredTimes: [500, 502, 501] },
+    { offeredTimes: [500, 10501] },
+  ]) {
+    report.rows[0] = row({ ...payload, ...patch });
+    const result = evaluate(plan, [report]);
+    assert.ok(result.cases[0].problems.includes("time-evidence-missing"));
+    assert.equal(result.replay.withDiagnostics, 1);
+    assert.deepEqual(result.replay.timeGroups, { missing: 1 });
+  }
+  report.rows[0] = row({ ...payload, timeEvidence: horizon, truncatedStates: true });
+  plan.projects[0].screens[0].times = [555];
+  report.rows.push(
+    row({ ...payload, state: "time:555" }),
+    row({ ...payload, route: "/unplanned", timeEvidence: horizon, truncatedStates: true }),
+  );
+  const result = evaluate(plan, [report]);
+  assert.deepEqual(result.replay.timeGroups, { horizon: 1, missing: 1 });
+  assert.deepEqual(result.cases[0].problems, ["truncated-states"]);
+  assert.ok(
+    result.cases
+      .find((c) => c.state === "time:555" && c.width === 390)
+      ?.problems.includes("time-evidence-missing"),
+  );
 });
 
 test("observer and time diagnostics keep the screen uncertain without inventing missing pixels", () => {

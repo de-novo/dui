@@ -8,6 +8,7 @@ import {
   recordRectangleGroup,
   recordMutationGroup,
   stylesheetProblem,
+  timeLimitGroup,
   recordScriptGroup,
 } from "./viewer-replay.mts";
 
@@ -295,6 +296,7 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
   const checks: Record<string, Check> = {};
   const causes = new Map<string, number>();
   const groupsByScript = new Map<string, number>();
+  const groupsByTime = new Map<string, number>();
   const groupsByRectangle = new Map<string, number>();
   const groupsByMutation = new Map<string, number>();
   const impact = new Map<string, { apps: Set<string>; screens: Set<string>; cases: number }>();
@@ -465,7 +467,10 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
               problems.add(
                 r.mockedResources === true ? "mocked-resource" : "resource-evidence-missing",
               );
-            if (r.truncatedStates) problems.add("truncated-states");
+            const timeGroup = timeLimitGroup(r);
+            if (timeGroup) groupsByTime.set(timeGroup, (groupsByTime.get(timeGroup) ?? 0) + 1);
+            if (timeGroup === "missing") problems.add("time-evidence-missing");
+            if (r.truncatedStates === true) problems.add("truncated-states");
           }
           if (eligible && problems.size) withDiagnostics++;
           const observation = eligible ? measured.get(r.evidenceKey) : undefined;
@@ -611,6 +616,7 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
       screens: discovery.statuses.size,
       scriptGroups: Object.fromEntries([...groupsByScript].sort()),
       mutationGroups: Object.fromEntries([...groupsByMutation].sort()),
+      timeGroups: Object.fromEntries([...groupsByTime].sort()),
       rectangleGroups: Object.fromEntries([...groupsByRectangle].sort()),
       impact: [...impact]
         .map(([reason, group]) => ({

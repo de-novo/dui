@@ -10,6 +10,7 @@ import {
   recordRectangleGroup,
   recordMutationGroup,
   stylesheetProblem,
+  timeLimitGroup,
   recordScriptGroup,
   scriptBlockers,
   replay,
@@ -657,6 +658,21 @@ export function assess(
     pending = d.network?.pending?.length ?? null;
   const layout = measurement(d);
   const blockers = new Set<string>();
+  const { offered, bounds, capped, beyondHorizon } = d.timeStates;
+  const timing = {
+    offeredTimes:
+      Array.isArray(offered) && offered.length <= 8 ? offered.map((s) => s?.timeMs) : [],
+    truncatedStates: capped === true || beyondHorizon === true,
+    timeEvidence: {
+      settleMs: d.settle?.virtualTime,
+      maxStates: bounds?.maxStates,
+      horizonMs: bounds?.horizonMs,
+      capped,
+      beyondHorizon,
+    },
+  };
+  const missingTime = timeLimitGroup({ ...timing, state: base.state }) === "missing";
+  if (missingTime) blockers.add("time-evidence-missing");
   // Session recovery changes the default state. Keep the evidence useful
   // without copying any storage keys, profile names, values or provenance.
   const session = d.authenticatedSession ?? d.metrics?.authenticatedSession;
@@ -734,13 +750,15 @@ export function assess(
     signature: dom.signature,
     localeMatch,
     documentLanguage: lang ?? null,
-    stateMatch: sessionEvidence || mockedResources !== false ? "unverified" : "matched",
+    stateMatch:
+      missingTime || sessionEvidence || mockedResources !== false ? "unverified" : "matched",
     mockedResources,
     unknownSheetCount:
       styleProblem === "stylesheet-evidence-missing" ? null : raw.unknownSheetCount,
     ...(sessionEvidence ? { sessionEvidence } : {}),
-    offeredTimes: d.timeStates.offered?.map((s: Raw) => s.timeMs) ?? [],
-    truncatedStates: Boolean(d.timeStates.capped || d.timeStates.beyondHorizon),
+    ...(missingTime
+      ? { offeredTimes: [], truncatedStates: timing.truncatedStates, timeEvidence: null }
+      : timing),
     controls: [...dom.controls].sort(),
     links: [...dom.links].sort(),
     unmappedLinks: dom.unmappedLinks,
@@ -788,11 +806,16 @@ export function summarize(rows: Raw[], projects: Raw[] = []) {
   const groups = new Map<string, Set<string>>(),
     counts: Record<string, number> = Object.create(null);
   const groupsByScript = new Map<string, number>();
+  const groupsByTime = new Map<string, number>();
   const groupsByRectangle = new Map<string, number>();
   const groupsByMutation = new Map<string, number>();
   const causes = new Map<string, { apps: Set<string>; flows: Set<string>; cases: number }>();
   for (const r of rows) {
     counts[r.execution] = (counts[r.execution] ?? 0) + 1;
+    if (r.execution === "executed") {
+      const group = timeLimitGroup(r);
+      if (group) groupsByTime.set(group, (groupsByTime.get(group) ?? 0) + 1);
+    }
     const flow = JSON.stringify([r.app, r.route, r.locale, r.state]);
     const reasons = new Set<string>([...(r.blockers ?? []), ...(r.layout?.causes ?? [])]);
     for (const group of r.layout?.pendingResizeGroups ?? []) reasons.add("resize:" + group.reason);
@@ -825,6 +848,7 @@ export function summarize(rows: Raw[], projects: Raw[] = []) {
     projects: projectEvidence(rows, projects),
     scriptGroups: Object.fromEntries([...groupsByScript].sort()),
     mutationGroups: Object.fromEntries([...groupsByMutation].sort()),
+    timeGroups: Object.fromEntries([...groupsByTime].sort()),
     rectangleGroups: Object.fromEntries([...groupsByRectangle].sort()),
     freshElapsedMs: rows.reduce((total, r) => total + (r.reused ? 0 : (r.elapsedMs ?? 0)), 0),
     expectations: {
