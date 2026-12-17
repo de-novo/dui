@@ -2446,15 +2446,24 @@ mod tests {
         assert_eq!(explicit[0].property, P::GridTemplateColumns);
         assert_eq!(explicit[0].important, Some(true));
         assert!(matches!(&explicit[0].value, m::StyleValue::Tracks{tracks} if tracks.len()==25));
-        for raw in ["repeat(auto-fit,minmax(90px,1fr))", "var(--unknown)"] {
-            let style = read(raw);
+        let responsive = read("repeat(auto-fit,minmax(90px,1fr))");
+        assert_eq!(responsive.len(), 1);
+        assert_eq!(responsive[0].property, P::GridColumnMinimum);
+        assert_eq!(responsive[0].important, Some(false));
+        assert!(matches!(
+            responsive[0].value,
+            m::StyleValue::Length {
+                value: 90.0,
+                unit: m::LengthUnit::Px
+            }
+        ));
+        let unresolved = read("var(--unknown)");
+        assert_eq!(unresolved.len(), 2);
+        for property in [P::GridColumnMinimum, P::GridTemplateColumns] {
             assert!(
-                style.iter().any(|s| s.property == P::GridColumnMinimum),
-                "{raw} {style:?}"
-            );
-            assert!(
-                style.iter().any(|s| s.property == P::GridTemplateColumns),
-                "{raw} {style:?}"
+                unresolved.iter().any(|s| s.property == property
+                    && matches!(s.value, m::StyleValue::Unresolved { .. })),
+                "{unresolved:?}"
             );
         }
     }

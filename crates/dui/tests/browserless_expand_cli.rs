@@ -14435,18 +14435,44 @@ host.dataset.table = String(host.lastChild.offsetWidth);
 
 #[test]
 fn inline_grid_tracks_preserve_measurable_siblings_and_important_winners() {
-    for (rule, expected) in [
+    let fixed = "2.25rem repeat(24,minmax(0px, 1fr))";
+    let auto = "repeat(auto-fit,minmax(90px,1fr))";
+    for (inline, rule, minimum, expected) in [
         (
-            "grid-template-columns:repeat(auto-fit,minmax(90px,1fr))!important",
+            "",
+            "grid-template-columns:repeat(auto-fit,minmax(90px,1fr))",
+            true,
             "138,138,20",
         ),
-        ("", "36,10,20"),
         (
+            auto,
+            "grid-template-columns:60px repeat(24,1fr)",
+            true,
+            "138,138,20",
+        ),
+        (
+            auto,
+            "grid-template-columns:60px repeat(24,1fr)!important",
+            false,
+            "60,9,20",
+        ),
+        (
+            fixed,
+            "grid-template-columns:repeat(auto-fit,minmax(90px,1fr))!important",
+            true,
+            "138,138,20",
+        ),
+        (fixed, "", false, "36,10,20"),
+        (
+            fixed,
             "grid-template-columns:repeat(auto-fit,minmax(90px,1fr))",
+            false,
             "36,10,20",
         ),
         (
+            fixed,
             "grid-template-columns:60px repeat(24,1fr)!important",
+            false,
             "60,9,20",
         ),
     ] {
@@ -14457,12 +14483,12 @@ body{margin:0}main{display:grid;width:276px;height:20px;RULE}
 const host = document.querySelector('main');
 host.innerHTML = '<div></div><div></div>';
 host.after(document.createElement('aside'));
-host.style.gridTemplateColumns = '2.25rem repeat(24,minmax(0px, 1fr))';
+if ('INLINE') host.style.gridTemplateColumns = 'INLINE';
 host.dataset.result = [host.firstChild.offsetWidth,host.lastChild.offsetWidth,host.nextSibling.offsetTop].join(',');
-"#;
+"#.replace("INLINE",inline);
         let directory = tempfile::tempdir().expect("fixture");
         let root = directory.path();
-        write_document_app_fixture(root, &html, &html, script, &[]);
+        write_document_app_fixture(root, &html, &html, &script, &[]);
         let path = root.join("report.json");
         let out = root.join("expanded.json");
         let (response, stderr) = run_document_app_expand(
@@ -14479,8 +14505,13 @@ host.dataset.result = [host.firstChild.offsetWidth,host.lastChild.offsetWidth,ho
         let expanded = expanded_root(&out, "index.html#document");
         let main = find_element_by_tag(&expanded, "main").expect("main");
         assert_eq!(
+            style_entries(main, "gridTemplateColumns").is_empty(),
+            minimum,
+            "{inline} {rule}"
+        );
+        assert_eq!(
             !style_entries(main, "gridColumnMinimum").is_empty(),
-            rule.contains("auto-fit") && rule.ends_with("!important"),
+            minimum,
             "{rule} {:?}",
             style_entries(main, "gridTemplateColumns")
         );

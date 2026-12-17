@@ -275,12 +275,21 @@ pub fn canonical_property_name(name: &str) -> &str {
         .map_or(name, |(_, standard)| standard)
 }
 
-/// A fixed track list already represents the entire declaration. The
-/// auto-fit minimum is an alternative representation, not a second value.
-/// Keep both candidates for unknown values until the cascade can decide.
+/// Both model properties describe the same CSS declaration. Only a
+/// concrete track list or a supported auto-fit minimum selects one of them.
+pub fn grid_column_projection(value: &V) -> Option<P> {
+    match value {
+        V::Tracks { .. } => Some(P::GridTemplateColumns),
+        V::Length { value, .. } if value.is_finite() && *value >= 0.0 => Some(P::GridColumnMinimum),
+        _ => None,
+    }
+}
+
 pub fn projected(name: &str, value: &V) -> Vec<P> {
-    if name == "grid-template-columns" && matches!(value, V::Tracks { .. }) {
-        return vec![P::GridTemplateColumns];
+    if name == "grid-template-columns"
+        && let Some(property) = grid_column_projection(value)
+    {
+        return vec![property];
     }
     affected(name)
 }
