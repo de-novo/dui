@@ -169,6 +169,12 @@ npm run --silent check:viewer-readiness -- inventory.json > assessment.json
 npm run --silent check:viewer-readiness -- inventory.json --proof=proof.json > decision.json
 ```
 
+Pass multiple `--proof` files to combine independent measurements without editing them. Every file must use the same `campaign`. Within one file, each `evidenceKey` occurs once. Across files, each field and each interaction for that key may be reported only once. Keep `probes` with `geometryErrorsPx`. Only one file may supply the benchmark, with its matching `workload.binaryHash` if a workload is included. Missing observations stay unmeasured. Pixel comparison alone cannot establish that the expected content appeared.
+
+```sh
+npm run --silent check:viewer-readiness -- inventory.json --proof=load.json --proof=pixels.json --proof=observations.json > decision.json
+```
+
 The first command produces a `campaign` digest over the inventory and reports. The second consumes independent measurements from the same run. Exit 1 means failed or unmeasured criteria. Invalid evidence raises an error. Exit 0 requires a complete passing decision. These checks rely on trusted local measurements. Hashes detect mismatches and do not authenticate the producer. The following fragments illustrate the format.
 
 ```json

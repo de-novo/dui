@@ -184,6 +184,12 @@ npm run --silent check:viewer-readiness -- inventory.json > assessment.json
 npm run --silent check:viewer-readiness -- inventory.json --proof=proof.json > decision.json
 ```
 
+重复传入 `--proof` 即可合并独立测量结果，无需手工编辑。所有文件必须使用同一 `campaign`。每个文件中每个 `evidenceKey` 只能出现一次。对于同一个键，每个字段和每项交互在所有文件中只能报告一次。`probes` 和 `geometryErrorsPx` 必须位于同一文件。只有一个文件可提供基准测试，若包含负载记录，`workload.binaryHash` 必须与可执行文件匹配。未观测的项目仍为未测量。仅凭像素比较无法证明预期内容已显示。
+
+```sh
+npm run --silent check:viewer-readiness -- inventory.json --proof=load.json --proof=pixels.json --proof=observations.json > decision.json
+```
+
 第一条命令根据清单和报告生成 `campaign` 摘要。第二条命令读取同一次运行中独立收集的测量结果。退出码 1 表示存在未通过或未测量的标准。无效的证据会触发错误。只有全部通过才返回 0。请使用可信的本地测量结果。哈希可检测不匹配，不能验证提供者的身份。以下片段展示数据格式。
 
 ```json

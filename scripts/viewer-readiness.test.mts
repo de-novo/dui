@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
 import test from "node:test";
-import { compareInputs, evaluate, preflight } from "./viewer-readiness.mts";
+import { combineProofs, compareInputs, evaluate, preflight } from "./viewer-readiness.mts";
 
 type Raw = Record<string, any>;
 const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
@@ -576,4 +576,145 @@ test("mutation combinations count only matching planned failures and never confe
   assert.deepEqual(evaluate(plan, [report]).replay.mutationGroups, {
     "clone+script": report.rows.length - 3,
   });
+});
+
+test("independent observations, pixels and one benchmark give the same decision in any order", () => {
+  const { plan, report, proof } = example(30, 2);
+  const { campaign, version, benchmark } = proof;
+  const load = {
+    version,
+    campaign,
+    cases: [],
+    benchmark,
+    workload: { binaryHash: plan.binaryHash },
+  };
+  const pixels = {
+    version,
+    campaign,
+    cases: proof.cases
+      .map(({ evidenceKey, ssim, geometryErrorsPx, probes }: Raw) => ({
+        evidenceKey,
+        ssim,
+        geometryErrorsPx,
+        probes,
+      }))
+      .reverse(),
+  };
+  const observations = {
+    version,
+    campaign,
+    cases: proof.cases.map(
+      ({ evidenceKey, rendered, localeMatched, criticalMissing, falseVerified, dynamic }: Raw) => ({
+        evidenceKey,
+        rendered,
+        localeMatched,
+        criticalMissing,
+        falseVerified,
+        dynamic: { scroll: dynamic.scroll },
+      }),
+    ),
+  };
+  const interactions = {
+    version,
+    campaign,
+    cases: proof.cases.map(({ evidenceKey, dynamic }: Raw) => ({
+      evidenceKey,
+      dynamic: { stateChange: dynamic.stateChange, lazyLoad: dynamic.lazyLoad },
+    })),
+  };
+  const all = [load, pixels, observations, interactions];
+  const before = structuredClone(all);
+  const expected = evaluate(plan, [report], proof);
+  assert.equal(expected.ready, true);
+  for (const parts of [all, [...all].reverse()]) {
+    const joined = combineProofs(parts);
+    assert.deepEqual(joined.workload, load.workload);
+    assert.deepEqual(evaluate(plan, [report], joined), expected);
+  }
+  assert.deepEqual(all, before);
+  const partial = evaluate(plan, [report], combineProofs([pixels, load]));
+  assert.equal(partial.ready, false);
+  assert.equal(partial.observations.rendered, 0);
+  assert.equal(partial.checks.geometry.status, "unmeasured");
+  observations.cases[0].criticalMissing = 1;
+  assert.deepEqual(evaluate(plan, [report], combineProofs(all)).failed, ["criticalMissing"]);
+});
+
+test("partial proofs cannot overwrite failures or assemble evidence from incompatible runs", () => {
+  const { plan, report, proof } = example();
+  const evidenceKey = proof.cases[0].evidenceKey;
+  const part = (fields: Raw) => ({
+    version: 1,
+    campaign: proof.campaign,
+    cases: [{ evidenceKey, ...fields }],
+  });
+  const first = part({ rendered: false, dynamic: { scroll: false } });
+  assert.throws(
+    () => combineProofs([first, part({ rendered: true })]),
+    /Duplicate measurement field/,
+  );
+  assert.throws(
+    () => combineProofs([first, part({ dynamic: { scroll: true } })]),
+    /Duplicate interaction/,
+  );
+  assert.throws(
+    () => combineProofs([first, { ...first, cases: [], campaign: hash("other") }]),
+    /campaign/,
+  );
+  assert.throws(
+    () => combineProofs([first, { ...first, cases: [...first.cases, ...first.cases] }]),
+    /Duplicate measurement/,
+  );
+  assert.throws(
+    () => combineProofs([part({ probes: ["title"] }), part({ geometryErrorsPx: [1] })]),
+    /Incomplete geometry/,
+  );
+  assert.throws(() => combineProofs([proof, { ...proof, cases: [] }]), /Multiple benchmark/);
+  assert.throws(() => combineProofs([first, part({ criticalMissing: -1 })]), /criticalMissing/);
+  assert.throws(
+    () => evaluate(plan, [report], combineProofs([first, part({ evidenceKey: hash("foreign") })])),
+    /Unbound measurement/,
+  );
+});
+
+test("readiness CLI binds load and observation files to the reports and binary", () => {
+  const dir = mkdtempSync(join(tmpdir(), "dui-proof-"));
+  try {
+    const { plan, report, proof } = example(30, 2);
+    plan.reports = ["report.json"];
+    const { campaign } = evaluate(plan, [report]);
+    const put = (name: string, data: Raw) => writeFileSync(join(dir, name), JSON.stringify(data));
+    const run = (...files: string[]) =>
+      spawnSync(
+        process.execPath,
+        [
+          join(import.meta.dirname, "viewer-readiness.mts"),
+          join(dir, "inventory.json"),
+          ...files.map((file) => "--proof=" + join(dir, file)),
+        ],
+        { encoding: "utf8" },
+      );
+    put("inventory.json", plan);
+    put("report.json", report);
+    const workload = { binaryHash: plan.binaryHash };
+    const load = { version: 1, campaign, benchmark: proof.benchmark, workload, cases: [] };
+    put("load.json", load);
+    put("review.json", { version: 1, campaign, cases: proof.cases });
+    const combined = run("load.json", "review.json");
+    assert.equal(combined.status, 0, combined.stderr);
+    assert.deepEqual(JSON.parse(combined.stdout), evaluate(plan, [report], { ...proof, campaign }));
+    const partial = run("load.json");
+    assert.equal(partial.status, 1);
+    assert.equal(JSON.parse(partial.stdout).ready, false);
+    workload.binaryHash = hash("stale");
+    put("load.json", load);
+    for (const files of [["load.json"], ["load.json", "review.json"]]) {
+      const invalid = run(...files);
+      assert.notEqual(invalid.status, 0);
+      assert.match(invalid.stderr, /Workload does not match/);
+      assert.equal(invalid.stdout, "");
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

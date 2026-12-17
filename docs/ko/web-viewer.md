@@ -184,6 +184,12 @@ npm run --silent check:viewer-readiness -- inventory.json > assessment.json
 npm run --silent check:viewer-readiness -- inventory.json --proof=proof.json > decision.json
 ```
 
+여러 `--proof` 파일을 지정하면 별도로 측정한 자료를 편집하지 않고 합칠 수 있습니다. 모든 파일의 `campaign`이 같아야 합니다. 각 파일에는 같은 `evidenceKey`가 한 번만 나와야 하며, 해당 키의 각 필드와 상호작용은 전체 파일에서 한 번씩만 보고할 수 있습니다. `probes`와 `geometryErrorsPx`는 같은 파일에 둡니다. 벤치마크는 한 파일에서만 받으며 부하 검사 기록이 있다면 `workload.binaryHash`가 실행 파일과 일치해야 합니다. 관측하지 않은 항목은 미측정으로 남습니다. 픽셀 비교만으로는 예상한 내용이 표시되었는지 확인할 수 없습니다.
+
+```sh
+npm run --silent check:viewer-readiness -- inventory.json --proof=load.json --proof=pixels.json --proof=observations.json > decision.json
+```
+
 첫 명령은 목록과 보고서로 `campaign` 해시를 만듭니다. 두 번째 명령에는 같은 실행에서 별도로 측정한 결과를 입력합니다. 종료 코드 1은 미달 또는 미측정 항목이 있음을 뜻합니다. 잘못된 자료는 오류를 발생시킵니다. 모든 기준을 충족해야 0으로 종료합니다. 신뢰하는 로컬 측정 자료를 사용하세요. 해시는 자료 불일치를 감지하며 작성자 신원은 인증하지 않습니다. 다음은 형식 예시입니다.
 
 ```json
