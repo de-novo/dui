@@ -17,6 +17,7 @@ import {
 import type { Model, SourceModelRenderer } from "../model/modelDocument";
 import type { SourceInputRenderContext, SourceInputs } from "../model/sourceInputs";
 import { SourceStatePicker } from "../model/StatePicker";
+import { executionLabel } from "../model/executionStatus";
 import { executionRouteForScreen, useExecutedExpansion } from "../model/useExecutedExpansion";
 import { liveCell, useLiveFrame } from "./liveFrames";
 import { defaultModelViewportHeight } from "../../model/selection";
@@ -104,29 +105,19 @@ const MobileApproximateCard = memo(
       input,
     );
     if (!render) return null;
-    const executionLabel =
-      execution.status === "executed"
-        ? execution.verification
-          ? t.executedUnverifiedModel(execution.verification.reason)
-          : t.executedModel
-        : execution.status === "execution-failed"
-          ? t.executionFailedModel(execution.reason ?? "unknown")
-          : execution.status === "disabled"
-            ? t.executionDisabledModel
-            : execution.status === "unavailable"
-              ? t.executionUnavailableModel(execution.reason ?? "unknown")
-              : t.executionPendingStatic;
     return (
       <>
         <div className="mobile-deck-status-row">
-          <span
+          <output
             data-execution-status={execution.status}
+            data-execution-origin={execution.origin}
+            data-execution-mocked={execution.mocked}
             data-execution-reason={execution.reason}
             data-execution-language={execution.language}
             data-execution-language-source={execution.languageSource}
           >
-            {executionLabel}
-          </span>
+            {executionLabel(t, execution)}
+          </output>
         </div>
         <div className="mobile-deck-frame mobile-deck-frame-model" data-showing="model">
           <ApproximateModelFrame render={render} showUnresolved={false} />
