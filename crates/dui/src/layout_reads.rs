@@ -335,7 +335,7 @@ fn style_value(element: &sm::Element, property: sm::StyleProperty) -> Option<&sm
         .map(|declaration| &declaration.value)
 }
 
-/// SVG 2 §13.5.4–5. Caps and joins paint the shapes inside a viewport.
+/// SVG 2 §13.5.4–6. Caps, joins and dash patterns paint inside a viewport.
 /// Only discount their ink for an independently sized, clipped outer box.
 /// A transform can reference the stroke box. Shape reads still go through
 /// the separate SVG object-bounds and transform proofs.
@@ -671,6 +671,11 @@ fn typography_no_effect(
             "text-rendering",
             Some("auto" | "optimizelegibility" | "optimizespeed" | "geometricprecision"),
         ) => estimated_advances_only,
+        // CSS Text 4 §8. Both literal resets leave the estimated advances
+        // untouched. Keep all trimming, autospace and shaped runs unknown.
+        ("text-spacing-trim", Some("space-all")) | ("text-autospace", Some("no-autospace")) => {
+            estimated_advances_only
+        }
         ("word-spacing", Some("normal")) => true,
         // Neither value requests a dictionary. Manual opportunities still
         // need independent evidence even for none, since a soft hyphen can
@@ -2328,6 +2333,8 @@ impl<'a> Context<'a> {
             "font-optical-sizing",
             "font-synthesis",
             "text-rendering",
+            "text-spacing-trim",
+            "text-autospace",
             "word-spacing",
             "hyphens",
         ] {
@@ -2420,7 +2427,16 @@ impl<'a> Context<'a> {
             }
         }
         if clipped_svg_viewport(entry) {
-            out.extend(["stroke-linecap".to_owned(), "stroke-linejoin".to_owned()]);
+            out.extend(
+                [
+                    "stroke-linecap",
+                    "stroke-linejoin",
+                    "stroke-miterlimit",
+                    "stroke-dasharray",
+                    "stroke-dashoffset",
+                ]
+                .map(str::to_owned),
+            );
         }
         let backfaces = entry.element.unmodeled_style.iter().filter(|style| {
             matches!(
@@ -6068,8 +6084,14 @@ mod tests {
             "overflow-y",
             "hidden",
         );
-        for property in ["stroke-linecap", "stroke-linejoin"] {
-            let text = format!("{property}:round;");
+        for (property, value) in [
+            ("stroke-linecap", "round"),
+            ("stroke-linejoin", "miter"),
+            ("stroke-miterlimit", "2"),
+            ("stroke-dasharray", "8 3"),
+            ("stroke-dashoffset", "4"),
+        ] {
+            let text = format!("{property}:{value};");
             svg.unmodeled_style.push(sm::UnmodeledStyle {
                 substituted_value: None,
                 css_property: property.to_owned(),
@@ -6114,6 +6136,49 @@ mod tests {
                 !viewport_fixture(incomplete).0.contains_key("/svg[1]"),
                 "{missing:?}"
             );
+        }
+    }
+
+    #[test]
+    fn paint_unknowns_only_release_their_own_layout_evidence() {
+        let mut svg = element("icon", "svg", vec![]);
+        for (property, value) in [
+            ("clip-rule", "evenodd"),
+            ("fill-rule", "nonzero"),
+            ("forced-color-adjust", "none"),
+        ] {
+            let text = format!("{property}:{value}");
+            // A model produced by an older extractor can still have conservative flags.
+            svg.unmodeled_style.push(sm::UnmodeledStyle {
+                substituted_value: None,
+                css_property: property.into(),
+                syntax: sm::StyleSyntax::Stylesheet,
+                text: text.clone(),
+                affects_paint: true,
+                affects_layout: true,
+                location: location(),
+            });
+            svg.unresolved_style.push(sm::UnresolvedStyle {
+                syntax: sm::StyleSyntax::Stylesheet,
+                text,
+                reason: format!("unmodeled property {property}"),
+                location: location(),
+            });
+        }
+        let unknowns = |element: &sm::Element| {
+            own_geometry_unknowns(element, None, false, &Default::default(), false)
+        };
+        assert!(unknowns(&svg).is_empty());
+        assert_eq!(svg.unresolved_style.len(), 3);
+        svg.unresolved_style[0].syntax = sm::StyleSyntax::Inline;
+        assert_eq!(
+            unknowns(&svg),
+            vec![(None, "unmodeled property clip-rule".into())]
+        );
+        svg.unresolved_style[0].syntax = sm::StyleSyntax::Stylesheet;
+        for name in ["width", "contain", "transform-box", "unknown-geometry"] {
+            svg.unmodeled_style[0].css_property = name.into();
+            assert!(!unknowns(&svg).is_empty(), "{name}");
         }
     }
 
@@ -6611,6 +6676,8 @@ mod tests {
             ("font-optical-sizing", "auto"),
             ("font-synthesis", "style"),
             ("text-rendering", "optimizeLegibility"),
+            ("text-spacing-trim", "space-all"),
+            ("text-autospace", "no-autospace"),
         ] {
             let mut el = element("label", "span", vec![]);
             let mut style = sm::UnmodeledStyle {
@@ -6635,6 +6702,11 @@ mod tests {
             assert!(!proven(&el, false));
             el.unmodeled_style.push(style.clone());
             assert!(!proven(&el, true));
+            if matches!(property, "text-spacing-trim" | "text-autospace") {
+                style.text = format!("{property}:normal");
+                el.unmodeled_style = vec![style.clone()];
+                assert!(!proven(&el, true));
+            }
             style.text = format!("{property}:var(--setting)");
             el.unmodeled_style = vec![style];
             assert!(!proven(&el, true));

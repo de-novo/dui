@@ -240,6 +240,37 @@ mod tests {
     }
 
     #[test]
+    fn svg_paint_and_color_policy_still_degrade_pixels_but_not_layout() {
+        for property in [
+            "clip-rule",
+            "mask-type",
+            "fill-rule",
+            "fill-opacity",
+            "stroke-opacity",
+            "paint-order",
+            "color-interpolation",
+            "stop-color",
+            "stop-opacity",
+            "forced-color-adjust",
+        ] {
+            let effect = classify(property);
+            assert!(effect.affects_paint && effect.degrades(), "{property}");
+            assert!(
+                !effect.affects_layout && !effect.contains_positioned,
+                "{property}"
+            );
+        }
+        for property in [
+            "contain",
+            "transform-box",
+            "stroke-linejoin",
+            "unknown-geometry",
+        ] {
+            assert!(classify(property).affects_layout, "{property}");
+        }
+    }
+
+    #[test]
     fn widget_accent_changes_paint_only() {
         let effect = classify("accent-color");
         assert!(effect.affects_paint);
