@@ -286,6 +286,8 @@ npm run --silent check:viewer-readiness -- inventory.json --proof=load.json > lo
 
 负载检查开始前会核对报告与清单，不一致时中止。每次生成地图前后都会比较文件内容和元数据，重新加载时只允许对项目副本进行预期的测试文件修改。比较耗时不计入延迟，但可能预热文件系统缓存。`workload.checkedMaps` 记录已完成的地图比较次数。这种方法无法排除临时写入，因此 `sourceWrites` 仍未测量。
 
+在可执行文件路径后添加 `--observe-inputs`，即可在批量生成地图、重新加载和所请求的查看器会话期间递归监视生成的输入目录。每段监视开始和结束时都必须检测到在同级目录中创建后立即删除的文件。监视出错、出现意外路径、遗漏探测文件或未检测到预期修改时会中止采集。仅在重复测量和重新加载各自的时段内允许测试程序修改指定页面和源文件，仍会比较文件快照。`workload.inputWatch` 记录 `observedWindows` 和 `transientProbes`。文件系统通知可能延迟、合并或丢失，也无法识别写入者。没有独立证据时，`sourceWrites` 仍未测量。
+
 在可执行文件路径后添加 `--map-rss`，使用新输入额外生成四次地图。`workload.mapRssBytes` 以字节为单位记录 10、100、1,000 个页面以及含 10,000 个条目的单页的峰值常驻内存。macOS 使用 `/usr/bin/time`，Linux 使用 GNU time。读数缺失或无效时中止。峰值只覆盖单次地图生成命令，不包括查看器会话，因此不能用于判定 `normalPeakBytes` 或 `largePeakBytes`。
 
 在同一负载检查命令后添加 `--viewer-session`，即可在 macOS 或 Linux 上显式运行桌面检查。分别在独立的无头 Chromium 配置中以 1440×920 打开生成的 10 页和 1,000 页地图。此选项仅用于验证。每次评估只使用一个基准测试文件。
