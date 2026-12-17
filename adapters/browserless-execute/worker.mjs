@@ -796,6 +796,63 @@ function executionTimeProvenance(kind, timeMs) {
   return kind === 'settle' ? 'time:settle' : `time:t${timeMs}`;
 }
 let selectedTimeSnapshot = null;
+// Evaluate DOM identity while the selected nodes are still connected.
+// A later callback may replace them with identical markup, change URL
+// history, or register a router after the selected time.
+function documentRouting(outputLocation) {
+  const settledHash = outputLocation.hash ?? '';
+  const hashRouteChanged = settledHash.startsWith('#/') && settledHash !== routingEvidence.initialHash;
+  const onhashchangeAssigned = typeof window.onhashchange === 'function';
+  const onpopstateAssigned = typeof window.onpopstate === 'function';
+  const hashEvidenceCount =
+    routingEvidence.hashchangeListeners
+    + (onhashchangeAssigned ? 1 : 0)
+    + routingEvidence.hashHistoryCalls
+    + (hashRouteChanged ? 1 : 0);
+  const pathEvidenceCount =
+    routingEvidence.popstateListeners
+    + (onpopstateAssigned ? 1 : 0)
+    + routingEvidence.pathHistoryCalls;
+  // Editors can subscribe to fragment changes for document state. A listener
+  // alone cannot displace a route-specific document with matching URL history.
+  const currentContent = originalContent ? documentContent() : null;
+  const retainedHeading = retainsHeadings(originalContent, currentContent);
+  const retainedMappedContent = currentContent && originalContent.main === currentContent.main &&
+    retainedHeading && originalContent.text === currentContent.text &&
+    originalContent.title === currentContent.title && shellHasInitialMarkup && shellInlineScriptData > 0 &&
+    shellModuleScripts > 0 && moduleCache.size > 0 && !moduleError && !uncaughtErrors.length;
+  const unchangedAddress = outputLocation.href === baseUrl && !routingEvidence.initialHash &&
+    !settledHash && !observedFragmentChange && !routingEvidence.hashHistoryCalls;
+  const retainedBody = Boolean(mountedBody && !moduleError && !uncaughtErrors.length &&
+    retainsMountedBody());
+  const retainedMappedPath = unchangedAddress && (retainedMappedContent || retainedBody) && !routingEvidence.pathHistoryCalls;
+  const retainedDocumentPath = unchangedAddress &&
+    ((state.archivedRoute === routingEvidence.initialPathname && routingEvidence.pathHistoryCalls > 0) ||
+     (retainedMappedPath && hashEvidenceCount > 0));
+  const observedRoutingMode = retainedDocumentPath ? 'path'
+    : hashEvidenceCount > 0 ? 'hash' : (pathEvidenceCount > 0 ? 'path' : 'unresolved');
+  return {
+    observedMode: observedRoutingMode,
+    ...(retainedDocumentPath ? { retainedDocumentPath: true } : {}),
+    ...(retainedMappedPath && sitePrefix ? { retainedMappedRoute: mappedDocument.route } : {}),
+    ...(mappedDocument ? { documentBinding: {
+      matched: mappedPath,
+      ...(mountedBody ? { retainedBody } : {}),
+      original: Boolean(originalContent),
+      retainedMain: Boolean(currentContent && originalContent.main === currentContent.main),
+      retainedHeading,
+      retainedText: Boolean(currentContent && originalContent.text === currentContent.text),
+      retainedTitle: Boolean(currentContent && originalContent.title === currentContent.title),
+      observedFragmentChange,
+    } } : {}),
+    hashchangeListeners: routingEvidence.hashchangeListeners + (onhashchangeAssigned ? 1 : 0),
+    popstateListeners: routingEvidence.popstateListeners + (onpopstateAssigned ? 1 : 0),
+    hashHistoryCalls: routingEvidence.hashHistoryCalls,
+    pathHistoryCalls: routingEvidence.pathHistoryCalls,
+    hashRouteChanged,
+  };
+}
+
 function captureExecutionTimeSnapshot(kind, timeMs) {
   const media = serializeMediaEvidence();
   const snapshot = {
@@ -818,7 +875,16 @@ function captureExecutionTimeSnapshot(kind, timeMs) {
     canvases: collectCanvases(),
     tree: serializeDocumentTree(true),
     documentMutations: documentMutationEvidence(),
-    retainedMountedBody: retainsMountedBody(),
+    routing: documentRouting(window.location),
+    mount: mountEvidence(),
+    // The network ledgers are append-only. Storage entries aggregate
+    // repeated reads in place, so copy their counters at this instant.
+    network: {
+      answered: network.answered.slice(),
+      failed: network.failed.slice(),
+      pending: network.pending.slice(),
+    },
+    storageReads: runtimeStorageReads.map(entry => ({ ...entry })),
     stylesheets: collectStylesheets(),
     measurementReadCount,
     measurementReadsTruncated,
@@ -8085,12 +8151,36 @@ function documentContent() {
   if (mains.length !== 1) return null;
   const main = mains[0];
   const headings = main.querySelectorAll('h1');
-  const heading = headings[0];
-  if (headings.length !== 1 || !heading.textContent.trim() ||
-      heading.closest('[hidden],[aria-hidden="true"],[inert]')) return null;
+  if (!headings.length) return null;
+  // A card may have its own heading. Bind every such heading to its
+  // original article instead of picking the first heading in the tree.
+  const articles = [];
+  let heading = null;
+  let headingIndex = 0;
+  for (const node of headings) {
+    const title = node.textContent;
+    if (!title.trim() || node.closest('[hidden],[aria-hidden="true" i],[inert]')) return null;
+    const article = node.closest('article');
+    if (headings.length > 1 && article && main.contains(article)) {
+      articles.push({ node, article, title });
+    } else {
+      if (heading) return null;
+      headingIndex = articles.length;
+      heading = node;
+    }
+  }
+  if (!heading) return null;
   const text = main.textContent.trim();
   if (text === heading.textContent.trim()) return null;
-  return { main, heading, text, title: heading.textContent };
+  return { main, heading, headingIndex, text, title: heading.textContent, articles };
+}
+function retainsHeadings(original, current) {
+  return Boolean(current && original.heading === current.heading &&
+    original.headingIndex === current.headingIndex && original.articles.length === current.articles.length &&
+    original.articles.every(({ node, article, title }, i) => {
+      const actual = current.articles[i];
+      return actual.node === node && actual.article === article && actual.title === title;
+    }));
 }
 const originalContent = mappedPath ? documentContent() : null;
 // Static pages can have several headings or none. Pin the shipped body
@@ -8733,36 +8823,6 @@ const outputLocation = selectedSnapshot?.location ?? {
   search: window.location.search,
   hash: window.location?.hash ?? '',
 };
-const settledHash = outputLocation.hash ?? '';
-const hashRouteChanged = settledHash.startsWith('#/') && settledHash !== routingEvidence.initialHash;
-const onhashchangeAssigned = typeof window.onhashchange === 'function';
-const onpopstateAssigned = typeof window.onpopstate === 'function';
-const hashEvidenceCount =
-  routingEvidence.hashchangeListeners
-  + (onhashchangeAssigned ? 1 : 0)
-  + routingEvidence.hashHistoryCalls
-  + (hashRouteChanged ? 1 : 0);
-const pathEvidenceCount =
-  routingEvidence.popstateListeners
-  + (onpopstateAssigned ? 1 : 0)
-  + routingEvidence.pathHistoryCalls;
-// Editors can subscribe to fragment changes for document state. A listener
-// alone cannot displace a route-specific document with matching URL history.
-const currentContent = originalContent && !selectedSnapshot ? documentContent() : null;
-const retainedMappedContent = currentContent && originalContent.main === currentContent.main &&
-  originalContent.heading === currentContent.heading && originalContent.text === currentContent.text &&
-  originalContent.title === currentContent.title && shellHasInitialMarkup && shellInlineScriptData > 0 &&
-  shellModuleScripts > 0 && moduleCache.size > 0 && !moduleError && !uncaughtErrors.length;
-const unchangedAddress = outputLocation.href === baseUrl && !routingEvidence.initialHash &&
-  !settledHash && !observedFragmentChange && !routingEvidence.hashHistoryCalls;
-const retainedBody = Boolean(mountedBody && !moduleError && !uncaughtErrors.length &&
-  (selectedSnapshot ? selectedSnapshot.retainedMountedBody : retainsMountedBody()));
-const retainedMappedPath = unchangedAddress && (retainedMappedContent || retainedBody) && !routingEvidence.pathHistoryCalls;
-const retainedDocumentPath = unchangedAddress &&
-  ((state.archivedRoute === routingEvidence.initialPathname && routingEvidence.pathHistoryCalls > 0) ||
-   (retainedMappedPath && hashEvidenceCount > 0));
-const observedRoutingMode = retainedDocumentPath ? 'path'
-  : hashEvidenceCount > 0 ? 'hash' : (pathEvidenceCount > 0 ? 'path' : 'unresolved');
 const fatalError = moduleError ?? uncaughtErrors[0] ?? null;
 const failureCode = moduleError
   ? 'execution-module-error'
@@ -8794,26 +8854,7 @@ const result = {
     measurementRound: layoutMeasurements.round },
   settledUrl: outputSettledUrl,
   location: outputLocation,
-  routing: {
-    observedMode: observedRoutingMode,
-    ...(retainedDocumentPath ? { retainedDocumentPath: true } : {}),
-    ...(retainedMappedPath && sitePrefix ? { retainedMappedRoute: mappedDocument.route } : {}),
-    ...(mappedDocument ? { documentBinding: {
-      matched: mappedPath,
-      ...(mountedBody ? { retainedBody } : {}),
-      original: Boolean(originalContent),
-      retainedMain: Boolean(currentContent && originalContent.main === currentContent.main),
-      retainedHeading: Boolean(currentContent && originalContent.heading === currentContent.heading),
-      retainedText: Boolean(currentContent && originalContent.text === currentContent.text),
-      retainedTitle: Boolean(currentContent && originalContent.title === currentContent.title),
-      observedFragmentChange,
-    } } : {}),
-    hashchangeListeners: routingEvidence.hashchangeListeners + (onhashchangeAssigned ? 1 : 0),
-    popstateListeners: routingEvidence.popstateListeners + (onpopstateAssigned ? 1 : 0),
-    hashHistoryCalls: routingEvidence.hashHistoryCalls,
-    pathHistoryCalls: routingEvidence.pathHistoryCalls,
-    hashRouteChanged,
-  },
+  routing: selectedSnapshot?.routing ?? documentRouting(outputLocation),
   settled: settleTime !== null,
   completedWithoutFatalError: fatalError === null,
   failure: fatalError
@@ -8828,12 +8869,12 @@ const result = {
   uncaughtErrors,
   errors,
   missingBrowserApis,
-  network,
+  network: selectedSnapshot?.network ?? network,
   clipboard,
   modules: [...moduleCache.keys()],
   probe: probeOutput(),
-  mount: mountEvidence(),
-  storageReads: runtimeStorageReads,
+  mount: selectedSnapshot?.mount ?? mountEvidence(),
+  storageReads: selectedSnapshot?.storageReads ?? runtimeStorageReads,
   html: outputHtml,
   preferredColorScheme,
   scriptAnimationCount: selectedSnapshot?.scriptAnimationCount ?? scriptAnimationCount,
@@ -8910,4 +8951,4 @@ result.artifactReads = artifactConflict ? null : [...artifactReads.values()];
 mkdirSync(path.dirname(out), { recursive: true });
 writeFileSync(out, `${JSON.stringify(result)}\n`);
 window.close();
-console.log(JSON.stringify({ out, settled: result.settled, completedWithoutFatalError: result.completedWithoutFatalError, elements: outputElementCount, wallMs: result.metrics.wallMs, maxRssBytes: result.metrics.maxRssBytes, moduleError: moduleError?.message, pendingNetwork: network.pending.length }));
+console.log(JSON.stringify({ out, settled: result.settled, completedWithoutFatalError: result.completedWithoutFatalError, elements: outputElementCount, wallMs: result.metrics.wallMs, maxRssBytes: result.metrics.maxRssBytes, moduleError: moduleError?.message, pendingNetwork: result.network.pending.length }));
