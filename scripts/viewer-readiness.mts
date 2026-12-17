@@ -107,6 +107,58 @@ function checkObservation(o: RecordData) {
     );
 }
 
+// Pixel comparison, independent observation and load measurement are
+// collected separately. Never let the order of files select a winner.
+export function combineProofs(parts: RecordData[]): RecordData {
+  const campaign = parts[0]?.campaign;
+  requireValue(digest(campaign), "Missing proof campaign");
+  const cases = new Map<string, RecordData>();
+  const result: RecordData = { version: 1, campaign };
+  for (const part of parts) {
+    requireValue(
+      part?.version === 1 && part.campaign === campaign && Array.isArray(part.cases),
+      "Evidence does not match this campaign",
+    );
+    // Timing samples and safety counts describe a single workload. A CPU
+    // model and platform string cannot establish that two runs were one.
+    if ("benchmark" in part || "workload" in part) {
+      requireValue(!("benchmark" in result), "Multiple benchmark runs");
+      requireValue(
+        part.benchmark && typeof part.benchmark === "object" && !Array.isArray(part.benchmark),
+        "Missing benchmark",
+      );
+      result.benchmark = part.benchmark;
+      if ("workload" in part) result.workload = part.workload;
+    }
+    const rows = unique<RecordData>(part.cases, (row) => row.evidenceKey, "measurement");
+    for (const [id, row] of rows) {
+      requireValue(digest(id), "Invalid measurement key");
+      checkObservation(row);
+      requireValue("geometryErrorsPx" in row === "probes" in row, "Incomplete geometry evidence");
+      const merged = cases.get(id) ?? Object.create(null);
+      merged.evidenceKey = id;
+      for (const [field, value] of Object.entries(row)) {
+        if (field === "evidenceKey") continue;
+        if (field === "dynamic") {
+          const dynamic = (merged.dynamic ??= Object.create(null));
+          for (const [name, observed] of Object.entries(row.dynamic)) {
+            requireValue(
+              !Object.hasOwn(dynamic, name),
+              "Duplicate interaction observation " + name,
+            );
+            dynamic[name] = observed;
+          }
+        } else {
+          requireValue(!Object.hasOwn(merged, field), "Duplicate measurement field " + field);
+          merged[field] = value;
+        }
+      }
+      cases.set(id, merged);
+    }
+  }
+  return { ...result, cases: [...cases.values()] };
+}
+
 function stress(checks: Record<string, Check>, run: RecordData) {
   requireValue(typeof run === "object" && !Array.isArray(run), "Invalid benchmark");
   for (const [name, value] of Object.entries(run)) {
@@ -227,6 +279,11 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
     requireValue(
       proof.version === 1 && proof.campaign === campaign && Array.isArray(proof.cases),
       "Evidence does not match this campaign",
+    );
+  if (proof && "workload" in proof)
+    requireValue(
+      proof.workload?.binaryHash === plan.binaryHash && proof.benchmark != null,
+      "Workload does not match the campaign binary and benchmark",
     );
   const measured = unique<RecordData>(proof?.cases ?? [], (r) => r.evidenceKey, "measurement");
   const checks: Record<string, Check> = {};
@@ -707,7 +764,7 @@ if (import.meta.main) {
   const [spec, ...args] = process.argv.slice(2);
   if (!spec)
     throw new Error(
-      "Usage: node scripts/viewer-readiness.mts INVENTORY.json [--preflight [--coverage=SPEC.json ...] | --collect --coverage=SPEC.json ... [--jobs=1|2|3] | --proof=MEASUREMENTS.json]",
+      "Usage: node scripts/viewer-readiness.mts INVENTORY.json [--preflight [--coverage=SPEC.json ...] | --collect --coverage=SPEC.json ... [--jobs=1|2|3] | --proof=MEASUREMENTS.json ...]",
     );
   const read = (p: string) => JSON.parse(readFileSync(p, "utf8"));
   const plan = read(spec);
@@ -744,11 +801,13 @@ if (import.meta.main) {
     if (!scope.scopeComplete || inputs?.inputsMatch === false) process.exitCode = 1;
   } else {
     requireValue(
-      args.length <= 1 && args.every((a) => a.startsWith("--proof=")),
+      args.every((a) => /^--proof=.+/.test(a)),
       "Invalid arguments",
     );
     const reports = plan.reports.map((p: string) => read(resolve(dirname(spec), p)));
-    const result = evaluate(plan, reports, args.length ? read(args[0].slice(8)) : undefined);
+    const parts = args.map((arg) => read(arg.slice("--proof=".length)));
+    const proof = parts.length > 1 ? combineProofs(parts) : parts[0];
+    const result = evaluate(plan, reports, proof);
     console.log(JSON.stringify(result, null, 2));
     if (!result.ready) process.exitCode = 1;
   }
