@@ -6,6 +6,8 @@ import { delimiter, dirname, isAbsolute, join, relative, resolve, sep } from "no
 import {
   digest,
   knownExecutionCause,
+  rectangleTrace,
+  recordRectangleGroup,
   recordMutationGroup,
   recordScriptGroup,
   scriptBlockers,
@@ -448,57 +450,7 @@ function rectangleRetry(d: Raw | undefined, job: Job, root: string) {
     )
   )
     return;
-  const {
-    requestedSites,
-    snapshots,
-    replies,
-    confirmedSites,
-    nonFiniteAnswers,
-    probeSucceeded,
-    unresolvedSiteSnapshots,
-    traceTruncated,
-    layoutIssues,
-  } = t;
-  const allowed = new Set([
-    "display",
-    "absent-box",
-    "text-wrap",
-    "table-column",
-    "non-finite-box",
-    "intrinsic-size",
-    "unmodeled-style",
-    "unresolved-style",
-    "other",
-  ]);
-  const count = (v: number) => Number.isSafeInteger(v) && v >= 0;
-  if (
-    !Array.isArray(layoutIssues) ||
-    layoutIssues.length > allowed.size ||
-    new Set(layoutIssues).size !== layoutIssues.length ||
-    !layoutIssues.every((issue) => allowed.has(issue)) ||
-    ![requestedSites, snapshots, replies, confirmedSites, unresolvedSiteSnapshots].every(count) ||
-    !requestedSites ||
-    requestedSites > 256 ||
-    snapshots > 6 ||
-    replies > snapshots ||
-    confirmedSites > requestedSites ||
-    unresolvedSiteSnapshots > requestedSites * snapshots ||
-    !(nonFiniteAnswers === null || count(nonFiniteAnswers)) ||
-    typeof probeSucceeded !== "boolean" ||
-    typeof traceTruncated !== "boolean"
-  )
-    return;
-  return {
-    requestedSites,
-    snapshots,
-    replies,
-    confirmedSites,
-    nonFiniteAnswers,
-    probeSucceeded,
-    unresolvedSiteSnapshots,
-    traceTruncated,
-    layoutIssues,
-  };
+  return rectangleTrace(t);
 }
 
 // Only describe a complete selected tree consistent with the worker counters.
@@ -816,6 +768,7 @@ export function summarize(rows: Raw[], projects: Raw[] = []) {
   const groups = new Map<string, Set<string>>(),
     counts: Record<string, number> = Object.create(null);
   const groupsByScript = new Map<string, number>();
+  const groupsByRectangle = new Map<string, number>();
   const groupsByMutation = new Map<string, number>();
   const causes = new Map<string, { apps: Set<string>; flows: Set<string>; cases: number }>();
   for (const r of rows) {
@@ -831,6 +784,7 @@ export function summarize(rows: Raw[], projects: Raw[] = []) {
     if (r.execution === "blocked" && cause) {
       reasons.add("execution:" + cause);
       recordMutationGroup(groupsByMutation, r);
+      recordRectangleGroup(groupsByRectangle, r);
       if (r.reason === "execution-input-missing")
         recordScriptGroup(groupsByScript, cause, r.scriptBlockers);
     }
@@ -851,6 +805,7 @@ export function summarize(rows: Raw[], projects: Raw[] = []) {
     projects: projectEvidence(rows, projects),
     scriptGroups: Object.fromEntries([...groupsByScript].sort()),
     mutationGroups: Object.fromEntries([...groupsByMutation].sort()),
+    rectangleGroups: Object.fromEntries([...groupsByRectangle].sort()),
     freshElapsedMs: rows.reduce((total, r) => total + (r.reused ? 0 : (r.elapsedMs ?? 0)), 0),
     expectations: {
       matched: rows.filter((r) => r.expectationMatch === "matched").length,

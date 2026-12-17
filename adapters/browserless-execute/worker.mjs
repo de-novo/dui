@@ -824,6 +824,7 @@ function captureExecutionTimeSnapshot(kind, timeMs) {
     measurementReadsTruncated,
     measurementReads: measurementReads.slice(),
     viewportScrollReads: { ...viewportScrollReads },
+    rectangleMisses: { ...rectangleMisses },
     intersections: intersectionEvidence(),
     dimensionWrites: dimensionWriteEvidence(),
     nonFiniteAnswers: { ...nonFiniteLayoutAnswers, apis: { ...nonFiniteLayoutAnswers.apis } },
@@ -2440,6 +2441,9 @@ function liveAttributeCount(doc) {
 }
 let deliveryPossible;
 let rectangleAttempts = 0;
+// Count denied live requests separately from reads of an unproven box.
+// The retry can reach new paths after the original script would have thrown.
+const rectangleMisses = { layoutLimit: 0, noReply: 0, missingBox: 0 };
 let deliveryRectangle;
 let deliveredRectangle;
 // Bound both the source document and the expanded metadata. Repeated paths
@@ -2562,11 +2566,18 @@ function currentRectangle(element, key, purpose = 'rectangle') {
     if (snapshotLimit(doc)) return null;
     const sampling = layoutMeasurements.readTime && !layoutMeasurements.readTime.box;
     const full = rectangleLayouts.size >= (sampling ? 4 : 6);
-    if (observation && full && !deliveryPossible() &&
+    const retryRead = layoutMeasurements.followRectangleReads && purpose === 'rectangle';
+    if ((observation || retryRead) && full && !deliveryPossible() &&
         !rectangleAttributeCounts.has(liveAttributeCount(doc))) {
-      saveSweepLayout(doc, null, true);
-      liveIntersections.layoutLimit++;
-      liveIntersections.skippedSerialization = (liveIntersections.skippedSerialization ?? 0) + 1;
+      // A negative match is valid for this call only. A later script may
+      // restore a previous document and must still get a fresh digest check.
+      if (observation) {
+        saveSweepLayout(doc, null, true);
+        liveIntersections.layoutLimit++;
+        liveIntersections.skippedSerialization = (liveIntersections.skippedSerialization ?? 0) + 1;
+      } else {
+        rectangleMisses.layoutLimit++;
+      }
       return null;
     }
     const snapshot = liveDocumentSnapshot(doc);
@@ -2586,6 +2597,7 @@ function currentRectangle(element, key, purpose = 'rectangle') {
         if (observation) saveSweepLayout(doc, digest, true);
         if (finiteMeasurement(box) && !box.sizeOnly) return box;
         if (observation) liveIntersections.layoutLimit++;
+        if (retryRead) rectangleMisses.layoutLimit++;
         return null;
       }
       // Reserve two layouts for branches reached after pre-write sampling.
@@ -2602,7 +2614,12 @@ function currentRectangle(element, key, purpose = 'rectangle') {
     }
     if (siblings) saveSiblingLayout(doc, element.parentElement, rectangleLayouts.get(digest));
     if (observation) saveSweepLayout(doc, digest, false);
-    const box = rectangleLayouts.get(digest)?.[key];
+    const reply = rectangleLayouts.get(digest);
+    const box = reply?.[key];
+    if (retryRead && (!finiteMeasurement(box) || box.sizeOnly)) {
+      if (reply) rectangleMisses.missingBox++;
+      else rectangleMisses.noReply++;
+    }
     if (extentOnly) return Number.isFinite(box?.pageExtent) ? box.pageExtent : null;
     return finiteMeasurement(box) && !box.sizeOnly ? box : null;
   } catch {
@@ -2830,9 +2847,18 @@ function liveMetric(element, found) {
 function measuredNumber(element, api) {
   const sizeOnly = api === 'offsetWidth' || api === 'offsetHeight';
   let found = measurementBoxFor(element, sizeOnly, api);
-  if ((sizeOnly || api === 'clientWidth' || api === 'clientHeight') &&
-      liveResizeEnabled && movedMetrics.has(found.key) && !capturingReadTime &&
-      !found.disconnected && !found.flowRead && !found.deliveryTime) {
+  const client = api === 'clientWidth' || api === 'clientHeight';
+  const viewportClient = client && element === window.document.documentElement &&
+    window.document.compatMode === 'CSS1Compat';
+  if ((sizeOnly || client) && liveResizeEnabled && !capturingReadTime &&
+      !found.disconnected && !found.flowRead && !found.deliveryTime &&
+      (movedMetrics.has(found.key) ||
+       (layoutMeasurements.followRectangleReads && recoveredRectangle && !viewportClient &&
+        !found.box && found.key.length <= 512 && boxLookups[found.lookupIndex] &&
+        (rectanglePaths.has(found.key) || rectanglePaths.size < 256)))) {
+    // A successful rectangle can unlock a size read before the next
+    // mutation. Only a fresh full box can supply its pixel-snapped metric.
+    if (layoutMeasurements.followRectangleReads) rectanglePaths.add(found.key);
     found = liveMetric(element, found);
     if (boxLookups[found.lookupIndex]) {
       boxLookups[found.lookupIndex].metricAtRead = [api, found.box?.[api] ?? null];
@@ -8814,6 +8840,8 @@ const result = {
     deliverySnapshot: selectedSnapshot ? selectedSnapshot.deliverySnapshot : deliverySnapshot,
     nonFiniteDimensions: selectedSnapshot ? selectedSnapshot.dimensionWrites : dimensionWriteEvidence(),
     nonFiniteAnswers: selectedSnapshot?.nonFiniteAnswers ?? nonFiniteLayoutAnswers,
+    rectangleMisses: layoutMeasurements.followRectangleReads
+      ? (selectedSnapshot?.rectangleMisses ?? rectangleMisses) : undefined,
   },
   timerDrain,
   settle: { quietMs: SETTLE_QUIET_MS, virtualTime: settleTime, pendingTimers: virtualTimers.size },

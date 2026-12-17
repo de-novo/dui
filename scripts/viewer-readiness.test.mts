@@ -557,6 +557,41 @@ test("input checks distinguish missing, unexpected and duplicate projects and ca
   }
 });
 
+test("group failed live lookups once per matching planned script failure without changing scores", () => {
+  const { plan, report } = example(2, 2);
+  for (const row of report.rows) {
+    row.execution = "blocked";
+    row.reason = "execution-input-missing";
+    row.executionCause = "script-execution";
+  }
+  const before = evaluate(plan, [report]);
+  for (const row of report.rows)
+    row.rectangleRetry = {
+      requestedSites: 1,
+      snapshots: 6,
+      replies: 6,
+      confirmedSites: 1,
+      nonFiniteAnswers: 16,
+      unresolvedSiteSnapshots: 0,
+      unresolvedDependentSnapshots: 4,
+      traceTruncated: false,
+      probeSucceeded: true,
+      layoutIssues: ["intrinsic-size"],
+      rectangleMisses: { layoutLimit: 12, missingBox: 4, noReply: 0, private: 1 },
+    };
+  const after = evaluate(plan, [report]);
+  assert.deepEqual(after.replay.rectangleGroups, { "layoutLimit+missingBox": report.rows.length });
+  assert.deepEqual(after.checks, before.checks);
+  assert.deepEqual(after.replay.impact, before.replay.impact);
+  report.rows[0].rectangleRetry.rectangleMisses.noReply = 128;
+  report.rows[1].build = hash("stale");
+  report.rows[2].executionCause = "script-origin";
+  report.rows[3].rectangleRetry.rectangleMisses = null;
+  assert.deepEqual(evaluate(plan, [report]).replay.rectangleGroups, {
+    "layoutLimit+missingBox": report.rows.length - 4,
+  });
+});
+
 test("mutation combinations count only matching planned failures and never confer eligibility", () => {
   const { plan, report } = example(2, 2);
   for (const row of report.rows) {
