@@ -431,6 +431,76 @@ function observedNavigation(job: Job, raw: Raw, root: string, app: App) {
 
 const stateName = (job: Job) => (job.timeMs === undefined ? "combined" : "time:" + job.timeMs);
 
+// Keep the original execution cause. A successful layout reply need not
+// contain a usable rectangle, and a measured rectangle need not fix a script.
+function rectangleRetry(d: Raw | undefined, job: Job, root: string) {
+  const t = d?.layoutBridge?.rectangleRetry;
+  if (
+    !t ||
+    d?.input?.root !== root ||
+    d.input.width !== job.width ||
+    d.input.height !== job.height ||
+    d.tree?.shippedXpath !== "/html[1]" ||
+    !Array.isArray(d.documentScripts?.failures) ||
+    !d.documentScripts.failures.length ||
+    !d.documentScripts.failures.every((f: Raw) =>
+      ["inline-script-error", "external-script-error"].includes(f?.type),
+    )
+  )
+    return;
+  const {
+    requestedSites,
+    snapshots,
+    replies,
+    confirmedSites,
+    nonFiniteAnswers,
+    probeSucceeded,
+    unresolvedSiteSnapshots,
+    traceTruncated,
+    layoutIssues,
+  } = t;
+  const allowed = new Set([
+    "display",
+    "absent-box",
+    "text-wrap",
+    "table-column",
+    "non-finite-box",
+    "intrinsic-size",
+    "unmodeled-style",
+    "unresolved-style",
+    "other",
+  ]);
+  const count = (v: number) => Number.isSafeInteger(v) && v >= 0;
+  if (
+    !Array.isArray(layoutIssues) ||
+    layoutIssues.length > allowed.size ||
+    new Set(layoutIssues).size !== layoutIssues.length ||
+    !layoutIssues.every((issue) => allowed.has(issue)) ||
+    ![requestedSites, snapshots, replies, confirmedSites, unresolvedSiteSnapshots].every(count) ||
+    !requestedSites ||
+    requestedSites > 256 ||
+    snapshots > 6 ||
+    replies > snapshots ||
+    confirmedSites > requestedSites ||
+    unresolvedSiteSnapshots > requestedSites * snapshots ||
+    !(nonFiniteAnswers === null || count(nonFiniteAnswers)) ||
+    typeof probeSucceeded !== "boolean" ||
+    typeof traceTruncated !== "boolean"
+  )
+    return;
+  return {
+    requestedSites,
+    snapshots,
+    replies,
+    confirmedSites,
+    nonFiniteAnswers,
+    probeSucceeded,
+    unresolvedSiteSnapshots,
+    traceTruncated,
+    layoutIssues,
+  };
+}
+
 // Only describe a complete selected tree consistent with the worker counters.
 // Never export tag names, attributes, paths, text or app-provided identifiers.
 function mutationPattern(d: Raw | undefined, job: Job, root: string) {
@@ -568,6 +638,12 @@ export function assess(
       ...stop(reason, raw.status === "unsupported" ? "unsupported" : "blocked"),
       ...observation,
       diagnostic,
+      rectangleRetry:
+        raw.status === "execution-failed" &&
+        raw.failure === "execution-input-missing" &&
+        raw.executionCause === "script-execution"
+          ? rectangleRetry(raw.details, job, root)
+          : undefined,
       mutationPattern:
         raw.status === "execution-failed" &&
         raw.failure === "execution-proof-missing" &&
