@@ -391,11 +391,19 @@ export function mountedAttributeValue(name: string, raw: unknown): string | null
 
 const directCss: Record<string, string> = {
   display: "display",
+  float: "float",
+  clear: "clear",
+  isolation: "isolation",
+  appearance: "appearance",
   order: "order",
   overflowX: "overflow-x",
   overflowY: "overflow-y",
   direction: "flex-direction",
   alignItems: "align-items",
+  alignContent: "align-content",
+  alignSelf: "align-self",
+  justifyItems: "justify-items",
+  justifySelf: "justify-self",
   justifyContent: "justify-content",
   wrap: "flex-wrap",
   grow: "flex-grow",
@@ -419,6 +427,7 @@ const directCss: Record<string, string> = {
   minHeight: "min-height",
   maxHeight: "max-height",
   boxSizing: "box-sizing",
+  aspectRatio: "aspect-ratio",
   gridColumnStart: "grid-column-start",
   gridColumnEnd: "grid-column-end",
   gridRowStart: "grid-row-start",
@@ -438,6 +447,9 @@ const directCss: Record<string, string> = {
   textAlign: "text-align",
   textDecorationLine: "text-decoration-line",
   borderCollapse: "border-collapse",
+  captionSide: "caption-side",
+  listStyleType: "list-style-type",
+  writingDirection: "direction",
   verticalAlign: "vertical-align",
   textTransform: "text-transform",
   overflowWrap: "overflow-wrap",
@@ -1377,6 +1389,9 @@ function documentTypographyCss(
     "fontStyle",
     "lineHeight",
     "letterSpacing",
+    "captionSide",
+    "listStyleType",
+    "writingDirection",
     "color",
     "background",
     "width",
@@ -1401,7 +1416,10 @@ function documentTypographyCss(
     }
     const key = directCss[declaration.property];
     const value = cssValue(declaration.value, env);
-    if (key && value && CSS.supports(key, value)) output.push(`${key}:${value}`);
+    // This block is serialized into a style element. CSS string values can
+    // be valid CSS and still contain an HTML end tag.
+    if (key && value && !value.includes("<") && CSS.supports(key, value))
+      output.push(`${key}:${value}`);
     else note(declaration.from.text);
   }
   return output.join(";");
