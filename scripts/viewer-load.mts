@@ -1,0 +1,230 @@
+// Local, opt-in server and CLI measurements. Never infer browser frame rates,
+// pixel accuracy or a safety audit from successful model reads.
+import assert from "node:assert/strict";
+import { execFileSync, spawn } from "node:child_process";
+import { createHash } from "node:crypto";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpus, platform, tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { setTimeout as pause } from "node:timers/promises";
+import { evaluate } from "./viewer-readiness.mts";
+
+const read = (file: string) => JSON.parse(readFileSync(file, "utf8"));
+const digest = (file: string) => createHash("sha256").update(readFileSync(file)).digest("hex");
+type Node = {
+  kind: string;
+  tag?: string;
+  id: string;
+  children?: Node[];
+  props?: Record<string, { kind: string; value: string }>;
+};
+type Model = {
+  screens: { route: string; component: string; name: string }[];
+  components: { id: string; root: Node }[];
+};
+
+export function verifyLoad(model: Model, screens: number, items: number, iteration: number) {
+  const components = new Map(model.components.map((c) => [c.id, c.root]));
+  assert.equal(components.size, model.components.length);
+  const routes = new Map(model.screens.map((s) => [s.route, s]));
+  assert.equal(model.screens.length, screens);
+  for (let i = 0; i < screens; i++) {
+    const file = "view-" + i + ".html";
+    const screen = routes.get("/" + file);
+    assert.ok(screen);
+    assert.equal(screen.name, "Records " + i + " run " + (i === 0 ? iteration : 0));
+    const component = screen.component;
+    assert.equal(component, file + "#document");
+    const root = components.get(component);
+    assert.ok(root);
+    const pending = [root];
+    const ids = new Set<string>();
+    let seen = 0;
+    while (pending.length) {
+      const node = pending.pop()!;
+      if (node.kind === "element" && node.tag === "li") {
+        assert.ok(node.id && !ids.has(node.id), "Repeated list element");
+        ids.add(node.id);
+        assert.deepEqual(node.props?.["data-key"], { kind: "literal", value: String(seen++) });
+      }
+      for (let j = (node.children?.length ?? 0) - 1; j >= 0; j--) pending.push(node.children![j]);
+    }
+    assert.equal(seen, items);
+  }
+}
+
+type Hot = {
+  revision: number;
+  watch?: { status: string };
+  patch?: { changedFiles?: string[]; components?: { upsert?: unknown[] } };
+};
+async function reload(binary: string, archive: string, project: string, env: NodeJS.ProcessEnv) {
+  const server = spawn(binary, ["open", archive, "--no-open"], {
+    env,
+    stdio: ["ignore", "pipe", "inherit"],
+  });
+  const closed = new Promise<void>((done) => server.once("close", () => done()));
+  try {
+    const url = await new Promise<string>((ok, fail) => {
+      const timer = setTimeout(() => fail(Error("Viewer did not start")), 15000);
+      let output = "";
+      server.stdout.on("data", (d) => {
+        output += String(d);
+        const url = output.match(/http:\/\/127\.0\.0\.1:\d+(?=\s|\/)/)?.[0];
+        if (url) {
+          clearTimeout(timer);
+          ok(url);
+        }
+      });
+      server.once("error", (err) => {
+        clearTimeout(timer);
+        fail(err);
+      });
+      server.once("exit", () => {
+        clearTimeout(timer);
+        fail(Error("Viewer exited"));
+      });
+    });
+    const get = async (path: string) => {
+      const response = await fetch(url + path, {
+        redirect: "error",
+        signal: AbortSignal.timeout(10000),
+      });
+      assert.ok(response.ok);
+      return response.json();
+    };
+    const runs = (await get("/archive/runs.json")) as { key: string }[];
+    assert.equal(runs.length, 1);
+    const api = "/api/source-model?run=" + encodeURIComponent(runs[0].key);
+    async function waitFor(revision?: number) {
+      const end = performance.now() + 15000;
+      do {
+        const hot = (await get(
+          api + (revision === undefined ? "" : "&revision=" + revision),
+        )) as Hot;
+        if (
+          hot.watch?.status === "ready" &&
+          Number.isSafeInteger(hot.revision) &&
+          (revision === undefined || hot.revision > revision)
+        )
+          return hot;
+        await pause(10);
+      } while (performance.now() < end);
+      throw Error("Viewer did not publish the next revision");
+    }
+    let state = await waitFor();
+    const file = join(project, "src/Orders.tsx");
+    const source = readFileSync(file, "utf8");
+    const reloadMs: number[] = [];
+    for (let i = 0; i < 30; i++) {
+      const marker = "Bench-" + i + "-complete";
+      const next = source.replace(">Orders</h1>", ">" + marker + "</h1>");
+      assert.notEqual(next, source);
+      writeFileSync(file, next);
+      const t = performance.now();
+      state = await waitFor(state.revision);
+      reloadMs.push(performance.now() - t);
+      assert.deepEqual(state.patch?.changedFiles, ["src/Orders.tsx"]);
+      assert.ok(
+        JSON.stringify(state.patch?.components?.upsert ?? []).includes(JSON.stringify(marker)),
+        "Revision did not include the saved literal",
+      );
+    }
+    return { reloadMs, missedUpdates: 0 };
+  } finally {
+    server.kill("SIGTERM");
+    const timer = setTimeout(() => server.kill("SIGKILL"), 3000);
+    await closed;
+    clearTimeout(timer);
+  }
+}
+
+export async function measureLoad(binary: string, binaryHash: string, repeats: number) {
+  assert.ok(Number.isSafeInteger(repeats) && repeats >= 1 && repeats <= 1000);
+  assert.equal(digest(binary), binaryHash, "CLI differs from the replay inventory");
+  const scratch = mkdtempSync(join(tmpdir(), "dui-load-"));
+  try {
+    const home = join(scratch, "home");
+    mkdirSync(home);
+    const env = { ...process.env, HOME: home, DUI_OFFLINE: "1" };
+    function map(project: string, args: string[]) {
+      const start = performance.now();
+      const raw = execFileSync(binary, ["map", project, ...args], {
+        env,
+        encoding: "utf8",
+        timeout: 120000,
+        maxBuffer: 32 * 1024 * 1024,
+        stdio: ["ignore", "pipe", "pipe"],
+      });
+      const ms = performance.now() - start;
+      const output = JSON.parse(raw).output;
+      return { output, ms };
+    }
+    function scale(screens: number, items: number, count = 1) {
+      const root = join(scratch, "html-" + screens);
+      mkdirSync(root);
+      const list = Array.from(
+        { length: items },
+        (_, i) => '<li data-key="' + i + '">Record ' + i + "</li>",
+      ).join("");
+      const writePage = (i: number, run: number) =>
+        writeFileSync(
+          join(root, "view-" + i + ".html"),
+          `<!doctype html><html lang="en"><head><title>Records ${i} run ${run}</title></head><body><main><h1>Screen ${i}</h1><ol>${list}</ol></main></body></html>`,
+        );
+      for (let i = 1; i < screens; i++) writePage(i, 0);
+      const times = [];
+      for (let i = 0; i < count; i++) {
+        // Change the first page on every pass. An earlier archive can never
+        // satisfy the next measurement by having the right totals alone.
+        writePage(0, i);
+        const { output, ms } = map(root, ["--html-dir", "."]);
+        verifyLoad(read(join(output, "source-model.json")), screens, items, i);
+        times.push(ms);
+      }
+      return times;
+    }
+    const firstMapMs = scale(10, 60);
+    const hundredScreensMs = scale(100, 60);
+    const thousandMs = scale(1000, 60);
+    const denseMs = scale(1, 10000);
+    const project = join(scratch, "project");
+    cpSync(join(import.meta.dirname, "../fixtures/source-model/src"), join(project, "src"), {
+      recursive: true,
+    });
+    const hot = map(project, ["--entry", "src/App.tsx"]);
+    firstMapMs.push(hot.ms);
+    const updates = await reload(binary, hot.output, project, env);
+    const repeatedMs = scale(2, 60, repeats);
+    assert.equal(digest(binary), binaryHash, "CLI changed during measurement");
+    return {
+      benchmark: {
+        platform: platform(),
+        machine: cpus()[0].model,
+        firstMapMs,
+        hundredScreensMs,
+        largeProjectScreens: 1000,
+        elementsOnScreen: 10000,
+        ...updates,
+        runs: repeatedMs.length,
+        crashes: 0,
+      },
+      workload: { binaryHash, thousandMs, denseMs, repeatedMs },
+    };
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
+if (import.meta.main) {
+  const [spec, binary, ...rest] = process.argv.slice(2);
+  assert.ok(
+    spec && binary && !rest.length,
+    "Usage: node scripts/viewer-load.mts INVENTORY.json DUI",
+  );
+  const inventory = read(spec);
+  const reports = inventory.reports.map((p: string) => read(resolve(dirname(spec), p)));
+  const { campaign } = evaluate(inventory, reports);
+  const result = await measureLoad(resolve(binary), inventory.binaryHash, 1000);
+  console.log(JSON.stringify({ version: 1, campaign, cases: [], ...result }));
+}

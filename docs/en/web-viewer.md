@@ -228,6 +228,13 @@ Require at least 30 independent open-source repositories, at least two languages
 
 In `benchmark`, record millisecond arrays for first map, analysis of 100 screens, switching and reload. Maximums for `firstMapMs`, `hundredScreensMs` and `switchMs` are 3,000, 30,000 and 100. The nearest-rank p95 of `reloadMs` must be ≤ 500 with zero `missedUpdates`. Require `panZoomFps` ≥ 60, `normalPeakBytes` ≤ 1 GB and `largePeakBytes` ≤ 3 GB in decimal units. Require `largeProjectScreens` ≥ 1,000, `elementsOnScreen` ≥ 10,000 and `runs` ≥ 1,000. Record zero `crashes`, `sourceWrites`, `unauthorizedRequests`, `sensitiveDataLeaks` and `defaultBrowserLaunches`. Record only observed counts. Leave missing measurements absent.
 
+Run the optional CLI and server load check with the same executable as the reports. It writes a partial proof for this campaign and never changes the reviewed projects. It checks the first map of 10 generated HTML pages and a copied TSX fixture, 100 and 1,000 pages, and 10,000 ordered list items on one page. The reload timer runs from each of 30 completed fixture writes until the server returns a patch containing the new literal. Stability covers 1,000 separate two-page map processes, each with a different title verified in the model. A crash, missed change, stale output or binary mismatch aborts collection. The output leaves browser paint, switching, frame rate, peak memory, safety monitoring and independent case observations unmeasured. Keep any existing measurements in a separate file.
+
+```sh
+npm run --silent measure:viewer-load -- inventory.json /path/to/dui > load.json
+npm run --silent check:viewer-readiness -- inventory.json --proof=load.json > load-decision.json
+```
+
 ### Plan languages by path
 
 In a web manifest (`dui.json`), root-level `routeLocales` selects one language per exact pathname. It creates no routes. Query strings and fragments do not change the binding. Each value must be a language tag in `locales` if that list is nonempty. Unbound paths retain the usual language choices.

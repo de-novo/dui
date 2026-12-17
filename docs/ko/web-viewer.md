@@ -243,6 +243,13 @@ npm run --silent measure:viewer -- assessment.json pairs.json > pixels.json
 
 `benchmark`에 첫 지도, 화면 100개 분석, 전환, 새로고침 시간을 밀리초 배열로 기록합니다. `firstMapMs`, `hundredScreensMs`, `switchMs`의 최댓값은 각각 3,000, 30,000, 100 이하여야 합니다. `reloadMs`의 최근접 순위 p95는 500 이하여야 하고 `missedUpdates`는 0이어야 합니다. `panZoomFps` ≥ 60, 십진 단위로 `normalPeakBytes` ≤ 1 GB, `largePeakBytes` ≤ 3 GB를 요구합니다. `largeProjectScreens` ≥ 1,000, `elementsOnScreen` ≥ 10,000, `runs` ≥ 1,000이어야 합니다. `crashes`, `sourceWrites`, `unauthorizedRequests`, `sensitiveDataLeaks`, `defaultBrowserLaunches`는 각각 0이어야 합니다. 실제로 확인한 값만 기록하고 측정하지 않은 값은 생략합니다.
 
+선택 사항인 CLI 및 서버 부하 검사는 보고서를 만든 실행 파일로 수행합니다. 검토한 프로젝트를 변경하지 않고 이번 측정에 해당하는 부분 증거를 출력합니다. 생성한 HTML 페이지 10개와 복사한 TSX 예제의 첫 지도, 페이지 100개와 1,000개, 한 페이지에 있는 목록 항목 10,000개의 순서를 검사합니다. 예제 저장 30회 각각에 대해 쓰기 완료부터 서버가 새 문구를 포함한 패치를 반환할 때까지 측정합니다. 안정성은 두 페이지의 지도를 만드는 별도 프로세스 1,000개로 검사하며 매번 다른 제목이 모델에 있는지 확인합니다. 충돌, 변경 누락, 오래된 출력 또는 실행 파일 불일치가 발생하면 수집을 중단합니다. 브라우저 그리기, 전환, 프레임 속도, 최대 메모리, 안전성 모니터링과 독립적인 사례 관측은 미측정으로 남습니다. 기존 측정 자료는 별도 파일로 보존합니다.
+
+```sh
+npm run --silent measure:viewer-load -- inventory.json /path/to/dui > load.json
+npm run --silent check:viewer-readiness -- inventory.json --proof=load.json > load-decision.json
+```
+
 ### 경로별 언어 계획
 
 웹 매니페스트(`dui.json`) 최상위의 `routeLocales`는 정확히 일치하는 경로마다 언어 하나를 선택한다. 새 경로를 만들지 않는다. 쿼리 문자열과 프래그먼트는 연결에 영향을 주지 않는다. 값은 언어 태그여야 하며 `locales` 목록이 비어 있지 않으면 그 목록에 있어야 한다. 연결하지 않은 경로는 기존 언어 선택지를 유지한다.
