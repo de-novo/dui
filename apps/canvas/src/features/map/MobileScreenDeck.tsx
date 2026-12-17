@@ -72,6 +72,7 @@ const MobileApproximateCard = memo(
     input,
     runKey,
     requestedState,
+    selected,
   }: {
     renderer?: SourceModelRenderer;
     model?: Model;
@@ -82,10 +83,12 @@ const MobileApproximateCard = memo(
     input?: SourceInputRenderContext;
     runKey?: string;
     requestedState?: string | null;
+    selected: boolean;
   }) {
     const { t } = useI18n();
     const hideUnresolvedMarkers = useContext(HideUnresolvedMarkersContext);
     const execution = useExecutedExpansion({
+      selected,
       runKey,
       component: screen.component,
       route: executionRouteForScreen(model, screen),
@@ -369,6 +372,7 @@ export function MobileScreenDeck({
                     input={modelInput}
                     runKey={afterRunKey}
                     requestedState={requestedState}
+                    selected={selectedId === screen.id}
                   />
                 )}
                 {screen.nativeSource && !cell && !src && !screen.component && (

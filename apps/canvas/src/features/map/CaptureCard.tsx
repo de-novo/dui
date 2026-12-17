@@ -124,6 +124,7 @@ export function CaptureCard({
     modelHeight ?? defaultModelViewportHeight(modelWidth ?? 0, frameHeight ?? 0);
   const execution = useExecutedExpansion({
     runKey: afterRunKey,
+    selected,
     component: screen.component,
     route: executionRouteForScreen(sourceModel, screen),
     width: logicalModelWidth,

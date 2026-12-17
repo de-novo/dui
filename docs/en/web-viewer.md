@@ -460,6 +460,8 @@ The MCP tool `inspect` accepts `directory` and the same `selection` object. Each
 
 An unknown state, invalid archive input or input change while queued keeps the static view. The CLI and viewer resolve named states identically. The viewer keys jobs by hydrated inputs and host language as well as selection and revision. On success, `execution.origin` distinguishes a disk cache hit (`cache`) from a fresh execution (`run`). `execution.mocked` indicates modeled mock values.
 
+The map and mobile deck share four active card requests per viewer tab. A request holds its place between polls. A newly selected card gets the next free place, while other cards wait in arrival order with their static content. A cancelled request leaves the queue. Transport failures release the place before retrying. The server still runs at most two executions at once.
+
 Desktop and mobile cards label disk cache results and mock data separately, alongside any verification warning. Only a pending reply for the current model revision continues polling. A stale or incompatible revision keeps the static card until the selection or current revision changes.
 
 The watcher includes JavaScript chunks and production output changes. After a watched source edit the viewer requires a consumed build artifact newer than the edit. This detects stale output but cannot establish which source produced the build. The disk cache compares known dependency hashes across execution and checks modification times for dependencies discovered later. A selected static document with an open or closed shadow tree keeps the static fallback because its light DOM omits the shadow content.

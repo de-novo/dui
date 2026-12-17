@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { pollDelay, scheduleExecution } from "./executionQueue";
 import { sourceModelApiUrl } from "../../data/archiveUrls";
 import type { Model } from "./modelDocument";
 import { decodeExecution, type ExecutedExpansion } from "./executionStatus";
@@ -51,6 +52,7 @@ export function useExecutedExpansion({
   height,
   state,
   sourceModel,
+  selected = false,
 }: {
   runKey?: string;
   component?: string;
@@ -59,6 +61,7 @@ export function useExecutedExpansion({
   height?: number;
   state?: string | null;
   sourceModel?: Model;
+  selected?: boolean;
 }): ExecutedExpansion {
   const executionEnabled = useContext(ExecutionEnabledContext);
   const revision = useContext(SourceModelRevisionContext);
@@ -76,62 +79,65 @@ export function useExecutedExpansion({
   ]);
   const [stored, setStored] = useState<ResultForKey | null>(null);
 
+  // Priority can change without cancelling a running job or losing its result.
+  const priority = useRef(selected);
   useEffect(() => {
-    if (!executable) return;
-    const executionRunKey = runKey!;
-    const executionComponent = component!;
-    let stopped = false;
-    let timer: number | undefined;
-    const controller = new AbortController();
+    priority.current = selected;
+  }, [selected]);
 
-    async function pollOnce() {
-      if (stopped) return;
-      try {
-        const params = new URLSearchParams({
-          execute: "1",
-          revision: String(revision),
-          component: executionComponent,
-          width: String(width),
-        });
-        if (route) params.set("route", route);
-        if (height && Number.isFinite(height) && height > 0) {
-          params.set("height", String(height));
-        }
-        if (state) params.set("state", state);
-        const response = await fetch(`${sourceModelApiUrl(executionRunKey)}&${params}`, {
-          cache: "no-store",
-          signal: controller.signal,
-        });
-        if (!response.ok) {
-          if (!stopped) {
-            setStored({
-              key: requestKey,
-              value: {
-                status: "unavailable",
-                reason: `execution-endpoint-${response.status}`,
-              },
-            });
+  useEffect(() => {
+    if (!executable || !runKey || !component) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const params = new URLSearchParams({
+      execute: "1",
+      revision: String(revision),
+      component,
+      width: String(width),
+    });
+    if (route) params.set("route", route);
+    if (height && Number.isFinite(height) && height > 0) params.set("height", String(height));
+    if (state) params.set("state", state);
+    const url = sourceModelApiUrl(runKey) + "&" + params;
+    const enqueue = () =>
+      scheduleExecution({ signal, selected: () => priority.current, run: poll });
+    async function poll() {
+      while (!signal.aborted) {
+        try {
+          const response = await fetch(url, {
+            cache: "no-store",
+            signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+          });
+          const next: ExecutedExpansion = response.ok
+            ? decodeExecution(await response.json(), revision)
+            : { status: "unavailable", reason: "execution-endpoint-" + response.status };
+          if (signal.aborted) return;
+          if (next.status !== "pending") {
+            setStored({ key: requestKey, value: next });
+            return;
           }
+          // Keep the static view. Identical replies must not redraw it.
+          setStored((previous) =>
+            previous?.key === requestKey &&
+            previous.value.status === "pending" &&
+            previous.value.reason === next.reason &&
+            previous.value.language === next.language &&
+            previous.value.languageSource === next.languageSource &&
+            !previous.value.model &&
+            !next.model
+              ? previous
+              : { key: requestKey, value: next },
+          );
+          await pollDelay(signal, 350);
+        } catch {
+          // A disconnected endpoint must not monopolize a reservation.
+          if (!signal.aborted) void pollDelay(signal, 500).then(enqueue);
           return;
-        }
-        const next = decodeExecution(await response.json(), revision);
-        if (!stopped) setStored({ key: requestKey, value: next });
-        if (next.status === "pending" && !stopped) {
-          timer = window.setTimeout(() => void pollOnce(), 350);
-        }
-      } catch {
-        if (!stopped && !controller.signal.aborted) {
-          timer = window.setTimeout(() => void pollOnce(), 500);
         }
       }
     }
-
-    void pollOnce();
-    return () => {
-      stopped = true;
-      controller.abort();
-      if (timer !== undefined) window.clearTimeout(timer);
-    };
+    enqueue();
+    return () => controller.abort();
   }, [executable, runKey, component, route, width, height, state, revision, requestKey]);
 
   if (!executionEnabled) {
